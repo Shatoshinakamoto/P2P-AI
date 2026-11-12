@@ -362,7 +362,16 @@ if [ "$mode" = local ]; then
         || die 4 "creating the gateway certificate failed"
     # The gateway runs as UID 10001, not this user: it must read the server key. tls/ stays 0700 (only this
     # user gets in on the host); the CA key stays 0600 and is never mounted (NIST SC-12, CWE-522).
-    set_mode 755 tls/server && set_mode 644 tls/server/tls.key
+    # The modes are set inside a container, by the user that made the files, not by a host chmod: Docker
+    # Desktop for Windows keeps the Linux modes of files a container writes in the shared folder's own
+    # metadata, which chmod in Git Bash (NTFS) does not change, so the gateway met a 0600 key it could not read
+    # (PC run rd14, 2026-11-12). On Linux this is the same as a host chmod.
+    # SECURITY: same image and limits as gencert above (no network, no capabilities, read-only root, this
+    # user); the command is a fixed string with no outside input (CWE-78); only tls/ is mounted.
+    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+        --entrypoint /bin/sh p2p-ai/ingress:dev -c 'chmod 755 /certs/server && chmod 644 /certs/server/tls.key' \
+        || die 4 "setting the modes of the gateway certificate files failed"
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
 fi
 

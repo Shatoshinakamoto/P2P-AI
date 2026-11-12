@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35775a5adb3d7e39c2d11e2b882e0fd57ace0256d3b4b9e5029512623734665c",
+   "size": 2333
+  },
+  "command.txt": {
+   "sha256": "81a98ba1f793aefe3dc35becc18bb89d394c2bd9c4c99fc157626c9e4c8c0def",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "907692a3945be8da7ef3aa0de84ebe98478b80a90fe669eb9a5fe4de8d90a6b3",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "746276b621dd198e4a3a86877d9f0f41bb5b1cb3f3d1bc50c7761334dd5a241c",
+   "size": 1330
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_go_suites.sh": {
+   "sha256": "52e0d3b24b963fa016d5360f0240070013c4c1bb7e30b723b52b79786a25c416",
+   "size": 617
+  },
+  "results/summary.txt": {
+   "sha256": "4081002e4d28933ebb7bfc2972aa2642dc86f7c7143d6641ea64ff57c1bfba37",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f78705af98d010e5e4bd212345fe75c37c4f39058d9fc3d4b9d6e4080d263cf",
+  "run_id": "2026-11-12_114933Z_volunteer-stack_75e6cd4"
+ },
+ "run": {
+  "area": "node-pickup",
+  "branch_or_pr": "#385",
+  "collected_utc": "",
+  "commit": "d8783f564669d618e1cab2dcab334d6e04048fcf",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T11:59:15Z",
+  "dirty": false,
+  "duration_s": 158.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_115915Z_node-pickup_d8783f5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Departed nodes leave routing at once: Go gateway and Go node suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

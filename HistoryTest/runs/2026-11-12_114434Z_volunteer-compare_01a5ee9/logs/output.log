@@ -1,0 +1,12 @@
+test_error_code_kept_only_when_well_formed (__main__.LabelTest.test_error_code_kept_only_when_well_formed) ... ok
+test_label (__main__.LabelTest.test_label) ... ok
+test_percentile (__main__.LabelTest.test_percentile) ... ok
+test_shape_copies_no_text (__main__.LabelTest.test_shape_copies_no_text) ... ok
+test_out_of_range_interval_is_refused (__main__.OptionsTest.test_out_of_range_interval_is_refused) ... ok
+test_paced_loop_stays_under_the_limit (__main__.PacedSequentialTest.test_paced_loop_stays_under_the_limit) ... ok
+test_unpaced_loop_reports_the_limit_with_its_code (__main__.PacedSequentialTest.test_unpaced_loop_reports_the_limit_with_its_code) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.573s
+
+OK

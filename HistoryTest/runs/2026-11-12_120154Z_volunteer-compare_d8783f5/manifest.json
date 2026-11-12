@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "84ef8dc59c7cdae370caf1a7dd7e77640bbd35f6dbfb1ccbba954f272434038e",
+   "size": 2319
+  },
+  "command.txt": {
+   "sha256": "a590be6bc12ff1184937b27bd2bcebc32851aab4fed97f99509667803262423f",
+   "size": 360
+  },
+  "environment.md": {
+   "sha256": "861667538e1e70017b46b4ba6fea0f341847795ff9840cfddc53313c4f035ddb",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "456fe6adaa50cd968e849320803172fa14248d4b09907140118bede12b463f37",
+   "size": 5597
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_go_suites.sh": {
+   "sha256": "52e0d3b24b963fa016d5360f0240070013c4c1bb7e30b723b52b79786a25c416",
+   "size": 617
+  },
+  "results/cmp4_out/A.json": {
+   "sha256": "b6a5c86c68e495313c63da86d79c3adbddda9a18005a6a321c9a7e99a052e562",
+   "size": 530
+  },
+  "results/cmp4_out/B.json": {
+   "sha256": "f6a3ab841d75855c71b803e0347d6c20fa027fed31cfb8a7288f4757373393f1",
+   "size": 530
+  },
+  "results/cmp4_out/C.json": {
+   "sha256": "0a428cfe54620c100bf2c48aeb3bb76bcca5901639b260f03ab58bed674d4fdf",
+   "size": 529
+  },
+  "results/cmp4_out/compare.md": {
+   "sha256": "64e7c318f29449d3a32a034a9e1dddefc2d0dd1781e3b446baa5e1ab132d0134",
+   "size": 2104
+  },
+  "results/cmp4_out/isolation.json": {
+   "sha256": "85260226444a61c777aab9fe685ad62f6138134e4c8eae326b18d2e037043a66",
+   "size": 1160
+  },
+  "results/cmp4_out/resources.json": {
+   "sha256": "6796ffd9a898573802354a1d2e059a2e9a5e61560a84a81522a4876880f0823a",
+   "size": 703
+  },
+  "results/summary.txt": {
+   "sha256": "f30ec0af0aed78a494d205f18b810f76edfc8a8d21ca690969a68c2674b77c09",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6798682380f6fa76a23e9400eecbd54f933b7a94b060523b14668a972bd88cc",
+  "run_id": "2026-11-12_115915Z_node-pickup_d8783f5"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "#385",
+  "collected_utc": "",
+  "commit": "d8783f564669d618e1cab2dcab334d6e04048fcf",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:01:54Z",
+  "dirty": false,
+  "duration_s": 193.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_120154Z_volunteer-compare_d8783f5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/cmp4_out/isolation.json": {
+    "private-ip": 6
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Layout comparison after the departed-node fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,20 @@
+== gateway: vet (linux, windows), tests with -race, govulncheck
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.113s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.978s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	99.915s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.836s
+No vulnerabilities found.
+== Go node: vet (linux, windows), tests with -race, govulncheck
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.112s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	33.317s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.661s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	4.204s
+No vulnerabilities found.
+RESULT: pass

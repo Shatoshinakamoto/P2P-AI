@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5f3785fb5261bd2778834e994d4cbb6ca88d7d7d200aa8c26678e162c08d581",
+   "size": 2845
+  },
+  "command.txt": {
+   "sha256": "5442c4b440eb6dde9e17518ee4704c599ceb12ae7a33c212303e79c91b675651",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "354e4854269f72f3a061da2fe206b9db7e6e7a3fedeae92d1a631468f5431db7",
+   "size": 136
+  },
+  "logs/dbgB_logs/compare.log": {
+   "sha256": "beace00ccbab17ea8407f8d2982e8a38daa511578db313d6539e9340cae1cd1b",
+   "size": 2998
+  },
+  "logs/dbgB_logs/gateway.log": {
+   "sha256": "984ed2f19b60d9a7cf73c4570baf036b3b74087d8194c865e01071cc5a844344",
+   "size": 300025
+  },
+  "logs/dbgB_logs/node.log": {
+   "sha256": "be01ec0ba6a110f07bce853169fe2d1edc9e83ae243338074394f41846b5dc8a",
+   "size": 138
+  },
+  "projects/input/run.sh": {
+   "sha256": "a49196541e19230818f9aa23da1cc6a518733e89bb6e74065e23db91a74c295b",
+   "size": 906
+  },
+  "results/out/B.json": {
+   "sha256": "cf87147b98769a353cfcafff6922f150c1c7ddb27cf941cbe16991251310e71f",
+   "size": 530
+  },
+  "results/out/compare.md": {
+   "sha256": "d0b0cdbfde44b6b0e4b94985882ff1397ffc9c5ea421611b1270504b5a42d7d3",
+   "size": 1651
+  },
+  "results/out/isolation.json": {
+   "sha256": "4bbb562f6cce7a558973d1dbf7805870e4d3fd5d15074747374ce753ec54e19b",
+   "size": 532
+  },
+  "results/out/resources.json": {
+   "sha256": "55488d052794574d4630f9d2d5af7963de5933f686a5a98fd570c5f493d6f225",
+   "size": 236
+  },
+  "results/summary.txt": {
+   "sha256": "799b3dea38df819f7cf62cc15a63a14a2e78ea289407a310e72eed9f4dbee94c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49fcdde7f96f9379650a3537228235f65a50bd06bf38ab0781079c9396abe60d",
+  "run_id": "2026-11-12_120154Z_volunteer-compare_d8783f5"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "#385",
+  "collected_utc": "2026-11-12T12:05:29Z",
+  "commit": "75e6cd40",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:55:30Z",
+  "dirty": false,
+  "duration_s": 75.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_115530Z_volunteer-compare_75e6cd4",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dbgB_logs/gateway.log": {
+    "private-ip": 870
+   },
+   "results/out/isolation.json": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Layout B alone, to look into its 502 answers in the full comparison",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

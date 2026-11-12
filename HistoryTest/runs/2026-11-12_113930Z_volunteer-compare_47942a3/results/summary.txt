@@ -1,0 +1,11 @@
+id: 2026-11-12_113930Z_volunteer-compare_47942a3
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 75.0
+commit: 47942a36
+machine: cloud

@@ -1,3 +1,17 @@
+## 2026-11-12 - instant job pickup for attached nodes (Go gateway, Go node)
+
+### Added
+- Instant pickup (NODE-SPEC section 3, chosen by Pheonix on 2026-11-12): the Go node sends `wait_ms` (its heartbeat interval, at most 10 s) with each heartbeat, and the Go gateway holds the heartbeat until a command is queued or the wait ends, then answers with `held: true`. A job now reaches the node in milliseconds instead of at its next heartbeat (up to 5 s with the default interval). The hold is capped at 10 s and a third of `GATEWAY_HEARTBEAT_TIMEOUT_SEC`, one per peer at a time, and ends when the node disconnects or the gateway stops. The node skips its sleep only after a real hold (never after an early, empty `held`), cuts a held heartbeat short at shutdown, and runs model housekeeping at most once per interval. Other nodes and gateways ignore the fields and keep polling ([api/node-port.md](api/node-port.md), [latency-roadmap.md](latency-roadmap.md)).
+- `scripts/test_volunteer_compare.py`: unit tests of the comparison harness (error labels, the error-code filter, the paced sequential loop against a fake HTTPS gateway).
+
+### Changed
+- Comparison harness: an error label now carries the gateway's error code (`429 rate_limit_exceeded`, `503 no_capacity`, `502 upstream_error`), so a safety limit is told from a fault; only short lower-case codes are kept from the untrusted answer. Sequential chats start at most every 250 ms (`--seq-interval-ms`), under the per-key limit, so a fast layout measures latency and not the limit ([commands/volunteer-compare.md](commands/volunteer-compare.md)).
+- Measured with the mock Ollama: a chat through an attached Go node takes about 11 ms instead of about 5 s, in every layout ([features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) section 8).
+
+### Fixed
+- Go gateway: a node that had just stopped stayed routable for the whole heartbeat timeout (30 s by default), so work sent to it waited and then failed with `502 upstream_error` (found by the comparison runs: layout B ran right after layout A's node left the shared gateway). A node that closes its held heartbeat is now out of routing at once and counts as offline until its next heartbeat, and a request waiting for that node's acknowledgement fails over within about a second ([api/node-port.md](api/node-port.md)).
+- `deploy/volunteer/setup.sh` on Windows: the gateway restarted with `open /tls/tls.key: permission denied` (PC run rd14), because Docker Desktop keeps the Linux modes of container-written files apart from NTFS and the Git Bash `chmod` did nothing. Setup now sets the modes inside the same locked-down container that made the certificate; the end-to-end test checks, as the gateway's user, that the server key is readable and the CA key is not ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
+
 ## 2026-11-12 - C++ node keeps heartbeating during a model download
 
 ### Fixed

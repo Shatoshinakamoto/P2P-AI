@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "82b97c14d7f0cabcd840b402c4ca5c92a5866299cfee11043add668de77ea24f",
+   "size": 2372
+  },
+  "command.txt": {
+   "sha256": "6cde7c4b7483982cd56c5b0bcfd2f782b50025e28f7eb16e4ba234c36665fb26",
+   "size": 218
+  },
+  "environment.md": {
+   "sha256": "17054b6679da12a7ed6759d41eb080d1b96d98b58bb187d4d2a6077ca7d30462",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "1b63b200389b66c5e93b7d68e37c3ef4ae0ce80ca70e8b024ca0dcc69384afd1",
+   "size": 4074
+  },
+  "results/cmp3_out/A.json": {
+   "sha256": "5a63e6d946eefe2deb526af84d4e0921231349de073b705694b0370c123b6148",
+   "size": 530
+  },
+  "results/cmp3_out/B.json": {
+   "sha256": "dc3270b470bf96707c151b71bce78b547463811a8f603c5afeadd76821949b73",
+   "size": 531
+  },
+  "results/cmp3_out/C.json": {
+   "sha256": "fff9a6c64a3da843aa97547ed7406d66d3669ed239b3e977a55bb400ee549ccd",
+   "size": 531
+  },
+  "results/cmp3_out/compare.md": {
+   "sha256": "b1aa69c5cda75c224a11c4ad79f310c7f83497d97e94a6c3098730ef0166faaa",
+   "size": 2106
+  },
+  "results/cmp3_out/isolation.json": {
+   "sha256": "85260226444a61c777aab9fe685ad62f6138134e4c8eae326b18d2e037043a66",
+   "size": 1160
+  },
+  "results/cmp3_out/resources.json": {
+   "sha256": "9dd5502112a04f6175b35bc91399678c046c9548fe813ea137839d96ac155322",
+   "size": 704
+  },
+  "results/summary.txt": {
+   "sha256": "68f2f8e39657044195e94a5097e86aa9cb8f8698c7fdbc56f34e28e71dada2d5",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a71c6316950ac82a7697a04a966a7870ff372a834365ea0673bc1bb6597edbd",
+  "run_id": "2026-11-12_114434Z_volunteer-compare_01a5ee9"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "01a5ee94ba26a7a0acdeb0d4feeed2925faa43c9",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:44:40Z",
+  "dirty": false,
+  "duration_s": 171.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_114440Z_volunteer-compare_01a5ee9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/cmp3_out/isolation.json": {
+    "private-ip": 6
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Layout comparison with instant pickup, repeat with error codes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

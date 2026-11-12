@@ -53,6 +53,10 @@ Regression bounds for this hardware class (a 1B model on the CPU, one attached n
 Improvement targets for stage 1, same hardware and command:
 * Client time to first token p50 ≤ 0.3 s and p95 ≤ 0.5 s, by taking the poll wait out of the attached-node path: hold the heartbeat open at the gateway until a command arrives or a short timeout passes (a long poll, within `GATEWAY_HEARTBEAT_TIMEOUT_SEC`), so a command reaches the node at once and without more traffic. That wait is most of today's 0.7 s, and `P2P_NODE_HEARTBEAT_S` cannot go below 1 s.
 * Node first chunk mean ≤ 0.15 s: the same item, measured at the gateway.
+* **Status (2026-11-12):** the long poll is built in the Go gateway and the Go node (NODE-SPEC section 3, "Instant
+  pickup"; `wait_ms` and `held`). The other four nodes and gateways keep polling and still work with it. The cloud
+  comparison runs ([commands/volunteer-compare.md](commands/volunteer-compare.md)) measure it with the mock model; this
+  baseline is to be taken again on the PC with a real model.
 * Generation speed is bound by the hardware and gets no target. It is tracked for regressions once the streamed and non-streamed figures above are understood.
 
 A later baseline is taken with the same command and compared by the means. A run with another model or on other hardware is a baseline of its own, not a comparison. The suggested target from before the baseline (p50 first token under 1.5 s) is met already and is replaced by the bounds above.

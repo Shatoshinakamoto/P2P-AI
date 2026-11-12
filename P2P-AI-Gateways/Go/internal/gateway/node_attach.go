@@ -263,11 +263,20 @@ type attachedPeer struct {
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
 	queue     []Map              // signed envelopes waiting for the next heartbeat
-	results   map[string]chan Map
-	jobs      map[string]*attachJob
-	active    int
-	lastSeen  time.Time
-	node      *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
+	// wake gets a signal (buffer 1, never blocks) whenever a command is queued, so a heartbeat
+	// the gateway holds open (wait_ms) returns at once with it (instant pickup, NODE-SPEC 4).
+	wake chan struct{}
+	// holding is true while one heartbeat of this peer is held; a second one at the same time is answered at
+	// once, so a peer can never hold more than one request open (CWE-400). Guarded by a.mu.
+	holding bool
+	// departed is set when the node closed a held heartbeat (it stopped, NODE-SPEC 11, or its connection broke):
+	// the peer counts as offline and is out of routing until its next heartbeat clears it. Guarded by a.mu.
+	departed bool
+	results  map[string]chan Map
+	jobs     map[string]*attachJob
+	active   int
+	lastSeen time.Time
+	node     *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
 	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
@@ -525,7 +534,8 @@ func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *ap
 	token := randHex(32)
 	a.mu.Lock()
 	peer := &attachedPeer{peerID: pid, pub: p.pub, tokenHash: sha256Hex([]byte(token)), loaded: map[string]string{},
-		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now(), open: p.open}
+		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now(), open: p.open,
+		wake: make(chan struct{}, 1)}
 	if old := a.peers[pid]; old != nil {
 		// Re-authentication (node restart or a 401): the old session token stops working;
 		// in-flight jobs, queued commands and the registry entry carry over.
@@ -729,6 +739,7 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	st, _ := b["status"].(Map)
 	a.mu.Lock()
 	p.lastSeen = a.now()
+	p.departed = false // back: syncNode below routes it again
 	if n, ok := st["active_jobs"].(float64); ok && n >= 0 && n < 1e6 {
 		p.active = int(n)
 	}
@@ -744,12 +755,63 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 		// May queue one eval_job for an idle, opted-in node; it leaves with this heartbeat's answer.
 		a.g.selftrain.offer(a, p)
 	}
+	// Instant pickup (added 2026-11-12): a node that sends wait_ms is answered at once when a
+	// command is waiting, and otherwise held until one is queued or wait_ms has passed. Work then
+	// reaches it in milliseconds instead of at its next heartbeat (up to P2P_NODE_HEARTBEAT_S
+	// later), while an idle node still checks in about as often as before.
+	// SECURITY: the hold is bounded (holdFor), ends when the client goes away or the gateway stops,
+	// and only one request per peer is held at a time (holding), so held requests stay at most one
+	// per attached peer, and maxAttachedPeers bounds those (CWE-400, NIST SC-5).
+	hold := holdFor(b["wait_ms"], time.Duration(a.g.Cfg.HeartbeatTimeoutSec*float64(time.Second)))
 	a.mu.Lock()
+	if hold > 0 && len(p.queue) == 0 && !p.holding {
+		p.holding = true
+		// A signal left from a command an earlier heartbeat already took is cleared while the lock
+		// is held, so only a command queued from now on ends the wait (no lost wake-up).
+		select {
+		case <-p.wake:
+		default:
+		}
+		wake := p.wake
+		a.mu.Unlock()
+		t := time.NewTimer(hold)
+		gone := false
+		select {
+		case <-wake:
+		case <-t.C:
+		case <-r.Context().Done():
+			gone = true
+		case <-a.g.stop:
+		}
+		t.Stop()
+		a.mu.Lock()
+		p.holding = false
+		if gone {
+			// The node closed the held request: it is shutting down (NODE-SPEC 11 cuts a held heartbeat short)
+			// or its connection broke. Before this, the peer stayed routable for the whole heartbeat timeout
+			// (30 s by default) and work sent to it waited that long before failing over (comparison runs,
+			// 2026-11-12). Commands already queued stay queued for its next heartbeat.
+			// SECURITY: fail closed for routing: an absent node gets no new work (NIST SC-5, CWE-400).
+			p.departed = true
+			peerID, name := p.peerID, p.nodeName
+			a.mu.Unlock()
+			a.unroute(peerID)
+			log.Printf("node attach: peer %s (%s) closed its held heartbeat; out of routing until it heartbeats again",
+				peerID, registryName(name, peerID))
+			return nil // the client is gone: there is nobody to answer
+		}
+		p.lastSeen = a.now() // the node was connected for the whole hold
+	}
 	n := min(len(p.queue), commandsPerHeartbeat)
 	cmds := append([]Map{}, p.queue[:n]...)
 	p.queue = p.queue[n:]
 	a.mu.Unlock()
-	send(w, 200, Map{"commands": cmds}, nil)
+	out := Map{"commands": cmds}
+	if hold > 0 {
+		// Tells the node the gateway took part in the wait, so it heartbeats again without sleeping.
+		out["held"] = true
+	}
+	send(w, 200, out, nil)
 	return nil
 }
 
@@ -1006,7 +1068,37 @@ func (a *nodeAttach) enqueueLocked(p *attachedPeer, typ string, body Map, wantRe
 		p.results[cid] = ch
 	}
 	p.queue = append(p.queue, a.sign(Map{"command_id": cid, "type": typ, typ: body}))
+	wakePeer(p)
 	return cid, ch, true
+}
+
+// wakePeer tells a held heartbeat of p that a command is waiting. It never blocks: one pending
+// signal is enough, because the heartbeat takes the whole queue. Caller holds a.mu.
+func wakePeer(p *attachedPeer) {
+	if p.wake == nil {
+		return
+	}
+	select {
+	case p.wake <- struct{}{}:
+	default:
+	}
+}
+
+// maxHoldMs caps how long the gateway holds one heartbeat open for a node that asked to wait
+// (wait_ms). The effective hold is also at most a third of the heartbeat timeout, so a held
+// node is never counted as offline, and far below the node listener's 60 s write timeout.
+const maxHoldMs = 10000
+
+// holdFor returns how long to hold a heartbeat: the node's wait_ms, bounded by maxHoldMs and a
+// third of offline. Anything that is not a positive whole number of milliseconds means no hold
+// (CWE-20): an old node, or a node in single-cycle mode, sends none and gets the old behaviour.
+func holdFor(v any, offline time.Duration) time.Duration {
+	ms, ok := v.(float64)
+	if !ok || ms < 1 || ms != math.Trunc(ms) {
+		return 0
+	}
+	d := time.Duration(min(ms, maxHoldMs)) * time.Millisecond
+	return min(d, offline/3)
 }
 
 // digestFor resolves a requested model to the digest of a model the node has loaded.
@@ -1088,7 +1180,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	}
 	a.mu.Lock()
 	p := a.peers[n.attachPeer]
-	if p == nil || a.now().Sub(p.lastSeen) > offline {
+	if p == nil || p.departed || a.now().Sub(p.lastSeen) > offline {
 		a.mu.Unlock()
 		return errResponse(503, "node offline"), nil
 	}
@@ -1141,27 +1233,39 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	// instead of holding the user for the whole job timeout.
 	timer := time.NewTimer(min(timeout, offline))
 	defer timer.Stop()
-	select {
-	case res := <-resCh:
-		if ok, _ := res["ok"].(bool); !ok {
-			code := "error"
-			if e, _ := res["error"].(Map); e != nil {
-				if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
-					code = c
+	// A node that departs (closes its held heartbeat) while the command waits is seen within a second, so
+	// the request fails over then instead of at the timer (added 2026-11-12, with instant pickup).
+	check := time.NewTicker(time.Second)
+	defer check.Stop()
+ack:
+	for {
+		select {
+		case res := <-resCh:
+			if ok, _ := res["ok"].(bool); !ok {
+				code := "error"
+				if e, _ := res["error"].(Map); e != nil {
+					if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
+						code = c
+					}
 				}
+				if capacityCodes[code] {
+					// The node is full (NODE-SPEC resource_exhausted), not broken: try the next node.
+					a.finish(peerID, jobID, cid, false)
+					return busyResponse("node rejected job: " + code), nil
+				}
+				return fail(503, "node rejected job: "+code)
 			}
-			if capacityCodes[code] {
-				// The node is full (NODE-SPEC resource_exhausted), not broken: try the next node.
-				a.finish(peerID, jobID, cid, false)
-				return busyResponse("node rejected job: " + code), nil
+			break ack
+		case <-ctx.Done():
+			a.finish(peerID, jobID, cid, false)
+			return nil, ctx.Err()
+		case <-timer.C:
+			return fail(503, "node timeout")
+		case <-check.C:
+			if !a.alive(peerID, offline) {
+				return fail(503, "node offline")
 			}
-			return fail(503, "node rejected job: "+code)
 		}
-	case <-ctx.Done():
-		a.finish(peerID, jobID, cid, false)
-		return nil, ctx.Err()
-	case <-timer.C:
-		return fail(503, "node timeout")
 	}
 
 	deadline := a.now().Add(timeout)
@@ -1408,7 +1512,7 @@ func (a *nodeAttach) alive(peerID string, offline time.Duration) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	p := a.peers[peerID]
-	return p != nil && a.now().Sub(p.lastSeen) <= offline
+	return p != nil && !p.departed && a.now().Sub(p.lastSeen) <= offline
 }
 
 // finish removes a job; when it did not complete, the node is told to cancel it.

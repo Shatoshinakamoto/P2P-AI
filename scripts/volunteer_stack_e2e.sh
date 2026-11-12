@@ -126,6 +126,21 @@ case "$(uname -s)" in
 esac
 [ ! -e "$vol/tls/server/ca.key" ] && [ ! -e "$vol/gateway/ca.key" ] && pass "the CA key is not in a mounted folder" \
     || fail "a CA key is inside a mounted folder"
+# The modes as a container sees them, on every platform: Docker Desktop for Windows keeps them apart from NTFS, so a
+# host-side stat cannot tell (PC run rd14, 2026-11-12). UID 10001 is the gateway's user.
+# SECURITY: the gateway's user must read the server key and must not read the CA key (CWE-732, CWE-522). The probe
+# container has no network, no capabilities and a read-only root; tls/server and tls/ca are mounted read-only, each
+# on its own as the gateway mounts tls/server (tls/ itself stays owner-only).
+tls_host="$vol/tls"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) tls_host="$(cygpath -m "$tls_host")" ;; esac
+if MSYS_NO_PATHCONV=1 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --user 10001:10001 --mount "type=bind,source=$tls_host/server,target=/s,readonly" \
+    --mount "type=bind,source=$tls_host/ca,target=/c,readonly" --entrypoint /bin/sh \
+    p2p-ai/ingress:dev -c 'test -r /s/tls.key && test -r /s/tls.crt && ! test -r /c/ca.key'; then
+    pass "the gateway's user (UID 10001) reads the server key and cannot read the CA key"
+else
+    fail "file modes in tls/: UID 10001 cannot read tls/server/tls.key, or can read tls/ca/ca.key"
+fi
 if grep -Eq '(_KEY|_TOKEN|SECRET)=[A-Za-z0-9+/=_-]{16,}' "$vol/.env"; then
     fail ".env holds a secret value"
 else

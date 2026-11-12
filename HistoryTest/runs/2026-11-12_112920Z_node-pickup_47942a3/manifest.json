@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c77bcb3e1c8e90d1c3097895e4dc848f1933b4720f20a467ca2a9afc38ec238",
+   "size": 2262
+  },
+  "command.txt": {
+   "sha256": "81a98ba1f793aefe3dc35becc18bb89d394c2bd9c4c99fc157626c9e4c8c0def",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "fe74f1849828ded0b22cb8eda1adacd8ec4ceb2eeaf3d88ece4d016053a85ae2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5e74fc12bd9420a544d9c9c45c102e47bfd0c1987469580543e647cb42890dc4",
+   "size": 1330
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_go_suites.sh": {
+   "sha256": "52e0d3b24b963fa016d5360f0240070013c4c1bb7e30b723b52b79786a25c416",
+   "size": 617
+  },
+  "results/summary.txt": {
+   "sha256": "1828625c28f3cd3b77ea3df5896e2554a09f9cc102ce8b395116423a9d96a60e",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3db761a7576a3a56f2d3f88f77ae41a9d92c0e1f3bb34a7bd82d3ff1d23986b",
+  "run_id": "2026-11-12_112111Z_attach-integrity_54f47aa"
+ },
+ "run": {
+  "area": "node-pickup",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "47942a36a0f57a8e588d2457b096ff3c6e4baa5f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T11:29:20Z",
+  "dirty": false,
+  "duration_s": 187.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_112920Z_node-pickup_47942a3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Instant job pickup: Go gateway and Go node suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

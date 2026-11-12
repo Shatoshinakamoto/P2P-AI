@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2ff65b374cacad4b9fada4e074a42d69b234f8752eac27ee07a1fc39c6163bb",
+   "size": 1984
+  },
+  "command.txt": {
+   "sha256": "81a98ba1f793aefe3dc35becc18bb89d394c2bd9c4c99fc157626c9e4c8c0def",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "3ceffdf7d2d25c7df57e0ab6f721f7b794e74c4186efd26fad8de3bd638836a8",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "250818fd07971c480a66e5e6f48ffea2ee31f5ce2aca05ee68e8fc8c4dd7d89f",
+   "size": 1330
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_go_suites.sh": {
+   "sha256": "52e0d3b24b963fa016d5360f0240070013c4c1bb7e30b723b52b79786a25c416",
+   "size": 617
+  },
+  "results/summary.txt": {
+   "sha256": "f3c3407040db4f596ee100833556e084e09f87ea45f36b215021e545fbd1beb1",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60de641fd1f6b57c5416d59487694b89c5afb8e38d49824482cba968eb5a065a",
+  "run_id": "2026-11-12_121618Z_node-rust_4e12795"
+ },
+ "run": {
+  "area": "node-pickup",
+  "branch_or_pr": "PR #385",
+  "collected_utc": "",
+  "commit": "23f6fb60c46fdc6e1a49e92d11356c482020dc40",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T12:23:09Z",
+  "dirty": false,
+  "duration_s": 151.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_122309Z_node-pickup_23f6fb6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway and Go node suites after merging main (model worker) into the instant-pickup branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

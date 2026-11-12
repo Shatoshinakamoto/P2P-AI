@@ -14,8 +14,8 @@ today's layout against the new one, measured by the same code. Added 2026-11-12.
 ```
 scripts/volunteer_compare.sh --replace [--out DIR] [--layouts A,B,C] [--seq N] [--duration S]
 python3 scripts/volunteer_compare.py --layout A|B|C --gateway https://HOST:PORT --ca CA.pem \
-    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--concurrency C]
-    [--duration S] [--runs N] [--wait S]
+    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--seq-interval-ms MS]
+    [--concurrency C] [--duration S] [--runs N] [--wait S]
 ```
 
 Needs Linux Docker Engine (A and B publish the test gateway on the default bridge's address, which Docker Desktop
@@ -44,6 +44,7 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 | `--model` | string | required | 1-128 of letters, digits, `._:-/` | the model to chat with |
 | `--approve` | flag | off | | approve attached nodes that wait for approval |
 | `--seq` | integer | `20` | 0-500 | sequential chats after three warm-ups |
+| `--seq-interval-ms` | integer | `250` | 0-10000 | start sequential chats at most this often; 250 stays under the gateway's per-key limit (5 a second, burst 10), so a fast layout measures latency, not the limit; 0 sends them back to back |
 | `--concurrency` | integer | `8` | 1-64 | client threads, one throwaway key each |
 | `--duration` | integer | `20` | 0-600 | seconds of concurrent chats |
 | `--runs` | integer | `0` | 0-100 | code jobs (`python3 -c print(1)`) through `/v1/runs` |
@@ -54,7 +55,8 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 
 Per layout: setup time (wall clock of the layout's setup script, images prebuilt); seconds until a node is attached and
 until the model is listed, counted from when measuring starts after setup; sequential chat latency (p50, p95, mean);
-concurrent chats (successful requests per second, p50, p95, error labels such as `429` or `200_no_text`); code-job
+concurrent chats (successful requests per second, p50, p95, error labels such as `429 rate_limit_exceeded`,
+`503 no_capacity` or `200_no_text`); code-job
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](isolation-probe.md)) on every network the node container joins.
 
@@ -64,9 +66,18 @@ unwanted one (the host or the LAN). When a chat answers 200 without assistant te
 three `no_text_samples`: the answer's top-level keys, `finish_reason`, the content's type and length and the time,
 never the text itself.
 
+An error label is the HTTP status followed by the gateway's error code (`error.code` of the answer). Only a code of
+1-40 lower-case letters and underscores is kept, never the message, because the answer is untrusted (CWE-117, CWE-532).
+The codes tell a safety limit from a fault: `rate_limit_exceeded` is the per-key limit (5 a second, burst 10) or the
+gateway's per-IP limit (20 a second; every client thread shares one address), and `no_capacity` means the node refused
+for its own limits (`rate_limit_per_min` 60 and `max_concurrent_jobs` 2 by default). Those are the limits working as
+designed (CWE-770). `upstream_error`, `data_loss` and `200_no_text` are faults.
+
 The mock Ollama answers at once, so the times are the plumbing (gateway, node, TLS, sockets, scheduling), not a model.
-**Known effect:** the nodes fetch work in their heartbeat answer every `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a
-time waits close to 5 s in every layout.
+**Known effect:** before instant pickup (2026-11-12) the nodes fetched work in their heartbeat answer every
+`P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time waited close to 5 s in every layout. The Go node now asks the
+gateway to hold its heartbeat until work arrives (NODE-SPEC section 3, "Instant pickup"), and a chat takes about 10 ms;
+with that, concurrent throughput is set by the limits above, not by the plumbing.
 
 ## Security
 
@@ -98,3 +109,8 @@ python3 scripts/history_test.py run --area volunteer-compare --kind e2e --machin
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: all three layouts, 20 sequential chats, 20 s
   concurrent, 5 code jobs; results and findings in
   [features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md) section 8.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: with instant pickup; layout A's chats failed (cause
+  not found, see its notes), B and C about 9 ms a chat.
+- `HistoryTest/runs/2026-11-12_113930Z_volunteer-compare_47942a3`: layout A alone, with gateway and node logs: passed.
+- Unit tests of the harness: `python3 -I scripts/test_volunteer_compare.py` (error labels, the code filter, the paced
+  loop against a fake gateway with a per-key limit).

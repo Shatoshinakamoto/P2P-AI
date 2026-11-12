@@ -18,7 +18,11 @@ the containers run as their own non-root users. Works in Git Bash on Windows (pa
 **Windows note (2026-11-12):** NTFS has no POSIX modes, so under Git Bash the 0700 and 0644 modes below are tried and
 skipped when they cannot apply (before this, `mkdir -m` stopped setup). The folders then keep the NTFS permissions
 they inherit, so keep the checkout inside your own user profile, where other users cannot read it. On Linux and
-macOS a mode that cannot be set still stops setup.
+macOS a mode that cannot be set still stops setup. The certificate files are the exception: Docker Desktop keeps the
+Linux modes of files a container writes in the shared folder's own metadata, which a Git Bash `chmod` does not
+change, so the gateway (UID 10001) could not read `tls/server/tls.key` (PC run rd14). Setup therefore sets
+`tls/server` to 0755 and `tls.key` to 0644 inside the same locked-down container that made them (no network, no
+capabilities, read-only root, your user), on every platform; the CA key stays 0600 and is never mounted.
 
 ## Options
 

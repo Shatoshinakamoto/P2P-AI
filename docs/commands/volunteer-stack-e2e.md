@@ -28,8 +28,10 @@ No environment variables are read.
 1. Removes anything an earlier run left (by the Compose project label), then runs `setup.sh --force --mock-ollama
    --models mock-model:1b --linux base --web docs --dev-tools`. Checks setup's own results (host-address check, three
    probes), that the secrets, certificates and `.env` exist, that `secrets/` is 0700 (skipped under Git Bash on
-   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder and that
-   `.env` holds no secret value.
+   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder, that a
+   container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
+   `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
+   secret value.
 2. Runs [`volunteer_stack_check.py`](volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
    only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that

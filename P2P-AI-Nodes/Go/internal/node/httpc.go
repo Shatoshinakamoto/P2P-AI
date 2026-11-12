@@ -119,7 +119,12 @@ func (c *Client) doCtx(ctx context.Context, method, path string, body any, heade
 
 // JSON performs a request and decodes a JSON object response.
 func (c *Client) JSON(method, path string, body any, headers map[string]string) (map[string]any, error) {
-	res, err := c.do(method, path, body, headers)
+	return c.JSONCtx(context.Background(), method, path, body, headers)
+}
+
+// JSONCtx is JSON with a context, so a long request (a heartbeat the gateway holds open) can be cut short.
+func (c *Client) JSONCtx(ctx context.Context, method, path string, body any, headers map[string]string) (map[string]any, error) {
+	res, err := c.doCtx(ctx, method, path, body, headers)
 	if err != nil {
 		return nil, err
 	}

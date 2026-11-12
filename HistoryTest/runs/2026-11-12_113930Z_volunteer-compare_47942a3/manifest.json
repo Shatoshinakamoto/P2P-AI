@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9a1a2ffc1d60a75a10f43ecffffba1396261062008ec53db10c356bd9f74dcd",
+   "size": 2897
+  },
+  "command.txt": {
+   "sha256": "5442c4b440eb6dde9e17518ee4704c599ceb12ae7a33c212303e79c91b675651",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "08a91920164764d004b1d16f622ceb43a57e06607d3c4c3290670b34a11b74eb",
+   "size": 136
+  },
+  "logs/dbgA_logs/compare.log": {
+   "sha256": "5f3799f5a70ace086bc1be8198dd7da2c98fcdebfd73d189436fc11b98da974e",
+   "size": 2335
+  },
+  "logs/dbgA_logs/gateway.log": {
+   "sha256": "6e4bd4a108250214ae4008d1c96a04f4791dda306741db1f5ff463671eef418d",
+   "size": 296190
+  },
+  "logs/dbgA_logs/node.log": {
+   "sha256": "fb896d464e56654a291fda3b1c6598544310cf47b8327380c9f6968aa22e97fc",
+   "size": 138
+  },
+  "projects/input/run.sh": {
+   "sha256": "329bd076e3665ca297eb7358184e870cd4c182ff1cf2931251b64d90cb58ec0c",
+   "size": 906
+  },
+  "results/out/A.json": {
+   "sha256": "5d27077b209eb41d8f0247f1829c3b762203229a651b6a455e48d39f06ff9a90",
+   "size": 511
+  },
+  "results/out/compare.md": {
+   "sha256": "abf1eb4f7811680dc8f936393ef80606a173cfefd4f7a029a0ef702211b2773f",
+   "size": 1127
+  },
+  "results/out/isolation.json": {
+   "sha256": "a187067d119a9e0c96c73616fc60fd7e3e3fbcd0377d90e78c8a6c75c4f36467",
+   "size": 441
+  },
+  "results/out/resources.json": {
+   "sha256": "7be4f1e68b346766cdcdb6653520d8ce4f7052a08697155115f96bffdcb957ec",
+   "size": 232
+  },
+  "results/summary.txt": {
+   "sha256": "05bbb1aa409533841a8bc506db48a116a9c806e5dbd2059dbed8e5ebc8a047b2",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44addabd85dd0cfeaefb0ef8374fef879168ee3d7ef719c3a34edf10ab34228b",
+  "run_id": "2026-11-12_113228Z_volunteer-compare_47942a3"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "2026-11-12T11:41:45Z",
+  "commit": "47942a36",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:39:30Z",
+  "dirty": false,
+  "duration_s": 75.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_113930Z_volunteer-compare_47942a3",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dbgA_logs/gateway.log": {
+    "private-ip": 878
+   },
+   "results/out/isolation.json": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Layout A alone, to look into its failed chats in run 113228Z",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

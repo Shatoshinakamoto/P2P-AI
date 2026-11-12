@@ -4653,6 +4653,10 @@ Regression bounds for this hardware class (a 1B model on the CPU, one attached n
 Improvement targets for stage 1, same hardware and command:
 * Client time to first token p50 ≤ 0.3 s and p95 ≤ 0.5 s, by taking the poll wait out of the attached-node path: hold the heartbeat open at the gateway until a command arrives or a short timeout passes (a long poll, within `GATEWAY_HEARTBEAT_TIMEOUT_SEC`), so a command reaches the node at once and without more traffic. That wait is most of today's 0.7 s, and `P2P_NODE_HEARTBEAT_S` cannot go below 1 s.
 * Node first chunk mean ≤ 0.15 s: the same item, measured at the gateway.
+* **Status (2026-11-12):** the long poll is built in the Go gateway and the Go node (NODE-SPEC section 3, "Instant
+  pickup"; `wait_ms` and `held`). The other four nodes and gateways keep polling and still work with it. The cloud
+  comparison runs ([commands/volunteer-compare.md](docs/commands/volunteer-compare.md)) measure it with the mock model; this
+  baseline is to be taken again on the PC with a real model.
 * Generation speed is bound by the hardware and gets no target. It is tracked for regressions once the streamed and non-streamed figures above are understood.
 
 A later baseline is taken with the same command and compared by the means. A run with another model or on other hardware is a baseline of its own, not a comparison. The suggested target from before the baseline (p50 first token under 1.5 s) is met already and is replaced by the bounds above.
@@ -4900,7 +4904,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry. **All four gateways done** 2026-11-08: per-key model allow-lists, ETag, `GET /v1/models/{id}`. Open: Hermes accepted end to end on a real install. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
 - [~] Generation options validated and output length capped (`GATEWAY_MAX_OUTPUT_TOKENS`). **All four gateways done** 2026-11-08. Open: a node-side bound. (features/gateway-api-routes.md section 2.7)
 - [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6)
-- [ ] Nodes keep heartbeating while a `load_model` pull runs (the Python node handles commands inside its heartbeat loop, so it drops out of routing during a download). (features/gateway-api-routes.md section 6)
+- [x] Nodes keep heartbeating while a `load_model` pull runs: `load_model`/`unload_model` run on a background model worker (queue of 8, in order, stopped at shutdown) in all five nodes (2026-11-12, PRs #386 #387 #388 and the C++ one; NODE-SPEC 3.2 "Model commands"). Windows check of the Rust and C++ builds in the next PC batch. (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
 - [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
@@ -7029,7 +7033,7 @@ sequenceDiagram
 | `POST` | `/v1/node/hello` | enroll token (unless open enrollment is on) | Step 1: the node sends `{protocol_version, identity:{peer_id, public_key_hex}, client_nonce_hex}`; the gateway answers `{gateway_id, server_nonce_hex}` |
 | `POST` | `/v1/node/auth` | proof of the node key | Step 2: `{peer_id, signature_hex}` over both nonces and the gateway id; answers `{session_token}` |
 | `POST` | `/v1/node/capabilities` | session token | Step 3: hardware, loaded models, mode, optional platform record and sandbox and web runner records |
-| `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status}`; the answer carries the signed commands for this node |
+| `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status, wait_ms?}`; the answer carries the signed commands for this node. With `wait_ms` the gateway holds the request until a command is queued or the wait ends (at most 10 s and a third of `GATEWAY_HEARTBEAT_TIMEOUT_SEC`) and adds `held: true` (instant pickup, NODE-SPEC section 3) |
 | `POST` | `/v1/node/events` | session token | Step 5: streaming events of a job (tokens, tool calls, progress, errors) |
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
@@ -7057,6 +7061,14 @@ any envelope whose signature, gateway id, expiry or nonce is wrong.
   live session token is charged to that node's own bucket instead, ten times the per-IP rate and burst (200/s and 400
   with the defaults; added 2026-11-12), so clients and other nodes behind the same address cannot use up a node's
   allowance and its token events are not refused with 429 under load (NIST SC-5).
+* **Bounded holds.** A held heartbeat ends when a command is queued, when `wait_ms` passes, when the node disconnects
+  or when the gateway stops. A `wait_ms` that is not a positive whole number is ignored (CWE-20). There is at most one
+  held request per attached peer at a time in practice, and every request is still charged to the peer's bucket
+  (CWE-400, NIST SC-5).
+* **Departed nodes.** A node that closes its held heartbeat (it is stopping, or its connection broke) is taken out of
+  routing at once and counts as offline until its next heartbeat, which routes it again. A command already queued for
+  it stays queued, and a request waiting for that node's acknowledgement fails over within about a second instead of
+  after the heartbeat timeout (fail closed for routing, NIST SC-5).
 * **Complete answers.** A job's answer must match the `completed` event's `result_sha256` and, when the node sends it,
   `token_events` (NODE-SPEC 3.3). Otherwise a non-streamed answer is rebuilt from `result_gzip_b64` when possible, or the
   job fails as a node error; a stream ends with an error line, never a clean `done` (CWE-354, NIST SI-7; added
@@ -13665,7 +13677,7 @@ None added. TypeScript gateway: Node.js built-ins only (`fetch`, `crypto`). Rust
 * **Rejected local model as the only local model.** A node that reports no models counts as serving every model (unchanged router rule). If a pull's digest check fails, the delete fails too, and the gateway's own Ollama has no other model, its model list is empty and a request naming exactly that model could reach it. The pull answers `digest_mismatch_not_removed` and the log says to remove the model by hand; do that at once.
 * **No embeddings through attached nodes.** NODE-SPEC needs an embedding command (and the five node implementations need to support it) first. Until then, run embedding models on the gateway's own Ollama or on HTTP-registered nodes.
 * **A short window after a pull.** Ollama lists a pulled model when it writes the manifest, at the end of the download; the gateway checks the digest right after Ollama answers. A rebalance-tick refresh that falls between the two could route the model for that moment. Pull with a digest when no clients are using that model name, or pull on a node first.
-* **Pull and node heartbeats.** At least the Python node handles commands inside its heartbeat loop, so while it downloads a large model it stops heartbeating, and the gateway takes it out of routing until the download finishes. The pull itself still completes and is reported. Fixing this is a node change.
+* **Pull and node heartbeats.** Fixed 2026-11-12: all five nodes run `load_model` on a background worker, so they keep heartbeating during a download (NODE-SPEC 3.2, "Model commands"). A node built before that stops heartbeating while it downloads a large model, and the gateway takes it out of routing until the download finishes.
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
 * **Digests are reported by nodes.** For attached nodes the digest in the catalog is what the node says it has loaded (the node verified it against Ollama). The gateway cannot check the bytes itself. With `GATEWAY_MODEL_CATALOG_FILE` (Go gateway) the reported digest must equal the operator's pin, which stops a swapped tag but not a node that lies.
 * **Allow-lists are per key, not per user.** The web app's users all share the web's gateway key unless it creates one key per user.
@@ -17312,6 +17324,13 @@ sequenceDiagram
 6. **Reconnect.** A failed cycle sleeps `jittered(b)` and then sets `b = next_backoff(b)`. The sleep ends early on
    shutdown. A 401 on an authenticated call clears the session, so the next cycle registers again.
 
+7. **Model commands (all five nodes).** `load_model` and `unload_model` run on one background model worker,
+   in the order received, so a pull that downloads for minutes no longer stops the heartbeats (NODE-SPEC 3.2, "Model
+   commands"). At most 8 wait behind the running one; one more is refused with `resource_exhausted` /
+   `model queue full`. At shutdown no queued command starts, a running pull stops at its next progress line, both
+   answer `unavailable` / `shutting down`, and the node waits for the worker for the same `SHUTDOWN_GRACE_S`.
+   Enforcing `max_loaded_models` on the loop skips a round while a model command holds the model lock.
+
 Loaded models stay loaded in Ollama, and the next start reconciles them. `--once` is unchanged: one cycle, wait for the
 jobs it started, then exit 0 or 1.
 
@@ -17326,6 +17345,7 @@ jobs it started, then exit 0 or 1.
 | Jobs end without a terminal state, and users wait for the job timeout | Every admitted job ends with `unavailable` or `cancelled`; terminal events are retried | SC-24; availability |
 | Work starts on a node that is shutting down | `admit` refuses with `unavailable` once shutdown began, and so does the command handler | deny by default |
 | A signal handler corrupts state | Handlers only store to an atomic flag or set an event, which is async-signal-safe | CWE-479, CWE-364 |
+| A long model download stops the heartbeats, so the node leaves routing | Model commands run on a background worker with a queue of 8; the loop never waits for it | CWE-400, CWE-770; SC-5 |
 | Error text leaks internals | Fixed messages only: `job cancelled`, `node shutting down` | ASVS V7.4 |
 | The jitter generator is mistaken for a secret source | It uses the ordinary random generator on purpose and is marked so (`nosec B311`, `#nosec G404`, comments in Rust and C++). Keys and nonces still come from each language's CSPRNG. | CWE-338 (not applicable: not a secret) |
 
@@ -17383,6 +17403,9 @@ None added or changed. Each node uses only its standard library:
   sends `token_events`; since 2026-11-12 the gateway checks both, so a gap fails the job instead of cutting the answer.
 - **Abandoned jobs.** A job stuck before Ollama's first chunk gets no `unavailable` event. The gateway sees the node
   stop heartbeating and fails the job over after its heartbeat timeout.
+- **A slow model load at shutdown.** A load that Ollama itself is slow to finish (not a pull) can outlast the 5 s
+  grace; the node then exits and the gateway sees the load fail at its own timeout. In Rust and C++ a `Node` used as a
+  library without `start_model_worker` still runs model commands inline (the CLI always starts the worker).
 - **Retry delays block the sending thread.** A command result's retry delays the next command in the same heartbeat
   by at most 1.5 s. This is bounded, and the delays are skipped once shutdown begins.
 
@@ -24565,6 +24588,18 @@ for CVEs when it is added.
   (the local CA fix this stack needed for Python clients).
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: the comparison runs below, **pass** (every layout
   measured).
+- `HistoryTest/runs/2026-11-12_112920Z_node-pickup_47942a3`: instant pickup, Go gateway and Go node suites (vet for
+  Linux and Windows, `-race`, govulncheck), **pass**.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: first comparison with instant pickup; layout A's
+  chats all failed (cause not found; read its notes), B and C valid. `..._113930Z_volunteer-compare_47942a3`: layout A
+  alone with gateway and node logs, **pass**.
+- `HistoryTest/runs/2026-11-12_114434Z_volunteer-compare_01a5ee9` (harness unit tests, **pass**) and
+  `..._114440Z_volunteer-compare_01a5ee9`: the comparison after instant pickup, below, every layout measured.
+- `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the Windows certificate-mode fix (PC run rd14) and
+  the Linux stack end to end, 31 checks, **pass**.
+- `HistoryTest/runs/2026-11-12_115530Z_volunteer-compare_75e6cd4`: layout B alone with logs, **pass** (no 502 alone).
+- `HistoryTest/runs/2026-11-12_115915Z_node-pickup_d8783f5` (Go suites with the departed-node fix, **pass**) and
+  `..._120154Z_volunteer-compare_d8783f5`: the comparison after that fix, below, every layout measured.
 
 #### Comparison with today's layout (2026-11-12)
 
@@ -24589,8 +24624,8 @@ What this shows:
 
 - **Every job waits for the next heartbeat.** Nodes fetch work in their heartbeat answer every
   `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time takes about 5 s in every layout; the layouts differ by
-  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12 and
-  is the next change; the comparison will be run again with it.
+  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12;
+  the results with it are below.
 - **Empty answers returned as success.** Under concurrent load, some chats came back `200` with no text
   (`no_text_samples` in the reports: `finish_reason` `stop`, `content` null). Cause, confirmed by running B again with
   a raised limit (no failures then): the gateway's per-IP limit (20/s, burst 40) also counted the node's own token
@@ -24602,6 +24637,46 @@ What this shows:
   gateway, and from it the node could reach the LAN and the cloud metadata address (section 6).
 - **Footprint.** All three run four containers. C costs about 10 MiB more (its own gateway), and its setup takes
   about 4 s longer, mostly the local CA and certificate.
+
+#### After instant pickup (2026-11-12)
+
+The same comparison with the Go gateway holding each heartbeat until work arrives and dropping a node that leaves
+(`HistoryTest/runs/2026-11-12_120154Z_volunteer-compare_d8783f5`). The harness now paces sequential chats at one
+every 250 ms (under the per-key limit) and labels each error with the gateway's error code.
+
+| Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
+|---|---|---|---|
+| sequential chat p50 / p95 (ms), before | 5013 / 5019 | 5013 / 5024 | 5013 / 5033 |
+| sequential chat p50 / p95 (ms), after | 11.1 / 14.0 | 10.8 / 13.1 | 11.2 / 12.8 |
+| sequential errors, after | none | none | none |
+| concurrent good answers per second, before / after | 1.17 / 3.03 | 1.21 / 3.03 | 1.49 / 3.10 |
+| concurrent p50 / p95 (ms), after | 34.6 / 41.2 | 33.9 / 41.4 | 35.9 / 43.4 |
+| concurrent errors, after | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 377 × `429 rate_limit_exceeded`, 375 × `503 no_capacity` |
+| code job p50 (ms), before / after | 5012 / 25.1 | 5008 / 30.5 | 5013 / 26.2 |
+| empty answers returned as success, after | 0 | 0 | 0 |
+
+What this shows:
+
+- **A job reaches the node in milliseconds.** One request at a time now takes about 11 ms through the gateway, the
+  node and the mock Ollama, against about 5 s before, in every layout. Code jobs went from about 5 s to about 30 ms.
+- **Throughput is now set by the safety limits, not the plumbing.** The 429 and 503 answers in A and C are the limits
+  working as designed (CWE-770): each client key may send 5 requests a second (burst 10), the gateway takes 20 a
+  second from one address (all client threads share one here), and a node takes 60 jobs a minute and 2 at a time
+  (`rate_limit_per_min`, `max_concurrent_jobs`). The about 3 good answers a second over these 20 s are what was left of
+  the node's burst of 60 plus its refill of 1 a second; sustained, one node takes 1 job a second by default. With a
+  real model an answer takes seconds, so these limits rarely bind.
+- **No empty answers.** The integrity check (attached answers checked against `result_sha256`) and the per-peer
+  bucket removed the empty `200` answers of the first runs.
+- **A node that leaves is dropped at once.** Before this fix, layout B (run right after layout A on the same
+  gateway) answered 6 chats with `502 upstream_error` and slowly: A's node had stopped, but the gateway kept it
+  routable for the whole heartbeat timeout (30 s), and work sent to it waited and failed. Layout B alone had no 502
+  (run `115530Z`). The gateway now takes a node out of routing as soon as it closes its held heartbeat, and a request
+  waiting for that node fails over within a second; B then matched A and C. On a real network this is what a
+  volunteer sees when a node is switched off: its jobs move on at once.
+- **Layout A once failed every chat** (run `113228Z`) and passed in the four runs after it; the cause is not known.
+  That run kept only status codes; the harness now records the gateway's error code, so a repeat would show more.
+- **The layouts now perform the same.** With the mock Ollama, A, B and C are within a millisecond of each other; the
+  differences that remain are isolation (only C keeps every node network isolated) and footprint (section 8 above).
 
 
 <!-- source: docs/features/web-fetch.md -->
@@ -31459,8 +31534,8 @@ today's layout against the new one, measured by the same code. Added 2026-11-12.
 ```
 scripts/volunteer_compare.sh --replace [--out DIR] [--layouts A,B,C] [--seq N] [--duration S]
 python3 scripts/volunteer_compare.py --layout A|B|C --gateway https://HOST:PORT --ca CA.pem \
-    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--concurrency C]
-    [--duration S] [--runs N] [--wait S]
+    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--seq-interval-ms MS]
+    [--concurrency C] [--duration S] [--runs N] [--wait S]
 ```
 
 Needs Linux Docker Engine (A and B publish the test gateway on the default bridge's address, which Docker Desktop
@@ -31489,6 +31564,7 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 | `--model` | string | required | 1-128 of letters, digits, `._:-/` | the model to chat with |
 | `--approve` | flag | off | | approve attached nodes that wait for approval |
 | `--seq` | integer | `20` | 0-500 | sequential chats after three warm-ups |
+| `--seq-interval-ms` | integer | `250` | 0-10000 | start sequential chats at most this often; 250 stays under the gateway's per-key limit (5 a second, burst 10), so a fast layout measures latency, not the limit; 0 sends them back to back |
 | `--concurrency` | integer | `8` | 1-64 | client threads, one throwaway key each |
 | `--duration` | integer | `20` | 0-600 | seconds of concurrent chats |
 | `--runs` | integer | `0` | 0-100 | code jobs (`python3 -c print(1)`) through `/v1/runs` |
@@ -31499,7 +31575,8 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 
 Per layout: setup time (wall clock of the layout's setup script, images prebuilt); seconds until a node is attached and
 until the model is listed, counted from when measuring starts after setup; sequential chat latency (p50, p95, mean);
-concurrent chats (successful requests per second, p50, p95, error labels such as `429` or `200_no_text`); code-job
+concurrent chats (successful requests per second, p50, p95, error labels such as `429 rate_limit_exceeded`,
+`503 no_capacity` or `200_no_text`); code-job
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](docs/commands/isolation-probe.md)) on every network the node container joins.
 
@@ -31509,9 +31586,18 @@ unwanted one (the host or the LAN). When a chat answers 200 without assistant te
 three `no_text_samples`: the answer's top-level keys, `finish_reason`, the content's type and length and the time,
 never the text itself.
 
+An error label is the HTTP status followed by the gateway's error code (`error.code` of the answer). Only a code of
+1-40 lower-case letters and underscores is kept, never the message, because the answer is untrusted (CWE-117, CWE-532).
+The codes tell a safety limit from a fault: `rate_limit_exceeded` is the per-key limit (5 a second, burst 10) or the
+gateway's per-IP limit (20 a second; every client thread shares one address), and `no_capacity` means the node refused
+for its own limits (`rate_limit_per_min` 60 and `max_concurrent_jobs` 2 by default). Those are the limits working as
+designed (CWE-770). `upstream_error`, `data_loss` and `200_no_text` are faults.
+
 The mock Ollama answers at once, so the times are the plumbing (gateway, node, TLS, sockets, scheduling), not a model.
-**Known effect:** the nodes fetch work in their heartbeat answer every `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a
-time waits close to 5 s in every layout.
+**Known effect:** before instant pickup (2026-11-12) the nodes fetched work in their heartbeat answer every
+`P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time waited close to 5 s in every layout. The Go node now asks the
+gateway to hold its heartbeat until work arrives (NODE-SPEC section 3, "Instant pickup"), and a chat takes about 10 ms;
+with that, concurrent throughput is set by the limits above, not by the plumbing.
 
 ### Security
 
@@ -31543,6 +31629,11 @@ python3 scripts/history_test.py run --area volunteer-compare --kind e2e --machin
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: all three layouts, 20 sequential chats, 20 s
   concurrent, 5 code jobs; results and findings in
   [features/volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md) section 8.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: with instant pickup; layout A's chats failed (cause
+  not found, see its notes), B and C about 9 ms a chat.
+- `HistoryTest/runs/2026-11-12_113930Z_volunteer-compare_47942a3`: layout A alone, with gateway and node logs: passed.
+- Unit tests of the harness: `python3 -I scripts/test_volunteer_compare.py` (error labels, the code filter, the paced
+  loop against a fake gateway with a per-key limit).
 
 
 <!-- source: docs/commands/volunteer-setup.md -->
@@ -31567,7 +31658,11 @@ the containers run as their own non-root users. Works in Git Bash on Windows (pa
 **Windows note (2026-11-12):** NTFS has no POSIX modes, so under Git Bash the 0700 and 0644 modes below are tried and
 skipped when they cannot apply (before this, `mkdir -m` stopped setup). The folders then keep the NTFS permissions
 they inherit, so keep the checkout inside your own user profile, where other users cannot read it. On Linux and
-macOS a mode that cannot be set still stops setup.
+macOS a mode that cannot be set still stops setup. The certificate files are the exception: Docker Desktop keeps the
+Linux modes of files a container writes in the shared folder's own metadata, which a Git Bash `chmod` does not
+change, so the gateway (UID 10001) could not read `tls/server/tls.key` (PC run rd14). Setup therefore sets
+`tls/server` to 0755 and `tls.key` to 0644 inside the same locked-down container that made them (no network, no
+capabilities, read-only root, your user), on every platform; the CA key stays 0600 and is never mounted.
 
 ### Options
 
@@ -31729,8 +31824,10 @@ No environment variables are read.
 1. Removes anything an earlier run left (by the Compose project label), then runs `setup.sh --force --mock-ollama
    --models mock-model:1b --linux base --web docs --dev-tools`. Checks setup's own results (host-address check, three
    probes), that the secrets, certificates and `.env` exist, that `secrets/` is 0700 (skipped under Git Bash on
-   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder and that
-   `.env` holds no secret value.
+   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder, that a
+   container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
+   `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
+   secret value.
 2. Runs [`volunteer_stack_check.py`](docs/commands/volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
    only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that
@@ -35687,12 +35784,24 @@ The seed is the node's signing secret, so every node handles the file the same w
 | 1 | `POST /v1/node/hello` `{protocol_version:1, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B)}` |
 | 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
 | 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
-| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus}` | `{commands:[SignedEnvelope…]}` |
+| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus, wait_ms?}` | `{commands:[SignedEnvelope…], held?}` |
 | 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
 (1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+
+**Instant pickup** (optional; added 2026-11-12; the Go node and the Go gateway). Without it a command waits for the node's
+next heartbeat, up to one interval. A node may send `wait_ms`, a whole number of milliseconds (the Go node sends its
+interval, at most 10000). A gateway that supports it answers at once when a command is waiting, and otherwise holds the
+request until one is queued or `wait_ms` has passed (the Go gateway also caps the hold at 10 s and at a third of its
+heartbeat timeout, so a held node never looks offline), and adds `held: true`. After a held answer the node sends its next
+heartbeat at once; housekeeping that ran on every heartbeat (Reconcile, section 5; auto_load) then runs at most once per
+interval. A node must still sleep out the interval when `held` comes back early with no command, so a faulty gateway
+cannot make it spin, and must cut a held request short when shutdown begins. A gateway may treat a node that closes its
+held request as departed: no new work until its next heartbeat, and work waiting for it fails over (the Go gateway
+does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
+never held. Both keep the old behaviour.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
@@ -35755,6 +35864,21 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 (process sessions; Go node only so far; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
+
+Model commands (`load_model`, `unload_model`; all five nodes since 2026-11-12; in Rust and C++ the CLI starts the
+worker, and a node used as a library without it runs them inline): a pull can download for many minutes and loading a large model takes a while,
+so a node SHOULD NOT run them on its heartbeat loop, or it stops heartbeating and the gateway takes it out of routing
+until the command ends. The node queues each verified model command for one background model worker and goes on with
+the loop. The worker runs them one at a time, **in the order received**, and the policy check (section 4, the
+allow-list, the model cap, memory and the disk quota of section 4.1) runs when a command's turn comes, so an
+`unload_model` ahead of a `load_model` frees its slot as before. At most 8 commands wait behind the running one; one
+more is refused with `resource_exhausted` / `model queue full` (CWE-770). After shutdown began no queued command starts
+(`unavailable` / `shutting down`), and a running pull stops at its next progress line with the same answer; the node
+waits for the worker as long as for running jobs (section 11). Work on the heartbeat loop never waits for the worker:
+enforcing `max_loaded_models` skips a round while a model command runs. A running model command counts as real work for
+idle-time self-training (section 10: not idle, and a running `eval_job` stops with `aborted` / `preempted`). The
+gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
+as loaded, so it never needs the command to finish within one heartbeat.
 
 `run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
@@ -36033,7 +36157,8 @@ Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` an
 Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
 candidate with `size_gb ≤ budget − primary.size_gb` and `params_b ≤ 4` ("fast tier"). Cap = min(max_models, 2).
 Built-in catalog = `vectors.default_catalog`. Loading uses Ollama `keep_alive:-1` (`/api/generate`, empty prompt);
-unload `keep_alive:0`. Reconcile on every heartbeat: if `/api/ps` shows > cap models, unload the surplus.
+unload `keep_alive:0`. Reconcile on every heartbeat (at most once per interval with instant pickup, section 3): if `/api/ps`
+shows > cap models, unload the surplus.
 
 ### 6. Compression (vectors `compression`)
 Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥
@@ -38642,6 +38767,26 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - C++ node keeps heartbeating during a model download
+
+#### Fixed
+- C++: model commands on a model worker thread, as in the other four nodes (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - Rust node keeps heartbeating during a model download
+
+#### Fixed
+- Rust: model commands on a model worker thread, as in Go, Python and TypeScript (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - TypeScript node keeps heartbeating during a model download
+
+#### Fixed
+- TypeScript: model commands on a background model worker, as in Go and Python (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - Go and Python nodes keep heartbeating during a model download
+
+#### Fixed
+- Go, Python: `load_model`/`unload_model` run on a background model worker (in order, queue of 8, stopped at shutdown), so a long pull no longer stops the heartbeats (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - Go node lists only the installed models it serves
 

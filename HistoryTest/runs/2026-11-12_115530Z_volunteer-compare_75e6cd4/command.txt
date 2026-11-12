@@ -1,0 +1,1 @@
+bash projects/input/run.sh
