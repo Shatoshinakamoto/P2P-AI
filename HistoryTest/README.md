@@ -153,9 +153,13 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 01:42:44 | selftrain | `71bdb34` | pass | [Idle evaluation jobs, Go gateway with Go node, native, after the Windows changes to the script](runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md) |
+| 2026-11-12 01:28:07 | peer-node | `b82545b` | pass | [Volunteer peer node over TLS with the web runner in proxy mode open: a public page arrives, this host's own address by n](runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) |
 | 2026-11-12 01:28:02 | deploy | `b8dcffa` | pass | [Compose hardening check after the self-training variables](runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md) |
 | 2026-11-12 01:27:45 | deploy | `b8dcffa` | pass | [Node entrypoint self-training switch: deliberate faults](runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md) |
 | 2026-11-12 01:27:43 | deploy | `b8dcffa` | pass | [Node entrypoint: self-training switch tests](runs/2026-11-12_012743Z_deploy_b8dcffa/RUN.md) |
+| 2026-11-12 01:24:44 | peer-node | `b82545b` | pass | [Volunteer peer node over TLS with the sandbox runner and the web runner (proxy mode docs): setup, layout, smoke, web_fet](runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md) |
+| 2026-11-12 01:24:29 | peer-node | `b82545b` | pass | [Compose hardening check: peer node with every profile (init, sandbox, web), public gateway, egress stack](runs/2026-11-12_012429Z_peer-node_b82545b/RUN.md) |
+| 2026-11-12 01:24:19 | peer-node | `b82545b` | pass | [Peer node setup: release images and the new --web option (setup.sh with a stub-free --no-start run)](runs/2026-11-12_012419Z_peer-node_b82545b/RUN.md) |
 | 2026-11-12 01:06:22 | node-cpp | `11ae2e5` | pass | [C++ node self-training: deliberate faults, second run (after the test fixes)](runs/2026-11-12_010622Z_node-cpp_11ae2e5/RUN.md) |
 | 2026-11-12 01:04:35 | selftrain | `11ae2e5` | pass | [Idle evaluation jobs, Go gateway with the C++ node, native](runs/2026-11-12_010435Z_selftrain_11ae2e5/RUN.md) |
 | 2026-11-12 01:04:35 | node-cpp | `11ae2e5` | pass | [C++ node cross-compiled for Windows with idle-time self-training](runs/2026-11-12_010435Z_node-cpp_11ae2e5/RUN.md) |

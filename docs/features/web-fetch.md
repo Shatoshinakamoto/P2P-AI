@@ -9,7 +9,10 @@ gateway `P2P-AI-Gateways/Go/internal/gateway/net_tools.go` (with small changes i
 `missions.go`, `node_attach.go`, `node_workspace_tools.go`, `chat_tools.go`), manifest `deploy/toolkits/web.json`.
 Stacks: the main stack `deploy/compose.yml` starts the egress proxy and the web runner with the profile `web`, and
 checks the whole chain with the profile `webtest` (`deploy/smoke_web.py`); the test stack `deploy/compose.egress.yml`
-checks the runner and the proxy alone.
+checks the runner and the proxy alone. A volunteer turns both on with `deploy/peer-node/setup.sh --web docs|open`
+(profile `web` of `deploy/peer-node/compose.yml`, since 2026-11-12), and the public gateway's
+`deploy/gateway/compose.yml` passes `GATEWAY_NET_TOOLS` through. The runner image is `p2p-ai/web-runner:dev` (it was
+`p2p-ai/web:dev` until 2026-11-12, the same name as the web app's image).
 
 ## 1. Overview
 
@@ -315,10 +318,33 @@ mounted read-only. The node and the runner share no network.
 
 ### On a volunteer's machine
 
-The same pieces as the profile `web`: start `egress` and `web` next to the node, mount the `web_sock` volume into
-the node container read-only, give the web runner the gateway's public key file, and set
-`P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock` for the Go node. Settings: [commands/p2pweb.md](../commands/p2pweb.md),
-[configuration/compose-egress.md](../configuration/compose-egress.md).
+One option of the peer node setup ([commands/peer-node-setup.md](../commands/peer-node-setup.md)):
+
+```sh
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey <64 hex> --token-file ~/Downloads/enroll_token --web docs     # or --web open
+```
+
+On Windows: `.\deploy\peer-node\setup.ps1 ... -Web docs`. It writes `web` into `COMPOSE_PROFILES`,
+`P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock`, `P2P_EGRESS_MODE` and the volunteer's limits
+(`P2P_EGRESS_RATE_PER_MIN=60`, `P2P_EGRESS_MAX_MB_PER_DAY=500`) into `deploy/peer-node/.env`, and starts `egress` and
+`web` next to the node with the same container settings as the main stack's profile `web`:
+
+```mermaid
+flowchart LR
+  N[p2p-node: backend + gateway_egress] -- web_sock, read-only --> W[web: web_internal only]
+  W -- egress:3128 --> E[egress: web_internal + web_out]
+  E -- public addresses, ports 80 and 443 --> I((internet))
+  E -. refused .-> L[the volunteer's LAN, router, this host]
+```
+
+The node joins neither web network, the runner joins nothing else, the proxy is the only container with a way out,
+and neither publishes a port or mounts a folder of the machine. The volunteer reads what was fetched through their
+connection with `docker compose logs egress` (host names only, never paths). Every key:
+[configuration/peer-node-compose.md](../configuration/peer-node-compose.md). The gateway operator sets
+`GATEWAY_NET_TOOLS` (and the workspace settings) in `deploy/gateway/.env`
+([configuration/gateway-compose.md](../configuration/gateway-compose.md)). Check the whole volunteer path on one
+Linux machine: `scripts/peer-node-tls-test.sh --web` ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md)).
 
 ## 5. Dependencies
 
@@ -348,8 +374,13 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 ## 6. Limitations and known risks
 
-- **No volunteer setup script yet.** The main stack (`--profile web`) and the test stack start the runner and the
-  proxy; the volunteer node setup (`deploy/peer-node`) does not offer them yet.
+- **Volunteer setup: the first node only, built locally.** With several OSes (`--sandbox` with a list) only the
+  first node gets the web runner. Release archives do not list the runner and proxy images yet, so `setup.sh --web`
+  builds them, or with `--image` / `--no-build` needs them on the machine already (it checks first).
+  `setup.ps1 -Web` has not run on Windows yet (queued for the test PC).
+- **Mode `open` on a machine with its own public address.** The proxy refuses private addresses, not public ones,
+  so a service that listens on the volunteer's own public address (not behind a home router) is reachable through
+  the proxy like any public host. Keep mode `docs` on such a machine, or list that name in `P2P_EGRESS_BLOCK_HOSTS`.
 - **Go gateway only.** The Python, TypeScript and Rust gateways do not offer `web_fetch`; they ignore the node's
   `net` record.
 - **A host the operator lists is a channel without a person.** In a run, a model can put up to 2 KB of project data
@@ -406,8 +437,10 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 Node side: the first runs are on commit `2660b37` in the cloud container; the PC (Windows, Docker Desktop) repeated the
 compose checks in both proxy modes on main `f31ced4` without a TLS override. Gateway side: cloud runs on commit
-`ea8a0c2`. Whole chain on the main stack (profile `web`): cloud runs on commit `f4ebe73`, both proxy modes. No run of
-the gateway half on Windows and no agent run with a real model through the chain exist yet (requested from the PC).
+`ea8a0c2`. Whole chain on the main stack (profile `web`): cloud runs on commit `f4ebe73`, both proxy modes. Volunteer
+path (`deploy/peer-node`, `setup.sh --web`, a TLS gateway in another Compose project): cloud runs on commit `b82545b`,
+both proxy modes. No run of the gateway half on Windows, of `setup.ps1 -Web`, and no agent run with a real model
+through the chain exist yet (requested from the PC).
 
 | Run | What | Result |
 |---|---|---|
@@ -432,6 +465,11 @@ the gateway half on Windows and no agent run with a real model through the chain
 | [2026-11-12_000146Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md) | **Whole chain on the main stack**, proxy mode `docs`: `web-e2e` (switch per role, a page as untrusted text, links, `max_chars`, 9 addresses refused by the gateway, an unlisted host refused by the proxy, chat completions), and no fetched host in the gateway's log | pass, 22 of 22 (2 skipped: no private-name URL in this mode, no model) |
 | [2026-11-12_000233Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md) | Whole chain, proxy mode `open`: `https://192.168.1.1.nip.io/` refused by the proxy as `private_address` after it resolved the name | pass, 22 of 22 (2 skipped: unlisted host is allowed in this mode, no model) |
 | [2026-11-12_000314Z_security-scan_f4ebe73](../../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md) | `compose-hardening-check.py` over every service of the profiles `web`, `webtest`, `sandbox` and `test` | pass, 112 of 112 |
+
+| [2026-11-12_012419Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012419Z_peer-node_b82545b/RUN.md) | Volunteer setup: `setup.sh --web` writes the runner settings and one `COMPOSE_PROFILES` line only for `docs`/`open` with the Go node; bad modes and other node languages exit 2 without writing `.env` | pass, 15 tests |
+| [2026-11-12_012429Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012429Z_peer-node_b82545b/RUN.md) | `compose-hardening-check.py` over the peer node file with the profiles `init`, `sandbox` and `web` | pass, 84 of 84 |
+| [2026-11-12_012444Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md) | **Volunteer path**, proxy mode `docs`: `peer-node-tls-test.sh --sandbox --web`, a TLS gateway in its own Compose project and a peer node set up by `setup.sh --sandbox base --web docs`; layout (runner on `web_internal` only, no port, node on neither web network), smoke over https, then `smoke_web.py` with a page through the volunteer's proxy | pass, smoke 49 of 49, web 21 of 21 |
+| [2026-11-12_012807Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) | Volunteer path, proxy mode `open`: a public name for the host's own Docker bridge address (`172.17.0.1.nip.io`) refused by the proxy as `private_address` | pass, smoke 36 of 36, web 21 of 21 |
 
 In the cloud Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).

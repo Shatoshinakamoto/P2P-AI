@@ -6,7 +6,9 @@ check that (1) RELEASE-IMAGES.env lines are copied into deploy/.env only in the 
 form, never over an existing value, and the ingress image is used for gencert without a build,
 (2) a sandbox image pinned by digest gives P2P_SANDBOX_IMAGE_DIGEST in the peer node's .env, and
 (3) the peer node's setup.sh takes its node and runner images from a release archive's
-RELEASE-IMAGES.env only when they are digest-pinned, with explicit options winning, for any language.
+RELEASE-IMAGES.env only when they are digest-pinned, with explicit options winning, for any language, and
+(4) the peer node's --web option writes the web runner settings and the profile only for an allow-listed
+mode and the Go node, and leaves them commented out without it (deny by default, NIST CM-7).
 Security: CWE-93 / CWE-454 (injected settings), SLSA digest pinning. Standard library only.
 Run: python3 -I scripts/test_setup_images.py
 """
@@ -167,6 +169,52 @@ class PeerNodeSetup(unittest.TestCase):
 
     def test_tag_only_sandbox_image_sets_no_digest(self):
         self.assertNotIn("P2P_SANDBOX_IMAGE_DIGEST", self.sandbox_env("p2p-ai/sandbox:dev"))
+
+
+    # --web (docs/features/web-fetch.md): the web runner and its egress proxy, Go node only.
+    @staticmethod
+    def active(env: str, key: str) -> list[str]:
+        """The values of the uncommented KEY=... lines of a .env text."""
+        return [ln.split("=", 1)[1] for ln in env.splitlines() if ln.startswith(key + "=")]
+
+    def test_web_writes_the_runner_settings_and_profile(self):
+        r, env = self.run_peer(["--lang", "go", "--web", "docs"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.active(env, "COMPOSE_PROFILES"), ["web"])
+        self.assertEqual(self.active(env, "P2P_NODE_WEB_SOCKET"), ["/run/p2p-web/web.sock"])
+        self.assertEqual(self.active(env, "P2P_EGRESS_MODE"), ["docs"])
+        self.assertEqual(self.active(env, "P2P_EGRESS_RATE_PER_MIN"), ["60"])
+        self.assertEqual(self.active(env, "P2P_EGRESS_MAX_MB_PER_DAY"), ["500"])
+        self.assertEqual(self.active(env, "P2P_NODE_SANDBOX_SOCKET"), [])
+
+    def test_web_and_sandbox_share_one_profiles_line(self):
+        r, env = self.run_peer(["--lang", "go", "--sandbox", "base", "--web", "open"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.active(env, "COMPOSE_PROFILES"), ["sandbox,web"])
+        self.assertEqual(self.active(env, "P2P_EGRESS_MODE"), ["open"])
+        self.assertEqual(self.active(env, "P2P_NODE_SANDBOX_SOCKET"), ["/run/p2p-sandbox/sandbox.sock"])
+
+    def test_sandbox_alone_keeps_its_profile(self):
+        r, env = self.run_peer(["--lang", "go", "--sandbox", "base"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.active(env, "COMPOSE_PROFILES"), ["sandbox"])
+        self.assertEqual(self.active(env, "P2P_NODE_WEB_SOCKET"), [])
+
+    def test_without_options_nothing_optional_is_on(self):
+        r, env = self.run_peer(["--lang", "go"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for key in ("COMPOSE_PROFILES", "P2P_NODE_WEB_SOCKET", "P2P_EGRESS_MODE", "P2P_NODE_SANDBOX_SOCKET"):
+            self.assertEqual(self.active(env, key), [], key)
+
+    def test_web_refuses_unknown_modes_and_other_node_languages(self):
+        # SECURITY: allow-listed values only (CWE-20); a refusal writes no .env at all.
+        for args in (["--lang", "go", "--web", "all"], ["--lang", "go", "--web", "docs;id"],
+                     ["--lang", "go", "--web", "DOCS"], ["--lang", "python", "--web", "docs"],
+                     ["--lang", "rust", "--web", "open"]):
+            r, env = self.run_peer(args)
+            self.assertEqual(r.returncode, 2, (args, r.stderr))
+            self.assertEqual(env, "", args)
+            self.assertIn("--web", r.stderr)
 
 
 if __name__ == "__main__":

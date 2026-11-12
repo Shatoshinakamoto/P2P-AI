@@ -1,7 +1,7 @@
 # deploy/peer-node/compose.yml -- production "peer node": what a compute supplier runs.
 #
 # Purpose: run one P2P node and its own Ollama, and attach the node to a gateway that runs
-# somewhere else (another machine, another network). Nothing else runs here: no gateway, no web.
+# somewhere else (another machine, another network). Nothing else runs here: no gateway, no web app.
 #
 #   One command: deploy/peer-node/setup.sh --gateway-url ... (docs/commands/peer-node-setup.md)
 #   or by hand:
@@ -28,6 +28,13 @@
 #   - Optional sandbox runner (profile "sandbox", any node language; docs/features/sandbox-runner.md):
 #     off unless COMPOSE_PROFILES=sandbox and P2P_NODE_SANDBOX_SOCKET are set. It has no network
 #     at all, runs as its own non-root UID, and runs only jobs the gateway signed.
+#   - Optional web runner and egress proxy (profile "web", Go node only; docs/features/web-fetch.md):
+#     off unless COMPOSE_PROFILES holds web and P2P_NODE_WEB_SOCKET is set (setup.sh --web). The
+#     runner fetches public pages for gateway-signed web_fetch commands. It sits on an internal
+#     network with the proxy only; the proxy is the one container with a way out, refuses private,
+#     loopback, link-local and metadata addresses after resolving each name itself (so this host's
+#     LAN stays out of reach), and publishes no port (NIST SC-7, CWE-918). No folder of this host
+#     is mounted into either of them.
 # Every setting: docs/configuration/peer-node-compose.md.
 name: p2p-peer-node
 
@@ -133,6 +140,10 @@ services:
       sandbox:
         condition: service_healthy
         required: false
+      # Only with the "web" profile (the web runner behind the egress proxy); skipped otherwise.
+      web:
+        condition: service_healthy
+        required: false
     environment:
       P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}
       # The gateway's node address, for example https://gateway.example.org:8090.
@@ -172,6 +183,11 @@ services:
       # every run_job, so it never runs code for the gateway. With the "sandbox" profile (any node
       # language), set it to /run/p2p-sandbox/sandbox.sock.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
+      # Web runner socket (docs/features/web-fetch.md). Empty (default): the node answers every
+      # web_fetch with net_tools_disabled and reports no "net" record. With the "web" profile and
+      # NODE_LANG=go (the only node that forwards web_fetch; the entrypoint refuses it for the
+      # others), set it to /run/p2p-web/web.sock.
+      P2P_NODE_WEB_SOCKET: ${P2P_NODE_WEB_SOCKET:-}
       # Workspace tools for the gateway's projects (Go node only; off when empty). Set
       # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node, the Node.js 22 runtime in the Go node image, to let
       # the gateway run file tools on project copies it sent this node; P2P_NODE_MCP_READ_ONLY=1
@@ -203,6 +219,11 @@ services:
       # The sandbox socket directory, read-only for the node: it can connect, not create or remove
       # files. Empty unless the sandbox profile is on.
       - sandbox_sock:/run/p2p-sandbox:ro
+      # The web runner's socket directory, read-only for the node in the same way. Empty unless
+      # the web profile is on. SECURITY: the node never joins web_internal or web_out, and the
+      # runner never joins backend or gateway_egress, so this socket is the one path between
+      # them (NIST SC-7).
+      - web_sock:/run/p2p-web:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -279,6 +300,107 @@ services:
     # Exit 3 means a job replaced the runner's socket: the container restarts clean.
     restart: unless-stopped
 
+  # Optional egress proxy for the web runner: `COMPOSE_PROFILES=web` (or `sandbox,web`) and
+  # `P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock` in .env (setup.sh --web does it). The same container
+  # settings as the main stack's profile web (deploy/compose.yml), which the cloud and PC tests check.
+  # The layout is the control (NIST SC-7, CWE-918):
+  #   web_internal  `internal: true`: no route out and no route to this host's LAN. Only the web
+  #                 runner and the proxy are on it.
+  #   web_out       an ordinary bridge. ONLY the proxy is attached to it.
+  # So the only path from the web runner to anywhere is the proxy, and the proxy connects only to
+  # public unicast addresses on ports 80 and 443: never 10/8, 172.16/12 (Docker's bridges), 192.168/16
+  # (home routers), 100.64/10, loopback, link-local, cloud metadata or the IPv6 local ranges.
+  egress:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    profiles: [web]
+    # SECURITY: no `ports:` (nothing on this host can be reached from outside through it) and not
+    # on backend or gateway_egress: only the web runner can reach it. Publishing it would offer this
+    # volunteer's connection to others.
+    networks: [web_internal, web_out]
+    environment:
+      # docs (default, the safer choice) = only the documentation and package sites of the built-in
+      # list plus ALLOW_HOSTS; open = every public host. BLOCK_HOSTS are refused in both. Private, loopback,
+      # link-local and metadata addresses are refused in both modes, after the proxy resolved the
+      # name itself (docs/features/egress-proxy.md).
+      P2P_EGRESS_MODE: ${P2P_EGRESS_MODE:-docs}
+      P2P_EGRESS_ALLOW_HOSTS: ${P2P_EGRESS_ALLOW_HOSTS:-}
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-}
+      # This volunteer's limits (CWE-400, NIST SC-5): requests per minute, megabytes per day.
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_EGRESS_RATE_PER_MIN:-60}
+      P2P_EGRESS_MAX_MB_PER_DAY: ${P2P_EGRESS_MAX_MB_PER_DAY:-500}
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's
+    # default seccomp profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6); its own UID, not the
+    # node's (10001) or the sandbox runner's (10002).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10003:10003"
+    # SECURITY: resource limits for a small proxy (CIS Docker 5.10, 5.11, 5.28; CWE-770).
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The image has no shell and no curl: the binary asks its own /healthz.
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  # Optional web runner: fetches one public page for a gateway-signed web_fetch command, through the
+  # proxy and nothing else, and hands the node the text on a Unix socket (docs/commands/p2pweb.md).
+  web:
+    image: ${P2P_WEB_RUNNER_IMAGE:-p2p-ai/web-runner:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.web
+    profiles: [web]
+    depends_on:
+      egress: { condition: service_healthy }
+    # SECURITY: ONLY the internal network. The runner reads its own routing table at start and
+    # refuses to run with a default route, so attaching it to an ordinary network by mistake stops
+    # it (NIST SC-7, fail closed).
+    networks: [web_internal]
+    environment:
+      P2P_WEB_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # SECURITY: the runner verifies the gateway's Ed25519 signature on every command itself, with
+      # the same public key the node and the sandbox runner use (CWE-345). Only the public half is here.
+      P2P_WEB_GATEWAY_PUBKEY_FILE: /gateway/gateway_public_key_hex
+      # The only address the runner ever dials (never read from HTTP_PROXY or NO_PROXY).
+      P2P_WEB_PROXY: egress:3128
+      P2P_WEB_SOCKET: /run/p2p-web/web.sock
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's
+    # default seccomp profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6). No folder of this host
+    # and no project copy is mounted: a page cannot get the runner to read files that are not there
+    # (OWASP LLM02). Not the UID of the node (10001), the sandbox (10002) or the proxy (10003); the
+    # node's group, so the node can connect to the socket (mode 0660).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10005:10001"
+    # SECURITY: resource limits (CIS Docker 5.10, 5.11, 5.28; CWE-770): four pages of 2 MiB at a time.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    volumes:
+      # The gateway's public key only (read-only), the same folder the node and the sandbox read.
+      - ./gateway:/gateway:ro
+      - web_sock:/run/p2p-web
+    healthcheck:
+      # The image has no shell: the binary asks its own socket for the info record.
+      test: ["CMD", "/p2pweb", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
 secrets:
   enroll_token:
     # SECURITY: out of version control (.gitignore). Keep secrets/ owner-only (chmod 700); the file
@@ -293,6 +415,12 @@ networks:
   gateway_egress: {}
   # Outbound for the one-shot model download only.
   egress: {}
+  # Profile web: the web runner and the egress proxy. SECURITY: `internal: true` removes the route
+  # to the outside and to this host's other networks.
+  web_internal:
+    internal: true
+  # Profile web: outbound for the egress proxy only.
+  web_out: {}
 
 volumes:
   ollama_data:
@@ -302,3 +430,8 @@ volumes:
   sandbox_sock:
     driver: local
     driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
+  # The web runner's socket directory. tmpfs, so the socket never touches disk; owned by the runner
+  # (10005) and searchable by the node's group (10001), nobody else (mode 0750).
+  web_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10005,gid=10001,mode=0750" }

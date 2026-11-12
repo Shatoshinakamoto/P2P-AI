@@ -81,6 +81,15 @@ services:
       # re-checked at every step; every write call waits for the approval of the run's key (NIST
       # AC-3; docs/features/agent-runs.md).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      # Internet tools (web_fetch), off by default; needs WORKSPACE_TOOLS. An approved Go node whose
+      # volunteer runs the web runner and egress proxy (deploy/peer-node, setup.sh --web) fetches one
+      # public page as untrusted text. off | admin (admin keys only) | all. In agent runs the first
+      # request to a host that is not in NET_ALLOWED_HOSTS waits for the run's owner.
+      # SECURITY: pages are attacker-controlled text and an address can carry data out; keep it off
+      # or admin unless every key holder may read the web (CWE-918, OWASP LLM01; docs/features/web-fetch.md).
+      GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
+      GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
+      GATEWAY_NET_MAX_TEXT_BYTES: ${GATEWAY_NET_MAX_TEXT_BYTES:-65536}
       # Remote MCP endpoint for MCP clients such as Hermes, off by default; needs WORKSPACE_TOOLS.
       # SECURITY: read-only sessions unless an editor asks for write access; membership re-checked on
       # every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).

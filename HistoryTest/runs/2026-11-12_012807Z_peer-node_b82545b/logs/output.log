@@ -1,0 +1,121 @@
+== images
+== test CA and gateway certificate for [REDACTED:private-ip]
+== public gateway (deploy/gateway/compose.yml)
+ Volume p2p-tls-test-gw_gateway_pub Creating 
+ Volume p2p-tls-test-gw_gateway_pub Creating 
+ Network p2p-tls-test-gw_default Creating 
+ Network p2p-tls-test-gw_default Creating 
+ Volume p2p-tls-test-gw_gateway_data Creating 
+ Volume p2p-tls-test-gw_gateway_data Creating 
+ Volume p2p-tls-test-gw_gateway_pub Created 
+ Volume p2p-tls-test-gw_gateway_pub Created 
+ Volume p2p-tls-test-gw_gateway_data Created 
+ Volume p2p-tls-test-gw_gateway_data Created 
+ Network p2p-tls-test-gw_default Created 
+ Network p2p-tls-test-gw_default Created 
+ Container p2p-tls-test-gw-gateway-1 Creating 
+ Container p2p-tls-test-gw-gateway-1 Created 
+ Container p2p-tls-test-gw-gateway-1 Starting 
+ Container p2p-tls-test-gw-gateway-1 Started 
+ Container p2p-tls-test-gw-gateway-1 Waiting 
+ Container p2p-tls-test-gw-gateway-1 Healthy 
+PASS gateway node port answers over verified https
+PASS gateway node port refuses plain http (got 400)
+PASS unknown CA is rejected by the client
+PASS gateway published its public key
+== peer node through setup.sh
+PASS setup refuses an http:// gateway
+PASS setup refuses a public key the gateway does not have
+PASS setup refuses a wrong certificate pin
+PASS setup refuses the token as an argument
+PASS setup.sh sets up and starts the peer node
+PASS secrets/ is owner-only
+PASS token is not in .env
+PASS p2p-node is running
+PASS web: egress is running
+PASS web: web is running
+PASS web: the runner is only on the internal network
+PASS web: the proxy is on the internal network and its own way out
+PASS web: the node joins neither web network
+PASS web: web_internal is an internal network
+PASS web: egress publishes no port
+PASS web: web publishes no port
+== smoke over https (approval on)
+PASS smoke.py over https: 36 checks
+    PASS gateway health
+    PASS attached node reports its CPU cores and RAM
+    PASS new node awaits approval and is not routed
+    PASS unapproved node gets no work (503)
+    PASS admin approves the node with hardware limits
+    PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+    PASS provider node advertises selected model
+    PASS gateway routes with the approved limits, not the claim
+    PASS request without key rejected (401)
+    PASS wrong admin key rejected
+    PASS admin creates user key
+    PASS non-empty completion routed gateway->node->ollama
+    PASS peer capability listing shows the node's platform record
+    PASS request with met requirements is routed (200)
+    PASS request with unmet requirements is refused (503)
+    PASS request with an unknown requirements key is refused (400)
+    PASS live /v1/models lists the routed model
+    PASS /api/ps lists the routed model
+    PASS /api/show answers without the modelfile
+    PASS /v1/completions returns text through the node
+    PASS /v1/embeddings answers vectors or a clear 503 for attached-only models
+    PASS user key cannot pull (403)
+    PASS key limited to another model neither lists nor calls it (404)
+    PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+    PASS /v1/completions streams SSE text, then [DONE]
+    PASS /api/chat streams NDJSON text ending in done: true
+    PASS /api/generate answers without streaming
+    PASS /api/generate streams NDJSON text ending in done: true
+    PASS status reports the per-key concurrency limit
+    PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+    PASS node in-flight count is back to 0 after the clients went away
+    PASS a normal request completes right after the abandoned streams
+    INFO cancellation: 6 streams abandoned in 35.1 s; no mock Ollama to ask whether the node stopped each generation (real provider)
+    PASS smoke API key revoked
+    PASS revoked smoke key rejected
+    PASS admin revokes the node's approval
+    PASS revoked node leaves routing at once
+    36/36 checks passed
+== web_fetch over https through the volunteer's web runner and proxy
+PASS web: the node is approved again
+PASS smoke_web.py over https: 21 checks
+    PASS throw-away keys
+    PASS a project for each key
+    PASS web_fetch becomes available (the node reports a confined web runner)
+    PASS GET /v1/toolkits lists web (kind net, approval new_host)
+    PASS admin mode: the user key sees allowed false
+    PASS admin mode: a user call is refused (403 net_not_allowed)
+    PASS a public page arrives as untrusted text
+      page excerpt: "Theme Auto Light Dark\n\n### Download\n\nDownload these documents\n\n### Docs by version\n\n- Python 3.16 (in development)\n- Pyt"
+    PASS links when asked, http(s) only, at most 40
+    PASS max_chars 500 cuts the text
+    PASS refused by the gateway before any node: http://[REDACTED:private-ip]/
+    PASS refused by the gateway before any node: https://127.0.0.1/
+    PASS refused by the gateway before any node: https://169.254.169.254/latest/m
+    PASS refused by the gateway before any node: https://localhost/
+    PASS refused by the gateway before any node: https://printer.local/
+    PASS refused by the gateway before any node: https://[::1]/
+    PASS refused by the gateway before any node: https://user:[REDACTED:email]/
+    PASS refused by the gateway before any node: https://example.com:8443/
+    PASS refused by the gateway before any node: file:///etc/passwd
+    PASS an unknown argument is refused
+    PASS a missing url is refused
+    SKIP unlisted host (proxy mode is not docs)
+    PASS a public name that resolves to a private address is refused
+    SKIP chat completions refuse web_fetch (agent runs are off)
+    SKIP agent run with an approval for a new host (SMOKE_MODEL is empty)
+    
+    21/21 checks passed
+    egress: 2026/11/12 01:28:17 p2pegress 0.1.0: listening on :3128, mode open, every public host, 0 blocked hosts
+    egress: 2026/11/12 01:29:45 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7872 ms=610
+    egress: 2026/11/12 01:29:50 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7865 ms=96
+    egress: 2026/11/12 01:29:55 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7865 ms=127
+    egress: 2026/11/12 01:30:00 egress kind=connect host=172.17.0.1.nip.io outcome=refused:private_address bytes_up=0 bytes_down=0 ms=2
+== wrong token is refused
+PASS gateway refuses a node with the wrong token
+
+ALL PASS

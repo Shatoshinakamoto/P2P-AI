@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bcd69f036716f6d5b2b320444bca22ce6148d3558df6508c43759c8a5cc583c",
+   "size": 1874
+  },
+  "command.txt": {
+   "sha256": "756a075d1f6a852ead157c34ff69957e21e3ef4b102a138d1f5f42a4fa62bcb1",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "be80c75881be4af0342afd0b0bd938013a1721a077aa9a546be2a5e455413fa6",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "1d69b808e5d7d8c9881fcfb8e3575eb3801f21cb8284bfea282e7b43f9cf2dd8",
+   "size": 114
+  },
+  "results/summary.txt": {
+   "sha256": "14cf95a1d0468e8e5931d4096f123fbcd7fc988c79a51ef0db6a3379ca48ff4a",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2388b00a691e2a6983d35b1376cffa7aa5af54a61f475f24602faba5b983944e",
+  "run_id": "2026-11-12_005831Z_gateway_4b8493f"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b82545b4cc1b6837d32f4f3210fd23fc53225cf4",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T01:24:19Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012419Z_peer-node_b82545b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Peer node setup: release images and the new --web option (setup.sh with a stub-free --no-start run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
