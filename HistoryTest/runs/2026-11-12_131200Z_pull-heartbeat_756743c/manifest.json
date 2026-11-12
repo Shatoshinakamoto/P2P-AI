@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75bcd742cf0ee995139fabd5ffa1dba48ba469ee3da7a8af1b6ce7c36bced4bb",
+   "size": 1880
+  },
+  "command.txt": {
+   "sha256": "bd1ab89cc40cf1867ed7e0ced674a57589a6159eb85376ad9796c8e49cd427cd",
+   "size": 65
+  },
+  "environment.md": {
+   "sha256": "eae27d24fcd138efd99575830d7c8006db9d7e926431a5cc844ed548e341e67b",
+   "size": 114
+  },
+  "logs/go/rd18-env.log": {
+   "sha256": "acfdfefe27afd01677c46f136db49a7f62d27b7ddd985d122203ff7cf697647d",
+   "size": 344
+  },
+  "logs/go/rd18-go.log": {
+   "sha256": "4651a873368adbaed215b38aef309e8ee86d369de56a83c18db922c671c75706",
+   "size": 430
+  },
+  "results/summary.txt": {
+   "sha256": "ff3885dfce8c1f4b6d37d8c99097841723929e62051f788fd34852f478a50b7c",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e5629190487aa70b262ce7897c16849f108e641039fb12d354a87368a48d92e5",
+  "run_id": "2026-11-12_130917Z_decentralized-web_e8ba45b"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_131200Z_pull-heartbeat_756743c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e, go node on Windows (round rd18)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}

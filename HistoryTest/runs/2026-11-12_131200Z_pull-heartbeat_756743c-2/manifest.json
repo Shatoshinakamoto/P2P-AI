@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c2b4728ec2ad1bca714022669cd5766f1deec4c2ae7e4081a4191deee167a20",
+   "size": 1904
+  },
+  "command.txt": {
+   "sha256": "7f224a3b4c554f873c989e57f56d125b2e00c249b357c770d8f853c113bf8b4a",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "f2616f66c05fcab31f47a07e7db389188c9f83b0fb0ac30532d88bef7137bc60",
+   "size": 116
+  },
+  "logs/python/rd18-env.log": {
+   "sha256": "acfdfefe27afd01677c46f136db49a7f62d27b7ddd985d122203ff7cf697647d",
+   "size": 344
+  },
+  "logs/python/rd18-python.log": {
+   "sha256": "ae2d17cfc385a9f9727014c156b113df7ff0fba261a935f710fd6d6de6e18893",
+   "size": 434
+  },
+  "results/summary.txt": {
+   "sha256": "34081dd48a4de71ee2335de5fb1091ad15beb4082301799b9a088a1942fd433e",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2b9811720850546f883f52ce3ce814de4530aa3a7e3d8c5f3dfed107360611b5",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_131200Z_pull-heartbeat_756743c-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e, python node on Windows (round rd18)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}
