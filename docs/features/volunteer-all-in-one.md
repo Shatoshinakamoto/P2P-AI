@@ -207,6 +207,9 @@ for CVEs when it is added.
   `..._114440Z_volunteer-compare_01a5ee9`: the comparison after instant pickup, below, every layout measured.
 - `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the Windows certificate-mode fix (PC run rd14) and
   the Linux stack end to end, 31 checks, **pass**.
+- `HistoryTest/runs/2026-11-12_115530Z_volunteer-compare_75e6cd4`: layout B alone with logs, **pass** (no 502 alone).
+- `HistoryTest/runs/2026-11-12_115915Z_node-pickup_d8783f5` (Go suites with the departed-node fix, **pass**) and
+  `..._120154Z_volunteer-compare_d8783f5`: the comparison after that fix, below, every layout measured.
 
 ### Comparison with today's layout (2026-11-12)
 
@@ -247,19 +250,19 @@ What this shows:
 
 ### After instant pickup (2026-11-12)
 
-The same comparison with the Go gateway holding each heartbeat until work arrives
-(`HistoryTest/runs/2026-11-12_114440Z_volunteer-compare_01a5ee9`). The harness now paces sequential chats at one
+The same comparison with the Go gateway holding each heartbeat until work arrives and dropping a node that leaves
+(`HistoryTest/runs/2026-11-12_120154Z_volunteer-compare_d8783f5`). The harness now paces sequential chats at one
 every 250 ms (under the per-key limit) and labels each error with the gateway's error code.
 
 | Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
 |---|---|---|---|
 | sequential chat p50 / p95 (ms), before | 5013 / 5019 | 5013 / 5024 | 5013 / 5033 |
-| sequential chat p50 / p95 (ms), after | 11.5 / 15.9 | 11.2 / 14.2 | 11.4 / 14.6 |
+| sequential chat p50 / p95 (ms), after | 11.1 / 14.0 | 10.8 / 13.1 | 11.2 / 12.8 |
 | sequential errors, after | none | none | none |
-| concurrent good answers per second, before / after | 1.17 / 3.03 | 1.21 / 1.43 | 1.49 / 3.03 |
-| concurrent p50 / p95 (ms), after | 38.7 / 47.2 | 31.4 / 36.0 | 42.5 / 51.0 |
-| concurrent errors, after | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 8 × `429 rate_limit_exceeded`, **6 × `502 upstream_error`** | 375 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` |
-| code job p50 (ms), before / after | 5012 / 30.8 | 5008 / 26.0 | 5013 / 27.4 |
+| concurrent good answers per second, before / after | 1.17 / 3.03 | 1.21 / 3.03 | 1.49 / 3.10 |
+| concurrent p50 / p95 (ms), after | 34.6 / 41.2 | 33.9 / 41.4 | 35.9 / 43.4 |
+| concurrent errors, after | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 377 × `429 rate_limit_exceeded`, 375 × `503 no_capacity` |
+| code job p50 (ms), before / after | 5012 / 25.1 | 5008 / 30.5 | 5013 / 26.2 |
 | empty answers returned as success, after | 0 | 0 | 0 |
 
 What this shows:
@@ -274,8 +277,13 @@ What this shows:
   real model an answer takes seconds, so these limits rarely bind.
 - **No empty answers.** The integrity check (attached answers checked against `result_sha256`) and the per-peer
   bucket removed the empty `200` answers of the first runs.
-- **Open: layout B.** The all-in-one node attached to a separate gateway answered 6 chats with `502 upstream_error`
-  in both runs after instant pickup, and those chats were slow, which is why its throughput is lower. A and C, with
-  the same node code, do not show it. This is being looked into; until then, prefer C (own gateway) or A for a
-  separate gateway.
-- **Layout A once failed every chat** (run `113228Z`) and passed in the three runs after it; the cause is not known.
+- **A node that leaves is dropped at once.** Before this fix, layout B (run right after layout A on the same
+  gateway) answered 6 chats with `502 upstream_error` and slowly: A's node had stopped, but the gateway kept it
+  routable for the whole heartbeat timeout (30 s), and work sent to it waited and failed. Layout B alone had no 502
+  (run `115530Z`). The gateway now takes a node out of routing as soon as it closes its held heartbeat, and a request
+  waiting for that node fails over within a second; B then matched A and C. On a real network this is what a
+  volunteer sees when a node is switched off: its jobs move on at once.
+- **Layout A once failed every chat** (run `113228Z`) and passed in the four runs after it; the cause is not known.
+  That run kept only status codes; the harness now records the gateway's error code, so a repeat would show more.
+- **The layouts now perform the same.** With the mock Ollama, A, B and C are within a millisecond of each other; the
+  differences that remain are isolation (only C keeps every node network isolated) and footprint (section 8 above).

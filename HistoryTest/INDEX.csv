@@ -294,3 +294,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_114434Z_volunteer-compare_01a5ee9,2026-11-12T11:44:34Z,volunteer-compare,01a5ee9,claude/project-thread-zbymsc,cloud container,pass,7,0,0,"Comparison harness unit tests (error codes, paced sequential chats)"
 2026-11-12_114440Z_volunteer-compare_01a5ee9,2026-11-12T11:44:40Z,volunteer-compare,01a5ee9,claude/project-thread-zbymsc,cloud container,pass,,,,"Layout comparison with instant pickup, repeat with error codes"
 2026-11-12_114933Z_volunteer-stack_75e6cd4,2026-11-12T11:49:33Z,volunteer-stack,75e6cd4,claude/project-thread-zbymsc,cloud container,pass,,,,Volunteer setup: TLS file modes set in a container; Linux end to end
+2026-11-12_115530Z_volunteer-compare_75e6cd4,2026-11-12T11:55:30Z,volunteer-compare,75e6cd4,#385,cloud container,pass,,,,"Layout B alone, to look into its 502 answers in the full comparison"
+2026-11-12_115915Z_node-pickup_d8783f5,2026-11-12T11:59:15Z,node-pickup,d8783f5,#385,cloud container,pass,8,0,7,Departed nodes leave routing at once: Go gateway and Go node suites
+2026-11-12_120154Z_volunteer-compare_d8783f5,2026-11-12T12:01:54Z,volunteer-compare,d8783f5,#385,cloud container,pass,,,,Layout comparison after the departed-node fix
