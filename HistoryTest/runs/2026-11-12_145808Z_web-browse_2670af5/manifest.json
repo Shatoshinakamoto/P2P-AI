@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a2db78e3b71cb2e7365435e15d269f16b9328143ff41787619ace04ebe637d97",
+   "size": 1858
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "edf93a8c48ad77f39525026c6e580a3301873cf38b2835a5b8293c88f86380ae",
+   "size": 131
+  },
+  "logs/rd23-browser-open.log": {
+   "sha256": "0168560b7e029afff5d23c4fff0c404fc9ae83d638ee42c55554aa95efad91a4",
+   "size": 19393
+  },
+  "logs/rd23-down-open.log": {
+   "sha256": "219dfc9d51346d6fb30eeca2c15e074dc3457706d157516e5555abc175b428b0",
+   "size": 1051
+  },
+  "logs/rd23-egress-open.log": {
+   "sha256": "9f4e4c74665a6d3258cc257c9facd0aca98fcae15364ddb2c680c6afed86d184",
+   "size": 1492
+  },
+  "logs/rd23-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd23-sha.txt": {
+   "sha256": "169a83c95d3c8da1788b35c2d635ebad9660f306356895d31448a5b77ae6b9ec",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "ce6c882ffb74fbf720f6268b55950977a4a7ce48524ee305fc2d61cf041ce3d3",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dbfab78162c5d81a5734ae77dde82f8c858169fd4b3e2f4d6cf7a5ad9b508e9",
+  "run_id": "2026-11-12_145535Z_decentralized-web_b198ad8"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:58:08Z",
+  "commit": "2670af5",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:58:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_145808Z_web-browse_2670af5",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 38,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd23-2670af5",
+  "title": "Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

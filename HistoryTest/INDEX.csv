@@ -387,3 +387,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_145355Z_decentralized-web_38420b7,2026-11-12T14:53:55Z,decentralized-web,38420b7,,cloud container,pass,,,,Phone check after pool requests
 2026-11-12_145501Z_decentralized-gateway_b198ad8,2026-11-12T14:55:01Z,decentralized-gateway,b198ad8,,cloud container,pass,76,0,0,Gateway unit tests after merging main (child hubs)
 2026-11-12_145535Z_decentralized-web_b198ad8,2026-11-12T14:55:35Z,decentralized-web,b198ad8,,cloud container,pass,,,,Web unit tests after merging main (child hubs)
+2026-11-12_145808Z_web-browse_2670af5,2026-11-12T14:58:08Z,web-browse,2670af5,,user PC (Windows),pass,38,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)"
+2026-11-12_145809Z_setup-script_2670af5,2026-11-12T14:58:09Z,setup-script,2670af5,,user PC (Windows),pass,3,0,,"test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)"
+2026-11-12_145809Z_web-browse_2670af5,2026-11-12T14:58:09Z,web-browse,2670af5,,user PC (Windows),pass,40,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)"

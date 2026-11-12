@@ -1,0 +1,12 @@
+egress-1  | 2026/11/12 14:39:54 p2pegress 0.1.0: listening on :3128, mode open, every public host, 8 blocked hosts
+egress-1  | 2026/11/12 14:40:03 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=9586 ms=183
+egress-1  | 2026/11/12 14:40:04 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=66
+egress-1  | 2026/11/12 14:40:04 egress kind=connect host=docs.python.org outcome=ok bytes_up=642 bytes_down=9513 ms=133
+egress-1  | 2026/11/12 14:40:04 egress kind=connect host=accounts.google.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:04 egress kind=connect host=update.googleapis.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:04 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:05 egress kind=connect host=example.com outcome=ok bytes_up=2676 bytes_down=6948 ms=492
+egress-1  | 2026/11/12 14:40:06 egress kind=connect host=update.googleapis.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:06 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:06 egress kind=connect host=accounts.google.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026/11/12 14:40:06 egress kind=connect host=example.com outcome=ok bytes_up=2708 bytes_down=6948 ms=400
