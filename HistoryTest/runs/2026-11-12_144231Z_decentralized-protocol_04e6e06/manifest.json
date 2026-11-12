@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "65b1517642d622ae5097bc49dc15e9cae2470450754f03c66cc6c73fea5b3f28",
+   "size": 1574
+  },
+  "command.txt": {
+   "sha256": "70ad03136eb5b3e733b6d1c361bbaa539292743ed2669548f98c32ff1320d55a",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "85076e97b86e458ee747fe29dbeefa1acedd49f9f323ad4c7dd548b556a4c33f",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "aff87592ad52bd7c8882ff70ddc8cac2e83a0d927d997c3d13322d38408c9a55",
+   "size": 2230
+  },
+  "results/summary.txt": {
+   "sha256": "acbd8e006af6d4b7bf837f8a71ec5d3ac3a626a1c50a1a8bcd386256b385dc57",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92a5b6957058619fee93bacb0806534c5956b89454abcb87f1c656c7e2f575c7",
+  "run_id": "2026-11-12_143408Z_gateway_34e1a9b"
+ },
+ "run": {
+  "area": "decentralized-protocol",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "04e6e06c61bc1b64a33a5c3ba3ef71ee4e52c7fb",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T14:42:31Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_144231Z_decentralized-protocol_04e6e06",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Placement mirror against the shared vectors",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
