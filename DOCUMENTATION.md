@@ -24103,7 +24103,10 @@ How a step runs on Windows:
    restriction, no breakaway), puts itself in it, makes a copy of its own token with the low integrity level
    (S-1-16-4096) and only then starts the command with that token. The command and everything it starts are in the
    job and at low integrity from their first instruction. If any of this fails, the helper exits 126 and the command
-   does not run.
+   does not run. The command gets the helper's own environment, which is the one the runner built for the job (fixed
+   2026-11-12: before, Go's `os/exec` built a token-started command's environment from the account's defaults, so a
+   confined job lost the fixed `PATH` and its own `env` and saw the account's variables; found by the PC run of
+   `TestGatewayOSToolScripts`, now checked by `TestJobEnvironmentIsTheRunners`).
 4. When the command ends, times out or is cancelled, the helper ends or is killed. Its handle was the job's only one, so
    Windows ends every process still in the job.
 5. With `P2P_SANDBOX_KILL_ALL=1` (the VM's dedicated account), the runner then ends every other process of its account
@@ -27145,7 +27148,12 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   OS tool sends its fixed PowerShell script on a Windows copy and `sh -c` on a Linux one, the filter travels only in
   the environment, hostile filters are refused by both builds, `dev-multi-os` keeps its OS tools in Windows; seven
   mutations each caught by a named test; PowerShell 7 (pinned container) parses all five scripts and runs the
-  three that work on Linux. Windows PowerShell 5.1 on the PC (`TestGatewayOSToolScripts`): still to run (PC batch).
+  three that work on Linux. Windows PowerShell 5.1 on the PC (rd39, Windows 11, medium integrity, on dbb5fd4):
+  `TestGatewayOSToolScripts` **fail**, archived by the PC thread as `HistoryTest/runs/2026-11-12_*_sandbox-windows_dbb5fd4`:
+  the five scripts ran with exit 0, but the filtered `packages_list` printed every program. **Finding:** the job
+  helper left a token-started command's environment to Go's `os/exec`, which then builds it from the account's
+  defaults, so confined jobs on Windows never got the runner's environment (fixed in `confine_windows.go`, new test
+  `TestJobEnvironmentIsTheRunners`; SECURITY-LOG 2026-11-12). The PC re-run on the fix: still to run.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
   PowerShell check passed in a real Windows runner on the PC, rd38, above.)
@@ -43216,6 +43224,7 @@ Only the CPU path executes operations through the stage-based `ComputeBackend`. 
   runner, where only `run_command` and the process tools run; bundles skip the rest with `not_on_windows`).
 - Go gateway: Windows builds of `os_info`, `packages_list`, `disk_usage`, `processes` and `toolchains` (toolkit
   `os-linux` 0.2.0): one fixed PowerShell script each on a Windows copy; the filter travels in the environment.
+  (The Windows runner's job helper now passes that environment on: P2P-AI-Nodes `confine_windows.go`.)
 #### Changed
 - Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
   that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.
@@ -43782,6 +43791,15 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - Windows runner: confined jobs get the runner's environment
+
+#### Fixed
+- Go node, Windows sandbox runner (`internal/sandbox/confine_windows.go`): the job helper passes the environment the
+  runner built for the job to the command; before, a command started with the low-integrity token got the account's
+  default environment (Go's `os/exec` builds that when no environment is given), so the job's `env` and the fixed
+  `PATH` never arrived. New Windows test `TestJobEnvironmentIsTheRunners`; `TestGatewayOSToolScripts` runs the
+  gateway's five Windows OS-tool scripts as subtests. See `docs/SECURITY-LOG.md` (2026-11-12).
 
 ### 2026-11-12 - Backup pins for the gateway certificate
 

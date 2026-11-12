@@ -433,7 +433,12 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   OS tool sends its fixed PowerShell script on a Windows copy and `sh -c` on a Linux one, the filter travels only in
   the environment, hostile filters are refused by both builds, `dev-multi-os` keeps its OS tools in Windows; seven
   mutations each caught by a named test; PowerShell 7 (pinned container) parses all five scripts and runs the
-  three that work on Linux. Windows PowerShell 5.1 on the PC (`TestGatewayOSToolScripts`): still to run (PC batch).
+  three that work on Linux. Windows PowerShell 5.1 on the PC (rd39, Windows 11, medium integrity, on dbb5fd4):
+  `TestGatewayOSToolScripts` **fail**, archived by the PC thread as `HistoryTest/runs/2026-11-12_*_sandbox-windows_dbb5fd4`:
+  the five scripts ran with exit 0, but the filtered `packages_list` printed every program. **Finding:** the job
+  helper left a token-started command's environment to Go's `os/exec`, which then builds it from the account's
+  defaults, so confined jobs on Windows never got the runner's environment (fixed in `confine_windows.go`, new test
+  `TestJobEnvironmentIsTheRunners`; SECURITY-LOG 2026-11-12). The PC re-run on the fix: still to run.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
   PowerShell check passed in a real Windows runner on the PC, rd38, above.)

@@ -1,3 +1,26 @@
+## 2026-11-12 — Windows runner: confined jobs got the account's environment, not the runner's
+- **Type:** patch
+- **CVE / CWE / advisory:** none (a fault in this project's code, not in Go: `os/exec` documents that a command
+  started with a token and no `Env` gets that user's default environment); CWE-526, CWE-427, CWE-454
+- **Severity:** not scored. Found before release, on a test PC (rd39, 2026-11-12). Every confined job of the Windows
+  runner (part 2a onwards) ran with the runner account's default environment: the account's registry variables
+  (anything its user had stored there) were visible to the job, the job searched the account's `PATH` instead of
+  the fixed one for the programs it starts, and the job's own `env` and the runner's fixed entries (`TEMP`,
+  `USERPROFILE` and the app-data folders in the workspace, `P2P_SANDBOX`) never arrived. Integrity confinement, the
+  job object and the firewall were not affected. In the VM the runner's account is a fresh standard account, so
+  its environment holds only Windows' defaults.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox/confine_windows.go` (`ConfineExec`), Go node 0.4.x Windows runner
+- **What changed:** the helper passes its own environment, which is exactly the one the runner built for the job
+  (`runner.go` `environ`), to the command explicitly (`cmd.Env = os.Environ()`).
+- **Why it is secure now:** the job's environment is built from scratch by the runner again on Windows, as on Linux
+  (CWE-526: nothing of the account's environment reaches the job; CWE-427: programs the job starts are searched on
+  the fixed `PATH`; CWE-454: the fixed entries cannot be replaced, names compared without case; NIST CM-7, AC-6).
+- **Verification:** new test `TestJobEnvironmentIsTheRunners` (confined and not: the fixed `PATH`, `P2P_SANDBOX`,
+  the job's own entry and a profile folder in the work root arrive; `USERNAME`, set in every account's default
+  environment and never by the runner, does not). Cloud: vet and build of the Windows tests, see the 3d PR. PC:
+  the run that found it is archived by the PC thread (`HistoryTest/runs/2026-11-12_*_sandbox-windows_dbb5fd4`);
+  the re-run on the fix is still to run.
+
 ## 2026-11-12 — Windows builds of the OS tools: fixed PowerShell, the filter as data
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-400

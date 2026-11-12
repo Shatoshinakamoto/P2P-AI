@@ -23,7 +23,8 @@ package sandbox
 //     the gateway reads (Windows VM release, part 3b);
 //   - the gateway's Windows builds of the os-linux tools (os_windows_tools.go: os_info, disk_usage, processes,
 //     toolchains, packages_list) run in a confined job and print what the tools promise; packages_list's filter
-//     travels in the environment, not in the script (CWE-78; part 3d).
+//     travels in the environment, not in the script (CWE-78; part 3d);
+//   - a step, confined or not, sees exactly the runner's environment and none of the account's own (CWE-526, CWE-427).
 //
 // The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
 // on a dedicated account (the VM's runner account), never on a desktop.
@@ -726,7 +727,8 @@ const (
 // TestGatewayOSToolScripts runs each Windows script the gateway sends for the os-linux tools as a confined job step (low
 // integrity, job object, the default job PATH and the built-from-scratch environment) with the gateway's exact
 // PowerShell options, and checks that it ends with exit 0 and prints what the tool promises. packages_list runs once
-// without and once with a filter in P2P_TOOL_FILTER (the filter is data, never part of the script).
+// without and once with a filter in P2P_TOOL_FILTER (the filter is data, never part of the script). Each case is a
+// subtest, so the log shows a pass or fail per tool.
 func TestGatewayOSToolScripts(t *testing.T) {
 	arch := map[string]string{"amd64": "X64", "arm64": "Arm64", "386": "X86"}[runtime.GOARCH]
 	r := winRunner(t, true)
@@ -740,39 +742,90 @@ func TestGatewayOSToolScripts(t *testing.T) {
 		{"processes", windowsProcessesScript, nil, []string{"powershell"}},
 		{"toolchains", windowsToolchainsScript, nil, []string{"python: ", "go: ", "git: ", "java: "}},
 		{"packages_list", windowsProgramsScript, nil, nil},
-		{"packages_list filtered", windowsProgramsScript, map[string]any{"P2P_TOOL_FILTER": "zz-no-such-program-zz"}, nil},
+		{"packages_list_filtered", windowsProgramsScript, map[string]any{"P2P_TOOL_FILTER": "zz-no-such-program-zz"}, nil},
 	}
 	for _, c := range cases {
-		if strings.Contains(c.script, `"`) {
-			t.Fatalf("%s: the script must hold no double quote", c.name)
-		}
-		argv := []any{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", c.script}
-		body := map[string]any{"job_id": "tool-win-" + strings.ReplaceAll(c.name, " ", "-"), "stop_on_failure": false,
-			"steps": []any{map[string]any{"argv": argv, "timeout_s": float64(120)}}}
-		if c.env != nil {
-			body["env"] = c.env
-		}
-		job, err := ParseJob(body, r.Limits)
-		if err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		ev, err := r.Run(context.Background(), job)
-		if err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		st := ev.Steps[0]
-		if st.ExitCode != 0 || st.TimedOut {
-			t.Fatalf("%s: exit %d, timed out %v, start error %q, stdout %q, stderr %q", c.name, st.ExitCode, st.TimedOut,
-				st.StartError, st.Stdout, st.Stderr)
-		}
-		for _, w := range c.want {
-			if !strings.Contains(st.Stdout, w) {
-				t.Fatalf("%s: stdout %q lacks %q (stderr %q)", c.name, st.Stdout, w, st.Stderr)
+		t.Run(c.name, func(t *testing.T) {
+			if strings.Contains(c.script, `"`) {
+				t.Fatal("the script must hold no double quote")
 			}
-		}
-		if c.env != nil && strings.TrimSpace(st.Stdout) != "" {
-			t.Fatalf("%s: a filter that matches nothing printed %q", c.name, st.Stdout)
-		}
-		t.Logf("%s: %d bytes of output, stderr %d bytes", c.name, len(st.Stdout), len(st.Stderr))
+			st := runPowerShell(t, r, "tool-win-"+strings.ReplaceAll(c.name, "_", "-"), c.script, c.env)
+			for _, w := range c.want {
+				if !strings.Contains(st.Stdout, w) {
+					t.Fatalf("stdout %q lacks %q (stderr %q)", st.Stdout, w, st.Stderr)
+				}
+			}
+			if c.env != nil && strings.TrimSpace(st.Stdout) != "" {
+				t.Fatalf("a filter that matches nothing printed %q", st.Stdout)
+			}
+			t.Logf("%d bytes of output, stderr %d bytes", len(st.Stdout), len(st.Stderr))
+		})
+	}
+}
+
+// runPowerShell runs script as the only step of a job on r with the gateway's fixed PowerShell options and env as the
+// job's environment, and fails the test unless the step ends with exit 0 in time.
+func runPowerShell(t *testing.T, r *Runner, jobID, script string, env map[string]any) StepResult {
+	t.Helper()
+	argv := []any{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script}
+	body := map[string]any{"job_id": jobID, "stop_on_failure": false,
+		"steps": []any{map[string]any{"argv": argv, "timeout_s": float64(120)}}}
+	if env != nil {
+		body["env"] = env
+	}
+	job, err := ParseJob(body, r.Limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Steps) != 1 {
+		t.Fatalf("got %d step results", len(ev.Steps))
+	}
+	st := ev.Steps[0]
+	if st.ExitCode != 0 || st.TimedOut {
+		t.Fatalf("exit %d, timed out %v, start error %q, stdout %q, stderr %q", st.ExitCode, st.TimedOut,
+			st.StartError, st.Stdout, st.Stderr)
+	}
+	return st
+}
+
+// TestJobEnvironmentIsTheRunners checks that a step sees exactly the environment the runner built (runner.go
+// environ), confined and not: the fixed PATH, P2P_SANDBOX, the profile folder in the workspace, the job's own entry,
+// and none of the account's own variables (USERNAME is set in every account's default environment and never by the
+// runner).
+//
+// SECURITY: before the 2026-11-12 fix the job helper left the command's environment to os/exec, which with a token
+// builds it from the account's defaults (CreateEnvironmentBlock): a confined job lost the fixed PATH and its env and
+// saw the account's variables (CWE-526, CWE-427). Found by the PC run of TestGatewayOSToolScripts (rd39).
+func TestJobEnvironmentIsTheRunners(t *testing.T) {
+	script := `'PATH=' + $env:PATH; 'P2P_SANDBOX=' + $env:P2P_SANDBOX; 'MY_SETTING=' + $env:MY_SETTING; ` +
+		`'USERPROFILE=' + $env:USERPROFILE; 'USERNAME=' + $env:USERNAME`
+	for _, confined := range []bool{true, false} {
+		t.Run(fmt.Sprintf("confined=%v", confined), func(t *testing.T) {
+			r := winRunner(t, confined)
+			st := runPowerShell(t, r, "env-win", script, map[string]any{"MY_SETTING": "from-the-job"})
+			got := map[string]string{}
+			for _, l := range strings.Split(st.Stdout, "\n") {
+				if k, v, ok := strings.Cut(strings.TrimRight(l, "\r"), "="); ok {
+					got[k] = v
+				}
+			}
+			if got["PATH"] != DefaultWindowsPath {
+				t.Errorf("PATH %q, want the runner's %q", got["PATH"], DefaultWindowsPath)
+			}
+			if got["P2P_SANDBOX"] != "1" || got["MY_SETTING"] != "from-the-job" {
+				t.Errorf("P2P_SANDBOX %q, MY_SETTING %q: the runner's environment did not reach the step", got["P2P_SANDBOX"],
+					got["MY_SETTING"])
+			}
+			if !strings.HasPrefix(strings.ToLower(got["USERPROFILE"]), strings.ToLower(r.WorkRoot)) {
+				t.Errorf("USERPROFILE %q is not in the work root %q", got["USERPROFILE"], r.WorkRoot)
+			}
+			if v, has := got["USERNAME"]; !has || v != "" {
+				t.Errorf("USERNAME %q (present %v): the account's own environment reached the step", v, has)
+			}
+		})
 	}
 }

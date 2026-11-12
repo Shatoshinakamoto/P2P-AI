@@ -17,6 +17,7 @@
 - Toolkit `os-linux` 0.2.0 (manifest `os`: `linux` and `windows`; descriptions say how each system answers). The
   `os-windows` manifest stays planned, now for the Windows-only `services_status` and `event_log_tail`.
 - On a Windows copy the `dev-multi-os` bundle keeps `os_info`, `toolchains` and `packages_list`.
+- `TestGatewayOSToolScripts` runs each script as its own subtest.
 - `deploy/toolcall-tasks.json`: the scorecard's copy of `os_info` takes the new description (regenerated with
   `UPDATE_SCORECARD_TOOLS=1`).
 - Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (part 3d, security row, limitations,
@@ -24,6 +25,14 @@
   [features/tool-bundles.md](features/tool-bundles.md), [features/toolkit-orchestration.md](features/toolkit-orchestration.md),
   [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md),
   [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Fixed
+- Windows sandbox runner, job helper (`P2P-AI-Nodes/Go/internal/sandbox/confine_windows.go` `ConfineExec`): a
+  confined step now gets the environment the runner built for it (the fixed `PATH`, the workspace's `TEMP` and
+  profile folders, `P2P_SANDBOX`, the job's `env`). It got the account's default environment instead, because Go's
+  `os/exec` builds that for a command started with a token when no environment is given. Found by the PC run of
+  `TestGatewayOSToolScripts` (rd39: `packages_list`'s filter never arrived). New Windows test
+  `TestJobEnvironmentIsTheRunners`, confined and not.
 
 ### Tests
 - Cloud, on commit dbb5fd4 (main 9485b2e plus this change): `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4` (pass; the earlier

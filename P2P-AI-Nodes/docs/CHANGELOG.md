@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-12 - Windows runner: confined jobs get the runner's environment
+
+### Fixed
+- Go node, Windows sandbox runner (`internal/sandbox/confine_windows.go`): the job helper passes the environment the
+  runner built for the job to the command; before, a command started with the low-integrity token got the account's
+  default environment (Go's `os/exec` builds that when no environment is given), so the job's `env` and the fixed
+  `PATH` never arrived. New Windows test `TestJobEnvironmentIsTheRunners`; `TestGatewayOSToolScripts` runs the
+  gateway's five Windows OS-tool scripts as subtests. See `docs/SECURITY-LOG.md` (2026-11-12).
+
 ## 2026-11-12 - Backup pins for the gateway certificate
 
 ### Added
