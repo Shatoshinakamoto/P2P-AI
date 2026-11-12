@@ -12,8 +12,27 @@ Requested by Pheonix on 2026-11-11 (Desktop Commander-like developer tools for m
 - `node_workspace_sandbox.go`: the copy and node checks of the sandbox tools are shared with the session tools (`sandboxCopyLocked`, `sandboxPeerLocked`); a sandbox call refused because a session holds the runner names `session_close`.
 - [features/sandbox-sessions.md](features/sandbox-sessions.md) and the design page: the gateway half is built.
 
+## 2026-11-12 - Per-project switch for experience records (`share_experience`, ADR-023 S3b)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); section 4.3 of the design promised project owners this switch. Guide: [features/network-self-training.md](features/network-self-training.md) section 4.3.
+
+### Added
+- Go gateway: `share_experience` on `GET`/`PUT /v1/projects/{id}/experimental` (boolean, default `true`, owner only). With `false` the project's Autopilot runs and passed missions add no experience record, so nothing of the project can be shared with other gateways (sharing reads only that store). Stored inverted (`no_experience`), so existing flag files read as on.
+- Web app (`P2P-AI-Web/TypeScript`), Experimental section: the checkbox "Let the gateway learn from this project's runs", shown when the gateway reports the flag.
+- `experience_project_test.go`: the switch's API and a real Autopilot mission through the test fakes, with the switch off (no record) and on (route and recipe, evidence from the passed checks).
+
+### Changed
+- [features/network-self-training.md](features/network-self-training.md) sections 2.1b, 4.3 and the slices table; [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) API table.
+
+### Limits
+- Records that already exist carry no project id (that keeps them free of project data), so turning the switch off stops new ones only; old ones expire after 90 days without a new sighting.
+- Go gateway only; the TypeScript decentralized gateway has no experience store.
+
 ### Dependencies
 - None added or changed.
+
+### Test evidence
+- Cloud, commit `ddf22cc`: Go gateway vet and all tests with the race detector, 4 packages ([2026-11-12_022412Z_gateway_ddf22cc](../HistoryTest/runs/2026-11-12_022412Z_gateway_ddf22cc/RUN.md), pass); 7 of 7 deliberate faults caught ([2026-11-12_022245Z_gateway_ddf22cc](../HistoryTest/runs/2026-11-12_022245Z_gateway_ddf22cc/RUN.md), pass); web app type check and lint ([2026-11-12_022339Z_web_ddf22cc](../HistoryTest/runs/2026-11-12_022339Z_web_ddf22cc/RUN.md), pass) and unit tests, 116 of 116 ([2026-11-12_022343Z_web_ddf22cc](../HistoryTest/runs/2026-11-12_022343Z_web_ddf22cc/RUN.md), pass).
 
 ## 2026-11-12 - Rust and C++ nodes: hardware tools get a 5 s limit
 

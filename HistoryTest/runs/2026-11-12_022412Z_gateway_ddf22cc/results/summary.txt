@@ -1,0 +1,11 @@
+id: 2026-11-12_022412Z_gateway_ddf22cc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 123.5
+commit: ddf22cc8879650197d4baf55eebb8f5d0f3dc078
+machine: cloud

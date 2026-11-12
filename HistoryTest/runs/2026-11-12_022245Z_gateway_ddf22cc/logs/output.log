@@ -1,0 +1,8 @@
+CAUGHT: run guard removed
+CAUGHT: mission-passed guard removed
+CAUGHT: helper ignores the flag
+CAUGHT: default off
+CAUGHT: API accepts any type
+CAUGHT: API not inverted
+CAUGHT: view not inverted
+s3b faults: 7 of 7 caught

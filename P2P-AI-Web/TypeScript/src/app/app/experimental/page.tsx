@@ -10,7 +10,8 @@ import { proposalsToMarkdown } from "@/lib/proposals-md";
 import { ApMission, AutopilotDetail, AutopilotStart } from "@/components/autopilot-panel";
 
 type GwProject = { id: string; name: string; role: string };
-type Flags = { auto_improve: boolean; autopilot: boolean; resource_scope: "own" | "public" };
+// share_experience (ADR-023 S3b, 2026-11-12): absent on gateways that predate it, which then always record (default on).
+type Flags = { auto_improve: boolean; autopilot: boolean; resource_scope: "own" | "public"; share_experience?: boolean };
 type Overview = { auto_improve: { available: boolean }; autopilot: { available: boolean }; disabled?: boolean; tokens_today?: number; caps?: Record<string, number> };
 type Mission = ApMission & { id: string; kind: string; project_id: string; state: string; reason: string; goal: string; cycle: number; max_cycles: number; tokens: number; proposals_created: number; resource_scope: string; next_at: number; model: string };
 type MEvent = { seq: number; at: number; type: string; text?: string };
@@ -120,6 +121,12 @@ export default function ExperimentalPage() {
                 <option value="public">also public network nodes (sends the project name and file names)</option>
               </select>
             </label>
+            {flags.share_experience !== undefined && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={flags.share_experience} disabled={proj?.role !== "owner"} onChange={(e) => void setFlag({ share_experience: e.target.checked })} />
+                Let the gateway learn from this project&apos;s runs (task type, tools used and outcome only, never file text or prompts; other gateways see them only if the operator shares experience)
+              </label>
+            )}
             {flags.autopilot && !mine.some((m) => m.kind === "autopilot" && (m.state === "running" || m.state === "paused")) && (
               <AutopilotStart pid={pid} models={models.data?.models ?? []} onStart={(body) => void act(() => api(`${E}/missions`, { method: "POST", body }))} />
             )}

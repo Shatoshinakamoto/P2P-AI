@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ebc6f3f40024fbf005070ab7781bbae7dd8e3b7f9b6bcff040c7d0c8503cc59b",
+   "size": 1597
+  },
+  "command.txt": {
+   "sha256": "c63f94ebb6df20bb14bbdd51ee03225c6b33f677f5d1cc55353eca8de0e51fa5",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "b1b808d023723bd9fa55f05fc6b04fe7e184b7c4818a2e7163a7e110cafafe46",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a74c0be348f4010c20e5c7b23f8c9b1eb348ab83dc107176c504af4f6cf6d275",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "b7095ece8f22b149e49a738c78df0b966c2e5314e653d20754ad9d1a7afcaf8f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9da351a5412177ddc7d0f144cf8fe07804b44ef1fe8c0a658baf7ecea528b769",
+  "run_id": "2026-11-12_022343Z_web_ddf22cc"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddf22cc8879650197d4baf55eebb8f5d0f3dc078",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T02:24:12Z",
+  "dirty": false,
+  "duration_s": 123.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_022412Z_gateway_ddf22cc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: all tests with the race detector after the share_experience switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

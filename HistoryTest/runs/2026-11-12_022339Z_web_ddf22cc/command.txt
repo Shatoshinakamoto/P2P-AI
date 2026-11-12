@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Web/TypeScript`, as an argument list (no shell)
+bash -c ./node_modules/.bin/tsc --noEmit -p . && ./node_modules/.bin/eslint src/app/app/experimental/page.tsx && echo 'typecheck and lint: ok'

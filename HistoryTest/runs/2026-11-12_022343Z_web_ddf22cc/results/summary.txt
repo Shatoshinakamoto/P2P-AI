@@ -1,0 +1,11 @@
+id: 2026-11-12_022343Z_web_ddf22cc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 20.0
+commit: ddf22cc8879650197d4baf55eebb8f5d0f3dc078
+machine: cloud
