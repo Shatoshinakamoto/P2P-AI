@@ -1,3 +1,20 @@
+## 2026-11-12 - Go client library and the p2pai CLI
+
+### Added
+- `P2P-AI-Clients/Go`: the Go client library `p2pai` (standard library only) for chat (whole and streamed over SSE),
+  models, embeddings, usage, job progress, files, projects and sandbox runs, plus `Raw` for other `/v1` routes
+  ([features/client-sdk-go.md](features/client-sdk-go.md)).
+- `p2pai`, the command-line client built on it: `health`, `models`, `chat`, `embed`, `usage`, `job`, `files`,
+  `projects`, `run`, `version`; the key comes from a file or `P2P_AI_KEY`, never from a flag
+  ([commands/p2pai.md](commands/p2pai.md)).
+- `scripts/client_sdk_e2e.py`: the CLI against a real Go gateway and Go node over TLS with a CA made per run
+  ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+- `P2P-AI-Clients/README.md`, and the folder in the README map and the documentation bundle.
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients Go" step; `ci-cd.yml`: the module in the Go matrix, govulncheck and
+  gosec (with the SAST gate).
+
 ## 2026-11-12 - Root docker-compose.yml: the sandbox runner (profile sandbox)
 
 ### Added

@@ -105,6 +105,9 @@ which setting it needs.
 
 ## Quick start: call a gateway
 
+From Go or a terminal, the `p2pai` client does the same calls with the transport rules built in
+([features/client-sdk-go.md](../features/client-sdk-go.md), [commands/p2pai.md](../commands/p2pai.md)).
+
 ```bash
 # Health (no key)
 curl -s http://127.0.0.1:8080/health
