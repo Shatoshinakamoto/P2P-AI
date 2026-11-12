@@ -2,8 +2,8 @@
 // docs/features/node-net-compose-desktop-design.md; guide docs/features/tool-bundles.md).
 //
 // What it does: a bundle is a fixed, named set of at most agentMaxRunTools tools for one kind of
-// work (edit and test code, run servers and REPLs, work across operating systems, review) with a
-// short usage note for the model. A run names "bundle": "dev-core" instead of listing the tools;
+// work (edit and test code, run servers and REPLs, work across operating systems, review, and the
+// Desktop Commander tool set built from our own sandbox tools) with a short usage note for the model. A run names "bundle": "dev-core" instead of listing the tools;
 // the gateway expands it to the bundle's tools that this gateway offers and this key may use in
 // this project, and tells the caller which tools it left out and why. GET /v1/agents/bundles lists
 // the bundles and what the calling key could use.
@@ -70,6 +70,29 @@ var toolBundles = []toolBundle{
 		Tools: []string{"environments", "os_info", "toolchains", "packages_list", "read_file", "list_files", "search_text",
 			"write_file", "replace_in_file", "run_command", "run_tests", "run_python", "diagnostics", "git_status",
 			"git_diff", "suggest_tools"},
+	},
+	// desktop-commander gives a model the tool set of the Desktop Commander MCP server (terminal
+	// sessions, process control, file editing, search) from the gateway's own tools, so nothing
+	// runs on the volunteer's desktop and no third-party package is added (requested by Pheonix on
+	// 2026-11-12; design docs/features/node-net-compose-desktop-design.md section C). The note maps
+	// Desktop Commander's tool names to ours for a model that was taught those names.
+	// SECURITY: the tools are the same sandbox and workspace tools as in dev-services and dev-core,
+	// with the same gates and approvals (bundleSkipReason); the names in the note are text, never
+	// accepted as tool names (an unknown name is still refused, CWE-20, OWASP LLM06).
+	{
+		Name: "desktop-commander", Version: "0.1.0", Title: "Desktop Commander's terminal, process and file tools, in the sandbox",
+		Note: "Bundle desktop-commander: the tools of Desktop Commander, under this network's names. " +
+			"start_process is process_start, read_process_output is process_read, interact_with_process is process_write, " +
+			"force_terminate and kill_process are process_stop, list_sessions is process_list; " +
+			"read_file and read_multiple_files are read_file, write_file is write_file, list_directory is list_files, " +
+			"create_directory is make_directory, move_file is move_path, get_file_info is stat_file, " +
+			"edit_block is replace_in_file, start_search is find_files for file names and search_text for file contents. " +
+			"Everything runs in this run's sandbox, not on anyone's desktop, and the sandbox has no network. " +
+			"Processes see the project as it was at the first process_start: after you change files, call session_close " +
+			"and start the process again.",
+		Tools: []string{"read_file", "list_files", "stat_file", "find_files", "search_text", "write_file", "make_directory",
+			"move_path", "replace_in_file", "run_command", "process_start", "process_read", "process_write", "process_stop",
+			"process_list", "session_close"},
 	},
 	{
 		Name: "review", Version: "0.1.0", Title: "Read and review a project without changing it",
