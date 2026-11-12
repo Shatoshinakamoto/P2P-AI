@@ -385,3 +385,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_145329Z_decentralized-web_38420b7,2026-11-12T14:53:29Z,decentralized-web,38420b7,,cloud container,pass,,,,Pool mode line: web unit tests
 2026-11-12_145332Z_decentralized-interop_38420b7,2026-11-12T14:53:32Z,decentralized-interop,38420b7,,cloud container,pass,,,,Pool request through a real Go federation hub
 2026-11-12_145355Z_decentralized-web_38420b7,2026-11-12T14:53:55Z,decentralized-web,38420b7,,cloud container,pass,,,,Phone check after pool requests
+2026-11-12_145501Z_decentralized-gateway_b198ad8,2026-11-12T14:55:01Z,decentralized-gateway,b198ad8,,cloud container,pass,76,0,0,Gateway unit tests after merging main (child hubs)
+2026-11-12_145535Z_decentralized-web_b198ad8,2026-11-12T14:55:35Z,decentralized-web,b198ad8,,cloud container,pass,,,,Web unit tests after merging main (child hubs)
