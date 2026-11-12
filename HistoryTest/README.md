@@ -155,6 +155,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 11:21:11 | attach-integrity | `54f47aa` | pass | [Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr](runs/2026-11-12_112111Z_attach-integrity_54f47aa/RUN.md) |
 | 2026-11-12 11:16:56 | attach-integrity | `68f4b66` | fail | [Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr](runs/2026-11-12_111656Z_attach-integrity_68f4b66/RUN.md) |
 | 2026-11-12 11:08:47 | volunteer-stack | `10a3c1a` | pass | [Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix](runs/2026-11-12_110847Z_volunteer-stack_10a3c1a/RUN.md) |
+| 2026-11-12 11:07:00 | node-cpp | `218f53b` | pass | [C++ node build and ctest on Windows (round rd12, MSYS2 mingw64)](runs/2026-11-12_110700Z_node-cpp_218f53b/RUN.md) |
+| 2026-11-12 11:05:00 | node-rust | `218f53b` | pass | [cargo test of the Rust node on Windows (round rd12, MSYS2 mingw64)](runs/2026-11-12_110500Z_node-rust_218f53b/RUN.md) |
 | 2026-11-12 10:58:03 | volunteer-compare | `b1c09bc` | pass | [Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)](runs/2026-11-12_105803Z_volunteer-compare_b1c09bc/RUN.md) |
 | 2026-11-12 10:32:10 | volunteer-stack | `7e4449a` | invalid | [V3 guard upstream check (round rd11, not reachable)](runs/2026-11-12_103210Z_volunteer-stack_7e4449a/RUN.md) |
 | 2026-11-12 10:32:00 | volunteer-stack | `7e4449a` | fail | [V2 volunteer stack with real model via host Ollama on Windows (round rd11)](runs/2026-11-12_103200Z_volunteer-stack_7e4449a/RUN.md) |
