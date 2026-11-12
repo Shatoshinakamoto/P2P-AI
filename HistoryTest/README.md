@@ -155,6 +155,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 18:58:00 | egress-socket-bridge | `3af3362` | pass | [Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a)](runs/2026-11-12_185800Z_egress-socket-bridge_3af3362/RUN.md) |
 | 2026-11-12 18:56:40 | windows-bridge-stack | `3af3362` | pass | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (second run)](runs/2026-11-12_185640Z_windows-bridge-stack_3af3362/RUN.md) |
 | 2026-11-12 18:55:11 | windows-bridge-stack | `3af3362` | fail | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner](runs/2026-11-12_185511Z_windows-bridge-stack_3af3362/RUN.md) |
+| 2026-11-12 18:44:12 | node-go | `3af3362` | pass | [Go node tests on Windows after go.mod move to go 1.27.0](runs/2026-11-12_184412Z_node-go_3af3362/RUN.md) |
+| 2026-11-12 18:44:12 | clients-go | `3af3362` | pass | [Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)](runs/2026-11-12_184412Z_clients-go_3af3362-2/RUN.md) |
+| 2026-11-12 18:44:12 | clients-go | `3af3362` | pass | [Go client tests on Windows after go.mod move to go 1.27.0](runs/2026-11-12_184412Z_clients-go_3af3362/RUN.md) |
 | 2026-11-12 18:39:10 | windows-vm-scripts | `5b525f2` | pass | [Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1](runs/2026-11-12_183910Z_windows-vm-scripts_5b525f2/RUN.md) |
 | 2026-11-12 18:35:07 | windows-vm-scripts | `b9a622e` | pass | [Windows VM runner scripts: committed state of part 2b](runs/2026-11-12_183507Z_windows-vm-scripts_b9a622e/RUN.md) |
 | 2026-11-12 18:35:05 | windows-vm-image | `b9a622e` | pass | [Windows VM image: committed state of part 2b](runs/2026-11-12_183505Z_windows-vm-image_b9a622e/RUN.md) |
