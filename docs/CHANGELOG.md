@@ -1,3 +1,17 @@
+## 2026-11-12 - setup.sh: the enrollment token check works in Git Bash
+
+Reported by the PC test thread (remote-mode check rd20 on Windows).
+
+### Fixed
+- `deploy/volunteer/setup.sh` stopped with exit 2 for every enrollment token in Git Bash ("invalid repetition
+  count(s)"): the pattern `^[!-~]{16,512}$` has a bound over 255, which Git Bash and musl refuse (POSIX only
+  guarantees `RE_DUP_MAX` 255). The 16-512 length is now checked with `${#token}` and the characters with
+  `^[!-~]+$` (`token_ok`); the rule is the same.
+
+### Added
+- `scripts/test_shell_regex_bounds.py`: fails when a shell script in `deploy/` or `scripts/` uses a regex repeat
+  bound over 255, and checks `token_ok` with short, long, 512-character and space-holding tokens.
+
 ## 2026-11-12 - C++ node answers `embed`: embeddings on all five nodes (NODE-SPEC 3.2)
 
 ### Added
@@ -45,6 +59,7 @@ Asked for by the PC test thread (the remote-mode PC check of the gateway relay n
   with its probes, attach, approval, a chat, the relay's `kind=relay ... outcome=ok` line, a node restart, and a
   CONNECT probe from `relay_internal` that only the gateway's node port passes. Works with Docker Desktop and Git Bash
   on Windows as well as Linux. Unit tests: `scripts/test_remote_gateway_e2e.py`.
+
 ## 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 
 ### Added

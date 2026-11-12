@@ -53,7 +53,10 @@ readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
 readonly hex64_re='^[0-9a-f]{64}$'
 readonly models_re='^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$'
 readonly gpus_re='^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?|none)$'
-readonly token_re='^[!-~]{16,512}$'
+# SECURITY: the token's 16-512 length is checked with ${#...} (token_ok), not with a {16,512} bound: POSIX only
+# guarantees RE_DUP_MAX 255, and Git Bash's (and musl's) regex engine refuses larger bounds as an invalid pattern,
+# which stopped setup on Windows (PC run rd20). Keep every repeat bound in this file at 255 or below.
+readonly token_re='^[!-~]+$'
 readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
@@ -62,6 +65,8 @@ serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gate
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
+# token_ok TOKEN: true when TOKEN is 16-512 printable ASCII characters without spaces (CWE-20).
+token_ok() { [ "${#1}" -ge 16 ] && [ "${#1}" -le 512 ] && match "$1" "$token_re"; }
 
 usage() {
     cat <<'EOF'
@@ -278,7 +283,7 @@ if [ "$mode" = local ]; then
 else
     if [ "$token_stdin" = 1 ]; then IFS= read -r token || true; else
         [ -f "$token_file" ] || die 2 "--token-file: not a file"; token="$(tr -d '\r\n' < "$token_file")"; fi
-    match "$token" "$token_re" || die 2 "the enrollment token must be 16-512 printable characters"
+    token_ok "$token" || die 2 "the enrollment token must be 16-512 printable characters"
     printf '%s' "$token" | write_file secrets/enroll_token 644
     unset token
     printf '%s\n' "$pubkey" | write_file gateway/gateway_public_key_hex 644
