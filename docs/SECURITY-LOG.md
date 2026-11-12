@@ -1,3 +1,16 @@
+## 2026-11-12 — setup.sh enrollment token check: portable regex, same rule
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (the input allow-list itself is unchanged)
+- **Severity:** none (the check failed closed: setup refused every token in Git Bash, nothing insecure was accepted)
+- **Affected:** `deploy/volunteer/setup.sh` (remote mode, `--token-file` and `--token-stdin`), Windows Git Bash
+- **What changed:** the token pattern `^[!-~]{16,512}$` is replaced by a length test (`${#token}` 16-512, under
+  `LC_ALL=C`, so bytes) and the character class `^[!-~]+$` in `token_ok`. Git Bash's regex engine, like musl's, refuses
+  repeat bounds over `RE_DUP_MAX` 255, so the old pattern was an invalid regex there.
+- **Why it is secure now:** the same allow-list (16-512 printable ASCII, no spaces or control characters) holds on
+  every platform (ASVS V5.1.3); a regression test keeps every shell repeat bound at 255 or below.
+- **Verification:** `python3 -I scripts/test_shell_regex_bounds.py` (3 tests, and the bound test fails on the old
+  file); musl's `grep -E` shows the old pattern is refused and the new one accepted. HistoryTest run listed in the PR.
+
 ## 2026-11-12 — web_browse: a headless browser behind the egress proxy, typed text approved by a person
 - **Type:** hardening (new feature with its controls) and accepted risk (Chromium without its own sandbox)
 - **CVE / CWE / advisory:** none open for the shipped versions. Checked live on 2026-11-12 (OSV): `@playwright/mcp`
