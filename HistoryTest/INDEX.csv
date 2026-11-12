@@ -353,3 +353,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_140058Z_web-browse-gateway_7be8b95,2026-11-12T14:00:58Z,web-browse-gateway,7be8b95,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"web_browse after merging main: gateway module, node web packages, helpers"
 2026-11-12_140220Z_node-cpp_3338029,2026-11-12T14:02:20Z,node-cpp,3338029,claude/project-thread-gz8gbn,cloud container,pass,146,0,0,node-cpp
 2026-11-12_140302Z_embed_3338029,2026-11-12T14:03:02Z,embed,3338029,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
+2026-11-12_141158Z_gateway_b4273ad,2026-11-12T14:11:58Z,gateway,b4273ad,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-12_141530Z_docs_b4273ad,2026-11-12T14:15:30Z,docs,b4273ad,claude/project-thread-gz8gbn,cloud container,pass,,,,docs

@@ -193,7 +193,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
 | `GET` | `/v1/status` | admin | Build info, clusters, every node with state, devices, resident models, speed and failure rate | [gateway-scheduler.md](../features/gateway-scheduler.md) |
-| `POST` | `/v1/admin/keys` | admin | Create a key `{name, role?, monthly_token_cap?, rps?, models?, min_trust?}`; the secret is shown once | [per-user-gateway-keys.md](../features/per-user-gateway-keys.md) |
+| `POST` | `/v1/admin/keys` | admin | Create a key `{name, role?, monthly_token_cap?, rps?, models?, min_trust?}`; `role` is `user` (default), `admin` or `monitor` (read-only federation hub routes, [federation-hub.md](../features/federation-hub.md) 2.6); the secret is shown once | [per-user-gateway-keys.md](../features/per-user-gateway-keys.md) |
 | `GET` | `/v1/admin/keys` | admin | List keys (never the secrets) | |
 | `DELETE` | `/v1/admin/keys/{id}` | admin | Revoke a key; answers what data the key still holds | |
 | `GET` | `/v1/admin/keys/{id}/data` | admin | What a key (also a deleted one, or `admin-root`) holds: uploads, files, artifacts, projects, memberships | [retention-and-data-deletion.md](../features/retention-and-data-deletion.md) |
@@ -218,13 +218,19 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/plans/key` | admin | The plan-signing public key and trust line for stage-worker trust files | `PLAN_KEY_FILE` |
 | `GET` | `/v1/admin/federation` | admin | This gateway's federation member state and counters | `FEDERATION`; [federation-member.md](../features/federation-member.md) |
 | `POST` | `/v1/admin/federation/leave` | admin | Leave the federation now and stay out after restarts | `FEDERATION` |
-| `GET` | `/v1/admin/federation/hub` | admin | Hub status: members pending, approved, revoked; tokens | `FEDERATION_HUB`; [federation-hub.md](../features/federation-hub.md) |
-| `GET` | `/v1/admin/federation/members` | admin | Members with status, trust, link state and last capacity | `FEDERATION_HUB` |
+| `GET` | `/v1/admin/federation/hub` | admin, monitor | Hub status: members pending, approved, revoked; tokens | `FEDERATION_HUB`; [federation-hub.md](../features/federation-hub.md) |
+| `GET` | `/v1/admin/federation/members` | admin, monitor | Members with status, trust, link state, last capacity, cluster, kind, gateways, depth and reliability | `FEDERATION_HUB` |
 | `POST` | `/v1/admin/federation/members/approve` | admin | Approve a member `{member_id, trust?, label?}` | `FEDERATION_HUB` |
 | `DELETE` | `/v1/admin/federation/members/{member_id}` | admin | Revoke a member and its token | `FEDERATION_HUB` |
 | `POST` | `/v1/admin/federation/tokens` | admin | Create a member enrollment token (shown once) | `FEDERATION_HUB` |
 | `GET` | `/v1/admin/federation/tokens` | admin | List tokens (never the secrets) | `FEDERATION_HUB` |
 | `DELETE` | `/v1/admin/federation/tokens/{token_id}` | admin | Revoke a token | `FEDERATION_HUB` |
+| `GET` | `/v1/admin/federation/clusters` | admin, monitor | Clusters with their member ids and which one takes open-joined members | `FEDERATION_HUB`; [federation-hub.md](../features/federation-hub.md) section 2.6 |
+| `POST` | `/v1/admin/federation/clusters` | admin | Create a cluster `{name, label?}` (201) | `FEDERATION_HUB` |
+| `PATCH` | `/v1/admin/federation/clusters/{name}` | admin | Change a cluster's label `{label}` | `FEDERATION_HUB` |
+| `DELETE` | `/v1/admin/federation/clusters/{name}` | admin | Delete an empty cluster (409 while it has members) | `FEDERATION_HUB` |
+| `POST` | `/v1/admin/federation/members/cluster` | admin | Move a member `{member_id, cluster}`; `""` takes it out | `FEDERATION_HUB` |
+| `GET` | `/v1/admin/federation/placement` | admin, monitor | Project placement view (slice 7f; 404 until built) | `FEDERATION_HUB` |
 | `POST` | `/v1/admin/experimental/disable` | admin | Kill switch: stop all missions | |
 | `POST` | `/v1/admin/experimental/enable` | admin | Turn missions back on | |
 | `POST` | `/v1/admin/self-training/pause` | admin | Stop sending idle-time evaluations (kept after restart) | `SELF_TRAINING` |

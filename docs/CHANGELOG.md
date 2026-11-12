@@ -1,3 +1,17 @@
+## 2026-11-12 - Federation Hub: clusters, the monitor key role and the extended members list (slice 7e)
+
+### Added
+- Go gateway (`federation_hub_clusters.go`): API keys with role `monitor` may call `GET` on exactly
+  `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`; every other route answers 403. This is the
+  read-only key the Federation Hub site keeps on its server.
+- Clusters of member gateways: `GET` and `POST /v1/admin/federation/clusters`, `PATCH` and `DELETE
+  /v1/admin/federation/clusters/{name}`, `POST /v1/admin/federation/members/cluster`. Saved in the members file;
+  at most 64, names `^[a-z0-9][a-z0-9-]{0,31}$`, only empty clusters can be deleted.
+- `GATEWAY_FEDERATION_HUB_OPEN_CLUSTER` (default `volunteers`, `none` = off): the cluster open-joined members go into.
+- The members list adds `cluster`, `kind`, `gateways`, `depth` and `reliability` (24-hour window).
+- Docs: [features/federation-hub.md](features/federation-hub.md) section 2.6, the members file page, the API index,
+  public-consume.md and federation-design.md section 9.
+
 ## 2026-11-12 - C++ node answers `embed`: embeddings on all five nodes (NODE-SPEC 3.2)
 
 ### Added

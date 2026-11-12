@@ -194,7 +194,8 @@ The maintainer's answers are in the last column; section 9 turns O1 and O2 into 
 
 ## 9. The Federation Hub as the public network (design, maintainer decision 2026-11-12)
 
-Nothing in this section is built yet. The decentralized site thread builds the website (`decentralized/web`,
+Built so far: slice 7e (clusters, the monitor key role and the extended members list, 2026-11-12; see
+[federation-hub.md](federation-hub.md) section 2.6). The rest is design. The decentralized site thread builds the website (`decentralized/web`,
 `decentralized/gateway`); this thread builds the hub side in the Go gateway. The whole network, from the site down
 to the node services, is drawn in [network-map.md](network-map.md).
 
@@ -225,7 +226,7 @@ flowchart LR
   B["Browser<br/>(user or web admin)"] -->|"HTTPS, same origin"| S["decentralized/gateway<br/>+ decentralized/web"]
   S -->|"1. member link: its own nodes join the pool<br/>(DGW_FEDERATION, built)"| H["federation-hub (Go)"]
   S -->|"2. hub user key: project requests to the pool<br/>X-P2P-Project: pseudonym (planned)"| H
-  S -->|"3. monitor key, GET only:<br/>members, clusters, placement (planned)"| H
+  S -->|"3. monitor key, GET only:<br/>members, clusters, placement (built; placement 7f)"| H
   WA["web admin action<br/>(create cluster, move member)"] --> S
   S -->|"4. hub admin key from a file,<br/>allow-listed admin calls (planned)"| H
 ```
@@ -234,7 +235,7 @@ flowchart LR
 2. **Pool requests** (planned): a project's chat on the site goes to the hub as a hub user, with the header
    `X-P2P-Project: <32 hex>`, a pseudonym the site computes as HMAC-SHA256(site secret, project id). The hub never sees
    a project id, name or owner; it only counts distinct pseudonyms (section 9.4).
-3. **Monitor key** (planned): a hub key with the new role `monitor`. It may call only `GET` on
+3. **Monitor key** (built 2026-11-12, slice 7e): a hub key with the new role `monitor`. It may call only `GET` on
    `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`; every other admin route answers 403. The site
    keeps it in a file setting (for example `DGW_HUB_MONITOR_KEY_FILE`), calls the hub from its server only, and passes
    allow-listed fields to the browser. The browser never holds a hub key.
@@ -326,7 +327,7 @@ the failover member adding to the strong ones. With **1 project** the share is t
 A cluster is a named group of direct members, made by the hub admin (or the web admin through the site, section 9.2
 item 4). Clusters label and filter; they do not change trust.
 
-| Route (planned) | Role | What it does |
+| Route (built 2026-11-12 except placement, slice 7f) | Role | What it does |
 |---|---|---|
 | `GET /v1/admin/federation/clusters` | admin, monitor | `{clusters: [{name, label, members: [member_id], open}]}` |
 | `POST /v1/admin/federation/clusters` `{name, label}` | admin | Create; `name` matches `^[a-z0-9][a-z0-9-]{0,31}$`, at most 64 clusters |
@@ -344,7 +345,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 
 | Slice | Owner | Contents | Tests |
 |---|---|---|---|
-| 7e | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
+| 7e (built 2026-11-12) | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
 | 7f | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
 | 7g | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |

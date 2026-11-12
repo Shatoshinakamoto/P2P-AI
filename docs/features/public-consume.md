@@ -12,6 +12,7 @@ whose key allows `min_trust: public` can run on them. The offering side (a membe
 - A hello without a valid token is admitted when open joining is on. The member keeps the normal proof of key possession.
 - New open members are recorded as `approved`, trust `public`, `approved_by: open-joining`, with the reserved token id `t000000000000`.
 - At most `GATEWAY_FEDERATION_HUB_OPEN_MAX` (default 20, 1..1000) non-revoked open members exist; more get 503 `registry_full`.
+- Open-joined members go into the cluster `GATEWAY_FEDERATION_HUB_OPEN_CLUSTER` (default `volunteers`, created on first use; `none` = no cluster; [federation-hub.md](federation-hub.md) 2.6). A cluster is a label only; it never raises trust.
 - A member that joined with a token cannot be re-joined tokenless (403), and a revoked member stays out.
 - The existing rules stay: plain chat only, pseudonym per user, answers rebuilt and token-capped, entries only at the member's level.
 - Admins can revoke any member (`DELETE /v1/admin/federation/members/{id}`).
@@ -25,6 +26,7 @@ no token downgrade or hijack (CWE-287); key proof still required (NIST IA-3). Pu
 GATEWAY_FEDERATION_HUB=on        # plus the usual hub settings
 GATEWAY_FEDERATION_HUB_OPEN=true
 GATEWAY_FEDERATION_HUB_OPEN_MAX=20
+GATEWAY_FEDERATION_HUB_OPEN_CLUSTER=volunteers   # cluster name ([a-z0-9][a-z0-9-]{0,31}) or none
 ```
 
 ### Advertising the hub

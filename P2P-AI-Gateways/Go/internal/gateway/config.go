@@ -364,6 +364,10 @@ type Config struct {
 	// (GATEWAY_FEDERATION_HUB_OPEN_MAX, default 20) at a time (docs/features/public-consume.md).
 	FederationHubOpen    bool
 	FederationHubOpenMax int
+	// FederationHubOpenCluster (GATEWAY_FEDERATION_HUB_OPEN_CLUSTER, default "volunteers") is the cluster
+	// open-joined members go into, created on first use; "none" leaves them outside any cluster
+	// (federation_hub_clusters.go).
+	FederationHubOpenCluster string
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -408,7 +412,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -829,6 +833,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.FederationHubOpen = true
 	}
 	c.FederationHubOpenMax = int(num("FEDERATION_HUB_OPEN_MAX", float64(c.FederationHubOpenMax)))
+	c.FederationHubOpenCluster = strings.ToLower(strings.TrimSpace(g("FEDERATION_HUB_OPEN_CLUSTER", c.FederationHubOpenCluster)))
 	// Discovery advertising (discovery_advertise.go); checked in validDiscoveryConfig (CWE-20).
 	c.DiscoveryAdvertise = strings.ToLower(strings.TrimSpace(g("DISCOVERY_ADVERTISE", c.DiscoveryAdvertise)))
 	for _, d := range strings.Split(g("DISCOVERY_DIRECTORIES", ""), ",") {
