@@ -201,6 +201,13 @@ func (g *Gateway) projectExperimental(w http.ResponseWriter, r *http.Request, k 
 					return newErr(400, "auto_improve must be true or false", "invalid_request")
 				}
 				fl.AutoImprove = b
+			case "share_experience":
+				// ADR-023 S3b: false keeps this project's runs out of the experience store (and so out of sharing).
+				b, isBool := v.(bool)
+				if !isBool {
+					return newErr(400, "share_experience must be true or false", "invalid_request")
+				}
+				fl.NoExperience = !b
 			case "resource_scope":
 				sc, _ := v.(string)
 				if sc != scopeOwn && sc != scopePublic {
@@ -290,7 +297,8 @@ func flagsView(pid string, fl *projectFlags) Map {
 	if fl == nil {
 		fl = &projectFlags{Scope: scopeOwn}
 	}
-	return Map{"object": "project.experimental", "project_id": pid, "auto_improve": fl.AutoImprove, "autopilot": fl.Autopilot, "resource_scope": fl.Scope, "set_at": fl.At}
+	return Map{"object": "project.experimental", "project_id": pid, "auto_improve": fl.AutoImprove, "autopilot": fl.Autopilot, "resource_scope": fl.Scope,
+		"share_experience": !fl.NoExperience, "set_at": fl.At}
 }
 
 func (p *proposal) view() Map {
