@@ -1,0 +1,11 @@
+id: 2026-11-12_152741Z_sandbox-confine_f4e91bb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 18.9
+commit: f4e91bb8beaf9bdc4f898bee6776373733530d29
+machine: cloud

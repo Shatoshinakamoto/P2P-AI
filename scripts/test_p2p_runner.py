@@ -371,7 +371,7 @@ class DockerFederationTests(unittest.TestCase):
 
     KEY = "ab" * 32
 
-    def federation(self, setup_lines, smoke_code=0, **kw):
+    def federation(self, setup_lines, smoke_code=0, site=False, **kw):
         calls = []
         env_text = []
 
@@ -380,14 +380,14 @@ class DockerFederationTests(unittest.TestCase):
             if "up" in args and "hub" not in args:
                 # The members start only after the key is in the env file.
                 env_text.append(Path(args[args.index("--env-file") + 1]).read_text(encoding="ascii"))
-            return smoke_code if "smoke-fed" in args else 0
+            return smoke_code if ("smoke-fed" in args or "smoke-site" in args) else 0
 
         def run_capture(args, env=None, cwd=P2P.ROOT):
             calls.append(list(args))
             return 0, setup_lines
 
         with mock.patch.object(P2P, "run", run), mock.patch.object(P2P, "run_capture", run_capture):
-            code = P2P.docker_federation(False, "python", None, **kw)
+            code = (P2P.docker_hub_site if site else P2P.docker_federation)(False, "python", None, **kw)
         steps = []
         for args in calls:
             tail = args[args.index("--env-file") + 2:]
@@ -438,6 +438,29 @@ class DockerFederationTests(unittest.TestCase):
         code, steps, _, _ = self.federation(["FED_HUB_KEY=" + self.KEY], build=False)
         self.assertEqual(code, 0)
         self.assertNotIn("build", steps)
+
+    def test_hub_site_adds_the_site_steps_and_its_secret(self):
+        # docker-hub-site (docs/commands/p2p-docker-hub-site.md): the site's keys after the hub's key,
+        # then only the pending and routed phases, then the site smoke; the site's admin key is per run.
+        code, steps, calls, env_text = self.federation(["FED_HUB_KEY=" + self.KEY], site=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(steps, [
+            "config --quiet", "build", "run --rm --no-deps fed-init", "up --no-build --no-deps -d hub",
+            "run --rm --no-deps fed-setup", "run --rm --no-deps site-setup",
+            "up --no-build --wait --wait-timeout 180 -d",
+            "run --rm --no-deps smoke-fed pending", "run --rm --no-deps smoke-fed routed",
+            "run --rm --no-deps smoke-site", "down --volumes --remove-orphans"])
+        self.assertTrue(any("compose.hub-site.yml" in a for a in calls[0]))
+        self.assertTrue(calls[0][calls[0].index("-p") + 1].startswith("p2p-ai-hubsite-"))
+        self.assertRegex(env_text[0], "(?m)^SITE_ADMIN_KEY=.{16,}$")
+        joined = " ".join(" ".join(a) for a in calls)
+        self.assertNotIn("SITE_ADMIN_KEY=", joined)
+
+    def test_hub_site_failure_still_cleans_up(self):
+        code, steps, _, _ = self.federation(["FED_HUB_KEY=" + self.KEY], smoke_code=1, site=True)
+        self.assertEqual(code, 1)
+        self.assertNotIn("run --rm --no-deps smoke-site", steps)
+        self.assertEqual(steps[-1], "down --volumes --remove-orphans")
 
 
 class DockerNegativeTests(unittest.TestCase):

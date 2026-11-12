@@ -406,3 +406,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_150622Z_compose-broker_f15c1ac,2026-11-12T15:06:22Z,compose-broker,f15c1ac,PR #416,cloud container,pass,3,0,0,Post-merge check 2: shell regex bounds and docs after main's site-image script
 2026-11-12_150747Z_compose-broker_7a8374d,2026-11-12T15:07:47Z,compose-broker,7a8374d,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Broker isolation test with extra probe addresses
 2026-11-12_150811Z_compose-broker_0d0e342,2026-11-12T15:08:11Z,compose-broker,0d0e342,claude/project-thread-zbymsc,cloud container,pass,5,0,0,Broker engine tests with extra probe addresses (all engine tests)
+2026-11-12_151616Z_federation-hub-site_b869e9e,2026-11-12T15:16:16Z,federation-hub-site,b869e9e,claude/project-thread-gz8gbn,cloud container,pass,,,,federation-hub-site
+2026-11-12_151741Z_federation-hub-site_b869e9e,2026-11-12T15:17:41Z,federation-hub-site,b869e9e,claude/project-thread-gz8gbn,cloud container,pass,58,0,0,federation-hub-site
+2026-11-12_152343Z_decentralized-directory_c5cf47e,2026-11-12T15:23:43Z,decentralized-directory,c5cf47e,,cloud container,pass,8,0,0,Directory unit tests incl. direct HTTPS
+2026-11-12_152344Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:44Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,Build the directory image
+2026-11-12_152345Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:45Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,Hardened smoke test of the directory image
+2026-11-12_152346Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:46Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,trivy scan of the directory image
+2026-11-12_152347Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:47Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.directory
+2026-11-12_152741Z_sandbox-confine_f4e91bb,2026-11-12T15:27:41Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
+2026-11-12_152815Z_sandbox-confine_f4e91bb,2026-11-12T15:28:15Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,sandbox-confine
+2026-11-12_153612Z_federation-hub-site_fa570cf,2026-11-12T15:36:12Z,federation-hub-site,fa570cf,claude/project-thread-gz8gbn,cloud container,pass,,,,federation-hub-site
+2026-11-12_153728Z_federation-hub-site_fa570cf,2026-11-12T15:37:28Z,federation-hub-site,fa570cf,claude/project-thread-gz8gbn,cloud container,pass,58,0,0,federation-hub-site
+2026-11-12_154052Z_sandbox-confine_f77e541,2026-11-12T15:40:52Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
+2026-11-12_154119Z_sandbox-confine_f77e541,2026-11-12T15:41:19Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,5,0,0,sandbox-confine
+2026-11-12_154434Z_sandbox-root-compose_10be75c,2026-11-12T15:44:34Z,sandbox-root-compose,10be75c,claude/project-thread-gz8gbn,cloud container,pass,,,,sandbox-root-compose
+2026-11-12_154957Z_compose-broker_b869e9e,2026-11-12T15:49:57Z,compose-broker,b869e9e,,user PC (Windows),pass,5,0,,compose broker engine tests on Docker Desktop 29.9.2
+2026-11-12_154958Z_compose-broker_0aa31a1,2026-11-12T15:49:58Z,compose-broker,0aa31a1,,user PC (Windows),pass,35,0,,"volunteer stack hardening check with compose broker (PC, re-run of rd24)"
+2026-11-12_154958Z_compose-broker_b869e9e,2026-11-12T15:49:58Z,compose-broker,b869e9e,,user PC (Windows),invalid,,,,"volunteer stack with docker-tests profile, hardening check not run (PC)"
+2026-11-12_154958Z_hub-site_0aa31a1,2026-11-12T15:49:58Z,hub-site,0aa31a1,,user PC (Windows),pass,61,0,,"p2p.py docker-hub-site (PC Docker, main 0aa31a1)"

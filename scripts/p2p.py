@@ -2,9 +2,10 @@
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
 Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
-docker-federation, docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
+docker-federation, docker-hub-site, docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
 docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md, docs/commands/p2p-docker-restart.md,
-docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-sharded.md, docs/commands/p2p-test-report.md).
+docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-hub-site.md, docs/commands/p2p-docker-sharded.md,
+docs/commands/p2p-test-report.md).
 
 Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
 Outputs: console progress; with --report a JSON test report, with --logs the run's container logs.
@@ -537,13 +538,17 @@ RESTART_GATEWAY_KEY = "/gw/gateway-node.key"
 FEDERATION_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "deploy/compose.federation.yml")]
 # The phases of deploy/smoke_federation.py after "setup", in the order docker_federation runs them.
 FEDERATION_PHASES = ("pending", "routed", "revoke")
+# The Federation Hub site test (slice 7j): the federation stack plus deploy/compose.hub-site.yml.
+HUB_SITE_COMPOSE = [*FEDERATION_COMPOSE, "-f", str(ROOT / "deploy/compose.hub-site.yml")]
+# The federation phases the site test runs before its own (both members approved, nothing revoked).
+HUB_SITE_FED_PHASES = ("pending", "routed")
 # Per-run secrets of the hub and of member B (member A uses the three of isolated_project).
 FEDERATION_SECRETS = ("FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_KEY", "FED_B_ENROLL_TOKEN",
                       "FED_B_SIGNING_KEY")
 # Variables that must not reach an isolated test project from the caller's environment.
 ISOLATED_ENV_DROP = ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", "GATEWAY_NODE_REQUIRE_APPROVAL",
                      "NODE_LANG", "P2P_MODEL", "P2P_MODEL_B", "P2P_NODE_RAM_GB", "P2P_NODE_MAX_CPU_UTIL_PCT",
-                     "GATEWAY_EXEC", "FED_HUB_KEY", *FEDERATION_SECRETS,
+                     "GATEWAY_EXEC", "FED_HUB_KEY", "SITE_ADMIN_KEY", *FEDERATION_SECRETS,
                      "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES", "COMPOSE_PROJECT_NAME")
 
 
@@ -718,6 +723,21 @@ def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = 
         isolated_teardown(base, env, project, env_file, "test-multi", logs_dir, keep, "Multi-node stack")
 
 
+def docker_hub_site(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+                    build: bool = True) -> int:
+    """Run the Federation Hub site test (docs/commands/p2p-docker-hub-site.md, platform roadmap slice 7j).
+
+    The federation stack of docker_federation plus deploy/compose.hub-site.yml: the site (deploy/Dockerfile.site)
+    reads the hub with a monitor key, changes clusters with the hub admin key and sends project chats to the
+    hub's pool with a user key. Order: as docker_federation up to the hub's key; then site-setup makes the site's
+    hub keys; everything starts; the federation phases pending and routed approve and check both members; the
+    site phase of deploy/smoke_hub_site.py checks the site. Returns the first failing step's exit code.
+
+    Security: as docker_federation, with one more per-run secret (the site's admin key, SITE_ADMIN_KEY).
+    """
+    return _federation_run(keep, node_lang, logs_dir, build, site=True)
+
+
 def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
                       build: bool = True) -> int:
     """Run the federation test (docs/commands/p2p-docker-federation.md): a hub and two member gateways.
@@ -735,18 +755,26 @@ def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | No
     still checked to be exactly 64 lowercase hex before it is written to the env file, so the output of
     a container can never add another line or variable to it (CWE-20, CWE-93).
     """
+    return _federation_run(keep, node_lang, logs_dir, build, site=False)
+
+
+def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bool, site: bool) -> int:
+    """The federation test steps; ``site`` adds the Federation Hub site (docker_hub_site)."""
     # SECURITY: allow-list; the value becomes part of an image tag and a Dockerfile path (CWE-22, CWE-73).
     if node_lang not in NODE_LANGS:
         print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
         return 2
-    project, env_file, env = isolated_project("p2p-ai-fed-", node_lang, FEDERATION_SECRETS)
+    extra = (*FEDERATION_SECRETS, "SITE_ADMIN_KEY") if site else FEDERATION_SECRETS
+    project, env_file, env = isolated_project("p2p-ai-hubsite-" if site else "p2p-ai-fed-", node_lang, extra)
     env["GATEWAY_EXEC"] = "off"
-    print(f"Isolated federation Docker project: {project} (node language: {node_lang})", flush=True)
+    label = "Federation Hub site" if site else "federation"
+    print(f"Isolated {label} Docker project: {project} (node language: {node_lang})", flush=True)
 
-    base = ["docker", "compose", "-p", project, *FEDERATION_COMPOSE, "--env-file", str(env_file)]
+    files = HUB_SITE_COMPOSE if site else FEDERATION_COMPOSE
+    base = ["docker", "compose", "-p", project, *files, "--env-file", str(env_file)]
     test = base + ["--profile", "test-fed"]
     one_shot = test + ["run", "--rm", "--no-deps"]
-    services = ["hub", "gateway", "gateway-b", "node", "node-b", "mock-ollama", "mock-ollama-b"]
+    services = ["hub", "gateway", "gateway-b", "node", "node-b", "mock-ollama", "mock-ollama-b"] + (["site"] if site else [])
     try:
         code = run(test + ["config", "--quiet"], env=env)
         if code:
@@ -773,6 +801,12 @@ def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | No
             return 1
         with open(env_file, "a", encoding="ascii") as f:
             f.write("FED_HUB_KEY=" + keys[0] + "\n")
+        if site:
+            # The site's hub keys must exist before the site starts (it refuses missing key files).
+            code = run(one_shot + ["site-setup"], env=env)
+            if code:
+                run(base + ["logs", "--tail=60", "hub"], env=env)
+                return code
         code = run(base + ["up", "--no-build", "--wait", "--wait-timeout", "180", "-d"], env=env)
         if code:
             run(base + ["logs", "--tail=100"] + services, env=env)
@@ -785,17 +819,24 @@ def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | No
                 run(base + ["logs", "--tail=60"] + services, env=env)
             return got
 
-        for name in FEDERATION_PHASES:
+        for name in HUB_SITE_FED_PHASES if site else FEDERATION_PHASES:
             code = phase(name)
             if code:
                 return code
+        if site:
+            report_phase("test")
+            code = run(one_shot + ["smoke-site"], env=env)
+            if code:
+                run(base + ["logs", "--tail=60"] + services, env=env)
+            return code
         # The hub restarts with its key and members file on its volume; members reconnect by themselves.
         code = run(base + ["restart", "hub"], env=env)
         if code:
             return code
         return phase("restart")
     finally:
-        isolated_teardown(base, env, project, env_file, "test-fed", logs_dir, keep, "Federation stack")
+        isolated_teardown(base, env, project, env_file, "test-fed", logs_dir, keep,
+                          "Federation Hub site stack" if site else "Federation stack")
 
 
 def docker_negative(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
@@ -1421,7 +1462,7 @@ def docker_command(a: argparse.Namespace) -> int:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
             options.update(model=a.model, node_lang=a.node_lang, latency_baseline=a.latency_baseline)
-        elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation"):
+        elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation", "docker-hub-site"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
             options.update(net_prefix=a.net_prefix)
@@ -1441,6 +1482,8 @@ def docker_command(a: argparse.Namespace) -> int:
             code = docker_restart(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-federation":
             code = docker_federation(a.keep, a.node_lang, logs_dir, build=not a.no_build)
+        elif a.command == "docker-hub-site":
+            code = docker_hub_site(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         else:
             code = docker_sharded(a.keep, a.net_prefix, logs_dir)
     finally:
@@ -1504,12 +1547,19 @@ def main() -> int:
                     help="node implementation of both members' nodes (default: python)")
     df.add_argument("--no-build", action="store_true",
                     help="use the p2p-ai/* images already on this host instead of building them")
+    dh = sub.add_parser("docker-hub-site",
+                        help="run the Federation Hub site Docker test (mock Ollama): the federation stack plus the site, pool requests, clusters")
+    dh.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    dh.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                    help="node implementation of both members' nodes (default: python)")
+    dh.add_argument("--no-build", action="store_true",
+                    help="use the p2p-ai/* images already on this host instead of building them")
     ds = sub.add_parser("docker-sharded",
                         help="run the two-container sharded inference test (gateway-signed plan, real model, mTLS)")
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
-    for docker_cmd in (d, dp, dm, dn, dr, df, ds):
+    for docker_cmd in (d, dp, dm, dn, dr, df, dh, ds):
         docker_cmd.add_argument("--report", metavar="FILE",
                                 help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
         docker_cmd.add_argument("--logs", metavar="DIR",
@@ -1530,7 +1580,7 @@ def main() -> int:
         if a.command == "test":
             return test(a.e2e)
         if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-restart",
-                         "docker-federation", "docker-sharded"):
+                         "docker-federation", "docker-hub-site", "docker-sharded"):
             return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))

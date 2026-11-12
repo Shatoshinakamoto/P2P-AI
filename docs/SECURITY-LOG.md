@@ -22,6 +22,112 @@
   Auto-approve hold, the network check or the trust check makes them fail. End to end in the cloud:
   HistoryTest/runs/2026-11-12_153239Z_compose-test_2e2d86c (pass).
 
+## 2026-11-12 — root docker-compose.yml: sandbox runner profile
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-668, CWE-250, CWE-345
+- **Severity:** not scored (new opt-in service; defaults unchanged)
+- **Affected:** `docker-compose.yml` (services `gateway`, `p2p-node`, new `sandbox`; volume `sandbox_sock`)
+- **What changed:** the sandbox runner can now run in the root dev stack behind `--profile sandbox`. It has no
+  network, no capabilities, a read-only root, a non-root UID different from the node's, cgroup limits, Landlock job
+  confinement, and its socket on a tmpfs the node mounts read-only. `GATEWAY_EXEC` defaults to `off`.
+- **Why it is secure now:** code execution stays off unless the operator turns it on (NIST CM-7); when on, the runner
+  verifies every command's gateway signature itself and keeps each job in its workspace (NIST SC-7, AC-6).
+- **Verification:** HistoryTest run `2026-11-12_154434Z_sandbox-root-compose_10be75c` (gateway + sandbox up, Landlock
+  on, network none, hardening check of the running project 14 passed, 0 failed); static hardening check 98 passed.
+
+## 2026-11-12 — sandbox runner: no files in /dev/shm across jobs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-212, CWE-59
+- **Severity:** not scored (closes the accepted risk logged with Landlock job confinement the same day)
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox` (`confine.go` `clearShm`, `runner.go`, `session.go`), `cmd/p2psandbox`
+- **What changed:** after `reap` has killed every job process, the runner removes every entry of its UID in
+  `/dev/shm` (at most 10000 per job; `os.RemoveAll` removes symlinks without following them).
+- **Why it is secure now:** no state passes between jobs through shared memory files (NIST SC-4); the cleanup cannot
+  race a job because none is left, and cannot be steered outside `/dev/shm` by a symlink (CWE-59).
+- **Verification:** HistoryTest runs `2026-11-12_154119Z_sandbox-confine_f77e541` (unit incl. a symlink case;
+  removing the call fails the test) and `2026-11-12_154052Z_sandbox-confine_f77e541` (real container: a file a job
+  left in `/dev/shm` is gone for the next job).
+
+## 2026-11-12 — hub mode test: the discovery directory over verified TLS
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-319, CWE-347, CWE-732
+- **Severity:** not scored (a test stack and what it asserts)
+- **Affected:** `deploy/compose.hub-site.yml`, `deploy/smoke_hub_site.py`, `deploy/fed_init.py`, `deploy/Dockerfile.node`
+- **What changed:** the directory runs hardened (read-only, no capabilities, non-root, nothing writable, limits) with
+  its own leaf certificate on its own volume; the site publishes a signed advertisement over verified TLS (the run's CA
+  through `NODE_EXTRA_CA_CERTS`, test only). The test asserts that the directory refuses a changed copy of a signed
+  advertisement and non-JSON input.
+- **Why it is secure now:** key separation per service (NIST AC-6), verified TLS on every link (NIST SC-8), signature
+  checks on stored adverts (CWE-347). The site's peer view still refuses private directory addresses (CWE-918), so it
+  does not read this in-network directory; that is the intended control, documented as a test limitation.
+- **Verification:** HistoryTest runs `2026-11-12_153612Z_federation-hub-site_fa570cf` (e2e, 55/55 checks) and
+  `2026-11-12_153728Z_federation-hub-site_fa570cf` (fed_init leafs verified, keys 0600, rerun refused; hardening
+  check 196 passed, 0 failed).
+
+## 2026-11-12 — sandbox runner: Landlock job confinement
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-284, CWE-732, CWE-693, CWE-250
+- **Severity:** not scored (no CVE). Before this change, a job (hostile code by design) running as the runner's UID could
+  delete or replace the runner's socket (detected afterwards, the runner then stopped: denial of service) and leave
+  files in `/tmp` or the work root for a later job.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox` (`confine.go`, `confine_linux.go`, `runner.go`, `session.go`,
+  `server.go`, `sys_linux.go`), `cmd/p2psandbox`, every sandbox image built from them
+- **What changed:** each job command starts through the runner's helper mode, which sets `no_new_privs` on its thread and
+  applies a Landlock ruleset that allows writes only beneath the job's workspace (plus existing `/dev` files and
+  `/dev/shm`), then execs the command. On Landlock ABI 6+ signals and abstract Unix sockets are scoped to the job.
+  `P2P_SANDBOX_CONFINE` chooses `auto` (default), `require` or `off`; the runner checks the helper end to end at
+  start-up, and the helper exits 126 without running the command if it cannot confine it. Also fixed: `Harden` set
+  `PR_SET_NO_NEW_PRIVS` on a single thread; it now uses `AllThreadsSyscall`.
+- **Why it is secure now:** deny-write-by-default for job processes outside their own workspace (NIST AC-6, AC-3,
+  SC-4), without adding any capability to the runner (CIS Docker 5.3 kept: `cap_drop: ALL`, `no-new-privileges`).
+  Accepted residual risks: `/dev/shm` stays writable and is not emptied between jobs (`TODO(security)`); on a kernel
+  without Landlock, `auto` runs jobs unconfined with a warning and `confinement: "none"` in info.
+- **Verification:** HistoryTest runs `2026-11-12_152815Z_sandbox-confine_f4e91bb` (unit: the confinement tests, the
+  whole runner suite confined and unconfined, cross-builds; mutation checks fail the tests) and
+  `2026-11-12_152741Z_sandbox-confine_f4e91bb` (the real runner container: a job cannot delete the runner's socket,
+  write `/tmp` or the work root; Landlock ABI 7, Docker 29.9.2).
+
+## 2026-11-12 — Discovery directory: direct HTTPS and a hardened image
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-319, CWE-494, CWE-250
+- **Severity:** not applicable (no CVE)
+- **Affected:**
+  - `decentralized/directory/src/server.ts` and `main.ts`
+  - `deploy/Dockerfile.directory` (new)
+  - `scripts/directory-image-smoke.sh` (new)
+- **What changed:**
+  - With `DIRECTORY_TLS_CERT` and `DIRECTORY_TLS_KEY` set, the directory serves HTTPS directly, with TLS 1.2 as the minimum. A missing or unreadable file stops start-up.
+  - New container image: base pinned by digest, base packages upgraded from the APT snapshot, no package manager, non-root user, no writable path.
+- **Why it is secure now:**
+  - Transport confidentiality and integrity without needing a separate proxy (NIST SC-8, SP 800-52r2).
+  - Least functionality and a pinned baseline (NIST CM-7, CM-2).
+  - The container runs non-root with a read-only root filesystem and all capabilities dropped (CIS Docker 4.1, 5.3, 5.12).
+- **Verification:**
+  - Directory unit tests, including HTTPS and a refused TLS 1.1 handshake.
+  - `docker build`.
+  - `scripts/directory-image-smoke.sh`: 7 of 7 passed.
+  - trivy: 0 fixable HIGH/CRITICAL findings.
+  - Evidence: HistoryTest runs of this change.
+
+## 2026-11-12 — hub mode test: the site's hub access and project privacy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; designed against CWE-295, CWE-319, CWE-798, CWE-532, CWE-732, CWE-59, CWE-20
+- **Severity:** not scored (no vulnerability; a test stack and what it asserts)
+- **Affected:** `deploy/compose.hub-site.yml`, `deploy/smoke_hub_site.py`, `deploy/fed_init.py`, `deploy/Dockerfile.node`,
+  `scripts/p2p.py` (`docker-hub-site`), `scripts/compose-hardening-check.py`
+- **What changed:** a hardened Compose test of the Federation Hub site with the Go hub. The site serves HTTPS with its
+  own leaf (one name, serverAuth, two days) from the run's in-memory CA and verifies the hub with it; it holds a
+  `monitor` key for reads and a `user` key for pool requests, written owner-only (`O_EXCL|O_NOFOLLOW`) by a setup step;
+  its operator routes are limited to the project subnet; no host port is published. The test asserts that the monitor
+  key gets 403 on write routes and that no hub admin answer holds a project pseudonym or the project id.
+- **Why it is secure now:** least privilege for the site's hub access (NIST AC-6), verified TLS on every link (NIST
+  SC-8, SC-17), per-run secrets never printed or on a command line (CWE-532, CWE-214), CIS Docker 5.x hardening on every
+  service (checked statically), project privacy at the hub asserted as a test (NIST AC-4). The hub admin key on the site
+  is a test convenience, documented as optional in production.
+- **Verification:** HistoryTest runs `2026-11-12_151616Z_federation-hub-site_b869e9e` (e2e, 48/48 checks in cloud
+  Docker) and `2026-11-12_151741Z_federation-hub-site_b869e9e` (runner and compose tests OK; hardening check 182 passed,
+  0 failed).
+
 ## 2026-11-12 — compose broker: the Docker engine socket for compose tests (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-250 and CIS Docker 5.31 (do not mount the Docker socket) are what the risk is about

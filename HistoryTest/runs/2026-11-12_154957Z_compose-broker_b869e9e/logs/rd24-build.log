@@ -1,0 +1,46 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.compose-broker
+#1 transferring dockerfile: 1.93kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.6s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 186B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#4 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.61MB 0.3s done
+#5 DONE 0.3s
+
+#6 [build 2/4] WORKDIR /src
+#6 CACHED
+
+#7 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#7 DONE 0.2s
+
+#8 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pcompose ./cmd/p2pcompose
+#8 DONE 6.8s
+
+#9 [stage-1 1/1] COPY --from=build /out/p2pcompose /p2pcompose
+#9 DONE 0.0s
+
+#10 exporting to image
+#10 exporting layers
+#10 exporting layers 0.3s done
+#10 exporting manifest sha256:4ac28154a0a8f6dad6aeb87b0d813e21d7eabb4d10f625893b0d44d8334f71c7 0.0s done
+#10 exporting config sha256:6ef82507ee96d37c74581dc66fb9f9edca5fa6cd2a66664aeb04672d894d7910 0.0s done
+#10 exporting attestation manifest sha256:a81a0e2a62acb739027e6992b46c022c6e3528277dbb350d069cf621e46a6e93 0.0s done
+#10 exporting manifest list sha256:5bf5d9af6be48f68e29d655ab1c9b20c3ffffc4b189a667e7d2ac3b98590338a 0.0s done
+#10 naming to docker.io/p2p-ai/compose-broker:dev done
+#10 unpacking to docker.io/p2p-ai/compose-broker:dev 0.1s done
+#10 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/jek65ygrllq719h6e5t8dkgmh
+rc=0

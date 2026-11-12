@@ -1,0 +1,37 @@
+PASS p2p-node: running: CapDrop ALL
+PASS p2p-node: running: not privileged
+PASS p2p-node: running: no unconfined security_opt
+PASS p2p-node: running: memory limit
+PASS p2p-node: running: pids limit
+PASS p2p-node: running: seccomp filter active
+PASS p2p-node: running: no_new_privs set
+PASS sandbox: running: CapDrop ALL
+PASS sandbox: running: not privileged
+PASS sandbox: running: no unconfined security_opt
+PASS sandbox: running: memory limit
+PASS sandbox: running: pids limit
+PASS sandbox: running: seccomp filter active
+PASS sandbox: running: no_new_privs set
+PASS compose-broker: running: CapDrop ALL
+PASS compose-broker: running: not privileged
+PASS compose-broker: running: no unconfined security_opt
+PASS compose-broker: running: memory limit
+PASS compose-broker: running: pids limit
+PASS compose-broker: running: seccomp filter active
+PASS compose-broker: running: no_new_privs set
+PASS ollama-mock: running: CapDrop ALL
+PASS ollama-mock: running: not privileged
+PASS ollama-mock: running: no unconfined security_opt
+PASS ollama-mock: running: memory limit
+PASS ollama-mock: running: pids limit
+PASS ollama-mock: running: seccomp filter active
+PASS ollama-mock: running: no_new_privs set
+PASS gateway: running: CapDrop ALL
+PASS gateway: running: not privileged
+PASS gateway: running: no unconfined security_opt
+PASS gateway: running: memory limit
+PASS gateway: running: pids limit
+PASS gateway: running: seccomp filter active
+PASS gateway: running: no_new_privs set
+compose-hardening-check: 35 passed, 0 failed
+rc=0

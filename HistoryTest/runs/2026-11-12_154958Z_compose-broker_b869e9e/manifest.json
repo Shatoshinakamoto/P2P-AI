@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63db14e6318354d8aa285c8bc3fa926e46014d73a5b485cb61dcacf360db9066",
+   "size": 2087
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "41e97d53358be90a1d97c1ee3198814a01ac6a71f695b39dfc7bb58a1c1e1fae",
+   "size": 135
+  },
+  "logs/rd24-brokerlog.log": {
+   "sha256": "0e3de777673b0271430b73051b7a216614752938d9c0bf9cae918a0e280a434b",
+   "size": 204
+  },
+  "logs/rd24-down.log": {
+   "sha256": "a4d4ef54f975223a838a94dd9c02970addbe052f9d596cd70e5f0df425502161",
+   "size": 1721
+  },
+  "logs/rd24-envkeys.log": {
+   "sha256": "d5990a50e17ec2f7b7c7113259f25cb743c7e85d69ae95cf526111d9813ed35e",
+   "size": 142
+  },
+  "logs/rd24-hardening.log": {
+   "sha256": "c13609cc78d44a09f4ab136a9da310cb9eafee0958ec9211007d144efeeb6204",
+   "size": 218
+  },
+  "logs/rd24-ps.log": {
+   "sha256": "3c174024bbe6804b81e97e875c9660e072c3da2e94245450f4f8603865e13bd0",
+   "size": 945
+  },
+  "logs/rd24-setup.log": {
+   "sha256": "98a0f1bf28fd9c92d89964697f138fc2346fc56de16fc717e234b7f345a43dc2",
+   "size": 299
+  },
+  "logs/rd24-up.log": {
+   "sha256": "e4e0fd733432a31c4b00fd5b2afe8ac38eda4890a47a43911da3871a6a807374",
+   "size": 2843
+  },
+  "results/summary.txt": {
+   "sha256": "4a1b6dee7921650c88bdce8ad397cb95d98f617b22e8a9cf41833dbf66db7fd8",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49f6d8e49796401a2162808bf694b3c6581173c467c3aeab9cc19cb6747b63e9",
+  "run_id": "2026-11-12_154957Z_compose-broker_b869e9e"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T15:49:58Z",
+  "commit": "b869e9e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:49:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_154958Z_compose-broker_b869e9e",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rd24-hardening.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd24-b869e9e",
+  "title": "volunteer stack with docker-tests profile, hardening check not run (PC)",
+  "verdict": "invalid",
+  "verdict_reason": "The check being tested never ran."
+ },
+ "schema": 1
+}

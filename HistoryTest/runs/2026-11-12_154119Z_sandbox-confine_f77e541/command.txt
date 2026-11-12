@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+sh -c go vet ./internal/sandbox ./cmd/p2psandbox && go vet -tags e2e ./internal/sandbox && GOOS=windows go build ./... && GOOS=darwin go build ./internal/sandbox && go test -count=1 -v -run "Shm|Confine" ./internal/sandbox && go test -count=1 ./internal/sandbox && P2P_SANDBOX_TEST_CONFINE=1 go test -count=1 ./internal/sandbox

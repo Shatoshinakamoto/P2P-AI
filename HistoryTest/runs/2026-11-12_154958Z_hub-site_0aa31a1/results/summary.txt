@@ -1,0 +1,11 @@
+id: 2026-11-12_154958Z_hub-site_0aa31a1
+verdict: pass
+verdict_reason: not recorded
+passed: 61
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0aa31a1
+machine: pc

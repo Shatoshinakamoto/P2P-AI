@@ -1,0 +1,11 @@
+id: 2026-11-12_152343Z_decentralized-directory_c5cf47e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.3
+commit: c5cf47ec4dc7bbf0c2a58be146b9cefc6c6ee68c
+machine: cloud

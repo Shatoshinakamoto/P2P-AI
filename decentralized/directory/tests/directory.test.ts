@@ -1,4 +1,4 @@
-// Directory tests: hostile publishers (CWE-345, CWE-294, CWE-770, CWE-400) and listing.
+// Directory tests: hostile publishers (CWE-345, CWE-294, CWE-770, CWE-400), listing, and direct HTTPS (NIST SC-8).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AddressInfo } from "node:net";
@@ -101,4 +101,26 @@ test("store accepts the advert the original Go gateway signs (shared vector)", a
   const s = new Store();
   assert.ok(s.publish(v.advert, v.now).ok);
   assert.deepEqual(s.list(v.now), [v.advert]);
+});
+
+test("serves HTTPS directly when given a certificate (DIRECTORY_TLS_*), TLS 1.2 or newer only", async (t) => {
+  const { spawnSync } = await import("node:child_process"); const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os"); const path = await import("node:path"); const https = await import("node:https"); const tlsMod = await import("node:tls");
+  const dir = mkdtempSync(path.join(tmpdir(), "dirtls-"));
+  try {
+    // INSECURE - DEV ONLY: throw-away self-signed certificate for 127.0.0.1.
+    const r = spawnSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", path.join(dir, "k.pem"), "-out", path.join(dir, "c.pem"),
+      "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" });
+    if (r.status !== 0) { t.skip("openssl not available"); return; }
+    const cert = readFileSync(path.join(dir, "c.pem")), key = readFileSync(path.join(dir, "k.pem"));
+    const srv = makeServer(new Store(10), { tls: { cert, key } });
+    await new Promise<void>((ok) => srv.listen(0, "127.0.0.1", () => ok()));
+    const port = (srv.address() as { port: number }).port;
+    try {
+      const code = await new Promise<number>((ok, bad) => https.get({ host: "127.0.0.1", port, path: "/healthz", ca: cert }, (res) => { res.resume(); ok(res.statusCode ?? 0); }).on("error", bad));
+      assert.equal(code, 200);
+      const old = await new Promise<string>((ok) => { const s = tlsMod.connect({ host: "127.0.0.1", port, ca: cert, maxVersion: "TLSv1.1", minVersion: "TLSv1" }, () => { s.end(); ok("connected"); }); s.on("error", () => ok("refused")); });
+      assert.equal(old, "refused", "TLS 1.1 is refused");
+    } finally { await new Promise((ok) => srv.close(ok)); }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

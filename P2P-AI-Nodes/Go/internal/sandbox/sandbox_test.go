@@ -68,6 +68,11 @@ func newRunner(t *testing.T) *Runner {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// P2P_SANDBOX_TEST_CONFINE=1 runs every runner test with Landlock job confinement, so the
+	// whole suite also checks that confinement breaks no normal job (confine_test.go).
+	if os.Getenv("P2P_SANDBOX_TEST_CONFINE") == "1" {
+		confineRunner(t, r)
+	}
 	return r
 }
 

@@ -381,6 +381,7 @@ func (s *Session) close(reason string, runAfter bool) []ProcInfo {
 			<-p.done // bounded: the group is dead, and WaitDelay bounds the output copy
 		}
 		s.runner.reap() // with KillAll: anything that left its process group too
+		s.runner.clearShm()
 		_ = os.RemoveAll(s.ws)
 		s.final = make([]ProcInfo, 0, len(procs))
 		for _, p := range procs {
@@ -496,8 +497,9 @@ func (s *Session) start(body map[string]any) (map[string]any, error) {
 	if err != nil {
 		return nil, opErr(500, "internal", "process could not start")
 	}
-	cmd := exec.Command(bin)
-	cmd.Args, cmd.Dir, cmd.Env, cmd.Stdin = st.Argv, dir, s.env, pr
+	// SECURITY: through the confinement helper when on, so the process can write only in s.ws.
+	cmd := s.runner.jobCommand(s.ws, bin, st.Argv)
+	cmd.Dir, cmd.Env, cmd.Stdin = dir, s.env, pr
 	out := newRing(sessionRingBytes)
 	cmd.Stdout, cmd.Stderr = out, out
 	// A daemonised grandchild that keeps the pipes open must not hold Wait forever (CWE-400).

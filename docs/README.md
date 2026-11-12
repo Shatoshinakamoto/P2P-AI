@@ -52,6 +52,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/compose-load.md](configuration/compose-load.md) | `deploy/compose.load.yml`: the load-test overlay (loopback port, test-only raised limits) |
 | [commands/site-image-smoke.md](commands/site-image-smoke.md) | `scripts/site-image-smoke.sh`: hardened smoke test of the Federation Hub site image |
 | [commands/sast-gate.md](commands/sast-gate.md) | `scripts/sast_gate.py`: the SAST gate of the CI job `sast` (Bandit, gosec, Semgrep); new high-severity findings fail unless the reviewed baseline accepts them |
+| [files/directory-image.md](files/directory-image.md) | `deploy/Dockerfile.directory`: the discovery directory image, its settings and an example Compose service |
+| [commands/directory-image-smoke.md](commands/directory-image-smoke.md) | `scripts/directory-image-smoke.sh`: hardened smoke test of the directory image |
 | [files/site-image.md](files/site-image.md) | `deploy/Dockerfile.site`: the Federation Hub site image, its defaults, the settings a Compose service sets, and an example service |
 | [files/sast-baseline.md](files/sast-baseline.md) | `.sast-baseline.json`: every reviewed and accepted high-severity SAST finding, with its reason |
 | [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md) | `scripts/setup-ps1-pc-check.sh`: the Windows `setup.ps1` check against a TLS gateway on the same PC (PowerShell 5.1 and 7, single node and three OSes) |
@@ -182,6 +184,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |
 | [commands/p2p-docker-multi.md](commands/p2p-docker-multi.md) | `scripts/p2p.py docker-multi`: two nodes with their own mock Ollamas; per-model routing, failover, node stop and same-identity restart |
+| [commands/p2p-docker-hub-site.md](commands/p2p-docker-hub-site.md) | `scripts/p2p.py docker-hub-site`: hub mode, the federation test stack plus the Federation Hub site; the site's hub view, cluster changes, project chats through the hub's pool, project privacy at the hub |
 | [commands/p2p-docker-federation.md](commands/p2p-docker-federation.md) | `scripts/p2p.py docker-federation`: a federation hub and two member gateways with their own nodes and mock Ollamas; enrollment, approval, effective trust, routing by level, revocation, hub restart |
 | [commands/p2p-docker-negative.md](commands/p2p-docker-negative.md) | `scripts/p2p.py docker-negative`: a rogue gateway's forged commands to a real node, rogue-node attacks on the gateway, a stale node |
 | [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) | `scripts/p2p.py docker-restart`: gateway and node restarts and key rotations, fail-closed refusal of an untrusted gateway key, no stale jobs |
@@ -196,6 +199,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |
+| [configuration/compose-hub-site.md](configuration/compose-hub-site.md) | `deploy/compose.hub-site.yml`: the hub mode test overlay (site, site keys, site smoke), every key and its security effect |
 | [configuration/compose-federation.md](configuration/compose-federation.md) | `deploy/compose.federation.yml`: the federation test overlay (hub, two members, test PKI and token services, smoke), every key and its security effect |
 | [configuration/compose-negative.md](configuration/compose-negative.md) | `deploy/compose.negative.yml`: the negative test overlay (rogue gateway, node pointed at it, smoke), every key |
 | [configuration/compose-restart.md](configuration/compose-restart.md) | `deploy/compose.restart.yml`: the restart and key-rotation test overlay (gateway state file, per-phase smoke, keytool), every key |

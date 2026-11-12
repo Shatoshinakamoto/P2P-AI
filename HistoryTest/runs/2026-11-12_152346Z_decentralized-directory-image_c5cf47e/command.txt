@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env SSL_CERT_FILE=/root/.ccr/ca-bundle.crt /tmp/claude-0/-home-user/cdce7b94-c393-5add-bac5-b3730b529b23/scratchpad/bin/trivy image --skip-version-check --cache-dir /tmp/claude-0/-home-user/cdce7b94-c393-5add-bac5-b3730b529b23/scratchpad/trivy-cache --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 p2p-ai/directory:dev

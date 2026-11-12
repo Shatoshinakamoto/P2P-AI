@@ -7,9 +7,13 @@ needs a certificate the two member gateways and the smoke can verify. This scrip
   <out_dir>/hub.key   the hub's private key (ECDSA P-256, PKCS#8 PEM), mode 0600
   <out_dir>/hub.crt   the hub's certificate (SAN DNS:hub, serverAuth, 2 days), mode 0644
   <ca_dir>/ca.pem     the CA certificate the members and the smoke trust, mode 0644
+  <site_dir>/site.key, site.crt  only when FED_INIT_SITE_OUT is set: the Federation Hub site's key (0600)
+                      and certificate (SAN DNS:site), for deploy/compose.hub-site.yml
+  <dir_dir>/directory.key, directory.crt  only when FED_INIT_DIRECTORY_OUT is set: the discovery
+                      directory's key (0600) and certificate (SAN DNS:directory), same compose file
 
-Inputs: FED_INIT_OUT (default /data, the hub's TLS volume) and FED_INIT_CA (default /pub, the shared CA
-volume); both must be absolute existing directories. Output: the three files and one line "fed-init: ok".
+Inputs: FED_INIT_OUT (default /data, the hub's TLS volume), FED_INIT_CA (default /pub, the shared CA
+volume) and the optional FED_INIT_SITE_OUT and FED_INIT_DIRECTORY_OUT (the site's and the directory's TLS volumes); each must be an absolute existing directory. Output: the three files and one line "fed-init: ok".
 
 Security:
   - Only vetted primitives from the pinned `cryptography` package (node image lock, docs/files/
@@ -17,8 +21,8 @@ Security:
     (NIST SP 800-57, SP 800-131A, FIPS 186-5; CWE-327, CWE-338).
   - The CA's private key exists only in this process's memory and is never written, so nothing that
     runs later can issue another certificate the members would trust (NIST SC-12, SC-17).
-  - The CA is limited to path length 0 and the leaf to serverAuth for the single name "hub", valid for
-    two days, so a leaked test certificate is useless outside this run (CWE-295, CWE-298).
+  - The CA is limited to path length 0 and each leaf to serverAuth for a single name ("hub", "site" or "directory"), valid
+    for two days, so a leaked test certificate is useless outside this run (CWE-295, CWE-298).
   - The key file is created owner-only with O_EXCL semantics (os.open 0600), never readable by others,
     and existing files are not overwritten: a re-run on an old volume fails closed instead of mixing
     keys (CWE-732, CWE-367).
@@ -35,6 +39,8 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 # The only name the certificate is valid for: the hub's service name on the private compose network.
 HUB_NAME = "hub"
+SITE_NAME = "site"
+DIRECTORY_NAME = "directory"
 VALID_FOR = datetime.timedelta(days=2)
 
 
@@ -88,32 +94,48 @@ def main() -> int:
         .sign(ca_key, hashes.SHA256())
     )
 
-    hub_key = ec.generate_private_key(ec.SECP256R1())
-    hub_cert = (
-        x509.CertificateBuilder()
-        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, HUB_NAME)]))
-        .issuer_name(ca_name)
-        .public_key(hub_key.public_key())
-        .serial_number(x509.random_serial_number())
-        .not_valid_before(start).not_valid_after(end)
-        # SECURITY: the single DNS name the members connect to; clients check it (CWE-297).
-        .add_extension(x509.SubjectAlternativeName([x509.DNSName(HUB_NAME)]), critical=False)
-        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
-        .add_extension(x509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False,
-                                     data_encipherment=False, key_agreement=False, key_cert_sign=False,
-                                     crl_sign=False, encipher_only=False, decipher_only=False), critical=True)
-        # SECURITY: server authentication only, so the certificate cannot act as a client identity.
-        .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
-        .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
-        .sign(ca_key, hashes.SHA256())
-    )
+    def leaf(name: str):
+        """Return (key PEM, certificate PEM) of a serverAuth leaf for the single DNS name ``name``."""
+        key = ec.generate_private_key(ec.SECP256R1())
+        cert = (
+            x509.CertificateBuilder()
+            .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)]))
+            .issuer_name(ca_name)
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(start).not_valid_after(end)
+            # SECURITY: the single DNS name clients connect to; they check it (CWE-297).
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+            .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+            .add_extension(x509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False,
+                                         data_encipherment=False, key_agreement=False, key_cert_sign=False,
+                                         crl_sign=False, encipher_only=False, decipher_only=False), critical=True)
+            # SECURITY: server authentication only, so the certificate cannot act as a client identity.
+            .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+            .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
+            .sign(ca_key, hashes.SHA256())
+        )
+        pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        return pem, cert.public_bytes(serialization.Encoding.PEM)
 
-    key_pem = hub_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                    serialization.NoEncryption())
+    # Optional second leaf for the Federation Hub site (deploy/compose.hub-site.yml): its own volume, so the
+    # site never sees the hub's key and the hub never sees the site's (NIST AC-6).
+    site_dir = target_dir("FED_INIT_SITE_OUT", "/") if os.environ.get("FED_INIT_SITE_OUT", "").strip() else None
+    # And for the discovery directory, again on its own volume.
+    dir_dir = target_dir("FED_INIT_DIRECTORY_OUT", "/") if os.environ.get("FED_INIT_DIRECTORY_OUT", "").strip() else None
     try:
-        # SECURITY: owner-only private key (CWE-732); the certificates are public.
-        write_new(os.path.join(out_dir, "hub.key"), key_pem, 0o600)
-        write_new(os.path.join(out_dir, "hub.crt"), hub_cert.public_bytes(serialization.Encoding.PEM), 0o644)
+        hub_key_pem, hub_cert_pem = leaf(HUB_NAME)
+        # SECURITY: owner-only private keys (CWE-732); the certificates are public.
+        write_new(os.path.join(out_dir, "hub.key"), hub_key_pem, 0o600)
+        write_new(os.path.join(out_dir, "hub.crt"), hub_cert_pem, 0o644)
+        if site_dir:
+            site_key_pem, site_cert_pem = leaf(SITE_NAME)
+            write_new(os.path.join(site_dir, "site.key"), site_key_pem, 0o600)
+            write_new(os.path.join(site_dir, "site.crt"), site_cert_pem, 0o644)
+        if dir_dir:
+            d_key_pem, d_cert_pem = leaf(DIRECTORY_NAME)
+            write_new(os.path.join(dir_dir, "directory.key"), d_key_pem, 0o600)
+            write_new(os.path.join(dir_dir, "directory.crt"), d_cert_pem, 0o644)
         write_new(os.path.join(ca_dir, "ca.pem"), ca_cert.public_bytes(serialization.Encoding.PEM), 0o644)
     except FileExistsError:
         print("fed-init: refusing to overwrite existing files (use a fresh project)", file=sys.stderr)

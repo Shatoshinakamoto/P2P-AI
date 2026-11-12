@@ -103,8 +103,18 @@ type Runner struct {
 	// KillAll, when true, kills every other process in the PID namespace after each job. Only
 	// safe (and only enabled by cmd/p2psandbox) when the runner is PID 1 of its own container.
 	KillAll bool
-	mu      sync.Mutex
-	busy    bool
+	// ConfineExe, when set, is the absolute path of the runner binary, and every job command is
+	// started through its Landlock helper mode (confine.go, confine_linux.go): writes only inside
+	// the job's workspace. Empty means no confinement (tests, or P2P_SANDBOX_CONFINE=off).
+	ConfineExe string
+	// ConfineABI is the kernel's Landlock ABI when ConfineExe is set (reported in info).
+	ConfineABI int
+	// ShmDir, when set, is emptied after every job and session (clearShm): the one place outside
+	// its workspace a confined job may write (/dev/shm). cmd/p2psandbox sets it when it is PID 1,
+	// so every job process is gone by then.
+	ShmDir string
+	mu     sync.Mutex
+	busy   bool
 	// The running job, so a gateway-signed cancel_run can stop it (server.go). Guarded by mu.
 	curJob    string
 	curCancel context.CancelFunc
@@ -307,6 +317,7 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 	// SECURITY: nothing the job started may outlive it (CWE-404): no background process can
 	// change the workspace while it is collected, or interfere with the next job.
 	r.reap()
+	r.clearShm()
 	if len(job.Collect) > 0 {
 		art, err := collect(ws, job.JobID, job.Collect, r.Limits)
 		if err != nil {
@@ -366,8 +377,8 @@ func (r *Runner) runStep(ctx context.Context, ws string, env []string, i int, s 
 	}
 	sctx, cancel := context.WithTimeout(ctx, time.Duration(s.TimeoutS)*time.Second)
 	defer cancel()
-	cmd := exec.Command(bin)
-	cmd.Args = s.Argv
+	// SECURITY: through the confinement helper when on, so the step can write only in ws.
+	cmd := r.jobCommand(ws, bin, s.Argv)
 	cmd.Dir = dir
 	cmd.Env = env
 	cmd.Stdin = nil // /dev/null

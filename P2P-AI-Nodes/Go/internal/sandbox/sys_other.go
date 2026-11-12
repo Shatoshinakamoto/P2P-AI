@@ -8,6 +8,7 @@ package sandbox
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 )
 
@@ -33,3 +34,15 @@ func CheckNoNetwork() error { return errors.New("sandbox runner needs Linux") }
 
 // Supported reports whether this platform can run the sandbox.
 func Supported() bool { return false }
+
+// LandlockABI is 0 outside Linux: no job confinement.
+func LandlockABI() int { return 0 }
+
+// ConfineExec is not available outside Linux; it fails closed (the command never runs).
+func ConfineExec([]string) int { return 126 }
+
+// ConfineCheck is not available outside Linux.
+func ConfineCheck(string, string) error { return errors.New("sandbox runner needs Linux") }
+
+// ownedBy is false outside Linux, so clearShm removes nothing there.
+func ownedBy(os.FileInfo, int) bool { return false }

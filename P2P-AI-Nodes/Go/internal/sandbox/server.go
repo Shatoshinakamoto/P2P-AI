@@ -99,7 +99,9 @@ func (s *Server) Info() map[string]any {
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN,
 			"max_workspace_files": l.MaxWorkspaceFiles, "max_workspace_bytes": l.MaxWorkspaceBytes,
 			"max_session_s": l.MaxSessionS},
-		"features": features, "platform": s.Platform}
+		"features": features, "platform": s.Platform,
+		// Job confinement (confine_linux.go): "landlock" with its kernel ABI, or "none".
+		"confinement": s.Runner.Confinement(), "landlock_abi": s.Runner.ConfineABI}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

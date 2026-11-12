@@ -37,6 +37,7 @@ DIRECTORY_LISTEN=127.0.0.1:8787 npm start
 | `DIRECTORY_MAX_RECORDS` | 5000 | maximum distinct gateways kept |
 | `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
 | `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` so the real address is counted |
+| `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | PEM certificate and key files, set together. When set, the directory serves HTTPS itself (TLS 1.2 or newer); when empty, it serves plain HTTP for a TLS-terminating reverse proxy. A missing or unreadable file stops start-up. Container image: [../files/directory-image.md](../files/directory-image.md) |
 | `DIRECTORY_TRUST_PROXY` | 0 | `1` reads the source from `X-Forwarded-For`; set only behind a proxy you run, or the limit can be dodged |
 
 No setting holds a secret. Invalid values stop the start with exit code 2.

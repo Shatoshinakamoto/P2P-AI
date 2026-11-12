@@ -1,0 +1,62 @@
+
+> p2p-decentralized-directory@0.1.0 test
+> tsc -p . && node --test dist/directory/tests/directory.test.js
+
+TAP version 13
+# Subtest: store: valid record kept, higher seq replaces, lower or equal refused, expired dropped
+ok 1 - store: valid record kept, higher seq replaces, lower or equal refused, expired dropped
+  ---
+  duration_ms: 5.255732
+  type: 'test'
+  ...
+# Subtest: store: forged, tampered and garbage records are refused; cap blocks new ids but not refresh
+ok 2 - store: forged, tampered and garbage records are refused; cap blocks new ids but not refresh
+  ---
+  duration_ms: 3.031235
+  type: 'test'
+  ...
+# Subtest: limiter: burst then refuse, refill over time, bounded keys
+ok 3 - limiter: burst then refuse, refill over time, bounded keys
+  ---
+  duration_ms: 0.208917
+  type: 'test'
+  ...
+# Subtest: http: publish, list with ETag, size cap, content type, unknown route
+ok 4 - http: publish, list with ETag, size cap, content type, unknown route
+  ---
+  duration_ms: 41.571825
+  type: 'test'
+  ...
+# Subtest: http: rate limit returns 429
+ok 5 - http: rate limit returns 429
+  ---
+  duration_ms: 7.564643
+  type: 'test'
+  ...
+# Subtest: store: one source cannot hold more than its share of ids; others, refreshes and expiry are unaffected
+ok 6 - store: one source cannot hold more than its share of ids; others, refreshes and expiry are unaffected
+  ---
+  duration_ms: 5.621386
+  type: 'test'
+  ...
+# Subtest: store accepts the advert the original Go gateway signs (shared vector)
+ok 7 - store accepts the advert the original Go gateway signs (shared vector)
+  ---
+  duration_ms: 2.077377
+  type: 'test'
+  ...
+# Subtest: serves HTTPS directly when given a certificate (DIRECTORY_TLS_*), TLS 1.2 or newer only
+ok 8 - serves HTTPS directly when given a certificate (DIRECTORY_TLS_*), TLS 1.2 or newer only
+  ---
+  duration_ms: 29.007128
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 163.737741

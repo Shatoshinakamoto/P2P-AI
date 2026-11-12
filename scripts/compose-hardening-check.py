@@ -105,6 +105,8 @@ PLACEHOLDER_VARS = (
     "SHARD_ADMIN_KEY",
     # deploy/compose.federation.yml: the hub's and member B's per-run secrets (scripts/p2p.py docker-federation).
     "FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_KEY", "FED_B_ENROLL_TOKEN", "FED_B_SIGNING_KEY",
+    # deploy/compose.hub-site.yml: the site's per-run admin key (scripts/p2p.py docker-hub-site).
+    "SITE_ADMIN_KEY",
     # deploy/volunteer/compose.docker-tests.yml: the engine socket's group (setup.sh reads it; not a secret).
     "P2P_DOCKER_SOCKET_GID",
 )

@@ -26,6 +26,76 @@ no access to the volunteer's files or LAN). Design part B, step 5, gateway half.
   with its guard on or off. MCP sessions do not get the tool.
 - `compose-lab` manifest text: running the safe file is the `compose-test` toolkit, no longer "planned".
 
+## 2026-11-12 - Root docker-compose.yml: the sandbox runner (profile sandbox)
+
+### Added
+- `docker-compose.yml`: the `sandbox` service (profile `sandbox`, off by default) with the same hardening as in
+  `deploy/compose.yml`, the `sandbox_sock` volume, `P2P_NODE_SANDBOX_SOCKET` on `p2p-node` and `GATEWAY_EXEC` /
+  `GATEWAY_RUN_PROBE` on the gateway (defaults `off` and `on`, so nothing changes unless asked for)
+  ([configuration/docker-compose.md](configuration/docker-compose.md)).
+
+## 2026-11-12 - Sandbox runner: /dev/shm emptied after every job
+
+### Changed
+- `p2psandbox` empties `/dev/shm` after every job and session (when it is PID 1), the one place outside its workspace a
+  confined job may write, so nothing written there reaches the next job
+  ([features/sandbox-runner.md](features/sandbox-runner.md#job-confinement)).
+
+## 2026-11-12 - Hub mode: the discovery directory in the Compose test (slice 7j, part 2)
+
+### Added
+- `deploy/compose.hub-site.yml`: the discovery directory (`p2p-ai/directory:dev`) with its own TLS leaf; the site
+  signs an advertisement and publishes it there every 60 s ([configuration/compose-hub-site.md](configuration/compose-hub-site.md)).
+- `deploy/smoke_hub_site.py`: seven directory checks (verified HTTPS, the site's signed advertisement and endpoints,
+  a changed copy refused, a non-JSON post refused); the site phase now has 23 checks
+  ([commands/p2p-docker-hub-site.md](commands/p2p-docker-hub-site.md)).
+- `deploy/fed_init.py`: optional `FED_INIT_DIRECTORY_OUT` for the directory's certificate (name `directory`).
+
+### Changed
+- `deploy/Dockerfile.node`: a `/dirtls` directory owned by UID 10001.
+
+## 2026-11-12 - Sandbox runner: Landlock job confinement
+
+Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot touch the runner").
+
+### Added
+- Job confinement in `p2psandbox` (`internal/sandbox/confine.go`, `confine_linux.go`): every job step and session
+  process starts through the runner's Landlock helper mode, so it may write only beneath its own workspace (plus
+  existing files under `/dev` and `/dev/shm`). No capability is needed. `P2P_SANDBOX_CONFINE=auto|require|off`
+  (default `auto`); `GET /v1/sandbox/info` reports `confinement` and `landlock_abi`
+  ([features/sandbox-runner.md](features/sandbox-runner.md#job-confinement), [commands/p2psandbox.md](commands/p2psandbox.md)).
+- `TestConfineE2E` in `scripts/sandbox-session-e2e.sh` ([commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md)).
+
+### Fixed
+- `Harden` set `no_new_privs` on one thread of the runner only; it now sets it on every thread.
+
+## 2026-11-12 - Discovery directory image and direct HTTPS
+
+### Added
+- `deploy/Dockerfile.directory`: the discovery directory image. It uses the pinned Debian 13 Node base, runs as uid 10001,
+  needs no writable path, and has no package manager ([files/directory-image.md](files/directory-image.md)).
+- `DIRECTORY_TLS_CERT` and `DIRECTORY_TLS_KEY`: the directory can serve HTTPS itself (TLS 1.2 or newer).
+- `scripts/directory-image-smoke.sh`: a hardened smoke test of the image.
+
+## 2026-11-12 - Hub mode: Federation Hub site Compose test (slice 7j)
+
+Platform roadmap slice 7j ([features/federation-design.md](features/federation-design.md) section 9.6).
+
+### Added
+- `deploy/compose.hub-site.yml`: a test overlay that adds the Federation Hub site (`p2p-ai/site:dev`,
+  `deploy/Dockerfile.site`) to the federation test stack, with its own TLS certificate, a monitor key, a pool user key
+  and (test only) the hub admin key for cluster changes ([configuration/compose-hub-site.md](configuration/compose-hub-site.md)).
+- `deploy/smoke_hub_site.py`: phases `site-setup` (the hub makes the site's keys; the monitor key cannot write) and
+  `site` (the site's hub view with `kind`, `gateways` and `depth`, placement, what-if, a cluster made and a member
+  moved through the site, a project chat answered by the hub's pool, no project pseudonym in the hub's admin answers).
+- `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](commands/p2p-docker-hub-site.md)): runs the
+  stack end to end, 48 checks.
+- `deploy/fed_init.py`: optional `FED_INIT_SITE_OUT`, the site's key and certificate (name `site`) from the run's CA.
+
+### Changed
+- `deploy/Dockerfile.node`: a `/site` directory owned by UID 10001 and `smoke_hub_site.py` in the test-tools image.
+- `scripts/compose-hardening-check.py`: `SITE_ADMIN_KEY` is a placeholder variable for `--placeholders`.
+
 ## 2026-11-12 - Compose broker: extra probe addresses for the isolation test
 
 ### Added
