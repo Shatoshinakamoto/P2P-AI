@@ -1,0 +1,11 @@
+id: 2026-11-12_134308Z_node-typescript_23f62d2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 296
+failed: 0
+skipped: 4
+count_unit: not recorded
+exit_code: 0
+duration_s: 12.9
+commit: 23f62d21b02ac5a5dc7e886380233999e4553f74
+machine: cloud

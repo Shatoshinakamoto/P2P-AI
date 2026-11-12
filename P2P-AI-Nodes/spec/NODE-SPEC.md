@@ -139,7 +139,7 @@ idle-time self-training (section 10: not idle, and a running `eval_job` stops wi
 gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
 as loaded, so it never needs the command to finish within one heartbeat.
 
-Embeddings (`embed`; Go and Python nodes so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
+Embeddings (`embed`; Go, Python and TypeScript nodes so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
 loaded model, for the gateway's `/v1/embeddings`, `/api/embed` and `/api/embeddings` routes and the context pool's dense
 retrieval. The node applies the **same policy as `run_inference`** (mode, origin, allow-list, the model must be loaded,
 CPU/RAM/GPU limits, `context_tokens`, the public-network gate), so embedding is never a way around a rule that blocks a

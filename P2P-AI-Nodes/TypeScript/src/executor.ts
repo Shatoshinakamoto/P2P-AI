@@ -118,6 +118,8 @@ export class Executor {
     return true;
   }
   activeJobs() { return this.active.size; }
+  /** Free the slot of a job that did not go through run() (an `embed` request, embed.ts). */
+  release(jobId: string) { this.active.delete(jobId); }
 
   private async fail(jobId: string, code: string, message: string) {
     this.counters.jobs_failed++;
