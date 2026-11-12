@@ -146,8 +146,9 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
 
 ## 8. Test evidence
 
-- Unit tests (runner and node, race detector), `go vet`, `govulncheck`: `HistoryTest/runs/` folders of 2026-11-12,
-  area `sandbox-sessions` (listed in the HistoryTest README table).
-- Real runner container (PID 1, no network, read-only, non-root): `scripts/sandbox-session-e2e.sh`, 6/6 checks,
-  same area.
+- Unit tests of the whole Go node module (runner and node, race detector), `go vet` and `GOOS=windows go vet`, cloud,
+  commit `69e2112`: [2026-11-12_020243Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020243Z_sandbox-sessions_69e2112/RUN.md) (pass).
+- `govulncheck` (Go 1.27.4), no vulnerabilities found: [2026-11-12_020329Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020329Z_sandbox-sessions_69e2112/RUN.md).
+- Real runner container (PID 1, no network, read-only, non-root), `scripts/sandbox-session-e2e.sh`, 6 of 6 checks:
+  [2026-11-12_020331Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020331Z_sandbox-sessions_69e2112/RUN.md).
 - PC (Windows Docker Desktop) and the gateway tools: pending.
