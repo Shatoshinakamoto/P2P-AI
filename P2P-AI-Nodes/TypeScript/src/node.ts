@@ -20,6 +20,11 @@ import { IdleTracker, clock, emptyProbe, hostIdleReadings, idleWorkAllowed, self
 import { EvalWorker, type EvalHost } from "./selftrain_eval.js";
 
 const GB = 2 ** 30;
+/** Model commands waiting behind the running one (NODE-SPEC 3.2 "Model commands"): room for an unload-then-load pair
+ * per model slot. SECURITY: bounds the queue (CWE-770). */
+export const MAX_MODEL_QUEUE = 8;
+/** pull's verdict when shutdown began during the download (not a quota verdict). */
+const PULL_STOPPED = "shutting_down";
 const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
 
 export class Node implements EvalHost {
@@ -34,6 +39,9 @@ export class Node implements EvalHost {
   private platform?: Record<string, unknown>;
   /** The running background auto-load, if any (at most one at a time). Tests await it. */
   autoLoading?: Promise<void>;
+  /** Verified load_model/unload_model commands waiting for the model worker; modelBusy is true while it runs and
+   * modelWork is its promise (tests and drain await it). A long pull never holds up the heartbeat loop. */
+  private modelQ: any[] = []; modelBusy = false; modelWork?: Promise<void>;
   /** The p2psandbox runner (sandbox_socket), or undefined: every run_job is refused then (sandbox.ts). */
   private sandbox?: SandboxClient;
   /** True while a run_job is forwarded (one at a time). sandboxUp: the last capabilities had a sandbox record;
@@ -223,7 +231,7 @@ export class Node implements EvalHost {
     const [ramPct] = ramStatus(this.hw.ram_gb * GB);
     const [onBattery, age, ageKnown] = hostIdleReadings();
     const p: IdleProbe = { ...emptyProbe(), active_jobs: this.executor.activeJobs(), sandbox_busy: this.sandboxBusy,
-      auto_load_busy: this.autoLoading !== undefined, idle_work_busy: this.evals.busy(), cpu_util_pct: cpuUtilPct(), ram_util_pct: ramPct,
+      auto_load_busy: this.autoLoading !== undefined || this.modelBusy, idle_work_busy: this.evals.busy(), cpu_util_pct: cpuUtilPct(), ram_util_pct: ramPct,
       gpu_util_pct: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), gpu_known: g.length > 0, loaded_models: l.length,
       temp_c: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), on_battery: onBattery, user_input_age_s: age, user_input_known: ageKnown, ...clock() };
     this.probeHook?.(p);
@@ -232,7 +240,7 @@ export class Node implements EvalHost {
 
   /** True while an inference job, a sandbox job or a background model load is in flight: real work an idle job must
    * give way to at once (selftrain_eval.ts). */
-  realWorkBusy(): boolean { return this.executor.activeJobs() > 0 || this.sandboxBusy || this.autoLoading !== undefined; }
+  realWorkBusy(): boolean { return this.executor.activeJobs() > 0 || this.sandboxBusy || this.autoLoading !== undefined || this.modelBusy; }
 
   /** The models loaded right now by the node's own /api/ps reading (empty when it cannot be read). */
   loadedModels(): Promise<Running[]> { return this.loaded(); }
@@ -284,7 +292,37 @@ export class Node implements EvalHost {
     // Forwarded with the original signed envelope, so the runner verifies the gateway's signature itself.
     if (ctype === "run_job") return this.handleRunJob(env, String(cmd.command_id ?? ""), cbody);
     if (ctype === "cancel_run") return this.handleCancelRun(env, String(cmd.command_id ?? ""));
+    // A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
+    if (ctype === "load_model" || ctype === "unload_model") return this.enqueueModel(cmd);
     await this.handleCommand(cmd);
+  }
+
+  /**
+   * Queue a verified load_model/unload_model for the model worker, starting the worker when none runs.
+   * Security: refuses with resource_exhausted / "model queue full" past MAX_MODEL_QUEUE waiting commands (CWE-770,
+   * CWE-400) and with unavailable once shutdown began (NODE-SPEC 11). The command's own policy check runs in
+   * handleCommand when its turn comes, so it sees what the commands ahead of it loaded or unloaded.
+   */
+  async enqueueModel(cmd: any) {
+    const cid = String(cmd.command_id ?? "");
+    if (this.stopped) return this.result(cid, false, "unavailable", "shutting down");
+    if (this.modelQ.length >= MAX_MODEL_QUEUE) return this.result(cid, false, "resource_exhausted", "model queue full");
+    this.modelQ.push(cmd);
+    if (!this.modelBusy) { this.modelBusy = true; this.modelWork = this.modelWorker(); }
+  }
+
+  /** Run queued model commands one at a time, in order. modelBusy is cleared in the same tick that finds the queue
+   * empty, so a command queued afterwards always starts a new worker. */
+  private async modelWorker() {
+    for (;;) {
+      const cmd = this.modelQ.shift();
+      if (cmd === undefined) { this.modelBusy = false; return; }
+      try {
+        // NODE-SPEC 11: once shutdown has begun no model change starts.
+        if (this.stopped) await this.result(String(cmd.command_id ?? ""), false, "unavailable", "shutting down");
+        else await this.handleCommand(cmd);
+      } catch { console.error("model command failed"); } // never stop the worker with work queued
+    }
   }
 
   async handleCommand(cmd: any) {
@@ -344,6 +382,7 @@ export class Node implements EvalHost {
       if (!local) {
         if (!(this.cfg.allow_pull && name)) return this.result(cid, false, "invalid_argument", "model not installed");
         const [verdict, after] = await this.pull(name, tags);
+        if (verdict === PULL_STOPPED) return this.result(cid, false, "unavailable", "shutting down");
         if (verdict) { const [code, msg] = resultOf(verdict); return this.result(cid, false, code, msg); }
         local = after.find((t) => t.name === name);
         if (!local || local.digest !== digest) return this.result(cid, false, "invalid_argument", "digest mismatch"); // SECURITY: CWE-494
@@ -366,6 +405,8 @@ export class Node implements EvalHost {
     if (verdict) return [verdict, tags];
     try {
       for await (const ev of this.ollama.pullStream(name)) {
+        // NODE-SPEC 11: shutdown stops the download at its next progress line.
+        if (this.stopped) { verdict = PULL_STOPPED; break; }
         verdict = q.feed(ev);
         if (verdict) break; // leaving the loop closes the stream, which cancels the download
       }
@@ -380,7 +421,9 @@ export class Node implements EvalHost {
 
   async reconcile() {
     const cap = Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS); const l = await this.loaded();
-    if (l.length > cap) await this.withLock(async () => { for (const m of [...l].sort((a, b) => b.size - a.size).slice(0, l.length - cap)) await this.ollama.unload(m.name); });
+    // reconcile runs on the heartbeat loop: while a model command runs (a pull can take minutes) skip this round
+    // instead of waiting for the model lock; a later cycle enforces the cap (NODE-SPEC 3.2, model commands).
+    if (l.length > cap && !this.modelBusy) await this.withLock(async () => { for (const m of [...l].sort((a, b) => b.size - a.size).slice(0, l.length - cap)) await this.ollama.unload(m.name); });
   }
 
   /**
@@ -429,7 +472,8 @@ export class Node implements EvalHost {
   async run(once = false): Promise<number> {
     if (this.cfg.status_listen) this.startStatus();
     while (!this.stopped) {
-      try { await this.cycle(); this.backoff = 1; if (once) return 0; }
+      // --once still returns after the model commands it received have ended, as before the model worker existed.
+      try { await this.cycle(); this.backoff = 1; if (once) { await this.modelWork; return 0; } }
       catch {
         if (once) return 1;
         // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
@@ -452,6 +496,10 @@ export class Node implements EvalHost {
     // aborted / shutdown; wait for that for a bounded time so shutdown is never held by idle work.
     const ev = this.evals.work;
     if (ev) await Promise.race([ev.catch(() => {}), new Promise((r) => setTimeout(r, SHUTDOWN_GRACE_S * 1000).unref())]);
+    // A running pull stops at its next progress line and answers unavailable; same bound for the model worker.
+    const mw = this.modelWork;
+    if (this.modelBusy && mw) await Promise.race([mw, new Promise((r) => setTimeout(r, SHUTDOWN_GRACE_S * 1000).unref())]);
+    if (this.modelBusy) console.error("shutdown: a model load is still running, abandoning it");
     if (!idle) console.error(`shutdown: ${this.executor.activeJobs()} job(s) still waiting for Ollama, abandoning them`);
     return idle;
   }

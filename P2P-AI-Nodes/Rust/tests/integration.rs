@@ -3117,3 +3117,183 @@ fn self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe() {
     assert_eq!(err_of(&gw.result("sp")), pair("aborted", "shutdown"));
     wait_for(|| !n.eval_busy());
 }
+
+// ---- NODE-SPEC 3.2 "Model commands": load_model/unload_model on the model worker ----
+// Same cases as the Go node's modelwork_test.go and the Python node's tests/test_model_worker.py.
+
+/// A pull node with a 100 GB quota and the model worker running, as the CLI starts it.
+fn worker_node() -> (MockGateway, MockOllama, Arc<Node>) {
+    let (gw, ol, n) = pull_node(100.0, 0);
+    let n = Arc::new(n);
+    n.start_model_worker();
+    (gw, ol, n)
+}
+
+/// The mock's next pull streams `lines` progress lines 50 ms apart, then succeeds.
+fn slow_pull(ol: &MockOllama, lines: i64) {
+    let mut ev = vec![json!({"status": "pulling manifest"})];
+    ev.extend((0..lines).map(|i| pull_layer(&d('a'), 1000, i)));
+    ev.push(json!({"status": "success"}));
+    let mut s = ol.st.lock().unwrap();
+    s.pull_events = Some(ev);
+    s.pull_size = 1000;
+    s.pull_delay = Duration::from_millis(50);
+}
+
+fn pull_cmd(id: &str) -> Value {
+    cmd(
+        id,
+        "load_model",
+        json!({"model": {"name": "llama3.1:8b", "digest": d('e')}}),
+    )
+}
+
+#[test]
+fn heartbeats_continue_during_pull() {
+    let (gw, ol, n) = worker_node();
+    slow_pull(&ol, 30); // about 1.5 s
+    n.cycle().unwrap();
+    gw.send(pull_cmd("p"), EnvOpts::default());
+    let start = Instant::now();
+    n.cycle().unwrap();
+    assert!(
+        start.elapsed() < Duration::from_secs(1),
+        "the cycle waited for the download"
+    );
+    let before = gw.st.lock().unwrap().heartbeats.len();
+    for _ in 0..3 {
+        n.cycle().unwrap();
+    }
+    assert_eq!(gw.st.lock().unwrap().heartbeats.len(), before + 3);
+    assert!(gw.result("p").is_null(), "answered before the pull ended");
+    assert!(n.model_busy());
+    wait_for(|| !gw.result("p").is_null());
+    assert_eq!(gw.result("p")["ok"], true, "{}", gw.result("p"));
+    assert!(ol.st.lock().unwrap().loaded.contains("llama3.1:8b"));
+    n.shutdown();
+}
+
+#[test]
+fn model_queue_is_bounded() {
+    let (gw, ol, n) = worker_node();
+    slow_pull(&ol, 20);
+    n.cycle().unwrap();
+    gw.send(pull_cmd("p"), EnvOpts::default());
+    n.cycle().unwrap();
+    // the worker takes "p" off the queue within its 100 ms wait at most
+    wait_for(|| {
+        ol.st
+            .lock()
+            .unwrap()
+            .requests
+            .iter()
+            .any(|r| r["path"] == "/api/pull")
+            || !gw.result("p").is_null()
+    });
+    let ids: Vec<String> = (0..=p2pnode::node::MAX_MODEL_QUEUE)
+        .map(|i| format!("u{i}"))
+        .collect();
+    for id in &ids {
+        gw.send(
+            cmd(id, "unload_model", json!({"digest": d('1')})),
+            EnvOpts::default(),
+        );
+    }
+    n.cycle().unwrap();
+    let r = gw.result(ids.last().unwrap());
+    assert_eq!(ecode(&r), "resource_exhausted", "{r}");
+    assert_eq!(emsg(&r), "model queue full");
+    assert!(n.wait_model_idle(Duration::from_secs(10)));
+    assert_eq!(gw.result("p")["ok"], true);
+    for id in &ids[..ids.len() - 1] {
+        assert!(!gw.result(id).is_null(), "{id}");
+    }
+    n.shutdown();
+}
+
+#[test]
+fn shutdown_stops_running_pull() {
+    let (gw, ol, n) = worker_node();
+    slow_pull(&ol, 200); // about 10 s if it ran to the end
+    n.cycle().unwrap();
+    gw.send(pull_cmd("p"), EnvOpts::default());
+    gw.send(
+        cmd("u", "unload_model", json!({"digest": d('1')})),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    std::thread::sleep(Duration::from_millis(300)); // the download is under way
+    let start = Instant::now();
+    n.shutdown();
+    assert!(
+        n.wait_model_idle(Duration::from_secs(3)),
+        "pull did not stop"
+    );
+    assert!(start.elapsed() < Duration::from_secs(2));
+    for id in ["p", "u"] {
+        let r = gw.result(id);
+        assert_eq!(
+            (ecode(&r).as_str(), emsg(&r).as_str()),
+            ("unavailable", "shutting down"),
+            "{id}: {r}"
+        );
+    }
+    let s = ol.st.lock().unwrap();
+    assert!(!s.installed.contains_key("llama3.1:8b") && !s.loaded.contains("llama3.1:8b"));
+}
+
+#[test]
+fn model_command_after_shutdown_is_refused() {
+    let (gw, _ol, n) = worker_node();
+    n.cycle().unwrap();
+    n.shutdown();
+    n.enqueue_model(&pull_cmd("late"));
+    assert_eq!(ecode(&gw.result("late")), "unavailable");
+    assert!(n.wait_model_idle(Duration::from_secs(1)));
+}
+
+#[test]
+fn reconcile_does_not_wait_for_a_running_pull() {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    let mut c = cfg_json(&gw, &ol);
+    c["allow_pull"] = json!(true);
+    c["max_model_disk_gb"] = json!(100.0);
+    c["max_loaded_models"] = json!(1); // so two loaded models are over the cap
+    let n = Arc::new(Node::new(config::parse(&c.to_string()).unwrap()).unwrap());
+    n.start_model_worker();
+    slow_pull(&ol, 30);
+    n.cycle().unwrap();
+    gw.send(pull_cmd("p"), EnvOpts::default());
+    n.cycle().unwrap();
+    wait_for(|| {
+        ol.st
+            .lock()
+            .unwrap()
+            .requests
+            .iter()
+            .any(|r| r["path"] == "/api/pull")
+    }); // past its policy check, holding the model lock
+    {
+        let mut s = ol.st.lock().unwrap();
+        s.loaded.insert("llama3.2:1b".into());
+        s.installed.insert("llama3.2:3b".into(), d('2'));
+        s.loaded.insert("llama3.2:3b".into());
+    }
+    // Over the cap of 1 now: reconcile skips this round instead of waiting for the pull.
+    let start = Instant::now();
+    n.cycle().unwrap();
+    assert!(
+        start.elapsed() < Duration::from_secs(1),
+        "reconcile waited for the pull"
+    );
+    assert!(
+        gw.result("p").is_null(),
+        "the pull ended too early for this test"
+    );
+    assert_eq!(ol.st.lock().unwrap().loaded.len(), 2);
+    assert!(n.wait_model_idle(Duration::from_secs(10)));
+    n.reconcile();
+    assert_eq!(ol.st.lock().unwrap().loaded.len(), 1);
+    n.shutdown();
+}

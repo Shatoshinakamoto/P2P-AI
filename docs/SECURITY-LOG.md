@@ -7,6 +7,41 @@
 - **Why it is secure now:** the server key is readable only inside `tls/` (0700 on Linux and macOS; the user's NTFS permissions on Windows) and inside the gateway's read-only mount, as designed; the CA key stays owner-only (NIST AC-6, SC-12).
 - **Verification:** `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the mode step on files made as `gencert` leaves them (refused before, readable after, CA key and `tls/` unchanged), then the Linux stack end to end with the new check: 31 checks passed, none failed. The Windows path needs the PC re-run (V1 to V3).
 
+## 2026-11-12 — Rust node: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long pull blocked the heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: the same fault as the Go and Python entry below, in the Rust node.
+- **Affected:** `P2P-AI-Nodes/Rust/src/node.rs` (`start_model_worker`, `enqueue_model`, `serve_model_commands`, `pull`, `reconcile`, `run`, `drain`), `src/selftrain_eval.rs` (`IdleSources::model_busy`), `src/main.rs`, `tests/integration.rs`.
+- **What changed:** the CLI starts one model worker thread. Verified `load_model`/`unload_model` go into a `Mutex<VecDeque>` with a `Condvar`; `model_busy` and `model_worker_on` change only under that mutex, so a command is never queued without a worker. At most 8 wait (`resource_exhausted`). After shutdown no queued command starts and a running pull stops at its next progress line (`unavailable` / `shutting down`); `drain` waits for the worker within the grace period, and the worker thread ends once the queue is empty. `reconcile` uses `try_lock` on the model lock. A model command counts as real work for idle-time self-training.
+- **Why it is secure now:** the heartbeat loop never waits on a download (NIST SC-5); the queue is bounded and fails closed; commands are verified before they are queued, as before. No `unsafe` code.
+- **Verification:** `cargo test` all pass (integration 69); `cargo clippy --all-targets` unchanged (5 baseline warnings). With the old inline handling 4 of the 5 new tests fail. HistoryTest run linked in the PR. Not built for Windows in the cloud (no target installed): next PC batch.
+- **Remaining risk:** the C++ node still handles model commands inline (follow-up).
+
+## 2026-11-12 — TypeScript node: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (an awaited pull held up the heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: the same fault as the Go and Python entry below, in the TypeScript node.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/node.ts` (`enqueueModel`, `modelWorker`, `pull`, `reconcile`, `drain`, `run`), `test/model_worker.test.ts` (new).
+- **What changed:** verified `load_model`/`unload_model` go to one background model worker (a promise that runs the queue in order; `modelBusy` is cleared in the same tick that finds the queue empty, so no queued command is left without a worker). At most 8 wait (`resource_exhausted`). Shutdown stops queued commands and a running pull with `unavailable` / `shutting down`, and `drain` waits for the worker at most `SHUTDOWN_GRACE_S`. `reconcile` skips a round while a model command runs. A model command counts as real work for idle-time self-training.
+- **Why it is secure now:** the heartbeat loop never awaits a download (NIST SC-5); the queue is bounded and fails closed; commands are verified before they are queued, as before.
+- **Verification:** `npm test` 270 pass, 0 fail, 4 skipped. With the old inline handling 4 of the 5 new tests fail. HistoryTest run linked in the PR.
+- **Remaining risk:** the Rust and C++ nodes still handle model commands inline (follow-up).
+
+## 2026-11-12 — Go and Python nodes: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long blocking call starved the node's heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: during a `load_model` pull the node stopped heartbeating, so the gateway marked it stale and took all its models out of routing for the length of the download. Known since the gateway pull work (2026-11-09 entry above).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/` (`modelwork.go` new, `node.go`, `selftrain.go`, `selftrain_eval.go`), `P2P-AI-Nodes/Python/p2pnode/` (`node.py`, `selftrain_eval.py`), `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.2.
+- **What changed:**
+  - Verified `load_model` and `unload_model` commands go to one background model worker. It runs them one at a time, in the order received, and the policy check (allow-list, mode, model cap, memory, disk quota) runs when each command's turn comes, so two pulls never race past the disk quota (CWE-362).
+  - At most 8 commands wait; one more is refused with `resource_exhausted` / `model queue full` (CWE-770).
+  - At shutdown no queued command starts, and a running pull closes its stream at the next progress line (which cancels the download in Ollama). Both answer `unavailable` / `shutting down`. The node waits for the worker at most `SHUTDOWN_GRACE_S`.
+  - `max_loaded_models` enforcement on the loop uses a try-lock and skips a round instead of waiting for a pull.
+  - A running model command counts as real work for idle-time self-training: the node is not idle, and an eval stops with `preempted`.
+- **Why it is secure now:** a slow or hostile model registry can no longer take a node out of routing through the heartbeat loop (NIST SC-5). The new queue is bounded and fails closed. No new input reaches the node: commands are verified as before (signature, TTL, replay, gateway id, public-network gate) before they are queued.
+- **Verification:** Go `go test ./...` and `go test -race` on the new tests; Python full suite. With the old inline handling the new tests fail (3 of 4 in Go, 3 of 5 in Python). See the HistoryTest runs linked in the PR.
+- **Remaining risk:** the TypeScript, Rust and C++ nodes still handle model commands inline (follow-up). A load Ollama is slow to finish can outlast the 5 s shutdown grace; the gateway then sees it fail at its own timeout.
+
 ## 2026-11-12 — Attached nodes: a lost token event no longer yields a cut-off answer marked as success
 - **Type:** patch
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-354 (improper validation of an integrity check value: `result_sha256` was sent but not checked), CWE-754 (a mid-stream error line was not treated as a failure), CWE-770 / NIST SC-5 (a node's requests shared the per-IP bucket with clients)

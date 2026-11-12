@@ -155,7 +155,8 @@ class EvalWorker:
         n = self.node
         if n.stop.is_set():
             return "shutdown"
-        if n.executor.active_jobs() > 0 or n._sandbox_busy.locked() or n._autoload_busy.is_set():
+        if n.executor.active_jobs() > 0 or n._sandbox_busy.locked() or n._autoload_busy.is_set() \
+                or n._model_busy.is_set():
             return "preempted"
         if not full:
             return ""

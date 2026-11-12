@@ -1,0 +1,328 @@
+2026/11/12 11:54:17 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rd15/deploy/volunteer
+ Image p2p-ai/sandbox:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/gateway:go Building 
+ Image p2p-ai/ollama-guard:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.84kB done
+#1 DONE 0.0s
+
+#2 [p2p-node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB done
+#2 DONE 0.0s
+
+#3 [sandbox internal] load build definition from Dockerfile.sandbox
+#3 transferring dockerfile: 4.39kB done
+#3 DONE 0.0s
+
+#4 [ollama-guard internal] load build definition from Dockerfile.ollama-guard
+#4 transferring dockerfile: 901B done
+#4 DONE 0.0s
+
+#5 [gateway internal] load build definition from Dockerfile.gateway.go
+#5 transferring dockerfile: 1.25kB done
+#5 DONE 0.0s
+
+#6 [p2p-node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#6 DONE 0.1s
+
+#7 [p2p-node internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#7 DONE 0.1s
+
+#8 [sandbox internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#8 DONE 0.1s
+
+#9 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 DONE 0.0s
+
+#10 [gateway internal] load .dockerignore
+#10 transferring context: 186B done
+#10 DONE 0.0s
+
+#11 [ollama-guard internal] load build context
+#11 transferring context: 16.77kB 0.0s done
+#11 DONE 0.0s
+
+#12 [p2p-node internal] load build context
+#12 transferring context: 35.33kB 0.0s done
+#12 DONE 0.1s
+
+#13 [gateway build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#13 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#13 DONE 0.1s
+
+#14 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#14 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#14 DONE 0.1s
+
+#15 [sandbox stage-1 1/6] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#15 DONE 0.1s
+
+#16 [p2p-node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#16 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#16 DONE 0.1s
+
+#17 [sandbox internal] load build context
+#17 transferring context: 1.31MB 0.1s done
+#17 DONE 0.1s
+
+#18 [ollama-guard 3/4] WORKDIR /app
+#18 CACHED
+
+#19 [ollama-guard 2/4] RUN useradd --system --uid 10003 --no-create-home guard
+#19 CACHED
+
+#20 [ollama-guard 4/4] COPY deploy/ollama_guard.py ./
+#20 CACHED
+
+#21 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#21 CACHED
+
+#22 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#22 CACHED
+
+#23 [p2p-node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#23 CACHED
+
+#24 [p2p-node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#24 CACHED
+
+#25 [p2p-node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#25 CACHED
+
+#26 [p2p-node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 CACHED
+
+#27 [sandbox stage-1 5/6] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#27 CACHED
+
+#28 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#28 CACHED
+
+#29 [sandbox stage-1 3/6] RUN python -m pip uninstall -y pip
+#29 CACHED
+
+#30 [sandbox stage-1 2/6] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#30 CACHED
+
+#31 [sandbox build 2/4] WORKDIR /src
+#31 CACHED
+
+#32 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#32 CACHED
+
+#33 [sandbox stage-1 4/6] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#33 CACHED
+
+#34 [sandbox stage-1 6/6] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#34 CACHED
+
+#35 [ollama-guard] exporting to image
+#35 exporting layers
+#35 exporting layers done
+#35 exporting manifest sha256:56ef96ca9694130d7012053c14515222c01cf01d5b362828a3d62298af5c566c done
+#35 exporting config sha256:33547069af8e4ad552f8b02318348dd26f3f4985c636a0e38d211bb35150ca56 0.0s done
+#35 exporting attestation manifest sha256:99a2ba998c5cb11bee33b0196f38baaab517f35beaabe6d3d8897dcd45cd8b49
+#35 ...
+
+#36 [gateway internal] load build context
+#36 transferring context: 3.54MB 0.2s done
+#36 DONE 0.2s
+
+#37 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#37 CACHED
+
+#31 [gateway build 2/4] WORKDIR /src
+#31 CACHED
+
+#38 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#38 CACHED
+
+#39 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#39 CACHED
+
+#40 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#40 CACHED
+
+#41 [p2p-node] exporting to image
+#41 exporting layers done
+#41 exporting manifest sha256:91b80df8609db2f8601a175dc8a0c4f69009870f475c154880eabcd19053f55b done
+#41 exporting config sha256:059cebf9b20a8d97537d8d3c20344ea02e0a1df32b06952ef310e94cb1c73500 done
+#41 exporting attestation manifest sha256:88cb019c335426f00ed458800c8fb81d0f435fde68817fc815436f2947f841ca 0.1s done
+#41 exporting manifest list sha256:a079bc7f813bdf6677685ca3a97f4b323b12b03a6a56c809088c62ef9460cd60 0.0s done
+#41 naming to docker.io/p2p-ai/node:go 0.0s done
+#41 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#41 DONE 0.2s
+
+#42 [sandbox] exporting to image
+#42 exporting layers done
+#42 exporting manifest sha256:7c703727417f001b486143425cd5e3722f01408646dce0ccb8ae9dd3a3fa1b83 done
+#42 exporting config sha256:6649ba2a5a9895b8b95144919dc74c0fc7a6495543eefac1371ca2fbebd39ab3 done
+#42 exporting attestation manifest sha256:4620f65c14c174e54f83efb1ba907309a29e451daf75bca517d9a933b491a99d 0.1s done
+#42 exporting manifest list sha256:2a57a8b3ffa312f06b94069c88ae8e9a5edd0603dc7a4a0524110e458545d01c 0.0s done
+#42 naming to docker.io/p2p-ai/sandbox:dev done
+#42 unpacking to docker.io/p2p-ai/sandbox:dev 0.0s done
+#42 DONE 0.2s
+
+#35 [ollama-guard] exporting to image
+#35 exporting attestation manifest sha256:99a2ba998c5cb11bee33b0196f38baaab517f35beaabe6d3d8897dcd45cd8b49 0.0s done
+#35 exporting manifest list sha256:b9ca3a22d85ae5809cddedfca19eac3728d6da05b45087497755ad3fb77be78e 0.0s done
+#35 naming to docker.io/p2p-ai/ollama-guard:dev done
+#35 unpacking to docker.io/p2p-ai/ollama-guard:dev 0.0s done
+#35 DONE 0.2s
+
+#43 [gateway] exporting to image
+#43 exporting layers done
+#43 exporting manifest sha256:18d6e031f84ebb1be3f77d97e5dbd329f19d47f259e3e4c15fed4d6a838c069a done
+#43 exporting config sha256:cfa891cacfb612fa94abfd01ebf92c2d126d051e7da5a0d15d0cedc5cab7b995 done
+#43 exporting attestation manifest sha256:230f49b2fed960a5f1774212ee6e2618b65ecc62f52df0f712eb1cd8eadef7f0 0.0s done
+#43 exporting manifest list sha256:89b33b7cbff4ec2732b8fc07c4556d15f238c89a134f50f997179d3d2a9aef4a 0.1s done
+#43 naming to docker.io/p2p-ai/gateway:go 0.0s done
+#43 unpacking to docker.io/p2p-ai/gateway:go
+#43 unpacking to docker.io/p2p-ai/gateway:go 0.0s done
+#43 DONE 0.2s
+
+#44 [ollama-guard] resolving provenance for metadata file
+#44 DONE 0.1s
+
+#45 [sandbox] resolving provenance for metadata file
+#45 DONE 0.0s
+
+#46 [p2p-node] resolving provenance for metadata file
+#46 DONE 0.1s
+
+#47 [gateway] resolving provenance for metadata file
+#47 DONE 0.0s
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/ollama-guard:dev Built 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_host_access Creating 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_host_access Creating 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_node_data Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_host_access Created 
+ Network p2p-volunteer_host_access Created 
+ Container p2p-volunteer-ollama-guard-1 Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Container p2p-volunteer-ollama-guard-1 Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-ollama-guard-1 Starting 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-guard-1 Started 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-ollama-guard-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-ollama-guard-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Starting 
+ Container p2p-volunteer-p2p-node-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-p2p-node-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-guard-1 Waiting 
+ Container p2p-volunteer-p2p-node-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-ollama-guard-1 Healthy 
+setup: internal networks have no host address
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/ollama-guard:dev Built 
+ Container p2p-volunteer-probe-backend-run-b4b446c2297d Creating 
+ Container p2p-volunteer-probe-backend-run-b4b446c2297d Created 
+{"probe": "backend", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "backend", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+{"probe": "backend", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "ollama-guard:11434", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "backend", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "backend", "summary": true, "checks": 20, "failed": 0, "verdict": "isolated"}
+setup: probe-backend: isolated
+ Container p2p-volunteer-probe-gateway-run-7027d715c06f Creating 
+ Container p2p-volunteer-probe-gateway-run-7027d715c06f Created 
+{"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "gw_internal", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+{"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "gw_internal", "summary": true, "checks": 20, "failed": 0, "verdict": "isolated"}
+setup: probe-gateway: isolated
+
+Done. Your volunteer gateway and node are running.
+  API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: /d/p2p-ai-ci/rd15/deploy/volunteer/tls/ca/ca.pem
+  Admin key: /d/p2p-ai-ci/rd15/deploy/volunteer/secrets/admin_key (keep it private)
+  Make an API key:  curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+                      -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+Start again later with: docker compose up -d   (in /d/p2p-ai-ci/rd15/deploy/volunteer)
+rc=0 

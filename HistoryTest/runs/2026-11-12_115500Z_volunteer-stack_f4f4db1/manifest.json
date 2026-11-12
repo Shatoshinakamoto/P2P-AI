@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b7a63099ecb6d95e071529fa3a3515fbcec2eba3de3b916e80e116a8536564c",
+   "size": 2101
+  },
+  "command.txt": {
+   "sha256": "9f2b7891e76576d30dc70dc2b6f3d77513d507bf2094448edc5f0a36ba254871",
+   "size": 46
+  },
+  "environment.md": {
+   "sha256": "2ba3b29a168a3d88bcb4c156f733eb023149817c2a2cf5fb070cfdf5dc969bcc",
+   "size": 132
+  },
+  "logs/v1/rd15-env.log": {
+   "sha256": "1e765765bb2c963fba002902d6bad88549bf31b75aac24a99e0596e9fcb7b510",
+   "size": 54
+  },
+  "logs/v1/rd15-sha.txt": {
+   "sha256": "40e7d470db0e69002ba45d063e5935049e7b6c359a5adb2d80c1e67fbddee539",
+   "size": 41
+  },
+  "logs/v1/rd15-v1.log": {
+   "sha256": "9efe87c70086895744bcea13ec344716e0be36f26987b34fcef5e265eb11f568",
+   "size": 31807
+  },
+  "results/summary.txt": {
+   "sha256": "80881c01cec084eaa867ce967ca763a77d3abaf7e3d7655129fa5589a41c0399",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60de641fd1f6b57c5416d59487694b89c5afb8e38d49824482cba968eb5a065a",
+  "run_id": "2026-11-12_121618Z_node-rust_4e12795"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "385",
+  "collected_utc": "2026-11-12T12:21:37Z",
+  "commit": "f4f4db18",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_115500Z_volunteer-stack_f4f4db1",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/v1/rd15-v1.log": {
+    "private-ip": 21
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V1 volunteer stack mock e2e on Windows, Docker Desktop (round rd15)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed; the gateway starts on Windows"
+ },
+ "schema": 1
+}

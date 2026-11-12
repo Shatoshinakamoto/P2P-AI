@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 var d1, d2, d3 = strings.Repeat("1", 64), strings.Repeat("2", 64), strings.Repeat("3", 64)
@@ -56,6 +57,10 @@ func cycle(t *testing.T, n *Node) {
 	t.Helper()
 	if err := n.Cycle(); err != nil {
 		t.Fatal(err)
+	}
+	// load_model/unload_model now finish on the model worker (modelwork.go); wait so checks see their results.
+	if !n.waitModelIdle(10 * time.Second) {
+		t.Fatal("model worker did not finish")
 	}
 }
 

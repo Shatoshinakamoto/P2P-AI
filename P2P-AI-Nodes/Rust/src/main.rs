@@ -69,7 +69,7 @@ fn run() -> i32 {
     lifecycle::install_signal_handlers();
     loop {
         let node = match Node::new(cfg.clone()) {
-            Ok(n) => n,
+            Ok(n) => Arc::new(n),
             Err(e) => {
                 eprintln!("init error: {e}");
                 return 2;
@@ -82,6 +82,8 @@ fn run() -> i32 {
             );
             return 0;
         }
+        // load_model/unload_model run on their own thread, so a long pull never stops the heartbeats (NODE-SPEC 3.2).
+        node.start_model_worker();
         let stop = node.stop_handle();
         let done = Arc::new(AtomicBool::new(false));
         let switched = Arc::new(AtomicBool::new(false));

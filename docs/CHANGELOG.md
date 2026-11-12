@@ -12,6 +12,25 @@
 - Go gateway: a node that had just stopped stayed routable for the whole heartbeat timeout (30 s by default), so work sent to it waited and then failed with `502 upstream_error` (found by the comparison runs: layout B ran right after layout A's node left the shared gateway). A node that closes its held heartbeat is now out of routing at once and counts as offline until its next heartbeat, and a request waiting for that node's acknowledgement fails over within about a second ([api/node-port.md](api/node-port.md)).
 - `deploy/volunteer/setup.sh` on Windows: the gateway restarted with `open /tls/tls.key: permission denied` (PC run rd14), because Docker Desktop keeps the Linux modes of container-written files apart from NTFS and the Git Bash `chmod` did nothing. Setup now sets the modes inside the same locked-down container that made the certificate; the end-to-end test checks, as the gateway's user, that the server key is readable and the CA key is not ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
 
+## 2026-11-12 - Rust node keeps heartbeating during a model download
+
+### Fixed
+- Rust node: `load_model` and `unload_model` run on a model worker thread, as in the Go, Python and TypeScript nodes (NODE-SPEC 3.2 "Model commands"): in order, at most 8 waiting, stopped at shutdown with `unavailable` / `shutting down`, `reconcile` uses `try_lock` and skips a round during a pull, and a model command counts as real work for idle-time self-training. The CLI starts the worker (`Node::start_model_worker`, which needs the node in an `Arc`); a `Node` used without it handles model commands inline as before. The C++ node follows.
+
+## 2026-11-12 - TypeScript node keeps heartbeating during a model download
+
+### Fixed
+- TypeScript node: `load_model` and `unload_model` run on a background model worker, as in the Go and Python nodes: in order, at most 8 waiting (`resource_exhausted` / `model queue full`), stopped at shutdown with `unavailable` / `shutting down`. `reconcile` skips a round while a model command runs, and a model command counts as real work for idle-time self-training (NODE-SPEC 3.2 "Model commands"). The Rust and C++ nodes follow.
+
+## 2026-11-12 - Go and Python nodes keep heartbeating during a model download
+
+### Fixed
+- Go and Python nodes ran `load_model` and `unload_model` inside the heartbeat loop. A pull that downloads for minutes stopped the heartbeats, so the gateway took the node out of routing until the download ended. Both nodes now hand model commands to one background model worker, which runs them in the order received with the policy check at their turn ([features/node-lifecycle.md](features/node-lifecycle.md) step 7).
+
+### Changed
+- NODE-SPEC 3.2 "Model commands": at most 8 model commands wait behind the running one (`resource_exhausted` / `model queue full` after that). At shutdown no queued command starts, a running pull stops at its next progress line, and both answer `unavailable` / `shutting down`. Enforcing `max_loaded_models` skips a heartbeat round while a model command runs. A running model command counts as real work for idle-time self-training. `--once` still waits for the model commands it received.
+- The TypeScript, Rust and C++ nodes are unchanged so far (MASTER-TODO, features/gateway-api-routes.md section 6).
+
 ## 2026-11-12 - attached nodes: no cut-off answer returned as success; a node's own rate bucket
 
 ### Fixed

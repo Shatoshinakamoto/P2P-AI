@@ -305,7 +305,7 @@ func (n *Node) idleProbe(now time.Time) IdleProbe {
 	u, t, _, gpus := n.liveGPUs()
 	ramPct, _ := ramStatus(int64(n.HW.RAMGB * gb))
 	onBat, age, ageOK := hostIdleReadings()
-	p := IdleProbe{ActiveJobs: n.Exec.ActiveJobs(), SandboxBusy: n.sandboxBusy.Load(), AutoLoadBusy: n.autoLoadBusy.Load(),
+	p := IdleProbe{ActiveJobs: n.Exec.ActiveJobs(), SandboxBusy: n.sandboxBusy.Load(), AutoLoadBusy: n.autoLoadBusy.Load() || n.modelBusy.Load(),
 		IdleWorkBusy: n.evalBusy.Load(), CPUUtilPct: cpuUtilPct(), RAMUtilPct: ramPct, GPUUtilPct: u, GPUKnown: len(gpus) > 0,
 		LoadedModels: len(n.loaded()), TempC: t, OnBattery: onBat, UserInputAge: age, UserInputOK: ageOK, Now: now}
 	if n.probeHook != nil {
