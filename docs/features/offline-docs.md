@@ -134,4 +134,8 @@ No new third-party dependency.
 
 | Run | What | Result |
 |---|---|---|
-| (filled in by the commit that archives the runs) | | |
+| [2026-11-12_005616Z_offline-docs_4b8493f](../../HistoryTest/runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md) | Cloud, commit `4b8493f`, Go 1.27.4, python3 3.13: the step and every refused argument, program size and syntax, the parser with hostile output, the programs with the real `python3` and `go` (a project `json.py` and package that must never be imported, a project Go package, paging, missing names), the route against a fake runner, and the example and registry tests | pass, 7 tests |
+| [2026-11-12_005639Z_gateway_4b8493f](../../HistoryTest/runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md) | Cloud: `go vet` and the whole Go gateway suite with the race detector | pass, 4 packages |
+| [2026-11-12_005831Z_gateway_4b8493f](../../HistoryTest/runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md) | Cloud: `govulncheck ./...` | pass, no vulnerabilities found |
+
+Not yet shown: `lookup_docs` in the real sandbox images (`dev-core-*`) on a node, and on the PC.

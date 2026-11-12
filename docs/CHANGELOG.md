@@ -19,6 +19,10 @@ Requested by the Autopilot thread ("offline `lookup_docs`"), item 13 of [feature
 ### Changed
 - [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), [README.md](README.md): the new toolkit.
 
+### Test evidence
+- Cloud, commit `4b8493f`, Go 1.27.4: the new tests by name ([2026-11-12_005616Z_offline-docs_4b8493f](../HistoryTest/runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md), pass, 7 tests, the programs run with the real `python3` and `go`); the whole Go gateway suite with the race detector ([2026-11-12_005639Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md), pass); `govulncheck` ([2026-11-12_005831Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md), no vulnerabilities found).
+- Not run yet: the real sandbox images on a node, and the PC.
+
 ## 2026-11-12 - `workspace_diff`: what changed since a snapshot (`fs-workspace` 1.4.0)
 
 Requested by the Autopilot thread (a small model should see what it changed before it runs the tests or rolls back), item 4 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/workspace-snapshots.md](features/workspace-snapshots.md).
