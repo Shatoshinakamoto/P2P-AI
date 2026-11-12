@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd deploy/ingress && GOTOOLCHAIN=go1.27.4 GO111MODULE=off go test -v -count=1 main.go main_test.go gencert.go gencert_test.go

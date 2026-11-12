@@ -1,0 +1,11 @@
+id: 2026-11-12_094705Z_docs_cfbd0f6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: cfbd0f693e034ae7066f55fc187cddc1cf0df014
+machine: cloud

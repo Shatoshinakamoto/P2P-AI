@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/pem"
 	"os"
 	"path/filepath"
 	"testing"
@@ -34,6 +36,20 @@ func TestGenerateLocalCAProducesVerifiableServerCertificate(t *testing.T) {
 	}
 	if _, err := leaf.Verify(x509.VerifyOptions{Roots: pool, DNSName: "evil.example"}); err == nil {
 		t.Error("certificate must not verify for an unlisted name")
+	}
+	// RFC 5280 4.2.1.1: the leaf names its issuer's key, so strict verifiers (Python 3.13+, OpenSSL
+	// X509_STRICT) accept it. The CA must carry a Subject Key Identifier for that to work.
+	caBlock, _ := pem.Decode(caPEM)
+	if caBlock == nil {
+		t.Fatal("ca.pem has no PEM block")
+	}
+	caCert, err := x509.ParseCertificate(caBlock.Bytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(caCert.SubjectKeyId) == 0 || !bytes.Equal(leaf.AuthorityKeyId, caCert.SubjectKeyId) {
+		t.Errorf("leaf Authority Key Identifier %x must equal the CA Subject Key Identifier %x",
+			leaf.AuthorityKeyId, caCert.SubjectKeyId)
 	}
 	// The CA may sign servers but not sub-CAs, and the leaf is server-auth only.
 	if len(leaf.ExtKeyUsage) != 1 || leaf.ExtKeyUsage[0] != x509.ExtKeyUsageServerAuth || leaf.IsCA {

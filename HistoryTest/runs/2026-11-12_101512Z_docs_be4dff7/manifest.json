@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70a0807c393f259c97438d83844c809721e6e1ba4dd5fd411493613438653913",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "f0dd407285c96766d61e7e1c9cc3ae01bc8745eb1b05d52a0f38a38b356524ac",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "78999bd51b93c634fcbb76a34bf13416c09ef4b27510f1dda031067270be8bd5",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "53ecc5d5fd6b307558b94d5491e0a03055a22881fe1ca968a7a8fb6c17c10ea2",
+   "size": 1522
+  },
+  "results/summary.txt": {
+   "sha256": "4bbbe48898f444f2630ca5641c840af6112e229edd9fd55b73cffb5e17bea85d",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42d3a9e24608817017180766ef3c66174409e3b77c77934eab4f580e0a7c3330",
+  "run_id": "2026-11-12_101511Z_docs_be4dff7"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-rlz1bm",
+  "collected_utc": "",
+  "commit": "be4dff7a1a95d3cdb77030f346450c35c0ba8dd2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T10:15:12Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101512Z_docs_be4dff7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Clean up project docs and layout",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "API docs checker tests and full route check after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

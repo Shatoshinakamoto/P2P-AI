@@ -1,7 +1,7 @@
 # Data-Plane Protocol v0.1 (worker <-> worker)
 
 Status: DRAFT, implemented in `runtime/include/p2pgpu/`. Control-plane messages (registration,
-capabilities, jobs) live in the sibling project `p2p-ai-model-network/protocol/`.
+capabilities, jobs) live in the shared folder `protocol/control/` (moved from `p2p-ai-model-network/protocol/` on 2026-11-12).
 
 ## 1. Versioning
 `version` is a u16 in every frame header. v0.1 == `1`. A receiver rejects any other value

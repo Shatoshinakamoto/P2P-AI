@@ -95,12 +95,10 @@ is a one-shot service under the `test` Compose profile:
 docker compose --profile test run --rm p2p-runtime-tests
 ```
 
-The integration test harness uses only Python's standard library. Run the
-API suite after services are ready with
-`python test_integration.py` on Windows or `python3 test_integration.py` on
-POSIX, or use `bash scripts/test-all.sh --integration`.
-Set `P2P_WEB_URL` or `P2P_GATEWAY_URL` to target a non-default host or port;
-both default to the corresponding localhost Compose port.
+The old root harness `test_integration.py` was removed on 2026-11-12. It tested an
+early web API, and `scripts/test-all.sh` never had the `--integration` option it named.
+The supported end-to-end checks are `scripts/compose-smoke.py` (below), the deploy
+stack smoke (`deploy/smoke.py`) and `python scripts/p2p.py docker-p2p`.
 
 `scripts/compose-smoke.py` is the end-to-end check of the running stack that CI
 runs in the `compose-smoke` job: gateway and web authentication, chat through
@@ -120,12 +118,29 @@ gateway, then count, mean, p50 and p95 of its latency histograms for exactly tho
 `python scripts/p2p.py docker-p2p --latency-baseline 20`; tests in `scripts/test_latency_baseline.py`.
 Every option: [docs/commands/latency-baseline.md](../docs/commands/latency-baseline.md).
 
+`scripts/check_api_docs.py` checks that every HTTP route the source serves is named in the developer API
+reference ([docs/api/](../docs/api/README.md)). It reads files as text only and needs no services. Its tests are in
+`scripts/test_check_api_docs.py`. Every option: [docs/commands/check-api-docs.md](../docs/commands/check-api-docs.md).
+
+```bash
+python3 -I scripts/check_api_docs.py          # exit 1 lists each route missing from docs/api/
+```
+
+`scripts/build_docs_bundle.py` builds [DOCUMENTATION.md](../DOCUMENTATION.md), every documentation page in one file
+with a table of contents. Tests: `scripts/test_build_docs_bundle.py`. Every option:
+[docs/commands/build-docs-bundle.md](../docs/commands/build-docs-bundle.md).
+
+```bash
+python3 scripts/build_docs_bundle.py          # rebuild after a docs change; --check reports a stale file
+```
+
 ## Current source coverage
 
 | Project | Build and test coverage |
 |---|---|
 | `P2P-AI-Distributed/CPP` C++20 | Makefile build, runtime tests, smoke test |
-| `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
+| `P2P-AI-Gateways/Go`, `P2P-AI-Nodes/Go` | Each discovered `go.mod`: build, vet, test |
+| `protocol/control` | `buf build` and `buf lint` of `control.proto` (lint only) |
 | `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
 | `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |
 | Planned Rust/other language directories | Automatically included once manifests are added |

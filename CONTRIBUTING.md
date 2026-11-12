@@ -16,7 +16,7 @@ contribute code, documentation, and improvements.
 6. [Documentation Requirements](#documentation-requirements)
 7. [Testing Requirements](#testing-requirements)
 8. [Submitting a Pull Request](#submitting-a-pull-request)
-9. [Architecture Decisions](#architecture-decisions)
+9. [Architecture Decisions](#architecture-decisions-adrs)
 
 ---
 

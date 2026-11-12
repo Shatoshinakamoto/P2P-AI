@@ -1,5 +1,7 @@
 # decentralized/
 
+> Part of [P2P-AI](../README.md). **Use it:** [tutorial part 8](../tutorial.md#8-run-the-decentralized-gateway-and-its-phone-app) · **API:** [decentralized gateway and directory](../docs/api/decentralized.md) · **Guide:** [quickstart](../docs/tutorials/decentralized-quickstart.md)
+
 The opt-in, public-facing side of P2P AI: a gateway with a mobile web app that ordinary people can use, a way for gateways to
 find each other (discovery), and the shared signing rules that hold it together. It works **with** the original project: the
 original nodes in [`P2P-AI-Nodes/`](../P2P-AI-Nodes) attach to it unchanged, and the original Go gateway in

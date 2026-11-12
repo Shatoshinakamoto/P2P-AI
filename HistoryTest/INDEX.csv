@@ -254,9 +254,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_091650Z_decentralized-gateway_9ec9820,2026-11-12T09:16:50Z,decentralized-gateway,9ec9820,,cloud container,pass,60,0,0,Gateway tests with email and password accounts
 2026-11-12_091723Z_decentralized-web_9ec9820,2026-11-12T09:17:23Z,decentralized-web,9ec9820,,cloud container,pass,,,,Web app tests with accounts
 2026-11-12_091728Z_decentralized-web_9ec9820,2026-11-12T09:17:28Z,decentralized-web,9ec9820,,cloud container,pass,,,,Phone check with sign-up and the Account page
+2026-11-12_094705Z_docs_cfbd0f6,2026-11-12T09:47:05Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs coverage check: unit tests
+2026-11-12_094713Z_docs_cfbd0f6,2026-11-12T09:47:13Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,,,,API docs coverage check: every route in docs/api
+2026-11-12_095316Z_docs_821469d,2026-11-12T09:53:16Z,docs,821469d,claude/project-thread-rlz1bm,cloud container,pass,,,,Removal of p2p-ai-model-network: moved parts still work
+2026-11-12_095537Z_ingress-gencert_ba2cf02,2026-11-12T09:55:37Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,7,0,0,ingress gencert: leaf Authority Key Identifier (unit tests)
+2026-11-12_095551Z_ingress-gencert_ba2cf02,2026-11-12T09:55:51Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers
+2026-11-12_095624Z_ingress-gencert_ba2cf02,2026-11-12T09:56:24Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers (script attached)
+2026-11-12_095633Z_sandbox-sessions_ba2cf02,2026-11-12T09:56:33Z,sandbox-sessions,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,1,0,0,sandbox-session-e2e.sh after the openssl path fix (Linux)
 2026-11-12_100000Z_gateway_a3417ab,2026-11-12T10:00:00Z,gateway,a3417ab,,user PC (Windows),pass,,,,Windows go test of gateway and federation-hub (round rd10)
 2026-11-12_100000Z_node-cpp_a3417ab,2026-11-12T10:00:00Z,node-cpp,a3417ab,,user PC (Windows),invalid,,,,"C++ node CMake build on Windows (round rd10, no compiler)"
 2026-11-12_100000Z_node-rust_a3417ab,2026-11-12T10:00:00Z,node-rust,a3417ab,,user PC (Windows),invalid,,,,"cargo test of the Rust node on Windows (round rd10, toolchain missing)"
 2026-11-12_100000Z_peer-node_a3417ab,2026-11-12T10:00:00Z,peer-node,a3417ab,,user PC (Windows),pass,3,0,,Windows Go node tests and loaded-model filter check on the Python node (round rd10)
 2026-11-12_100300Z_sandbox_a3417ab,2026-11-12T10:03:00Z,sandbox,a3417ab,,user PC (Windows),pass,255,0,,"Sandbox smoke with run inputs, all five nodes (round rd10)"
 2026-11-12_100400Z_toolkits_a3417ab,2026-11-12T10:04:00Z,toolkits,a3417ab,,user PC (Windows),pass,18,0,,Real-model toolkit checks and dev-core bundle run (round rd10)
+2026-11-12_101511Z_docs_be4dff7,2026-11-12T10:15:11Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,11,0,0,Docs bundle generator unit tests
+2026-11-12_101512Z_docs_be4dff7,2026-11-12T10:15:12Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs checker tests and full route check after merging main
+2026-11-12_101531Z_docs_be4dff7,2026-11-12T10:15:31Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,,,,Relative link and anchor check of the new and changed docs and DOCUMENTATION.md
+2026-11-12_101600Z_docs_eeee46d,2026-11-12T10:16:00Z,docs,eeee46d,claude/project-thread-rlz1bm,cloud container,pass,,,,DOCUMENTATION.md is up to date with docs/ at this commit

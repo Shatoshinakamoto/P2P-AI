@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e1aa03fa034eb587eafbb82e95cfaa081597f078df8b8ab747c2ce5f2b07d9a",
+   "size": 2447
+  },
+  "artifacts/heartbeat_receiver.py": {
+   "sha256": "4c87bbe5e9b0b2463c60d125a72377fb884f56351c4d840c3c0a279b1689379a",
+   "size": 1439
+  },
+  "artifacts/moved_parts_check.sh": {
+   "sha256": "bef3d4d87da9cb60e49f3b26439da94d0c56ca1e8609e08050ff37c7c4a495fd",
+   "size": 3126
+  },
+  "command.txt": {
+   "sha256": "ed9323b417dcf47ffcc1612fb1ce8d1ad4c7011a4c203b91b919089006757224",
+   "size": 228
+  },
+  "environment.md": {
+   "sha256": "c173ad07cbf5d515b7c2a3ba533b3f23a54e996dd59447c8a74ee9eb33ded00a",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "7d821f765604a1b0fe78a3829aefcc714dc4820cd2534fb8ca81cae0aaee9e4d",
+   "size": 1126
+  },
+  "results/summary.txt": {
+   "sha256": "ffd92b276c70f9b9c8dc63053b61724416929e1a8e8ccebbabfc40190cb24dc0",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7d1b7bcf59f14db9c4007b87ed499e1cd857c9880f1008136513654267b433d6",
+  "run_id": "2026-11-12_094713Z_docs_cfbd0f6"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-rlz1bm",
+  "collected_utc": "",
+  "commit": "821469db690a7b9bc711d7f6fc0373e267c97e8e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T09:53:16Z",
+  "dirty": false,
+  "duration_s": 22.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_095316Z_docs_821469d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/heartbeat_receiver.py": {
+    "token": 1
+   },
+   "artifacts/moved_parts_check.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Clean up project docs and layout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Removal of p2p-ai-model-network: moved parts still work",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

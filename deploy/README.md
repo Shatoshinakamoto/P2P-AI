@@ -1,14 +1,98 @@
-# Containerized dev/integration stack
+# deploy: every Docker file of P2P-AI
+
+This folder holds the Compose stacks, Dockerfiles and helper scripts that run P2P-AI in containers. **Start with the
+Docker guide, [dockers.md](../dockers.md)**, which walks through each setup step by step. This page is the map: what
+every file here is for. The second half documents the component dev stack, `compose.yml`.
+
+Paths in this folder are fixed: the gateways, nodes, scripts, CI and the SAST baseline name them, so files are not moved
+between folders. New files go in the group below that fits them.
+
+## Which stack is which
+
+| Stack | Files | For | Guide |
+|---|---|---|---|
+| Peer node | [`peer-node/`](peer-node/README.md) | lending a computer to a gateway elsewhere | [dockers.md section 4](../dockers.md#4-lend-your-computer-the-peer-node) |
+| Peer gateway | [`gateway/`](gateway/README.md) | hosting a network with TLS and node approval | [dockers.md section 5](../dockers.md#5-host-a-network-the-peer-gateway) |
+| Everything bundle | [`everything/`](everything/README.md) plus the root `docker-compose.yml` | one machine, local HTTPS | [dockers.md section 6](../dockers.md#6-everything-on-one-machine-with-local-https) |
+| Development stack, real Ollama | the root `docker-compose.yml`, profile `p2p-node` | contributors | [dockers.md section 7](../dockers.md#7-the-development-stack-with-a-real-ollama) |
+| Component dev stack, mock Ollama | `compose.yml` | fast wiring checks | [below](#the-component-dev-stack) |
+| Sharded inference test | [`sharded/`](sharded/README.md) | one model split across two containers | [p2p-docker-sharded](../docs/commands/p2p-docker-sharded.md) |
+| Volunteer all-in-one | `volunteer/`, being added by another thread | one bundle for volunteers | [dockers.md section 3](../dockers.md#3-pick-a-layout) |
+
+## Every file in this folder
+
+**Compose files.** `compose.yml` is the component dev stack. Each `compose.<name>.yml` is an overlay on it.
+
+| File | What it does | Docs |
+|---|---|---|
+| `compose.yml` | Gateway, one node, a mock Ollama; profiles `test`, `sandbox`, `web`, `webtest`, `toolkits`, `autopilot` | [below](#the-component-dev-stack), [deploy-compose](../docs/configuration/deploy-compose.md) |
+| `compose.ollama.yml` | A real Ollama instead of the mock | [gpu-ollama](../docs/tutorials/gpu-ollama.md) |
+| `compose.ollama-port.yml` | Publishes the bundled Ollama on `127.0.0.1:11500` for the host's `ollama` command | [gpu-ollama](../docs/tutorials/gpu-ollama.md) |
+| `compose.host-ollama.yml` | Uses the Ollama installed on the host, through the Ollama guard | [host-ollama](../docs/features/host-ollama.md) |
+| `compose.egress.yml` | Checks the egress proxy and web runner on their own | [compose-egress](../docs/configuration/compose-egress.md) |
+| `compose.multi.yml` | Test: a second node with its own mock | [compose-multi](../docs/configuration/compose-multi.md) |
+| `compose.negative.yml` | Test: forged and replayed traffic, a rogue gateway | [compose-negative](../docs/configuration/compose-negative.md) |
+| `compose.restart.yml` | Test: restarts and key rotation | [compose-restart](../docs/configuration/compose-restart.md) |
+| `compose.federation.yml` | Test: a federation hub and two member gateways | [compose-federation](../docs/configuration/compose-federation.md) |
+| `compose.load.yml` | Test: load and soak on two nodes | [compose-load](../docs/configuration/compose-load.md) |
+
+**Folders.**
+
+| Folder | What it holds |
+|---|---|
+| [`peer-node/`](peer-node/README.md) | The volunteer node stack, its GPU, host-Ollama and OS-image overlays, and `setup.sh` / `setup.ps1` |
+| [`gateway/`](gateway/README.md) | The public gateway stack and its feature presets |
+| [`everything/`](everything/README.md) | The local-HTTPS overlay and its setup scripts |
+| [`gpu/`](gpu/README.md) | NVIDIA and AMD overlays for the dev stacks |
+| [`sharded/`](sharded/README.md) | The two-container sharded inference test |
+| [`ingress/`](ingress/README.md) | Go source of the ingress proxy and its local certificate tool |
+| [`toolkits/`](toolkits/README.md) | The MCP toolkit registry: one JSON file per toolkit |
+| [`requirements/`](requirements/README.md) | Hash-pinned Python packages for the images |
+| [`postgres/`](postgres/README.md) | The PostgreSQL schema for later; nothing loads it yet |
+
+**Dockerfiles.** The build context is always the repository root.
+
+| File | Image |
+|---|---|
+| `Dockerfile.gateway` | The Go reference gateway |
+| `Dockerfile.gateway.<lang>` | A gateway picked by `GATEWAY_LANG`: `go`, `python`, `rust`, `typescript` |
+| `Dockerfile.node.<lang>` | A node picked by `NODE_LANG`: `go`, `python`, `rust`, `typescript`, `cpp` |
+| `Dockerfile.node` | Test tools: the mock Ollama and the smoke tests (`p2p-ai/node:dev`) |
+| `Dockerfile.sandbox` | The sandbox runner, small base |
+| `Dockerfile.sandbox.dev-<toolkit>-<os>` | The sandbox runner with a toolkit (`core`, `data`, `systems`, `web`) on Debian 12, UBI 9 or Ubuntu 26.04 |
+| `Dockerfile.web` | The web runner for `web_fetch` |
+| `Dockerfile.egress` | The egress proxy |
+| `Dockerfile.ingress` | The ingress proxy |
+| `Dockerfile.ollama-guard` | The allow-listing proxy in front of a host Ollama |
+| `Dockerfile.ollama-dev` | The pinned Ollama with development models baked in |
+| `Dockerfile.stage` | A sharded runtime stage with real GGUF compute |
+| `Dockerfile.bridge` | NodeBridge, for the Python, TypeScript and Rust gateways; no Compose file starts it |
+
+**Scripts and data.**
+
+| File | What it does |
+|---|---|
+| `generate_env.py` | Writes random secrets to an owner-only `.env`; never overwrites ([generate-env](../docs/commands/generate-env.md)) |
+| `node-native-entrypoint.sh` | Entry point of every node image: checks `P2P_NODE_*`, writes `node.json` ([node-entrypoint](../docs/commands/node-entrypoint.md)) |
+| `probe-platform.sh` | Reports a sandbox image's OS and tools for the node's capability record |
+| `apt-install-pinned.sh` | Installs Debian and Ubuntu packages from a dated snapshot ([os-package-pinning](../docs/files/os-package-pinning.md)) |
+| `ollama_guard.py` | The Ollama guard ([API](../docs/api/node-local.md#ollama-guard)) |
+| `mock_ollama.py` | Test only: a deterministic Ollama stand-in |
+| `rogue_gateway.py` | Test only: a gateway that sends forged jobs, for the negative test |
+| `fed_init.py` | Test only: a throw-away certificate authority for the federation test |
+| `bridge_keygen.py` | Makes the NodeBridge identity key |
+| `smoke.py`, `smoke_*.py` | Smoke tests for each stack: base, multi, negative, restart, federation, web, toolkits, autopilot |
+| `autopilot_evals.py` | Test only: the Autopilot eval tasks ([autopilot-evals](../docs/files/autopilot-evals.md)) |
+| `ollama-models.json` | Candidate models for `scripts/ollama_models.py` ([ollama-models](../docs/files/ollama-models.md)) |
+| `toolcall-tasks.json` | Tool-calling tasks for the scorecard ([toolcall-tasks](../docs/files/toolcall-tasks.md)) |
+
+## The component dev stack
 
 Reproducible **development/integration** deployment of the existing components: the Go gateway (`P2P-AI-Gateways/Go`)
 with its built-in node attachment, one P2P node (`P2P-AI-Nodes/<language>`, picked with `NODE_LANG`) and a
 **test-only mock Ollama** (reuses `P2P-AI-Nodes/Python/tests/mocks.py`). It is *not* a public/volunteer-network deployment
 and has **no GPU support**: the node advertises CPU only, and the mock proves API wiring, not model quality or hardware
-inference. For the real-Ollama stack see the root `docker-compose.yml` and `docs/configuration/docker-compose.md`; for a
-machine that only supplies compute to a remote gateway see `deploy/peer-node/` (one command: `deploy/peer-node/setup.sh`,
-`docs/commands/peer-node-setup.md`) and `docs/configuration/peer-node-compose.md`; for the gateway those nodes attach to see
-`deploy/gateway/compose.yml` and `docs/configuration/gateway-compose.md`; for the two-container sharded inference test
-(gateway-signed plan, head and tail stages, real model) see `deploy/sharded/` and `docs/commands/p2p-docker-sharded.md`.
+inference. The other stacks are in the table at the top of this page.
 
 ```mermaid
 flowchart LR
@@ -22,7 +106,7 @@ Until 2026-11-07 this stack also ran a `bridge` (NodeBridge) and a `bridge-keyge
 nodes on its own node port (`GATEWAY_NODE_LISTEN`, 8090), signs jobs with its own Ed25519 key and writes the public half
 to the `gateway_pub` volume, so both containers are gone.
 
-## Use
+### Use
 ```
 python deploy/generate_env.py                      # random secrets -> deploy/.env (0600, git-ignored)
 docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
@@ -37,7 +121,7 @@ The gateway API is published on `127.0.0.1:8080` only; use the admin key from `d
 `/v1/admin/keys`. The node port 8090 is not published; check attached nodes with
 `docker compose -f deploy/compose.yml --env-file deploy/.env exec gateway wget -q -O - http://127.0.0.1:8090/health`.
 
-## Configuration
+### Configuration
 | Variable | Required | Purpose |
 |---|---|---|
 | `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | yes (no default; compose fails if empty) | Gateway admin key, node enrollment token (the node presents it on `hello`), HMAC signing key. Each is at least 16 characters; the gateway and the node entrypoint reject shorter values. |
@@ -50,7 +134,7 @@ The gateway API is published on `127.0.0.1:8080` only; use the admin key from `d
 
 Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, documented in `docs/commands/node-entrypoint.md`.
 
-## Security
+### Security
 - Fail closed: missing secrets abort `compose config/up` (`${VAR:?}`); the gateway and the node entrypoint validate their own config and exit before serving.
 - Secrets only via environment; images contain none. Containers run non-root (UID 10001), `cap_drop: ALL`, `no-new-privileges`, read-only rootfs. The gateway needs no added capability.
 - The gateway's node-signing key is created owner-only on the gateway-only `gateway_data` volume; the node mounts only the public key (`gateway_pub`, read-only at `/keys`). The node keeps its own identity key on its own `node_data` volume.
@@ -58,18 +142,18 @@ Node variables (`P2P_NODE_*`) are read by `deploy/node-native-entrypoint.sh`, do
 - `GATEWAY_ALLOW_PRIVATE_NODES=false`: no HTTP-registered node may point the gateway at a private address (SSRF, CWE-918). Attached nodes are never called back.
 - **INSECURE - DEV ONLY:** plaintext HTTP between containers (`GATEWAY_ALLOW_INSECURE_HTTP=true`), required by the gateway for a non-loopback bind, and the enrollment token passed to the node as an environment value (the entrypoint moves it to an owner-only tmpfs file and removes it from the node's environment, but `docker inspect` still shows it). Use TLS (`P2P-AI-Gateways/docs/TLS.md`) and a token file for anything beyond local development.
 
-## Verification
+### Verification
 On 2026-11-07 this stack passed its smoke (9/9: gateway health, exactly one attached node, model advertised, unauthenticated and wrong-key requests refused, completion routed gateway -> node -> Ollama, key revocation) with each of the five node images on Windows 11 / Docker Desktop. That run used its own project name and left out the `127.0.0.1:8080` host port, which another local stack was using; the smoke reaches the gateway over the Compose network.
 
 On 2026-11-08 (commit `ca0e152`, same machine and method) the smoke, now with the hardware check, passed 11/11 with each of the five node images, and 16/16 with each image when `GATEWAY_NODE_REQUIRE_APPROVAL=true` (the node gets no work before approval, is approved with small limits, is routed with those limits instead of its claim, answers a chat, and leaves routing when the approval is revoked).
 
-## Limitations / troubleshooting
+### Limitations / troubleshooting
 - No GPU/CUDA/ROCm, no real model; real Ollama is covered by the root stack (`scripts/p2p.py docker-p2p`).
 - Base images are pinned by digest, and the Python images install only the hash-pinned locks in `deploy/requirements/` (no test packages). CI scans every built image with trivy. See `docs/features/ci-security-scanning.md` and `docs/files/deploy-requirements.md`.
 - Stack not healthy: `docker compose -f deploy/compose.yml logs <service>`. "required variable ... missing": run `generate_env.py`.
 - Smoke reports the node missing: check `logs node` for an exit code 2 (a bad `P2P_NODE_*` value, named in the message) and `logs gateway` for `hello refused`.
 
-## CI
+### CI
 `.github/workflows/ci-cd.yml` job `component-stack` asserts fail-closed behaviour, builds the stack, runs `smoke`, and tears down.
 The same workflow runs the per-language unit/integration suites (Go, Rust, C++, TypeScript, Python incl. NodeBridge, which is
 kept for the Python, TypeScript and Rust gateways). GitHub Actions minutes are used up since 2026-11-02, so these runs happen
@@ -78,6 +162,6 @@ by hand on a maintainer's Docker host for now.
 `Dockerfile.bridge`, `bridge_keygen.py` and `requirements/bridge.*` stay for the NodeBridge image used with the other
 gateways; no Compose file in this repository starts them.
 
-## Node overload threshold
+### Node overload threshold
 `P2P_NODE_MAX_CPU_UTIL_PCT` (default in this stack: `100`, allowed 1-100) sets the node's CPU overload threshold. The node measures load as 1-minute loadavg / CPU count, so on a host that just built the images (CI runners) the normal 95% default would refuse jobs. Use a lower value to exercise the overload policy. Production nodes should keep the default.
 `P2P_NODE_MAX_RAM_UTIL_PCT` (default in this stack: `100`) does the same for host RAM use: above it the node refuses new model loads and jobs. Production nodes keep the node default of 95.

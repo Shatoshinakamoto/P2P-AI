@@ -1,0 +1,186 @@
+# Node-side and helper APIs
+
+These APIs run on or next to a volunteer's node. None of them is reachable from the internet: they listen on loopback, on
+a Unix socket shared by two containers, or inside a private Compose network. The node's own connection to a gateway is on
+[node-port.md](node-port.md).
+
+```mermaid
+flowchart LR
+  subgraph volunteer[Volunteer machine]
+    M[Node Manager 127.0.0.1:8095] -->|loopback| S[Node status 127.0.0.1:8081]
+    N[Node] --- S
+    N -->|Unix socket| SB[Sandbox runner]
+    N -->|Unix socket| WR[Web runner]
+    WR -->|internal network| EG[Egress proxy :3128]
+    N -->|local| O[Ollama :11434]
+    N -.->|host Ollama option| GD[Ollama guard] --> HO[Host Ollama]
+  end
+  EG -->|public internet, ports 80 and 443 only| NET[(Internet)]
+  N -->|outbound only| GW[Gateway node port]
+```
+
+## Node status port
+
+Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only status API. NODE-SPEC section 9.
+
+* **Address:** `status_listen` in `node.json`, default `127.0.0.1:8081`. Empty turns it off. A non-loopback address is
+  refused at start.
+* **Source:** `P2P-AI-Nodes/Go/internal/node/node.go` (and the same routes in each language's node file).
+
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
+| `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
+
+**Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
+Loopback only (NIST SC-7).
+
+## Node Manager
+
+The browser dashboard for the person who runs the node: start and stop it, edit settings, paste the enrollment token,
+watch the log. Guide: [node-manager.md](../features/node-manager.md). Command: [p2pmanager.md](../commands/p2pmanager.md).
+
+* **Address:** `127.0.0.1:8095`. **Source:** `P2P-AI-Nodes/Python/p2pmanager/server.py`.
+
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| `GET` | `/login?token=<one-time token>` | one-time launch token | Exchange the token the tray app opened the browser with for a session cookie, then redirect to `/` |
+| `GET` | `/` | session cookie | The dashboard page |
+| `GET` | `/static/{file}` | session cookie | The page's script and style sheet |
+| `GET` | `/api/session` | session cookie | The session's CSRF token, needed for every POST |
+| `GET` | `/api/status` | session cookie | Node health and status, plus the supervised process state |
+| `GET` | `/api/config` | session cookie | A redacted view of `node.json` and the editable fields |
+| `GET` | `/api/logs` | session cookie | The node's recent output lines, `?after=N` |
+| `GET` | `/api/about` | session cookie | `{manager_version}` for the About panel |
+| `POST` | `/api/node/start` | session cookie and CSRF | Start the node this manager supervises |
+| `POST` | `/api/node/stop` | session cookie and CSRF | Stop it |
+| `POST` | `/api/config` | session cookie and CSRF | Change allow-listed `node.json` settings (validated, atomic write) |
+| `POST` | `/api/enroll-token` | session cookie and CSRF | Store the gateway enrollment token in its own owner-only file |
+
+**Security:** loopback bind and a `Host` check against DNS rebinding (CWE-350), a single-use launch token that lives two
+minutes (CWE-306), a `SameSite=Strict` `HttpOnly` cookie, the `X-P2PM-CSRF` token plus a same-origin `Origin` and a JSON
+content type on every POST (CWE-352), allow-listed settings
+only (CWE-20), secrets written to owner-only files and never shown back (CWE-522).
+
+## Sandbox runner
+
+Runs build and test jobs for the gateway in a locked-down container next to the node. Guides:
+[sandbox-runner.md](../features/sandbox-runner.md), [sandbox-sessions.md](../features/sandbox-sessions.md). Command:
+[p2psandbox.md](../commands/p2psandbox.md).
+
+* **Address:** Unix socket `/run/p2p-sandbox/sandbox.sock`, on a tmpfs volume shared only with the node container.
+* **Source:** `P2P-AI-Nodes/Go/internal/sandbox/server.go`. Called by every node's sandbox client.
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| `GET` | `/v1/sandbox/info` | none | `{version, network, limits, features, platform}`; the node puts it in its capabilities |
+| `POST` | `/v1/sandbox/run` | `{envelope, input_data?}` | Run a gateway-signed `run_job` and return its evidence (exit codes, output, artifact) |
+| `POST` | `/v1/sandbox/cancel` | `{envelope}` | Stop a running job, with a gateway-signed `cancel_run` |
+| `POST` | `/v1/sandbox/session/open` | `{envelope, input_data?, workspace_files?}` | Open a process session (`session_open`, feature `sessions_v1`) |
+| `POST` | `/v1/sandbox/session/op` | `{envelope}` | One session operation: start, read, write, stop, list or close |
+
+**Security:** the runner checks the gateway's Ed25519 signature itself with its own replay cache, so even a compromised
+node cannot run anything the gateway did not sign (CWE-345, CWE-294). No network by default, one job at a time, bounded
+bodies, fixed error codes (CWE-770, CWE-209).
+
+## Web runner
+
+Fetches public web pages for the `web_fetch` tool, through the egress proxy only. Guide:
+[web-fetch.md](../features/web-fetch.md). Command: [p2pweb.md](../commands/p2pweb.md).
+
+* **Address:** Unix socket `/run/p2p-web/web.sock`. **Source:** `P2P-AI-Nodes/Go/internal/webrunner/server.go`.
+
+| Method | Path | Body | What it does |
+|---|---|---|---|
+| `GET` | `/v1/web/info` | none | `{version, network, tools, limits}`; advertised only when `network` is `internal` |
+| `POST` | `/v1/web/fetch` | `{envelope}` | Fetch one URL from a gateway-signed `web_fetch` and return text and links, marked untrusted |
+
+**Security:** signed requests only, an internal network whose one way out is the egress proxy, size and redirect limits,
+a concurrency cap (CWE-918, CWE-400).
+
+## Egress proxy
+
+The only container of a node with a way out to the internet. It lets the web runner reach public sites on ports 80 and
+443 and refuses the volunteer's LAN, the host, other containers and cloud metadata addresses. Guide:
+[egress-proxy.md](../features/egress-proxy.md). Command: [p2pegress.md](../commands/p2pegress.md).
+
+* **Address:** `P2P_EGRESS_LISTEN`, default `:3128`, on the runner's internal network only.
+* **Source:** `P2P-AI-Nodes/Go/cmd/p2pegress/main.go`, rules in `P2P-AI-Nodes/Go/internal/egress/`.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/healthz` | Liveness |
+| `CONNECT` | `host:443` | HTTPS tunnel to an allowed public host |
+| `GET` and others | `http://host/...` (absolute URL) | Plain HTTP request to an allowed public host |
+
+Mode `docs` allows a built-in documentation host list plus `P2P_EGRESS_ALLOW_HOSTS`; mode `open` allows any public host.
+Rate, daily volume, connection count and connection lifetime are capped.
+
+**Security:** private, loopback, link-local and metadata addresses are refused after DNS resolution, so a name that
+points at the LAN is still blocked (CWE-918, NIST SC-7). Fails closed on any bad setting, never runs as root (CWE-250),
+logs host names only (CWE-532).
+
+## What a node calls on its Ollama
+
+A node is a client of its own Ollama. These are the only Ollama routes the nodes call, so they are the routes the Ollama
+guard must allow. Source: each node's Ollama client (for example `P2P-AI-Nodes/Go/internal/node/ollama.go`).
+
+| Method | Path | Why |
+|---|---|---|
+| `GET` | `/api/tags` | Which models are installed |
+| `GET` | `/api/ps` | Which models are loaded |
+| `GET` | `/api/version` | The Ollama version for the capability record |
+| `POST` | `/api/chat` | Run a chat job |
+| `POST` | `/api/generate` | Run a generate job, and load or unload a model (empty prompt) |
+| `POST` | `/api/pull` | Download a model for a signed `load_model` (digest checked afterwards) |
+| `DELETE` | `/api/delete` | Remove an installed model, for example when a finished pull leaves the models above the disk quota |
+
+Attached nodes do not serve embeddings yet, so they never call `/api/embed`. The Ollama guard also allows `/api/embed`,
+`/api/embeddings` and `/api/show` for other clients of the host Ollama.
+
+The node's `ollama_url` must be local; remote addresses are refused unless `ollama_allow_remote` is set (NODE-SPEC
+section 10.1, CWE-918).
+
+## Deploy helpers
+
+### Ollama guard
+
+An allow-listing proxy between a node container and an Ollama server running on the host (for AMD GPUs on Windows, where
+Docker cannot pass the GPU in). Opt-in with `setup.sh --host-ollama` or `setup.ps1 -HostOllama`. Guide:
+[host-ollama.md](../features/host-ollama.md). Source: `deploy/ollama_guard.py`.
+
+* **Address:** `GUARD_LISTEN`, default `0.0.0.0:11434` inside the private Compose network. Upstream `GUARD_UPSTREAM`.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/tags` · `/api/version` · `/api/ps` | Forwarded |
+| `POST` | `/api/chat` · `/api/generate` · `/api/embed` · `/api/embeddings` · `/api/show` | Forwarded after a strict body check (key allow-list, model name pattern, capped options) |
+| any | anything else | 403, never forwarded (pull, push, create, delete, copy, blobs, `/v1/*`) |
+
+**Security:** fixed upstream, path chosen from the table and never from the client (CWE-918, CWE-441); only
+`Content-Type` and `Accept` go upstream; rate, concurrency, size and time limits (CWE-770); logs carry no prompts (CWE-532).
+
+### Ingress proxy
+
+A fixed-upstream reverse proxy that is the only container on the host-facing network of the development stack. It
+publishes the gateway and the web app on loopback ports. Source: `deploy/ingress/main.go`. Settings:
+`INGRESS_GATEWAY_UPSTREAM`, `INGRESS_WEB_UPSTREAM`, optional `INGRESS_TLS_CERT` and `INGRESS_TLS_KEY`. It forwards every
+path to its one upstream, so it adds no routes of its own.
+
+### Mock Ollama (test only)
+
+A deterministic Ollama stand-in for Compose tests: no model download, no GPU. Never expose it. Source:
+`deploy/mock_ollama.py`.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/tags` · `/api/ps` · `/api/version` | Fixed answers for the installed test models |
+| `POST` | `/api/chat` · `/api/generate` | Answer "hi there"; a prompt with `[mock-slow-stream]` streams slowly for cancellation tests |
+| `GET` | `/mock/stats` | Counters the smoke tests read (slow streams, generations per model) |
+
+## Test evidence
+
+* Node suites per language (`scripts/test-all.sh`), the sandbox session e2e ([sandbox-session-e2e.md](../commands/sandbox-session-e2e.md)),
+  the web chain check ([smoke-web.md](../commands/smoke-web.md)) and the Ollama guard tests (`scripts/test_ollama_guard.py`).
+  Runs are archived under `HistoryTest/runs/`.
+* Route coverage of this page: [check-api-docs.md](../commands/check-api-docs.md#test-evidence).

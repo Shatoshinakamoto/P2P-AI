@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env GOTOOLCHAIN=go1.27.4 bash scripts/sandbox-session-e2e.sh --no-build

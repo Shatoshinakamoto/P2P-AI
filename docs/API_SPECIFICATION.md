@@ -1,5 +1,10 @@
 # P2P Network GPU — Unified API Specification
 
+> **Outdated (marked 2026-11-12). Do not build against this page.** It is the first design of the web app's API. Many
+> of its routes, such as `/api/supply` and `/api/rate-limit`, were never built, and the base path and shapes differ
+> from what runs today. The real routes are in [docs/api/](api/README.md): the web app's in
+> [docs/api/web.md](api/web.md), the gateway's in [docs/api/gateway.md](api/gateway.md). The page is kept as a record.
+
 This document defines the unified API specification that ALL language implementations (C++, Go, Python, TypeScript) MUST follow. Any deviation from this specification will cause incompatibility between components.
 
 ## 1. Base URL

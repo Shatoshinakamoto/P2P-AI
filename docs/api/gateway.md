@@ -1,0 +1,278 @@
+# Gateway API (Go reference gateway, plus the Python, TypeScript and Rust gateways)
+
+The gateway is the front door of the network. Apps, the web app and stock OpenAI or Ollama clients call it. It checks
+the key, applies limits, picks a node and streams the answer back. This page lists **every route on the gateway's main
+port**. The node port and the federation hub port are on [node-port.md](node-port.md).
+
+* **Base URL:** `http://127.0.0.1:8080` in development (`GATEWAY_LISTEN`). Any non-loopback listener needs TLS
+  (`GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY`).
+* **Auth:** `Authorization: Bearer <key>` or `x-api-key: <key>`. "key" below means any valid API key, "admin" means a key
+  with the admin role. Conventions, errors and limits: [README.md](README.md#conventions-shared-by-the-gateways).
+* **Field-level detail:** [P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) section 3, and the feature page linked in
+  each row. This page says what each route is for. The spec and the feature pages say every field.
+* **Source:** `P2P-AI-Gateways/Go/internal/gateway/` (`server.go` holds the main router; each `*_api.go` file holds one
+  group).
+
+The "Needs" column names the `GATEWAY_*` setting that must be on, when the route is not always available. With the
+setting off, the route answers 404 or 503.
+
+## Health, metrics and the admin page
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/health` | none | `{"status":"ok","nodes_online":N}` for load balancers and Compose health checks | [health-endpoints.md](../features/health-endpoints.md) |
+| `GET` | `/metrics` | metrics token | Prometheus text: requests, errors, latency, node counts, scheduler state | `METRICS_TOKEN`; [gateway-metrics.md](../features/gateway-metrics.md) |
+| `GET` | `/api/version` | key | Ollama-style `{"version": ...}` so Ollama clients start | |
+| `GET` | `/admin` | none (the page asks for the admin key) | Operator page: overview, cluster map, live jobs, approvals, keys, federation, discovery, tool calls, config wizard | [gateway-admin-gui.md](../features/gateway-admin-gui.md) |
+| `GET` | `/admin/app.js` | none | Script of the admin page (no inline scripts, strict CSP) | |
+| `GET` | `/admin/app.css` | none | Style sheet of the admin page | |
+
+## Models and inference (OpenAI and Ollama compatible)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/models` | key | OpenAI model list: the live catalog of models some node can serve now, filtered by the key's allow-list, with `ETag`. `?requirements=` filters by node capabilities | [gateway-api-routes.md](../features/gateway-api-routes.md) |
+| `GET` | `/v1/models/{id}` | key | One catalog entry; 404 when nobody serves it or the key may not use it | |
+| `GET` | `/api/tags` | key | Ollama model list, same catalog | |
+| `GET` | `/api/ps` | key | Ollama "running models": what online nodes have loaded | |
+| `POST` | `/api/show` | key | Ollama model metadata | |
+| `POST` | `/v1/chat/completions` | key | OpenAI chat: streaming (SSE), tools and tool calls, optional `requirements` (languages, OS, toolkits) and inline tool use through the `p2p` field | [gateway-scheduler.md](../features/gateway-scheduler.md), [peer-capabilities.md](../features/peer-capabilities.md) |
+| `POST` | `/api/chat` | key | Ollama chat, NDJSON streaming | |
+| `POST` | `/api/generate` | key | Ollama generate (prompt in, text out) | |
+| `POST` | `/v1/completions` | key | Legacy OpenAI text completion, SSE streaming | [gateway-api-routes.md](../features/gateway-api-routes.md) |
+| `POST` | `/v1/embeddings` | key | OpenAI embeddings (`float` or `base64`), up to 256 inputs | |
+| `POST` | `/api/embed` | key | Ollama embeddings (current form) | |
+| `POST` | `/api/embeddings` | key | Ollama embeddings (older form) | |
+| `POST` | `/api/pull` | admin | Ask chosen nodes (or the gateway's own Ollama) to download and load a model, digest checked | [model-catalog.md](../features/model-catalog.md) |
+| `GET` | `/v1/peers/capabilities` | key | Online routable peers with their self-reported platform record (languages, tools, OS) and sandbox probe state. No peer ids or hardware | [peer-capabilities.md](../features/peer-capabilities.md), [probe-jobs.md](../features/probe-jobs.md) |
+
+Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
+request may use ([gateway-trust-levels.md](../features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`.
+
+## Jobs and usage
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/jobs/{id}` | the job's key or admin | Job progress: state, stage, progress, ETA, tier, bytes. Admins also see the scheduler's score breakdown | |
+| `GET` | `/v1/jobs/{id}/files` | the job's key | The caller's artifacts of one job | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
+| `GET` | `/v1/usage` | key | The key's own usage, cap and what is left this month | |
+
+## Node registration over HTTP (older gateway contract)
+
+Nodes that speak the older contract register over plain HTTP calls on the main port. The five P2P nodes in this
+repository use the node port instead ([node-port.md](node-port.md)).
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/nodes/register` | enroll token | Register a node `{name, kind, vram_gb, ram_gb, cpu_cores, endpoint, models}`; answers `{node_id, node_token, cluster}` | SPEC.md section 3 |
+| `POST` | `/v1/nodes/heartbeat` | node token | Keep the registration alive, update the model list | |
+| `DELETE` | `/v1/nodes/{id}` | the node's token or admin | Deregister a node | |
+
+## Files, uploads, artifacts and exports
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/files` | key | Upload a small file in one request (OpenAI-style file object), scanned and hashed | `ATTACHMENT_DIR`; [file-attachments-and-agentic-workspaces.md](../features/file-attachments-and-agentic-workspaces.md) |
+| `GET` | `/v1/files` | key | The key's own files | |
+| `GET` | `/v1/files/{id}` | the file's key | One file's metadata and state | |
+| `GET` · `HEAD` | `/v1/files/{id}/content` | the file's key | Download the content (Range, ETag, attachment headers) | |
+| `DELETE` | `/v1/files/{id}` | the file's key | Delete a file | |
+| `POST` | `/v1/uploads` | key | Start a resumable upload session `{filename, bytes, sha256, purpose?}` | `UPLOAD_DIR`; [upload-sessions.md](../features/upload-sessions.md) |
+| `GET` | `/v1/uploads/{id}` | the session's key | Received parts and expiry | |
+| `PUT` | `/v1/uploads/{id}/parts/{n}` | the session's key | Upload part `n` (raw body, `X-Content-SHA256`) | |
+| `POST` | `/v1/uploads/{id}/complete` | the session's key | Verify size, SHA-256 and type; create the file record | |
+| `DELETE` | `/v1/uploads/{id}` | the session's key | Abort and reclaim staged data | |
+| `GET` | `/v1/artifacts` | key | The key's artifacts (run outputs, exports), `?job_id=` filter | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
+| `GET` | `/v1/artifacts/{id}` | the artifact's key | Metadata | |
+| `GET` · `HEAD` | `/v1/artifacts/{id}/download` | the artifact's key | Content (Range, ETag), same safe headers as files | |
+| `DELETE` | `/v1/artifacts/{id}` | the artifact's key | Delete | |
+| `POST` | `/v1/exports` | key | Build a ZIP artifact from the key's file ids `{file_ids, filename?}` | |
+
+## Workspaces (session workspaces)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/workspaces` | key | Create or resume a workspace for an owner and session | `WORKSPACE_DIR`; [file-attachments-and-agentic-workspaces.md](../features/file-attachments-and-agentic-workspaces.md) |
+| `GET` | `/v1/workspaces` | key | The key's workspaces | |
+| `GET` | `/v1/workspaces/{id}` | the workspace's key | One workspace | |
+| `DELETE` | `/v1/workspaces/{id}` | the workspace's key | Delete it | |
+
+## Projects
+
+Projects hold a versioned workspace of files, members with roles (owner, editor, viewer), snapshots and chat sessions.
+A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](../features/projects-and-workspaces.md).
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/projects` | key | Create `{name, description?}`; the key becomes owner | `ATTACHMENT_DIR` |
+| `GET` | `/v1/projects` | key | Projects the key can access | |
+| `GET` | `/v1/projects/{id}` | viewer | The project | |
+| `PATCH` | `/v1/projects/{id}` | owner | Rename, describe, change `members` | |
+| `DELETE` | `/v1/projects/{id}` | owner | Delete the project, its snapshots and files | |
+| `GET` | `/v1/projects/{id}/workspace` | viewer | Workspace summary: version, file count, bytes | |
+| `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
+| `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
+| `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md) |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the last copy and delta | `WORKSPACE_SYNC` |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts | `WORKSPACE_SYNC` |
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](../features/node-workspace-tools.md) |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?}`; exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](../features/sandbox-workspace-tools.md) |
+| `GET` | `/v1/projects/{id}/context` | viewer | Context pool state: index version, staleness, build progress | `CONTEXT_POOL`; [context-pool.md](../features/context-pool.md) |
+| `DELETE` | `/v1/projects/{id}/context` | editor | Delete the pool's index | `CONTEXT_POOL` |
+| `POST` | `/v1/projects/{id}/context/build` | editor | Build the index (202), optionally with model-built summaries | `CONTEXT_POOL` |
+| `DELETE` | `/v1/projects/{id}/context/build` | editor | Cancel a running build | `CONTEXT_POOL` |
+| `POST` | `/v1/projects/{id}/context/search` | viewer | Ranked chunks for `{query, max_results?, path_prefix?}`, marked untrusted | `CONTEXT_POOL` |
+| `POST` | `/v1/projects/{id}/snapshots` | editor | Take a snapshot `{label?}` | [workspace-snapshots.md](../features/workspace-snapshots.md) |
+| `GET` | `/v1/projects/{id}/snapshots` | viewer | List snapshots | |
+| `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | Delete a snapshot | |
+| `POST` | `/v1/projects/{id}/restore` | editor | Restore `{snapshot_id, base_version}` as the next version | |
+| `POST` | `/v1/projects/{id}/exports` | viewer | ZIP of the workspace or a snapshot `{snapshot_id?, filename?}` | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
+| `POST` | `/v1/projects/{id}/sessions` | editor | Start a chat session `{title?}` | |
+| `GET` | `/v1/projects/{id}/sessions` | viewer | List sessions | |
+| `GET` | `/v1/sessions/{id}` | viewer of its project | One session and its project id | |
+| `POST` | `/v1/projects/{id}/mcp` | viewer; `?access=write` needs editor | Remote MCP endpoint (Streamable HTTP, JSON-RPC 2.0): `initialize`, `tools/list`, `tools/call` on the project's workspace tools. Requests with an `Origin` header are refused | `MCP_ENDPOINT`; [remote-mcp-endpoint.md](../features/remote-mcp-endpoint.md) |
+| `DELETE` | `/v1/projects/{id}/mcp` | the session's key | End the MCP session named by `Mcp-Session-Id` | `MCP_ENDPOINT` |
+| `GET` | `/v1/projects/{id}/experimental` | any member | The project's Auto Improve and Autopilot toggles | `AUTO_IMPROVE` or `AUTOPILOT`; [autopilot-and-auto-improve.md](../features/autopilot-and-auto-improve.md) |
+| `PUT` | `/v1/projects/{id}/experimental` | owner | Switch Auto Improve, experience sharing, resource scope and Autopilot for the project | |
+| `GET` | `/v1/projects/{id}/proposals` | any member | Auto Improve results | |
+| `POST` | `/v1/projects/{id}/proposals/{proposal_id}/accept` | editor | Accept a proposal | |
+| `POST` | `/v1/projects/{id}/proposals/{proposal_id}/dismiss` | editor | Dismiss a proposal | |
+| `POST` | `/v1/projects/{id}/proposals/{proposal_id}/snooze` | editor | Snooze a proposal | |
+
+## Agent runs, toolkits and sandbox runs
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, max_steps?}`; answers 202 | `AGENT_RUNS`; [agent-runs.md](../features/agent-runs.md) |
+| `GET` | `/v1/agents/runs` | key | The key's runs, newest first, `?limit=` | `AGENT_RUNS` |
+| `GET` | `/v1/agents/runs/{id}` | the run's key or admin | State, counters, final answer | |
+| `GET` | `/v1/agents/runs/{id}/events` | the run's key or admin | Event log as SSE, replay with `Last-Event-ID` or `?after=` | |
+| `POST` | `/v1/agents/runs/{id}/cancel` | the run's key or admin | Stop the run and the node job it waits on | |
+| `GET` | `/v1/agents/runs/{id}/tools` | the run's key or admin | Tool policy and every call's outcome | |
+| `GET` | `/v1/agents/runs/{id}/approvals` | the run's key | The write call waiting for a decision | |
+| `POST` | `/v1/agents/runs/{id}/approvals` | the run's key | Approve or reject it `{approval_id, decision, arguments_sha256}` | |
+| `GET` | `/v1/agents/runs/{id}/artifacts` | the run's key | Files the run kept | |
+| `GET` | `/v1/agents/bundles` | key | Named tool bundles (dev-core, dev-services, dev-multi-os, review) and why tools are skipped | [tool-bundles.md](../features/tool-bundles.md) |
+| `GET` | `/v1/toolkits` | key | Toolkits whose tools a model may call here: names, versions, access classes, argument schemas | [mcp-toolkits.md](../files/mcp-toolkits.md) |
+| `GET` | `/v1/toolkits/stats` | admin | Tool-call counters and timings since start | |
+| `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?}`; returns evidence and an artifact | `EXEC`; [sandbox-runner.md](../features/sandbox-runner.md) |
+
+## Experimental features (Auto Improve, Autopilot, experience, self-training)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/experimental` | key | What this gateway offers, global caps, the key's use today | [autopilot-and-auto-improve.md](../features/autopilot-and-auto-improve.md) |
+| `POST` | `/v1/missions` | project editor or owner | Start a mission (Auto Improve or Autopilot) | `AUTO_IMPROVE` or `AUTOPILOT` |
+| `GET` | `/v1/missions` | key | The key's missions (admin: all) | |
+| `GET` | `/v1/missions/stats` | key | Counters for the dashboards | |
+| `GET` | `/v1/missions/{id}` | the mission's key, project owner or admin | One mission | |
+| `GET` | `/v1/missions/{id}/events` | same | Status log, `?after=N` | |
+| `GET` | `/v1/missions/{id}/dossier` | same | Autopilot completion record (404 until its checks pass) | |
+| `POST` | `/v1/missions/{id}/pause` | the delegate key, project owner or admin | Pause | |
+| `POST` | `/v1/missions/{id}/resume` | same | Resume | |
+| `POST` | `/v1/missions/{id}/stop` | same | Stop | |
+| `GET` | `/v1/experimental/experience` | key | Shared experience records, `?kind=&task_type=&limit=&origin=` | `EXPERIENCE`; [experience-store.md](../files/experience-store.md) |
+| `POST` | `/v1/experimental/experience` | admin | Add a `fact` record | `EXPERIENCE` |
+| `DELETE` | `/v1/experimental/experience/{id}` | admin | Remove one record | |
+| `DELETE` | `/v1/experimental/experience/origin/{member}` | admin | Remove every record one federation member shared | |
+| `GET` | `/v1/experimental/self-training` | key | Self-training settings, counters and stored scores | `SELF_TRAINING`; [network-self-training.md](../features/network-self-training.md) |
+
+## Discovery
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
+| `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
+
+## Administration
+
+All `/v1/admin/*` routes need the admin key and are refused before routing otherwise. `GATEWAY_ADMIN_ALLOW_CIDRS` can
+also limit them to listed networks. Every change is written to the audit log.
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/status` | admin | Build info, clusters, every node with state, devices, resident models, speed and failure rate | [gateway-scheduler.md](../features/gateway-scheduler.md) |
+| `POST` | `/v1/admin/keys` | admin | Create a key `{name, role?, monthly_token_cap?, rps?, models?, min_trust?}`; the secret is shown once | [per-user-gateway-keys.md](../features/per-user-gateway-keys.md) |
+| `GET` | `/v1/admin/keys` | admin | List keys (never the secrets) | |
+| `DELETE` | `/v1/admin/keys/{id}` | admin | Revoke a key; answers what data the key still holds | |
+| `GET` | `/v1/admin/keys/{id}/data` | admin | What a key (also a deleted one, or `admin-root`) holds: uploads, files, artifacts, projects, memberships | [retention-and-data-deletion.md](../features/retention-and-data-deletion.md) |
+| `DELETE` | `/v1/admin/keys/{id}/data` | admin | Delete all of it | |
+| `GET` | `/v1/admin/projects` | admin | Every project's metadata, `?owner=&orphaned=1&limit=&offset=` | |
+| `POST` | `/v1/admin/projects/{id}/owner` | admin | Give a project to another user key `{owner_key_id}` | |
+| `GET` | `/v1/admin/usage` | admin | Usage per key | |
+| `GET` | `/v1/admin/usage/history` | admin | Hourly token and request buckets, top keys, `?hours=1..168` | [gateway-admin-gui.md](../features/gateway-admin-gui.md) |
+| `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
+| `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
+| `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](../features/gateway-presets.md) |
+| `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values | |
+| `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](../features/gateway-scheduler.md) |
+| `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](../features/cluster-architecture.md) |
+| `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](../features/node-lifecycle.md) |
+| `POST` | `/v1/admin/nodes/{peer}/trust` | admin | Set one node's trust level | [gateway-trust-levels.md](../features/gateway-trust-levels.md) |
+| `GET` | `/v1/admin/nodes/attached` | admin | Nodes on the node port: peer id, name, claimed hardware, approval | `NODE_LISTEN`; [node-approval.md](../features/node-approval.md) |
+| `POST` | `/v1/admin/nodes/approve` | admin | Approve a node with hardware limits `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` | `NODE_REQUIRE_APPROVAL` |
+| `DELETE` | `/v1/admin/nodes/approved/{peer_id}` | admin | Revoke an approval; the node leaves routing at once | |
+| `GET` | `/v1/admin/models/catalog` | admin | The operator's model allow-list and provisioning in progress | `MODEL_CATALOG_FILE`; [model-catalog.md](../features/model-catalog.md) |
+| `POST` | `/v1/admin/plans` | admin | Sign a sharded-inference plan (stages over layers) for stage workers | `PLAN_KEY_FILE`; [gateway-plan-signing.md](../features/gateway-plan-signing.md) |
+| `GET` | `/v1/admin/plans/key` | admin | The plan-signing public key and trust line for stage-worker trust files | `PLAN_KEY_FILE` |
+| `GET` | `/v1/admin/federation` | admin | This gateway's federation member state and counters | `FEDERATION`; [federation-member.md](../features/federation-member.md) |
+| `POST` | `/v1/admin/federation/leave` | admin | Leave the federation now and stay out after restarts | `FEDERATION` |
+| `GET` | `/v1/admin/federation/hub` | admin | Hub status: members pending, approved, revoked; tokens | `FEDERATION_HUB`; [federation-hub.md](../features/federation-hub.md) |
+| `GET` | `/v1/admin/federation/members` | admin | Members with status, trust, link state and last capacity | `FEDERATION_HUB` |
+| `POST` | `/v1/admin/federation/members/approve` | admin | Approve a member `{member_id, trust?, label?}` | `FEDERATION_HUB` |
+| `DELETE` | `/v1/admin/federation/members/{member_id}` | admin | Revoke a member and its token | `FEDERATION_HUB` |
+| `POST` | `/v1/admin/federation/tokens` | admin | Create a member enrollment token (shown once) | `FEDERATION_HUB` |
+| `GET` | `/v1/admin/federation/tokens` | admin | List tokens (never the secrets) | `FEDERATION_HUB` |
+| `DELETE` | `/v1/admin/federation/tokens/{token_id}` | admin | Revoke a token | `FEDERATION_HUB` |
+| `POST` | `/v1/admin/experimental/disable` | admin | Kill switch: stop all missions | |
+| `POST` | `/v1/admin/experimental/enable` | admin | Turn missions back on | |
+| `POST` | `/v1/admin/self-training/pause` | admin | Stop sending idle-time evaluations (kept after restart) | `SELF_TRAINING` |
+| `POST` | `/v1/admin/self-training/resume` | admin | Send them again | `SELF_TRAINING` |
+
+## Other gateway languages
+
+The Python, TypeScript and Rust gateways are smaller reference ports. They pass the same conformance suite as the Go
+gateway for the routes they share ([gateway-conformance.md](../features/gateway-conformance.md)). They have no node port,
+so P2P nodes reach them only through NodeBridge ([node-port.md](node-port.md#nodebridge-legacy)).
+
+| Route | Go | Python | TypeScript | Rust |
+|---|---|---|---|---|
+| `/health`, `/metrics`, `/admin`, `/admin/app.js`, `/admin/app.css` | yes | yes | yes | yes |
+| `/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`, `/api/version` | yes | yes | yes | yes |
+| `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/v1/completions` | yes | yes | yes | yes |
+| `/v1/embeddings`, `/api/embed`, `/api/embeddings` | yes | yes | yes | yes |
+| `/api/pull` | yes | `local` only | `local` only | `local` only |
+| `/v1/nodes/register`, `/v1/nodes/heartbeat`, `/v1/nodes/{id}` | yes | yes | yes | yes |
+| `/v1/jobs/{id}`, `/v1/usage`, `/v1/status` | yes | yes | yes | yes |
+| `/v1/admin/keys`, `/v1/admin/keys/{id}`, `/v1/admin/usage`, `/v1/admin/usage/history`, `/v1/admin/audit`, `/v1/admin/rebalance`, `/v1/admin/models/catalog` | yes | yes | yes | yes |
+| `/v1/admin/nodes/{id}/trust` | yes | yes | no | no |
+| Everything else on this page | yes | no | no | no |
+
+Source: `P2P-AI-Gateways/Python/p2p_gateway/`, `P2P-AI-Gateways/TypeScript/src/`, `P2P-AI-Gateways/Rust/src/`. Parity
+matrix and differences: [P2P-AI-Gateways/README.md](../../P2P-AI-Gateways/README.md).
+
+## How it is secure
+
+* **Deny by default for admin.** `adminGuard` refuses every `/v1/admin/*` path without the admin key before any route
+  runs, and each admin route checks again (CWE-862, NIST AC-3). Optional network allow-list `ADMIN_ALLOW_CIDRS`.
+* **Object ownership.** Files, uploads, artifacts, runs, missions and sessions answer 404 to any key but their owner.
+  Project routes check the member's role on every request (OWASP API1:2023, CWE-639).
+* **Validation.** Ids must match fixed formats (`[0-9a-f]{32}` and similar), model names an allow-list pattern, bodies are
+  type-checked and size-capped. `/v1/runs` refuses unknown fields (CWE-20, CWE-400).
+* **Limits.** Per-IP and per-key rate limits, concurrency slots, monthly token caps, auth-failure lockout (CWE-307,
+  CWE-770).
+* **Downloads.** Content is served as an attachment with `X-Content-Type-Options: nosniff` and a sandbox CSP, so an
+  uploaded file cannot run script in the browser (CWE-79).
+* **Untrusted model input.** Context search results and tool output are marked `untrusted` and are passed to models as
+  tool messages, never as system messages (OWASP LLM01).
+* **MCP endpoint.** Browser requests (any `Origin`) are refused, the session is bound to its key, project and access
+  value, and role is re-checked on every message (CWE-352, CWE-639).
+* **Audit.** Admin changes and denials go to the audit log with key ids only (NIST AU-2, AU-3, CWE-532).
+
+## Test evidence
+
+* Gateway unit and conformance tests: `go test ./... -race` in `P2P-AI-Gateways/Go`, and `scripts/test-all.sh` (all four
+  gateways and the conformance suite). Runs are archived under `HistoryTest/runs/`; see
+  [HistoryTest/README.md](../../HistoryTest/README.md).
+* Route coverage of this page: [check-api-docs.md](../commands/check-api-docs.md#test-evidence).

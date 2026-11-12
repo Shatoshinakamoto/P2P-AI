@@ -1,7 +1,7 @@
 # P2P-AI-Nodes — Node Specification v0.1
 
 Normative spec implemented identically by `Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/`.
-Control-plane messages are the JSON mapping of `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`
+Control-plane messages are the JSON mapping of `protocol/control/proto/p2p/v1/control.proto`
 (read-only here). Conformance vectors: `spec/vectors.json` (every language's test suite consumes them).
 
 ## 1. Roles
