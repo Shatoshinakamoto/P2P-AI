@@ -1,0 +1,11 @@
+id: 2026-11-12_183910Z_windows-vm-scripts_5b525f2
+verdict: pass
+verdict_reason: All four checks behaved as expected.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5b525f2
+machine: pc
