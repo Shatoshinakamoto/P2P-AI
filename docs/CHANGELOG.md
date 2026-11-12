@@ -1,3 +1,19 @@
+## 2026-11-12 - Agent runs: macOS requests run on Linux as a labelled baseline
+
+### Added
+- `POST /v1/agents/runs` takes `"os": "macos"`. There is no macOS environment on the network (a macOS VM is licensed
+  only on Apple hardware), so the run works on the project's Linux copy, the copy a `linux` run needs, and is labelled
+  as a baseline: its system note says that commands and tests run on Linux and asks the model to say so in its
+  answer; the event `run.os_baseline` records it; the run view gains `os_baseline` (`tested_on: linux`,
+  `requested: macos`, `requested_os_tested: false`, `reason: no_macos_environment`). This builds "macOS as a labelled
+  Linux baseline" from the all-in-one volunteer request ([agent-runs.md](features/agent-runs.md), "macOS runs are a
+  Linux baseline").
+
+### Changed
+- A run with `"os": "macos"` on a project copied to a Windows runner is refused with 409 `copy_os_mismatch` and the
+  request that moves the copy back. Every other spelling (`macOS`, `darwin`) stays a 400; the message now lists the
+  three values.
+
 ## 2026-11-12 - Peer node: the gateway relay is the node's one way out
 
 ### Security

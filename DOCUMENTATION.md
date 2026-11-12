@@ -6749,7 +6749,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
-| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?}`; answers 202; 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](docs/features/agent-runs.md) |
+| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?}`; answers 202; `os` is `linux`, `windows` or `macos` (a Linux baseline, labelled `os_baseline` in the run view); 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](docs/features/agent-runs.md) |
 | `GET` | `/v1/agents/runs` | key | The key's runs, newest first, `?limit=` | `AGENT_RUNS` |
 | `GET` | `/v1/agents/runs/{id}` | the run's key or admin | State, counters, final answer | |
 | `GET` | `/v1/agents/runs/{id}/events` | the run's key or admin | Event log as SSE, replay with `Last-Event-ID` or `?after=` | |
@@ -8526,6 +8526,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `run.environment` | `environment` (where the run's commands and tests execute, as the node reports it), `others` (how many other environments exist), `single` (true when there is no other); once, at the start of a run that can run code, see "Where the code runs" |
+| `run.os_baseline` | `requested` (`macos`), `tested_on` (`linux`); once, at the start of a run that names `"os": "macos"`, see "macOS runs are a Linux baseline" |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values); for a `write_file` text whose backslash-n sequences were written as line breaks also `fix` (`literal_newlines`) and `line_breaks` (how many), see [edit-toolkit.md](docs/features/edit-toolkit.md), "The write guard" |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
@@ -8628,7 +8629,7 @@ Start body:
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `bundle` | string | no | a bundle name from `GET /v1/agents/bundles` (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`): its tools this key may use in this project are added before `tools`, at most 16 together; the run view shows `bundle` with the skipped tools ([tool-bundles.md](docs/features/tool-bundles.md)) | none |
-| `os` | string | no | `linux` or `windows` (added 2026-11-12): the operating system the run's work needs. The run starts only when the project's copy is on that system: `windows` needs a copy made with `POST /v1/projects/{id}/workspace/sync` `{"os": "windows"}` on a probe-confirmed Windows runner, `linux` a copy anywhere else; otherwise 409 `copy_os_mismatch` with the request that moves the copy. The run view shows `os` ([volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)) | none |
+| `os` | string | no | `linux`, `windows` or `macos` (added 2026-11-12; `macos` later the same day): the operating system the run's work needs. The run starts only when the project's copy is on that system: `windows` needs a copy made with `POST /v1/projects/{id}/workspace/sync` `{"os": "windows"}` on a probe-confirmed Windows runner, `linux` a copy anywhere else; otherwise 409 `copy_os_mismatch` with the request that moves the copy. There is no macOS environment, so `macos` runs on the same copy as `linux` as a **labelled baseline** (see "Where the code runs"). The run view shows `os`, and for `macos` also `os_baseline` ([volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a tool that can wait for an approval (a write tool, `run_command`, `web_fetch`) | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |
@@ -8767,7 +8768,8 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |
 | 409 `arguments_mismatch` | The digest is not the one of the pending call: read `GET …/approvals` again and send its `arguments_sha256`. |
-| 409 `copy_os_mismatch` when starting | The run names an `os` and the project's copy is on the other system: copy it with `POST /v1/projects/{id}/workspace/sync` and `{"os": "windows"}` (for `windows`) or no body (for `linux`), wait for `ready`, then start the run again |
+| 409 `copy_os_mismatch` when starting | The run names an `os` and the project's copy is on the other system: copy it with `POST /v1/projects/{id}/workspace/sync` and `{"os": "windows"}` (for `windows`) or no body (for `linux` and `macos`), wait for `ready`, then start the run again |
+| 400 `os must be "linux", "windows" or "macos"` | The value is spelled another way (`macOS`, `darwin`, `Windows`): use one of the three lower-case values |
 | 409 `approval_not_pending` | The approval was decided already, expired (`approval_timeout_s`), or the run finished. |
 | `tool.completed` has `artifact_skipped` | The written file was not kept; the table in [Artifacts](docs/features/agent-runs.md#artifacts) says why. `content_mismatch` points at the node (check its log and toolkit version). |
 | 403 `forbidden` on `…/artifacts` | Only the key that started the run lists its files (admins cannot). |
@@ -8855,6 +8857,39 @@ Security: the text is built from capability fields that are checked against stri
 (lower-case words, versions, image names), cleaned and bounded again, and labelled as data (OWASP LLM01). Only nodes at
 or above the run's trust level are described, and no node name, peer id or address is shown (NIST AC-3, CWE-200).
 Testing on several systems in one run is not built yet; see [tool-capability-plan.md](docs/features/tool-capability-plan.md).
+
+#### macOS runs are a Linux baseline
+
+There is no macOS environment on the network: a macOS VM is licensed only on Apple hardware, and the volunteer stack
+has none ([volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md)). A run that names `"os": "macos"` therefore works on the
+project's Linux copy, the same copy a `linux` run needs, and is labelled so that nobody takes its result for a macOS
+result (added 2026-11-12, `agent_runs_api.go` `runOSBaseline`, `agent_runs_exec.go` `agentMacOSNote`):
+
+1. **The model is told.** The run's system note (with tools or without) ends with this fixed line:
+
+   ```text
+   This run is about macOS, but no macOS environment exists on this network (macOS runs only on Apple hardware). Any
+   command or test of this run executes on Linux as a labelled baseline. Linux cannot show macOS behaviour: BSD
+   command flags, the case-insensitive file system, Homebrew paths, launchd and code signing differ. Prefer portable
+   code, and in your answer say that the work was tested on Linux as a baseline for macOS and not on macOS.
+   ```
+
+2. **The run view says so.** Next to `"os": "macos"` the view has
+
+   ```json
+   "os_baseline": {"tested_on": "linux", "requested": "macos", "requested_os_tested": false,
+                   "reason": "no_macos_environment"}
+   ```
+
+   Runs that name `linux` or `windows`, or no `os`, have no `os_baseline`: they run on the system they name.
+3. **The event log records it** (`run.os_baseline`, once at the start).
+4. **A Windows copy is refused.** A `macos` run on a project copied to a Windows runner gets 409 `copy_os_mismatch`
+   with the request that moves the copy back to Linux, so it never gets the Windows copy's tools.
+
+Security: `os` stays an allow-list of three exact values (`macOS`, `darwin` and every other spelling are a 400,
+CWE-20). The baseline adds no tool and no system: the run's tools, roles, approvals and the copy check at every call
+are those of a `linux` run (NIST AC-3, CM-7). The note and the view are fixed text with no request data and no node
+name (CWE-200), and they exist so that the run reports honestly what was tested (OWASP LLM09).
 
 ### Examples and settings for small models
 
@@ -26404,7 +26439,10 @@ or a `dev-core` toolkit image); the web runner with its egress proxy (public pag
   [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md); this page describes the standard stack.
 
 There is no macOS environment. A test that asks for macOS runs in Linux as a labelled baseline, because macOS VMs are
-allowed only on Apple hardware.
+allowed only on Apple hardware. For agent runs this is built (2026-11-12): a run with `"os": "macos"` works on the
+project's Linux copy, its model is told that the work is a Linux baseline for macOS, and its view says
+`"os_baseline": {"tested_on": "linux", "requested_os_tested": false, ...}` ([agent-runs.md](docs/features/agent-runs.md),
+"macOS runs are a Linux baseline").
 
 It replaces the choice between `deploy/peer-node`, `deploy/everything` and `deploy/gateway` with profiles that setup
 picks. Those folders stay until the comparison runs show the new layout is at least as good; retiring them is
@@ -26899,7 +26937,8 @@ token). The runner checks every job's signature itself and runs each job in a jo
    A client that knows a prompt is about Windows sends `windows`, and the run starts only on a Windows copy; on any
    other copy it is refused with 409 `copy_os_mismatch` and the sync request that moves the copy, so Windows
    commands never run in Linux (and the reverse). The run view shows `os`; every tool call is still checked against
-   the copy's system.
+   the copy's system. `"os": "macos"` (added the same day) runs on the Linux copy as a labelled baseline: the model
+   is told, and the run view gains `os_baseline` ([agent-runs.md](docs/features/agent-runs.md), "macOS runs are a Linux baseline").
 
 ### 3. How it is secure
 
@@ -26922,7 +26961,7 @@ download coming from an untrusted mirror.
 | One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
 | Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
 | Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b). A Windows copy needs `{"os": "windows"}` (the body takes no other field or value) and a confirmed runner; on it only the tools that run the caller's argv run, checked at every call (part 3c) | CWE-20, CWE-345; AC-3, AC-4, CM-7 |
-| Runs on the system they ask for | an agent run's `os` is an allow-list of `linux` and `windows`; the run starts only on a copy of that system, judged by the copy the gateway placed on a probe-confirmed runner, not by a node's claim | CWE-20, CWE-345; AC-3, CM-7 |
+| Runs on the system they ask for | an agent run's `os` is an allow-list of `linux`, `windows` and `macos` (`macos` is a labelled Linux baseline, [agent-runs.md](docs/features/agent-runs.md)); the run starts only on a copy of that system, judged by the copy the gateway placed on a probe-confirmed runner, not by a node's claim | CWE-20, CWE-345; AC-3, CM-7 |
 | Windows-only tools stay in Windows | `services_status` and `event_log_tail` have no Linux build and are refused on any other runner at every call, hidden there and skipped by bundles; their arguments pass allow-lists (the filter as above; `log` only `System` or `Application`, since the Security log needs administrator rights and holds sign-in data; `count` a whole number 1-50) and travel in the environment, and the script checks the log (without case, as Windows compares log names) and count once more before it reads anything; at most 300 services and 50 events of 200 message characters; read-only scripts (`Get-Service`, `Get-WinEvent`) | CWE-20, CWE-78, CWE-400; CM-7, AC-6 |
 | Fixed PowerShell for the OS tools | each OS tool's Windows build is a constant script after fixed options (`-NoLogo -NoProfile -NonInteractive -Command`), so no profile runs and nothing asks for input; the scripts hold no double quote and no backslash before a quote, so Go's Windows command line reaches PowerShell unchanged (unit test); they only read (`Get-ItemProperty`, `Get-Process`, `DriveInfo`, `Get-Command`). `packages_list`'s filter passes the same allow-list as on Linux (letters, digits, `. + _ : -`, 1-64) and travels as data in `P2P_TOOL_FILTER`, compared with `IndexOf` (no wildcard or pattern); output is capped at 200 processes and 300 programs, and the runner's limits (no network, low integrity, job object, timeout) apply (part 3d) | CWE-78, CWE-88, CWE-400; CM-7, SC-7 |
 | The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
@@ -43348,7 +43387,8 @@ Only the CPU path executes operations through the stage-based `ComputeBackend`. 
   `os-linux` 0.2.0): one fixed PowerShell script each on a Windows copy; the filter travels in the environment.
   (The Windows runner's job helper now passes that environment on: P2P-AI-Nodes `confine_windows.go`.)
 - Go gateway: `POST /v1/agents/runs` takes `"os"` (`linux` or `windows`); the run starts only on a copy of that
-  system, otherwise 409 `copy_os_mismatch`.
+  system, otherwise 409 `copy_os_mismatch`. `"os": "macos"` runs on the Linux copy as a labelled baseline (system
+  note, event `run.os_baseline`, run view `os_baseline`).
 - Go gateway: toolkit `os-windows` 0.1.0, `services_status` and `event_log_tail` (Windows copies only; elsewhere
   refused, hidden and skipped by bundles with `windows_only`).
 #### Changed
