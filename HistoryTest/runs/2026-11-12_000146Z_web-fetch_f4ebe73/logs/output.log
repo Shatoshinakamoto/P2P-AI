@@ -1,0 +1,123 @@
+ Volume p2pwebe2e_gateway_data Creating 
+ Volume p2pwebe2e_gateway_data Creating 
+ Network p2pwebe2e_p2p Creating 
+ Network p2pwebe2e_p2p Creating 
+ Volume p2pwebe2e_web_sock Creating 
+ Volume p2pwebe2e_web_sock Creating 
+ Volume p2pwebe2e_gateway_pub Creating 
+ Volume p2pwebe2e_gateway_pub Creating 
+ Volume p2pwebe2e_sandbox_sock Creating 
+ Network p2pwebe2e_net-out Creating 
+ Volume p2pwebe2e_node_data Creating 
+ Network p2pwebe2e_net-internal Creating 
+ Network p2pwebe2e_net-internal Creating 
+ Volume p2pwebe2e_sandbox_sock Creating 
+ Network p2pwebe2e_net-out Creating 
+ Volume p2pwebe2e_node_data Creating 
+ Volume p2pwebe2e_gateway_data Created 
+ Volume p2pwebe2e_gateway_data Created 
+ Volume p2pwebe2e_web_sock Created 
+ Volume p2pwebe2e_web_sock Created 
+ Volume p2pwebe2e_gateway_pub Created 
+ Volume p2pwebe2e_gateway_pub Created 
+ Volume p2pwebe2e_sandbox_sock Created 
+ Volume p2pwebe2e_sandbox_sock Created 
+ Volume p2pwebe2e_node_data Created 
+ Volume p2pwebe2e_node_data Created 
+ Network p2pwebe2e_net-out Created 
+ Network p2pwebe2e_net-out Created 
+ Network p2pwebe2e_p2p Created 
+ Network p2pwebe2e_p2p Created 
+ Container p2pwebe2e-mock-ollama-1 Creating 
+ Container p2pwebe2e-gateway-1 Creating 
+ Network p2pwebe2e_net-internal Created 
+ Network p2pwebe2e_net-internal Created 
+ Container p2pwebe2e-egress-1 Creating 
+ Container p2pwebe2e-gateway-1 Created 
+ Container p2pwebe2e-mock-ollama-1 Created 
+ Container p2pwebe2e-egress-1 Created 
+ Container p2pwebe2e-web-1 Creating 
+ Container p2pwebe2e-web-1 Created 
+ Container p2pwebe2e-node-1 Creating 
+ Container p2pwebe2e-node-1 Created 
+ Container p2pwebe2e-egress-1 Starting 
+ Container p2pwebe2e-gateway-1 Starting 
+ Container p2pwebe2e-mock-ollama-1 Starting 
+ Container p2pwebe2e-egress-1 Started 
+ Container p2pwebe2e-gateway-1 Started 
+ Container p2pwebe2e-egress-1 Waiting 
+ Container p2pwebe2e-gateway-1 Waiting 
+ Container p2pwebe2e-mock-ollama-1 Started 
+ Container p2pwebe2e-egress-1 Healthy 
+ Container p2pwebe2e-gateway-1 Healthy 
+ Container p2pwebe2e-web-1 Starting 
+ Container p2pwebe2e-web-1 Started 
+ Container p2pwebe2e-web-1 Waiting 
+ Container p2pwebe2e-gateway-1 Waiting 
+ Container p2pwebe2e-mock-ollama-1 Waiting 
+ Container p2pwebe2e-mock-ollama-1 Healthy 
+ Container p2pwebe2e-gateway-1 Healthy 
+ Container p2pwebe2e-web-1 Healthy 
+ Container p2pwebe2e-node-1 Starting 
+ Container p2pwebe2e-node-1 Started 
+ Container p2pwebe2e-node-1 Waiting 
+ Container p2pwebe2e-egress-1 Waiting 
+ Container p2pwebe2e-web-1 Waiting 
+ Container p2pwebe2e-mock-ollama-1 Waiting 
+ Container p2pwebe2e-gateway-1 Waiting 
+ Container p2pwebe2e-web-1 Healthy 
+ Container p2pwebe2e-egress-1 Healthy 
+ Container p2pwebe2e-node-1 Healthy 
+ Container p2pwebe2e-gateway-1 Healthy 
+ Container p2pwebe2e-mock-ollama-1 Healthy 
+ Container p2pwebe2e-mock-ollama-1 Running 
+ Container p2pwebe2e-web-1 Running 
+ Container p2pwebe2e-node-1 Running 
+ Container p2pwebe2e-gateway-1 Running 
+ Container p2pwebe2e-egress-1 Running 
+ Container p2pwebe2e-gateway-1 Waiting 
+ Container p2pwebe2e-egress-1 Waiting 
+ Container p2pwebe2e-gateway-1 Healthy 
+ Container p2pwebe2e-egress-1 Healthy 
+ Container p2pwebe2e-mock-ollama-1 Waiting 
+ Container p2pwebe2e-web-1 Waiting 
+ Container p2pwebe2e-gateway-1 Waiting 
+ Container p2pwebe2e-mock-ollama-1 Healthy 
+ Container p2pwebe2e-web-1 Healthy 
+ Container p2pwebe2e-gateway-1 Healthy 
+ Container p2pwebe2e-web-e2e-run-9f144ff3c7b0 Creating 
+ Container p2pwebe2e-web-e2e-run-9f144ff3c7b0 Created 
+PASS throw-away keys
+PASS a project for each key
+PASS web_fetch becomes available (the node reports a confined web runner)
+PASS GET /v1/toolkits lists web (kind net, approval new_host)
+PASS admin mode: the user key sees allowed false
+PASS admin mode: a user call is refused (403 net_not_allowed)
+PASS a public page arrives as untrusted text
+  page excerpt: "Theme Auto Light Dark\n\n### Download\n\nDownload these documents\n\n### Docs by version\n\n- Python 3.16 (in development)\n- Pyt"
+PASS links when asked, http(s) only, at most 40
+PASS max_chars 500 cuts the text
+PASS refused by the gateway before any node: http://[REDACTED:private-ip]/
+PASS refused by the gateway before any node: https://127.0.0.1/
+PASS refused by the gateway before any node: https://169.254.169.254/latest/m
+PASS refused by the gateway before any node: https://localhost/
+PASS refused by the gateway before any node: https://printer.local/
+PASS refused by the gateway before any node: https://[::1]/
+PASS refused by the gateway before any node: https://user:[REDACTED:email]/
+PASS refused by the gateway before any node: https://example.com:8443/
+PASS refused by the gateway before any node: file:///etc/passwd
+PASS an unknown argument is refused
+PASS a missing url is refused
+PASS docs mode: an unlisted host is a page error 'refused' from the proxy
+SKIP private address by name (SMOKE_WEB_PRIVATE_URL is empty)
+PASS chat completions refuse web_fetch (400)
+SKIP agent run with an approval for a new host (SMOKE_MODEL is empty)
+
+22/22 checks passed
+gateway log lines naming a fetched host: 0 (want 0)
+--- web runner log (hosts only, never paths)
+2026/11/12 00:01:50 p2pweb 0.1.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal
+2026/11/12 00:01:57 web: fetch wf_7aa1de62c53f2075 host=docs.python.org outcome=ok status=200 bytes=19632 ms=269
+2026/11/12 00:01:58 web: fetch wf_398d96b4a8308859 host=docs.python.org outcome=ok status=200 bytes=19632 ms=63
+2026/11/12 00:01:59 web: fetch wf_f9e87fc1ae1ab544 host=docs.python.org outcome=ok status=200 bytes=19632 ms=88
+2026/11/12 00:02:00 web: fetch wf_7ae7217244530ec7 host=example.com outcome=refused reason=host_not_listed ms=1

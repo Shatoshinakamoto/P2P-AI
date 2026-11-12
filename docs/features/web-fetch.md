@@ -406,8 +406,8 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 Node side: the first runs are on commit `2660b37` in the cloud container; the PC (Windows, Docker Desktop) repeated the
 compose checks in both proxy modes on main `f31ced4` without a TLS override. Gateway side: cloud runs on commit
-`ea8a0c2`; no real-stack or Windows run of the gateway half exists yet (it needs the runner in the main stack, the
-next step).
+`ea8a0c2`. Whole chain on the main stack (profile `web`): cloud runs on commit `f4ebe73`, both proxy modes. No run of
+the gateway half on Windows and no agent run with a real model through the chain exist yet (requested from the PC).
 
 | Run | What | Result |
 |---|---|---|
@@ -428,7 +428,11 @@ next step).
 | [2026-11-11_234759Z_web-fetch_ea8a0c2](../../HistoryTest/runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md) | Gateway half, the new tests by name with the race detector: URL rules, `net` records, settings, deny by default (MCP sessions and chat completions included), the tool route with a fake node (routing, trust levels, confined runner only, hostile node answers, size caps, page errors), the approval of new hosts in runs, Auto-approve stopping after web content; plus the registry, table, example and scorecard tests | pass, 15 tests |
 | [2026-11-11_234832Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md) | Whole Go gateway module: `gofmt`, `go vet`, every test with the race detector | pass, 4 packages (1 without tests) |
 | [2026-11-11_235018Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md) | `govulncheck` of the gateway module on Go 1.27.4 (the pinned image's version), live database | pass, no vulnerabilities found |
+| [2026-11-12_000014Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md) | The five images of the profile `web` built from an empty cache (gateway and dev image with a test-only CA for the download step, the other three unchanged) | pass |
+| [2026-11-12_000146Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md) | **Whole chain on the main stack**, proxy mode `docs`: `web-e2e` (switch per role, a page as untrusted text, links, `max_chars`, 9 addresses refused by the gateway, an unlisted host refused by the proxy, chat completions), and no fetched host in the gateway's log | pass, 22 of 22 (2 skipped: no private-name URL in this mode, no model) |
+| [2026-11-12_000233Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md) | Whole chain, proxy mode `open`: `https://192.168.1.1.nip.io/` refused by the proxy as `private_address` after it resolved the name | pass, 22 of 22 (2 skipped: unlisted host is allowed in this mode, no model) |
+| [2026-11-12_000314Z_security-scan_f4ebe73](../../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md) | `compose-hardening-check.py` over every service of the profiles `web`, `webtest`, `sandbox` and `test` | pass, 112 of 112 |
 
-In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
+In the cloud Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).
 Certificate verification stayed on. The command in section 4 has no override.

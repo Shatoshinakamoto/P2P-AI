@@ -1,0 +1,113 @@
+PASS egress: cap_drop: [ALL]
+PASS egress: no cap_add outside the allow-list
+PASS egress: no-new-privileges:true
+PASS egress: default seccomp/AppArmor/SELinux kept
+PASS egress: not privileged
+PASS egress: no host network_mode
+PASS egress: no host pid
+PASS egress: no host ipc
+PASS egress: no host uts
+PASS egress: no docker.sock mount
+PASS egress: read_only root filesystem
+PASS egress: mem_limit set
+PASS egress: pids_limit set
+PASS egress: published ports bind loopback only
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS gateway: published ports bind loopback only
+PASS mock-ollama: cap_drop: [ALL]
+PASS mock-ollama: no cap_add outside the allow-list
+PASS mock-ollama: no-new-privileges:true
+PASS mock-ollama: default seccomp/AppArmor/SELinux kept
+PASS mock-ollama: not privileged
+PASS mock-ollama: no host network_mode
+PASS mock-ollama: no host pid
+PASS mock-ollama: no host ipc
+PASS mock-ollama: no host uts
+PASS mock-ollama: no docker.sock mount
+PASS mock-ollama: read_only root filesystem
+PASS mock-ollama: mem_limit set
+PASS mock-ollama: pids_limit set
+PASS mock-ollama: published ports bind loopback only
+PASS node: cap_drop: [ALL]
+PASS node: no cap_add outside the allow-list
+PASS node: no-new-privileges:true
+PASS node: default seccomp/AppArmor/SELinux kept
+PASS node: not privileged
+PASS node: no host network_mode
+PASS node: no host pid
+PASS node: no host ipc
+PASS node: no host uts
+PASS node: no docker.sock mount
+PASS node: read_only root filesystem
+PASS node: mem_limit set
+PASS node: pids_limit set
+PASS node: published ports bind loopback only
+PASS sandbox: cap_drop: [ALL]
+PASS sandbox: no cap_add outside the allow-list
+PASS sandbox: no-new-privileges:true
+PASS sandbox: default seccomp/AppArmor/SELinux kept
+PASS sandbox: not privileged
+PASS sandbox: no host network_mode
+PASS sandbox: no host pid
+PASS sandbox: no host ipc
+PASS sandbox: no host uts
+PASS sandbox: no docker.sock mount
+PASS sandbox: read_only root filesystem
+PASS sandbox: mem_limit set
+PASS sandbox: pids_limit set
+PASS sandbox: published ports bind loopback only
+PASS smoke: cap_drop: [ALL]
+PASS smoke: no cap_add outside the allow-list
+PASS smoke: no-new-privileges:true
+PASS smoke: default seccomp/AppArmor/SELinux kept
+PASS smoke: not privileged
+PASS smoke: no host network_mode
+PASS smoke: no host pid
+PASS smoke: no host ipc
+PASS smoke: no host uts
+PASS smoke: no docker.sock mount
+PASS smoke: read_only root filesystem
+PASS smoke: mem_limit set
+PASS smoke: pids_limit set
+PASS smoke: published ports bind loopback only
+PASS web: cap_drop: [ALL]
+PASS web: no cap_add outside the allow-list
+PASS web: no-new-privileges:true
+PASS web: default seccomp/AppArmor/SELinux kept
+PASS web: not privileged
+PASS web: no host network_mode
+PASS web: no host pid
+PASS web: no host ipc
+PASS web: no host uts
+PASS web: no docker.sock mount
+PASS web: read_only root filesystem
+PASS web: mem_limit set
+PASS web: pids_limit set
+PASS web: published ports bind loopback only
+PASS web-e2e: cap_drop: [ALL]
+PASS web-e2e: no cap_add outside the allow-list
+PASS web-e2e: no-new-privileges:true
+PASS web-e2e: default seccomp/AppArmor/SELinux kept
+PASS web-e2e: not privileged
+PASS web-e2e: no host network_mode
+PASS web-e2e: no host pid
+PASS web-e2e: no host ipc
+PASS web-e2e: no host uts
+PASS web-e2e: no docker.sock mount
+PASS web-e2e: read_only root filesystem
+PASS web-e2e: mem_limit set
+PASS web-e2e: pids_limit set
+PASS web-e2e: published ports bind loopback only
+compose-hardening-check: 112 passed, 0 failed

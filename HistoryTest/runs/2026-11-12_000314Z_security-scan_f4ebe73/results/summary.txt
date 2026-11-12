@@ -1,0 +1,11 @@
+id: 2026-11-12_000314Z_security-scan_f4ebe73
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: f4ebe736da875df98a68c05a876f972831bad84d
+machine: cloud

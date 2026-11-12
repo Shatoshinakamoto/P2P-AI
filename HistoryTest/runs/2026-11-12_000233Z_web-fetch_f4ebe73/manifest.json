@@ -1,0 +1,83 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "656cbd7029c3ded54fe788aa5ff645693f432773d21f235c031b18c648a64d88",
+   "size": 2448
+  },
+  "command.txt": {
+   "sha256": "ef68f0c59de790001cc621c6274420af05048e991ab4e5015f45b2a84ee30019",
+   "size": 377
+  },
+  "environment.md": {
+   "sha256": "e7646bbf825ca296946fd745845623f1ea23e981c2264cf535e52205040f21f7",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "e049f75b048eec3636e2dcc739e7b32fcc9a07b8b0217da4574d1106b485b237",
+   "size": 5668
+  },
+  "projects/input/Dockerfile.gateway.cloudca": {
+   "sha256": "bd1ddebf90b28045d8adc0ba6eeaabbc60c2455f485b904c45667968c34c8d5f",
+   "size": 2319
+  },
+  "projects/input/Dockerfile.node.cloudca": {
+   "sha256": "9a9f3938ab85304f6cf0ce6eef3eb4216faf327ab5d4aca67a5eb957ca29936f",
+   "size": 2445
+  },
+  "projects/input/build-images.sh": {
+   "sha256": "23f0f233aa827f6446344636b881e226c487db85e651a99bec08318daff8fc56",
+   "size": 1006
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "a609438612eb3f4d6ffc0232dd30865f6b76b67df09c966a8492c7aab16d8cd7",
+   "size": 423
+  },
+  "projects/input/web-e2e.sh": {
+   "sha256": "1521e8daa94e48f4830b8c06e203ee6cfeb366f428b1205f017e8eb19ee6506e",
+   "size": 1240
+  },
+  "results/summary.txt": {
+   "sha256": "bd54e1b9ff74ca7f0c3cc91253cd57b6cf6dee465c58d9193c4461700f594fd9",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1133604eaa598377d6eb5d597d974db261005a032ce1bd0562d45031df9ef70e",
+  "run_id": "2026-11-12_000146Z_web-fetch_f4ebe73"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f4ebe736da875df98a68c05a876f972831bad84d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:02:33Z",
+  "dirty": false,
+  "duration_s": 25.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_000233Z_web-fetch_f4ebe73",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1,
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real stack, proxy mode open: web_fetch through the whole chain, a public name that resolves to a private address",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

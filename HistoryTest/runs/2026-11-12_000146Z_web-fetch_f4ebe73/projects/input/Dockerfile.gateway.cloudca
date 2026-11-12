@@ -1,0 +1,29 @@
+# TEST ONLY, cloud container: deploy/Dockerfile.gateway with the cloud's TLS authority for the module download
+# step only (BuildKit secret, not in any image layer). Verification stays on.
+# Go reference gateway image (P2P-AI-Gateways/Go). Build context: repository root.
+# SECURITY: static binary, non-root UID, no secrets baked in (all GATEWAY_* come from the environment at run time; CWE-798).
+# SECURITY: Go 1.27 (supported release line) so stdlib fixes are picked up; 1.24 is out of support.
+# SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
+# what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Gateways/Go/ ./
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca SSL_CERT_FILE=/run/secrets/ca CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+# The federation hub command (docs/commands/federation-hub.md): the same gateway code, started with
+# `--entrypoint federation-hub`. SECURITY: it refuses GATEWAY_EXEC other than off and a member role.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca SSL_CERT_FILE=/run/secrets/ca CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+
+# SECURITY: Alpine 3.24 (supported branch); 3.21 is at the end of its two-year security-fix window.
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+# SECURITY: unprivileged service user. /data is the only directory it can write (owner-only,
+# 0700). It holds GATEWAY_STATE_FILE (API key digests and usage) when that is set. A new named
+# volume mounted there copies this ownership, so the container keeps a read-only root
+# filesystem (CIS Docker 4.1, 5.12).
+# /pub (0755) holds only the public node key (GATEWAY_NODE_PUBKEY_FILE) that nodes mount read-only.
+RUN adduser -D -H -u 10001 p2p \
+ && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+USER 10001:10001
+# 8080: API. 8090: node attachment (GATEWAY_NODE_LISTEN), only when set.
+EXPOSE 8080 8090
+ENTRYPOINT ["gateway"]

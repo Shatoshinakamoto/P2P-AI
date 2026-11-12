@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6d189cc8b42f22743276464d223666c2ba162b1bc375a2b32c4c41f38bc57b3c",
+   "size": 2472
+  },
+  "command.txt": {
+   "sha256": "609b460ae320b74b3bf12405d41414252045b817a55358ff17a51ad69367efb3",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "29606245a9f4d44ff55145136ba7b6f8a7e7a6cddbc154dbecb4b612c6adcf24",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "a4a16004453f51865db749dde0f82b6c52a8deeeb1fdf936d13e1c8982231790",
+   "size": 1933
+  },
+  "projects/input/Dockerfile.gateway.cloudca": {
+   "sha256": "bd1ddebf90b28045d8adc0ba6eeaabbc60c2455f485b904c45667968c34c8d5f",
+   "size": 2319
+  },
+  "projects/input/Dockerfile.node.cloudca": {
+   "sha256": "9a9f3938ab85304f6cf0ce6eef3eb4216faf327ab5d4aca67a5eb957ca29936f",
+   "size": 2445
+  },
+  "projects/input/build-images.sh": {
+   "sha256": "23f0f233aa827f6446344636b881e226c487db85e651a99bec08318daff8fc56",
+   "size": 1006
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "a609438612eb3f4d6ffc0232dd30865f6b76b67df09c966a8492c7aab16d8cd7",
+   "size": 423
+  },
+  "projects/input/web-e2e.sh": {
+   "sha256": "1521e8daa94e48f4830b8c06e203ee6cfeb366f428b1205f017e8eb19ee6506e",
+   "size": 1240
+  },
+  "results/summary.txt": {
+   "sha256": "d850940552bfa4b9569d4274fe9e768d6b23d7fa7251c81cd4d456f2019689ea",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e4eca2e0fde6d2ce2e000e9778e2f12f66922f073546300c24a8cf80b10a0f9",
+  "run_id": "2026-11-11_235018Z_gateway_ea8a0c2"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f4ebe736da875df98a68c05a876f972831bad84d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:00:14Z",
+  "dirty": false,
+  "duration_s": 76.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_000014Z_web-fetch_f4ebe73",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Images of the web profile built from an empty cache (gateway, dev image, Go node, web runner, egress proxy)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
