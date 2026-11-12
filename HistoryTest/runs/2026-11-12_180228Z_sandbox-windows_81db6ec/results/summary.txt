@@ -1,0 +1,11 @@
+id: 2026-11-12_180228Z_sandbox-windows_81db6ec
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 34.5
+commit: 81db6ec2dc1137ddb263f77af0b1ea9e91adebee
+machine: cloud

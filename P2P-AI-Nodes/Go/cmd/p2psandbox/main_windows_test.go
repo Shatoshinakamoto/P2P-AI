@@ -97,8 +97,11 @@ func TestOpenLogFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	log.Print("after rotation")
+	// openLogFile made the file os.Stderr; close it, or Windows cannot remove the temp folder (PC run rd33).
+	f := os.Stderr
 	os.Stderr = stderr
 	log.SetOutput(stderr)
+	_ = f.Close()
 	if fi, err := os.Stat(p + ".1"); err != nil || fi.Size() != maxLogBytes+1 {
 		t.Fatalf("the old log was not moved aside: %v", err)
 	}

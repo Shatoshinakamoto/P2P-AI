@@ -487,3 +487,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_175530Z_sandbox-windows_6fadfb7,2026-11-12T17:55:30Z,sandbox-windows,6fadfb7,PR #441,cloud container,pass,1,0,0,"Windows runner: protected from termination, clean start, settings and log files; cloud checks"
 2026-11-12_175619Z_docs-sandbox-windows_6fadfb7,2026-11-12T17:56:19Z,docs-sandbox-windows,6fadfb7,PR #441,cloud container,pass,,,,Windows runner docs after the termination fix and the settings and log files
 2026-11-12_175806Z_node-windows-portability_733ca15,2026-11-12T17:58:06Z,node-windows-portability,733ca15,PR #441,cloud container,pass,2,0,0,"Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip"
+2026-11-12_180228Z_sandbox-windows_81db6ec,2026-11-12T18:02:28Z,sandbox-windows,81db6ec,PR #441,cloud container,pass,1,0,0,"Windows runner tests after PC run rd33: skip the protection test when elevated, close the log file"

@@ -384,6 +384,12 @@ func TestConfinedStepCannotOpenTheRunnerOrTheHelper(t *testing.T) {
 // records it), so the runner takes PROCESS_TERMINATE out of its own DACL (protectProcess, called by Harden). A
 // child of the test, protected the same way, stands for the runner here.
 func TestJobCannotEndAProtectedRunner(t *testing.T) {
+	// The protection relies on the runner's account not being an elevated administrator: an elevated token's
+	// Administrators group, kept in the job's low-integrity copy, matches the DACL's Administrators entry. The runner
+	// refuses to run elevated (CheckNotElevated), so an elevated test proves nothing here (PC run rd33).
+	if err := CheckNotElevated(); err != nil {
+		t.Skip("run as a standard, non-elevated account: " + err.Error())
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
