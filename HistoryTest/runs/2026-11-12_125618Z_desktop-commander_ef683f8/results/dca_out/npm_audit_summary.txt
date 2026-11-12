@@ -1,0 +1,7 @@
+vulnerabilities {'info': 0, 'low': 0, 'moderate': 4, 'high': 2, 'critical': 0, 'total': 6}
+  @wonderwhy-er/desktop-commander high ['exceljs', 'glob', 'zod']
+  exceljs moderate ['uuid']
+  glob moderate ['Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal', 'minimatch']
+  minimatch moderate ['minimatch has potential denial of service via globparts amplification']
+  uuid moderate ['uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided']
+  zod high ['Zod can exhaust memory while validating oversized constrained collections']

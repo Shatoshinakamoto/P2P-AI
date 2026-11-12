@@ -1,0 +1,24 @@
+10.9.9
+== registry metadata (version, publish time, license, integrity)
+{
+  "version": "0.3.1",
+  "license": "MIT",
+  "dist.integrity": "sha512-cx7KTscLF951adHmDLVCDIVTqJ/Bg1LtdRILZoo5wa/UMeyOfMAuOJOEBulNMKBKb5Xd3nHDQnB9aXroN9Fw5A=="
+}
+{"0.3.1": "2026-10-22T07:54:15.447Z", "0.3.2": "2026-11-10T13:32:16.614Z"}
+== packages in the lockfile
+desktop-commander 0.3.1
+packages 650
+install scripts 3
+  node_modules/@wonderwhy-er/desktop-commander
+  node_modules/fsevents
+  node_modules/puppeteer
+== npm audit (lockfile only)
+vulnerabilities {'info': 0, 'low': 0, 'moderate': 4, 'high': 2, 'critical': 0, 'total': 6}
+  @wonderwhy-er/desktop-commander high ['exceljs', 'glob', 'zod']
+  exceljs moderate ['uuid']
+  glob moderate ['Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal', 'minimatch']
+  minimatch moderate ['minimatch has potential denial of service via globparts amplification']
+  uuid moderate ['uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided']
+  zod high ['Zod can exhaust memory while validating oversized constrained collections']
+npm audit exit code 1 (non-zero means advisories were found)
