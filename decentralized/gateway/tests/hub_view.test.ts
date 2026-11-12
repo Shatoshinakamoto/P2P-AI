@@ -54,11 +54,12 @@ test("shapeHub keeps only allow-listed fields and computes reliability", () => {
 });
 
 test("shapeHub: 7e fields (kind, cluster, hub reliability) and clusters, with bad names dropped", () => {
-  const v = shapeHub(STATUS, { members: [{ member_id: "a".repeat(40), kind: "decentralized", cluster: "volunteers", reliability: 0.75, gateways: 3, depth: 1, stats: { requests: 10, ok: 1 } }, { kind: "evil", cluster: "Bad Name", reliability: 7 }] }, 0,
+  const v = shapeHub(STATUS, { members: [{ member_id: "a".repeat(40), kind: "decentralized", cluster: "volunteers", reliability: 0.75, gateways: 3, depth: 1, stats: { requests: 10, ok: 1 } }, { kind: "evil", cluster: "Bad Name", reliability: 7 }, { kind: "hub", gateways: 4, depth: 1 }] }, 0,
     { clusters: [{ name: "volunteers", label: "Vol\u0007s", members: ["a".repeat(40), "not-an-id"], open: true, created_at: 5, secret: "x" }, { name: "../x", label: "drop" }] });
   const [a, b] = v.members!;
   assert.deepEqual([a.kind, a.cluster, a.reliability, a.gateways, a.depth], ["decentralized", "volunteers", 0.75, 3, 1]);
   assert.deepEqual([b.kind, b.cluster, b.reliability], ["unknown", "", null]);
+  assert.deepEqual([v.members![2].kind, v.members![2].gateways, v.members![2].depth], ["hub", 4, 1], "child hub (7g)");
   assert.deepEqual(v.clusters, [{ name: "volunteers", label: "Vols", members: ["a".repeat(40)], open: true, created_at: 5 }]);
 });
 

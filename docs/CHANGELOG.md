@@ -1,3 +1,17 @@
+## 2026-11-12 - Federation Hub site: pool requests (slice 7i)
+
+### Added
+- `DGW_HUB_POOL` (`off` | `fallback` | `always`), `DGW_HUB_USER_KEY_FILE` and `DGW_HUB_PROJECT_SECRET_FILE` on the
+  decentralized gateway: project chats answered by the federation hub's pool as a hub user, with `X-P2P-Project`
+  (HMAC-SHA256 pseudonym of the project id) and `X-P2P-Trust`; answers marked `X-P2P-Route: hub-pool`
+  (`decentralized/gateway/src/hub_pool.ts`).
+- Admin > Project placement says whether project chats use the hub's pool.
+- Network map and hub view show child hubs (kind `hub`, with gateways and depth) from nested hubs (slice 7g).
+
+### Changed
+- `interop-go-hub.mjs` answers a site project chat through the real Go hub's pool and checks the hub counts its
+  pseudonym, never its id.
+
 ## 2026-11-12 - Federation Hub: nested hubs (gateways of gateways, slice 7g) and the project cluster pin
 
 ### Added
@@ -19,6 +33,7 @@
 - `/v1/models` on a hub and a hub-member's capacity record now list models served only by federation members: the
   catalog no longer applies the local memory check to member entries, matching routing (`api_models.go`).
 - Test helper: the raw member verifies commands with its own hub's id (it had `hub-1` fixed).
+
 ## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
 
 ### Added

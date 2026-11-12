@@ -13,7 +13,7 @@ export interface MapNode { id: string; label: string; detail: string; tag?: stri
 const pct = (x: number | null | undefined) => (x == null ? "" : `${Math.round(x * 100)}% answered`);
 const trustCounts = (m: Record<string, number>) => ["private", "trusted", "public"].filter((t) => m[t]).map((t) => `${m[t]} ${t}`).join(", ");
 const models = (n: number) => `${n} model${n === 1 ? "" : "s"}`;
-const KIND: Record<string, string> = { go: "Go gateway", decentralized: "decentralized gateway" };
+const KIND: Record<string, string> = { go: "Go gateway", decentralized: "decentralized gateway", hub: "child hub" };
 const join = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" · ");
 
 /**
@@ -35,7 +35,7 @@ export function networkTree(o: Overview, hub: HubInfo | null): MapNode[] {
       for (const md of m.models) for (const [t, c] of Object.entries(md.nodes)) nodes[t] = Math.max(nodes[t] ?? 0, c); // per model, so a node is counted once per model
       return { id: "member:" + m.member_id, label: (m.label || m.member_id.slice(0, 12) + "…") + (mine ? " (this gateway)" : ""),
         tag: m.status !== "approved" ? m.status : !m.connected ? "offline" : m.reliability !== null && m.reliability < 0.8 ? "unreliable" : undefined,
-        detail: join(`${KIND[m.kind ?? ""] ?? "member gateway"}, ${m.trust || "no trust yet"}`, (m.gateways ?? 1) > 1 && `${m.gateways} gateways`, models(m.models.length), trustCounts(nodes) && `nodes ${trustCounts(nodes)} (self-reported)`, m.in_flight ? `${m.in_flight} running` : "", pct(m.reliability)),
+        detail: join(`${KIND[m.kind ?? ""] ?? "member gateway"}, ${m.trust || "no trust yet"}`, (m.gateways ?? 1) > 1 && `${m.gateways} gateways`, (m.depth ?? 0) > 0 && `depth ${m.depth}`, models(m.models.length), trustCounts(nodes) && `nodes ${trustCounts(nodes)} (self-reported)`, m.in_flight ? `${m.in_flight} running` : "", pct(m.reliability)),
         children: mine ? ownNodes : [] };
     });
     const all = selfId && members.some((m) => m.id === "member:" + selfId) ? members : [...members, self];

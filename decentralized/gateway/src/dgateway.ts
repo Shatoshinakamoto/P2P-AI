@@ -14,7 +14,11 @@
 //   CWE-307), probe input is validated before signing (CWE-20) and rate limited by the base gateway's per-IP limiter.
 import type http from "node:http";
 import { Readable } from "node:stream";
-import { Gateway, ApiError, type Ctx } from "p2p-gateway";
+import { Gateway, ApiError, parseOpenAI, refuseRequirements, type Ctx } from "p2p-gateway";
+import { mayUse } from "p2p-gateway/core";
+import { capOutput } from "p2p-gateway/options";
+import { randomBytes } from "node:crypto";
+import { loadOrCreatePoolSecret, projectPseudonym, poolAnswer, completionJson, completionSse } from "./hub_pool.js";
 import type { Config } from "p2p-gateway/config";
 import { AuthFailTracker } from "p2p-gateway/core";
 import { Advertiser, loadOrCreateKey } from "./advertiser.js";
@@ -33,7 +37,7 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
 import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
 import { AccountStore } from "./accounts.js";
-import { HubClient, whatIf, WHAT_IF_MAX, type ClusterChange } from "./hub_view.js";
+import { HubClient, loadHubKey, whatIf, WHAT_IF_MAX, type ClusterChange } from "./hub_view.js";
 
 /** The four cluster-change routes of the Federation Hub page (operator only). */
 function isHubClusterPath(method: string | undefined, p: string): boolean {
@@ -61,6 +65,8 @@ export class DecentralizedGateway extends Gateway {
   nodeAttach?: NodeAttach;
   /** Read-only view of a federation hub (DGW_HUB_ADMIN_URL); undefined when off. */
   hub?: HubClient;
+  /** Pool requests (DGW_HUB_POOL); undefined when off. The user key and secret stay in this process. */
+  private pool?: { mode: "fallback" | "always"; userKey: string; secret: Buffer };
   /** Email and password accounts (DGW_ACCOUNTS); undefined when off. */
   accounts?: AccountStore;
   /** Port of the node attach listener once listening (0 when off). */
@@ -75,6 +81,7 @@ export class DecentralizedGateway extends Gateway {
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     // A damaged or group-readable accounts file stops start-up (fail closed, CWE-636).
     if (dcfg.hub) this.hub = new HubClient(dcfg.hub); // an unsafe key file stops start-up (fail closed)
+    if (dcfg.hub?.pool) this.pool = { mode: dcfg.hub.pool.mode, userKey: loadHubKey(dcfg.hub.pool.userKeyFile, "DGW_HUB_USER_KEY_FILE"), secret: loadOrCreatePoolSecret(dcfg.hub.pool.secretFile) };
     if (dcfg.accounts) this.accounts = new AccountStore(dcfg.accounts, this.keys, accountsCost);
     // A damaged missions file stops start-up (fail closed).
     if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
@@ -177,9 +184,11 @@ export class DecentralizedGateway extends Gateway {
         if (!msgs) throw new ApiError(400, "messages must be an array", "invalid_request");
         const last = [...msgs].reverse().find((x: any) => x && x.role === "user" && typeof x.content === "string");
         const hits = last ? this.projects!.search(m, (last.content as string).slice(0, 2000), 5) : [];
+        const projectId = body.project as string;
         delete body.project;
         body.messages = [{ role: "system", content: projectContext(m.instructions, hits) }, ...msgs];
         buf = Buffer.from(JSON.stringify(body));
+        if (this.pool && (await this.poolChat(c, key, body, projectId))) return;
       }
     } catch (e) {
       const err = e instanceof ProjectError ? new ApiError(e.status, e.message, e.code) : e;
@@ -190,6 +199,49 @@ export class DecentralizedGateway extends Gateway {
     const clone = Object.assign(Readable.from([buf]), { headers: { ...req.headers, "content-length": String(buf.length) }, method: req.method, url: req.url,
       socket: req.socket, httpVersion: req.httpVersion }) as unknown as http.IncomingMessage;
     return super.handle(clone, res);
+  }
+
+  /**
+   * Pool request (DGW_HUB_POOL, federation-design.md 9.2 item 2): answers a project chat from the hub's pool when the mode is
+   * `always`, or `fallback` and no local node can serve the model at the required trust. Returns false to let the local
+   * gateway answer instead. Precondition: the caller authenticated the key and checked project access.
+   * @throws ApiError for limits, a refused model or a hub failure (fixed texts).
+   * Security: the same limits as a local request (rate, monthly cap, model allow-list, output cap, concurrency) apply first;
+   *   a `private` request never leaves this gateway; only allow-listed fields go out and come back (see hub_pool.ts).
+   */
+  private async poolChat(c: Ctx, key: ApiKey, body: Record<string, unknown>, projectId: string): Promise<boolean> {
+    const canon = parseOpenAI(body); refuseRequirements(body);
+    const trust = this.requiredTrust(c, key);
+    if (trust === "private") return false; // SECURITY: members are never private (NIST AC-4)
+    if (canon.tools && canon.tools.length) return false; // the hub gives members text chats only; tool requests stay local
+    if (this.pool!.mode === "fallback" && this.plan(canon, this.cfg.routingMode, "", trust)[0].length > 0) return false;
+    this.enforce(key);
+    // SECURITY: the key's model allow-list and the model catalog answer like an unknown model (OWASP API5, CWE-204)
+    if (!mayUse(key, canon.model) || (this.registry.modelCatalog && !this.registry.modelCatalog.lookup(canon.model))) throw new ApiError(404, "model not found", "model_not_found");
+    capOutput(canon.options, this.cfg.maxOutputTokens); // bounded output (CWE-770)
+    if (this.globalInflight >= this.cfg.maxConcurrentGlobal) throw new ApiError(503, "gateway busy", "overloaded", 1);
+    if (key.role !== "admin" && (this.keyInflight.get(key.id) ?? 0) >= this.cfg.maxConcurrentPerKey) throw new ApiError(429, "too many concurrent requests", "concurrency_limit", 1);
+    // Only text messages and a few generation options go to the hub (it refuses anything else for member work anyway).
+    const out: Record<string, unknown> = { model: canon.model, stream: false, max_tokens: canon.options.num_predict,
+      messages: canon.messages.map((x) => ({ role: String(x.role), content: typeof x.content === "string" ? x.content : "" })) };
+    for (const k of ["temperature", "top_p", "seed", "presence_penalty", "frequency_penalty"]) if (typeof body[k] === "number" && Number.isFinite(body[k])) out[k] = body[k];
+    this.globalInflight++; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 0) + 1);
+    let r: Awaited<ReturnType<HubClient["poolChat"]>>;
+    try { r = await this.hub!.poolChat(this.pool!.userKey, out, projectPseudonym(this.pool!.secret, projectId), trust, this.cfg.nodeTimeoutSec * 1000); }
+    finally { this.globalInflight--; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 1) - 1); }
+    if (!("json" in r)) throw new ApiError(r.status, r.error, r.status === 503 ? "no_capacity" : r.status === 404 ? "model_not_found" : r.status === 400 ? "invalid_request" : "hub_unreachable");
+    const a = poolAnswer(r.json);
+    if (!a) throw new ApiError(502, "the hub is unreachable or answered something unexpected", "hub_unreachable");
+    this.keys.record(key.id, a.prompt, a.completion); // the caller's key pays, as for a local answer
+    const id = "chatcmpl-" + randomBytes(12).toString("hex"), now = Math.floor(Date.now() / 1000);
+    if (canon.stream) {
+      c.res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-P2P-Route": "hub-pool" });
+      c.res.end(completionSse(id, canon.model, now, a, canon.includeUsage));
+    } else {
+      c.res.setHeader("X-P2P-Route", "hub-pool");
+      this.send(c.res, 200, completionJson(id, canon.model, now, a));
+    }
+    return true;
   }
 
   /**
@@ -281,7 +333,7 @@ export class DecentralizedGateway extends Gateway {
       // Federation Hub page: the hub's members (server-side fetch with the hub key) plus which member this gateway is.
       this.operatorGate(c);
       if (!this.hub) { this.send(c.res, 200, { configured: false }); return; }
-      this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, can_edit_clusters: this.hub.canEditClusters, ...(await this.hub.view()) });
+      this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, can_edit_clusters: this.hub.canEditClusters, pool: this.pool?.mode ?? "off", ...(await this.hub.view()) });
       return;
     }
     if (c.url.pathname === "/v1/admin/hub/what-if") {

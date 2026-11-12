@@ -19,7 +19,8 @@ describe("Project placement", () => {
   it("shows the hub's placement per gateway, labels as text, and the older-hub fallback", () => {
     render(<HubPlacement api={new Api("k", vi.fn() as any)} hub={hub} />);
     screen.getByText("2 active projects over 2 gateways"); screen.getByText("<i>Alice</i>"); expect(document.querySelector("i")).toBeNull();
-    screen.getByText(/bbbbbbbbbbbb… \(not eligible\)/); screen.getByText("eu");
+    screen.getByText(/bbbbbbbbbbbb… \(not eligible\)/); screen.getByText("eu"); screen.getByText(/DGW_HUB_POOL=off/);
+    cleanup(); render(<HubPlacement api={new Api("k", vi.fn() as any)} hub={{ ...hub, pool: "fallback" }} />); screen.getByText(/when no node of this gateway/);
     cleanup(); render(<HubPlacement api={new Api("k", vi.fn() as any)} hub={{ ...hub, placement: null }} />);
     screen.getByText(/does not report project placement yet/);
   });

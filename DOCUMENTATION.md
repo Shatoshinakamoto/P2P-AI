@@ -10571,6 +10571,19 @@ Reputation signals (`first_seen_unix`, `reliability`, `reliability_recent`) are 
 
 **Project placement.** Admin > Project placement shows the hub's placement per member gateway. `GET /v1/admin/hub/what-if?projects=N` (operator gate, N a whole number from 1 to 2000) answers how the same pool would split N projects, using the TypeScript mirror of the hub's placement function (`decentralized/protocol/src/placement.ts`, checked against the shared vectors). It uses the hub's own placement rows (slots, reliability, eligibility) when present. It is advice only: the hub places projects itself and falls back to every eligible member.
 
+**Pool requests (slice 7i).** With `DGW_HUB_POOL=fallback` or `always`, a project chat (`POST /v1/chat/completions` with `project`) can be answered by the hub's pool of member gateways. `fallback` uses the pool only when no node of this gateway can serve the model at the required trust; `always` sends every project chat there. The site sends it to the hub's `POST /v1/chat/completions` with three headers:
+- the hub user key from `DGW_HUB_USER_KEY_FILE`;
+- `X-P2P-Project`, the first 32 hex of HMAC-SHA256(`DGW_HUB_PROJECT_SECRET_FILE` secret, "p2p-project-v1" 0x00 project id);
+- `X-P2P-Trust`, the request's required level.
+
+The answer carries `X-P2P-Route: hub-pool`.
+
+Before the call, the same checks as a local request apply: rate limit, monthly cap (charged with the hub's token counts), model allow-list, output cap and concurrency limits. Some requests always stay on this gateway: those that need `private` (members are never private), requests with tools, and chats without a project.
+
+Only text messages and a few generation options go out. The answer is rebuilt from its text, finish reason and whole token counts; a `stream: true` request gets it as a short SSE stream. Hub failures become fixed texts.
+
+**Privacy:** a pooled chat carries the project's instructions and the matched file snippets to the member gateway that runs it. Give the pool key a `min_trust` of `trusted` at the hub (the default the maintainer chose), so only vetted members see project content.
+
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
 With `DGW_FEDERATION` set the overview also has `federation` (`enabled`, `state`, `member_id`, `hub_id`, `last_error`, `running`, `counts`; no session token and no key) and the Admin page shows a **Federation** card: connected, disconnected and retrying, or left, plus the counts that are above zero and the last problem as plain text. The Experimental tab asks `GET /v1/experimental` first and calls the mission routes only when the feature is available, so a gateway without `DGW_AUTO_IMPROVE` no longer logs 503 errors in the browser console.
@@ -10620,6 +10633,9 @@ Add the discovery settings to advertise:
 | `DGW_HUB_ADMIN_URL` | none (off) | Admin API of a federation hub (the Go `federation-hub`) whose member list the network map shows: https, or http to a loopback address. Set together with `DGW_HUB_MONITOR_KEY_FILE`. |
 | `DGW_HUB_MONITOR_KEY_FILE` | none | Absolute path of an owner-only file with a hub key that may read `GET /v1/admin/federation/hub`, `/members` and `/clusters`: create it on the hub with `POST /v1/admin/keys {"name":"site","role":"monitor"}`. Read on the server only; never sent to the browser. Use the hub's read-only monitor key when it has one, not its full admin key. |
 | `DGW_HUB_ADMIN_KEY_FILE` | none | Optional absolute path of an owner-only file with the hub's **admin** key, used only for the four cluster changes. It must not be the monitor key file. Leave it empty to manage clusters in the hub's own admin page; the site then needs no admin power at the hub. |
+| `DGW_HUB_POOL` | `off` | `off`, `fallback` or `always`: send project chats to the hub's pool (see Pool requests). Needs the two settings below. |
+| `DGW_HUB_USER_KEY_FILE` | none | Absolute path of an owner-only file with a hub key of role `user` (create it with `min_trust: "trusted"`). Its own file, not the monitor or admin key. |
+| `DGW_HUB_PROJECT_SECRET_FILE` | none | Absolute path of the pseudonym secret (64 hex), created owner-only on first start. Keep it: a new secret gives every project a new pseudonym at the hub. |
 | `DGW_HUB_CA_FILE` | none | Optional PEM file to trust when the hub uses a private certificate. TLS is always verified. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
@@ -11155,7 +11171,7 @@ gateways found through discovery. It also has the P2P-Web pages that fit a key-b
 | Join | More > Lend your computer | How to attach an original node. |
 | Support | More > About | |
 | Experimental | Experimental tab | |
-| Admin gateway, peers | Admin tab | Plus a network map (federation hub, gateway clusters, member gateways, this gateway, nodes, discovery peers), a Gateway clusters card (create, rename, delete, move members when the gateway holds `DGW_HUB_ADMIN_KEY_FILE`), a Project placement card (the hub's projects per gateway and a "what if" for another number of projects), recommendations, attach-a-node and federation cards. |
+| Admin gateway, peers | Admin tab | Plus a network map (federation hub, gateway clusters, member gateways, this gateway, nodes, discovery peers), a Gateway clusters card (create, rename, delete, move members when the gateway holds `DGW_HUB_ADMIN_KEY_FILE`), a Project placement card (the hub's projects per gateway, whether project chats use the hub's pool, and a "what if" for another number of projects), recommendations, attach-a-node and federation cards. |
 | Login and register with accounts | Sign-in screen: Email, Create account (when open), API key | Gateway accounts, `DGW_ACCOUNTS` ([decentralized-accounts.md](docs/features/decentralized-accounts.md)). |
 | Security (password, MFA) | More > Account | Change password; two-step sign-in with an authenticator app. |
 | Users (accounts) | Admin > Accounts | Create with a one-time password, disable, delete. |

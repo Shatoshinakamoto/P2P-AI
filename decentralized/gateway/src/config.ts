@@ -12,6 +12,7 @@ import type { NodeAttachConfig } from "./node_attach.js";
 import { defaultMissionConfig, type MissionConfig } from "./missions.js";
 import { defaultAccountsConfig, type AccountsConfig } from "./accounts.js";
 import type { HubConfig } from "./hub_view.js";
+import type { HubPoolConfig, PoolMode } from "./hub_pool.js";
 
 export class DConfigError extends Error {}
 
@@ -141,7 +142,19 @@ function hubFromEnv(g: (k: string) => string): HubConfig | null {
   const adminKeyFile = g("HUB_ADMIN_KEY_FILE");
   if (adminKeyFile && (!path.isAbsolute(adminKeyFile) || adminKeyFile.includes("\0"))) throw new DConfigError("DGW_HUB_ADMIN_KEY_FILE must be an absolute path");
   if (adminKeyFile && adminKeyFile === keyFile) throw new DConfigError("DGW_HUB_ADMIN_KEY_FILE must not be the monitor key file");
-  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(adminKeyFile ? { adminKeyFile } : {}), ...(caFile ? { caFile } : {}) };
+  // Pool requests (slice 7i): off by default; a hub user key and the pseudonym secret file are then required.
+  const mode = (g("HUB_POOL") || "off").toLowerCase();
+  if (!["off", "fallback", "always"].includes(mode)) throw new DConfigError("DGW_HUB_POOL must be off, fallback or always");
+  let pool: HubPoolConfig | undefined;
+  if (mode !== "off") {
+    const userKeyFile = g("HUB_USER_KEY_FILE"), secretFile = g("HUB_PROJECT_SECRET_FILE");
+    for (const [n, v] of [["DGW_HUB_USER_KEY_FILE", userKeyFile], ["DGW_HUB_PROJECT_SECRET_FILE", secretFile]] as const)
+      if (!v || !path.isAbsolute(v) || v.includes("\0")) throw new DConfigError(n + " must be an absolute path when DGW_HUB_POOL is on");
+    // SECURITY: one key per purpose (NIST AC-6): the pool key must not be the monitor or admin key file.
+    if (userKeyFile === keyFile || userKeyFile === adminKeyFile) throw new DConfigError("DGW_HUB_USER_KEY_FILE must be its own file (a hub key with role user)");
+    pool = { mode: mode as PoolMode, userKeyFile, secretFile };
+  }
+  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(adminKeyFile ? { adminKeyFile } : {}), ...(caFile ? { caFile } : {}), ...(pool ? { pool } : {}) };
 }
 
 /** DGW_NODE_* (off by default). Fails closed on a missing key file, a bad listen address or a bad peer id. */

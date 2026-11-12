@@ -25,9 +25,10 @@ import { readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { place, placeEligible, type PlaceMember } from "p2p-decentralized-protocol";
+import type { HubPoolConfig } from "./hub_pool.js";
 
-/** url: hub admin API; keyFile: monitor key; adminKeyFile: optional hub admin key (cluster changes); caFile: optional PEM. */
-export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string }
+/** url: hub API; keyFile: monitor key; adminKeyFile: optional hub admin key (cluster changes); caFile: optional PEM; pool: optional pool requests. */
+export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string; pool?: HubPoolConfig }
 export interface HubMember {
   member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; software: string;
   kind: string; cluster: string; gateways: number; depth: number;
@@ -64,7 +65,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >=
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const TRUST = new Set(["private", "trusted", "public"]);
-const KINDS = new Set(["go", "decentralized", "unknown"]);
+const KINDS = new Set(["go", "decentralized", "hub", "unknown"]); // "hub": a child hub (nested hubs, slice 7g)
 
 /** Shapes one /clusters answer. Names that break the hub's own rule are dropped (CWE-20). */
 export function shapeClusters(v: unknown): HubCluster[] {
@@ -163,16 +164,16 @@ export class HubClient {
   /** True when DGW_HUB_ADMIN_KEY_FILE is set, so the web admin may change clusters. */
   get canEditClusters(): boolean { return this.adminKey !== undefined; }
 
-  private call(method: string, path: string, key: string, body?: unknown): Promise<unknown> {
+  private call(method: string, path: string, key: string, body?: unknown, extra: Record<string, string> = {}, timeoutMs = TIMEOUT_MS): Promise<unknown> {
     const u = new URL(this.cfg.url + path);
     const lib = u.protocol === "https:" ? https : http;
     const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
     return new Promise((resolve, reject) => {
       // SECURITY: the key goes only to the configured origin; a redirect is an error (3xx is not followed by node:http), TLS is
       // always verified, optionally against the operator's CA file (CWE-295, CWE-522).
-      const headers: Record<string, string | number> = { Authorization: "Bearer " + key, Accept: "application/json" };
+      const headers: Record<string, string | number> = { ...extra, Authorization: "Bearer " + key, Accept: "application/json" };
       if (data) { headers["Content-Type"] = "application/json"; headers["Content-Length"] = data.length; }
-      const req = lib.request(u, { method, headers, timeout: TIMEOUT_MS, ...(this.ca ? { ca: this.ca } : {}) }, (res) => {
+      const req = lib.request(u, { method, headers, timeout: timeoutMs, ...(this.ca ? { ca: this.ca } : {}) }, (res) => {
         const st = res.statusCode ?? 0;
         if (st === 401 || st === 403) { res.resume(); reject(new Error("the hub refused the key")); return; }
         const chunks: Buffer[] = []; let n = 0;
@@ -210,6 +211,24 @@ export class HubClient {
     }
     this.cache = { at: now, view };
     return view;
+  }
+
+  /**
+   * Sends one pool request (a project chat, already rewritten with the project's context) to the hub's
+   * POST /v1/chat/completions with the hub user key, X-P2P-Project and X-P2P-Trust, non-streaming.
+   * @returns the hub's JSON answer, or {status, error} with a fixed text (the hub's 400 text is passed on, cut). Never throws.
+   * Security: only these headers and the body go out, to the configured origin only (CWE-918); the answer is size-capped
+   *   (2 MiB) and time-capped (timeoutMs); the caller rebuilds the reply from allow-listed fields (CWE-20).
+   */
+  async poolChat(userKey: string, body: unknown, pseudonym: string, trust: string, timeoutMs: number): Promise<{ json: unknown } | { status: number; error: string }> {
+    try { return { json: await this.call("POST", "/v1/chat/completions", userKey, body, { "X-P2P-Project": pseudonym, "X-P2P-Trust": trust }, timeoutMs) }; }
+    catch (e) {
+      if (e instanceof HubStatus && e.status === 400) return { status: 400, error: e.hubMessage || "the hub refused the request" };
+      if (e instanceof HubStatus && e.status === 404) return { status: 404, error: "the hub's pool does not serve this model" };
+      if (e instanceof HubStatus && (e.status === 429 || e.status === 503)) return { status: 503, error: "the hub's pool has no free capacity right now" };
+      if (e instanceof Error && e.message === "the hub refused the key") return { status: 502, error: "the hub refused this gateway's pool key" };
+      return { status: 502, error: fixedText(e, "the hub is unreachable or answered something unexpected") };
+    }
   }
 
   /**

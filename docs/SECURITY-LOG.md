@@ -1,3 +1,24 @@
+## 2026-11-12 — Federation Hub site: pool requests with project pseudonyms
+- **Type:** hardening (new outbound path, privacy by design)
+- **CVE / CWE / advisory:** none. Designed against CWE-359, CWE-330, CWE-732, CWE-522, CWE-20, CWE-400, CWE-209, CWE-918
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/gateway/src/hub_pool.ts` (new), `hub_view.ts`, `config.ts`, `dgateway.ts`.
+- **What changed:** with `DGW_HUB_POOL` on, project chats can be answered by the hub's pool.
+  - **Pseudonym:** the hub sees only an HMAC-SHA256 pseudonym of the project id, keyed by a 256-bit CSPRNG secret in an owner-only file that is created exclusively.
+  - **Key:** a separate hub user key is used for these chats.
+  - **Trust:** the required trust level is passed as `X-P2P-Trust`. Requests that need `private`, requests with tools, and chats without a project stay local.
+  - **Limits:** the local limits apply first (rate, cap, model allow-list, output cap, concurrency).
+  - **Answers:** they are size- and time-capped and rebuilt from allow-listed fields. Failures are fixed texts.
+- **Why it is secure now:**
+  - Data minimisation (CWE-359, NIST PT-2): no project id, name, owner or caller key reaches the hub.
+  - One key per purpose (NIST AC-6).
+  - No trust downgrade (NIST AC-4).
+  - Bounded input from a semi-trusted hub (CWE-20, CWE-400).
+- **Accepted risk:** a pooled chat carries the project's instructions and matched snippets to the member gateway that runs it. Mitigation: give the pool key a `min_trust` of `trusted` at the hub, and use `fallback` to keep chats local whenever a local node can serve.
+- **Verification:**
+  - Gateway unit tests (pseudonym, secret file, answer shaping, always/fallback/private/no-project, fixed errors, settings).
+  - `interop-go-hub.mjs` against the real Go hub. See the HistoryTest runs of this change.
+
 ## 2026-11-12 — Federation Hub: nested hubs with a loop check and a depth limit
 - **Type:** hardening (new trust path, controlled)
 - **CVE / CWE / advisory:** none. Designed against CWE-835 (loops), CWE-400, CWE-20, CWE-807; NIST AC-4, SP 800-57
@@ -6,6 +27,7 @@
 - **What changed:** a gateway may be a hub and a member at once, so requests can cross several hubs.
 - **Why it is secure now:** a request names the hubs it crossed (`hub_path`, 1-4 distinct validated ids). A hub refuses one that holds its own id or already crossed four hubs, at admission and again before dispatch, and a gateway never joins its own hub (CWE-835). A member whose self-reported depth is above 3 is not routed (CWE-400). The nested record fields are all-or-nothing and bounded (CWE-20); they are display and placement data and never raise trust. Effective trust stays the lowest along the chain, because each level plans with its own trust in its members (NIST AC-4, CWE-807). The upstream user pseudonym is re-keyed by each hub's own HMAC, so no level learns another's key ids. The member key and token files must differ from the hub's key and members files (SP 800-57 key separation). Compatibility is fail-safe: new fields go only to peers that announced them. The cluster pin header gets the same one-value, allow-list, no-echo check as `X-P2P-Project`.
 - **Verification:** HistoryTest runs listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, `-race` on the hub tests). Nine code mutations (both loop checks, the depth limit, the hub_path append, the self-join check, the duplicate-id check, the hello feature, the pseudonym chain, the pin) each make a new test fail.
+
 ## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79
