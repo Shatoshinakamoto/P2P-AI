@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e263cab84dbb568aa0bd702267db63aa0aa64f5bf84cdfe6f95e161deccbc2ee",
+   "size": 1942
+  },
+  "artifacts/tool_mutate.py": {
+   "sha256": "ee7674992f3a954f0954e9a239ef5589b17aff76844c77048e04e028c8b99851",
+   "size": 3702
+  },
+  "command.txt": {
+   "sha256": "37ae79d6b6682634762ed6ea3bdb1702351480cd9c39d96acabb75698f6bff56",
+   "size": 250
+  },
+  "environment.md": {
+   "sha256": "e06f400d551d846029c09b31a077cb4f34bb01865a8988393f9a01a5cc3fcabc",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "1a908b1ccb604f6ba259b7f3f9db8eaa6cea2bdc2485c9871f74535059523a44",
+   "size": 687
+  },
+  "results/summary.txt": {
+   "sha256": "6d13b83cf92c77f54e90842a48a05a2f897cb3f1bf14b6ac2f77a5da36eaf37e",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "447a3eac37a8e8dc36f888765e4481406561de3899194b3cc8cc9ea95943209d",
+  "run_id": "2026-11-12_015813Z_node-rust_558627b"
+ },
+ "run": {
+  "area": "node",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558627bd90fbb90bc563f90f01bd1e2af36af185",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:58:53Z",
+  "dirty": false,
+  "duration_s": 788.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_015853Z_node_558627b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust and C++ hardware tool runners: deliberate faults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,13 @@
+CAUGHT: rust: no time limit: tests failed (rc=101)
+CAUGHT: rust: limit 10 s: tests failed (rc=101)
+CAUGHT: rust: no output bound: tests failed (rc=101)
+CAUGHT: rust: no drain after the bound: tests failed (rc=101)
+CAUGHT: rust: output of a failed run kept: tests failed (rc=101)
+CAUGHT: rust: waits forever for the pipe: tests failed (rc=101)
+CAUGHT: cpp: no time limit: tests timed out (hang)
+CAUGHT: cpp: no grace for a held pipe: tests failed (rc=1)
+CAUGHT: cpp: no output bound: tests failed (rc=1)
+CAUGHT: cpp: exit status ignored: tests failed (rc=1)
+CAUGHT: cpp: slow output kept: tests failed (rc=1)
+CAUGHT: cpp: through a shell: tests failed (rc=1)
+tool faults: 12 of 12 caught

@@ -233,6 +233,11 @@ std::vector<Gpu> parse_wmi(const std::string& text);
 std::vector<Gpu> apple_gpu(const std::string& os, const std::string& arch, double ram_gb);
 std::string vendor_from_text(const std::string& s);
 std::string default_backend(const std::string& vendor);  // cuda | rocm | metal | vulkan
+// Local hardware tools (src/tool.cpp): argv list, no shell, at most kToolTimeoutMs (the other nodes' 5 s), at most
+// kToolMaxOutput bytes kept. Returns stdout, or "" when the tool is missing, fails or is too slow (fail closed).
+constexpr int kToolTimeoutMs = 5000;
+constexpr size_t kToolMaxOutput = size_t{1} << 20;
+std::string run_tool(const std::vector<std::string>& argv, int timeout_ms = kToolTimeoutMs);
 std::vector<Gpu> query_gpus();
 Hardware detect_hardware(const Config& c);
 double total_ram_gb();

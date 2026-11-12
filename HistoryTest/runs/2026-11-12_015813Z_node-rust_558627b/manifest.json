@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f92f88fa816258483aec5d31339ceff740ccbeea166275a3fb659f521734b618",
+   "size": 1745
+  },
+  "command.txt": {
+   "sha256": "c8b1cc6a9cfe2a0f00fb29b828baa38cdf81b2a7b6964c330b8ae0ef7e1b2e2d",
+   "size": 268
+  },
+  "environment.md": {
+   "sha256": "97dc84fdf9880a31a2f7c58295252e21eae94f4e332ddff6ceb408cbdf80cfca",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "4c248df2571ddbea60fff09091a85425f75670410fc34416d3b4631bbb0fa1e4",
+   "size": 796
+  },
+  "results/summary.txt": {
+   "sha256": "7d48dbd11afe0ef8bcfd613e6f887ee05cd5638486eec8162c7ce08a1b5da440",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23d6099ba9f73ec61349e032e0c485e251ee64641889be0604c3e21d6c53adef",
+  "run_id": "2026-11-12_015723Z_node-cpp_558627b"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558627bd90fbb90bc563f90f01bd1e2af36af185",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:58:13Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_015813Z_node-rust_558627b",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node: Windows type check and lint after the hardware tool time limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

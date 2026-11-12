@@ -1,5 +1,12 @@
 # Security log
 
+## 2026-11-12 — Rust and C++ nodes: time limit and output bound for hardware tools
+- **Type:** patch (resource exhaustion), CWE-400, CWE-770, CWE-78.
+  - The vendor tools (`nvidia-smi`, `rocm-smi`, PowerShell WMI, `vm_stat`) run at most 5 s, then are killed and reaped; failure or a time-out yields no reading (fail closed). At most 1 MiB of output is kept, the rest is drained so the tool cannot block on a full pipe. Stdin and stderr are the null device.
+  - C++: no shell any more (`posix_spawnp` / `CreateProcessW` with an argument list); the pipe ends are not inherited by other children.
+  - Resolves the accepted limit of the two self-training entries below ("the GPU vendor tool still runs without a time limit").
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-12, "Rust and C++ nodes: hardware tools get a time limit").
+
 ## 2026-11-12 — Idle-time self-training in the C++ node
 - **Type:** hardening (controls of an opt-in feature, off by default) and accepted risk. CWE-636, CWE-770, CWE-400, CWE-1287, CWE-20, CWE-918, CWE-532, CWE-117, CWE-78.
   - The same controls as the other four nodes: opt-in block with strict types and closed ranges; idle judged only from the node's own readings, fail closed on an unknown power source; `eval_job` / `train_job` refused before any handler; an eval runs only a loaded, allowed model, one at a time, is stopped by real work within about 100 ms and never logs prompts or answers.

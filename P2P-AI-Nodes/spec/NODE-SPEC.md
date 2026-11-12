@@ -398,7 +398,9 @@ ignores the option.
 
 ## 8. Hardware detection
 Vendor-neutral GPU detection (NVIDIA CUDA, AMD ROCm/HIP, Vulkan, etc.). Order: config `hardware.gpus` override →
-detect: logical cores, RAM (OS API), then GPUs from, in order (all fixed argv, no shell, 5 s timeout):
+detect: logical cores, RAM (OS API), then GPUs from, in order (all fixed argv, no shell, 5 s timeout; a tool that is
+missing, exits non-zero or is too slow counts as no output, and a slow one is killed; Rust and C++ also keep at most
+1 MiB of its output. All five nodes meet this since 2026-11-12, when the Rust and C++ nodes got their time limit):
 1. `nvidia-smi --query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits` → vendor `nvidia`, backend `cuda`.
 2. `rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv` → vendor `amd`, backend `rocm`.
 3. Windows fallback: PowerShell `Get-CimInstance Win32_VideoController` (name, AdapterRAM, vendor, driver; Basic/Remote/Virtual adapters skipped) → backend `directml`/`vulkan`. **Caveat:** WMI `AdapterRAM` is 32-bit (≤4 GiB) and under-reports large cards; use `hardware.gpus` for exact VRAM.

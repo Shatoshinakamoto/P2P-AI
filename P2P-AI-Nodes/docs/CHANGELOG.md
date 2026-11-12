@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-12 - Rust and C++ nodes: a 5 s limit for hardware tools
+
+### Fixed
+- Rust (`run_tool_within` in `src/models.rs`) and C++ (`run_tool` in the new `src/tool.cpp`): `nvidia-smi`, `rocm-smi`, the Windows WMI query and `vm_stat` now run at most 5 s and are then killed and reaped, as NODE-SPEC section 8 asks and the Go, Python and TypeScript nodes already did. Before, a stuck vendor tool could hold the heartbeat thread and a self-training eval's idle probe. A failing or too slow tool counts as no output; at most 1 MiB of output is kept; stdin and stderr are the null device.
+- C++: the tools run from an argument list (`posix_spawnp`, `CreateProcessW`) instead of a shell command string (`popen`).
+
+### Tests
+- Rust `tests/tools.rs` (8 tests on Unix, 4 on Windows); C++ `tests/tool.cpp` (11 on POSIX, 5 on Windows), including the GPU probe against a stand-in `nvidia-smi` that hangs.
+
 ## 2026-11-12 - Idle-time self-training in the C++ node
 
 ### Added

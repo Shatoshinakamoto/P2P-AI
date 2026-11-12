@@ -1,0 +1,8 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
+      1 warning: `p2pnode` (lib test) generated 2 warnings (2 duplicates)
+      1 warning: `p2pnode` (lib) generated 2 warnings
+      1 warning: `p2pnode` (test "discovery") generated 2 warnings (run `cargo clippy --fix --test "discovery" -p p2pnode -- ` to apply 2 suggestions)
+      1 warning: `p2pnode` (test "integration") generated 1 warning
+      2 warning: the use of negated comparison operators on partially ordered types produces code that is hard to read and refactor, please consider using the `partial_cmp` method instead, to make it clear that the two values could be incomparable
+      2 warning: useless use of `vec!`
+      1 warning: very complex type used. Consider factoring parts into `type` definitions
