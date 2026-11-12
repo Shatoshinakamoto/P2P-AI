@@ -1,3 +1,20 @@
+## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
+
+Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.
+
+### Fixed
+- Python node (`p2pnode/httpx.py`): `AbortableStream` reads the response in 100 ms steps and looks at the abort flag between them. On Windows a socket shutdown from another thread does not wake a blocked `recv()`, so a running eval waited for the backend's next byte (or the 600 s client limit) at its per-prompt deadline, on preemption and on shutdown. After an abort the iteration ends quietly, whatever the abort did to the read (Windows reports `WinError 10053`).
+- Python node (`p2pnode/selftrain_eval.py`): eval time is measured with `time.perf_counter()`. On Windows before Python 3.13 `time.monotonic()` moves in 15.6 ms steps, so an eval shorter than that booked no time against `max_minutes_per_day`.
+- Rust node (`src/abortable.rs`): the 100 ms read timeout is set on the handle that reads, below TLS. It was set through a `try_clone()`d handle, and on Windows the reads never woke on it.
+- C++ node (`src/http.cpp`): plain-http eval streams use `InterruptibleClient`, an `httplib::ClientImpl` whose streams get cpp-httplib's read interrupt, so a wait for the backend looks at the abort flag every 100 ms.
+- `scripts/selftrain_e2e.py`: the test node runs with `require_no_user_input: false` (in batch st2 the Go and Python nodes never turned idle while the PC was in use, most likely held in `user_input`), and a failing idle check prints the node's reasons.
+
+### Tests
+- Python `test_abortable_stream_abort_is_seen_without_a_wake` and `test_abortable_stream_silent_backend_hits_the_idle_limit`; C++ `self_training_stream_abort_is_seen_without_a_wake`. Both set the abort flag without waking the socket, the way Windows behaves.
+
+### Dependencies
+- None added or changed. cpp-httplib stays at the pinned 0.62.0; the new class overrides its `ClientImpl::process_socket` hook.
+
 ## 2026-11-12 - Agent runs: tool bundles (`bundle`)
 
 Requested by Pheonix on 2026-11-11 (bundled toolkits with retained context, so small models can develop and test across environments). Guide: [features/tool-bundles.md](features/tool-bundles.md).

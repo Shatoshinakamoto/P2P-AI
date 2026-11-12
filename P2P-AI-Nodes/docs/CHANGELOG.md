@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-12 - Self-training: a running eval stops at once on Windows
+
+### Fixed
+- Python (`p2pnode/httpx.py`): `AbortableStream` reads in 100 ms steps and checks the abort flag; the eval clock is `time.perf_counter()` (`selftrain_eval.py`).
+- Rust (`src/abortable.rs`): the 100 ms read timeout is set on the handle that reads, below TLS.
+- C++ (`src/http.cpp`): plain-http eval streams use `InterruptibleClient` (cpp-httplib's read interrupt).
+- On Windows a shutdown of the socket does not wake a blocked read, so before this a running eval stopped only at the backend's next byte. Found by PC batches st1 to st3. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- Python `test_abortable_stream_abort_is_seen_without_a_wake`, `test_abortable_stream_silent_backend_hits_the_idle_limit`; C++ `self_training_stream_abort_is_seen_without_a_wake`.
+
 ## 2026-11-12 - Rust and C++ nodes: a 5 s limit for hardware tools
 
 ### Fixed

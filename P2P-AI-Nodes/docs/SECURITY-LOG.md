@@ -1,5 +1,11 @@
 # Security log
 
+## 2026-11-12 — Self-training: idle work stops at once on Windows too
+- **Type:** patch, CWE-400.
+  - On Windows a socket shutdown does not wake a blocked read, so the eval worker's backend request in the Python, Rust and C++ nodes waited for the backend's next byte at its deadline, on preemption and on shutdown. Now every wait is 100 ms at most before the abort flag is checked.
+  - Accepted risk: a C++ TLS build on Windows with an `https` Ollama URL still waits up to the eval client's 120 s read limit for a silent backend.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-12, "Self-training: idle work stops at once on Windows too").
+
 ## 2026-11-12 — Rust and C++ nodes: time limit and output bound for hardware tools
 - **Type:** patch (resource exhaustion), CWE-400, CWE-770, CWE-78.
   - The vendor tools (`nvidia-smi`, `rocm-smi`, PowerShell WMI, `vm_stat`) run at most 5 s, then are killed and reaped; failure or a time-out yields no reading (fail closed). At most 1 MiB of output is kept, the rest is drained so the tool cannot block on a full pipe. Stdin and stderr are the null device.

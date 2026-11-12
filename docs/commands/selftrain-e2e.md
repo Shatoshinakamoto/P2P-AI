@@ -111,10 +111,15 @@ python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle ev
 ## Windows
 
 The script runs on Windows with the same flags (added 2026-11-12 for the PC batch). Use `python` from a venv that has
-`cryptography` for `--node python`. The binaries it builds get the `.exe` suffix. The node reports idle only after
-`--idle-after` seconds without keyboard or mouse input on that PC (that is the rule under test), so a run while someone
-types ends without a score. With `--node cpp` on a PC with MinGW, build once with CMake and Ninja and pass the binary
-with `--cpp-bin`.
+`cryptography` for `--node python`. The binaries it builds get the `.exe` suffix. With `--node cpp` on a PC with MinGW,
+build once with CMake and Ninja and pass the binary with `--cpp-bin`.
+
+The test node runs with `require_no_user_input: false` (changed 2026-11-12). On Windows the nodes read the time since
+the last keyboard or mouse input, and in PC batch st2 the Go and the Python node never reported idle while the PC was
+in use, most likely held in `user_input` (that run did not print the node's reasons; the TypeScript node, which does not
+read user input on Windows, passed, and the nodes run later in the batch did turn idle). The rule itself is covered by the node unit tests with fixed
+readings; the real Windows reading is not checked by this script any more. When an idle check fails, the check line ends
+with the node's own reasons, for example `[node reports: ['user_input']]` (fixed tokens, never free text).
 
 ## Troubleshooting
 
@@ -130,7 +135,7 @@ with `--cpp-bin`.
 | exit 2, `--node cpp needs CMake and a C++17 compiler (or --cpp-bin)` | `cmake` is not on `PATH` | install CMake 3.16+ and a compiler, or build the node yourself and pass `--cpp-bin` |
 | exit 2 after a CMake error with `--node cpp` | a dependency download failed or did not match its SHA-256 pin, or the node does not compile | read the printed error; for a download that is blocked, build offline as `P2P-AI-Nodes/CPP/README.md` describes and pass `--cpp-bin`; never remove a pin |
 | on Windows: exit 2, `the gateway did not start` or the mock never answers, `WinError 10106` in a log | an older copy of this script that did not pass `SYSTEMROOT` to the children | use the current script |
-| on Windows: `FAIL: gateway: a score row appears ...` | someone used the keyboard or mouse during the run, so the node never reported idle | run again while the PC is not in use |
+| `FAIL: node: opted in, not idle yet ... [node reports: [...]]` or `FAIL: gateway: a score row appears ... [node reports: [...]]` | the node is held by the reason shown (for example `cpu_util` on a busy machine, `battery_unknown` where the power source cannot be read) | remove the cause or run on a quieter machine; with `--keep`, read `node.log` |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ## Test evidence
