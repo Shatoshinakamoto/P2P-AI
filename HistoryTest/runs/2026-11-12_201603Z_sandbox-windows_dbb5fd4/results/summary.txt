@@ -1,0 +1,11 @@
+id: 2026-11-12_201603Z_sandbox-windows_dbb5fd4
+verdict: fail
+verdict_reason: One subtest fails: the package filter.
+passed: 1
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dbb5fd4
+machine: pc

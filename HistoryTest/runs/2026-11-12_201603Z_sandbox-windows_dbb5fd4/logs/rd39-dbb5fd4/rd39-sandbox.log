@@ -1,0 +1,45 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.21s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.09s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.28s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:386: runner (unprotected): terminate true
+    sys_windows_test.go:386: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.16s)
+=== RUN   TestJobCannotEndAProtectedRunner
+--- PASS: TestJobCannotEndAProtectedRunner (0.12s)
+=== RUN   TestCleanStartRemovesLeftoverWorkspaces
+--- PASS: TestCleanStartRemovesLeftoverWorkspaces (0.01s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.14s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.23s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewall
+--- PASS: TestCheckFirewall (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:610: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.e
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.25s)
+=== RUN   TestGatewayOSToolScripts
+    sys_windows_test.go:776: os_info: 227 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: disk_usage: 116 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: processes: 860 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: toolchains: 700 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: packages_list: 14743 bytes of output, stderr 0 bytes
+    sys_windows_test.go:774: packages_list filtered: a filter that matches nothing printed ".NET for Android Templates (x64) 36.1.118.0\r\n.NET MAUI SDK (x64) 9.0.120.0\r\n.NET MAUI Templates (x64) 10
+--- FAIL: TestGatewayOSToolScripts (4.21s)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	18.220s
+FAIL
+rc=1 
