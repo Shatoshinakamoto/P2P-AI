@@ -29,6 +29,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/compose-load.md](configuration/compose-load.md) | `deploy/compose.load.yml`: the load-test overlay (loopback port, test-only raised limits) |
 | [commands/sast-gate.md](commands/sast-gate.md) | `scripts/sast_gate.py`: the SAST gate of the CI job `sast` (Bandit, gosec, Semgrep); new high-severity findings fail unless the reviewed baseline accepts them |
 | [files/sast-baseline.md](files/sast-baseline.md) | `.sast-baseline.json`: every reviewed and accepted high-severity SAST finding, with its reason |
+| [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md) | `scripts/setup-ps1-pc-check.sh`: the Windows `setup.ps1` check against a TLS gateway on the same PC (PowerShell 5.1 and 7, single node and three OSes) |
 | [commands/selftrain-e2e.md](commands/selftrain-e2e.md) | `scripts/selftrain_e2e.py`: native end-to-end check of idle evaluation jobs (real Go gateway, a real node in any of the five languages, mock Ollama, no Docker) |
 | [commands/toolcall-scorecard.md](commands/toolcall-scorecard.md) | `scripts/toolcall_scorecard.py`: scores how well an Ollama model calls the project's tools (30 fixed tasks: select, args, chain, decline), with a `--min-score` gate |
 | [files/toolcall-tasks.md](files/toolcall-tasks.md) | `deploy/toolcall-tasks.json`: the scorecard's fixed tasks and tool copies, format and how to change them |
