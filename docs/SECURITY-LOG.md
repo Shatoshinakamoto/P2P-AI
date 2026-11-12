@@ -1,3 +1,32 @@
+## 2026-11-12 — Peer node: the node container no longer reaches the volunteer's LAN
+- **Type:** hardening (plus one accepted risk)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-441, CWE-494, CWE-20
+- **Severity:** not scored. The layout comparison (`HistoryTest/runs/2026-11-12_*_volunteer-compare_*`, layout A)
+  found that from the peer node's `gateway_egress` network the default route, a public address, router-style private
+  addresses and the cloud metadata address answered: a fault in the node container (which handles model output and
+  job results) could have reached the volunteer's LAN and host.
+- **Affected:** `deploy/peer-node/compose.yml`, `compose.host-ollama*.yml`, new `compose.direct-gateway*.yml`,
+  `setup.sh`, `setup.ps1`, `.env.example`; `scripts/release.py` (new release image `egress`).
+- **What changed:** the Go node joins only internal networks (`backend`, `relay_internal`); its gateway connection is
+  a CONNECT tunnel through the new `gateway-relay` (`p2pegress` mode `gateway`), the only container on
+  `gateway_egress`, which accepts its configured `host:port` only, resolves it itself and refuses private (unless
+  `P2P_RELAY_ALLOW_PRIVATE=1`), loopback, link-local and metadata addresses. Internal bridges carry no host address
+  (`inhibit_ipv4`). The setup scripts derive the target from the gateway URL and refuse unreachable or unexpected
+  private targets before writing anything. Without a build the relay image comes from a digest-pinned release line or
+  must already be local (no registry pull by name). TLS stays end to end: the relay never sees the token.
+- **Accepted risk:** the Rust, C++, TypeScript and Python nodes have no relay setting; `compose.direct-gateway.yml`
+  keeps them on `gateway_egress` (as before), and setup warns every time. They still verify the gateway certificate
+  and every signed job and run non-root without capabilities. Mitigation: use the Go node (the default).
+- **Why it is secure now:** boundary protection by layout, the relay as the single controlled egress point with an
+  exact allow-list (NIST SC-7, AC-4; CWE-918, CWE-441); fail closed on bad targets (NIST CM-6, CWE-20); no unpinned
+  image by name (CWE-494, SLSA). The relay keeps the CIS Docker container settings (5.3, 5.10, 5.12, 5.13, 5.25, 5.28).
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_211154Z_peer-node-relay_ce63d16` (pass, 12 tests: rendered
+  layout, address rules in both scripts, release image, missing image); `HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16`
+  (pass: `scripts/peer-node-tls-test.sh --sandbox --web`, relay tunnelled to the gateway's node port only, six targets
+  refused with 403, no direct connection out of `relay_internal`, smoke 49 and web smoke 21 checks through the relay);
+  `scripts/compose-hardening-check.py` 105 passed, 0 failed (`HistoryTest/runs/2026-11-12_211555Z_compose-hardening_ce63d16`). `setup.ps1` on Docker Desktop is queued for the PC
+  (`scripts/setup-ps1-pc-check.sh`). No new dependency.
+
 ## 2026-11-12 — Agent runs start only on a copy of the system they ask for
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345

@@ -6,6 +6,8 @@ Tests the production layout end to end: the public gateway ([`deploy/gateway/com
 
 It is stage 1 of the [two-host TLS test plan](../testing/two-host-tls-test-plan.md). It does not replace the run on two real machines.
 
+Since 2026-11-12 the node reaches the gateway only through the peer node's **gateway relay** ([peer-node-compose.md](../configuration/peer-node-compose.md)). The bridge address is private, so the script passes `setup.sh --gateway-on-lan`, and it checks the relay layout (checks R1-R7 below). Every run builds `deploy/Dockerfile.egress` (the relay image), or with `--no-build` needs `p2p-ai/egress:dev`.
+
 ## Synopsis
 
 ```bash
@@ -44,9 +46,10 @@ Ports `18080` (API) and `18090` (node port) are published on the bridge address 
 | 2 | The node port refuses plain http |
 | 3 | A client without the test CA is refused (certificate verification works) |
 | 4 | The gateway published its public key (read out of band with `docker compose exec`, the way an operator hands it over) |
-| 5-8 | `setup.sh` refuses an `http://` URL (exit 2), a public key the gateway does not have (exit 4), a wrong certificate pin (exit 4) and the token as an argument (exit 1) |
+| 5-8 | `setup.sh` refuses an `http://` URL (exit 2), a public key the gateway does not have (exit 4), a wrong certificate pin (exit 4) and the token as an argument (exit 1); since 2026-11-12 also the gateway's private address without `--gateway-on-lan` (exit 2) |
 | 9 | `setup.sh` sets up and starts the node with the CA file and the correct pin (exit 0) |
 | 10-12 | `secrets/` is 0700, the token is not in `.env`, `p2p-node` is running |
+| R1-R7 | Since 2026-11-12, the gateway relay: `gateway-relay` is running; it is attached to `relay_internal` and `gateway_egress` only; the Go node (and with `--multi-os` every node) to `backend` and `relay_internal` only (another `--lang`: on `gateway_egress`, the direct layout); `backend` and `relay_internal` are internal with `inhibit_ipv4`; the relay publishes no port; from `relay_internal` a `CONNECT` to the gateway's node port gets `200` and to the gateway API port, port 22 of the host, `1.1.1.1:443`, `169.254.169.254:80` and `example.org:443` gets `403`, and no direct TCP connection to any of them works |
 | 13 | `deploy/smoke.py` over https with approval on: the new node gets no work (503), the admin approves it with limits, routing uses the limits, a chat completes gateway → node → (mock) Ollama, keys are rejected and revoked correctly, revoking the approval removes the node from routing (16 checks) |
 | 14 | With a wrong token in `secrets/enroll_token`, the gateway logs `hello refused (bad enrollment token)` |
 | 17-23 | With `--web`: `egress` and `web` are running; the runner is attached to `web_internal` only, the proxy to `web_internal` and `web_out`, the node to neither; `web_internal` is an internal network; neither publishes a port |
@@ -85,6 +88,8 @@ P2P_TLS_TEST_WEB_MODE=open scripts/peer-node-tls-test.sh --web   # mode open, pl
 | 2026-11-10 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --multi-os`: Go gateway and Go node binaries built from this branch onto the pinned `alpine:3.24` base; the three runners and the mock Ollama are stand-ins (the real images could not be built: no route to the Debian snapshot archive or PyPI) | **ALL PASS**: setup checks, all six multi-OS containers running, three runners with only loopback, three attached nodes with three names and peer ids, wrong token refused |
 
 | 2026-11-12 | Linux, Docker 29, Compose v5.6.1 (cloud test container) | `--no-build --sandbox --web` and `--no-build --web` with `P2P_TLS_TEST_WEB_MODE=open`, commit `b82545b`; images built in that container from the repository's Dockerfiles (sources of main `8dc7f3c`, unchanged by that branch); the gateway and the tools image with a test-only build secret holding the container's TLS authority for module and package downloads, and `P2P_TLS_TEST_WEB_CA` for the runner | **ALL PASS** both: setup and layout checks, smoke 49/49 (with sandbox) and 36/36, `smoke_web.py` 21/21 in each mode; mode `open` refused `172.17.0.1.nip.io` as `private_address`. HistoryTest runs [2026-11-12_012444Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md), [2026-11-12_012807Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) |
+
+| 2026-11-12 | Linux, Docker 29.9.2, Compose v5.6.1 (cloud test container) | `--no-build --sandbox --web`, commit `ce63d16` (the gateway relay); gateway, Go node, egress, web runner and sandbox images built in that container from that commit's Dockerfiles (gateway modules vendored on the host); the mock-Ollama/tools image a test-only stand-in with the commit's files over the earlier hash-pinned pip layer (pip cannot run behind that container's proxy); `P2P_TLS_TEST_WEB_CA` for the runner | **ALL PASS**: 34 harness checks with R1-R7 (the relay tunnelled to the node port only, six refusals, no direct way out), smoke 49 checks, `smoke_web.py` 21 checks through the node behind the relay. HistoryTest run [2026-11-12_211219Z_peer-node_ce63d16](../../HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16/RUN.md) |
 
 A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 

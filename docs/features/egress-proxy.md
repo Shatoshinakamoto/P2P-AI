@@ -8,6 +8,8 @@ image `deploy/Dockerfile.egress`; stack `deploy/compose.egress.yml`.
 
 Since 2026-11-12 the same binary has a third mode, `gateway`: the **gateway relay** of the all-in-one stack's
 remote mode (section 2.1, code `internal/egress/relay.go`, overlay `deploy/volunteer/compose.remote-gateway.yml`).
+Later the same day the separate peer node got the same relay as its one way out (`deploy/peer-node/compose.yml`
+service `gateway-relay`, [configuration/peer-node-compose.md](../configuration/peer-node-compose.md)).
 
 Since 2026-11-12 (Windows VM release, part 3a) it has a fourth mode, `socket`: the **socket bridge** between the
 Windows node and the Windows runner in the VM (section 2.2, code `internal/egress/bridge.go`,

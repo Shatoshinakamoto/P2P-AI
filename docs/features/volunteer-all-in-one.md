@@ -190,7 +190,12 @@ scan was possible that day, so its CVE status and the scan command are in
   it opens a tunnel to the gateway's `host:port` and nothing else (section 8 has the before and after). What stays:
   the relay container itself is on an ordinary bridge and could reach the LAN if its code had a fault; it runs only
   the project's small `scratch` binary, as non-root with no capabilities. With `--gateway-on-lan` it can reach that
-  one LAN address and port. `deploy/peer-node` (layout A) still puts its node on an ordinary bridge.
+  one LAN address and port. `deploy/peer-node` (layout A) got the same relay later that day: its Go node joins only
+  `backend` and `relay_internal`, and the relay is the only container on `gateway_egress`
+  ([configuration/peer-node-compose.md](../configuration/peer-node-compose.md); TLS attach test with the relay probe:
+  `HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16`). The other node languages cannot use a relay and keep the
+  old layout through `compose.direct-gateway.yml` (accepted risk, warned at setup). The comparison table in section 8
+  was measured before that change; `volunteer_compare.sh` now runs the relay probe for layout A too.
 - **Docker Desktop (Windows, macOS)** has no `DOCKER-USER` firewall chain, so the egress proxy's own checks are the
   only LAN control for web fetches. The probes still run.
 - **Older engines.** `inhibit_ipv4` is an old bridge option; on Docker Engine before 28 the inspected gateway address
