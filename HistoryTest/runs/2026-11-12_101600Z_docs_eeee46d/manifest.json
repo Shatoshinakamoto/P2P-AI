@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "725073ca2bcb0deff66cc4d443d3c9f6ea5adb3bb6f518ceb1be63c28159ca0f",
+   "size": 1566
+  },
+  "command.txt": {
+   "sha256": "3fb9742bdc7088636c48ac44756fd61b9961657582a2de326852f1a0f2dde7df",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "fd3d1776356584c5cea7c7be3782d29c8110ac1f975e77d1670b839195e04949",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3c336dbd4b866f09c6783dba2c954dad799429017e1b5909aad93d88f929d282",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "22278e24ce6739f456210ea41827dbeae017d6f4ec9472ad44b90abedc1f5c67",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "570473fe841e111137d8da5a6c97eaffdaf5c6beb95978fd3099d26a92369d37",
+  "run_id": "2026-11-12_101531Z_docs_be4dff7"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-rlz1bm",
+  "collected_utc": "",
+  "commit": "eeee46d311416b6ad6337bbfefbabf15483d217a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:16:00Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101600Z_docs_eeee46d",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Clean up project docs and layout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DOCUMENTATION.md is up to date with docs/ at this commit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
