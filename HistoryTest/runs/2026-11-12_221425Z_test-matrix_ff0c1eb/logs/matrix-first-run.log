@@ -1,0 +1,36 @@
+[console output tail (last 40 lines) of the first run, copied from the session; the lines before "a project with three committed files" (attach and key checks, both PASS by the count) were not captured]
+PASS: a project with three committed files
+PASS: the project is copied to a node
+PASS: an unknown argument is refused
+PASS: a framework outside the table is refused
+PASS: a cwd outside the workspace is refused
+  environments: linux ubuntu 24.04 amd64 (image p2p-sandbox) [copy] failed; linux alpine 3.22.8 amd64 (image p2p-sandbox) [version 1] succeeded; linux debian 13 amd64 (image p2p-sandbox) [version 1] failed
+PASS: test_matrix tests all 3 environments
+PASS: one entry per distribution, named
+PASS: the copy's entry first, the others on version 1
+PASS: ubuntu: the distribution test fails there, the two others pass
+PASS: alpine: all three tests pass
+FAIL: debian: all three tests pass  [{'duration_ms': 0, 'environment': 'linux debian 13 amd64 (image p2p-sandbox)', 'exit_code': 1, 'status': 'failed', 'stderr': '/usr/local/bin/python3: No module named pytest\n', 'stdout': '', 'tested': True, 'tests': {'framework': 'pytest', 'parsed': False, 'unit': 'tests'}, 'timed_out': False, 'tree': 'version 1'}]
+PASS: is_error follows the per-environment results; untrusted, self_reported
+PASS: the note asks for per-environment reporting
+PASS: no peer id in the answer
+PASS: write_file changes the copy
+FAIL: after the change only the copy's environment is tested  [(200, '{"base_version":1,"is_error":true,"object":"workspace.tool_result", ... 3 environments tested ...')]
+FAIL: the other environments are listed with reason copy_has_changes  [alpine and debian entries tested: True]
+FAIL: the note says how to test the change everywhere  [Each environment ran the same test step on the same files. ...]
+== runner 0 log (last 5 lines)
+    p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    sandbox: job probe-... succeeded in 15 ms (2 steps)
+    sandbox: job matrix-... failed in 28 ms (1 steps)
+    sandbox: job matrix-... failed in 25 ms (1 steps)
+== runner 1 log (last 5 lines)
+    sandbox: job probe-... succeeded in 19 ms (3 steps)
+    sandbox: job tool-... failed in 209 ms (1 steps)
+    sandbox: job tool-... failed in 177 ms (1 steps)
+== runner 2 log (last 5 lines)
+    sandbox: job probe-... succeeded in 15 ms (3 steps)
+    sandbox: job matrix-... succeeded in 231 ms (1 steps)
+    sandbox: job matrix-... succeeded in 247 ms (1 steps)
+
+16/20 checks passed
+[gateway.log of the kept work folder: "ran write_file on project ...: failing result (exit -1)"; node1.log: "workspace tool: write_file in prj-...: tool error"]

@@ -63,12 +63,15 @@ var toolBundles = []toolBundle{
 			"session_close"},
 	},
 	{
-		Name: "dev-multi-os", Version: "0.1.0", Title: "Work in the operating-system environments the network offers",
+		// 0.2.0 (2026-11-12): test_matrix replaces run_tests (it runs run_tests on the copy too, and the same step on
+		// every other Linux environment when the copy is the project's version, test_matrix_tool.go).
+		Name: "dev-multi-os", Version: "0.2.0", Title: "Work in the operating-system environments the network offers",
 		Note: "Bundle dev-multi-os: call environments first to see which operating systems are offered for this project, " +
 			"then os_info and toolchains before you run code there, and use the commands that environment has " +
-			"(for example python3, not python). If only one environment exists, say so instead of guessing about others.",
+			"(for example python3, not python). test_matrix runs the tests on every Linux environment and answers one " +
+			"result per environment: report each one. If only one environment exists, say so instead of guessing about others.",
 		Tools: []string{"environments", "os_info", "toolchains", "packages_list", "read_file", "list_files", "search_text",
-			"write_file", "replace_in_file", "run_command", "run_tests", "run_python", "diagnostics", "git_status",
+			"write_file", "replace_in_file", "run_command", "test_matrix", "run_python", "diagnostics", "git_status",
 			"git_diff", "suggest_tools"},
 	},
 	// desktop-commander gives a model the tool set of the Desktop Commander MCP server (terminal

@@ -109,7 +109,7 @@ capability, inside the sandbox of each environment:
 | Read, search, write, edit, patch files | `fs-workspace`, `edit` (`replace_in_file`, `apply_patch`) | built |
 | Inspect the system | `os-linux` built, with Windows builds of its five tools since 0.2.0 (2026-11-12, Windows VM part 3d); `os-windows` (services, event log) built 2026-11-12 for Windows copies | yes (Linux images and the Windows VM) |
 | Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); Go gateway tools built 2026-11-12, experimental ([shell-session-tools.md](shell-session-tools.md)) |
-| The same checks on every environment | `test_matrix` (plan item 10) | designed |
+| The same checks on every environment | `test_matrix` (plan item 10) | built 2026-11-12 for Linux ([test-matrix.md](test-matrix.md)) |
 | Desktop Commander's tool set under one name | bundle `desktop-commander` (16 of the tools above, with a note mapping Desktop Commander's tool names) | built 2026-11-12 ([tool-bundles.md](tool-bundles.md) section 1.1) |
 
 - **Sessions** hold the sandbox runner for the run, like one long job (bounded: 3 processes running and 16 started per

@@ -557,7 +557,8 @@ before the first copy, and then nothing is added. Autopilot missions carry the s
 Security: the text is built from capability fields that are checked against strict patterns when a node reports them
 (lower-case words, versions, image names), cleaned and bounded again, and labelled as data (OWASP LLM01). Only nodes at
 or above the run's trust level are described, and no node name, peer id or address is shown (NIST AC-3, CWE-200).
-Testing on several systems in one run is not built yet; see [tool-capability-plan.md](tool-capability-plan.md).
+Since 2026-11-12 the tool `test_matrix` runs the tests on every Linux environment of the network, one result each
+([test-matrix.md](test-matrix.md)); it counts as a test for the finish guard, like `run_tests`.
 
 ### macOS runs are a Linux baseline
 

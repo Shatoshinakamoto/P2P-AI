@@ -2,6 +2,8 @@
 
 ## 2026-11-12
 ### Added
+- Go gateway: workspace tool `test_matrix` (toolkit `exec-sandbox` 0.3.0), the project's tests on every Linux
+  environment of the network, one result per environment. See `docs/features/test-matrix.md` in the repository root.
 - Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
 - Go gateway: the probe job checks a runner that claims Windows with a PowerShell step (`Win32NT` and the
   architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.

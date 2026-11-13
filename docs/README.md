@@ -159,6 +159,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/federation-hub.md](commands/federation-hub.md) | `federation-hub`: the Go gateway as a federation hub; required settings, refused settings, exit codes |
 
 | [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
+| [features/test-matrix.md](features/test-matrix.md) | `test_matrix`: the project's tests on every Linux environment the network offers, one result per environment, never a merged verdict |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
 | [features/web-results.md](features/web-results.md) | Web app: the Results page lists a user's run outputs and exports and has a download button (`/api/artifacts`) |
 | [features/toolchain-manifests.md](features/toolchain-manifests.md) | Go gateway: signed toolchain manifests of the official sandbox images raise a probed runner to the level `manifest` (`GATEWAY_TOOLCHAIN_MANIFEST_*`, `requirements.verification`) |
@@ -172,6 +173,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/volunteer-stack-e2e.md](commands/volunteer-stack-e2e.md) | `scripts/volunteer_stack_e2e.sh`: end-to-end test of the all-in-one stack with a host canary (test machines only) |
 | [commands/volunteer-compare.md](commands/volunteer-compare.md) | `scripts/volunteer_compare.sh` and `.py`: today's peer-node layout against the all-in-one stack, measured by the same code (test machines only) |
 | [commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md) | `scripts/sandbox-session-e2e.sh`: end-to-end check of process sessions in a real, locked-down runner container (server and client over loopback, no network, REPL, nothing left after close, idle close) |
+| [commands/test-matrix-stack-e2e.md](commands/test-matrix-stack-e2e.md) | `scripts/test_matrix_stack_e2e.py`: `test_matrix` on a real Go gateway with one Go node and runner per Linux image (per-environment results, a distribution-only failure, a changed copy) |
 | [commands/shell-session-stack-e2e.md](commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |

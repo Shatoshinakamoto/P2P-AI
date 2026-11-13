@@ -408,7 +408,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 			if t, isTool := allowed[c.name]; isTool && t.Write {
 				wrote, untested = true, true
-			} else if c.name == "run_tests" {
+			} else if c.name == "run_tests" || c.name == "test_matrix" {
 				untested = false
 			}
 		}

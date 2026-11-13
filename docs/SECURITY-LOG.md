@@ -1,3 +1,28 @@
+## 2026-11-12 — test_matrix: project files go to more nodes, under the same controls
+- **Type:** hardening (new feature reviewed against its threat model)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-639, CWE-613, CWE-400, CWE-200, OWASP LLM09
+- **Severity:** not scored. The new risk compared with `run_tests` is that a project's files reach the runners of other
+  nodes, not just the node that holds the copy.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/test_matrix_tool.go` (new), `node_workspace_sandbox.go` (tool
+  table), `runs.go` (`awaitRunCtx`), `tool_bundles.go` (`dev-multi-os` 0.2.0), `agent_runs_exec.go` (finish guard).
+- **What changed:** the tool reuses the `run_tests` gates (`GATEWAY_EXEC`, editor role, per-call approval in agent runs,
+  the fixed framework argv, refused on a Windows copy). The other environments get a run job through `startRun`, which
+  picks only a peer at or above the call's trust level, with a grant for exactly the version's released records, that
+  peer and the job's life, revoked when the job ends. Jobs carry `requirements {"os": "linux"}`. At most three other
+  environments, each with its own run and per-key slot; output is cut to 2000 bytes of head and tail per stream.
+- **Why it is secure now:** files reach only nodes the caller's trust level allows (NIST AC-4), through least-privilege,
+  short-lived grants (CWE-639, CWE-613); the step is fixed and shell-free (CWE-78); resources are bounded (CWE-400,
+  CWE-770); results are untrusted, self-reported and per environment, and environments that could not test the same
+  tree say so instead of reporting an older tree (OWASP LLM09, CWE-345); no peer id or node name in the answer
+  (CWE-200). The distribution name in each entry is the runner's own report (the probe confirms family and
+  architecture only); this is documented.
+- **Verification:** `go test ./internal/gateway -run 'TestTestMatrix|TestMatrixClip'` (across distributions, a failing
+  environment, a changed copy, a lower-trust node never used or listed, output cut), the full Go gateway module, and
+  `scripts/test_matrix_stack_e2e.py` on a real stack (20 of 20): HistoryTest
+  `runs/2026-11-12_221858Z_gateway-go_9f955a7` (pass, vet and every package),
+  `runs/2026-11-12_221441Z_test-matrix_7242993` (pass, 20 of 20, TEST ONLY stand-in runner images) and
+  `runs/2026-11-12_221425Z_test-matrix_ff0c1eb` (fail, 16 of 20, two harness faults fixed before the passing run).
+
 ## 2026-11-12 — Agent runs: macOS work is labelled as a Linux baseline
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20 (allow-list), OWASP LLM09 (honest reporting of what was tested)

@@ -525,6 +525,9 @@ func peerServesOrigin(caps Map, origin string) bool {
 	}
 }
 
+// errMsgRunnersBusy is startRun's message when every matching runner has a job (test_matrix reports it as busy).
+const errMsgRunnersBusy = "every matching sandbox peer is busy"
+
 // startRun picks a peer for rr and queues the signed run_job. need is the caller's required
 // trust level (requiredTrust): only a peer whose node is at that level or higher may receive
 // the run. On success the caller must call finishRun(peerID, cid). bind, when not nil, is
@@ -599,7 +602,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		var err *apiErr
 		switch {
 		case busy:
-			err = newErr(503, "every matching sandbox peer is busy", "no_capacity")
+			err = newErr(503, errMsgRunnersBusy, "no_capacity")
 		case waiting:
 			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
 		case lower:
@@ -781,25 +784,11 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 // awaitRun waits for the run's command_result, the peer going offline, the deadline, or the
 // client leaving. On any error the caller cancels the job on the peer (abandonRun).
 func (a *nodeAttach) awaitRun(r *http.Request, peerID string, ch chan Map, wait time.Duration) (Map, *apiErr) {
-	offline := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second))
-	deadline := time.NewTimer(wait)
-	defer deadline.Stop()
-	tick := time.NewTicker(time.Second)
-	defer tick.Stop()
-	for {
-		select {
-		case res := <-ch:
-			return res, nil
-		case <-r.Context().Done():
-			return nil, newErr(499, "client closed the request", "cancelled")
-		case <-deadline.C:
-			return nil, newErr(504, "the peer did not return the run in time", "timeout")
-		case <-tick.C:
-			if !a.alive(peerID, offline) {
-				return nil, newErr(502, "the peer went offline during the run", "node_failed")
-			}
-		}
+	res, e := a.awaitRunCtx(r.Context(), peerID, ch, wait)
+	if e != nil && e.code == "cancelled" {
+		e.msg = "client closed the request"
 	}
+	return res, e
 }
 
 // storeRunArtifact keeps a run's verified archive in the artifact registry (artifacts_api.go),

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ef0d0aa78cd04aaccadc0e05adf48aa620460d2249c709f58c9028e5a0de9af9",
+   "size": 2333
+  },
+  "command.txt": {
+   "sha256": "dc5a5356b058ed07dcde218923352e57e0e462dca904e42332d1c90651239c38",
+   "size": 245
+  },
+  "environment.md": {
+   "sha256": "63287408103c22c2b314ee128f8fc06eb55a1c0d727e78c759b15fde1046ce94",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "665a7ce502def1a581522ddd5b807ad8fa15685370c7e89194f28ea5e3823d87",
+   "size": 2330
+  },
+  "projects/input/Dockerfile.alpine": {
+   "sha256": "0124ea7f265168df86ec26b54d3390c0ff5aa785dd410797dedee193820def75",
+   "size": 1264
+  },
+  "projects/input/Dockerfile.debian": {
+   "sha256": "80f80b9f27ddfff95bf373726897ea1145054366c80a5d0419e7c4789b8b5b9c",
+   "size": 1775
+  },
+  "projects/input/Dockerfile.ubuntu": {
+   "sha256": "e0a510a4c991f97dd9d00c12038209453d3ffecda7d5cdf10306120960f58a14",
+   "size": 1965
+  },
+  "projects/input/README.txt": {
+   "sha256": "ba2ec10c7f645104ae363c71fb9dfbc5af758ea6ff183c4a3aabe136cbf27646",
+   "size": 904
+  },
+  "results/summary.txt": {
+   "sha256": "a23df20d4ec2790d859bfae1cb4f8432a4c8dd176e69913e20330f2ccb29b5f3",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d284cb81c7acbf337e08d44e522c767ead18095be34ea0eaa64f9101d5bf476",
+  "run_id": "2026-11-12_221425Z_test-matrix_ff0c1eb"
+ },
+ "run": {
+  "area": "test-matrix",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "724299315c0dfb0793c39f0008a1fbd5efb9bcb4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T22:14:41Z",
+  "dirty": false,
+  "duration_s": 8.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_221441Z_test-matrix_7242993",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

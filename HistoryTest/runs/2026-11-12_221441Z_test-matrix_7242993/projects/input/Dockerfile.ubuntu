@@ -1,0 +1,23 @@
+# TEST ONLY stand-in runner image for scripts/test_matrix_stack_e2e.py in the cloud container (2026-11-12).
+# Not a release image: the release images are deploy/Dockerfile.sandbox.dev-core-*. It puts the runner binary of
+# p2p-ai/sandbox:dev (built from this checkout) on a real Ubuntu 24.04 userland with python3 and pytest from Ubuntu's
+# archive, so test_matrix sees a second distribution. The proxy CA is used only for the package download and is
+# removed in the same layer; the runner runs with no network anyway.
+FROM p2p-ai/sandbox:dev AS runner
+FROM ubuntu:24.04@sha256:2198e4c65076e9cb0b3d695219df667c0e3b0072da64ca3c2648aca17dcecaf5
+ARG HTTPS_PROXY
+COPY proxy-ca.crt /tmp/proxy-ca.crt
+# The cloud proxy forwards https only, so the archive is read over https (signatures are still checked by apt).
+RUN sed -i 's#http://archive.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#; s#http://security.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#' /etc/apt/sources.list.d/ubuntu.sources \
+    && printf 'Acquire::https::Proxy "%s";\n' "$HTTPS_PROXY" > /etc/apt/apt.conf.d/99proxy \
+    && apt-get -o Acquire::https::CaInfo=/tmp/proxy-ca.crt update \
+    && apt-get -o Acquire::https::CaInfo=/tmp/proxy-ca.crt install -y --no-install-recommends python3 python3-pytest \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy /tmp/proxy-ca.crt
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox /app && chown 10002:10001 /work /run/p2p-sandbox && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+COPY --from=runner /usr/local/bin/p2psandbox /usr/local/bin/p2psandbox
+COPY probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock P2P_SANDBOX_WORK_DIR=/work P2P_SANDBOX_PLATFORM=auto PYTHONDONTWRITEBYTECODE=1
+USER 10002:10001
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

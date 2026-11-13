@@ -1,0 +1,11 @@
+id: 2026-11-12_221441Z_test-matrix_7242993
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.7
+commit: 724299315c0dfb0793c39f0008a1fbd5efb9bcb4
+machine: cloud

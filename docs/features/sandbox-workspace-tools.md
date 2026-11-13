@@ -18,6 +18,7 @@ to run the project's tests, try a command, and see what it changed. These tools 
 |---|---|---|---|
 | `exec-sandbox` | `run_command` | `argv` (list of 1-64 strings, required), `cwd`? | `argv` as given, through `execve` (no shell) |
 | `exec-sandbox` | `run_tests` | `framework` (required), `cwd`? | `pytest`: `python3 -m pytest -q -p no:cacheprovider`; `unittest`: `python3 -m unittest discover -q`; `go`: `go test ./...`; `npm`: `npm test --silent`; `cargo`: `cargo test --offline --quiet`; `make`: `make test` |
+| `exec-sandbox` | `test_matrix` (0.3.0) | `framework` (required), `cwd`? | `run_tests`' step on the copy, then the same step on one runner of every other Linux distribution the network offers, with the project's version as inputs by reference; one result per environment ([test-matrix.md](test-matrix.md)) |
 | `exec-sandbox` | `run_python` (0.2.0) | `code` (the program, 1-4000 bytes, required), `cwd`? | `python3 -B -X utf8 -c CODE`: the program is one argument, never a shell string; it can import the project's modules and must print what the caller wants to see |
 | `git` | `git_status` | `cwd`? | `git status --porcelain=v1 --branch --untracked-files=all` |
 | `git` | `git_diff` | `cwd`?, `path`?, `staged`?, `stat`? | `git diff --no-ext-diff --no-textconv --no-color [--cached] [--stat] [-- :(literal)<path>]` |

@@ -1,0 +1,11 @@
+id: 2026-11-12_221425Z_test-matrix_ff0c1eb
+verdict: fail
+verdict_reason: Harness faults, not product faults: fixed by using a Debian image with pytest and by calling write_file with text and checking is_error.
+passed: 16
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ff0c1eb
+machine: cloud

@@ -1,0 +1,22 @@
+# TEST ONLY stand-in runner image for scripts/test_matrix_stack_e2e.py in the cloud container (2026-11-12).
+# Not a release image (see Dockerfile.ubuntu). The runner binary of p2p-ai/sandbox:dev on a real Debian 12 userland with
+# python3 and pytest from Debian's archive (the base image p2p-ai/sandbox:dev has no pytest; the dev-core images do).
+# The proxy CA is used only for the package download and removed in the same layer.
+FROM p2p-ai/sandbox:dev AS runner
+FROM debian:12-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+ARG HTTPS_PROXY
+COPY proxy-ca.crt /tmp/proxy-ca.crt
+# The cloud proxy forwards https only, so the archive is read over https (signatures are still checked by apt).
+RUN sed -i 's#http://deb.debian.org#https://deb.debian.org#g' /etc/apt/sources.list.d/debian.sources \
+    && printf 'Acquire::https::Proxy "%s";\n' "$HTTPS_PROXY" > /etc/apt/apt.conf.d/99proxy \
+    && apt-get -o Acquire::https::CaInfo=/tmp/proxy-ca.crt update \
+    && apt-get -o Acquire::https::CaInfo=/tmp/proxy-ca.crt install -y --no-install-recommends python3 python3-pytest \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy /tmp/proxy-ca.crt
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox /app && chown 10002:10001 /work /run/p2p-sandbox && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+COPY --from=runner /usr/local/bin/p2psandbox /usr/local/bin/p2psandbox
+COPY probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock P2P_SANDBOX_WORK_DIR=/work P2P_SANDBOX_PLATFORM=auto PYTHONDONTWRITEBYTECODE=1
+USER 10002:10001
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]
