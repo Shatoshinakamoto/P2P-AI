@@ -619,3 +619,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_130137Z_node-python_665c19c-2,2026-11-14T13:01:37Z,node-python,665c19c,PR #472,user PC (Windows),partial,808,1,,Python node suite on Windows after the MacosDefaults fix
 2026-11-14_130137Z_node-python_665c19c-3,2026-11-14T13:01:37Z,node-python,665c19c,PR #472,user PC (Windows),partial,4,1,,test_manager_control.py repeated 5 times on Windows
 2026-11-14_130353Z_node-manager_bf8672a,2026-11-14T13:03:53Z,node-manager,bf8672a,claude/project-thread-zbymsc,cloud container,pass,,,,Node Manager control tests with refused-body draining
+2026-11-14_131214Z_node-python_e449bea,2026-11-14T13:12:14Z,node-python,e449bea,PR #474,user PC (Windows),partial,9,1,,test_manager_control.py repeated 10 times on Windows after the early-refusal body drain
+2026-11-14_131214Z_node-python_e449bea-2,2026-11-14T13:12:14Z,node-python,e449bea,PR #474,user PC (Windows),pass,809,0,,Full Python node suite on Windows with the manager early-refusal fix

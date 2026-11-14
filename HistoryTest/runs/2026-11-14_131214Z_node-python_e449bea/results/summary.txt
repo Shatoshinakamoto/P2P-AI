@@ -1,0 +1,11 @@
+id: 2026-11-14_131214Z_node-python_e449bea
+verdict: partial
+verdict_reason: One intermittent failure in 10 runs (same rate as before); the 403 test passed in all 10 runs.
+passed: 9
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e449bea
+machine: pc
