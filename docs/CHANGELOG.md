@@ -1,3 +1,13 @@
+## 2026-11-14 - Python node tests: no mock request thread outlives the suite
+
+### Fixed
+- `P2P-AI-Nodes/Python/tests/mocks.py`: the mock Ollama's `hang` and `chunk_delay` slept in its request threads with
+  `time.sleep`, so a 3-5 s hang near the end of the run was still asleep when Python exited. On Windows the thread
+  woke during finalization, wrote a traceback and crashed the interpreter after every test had passed
+  (`_enter_buffered_busy ... daemon threads`, exit code -1073740791, PC batch rd47). The waits are now on an event
+  that `close()` sets, `close()` waits up to 5 s for running handlers, and a client that went away ends a handler
+  quietly. Test code only; no product change.
+
 ## 2026-11-14 - Node Manager: refused POSTs reach the client on Windows
 
 ### Fixed

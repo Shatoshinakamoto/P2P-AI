@@ -13,20 +13,49 @@ from p2pnode import crypto
 
 
 class _Srv:
+    """A loopback mock server. close() also ends its request threads, so none outlives the test.
+
+    A request thread still asleep in a slow or hanging answer when the interpreter exits wakes during finalization,
+    writes a traceback to stderr and crashes Python on Windows ("_enter_buffered_busy ... daemon threads", PC batch
+    rd47). So every wait in a handler is on `closing`, and close() waits (bounded) for the running handlers.
+    """
+
+    CLOSE_WAIT_S = 5.0  # longest wait for running handlers in close(); a handler only waits on `closing` or I/O
+
     def __init__(self, handler_cls):
+        self.closing = threading.Event()  # set by close(): every handler wait ends at once
+        self.active = 0  # handlers running now
+        self.active_lock = threading.Condition()
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
         self.httpd.owner = self
         self.url = "http://127.0.0.1:%d" % self.httpd.server_address[1]
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
     def close(self):
+        self.closing.set()
         self.httpd.shutdown()
         self.httpd.server_close()
+        with self.active_lock:
+            self.active_lock.wait_for(lambda: self.active == 0, timeout=self.CLOSE_WAIT_S)
 
 
 class _H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def handle(self):
+        """Counts the running handler, so the owner's close() can wait for it (see _Srv)."""
+        owner = self.server.owner
+        with owner.active_lock:
+            owner.active += 1
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass  # the client went away (a node that gave up, or a test that ended); nothing to report
+        finally:
+            with owner.active_lock:
+                owner.active -= 1
+                owner.active_lock.notify_all()
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -51,7 +80,7 @@ class _H(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps(o).encode() + b"\n")
                 self.wfile.flush()
                 if delay:
-                    time.sleep(delay)  # a slow model, so a job is still running when the test acts
+                    self.server.owner.closing.wait(delay)  # a slow model, so a job is still running when the test acts
             return True
         except (BrokenPipeError, ConnectionResetError):
             return False  # the node stopped reading early (output-token cap); that is the behaviour under test
@@ -80,7 +109,7 @@ class OllamaHandler(_H):
                     s.loaded.add(b["model"])
                 return self.reply({"done": True})
             if s.hang:
-                time.sleep(s.hang)  # Ollama still loading the model: no chunk at all for a while
+                s.closing.wait(s.hang)  # Ollama still loading the model: no chunk at all for a while (ends on close)
             words = ("echo:" + b["prompt"]).split(" ")
             return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
                                s.chunk_delay)
