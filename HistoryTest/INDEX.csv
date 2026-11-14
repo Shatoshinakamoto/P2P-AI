@@ -628,3 +628,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_184812Z_autopilot_13f8b01,2026-11-14T18:48:12Z,autopilot,13f8b01,,user PC (Windows),partial,3,8,,"Autopilot eval round 7 on the PC: six tasks, CPU-only 7B model"
 2026-11-14_184947Z_autopilot_c6a5c9e,2026-11-14T18:49:47Z,autopilot,c6a5c9e,,cloud container,invalid,,,,"INVALID (Harness setup error: docker compose config needs the required secret variables; the command gave none, so compose stopped before resolving anything. Re-run with throw-away placeholder values"
 2026-11-14_185003Z_autopilot_c6a5c9e,2026-11-14T18:50:03Z,autopilot,c6a5c9e,,cloud container,pass,,,,Compose config passes GATEWAY_EXPERIENCE_HINTS; smoke script compiles (re-run with placeholders)
+2026-11-14_190052Z_deploy_77da3b1,2026-11-14T19:00:52Z,deploy,77da3b1,claude/project-thread-wray30,cloud container,pass,9,0,0,Mock Ollama attribute fix: drift check
+2026-11-14_190057Z_selftrain_77da3b1,2026-11-14T19:00:57Z,selftrain,77da3b1,claude/project-thread-wray30,cloud container,pass,18,0,,"selftrain_e2e with the fixed mock, Go node"

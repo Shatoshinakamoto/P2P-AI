@@ -1,3 +1,14 @@
+## 2026-11-14 - Test-only mock Ollama answers again
+
+### Fixed
+- `deploy/mock_ollama.py` (test only): its `Mock` class gains `closing`, `active` and `active_lock`, which the shared
+  handler in `P2P-AI-Nodes/Python/tests/mocks.py` reads since 9f40706. Without them every request raised
+  AttributeError, so native e2e scripts (for example `scripts/selftrain_e2e.py`) timed out waiting for the mock and
+  compose stacks with the mock got no answers. It also gains the `/api/show` and `/api/embed` override attributes
+  (`show_reply`, `show_status`, `embed_reply`, `embed_status`, all "no override") that the drift check
+  `scripts/test_mock_ollama.py` asks for since 599a867. Test evidence: [2026-11-14_190052Z_deploy_77da3b1](../HistoryTest/runs/2026-11-14_190052Z_deploy_77da3b1/RUN.md)
+  (9 of 9), [2026-11-14_190057Z_selftrain_77da3b1](../HistoryTest/runs/2026-11-14_190057Z_selftrain_77da3b1/RUN.md) (18 of 18).
+
 ## 2026-11-14 - Compose passes `GATEWAY_EXPERIENCE_HINTS`; smoke counts experience hints
 
 ### Fixed
