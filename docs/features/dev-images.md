@@ -56,6 +56,11 @@ is no network for them anyway).
 It is a release image (`sandbox-dev-web-debian12`) with its own entry in the signed toolchain manifest; `setup.sh
 --sandbox dev-web-debian12` starts it (alone). Smoke:
 `SANDBOX_TOOLKIT=dev-web-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_WEB=1`.
+`desktop-commander-debian12` (opt-in, 2026-11-14) is `dev-core-debian12` plus the upstream Desktop Commander MCP server
+0.3.1 from a hash-locked npm tree (install scripts off) and its fixed client `/usr/local/bin/desktop-commander`; the
+build fails unless the server's tool list has the reviewed digest. The probe lists `desktop-commander` as a javascript
+tool, which the gateway's `dc_*` tools need. Not a release image yet; `setup.sh --sandbox desktop-commander-debian12`
+builds and starts it (alone). See [desktop-commander-upstream.md](desktop-commander-upstream.md).
 `dev-systems-ubuntu2604` is the same toolkit on Ubuntu 26.04: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake from the
 dated snapshot and the same digest-pinned Go and Rust stages (built against an older glibc, which Ubuntu's newer glibc
 runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-systems-ubuntu2604` starts it (alone). Smoke:

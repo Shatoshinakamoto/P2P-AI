@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-14
+### Added
+- Go gateway: toolkit `dc-upstream` 0.1.0 (`dc_read_file`, `dc_list_directory`, `dc_get_file_info`, `dc_search`), the real
+  Desktop Commander server's read tools on runners of the opt-in `desktop-commander-debian12` image; sandbox tools can
+  now require a program in the runner's record (`needTool`). See `docs/features/desktop-commander-upstream.md` in the repository root.
+
 ## 2026-11-12
 ### Added
 - Go gateway: workspace tool `test_matrix` (toolkit `exec-sandbox` 0.3.0), the project's tests on every Linux

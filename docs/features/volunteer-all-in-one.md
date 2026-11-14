@@ -170,7 +170,7 @@ the tarballs are pinned by SHA-256 and were checked for CVEs on that day ([web-b
 dockur/windows 6.06 (MIT) was added on 2026-11-12 for the "with Windows" release, pinned by digest; no live image
 scan was possible that day, so its CVE status and the scan command are in
 [volunteer-windows-vm.md](volunteer-windows-vm.md) section 5. Desktop Commander (MIT) was checked on 2026-11-12 and not added: 0.3.1 pulls 650 npm packages with 2 high and
-4 moderate advisories. Its tools come from the gateway's bundle `desktop-commander` instead
+4 moderate advisories. Since 2026-11-14 the real server is also an opt-in runner image with four read-only tools ([desktop-commander-upstream.md](desktop-commander-upstream.md)). Its tools come from the gateway's bundle `desktop-commander` by default
 ([tool-bundles.md](tool-bundles.md) section 1.1).
 
 ## 6. Limitations and known risks

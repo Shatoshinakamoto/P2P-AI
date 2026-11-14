@@ -1,3 +1,45 @@
+## 2026-11-14 — Desktop Commander upstream server as an opt-in runner image
+- **Type:** hardening (new third-party component reviewed against its threat model)
+- **CVE / CWE / advisory:** GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch), GHSA-w5hq-g745-h8pq (uuid),
+  GHSA-4m76-xfj5-7975, GHSA-h7mg-cq63-vhpq, GHSA-3gg2-335m-rxc6, GHSA-46wx-v44x-9hh2, GHSA-4h7h-rv7c-7m2v (hono),
+  GHSA-qv5m-9pm6-hqp3, GHSA-jpvv-r467-5p4w (@hono/node-server), all moderate and cleared by overrides; CWE-494,
+  CWE-829, CWE-22, CWE-59, CWE-20, CWE-200, OWASP LLM03
+- **Severity:** moderate advisories (CVSS 3.4 to 5.3 as npm audit reports them); EPSS not checked; none KEV listed
+  (not checked against the KEV catalog by ID; no CVE IDs were reported for them)
+- **Affected:** `deploy/desktop-commander/` (new), `deploy/Dockerfile.sandbox.desktop-commander-debian12` (new),
+  `deploy/probe-platform.sh`, `deploy/peer-node/setup.sh`, `P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools.go`
+  (new), `node_workspace_sandbox.go` (`needTool` check).
+- **What changed:** the upstream server is installed with `npm ci --ignore-scripts` from a lockfile with integrity
+  hashes, resolved as of 2026-11-02 with five security overrides. A fixed client pins the server's tool list
+  (SHA-256 of names and schemas, checked at build with no network and at every call), maps only four read-only tools,
+  resolves every path inside the snapshot (links followed), turns telemetry off and never asks for a URL read. The
+  gateway sends the step only to runners that list the program, as a fixed read-class step with JSON built from
+  checked values.
+- **Why it is secure now:** supply chain pinned and reviewed (SLSA, NIST SP 800-161); least functionality (NIST CM-7);
+  path confinement in three layers (CWE-22, CWE-59); the server runs in the sandbox runner with no network, read-only
+  root, no capabilities, non-root, limits (NIST SC-39, CIS Docker 5.x).
+- **Verification:** HistoryTest `runs/2026-11-14_124245Z_gateway-go_a708aea` (pass), `runs/2026-11-14_124414Z_desktop-commander-client_a708aea`
+  (pass, 6 tests), `runs/2026-11-14_124428Z_desktop-commander_a708aea` (pass, 17 of 17, TEST ONLY stand-in image),
+  `runs/2026-11-14_124520Z_desktop-commander-deps_a708aea` (audit, install scripts, hashes, ages).
+
+## 2026-11-14 — Accepted risk: zod 3 in the Desktop Commander image
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** GHSA-mrhx-c7xc-m3w5 (zod, "can exhaust memory while validating oversized constrained
+  collections"); CWE-400, CWE-770
+- **Severity:** high, CVSS 3.1 7.5 `AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` as npm audit reports it; EPSS not checked;
+  KEV not checked by ID
+- **Affected:** `zod` 3.25.76 in `deploy/desktop-commander/package-lock.json` (the opt-in image only; no shipped
+  release image contains it).
+- **What changed:** nothing in zod. No 3.x release fixes the advisory; overriding zod 4.6.7 makes the server publish
+  empty input schemas (tested 2026-11-14), and 0.3.2 and 0.3.3 of the server still pin zod 3.
+- **Why it is secure now (compensating controls):** the server's only client is the fixed client, which receives
+  values the gateway checked and bounded (strings up to 256 bytes, numbers in ranges, no arrays or objects from the
+  caller) and builds the server's arguments itself, so no caller can send an oversized collection; the job runs with
+  the runner's memory and pid limits and a 50 s deadline; the image is opt-in. Revisit when the server moves to zod 4
+  or zod 3 gets a fix.
+- **Verification:** `runs/2026-11-14_124520Z_desktop-commander-deps_a708aea` (the finding is listed); the bounds are
+  tested in `runs/2026-11-14_124245Z_gateway-go_a708aea` and `runs/2026-11-14_124414Z_desktop-commander-client_a708aea`.
+
 ## 2026-11-12 — test_matrix: project files go to more nodes, under the same controls
 - **Type:** hardening (new feature reviewed against its threat model)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-639, CWE-613, CWE-400, CWE-200, OWASP LLM09

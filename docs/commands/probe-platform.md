@@ -19,7 +19,7 @@ It takes no arguments or flags. **Privileges:** none; it runs as the image's non
 | Tool looked for | Record entry | Tools listed when present |
 |---|---|---|
 | `python3 --version` | `{"language": "python"}` | `pip3`, `pip`, `pytest`, and the modules `numpy`, `pandas`, `pyarrow` when installed (checked with `python3 -E -P` and `importlib.util.find_spec`, which finds a module without importing it) |
-| `node --version` | `{"language": "javascript", "runtime": "node"}` | `npm`, `npx`, `chromium` (the dev-web image) |
+| `node --version` | `{"language": "javascript", "runtime": "node"}` | `npm`, `npx`, `chromium` (the dev-web image), `desktop-commander` (the opt-in Desktop Commander image's client, which the gateway's `dc_*` tools need) |
 | `go version` | `{"language": "go"}` | `gofmt` |
 | `rustc --version` | `{"language": "rust"}` | `cargo`, `rustfmt` |
 | `gcc --version` | `{"language": "c", "runtime": "gcc"}` | `make`, `cmake` |
