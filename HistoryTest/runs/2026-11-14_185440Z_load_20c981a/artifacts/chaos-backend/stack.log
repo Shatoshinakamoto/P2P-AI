@@ -1,0 +1,682 @@
+gateway-1        | 2026/11/14 18:54:44 p2p-gateway listening on 0.0.0.0:8080
+gateway-1        | 2026/11/14 18:54:44 node attachment listening on [::]:8090 (gateway_id=p2p-gateway gateway_public_key_hex=ca5a78d65a257d718d37b2627d7ab21e2824497172c407a583d634781e98147c)
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 52380)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 52390)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 52398)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 52418)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 52412)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 35154)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 52432)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 35166)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 35192)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 35160)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 35178)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 35206)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 34744)
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 35196)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 35220)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 34766)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 34760)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 34780)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 34770)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 59364)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 34796)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 59382)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 59402)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 59372)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 40866)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 59390)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 40880)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 59414)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 40890)
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 40868)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 49622)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 40886)
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 49640)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 40906)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 49648)
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 49628)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 49642)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | ----------------------------------------
+mock-ollama-1    | Exception occurred during processing of request from ('127.0.0.1', 50614)
+mock-ollama-1    | Traceback (most recent call last):
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-1    |     self.finish_request(request, client_address)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-1    |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-1    |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 49660)
+mock-ollama-1    |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-1    |     self.handle()
+mock-ollama-1    |     ~~~~~~~~~~~^^
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-1    |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-1    |     with owner.active_lock:
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-1    |          ^^^^^^^^^^^^^^^^^
+mock-ollama-1    | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-1    | ----------------------------------------
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | ----------------------------------------
+mock-ollama-b-1  | Exception occurred during processing of request from ('127.0.0.1', 50626)
+mock-ollama-b-1  | Traceback (most recent call last):
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+mock-ollama-b-1  |     self.finish_request(request, client_address)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+mock-ollama-b-1  |     self.RequestHandlerClass(request, client_address, self)
+mock-ollama-b-1  |     ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  |   File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+mock-ollama-b-1  |     self.handle()
+mock-ollama-b-1  |     ~~~~~~~~~~~^^
+mock-ollama-b-1  |   File "/app/tests/mocks.py", line 49, in handle
+mock-ollama-b-1  |     with owner.active_lock:
+mock-ollama-b-1  |          ^^^^^^^^^^^^^^^^^
+mock-ollama-b-1  | AttributeError: 'Mock' object has no attribute 'active_lock'
+mock-ollama-b-1  | ----------------------------------------

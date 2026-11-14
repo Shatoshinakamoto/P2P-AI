@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b28f0531e1f5f3c7e5658a815546a1c26846e23a6170b85c8a5641908f782746",
+   "size": 1742
+  },
+  "command.txt": {
+   "sha256": "a3428d49c7cc237fc7b40e679cdba6919ff50bcc2bb27028a700a85336060d8d",
+   "size": 363
+  },
+  "environment.md": {
+   "sha256": "cbbf72fd679a9fb7ff59002f4efc2208aa35901937354f2f79f9bdf659a7082c",
+   "size": 377
+  },
+  "logs/output.log": {
+   "sha256": "ed8ccc25a0c0389bb9f73d3390627282476cc6a153cf6bf7eddd89495af2feb2",
+   "size": 109
+  },
+  "results/summary.txt": {
+   "sha256": "ede6c8c36a6a29a67b6e1678656f5502f50a562979905f50b23a815a51152e2e",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64be0e2ed9208f9097fb7b20f15ea1753c79c7fb84f9216be00fd2106ffe0260",
+  "run_id": "2026-11-14_184958Z_load_20c981a"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:49:58Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_184958Z_load_20c981a-2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: gateway restarted at 90 s during load, Go nodes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

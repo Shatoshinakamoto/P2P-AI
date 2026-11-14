@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27fd86e0fffa748a84b42e71355cd41a207f3c9f7bc7c55f9b73f1a917dc0764",
+   "size": 2282
+  },
+  "artifacts/chaos-gateway/chaos.log": {
+   "sha256": "8a523649a8beee10b4ab26789c3a4f22ecff1609ec2e95170be5cc01fb4966ce",
+   "size": 76
+  },
+  "artifacts/chaos-gateway/load.log": {
+   "sha256": "6c17c2af5b986864eb4c00f07b68fb5ef655f5f8b29b4c8ff4220d87bea52e6a",
+   "size": 664
+  },
+  "artifacts/chaos-gateway/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/chaos-gateway/report.json": {
+   "sha256": "4f7e4b784a73a7db66f03d91756fda3ddd3133d00f30be5ef1e0008222574fe7",
+   "size": 2955
+  },
+  "artifacts/chaos-gateway/stack.log": {
+   "sha256": "2f82f07aa75e70fe5c3b49cb99266e239b38884ef1a34a2c2769a310ac70e33c",
+   "size": 93661
+  },
+  "artifacts/chaos-gateway/stats.csv": {
+   "sha256": "f11c9be4bd454afc04778be00fa5927071a80d40ade1ec4d6eba2145d7a2f4a6",
+   "size": 2263
+  },
+  "artifacts/chaos-gateway/up.log": {
+   "sha256": "95c94c117a5b35550869f2e1d18204335c4fef319ba607690a1f413f6ce6892c",
+   "size": 11697
+  },
+  "command.txt": {
+   "sha256": "83e17ff45044271f8f0b00f872c9b4af84f11f86692086d2e1ac42edbff0dbfc",
+   "size": 411
+  },
+  "environment.md": {
+   "sha256": "742029176da91e918f32db9b11fa7dddd26d7bbb1f5d67acb0925d3c22af5349",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "afae9e3cac97323b7a325141c124282c686e292a30be1d490d03c361c5250647",
+   "size": 889
+  },
+  "results/summary.txt": {
+   "sha256": "427721995f9913df6908e84111a45c0959322763d96bb9981aedfb8f1e728730",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a19fbc1425f32ca1a76bd70b8c55f95304c31f8a63e3a59fb833bf0b8d92f18",
+  "run_id": "2026-11-14_192101Z_load_fdf2ab9"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "fdf2ab98ad047882c52137249232f959407340f0",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:24:27Z",
+  "dirty": false,
+  "duration_s": 205.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_192427Z_load_fdf2ab9",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/chaos-gateway/stack.log": {
+    "private-ip": 300
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: gateway restarted at 90 s during load, Go nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0c6d888a0a439cc06a1dc559f73a31f6ae8fd85d6143fb1f2dfbc8dadad180d",
+   "size": 1740
+  },
+  "command.txt": {
+   "sha256": "ac97bacb136e46027497507859b4b4c1169578452d7f67bf3feed910316c2bd6",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "def9617560061b69a34c8928fbc76d024680558048194ec74db0877efcffb8fb",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "bec40b8552bc316ab53cc1f585d1f2007b2155ec782037f29eac30f8278f26dc",
+   "size": 326
+  },
+  "results/summary.txt": {
+   "sha256": "b2908f9c2483e0e696f3ae208aa2ce688b5121335e6c56623f27356a22d6bc03",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "acedca1523fb25db63053a5e6835094f8e06f81a7e20ca8ebabd9fd86c6a9ff2",
+  "run_id": "2026-11-14_185553Z_load_20c981a"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-14T18:59:15Z",
+  "dirty": true,
+  "duration_s": 4.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185915Z_scripts_20c981a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose mock Ollama parity test after the fix (9/9)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

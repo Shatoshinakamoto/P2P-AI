@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0fa8949a068cc67206d398a28ffc705c5b8f19b6f17c4ae0beae677628f3e94d",
+   "size": 1945
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "811dd1d261b8ca3169356fdd52d5f536c3bb551b38ffd4b992e6cee3ff36682e",
+   "size": 237
+  },
+  "logs/load.log": {
+   "sha256": "a7c179fe3b0678c70dd6e2ef2b6fef82c5b20f8c7c000a42d2730edef96da53e",
+   "size": 1016
+  },
+  "logs/stack.log": {
+   "sha256": "caa78da1bc73c27ac1df9c561de139c24f2fc9916188b05b4636571c581e3421",
+   "size": 1614284
+  },
+  "results/metrics-end.txt": {
+   "sha256": "f67a96a469d4edf5c9a0a67b53b4f5883ab8c817a691cb427d358e9b0e703b97",
+   "size": 566
+  },
+  "results/report.json": {
+   "sha256": "2d2a8cc6b7e26cd7f9635f555c26f2e0e3b64aca824097eb7a2f81667e1777ec",
+   "size": 4845
+  },
+  "results/stats.csv": {
+   "sha256": "bf8db259a99fc167b9785490a815cd3994b2a2a3e1fff7cae4dedd2848addbe9",
+   "size": 1543
+  },
+  "results/summary.txt": {
+   "sha256": "09cb8a4da580d9a4d5798ddc760bf7c9fad1bd2be4bae1e3f89e6a8a94384014",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ce9c78316f344e6308c085e6c60ed1815f2a4b302387cbc6f22bd5d770d55db",
+  "run_id": "2026-11-14_190157Z_load_22386c2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "2026-11-14T19:17:04Z",
+  "commit": "22386c23",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:59:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185951Z_load_22386c2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 4872
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread (load-soak.sh --out)",
+  "title": "Load test, two Go nodes, 8 clients, 120 s (capacity mode)",
+  "verdict": "pass",
+  "verdict_reason": "see results"
+ },
+ "schema": 1
+}

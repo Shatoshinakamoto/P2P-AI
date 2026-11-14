@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6fd8b6ba318e497c45dca2d93b61ce29a3d4be6e6344215ad8563fc84499ef3",
+   "size": 2218
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5983b32142c3e87ae501e3a0e19b44b554f274ae783df7d9e83ed05b04b6fcad",
+   "size": 237
+  },
+  "logs/load.log": {
+   "sha256": "edfd66a902e2e6fa89665b3f0e6f0cc21b6812736382fc26870de11a56d1b745",
+   "size": 654
+  },
+  "logs/stack.log": {
+   "sha256": "155dbbd805ff4c4e6d8f757128d3fb5a30239e5e287c8418960f273a5cd34720",
+   "size": 81086
+  },
+  "results/chaos.log": {
+   "sha256": "fd54ac17e15350744e0aa7e793228a9f35c2380e34f0226df0f559cbd9bd3f74",
+   "size": 176
+  },
+  "results/metrics-end.txt": {
+   "sha256": "2614a6f96320137336bac41b133570aca8c2c68ba79f02ae47527a8b9954d4bb",
+   "size": 563
+  },
+  "results/report.json": {
+   "sha256": "b440eea5f95e2f932e70abdd7dfc21a0e616757ce974f87a61aff15f2b4a758c",
+   "size": 2914
+  },
+  "results/stats.csv": {
+   "sha256": "f0112eb46f69d3b6dbc07bc50ea288ee49571d5e0b25b263df1959b58a11c773",
+   "size": 2100
+  },
+  "results/summary.txt": {
+   "sha256": "38a59968c7db140dc8d1adb9fb56737401123b36c4339695aa9a3f8e0ec3b87f",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd1b2bdab6f38cf33aea36b5d4b18a3830b941274a3fc97b5b1a5108d1e6dece",
+  "run_id": "2026-11-14_190342Z_load_22386c2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "2026-11-14T19:17:05Z",
+  "commit": "22386c23",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:07:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190706Z_load_22386c2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 258
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread (load-soak.sh --out)",
+  "title": "Chaos: node-b's mock Ollama killed at 60 s and started at 120 s, 1.5 req/s, Go nodes",
+  "verdict": "pass",
+  "verdict_reason": "see results"
+ },
+ "schema": 1
+}

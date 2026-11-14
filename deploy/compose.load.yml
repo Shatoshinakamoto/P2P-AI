@@ -18,6 +18,11 @@
 #     reachable gateway (NIST SC-5).
 #   - A metrics token is set (from the runner's env file) so the run can read /metrics for the
 #     gateway's own view of latency and in-flight work.
+#   - API keys are kept in GATEWAY_STATE_FILE on the gateway_data volume, as the production gateway file
+#     (deploy/gateway/compose.yml) does, so `load-soak.sh --chaos gateway` tests a restart the way it happens
+#     in production. Without it deploy/compose.yml keeps keys in memory, every client key is gone after a
+#     restart, and the clients are locked out by the auth-failure limit (load run 2026-11-14).
+#     SECURITY: the gateway writes the file owner-only on its own volume; it holds key hashes, not keys.
 # Every container keeps compose.yml's hardening: cap_drop ALL, no-new-privileges, read-only root,
 # resource limits, the private network. No secret is defined in this file.
 services:
@@ -31,3 +36,4 @@ services:
       GATEWAY_MAX_CONCURRENT_PER_KEY: ${LOAD_MAX_CONCURRENT_PER_KEY:-4}
       GATEWAY_MAX_CONCURRENT_GLOBAL: ${LOAD_MAX_CONCURRENT_GLOBAL:-256}
       GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
+      GATEWAY_STATE_FILE: /data/gateway-state.json

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7632cca22eb67393c0f50da16f94e957db1bc8a4e9eb1e4e16fdc83147e7d5a1",
+   "size": 1733
+  },
+  "command.txt": {
+   "sha256": "3409fe776c921f6a93a096a7255cf2473a2bbb61425d05a97e2933d9161a5804",
+   "size": 363
+  },
+  "environment.md": {
+   "sha256": "049eb7c08e06eee48d411b0245e7a57bd3740d50ae09d0ba6172ae0f52e97427",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "2032e88129a6c09eca7cdccf60ca95b386e5e0c979d9e644afa62a4b27d16b33",
+   "size": 109
+  },
+  "results/summary.txt": {
+   "sha256": "aac1b551e7c5b4d777b56972e286df1ee218af1c0c8fadcb9ad14d21ee529ce9",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3afc097f0ba48e86d67624df16ef95991f348d2a608115d7879ca6a00483ae9c",
+  "run_id": "2026-11-14_184957Z_load_20c981a-2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:49:58Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_184958Z_load_20c981a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b's backend (mock Ollama) killed at 60 s and started at 120 s during load, Go nodes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

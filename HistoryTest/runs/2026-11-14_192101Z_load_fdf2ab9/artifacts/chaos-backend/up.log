@@ -1,0 +1,265 @@
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.23kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway
+#2 transferring dockerfile: 2.05kB done
+#2 DONE 0.0s
+
+#3 [node internal] load build definition from Dockerfile.node.go
+#3 transferring dockerfile: 3.27kB done
+#3 DONE 0.0s
+
+#4 [mock-ollama-b internal] load build definition from Dockerfile.node
+#4 transferring dockerfile: 2.52kB done
+#4 DONE 0.0s
+
+#5 [node-b internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#6 DONE 0.1s
+
+#7 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#7 DONE 0.1s
+
+#8 [mock-ollama-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#8 DONE 0.1s
+
+#9 [node internal] load .dockerignore
+#9 transferring context: 186B done
+#9 DONE 0.0s
+
+#10 [mock-ollama-b 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#10 DONE 0.1s
+
+#11 [mock-ollama internal] load build context
+#11 transferring context: 2.18kB done
+#11 DONE 0.0s
+
+#12 [node-b internal] load build context
+#12 transferring context: 12.52kB 0.0s done
+#12 DONE 0.0s
+
+#13 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#13 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#13 DONE 0.1s
+
+#14 [node-b build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#14 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#14 DONE 0.1s
+
+#15 [node-b build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#15 CACHED
+
+#16 [node-b stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#16 CACHED
+
+#17 [node-b stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#17 CACHED
+
+#18 [node-b build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#18 CACHED
+
+#19 [node-b build 2/4] WORKDIR /src
+#19 CACHED
+
+#20 [node-b stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#20 CACHED
+
+#21 [node-b stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#21 CACHED
+
+#22 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#22 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#22 DONE 0.1s
+
+#23 [mock-ollama-b 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#23 CACHED
+
+#24 [mock-ollama-b 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#24 CACHED
+
+#25 [mock-ollama-b 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#25 CACHED
+
+#26 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#26 CACHED
+
+#27 [mock-ollama-b 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#27 CACHED
+
+#28 [mock-ollama-b 3/8] WORKDIR /app
+#28 CACHED
+
+#29 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#29 CACHED
+
+#30 [gateway internal] load build context
+#30 transferring context: 20.42kB 0.0s done
+#30 DONE 0.0s
+
+#31 [node-b] exporting to image
+#31 exporting layers done
+#31 exporting manifest sha256:618403af9aaf6d7ac9d3a4b7a73a0025c22d28fe9bef36373e6710e1d3ae152c done
+#31 exporting config sha256:c0b6a10923ee60ef9c0ac0e401e6e84f60c345cb1fc5dc18a67c34e77c10a772 0.0s done
+#31 ...
+
+#32 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#32 CACHED
+
+#33 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#33 CACHED
+
+#34 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#34 CACHED
+
+#19 [gateway build 2/4] WORKDIR /src
+#19 CACHED
+
+#35 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#35 CACHED
+
+#36 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#36 CACHED
+
+#31 [node-b] exporting to image
+#31 exporting attestation manifest sha256:c7fe414de43520202c5adafe5ce8080bbf53a52d84e41ef88598e740e819bf91
+#31 exporting attestation manifest sha256:c7fe414de43520202c5adafe5ce8080bbf53a52d84e41ef88598e740e819bf91 0.1s done
+#31 exporting manifest list sha256:a6b7d107eecd6803acf454c1fe3a362dd5c0cda36f0b38ea31df011362e30a4f 0.1s done
+#31 naming to docker.io/p2p-ai/node:go 0.0s done
+#31 unpacking to docker.io/p2p-ai/node:go
+#31 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#31 DONE 0.3s
+
+#37 [mock-ollama-b] exporting to image
+#37 exporting layers done
+#37 exporting manifest sha256:1d909648b061f2c04468df0882d0f90443a0fa8bbd7a1ca3ace4ad8d6ed68c5a done
+#37 exporting config sha256:97585ad52e3f560d4d3c2267a490abd92b3e1e8ebf14d2213a66afd7bef41a82 done
+#37 exporting attestation manifest sha256:847f3193678b5d5b7ef98b00814245a55d75d3fc1abf6978e941be2861cab68b 0.1s done
+#37 exporting manifest list sha256:e78250e6760845c4f00fb76048039067bb56a07108435d6f668c244804463073 0.1s done
+#37 naming to docker.io/p2p-ai/node:dev 0.0s done
+#37 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#37 DONE 0.3s
+
+#38 [node] exporting to image
+#38 exporting layers done
+#38 exporting manifest sha256:500bb6b0e806a56fc11bdda36505a39e0ae9baf827cc0dbd0c984c3844df1acf 0.0s done
+#38 exporting config sha256:63623034607a6df0ba2ea0c5d97ba96d8310b35ed8b79f1c875c1d2e70d425a2 0.0s done
+#38 exporting attestation manifest sha256:cfbf30ec6216e5aa8071140c0e14c26109fd59800c0d91b60f29fe7519c0efda 0.1s done
+#38 exporting manifest list sha256:cfb37846f891037770e36e6e3b101ae957bac30803546df5cb1951946f70061f 0.1s done
+#38 naming to docker.io/p2p-ai/node:go 0.0s done
+#38 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#38 DONE 0.3s
+
+#39 [gateway] exporting to image
+#39 exporting layers done
+#39 exporting manifest sha256:7eff142ec045d173cbe7b136f8557d4e97e79a92173cd0210b2f361030544f87 0.0s done
+#39 exporting config sha256:3d5fff0fa6068dbfb7548e7a88eb32d1278bcb2b19e31107762eb77ac6a6d33a 0.0s done
+#39 exporting attestation manifest sha256:aa79507a1d516e8baa1ca4e48c41d02f7b474997a8ae8c7bd18fdf43c86feee1 0.1s done
+#39 exporting manifest list sha256:e2eaae68a457acb89fefb33b2f09db5a8a2be6bfa3b06645df75158bec0c3964 0.0s done
+#39 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#39 DONE 0.3s
+
+#40 [mock-ollama] exporting to image
+#40 exporting layers done
+#40 exporting manifest sha256:1a19fca8555743d49ef4154b2ccf28d3d968d0e7eccd75278d9d7f0c8a90983d 0.0s done
+#40 exporting config sha256:0cc28840f142796c62e7faff4e3273d7df12e95b9d0e9825c25ea4b0cd99ad49 0.0s done
+#40 exporting attestation manifest sha256:260b9977c6f384ba26a32d68e5864214df131d90ee7b8020888d7d85cb6278d9 0.1s done
+#40 exporting manifest list sha256:0f23c074eec4af8f2f1172a9af5020103bb7421bcee138340ac58f24aa42d971 0.0s done
+#40 naming to docker.io/p2p-ai/node:dev 0.0s done
+#40 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#40 DONE 0.4s
+
+#41 [node-b] resolving provenance for metadata file
+#41 DONE 0.2s
+
+#42 [node] resolving provenance for metadata file
+#42 DONE 0.1s
+
+#43 [gateway] resolving provenance for metadata file
+#43 DONE 0.0s
+
+#44 [mock-ollama-b] resolving provenance for metadata file
+#44 DONE 0.1s
+
+#45 [mock-ollama] resolving provenance for metadata file
+#45 DONE 0.0s
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:dev Built 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_node_b_data Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_web_sock Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_node_b_data Created 
+ Network p2p-load_p2p Created 
+ Network p2p-load_p2p Created 
+ Container p2p-load-mock-ollama-b-1 Creating 
+ Container p2p-load-mock-ollama-1 Creating 
+ Container p2p-load-gateway-1 Creating 
+ Container p2p-load-gateway-1 Created 
+ Container p2p-load-mock-ollama-b-1 Created 
+ Container p2p-load-node-b-1 Creating 
+ Container p2p-load-mock-ollama-1 Created 
+ Container p2p-load-node-1 Creating 
+ Container p2p-load-node-b-1 Created 
+ Container p2p-load-node-1 Created 
+ Container p2p-load-mock-ollama-b-1 Starting 
+ Container p2p-load-gateway-1 Starting 
+ Container p2p-load-mock-ollama-1 Starting 
+ Container p2p-load-mock-ollama-b-1 Started 
+ Container p2p-load-gateway-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-mock-ollama-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-node-b-1 Starting 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-node-1 Starting 
+ Container p2p-load-node-b-1 Started 
+ Container p2p-load-node-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-node-1 Waiting 
+ Container p2p-load-node-b-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-node-b-1 Healthy 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-node-1 Healthy 

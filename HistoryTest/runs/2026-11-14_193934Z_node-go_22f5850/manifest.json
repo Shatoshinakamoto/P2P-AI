@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90c28ebb1ff4c27408a586a4b06d3fb5028e4efb0fc5a26c342e84d5ce29ad07",
+   "size": 1762
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4453d2c21caa6b513b084e55eb07727f3acd3aee680ba1f77338b5f3ea0373fb",
+   "size": 126
+  },
+  "logs/go-node-test.log": {
+   "sha256": "29f23efac5203cf65134c9c98d56d4bab061af1716e97f13c5823946ca9a9d4a",
+   "size": 917
+  },
+  "logs/mock.log": {
+   "sha256": "b6fa79e49e9abb5f3338e5ce23e879492bce22cb6676fc6815739dc04e03f3cc",
+   "size": 112
+  },
+  "results/summary.txt": {
+   "sha256": "27a32c87e23eba1c568a7cab1539a4a8337d9885f29eb27026d0af9fbc002fab",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0cf71e07a148b896b88d9b6cafcb7b5af224cd798cdcb857d7487b8715875ff",
+  "run_id": "2026-11-14_192427Z_load_fdf2ab9"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-14T19:39:34Z",
+  "commit": "22f5850c1e4153a097864c00ab5f4fa74deec27f",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:39:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_193934Z_node-go_22f5850",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud checks of the chaos-runs bundle rebased on main f332621",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

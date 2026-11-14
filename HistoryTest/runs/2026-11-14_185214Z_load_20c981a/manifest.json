@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11203a0959e086886781df6060a593696e7350f5f8e905eb8f061f1ee7c636a5",
+   "size": 1945
+  },
+  "artifacts/go-shedding/stack.log": {
+   "sha256": "f7ae1254a565a6e8624f9b2d1d5ba85bc06dcb3b4808997be2e2b3d6e55fe6c0",
+   "size": 46584
+  },
+  "artifacts/go-shedding/up.log": {
+   "sha256": "be3d0ab96fab13c33f18aa923bbbd5274455738b206eceb03d606b131142c019",
+   "size": 11477
+  },
+  "command.txt": {
+   "sha256": "0cc3b42d5c628e7c1a9414cc22ea3aa7e5d8d9606a5ad577066c2091f2881aaa",
+   "size": 385
+  },
+  "environment.md": {
+   "sha256": "53540ae5b961b473bad37a64e653ba0c92a32bbfaf8edd34bf4af35f265f95ab",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "72a3eaee0623400b2da31f970b46f77204a701f9230eac938663fd345e540b24",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "7dce66010875a995acb8f6290eb7fc7e9927b659e0bdd2534b2465fda6a8aa2e",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a4a928bc588cacc35851e0c6474cfd15212a8dbfc76ade8b9a8880e4777316d",
+  "run_id": "2026-11-14_185041Z_load_20c981a"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:52:14Z",
+  "dirty": false,
+  "duration_s": 72.6,
+  "exit_code": 3,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185214Z_load_20c981a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test, two Go nodes, 32 clients on one key, gateway default limits (shedding mode)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 3."
+ },
+ "schema": 1
+}

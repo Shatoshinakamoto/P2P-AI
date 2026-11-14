@@ -206,6 +206,8 @@ def main() -> int:
     ap.add_argument("--max-error-rate", type=float, default=0.01, help="highest share of error answers that still passes")
     ap.add_argument("--max-p95-ms", type=float, default=0.0, help="highest p95 of successful requests that passes (0 = no check)")
     ap.add_argument("--min-ok-rps", type=float, default=0.0, help="lowest rate of successful requests that passes (0 = no check)")
+    ap.add_argument("--require-recovery", action="store_true",
+                    help="fail unless the last full window has successful requests and no errors (chaos runs)")
     ap.add_argument("--out", default="", help="write the JSON report here")
     a = ap.parse_args()
 
@@ -303,6 +305,7 @@ def main() -> int:
         "config": {"concurrency": a.concurrency, "duration_s": a.duration, "rate": a.rate, "keys": a.keys,
                    "stream": a.stream, "max_tokens": a.max_tokens, "model": a.model, "allow_status": sorted(allowed),
                    "max_error_rate": a.max_error_rate, "max_p95_ms": a.max_p95_ms, "min_ok_rps": a.min_ok_rps,
+                   "require_recovery": a.require_recovery,
                    "gateway": f"{t.scheme}://{t.host}:{t.port}"},
         "elapsed_s": round(elapsed, 1),
         "requests": total, "ok": len(ok), "expected_refusals": len(expected), "errors": len(errors),
@@ -323,6 +326,16 @@ def main() -> int:
         failed.append(f"successful requests {report['ok_rps']}/s < {a.min_ok_rps}/s")
     if not ok and not allowed:
         failed.append("no successful request")
+    if a.require_recovery:
+        # The last full window (the one ending at --duration; the short tail after it holds only requests that
+        # were in flight) must have successes and no errors: after a fault the service must be back, not just
+        # inside the error budget (a run that sheds everything after a gateway restart passed the budget alone).
+        full = [w for w in windows if (w["start_s"] + a.window) <= a.duration]
+        last = full[-1] if full else (windows[-1] if windows else None)
+        ok_last = 0 if last is None else last["latency_ok"]["count"]
+        if last is None or ok_last == 0 or last["errors"]:
+            failed.append("no recovery: the last full window had %d successful requests and %d errors"
+                          % (ok_last, 0 if last is None else last["errors"]))
     report["verdict"] = "fail" if failed else "pass"
     report["failed_checks"] = failed
 

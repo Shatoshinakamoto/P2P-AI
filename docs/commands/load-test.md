@@ -67,6 +67,7 @@ flowchart LR
 | `--allow-status` | comma-separated codes, none | | Codes counted as expected refusals, not errors. |
 | `--max-error-rate` | share, 0.01 | 0-1 | Highest error share that passes. |
 | `--max-p95-ms` | ms, 0 | 0 = no check | Highest p95 of successful requests that passes. |
+| `--require-recovery` | flag | | Fail unless the last full window has successful requests and no errors. For chaos runs: the error budget alone passes a run that is never served again. |
 | `--min-ok-rps` | requests a second, 0 | 0 = no check | Lowest rate of successful requests that passes. |
 | `--out` | file | | JSON report. |
 
@@ -128,7 +129,7 @@ scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --s
 
 # Chaos: node-b crashes at 60 s and comes back at 120 s; at most 2 % errors, the rest served or shed.
 scripts/load-soak.sh --lang go --chaos node --duration 180 --concurrency 4 --rate 1.5 --window 30 \
-    -- --allow-status 429,503 --max-error-rate 0.02
+    -- --allow-status 429,503 --max-error-rate 0.02 --require-recovery
 
 # Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
 scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
@@ -141,6 +142,11 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-12 | [2026-11-12_064910Z_load_1e01729](../../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) | main 1e01729e, two Python nodes, 8 clients, 120 s | **fail**: 3,349 requests, 323 good, 3,005 `503`, 21 `502`. Both nodes quarantined again and again (below). |
 | 2026-11-12 | [2026-11-12_065233Z_load_ef510fd](../../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) | the busy-node fix, same load | **pass**: 744 requests, 359 good (3.0 a second), 385 `503` with `Retry-After`, 0 errors, 0 quarantines; p95 1,036 ms |
 | 2026-11-12 | [2026-11-12_065700Z_load_2a44779](../../HistoryTest/runs/2026-11-12_065700Z_load_2a44779/RUN.md) | one-hour soak, 4 clients at 1.5 requests a second | **pass**: 5,400 of 5,400 answered, 0 errors; p95 957-975 ms in every 5-minute window (no drift); gateway memory 13 MiB at start, 23 MiB peak, 19 MiB at the end; nodes flat at 25 MiB |
+| 2026-11-14 | [2026-11-14_185951Z_load_22386c2](../../HistoryTest/runs/2026-11-14_185951Z_load_22386c2/RUN.md) | two Go nodes, 8 clients, 120 s | **pass**: 4,866 requests, 359 good (3.0 a second), 4,507 shed with 503, 0 errors; p95 18.5 ms (Go nodes answer in about 10 ms; Python nodes wait for their 1 s poll) |
+| 2026-11-14 | [2026-11-14_190157Z_load_22386c2](../../HistoryTest/runs/2026-11-14_190157Z_load_22386c2/RUN.md) | two Go nodes, 32 clients on one key, gateway default limits | **pass**: 9,730 requests, 226 good, 9,427 `429` and 77 `503`, 0 errors |
+| 2026-11-14 | [2026-11-14_191728Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_191728Z_load_fdf2ab9/RUN.md) | `--chaos node`: node-b killed at 60 s, back at 120 s | **pass**: 272 of 272 good, 0 errors, p95 under 22 ms in every window |
+| 2026-11-14 | [2026-11-14_192101Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md) | `--chaos backend`: node-b's backend killed at 60 s, back at 120 s | **pass** (259 of 259 good, 0 errors), with an open finding: the two requests sent to node-b right after the crash took 10 s and 30 s before failover |
+| 2026-11-14 | [2026-11-14_192427Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md) | `--chaos gateway`: gateway restarted at 90 s | **pass**: 272 good, 20 `503` while the nodes re-attached, 4 dropped connections during the restart, served again in the next window |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -148,6 +154,8 @@ above that. The gateway counted each refusal as a node failure, so after three i
 ended; then the cycle repeated (POST `/v1/admin/scheduler/explain` during the run: both nodes "node is quarantined").
 Fixed in the Go gateway: a capacity refusal now fails over without a failure count
 ([features/gateway-scheduler.md](../features/gateway-scheduler.md) section 2.3).
+
+**What the chaos runs found (2026-11-14).** The first gateway-restart run served nothing after the restart: `deploy/compose.yml` keeps API keys in memory, so the clients' keys were gone and their 401s tripped the auth-failure lockout. `compose.load.yml` now keeps keys in `GATEWAY_STATE_FILE`, as the production gateway file does, and `--require-recovery` fails a run whose last full window is not served ([first run](../../HistoryTest/runs/2026-11-14_191031Z_load_22386c2/RUN.md)). A crashed backend still stalls the requests a node takes right after the crash for 10 to 30 s; a 5 s bound on the backend connect in the Go node did not change that, so the cause is open (probably several backend calls per job, each waiting while the stopped container's name no longer resolves).
 
 **Latency.** Every good answer takes about 1 s because attached nodes pick up jobs on their heartbeat (1 s by
 default). That is the known poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).

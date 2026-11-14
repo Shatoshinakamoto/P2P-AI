@@ -1,3 +1,23 @@
+## 2026-11-14 - Chaos and Go-node load runs on the PC; mock Ollama check in CI
+
+Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: load, soak and chaos tests). Guide: [commands/load-test.md](commands/load-test.md).
+
+### Fixed
+- Compose mock Ollama: #481 gave `deploy/mock_ollama.py` the attributes the node suite's shared handler reads (`active`, `active_lock`, `closing`, the `embed_`/`show_` overrides); before it every Compose stack using the mock failed to start on main 20c981a4. `scripts/test_mock_ollama.py`, which caught it, now runs in the CI `scripts` job and in the manual test procedure.
+- `deploy/compose.load.yml` keeps API keys in `GATEWAY_STATE_FILE`, so a gateway restart in a chaos run behaves as in production.
+- `scripts/load-soak.sh`: its background jobs no longer hold the caller's output, so the HistoryTest recorder can save its capture on Windows.
+
+### Added
+- `scripts/load_test.py --require-recovery`: the last full window must be served without errors.
+- Go node: the TCP connect to the provider Ollama is bounded by 5 s (was 30 s). It did not remove the backend-crash stall it was aimed at (below); it stays as a bound.
+
+### Tests
+- PC, two Go nodes: capacity (0 errors, p95 18.5 ms), shedding (0 errors, only 429/503), node crash, backend crash and gateway restart (each recovered). Runs in [commands/load-test.md](commands/load-test.md), Results.
+- Open finding: after a backend crash, the requests a node takes in the first seconds wait 10 to 30 s before the gateway fails over.
+
+### Dependencies
+- None.
+
 ## 2026-11-14 - Self-training checks: blocked mode, Docker test, Windows batch st5
 
 ### Added

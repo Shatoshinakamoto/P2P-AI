@@ -1,0 +1,11 @@
+id: 2026-11-14_185440Z_load_20c981a
+verdict: fail
+verdict_reason: The command ended with exit code 3.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 3
+duration_s: 72.5
+commit: 20c981a42d581768c0e906c8c2d0e0c81da8bb4b
+machine: pc

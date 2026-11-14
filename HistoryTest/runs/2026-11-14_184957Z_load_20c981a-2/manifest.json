@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "30fd0db9941c2ee60746f5f6197b2686da77484580feb675c96f34dbc654f3f0",
+   "size": 1823
+  },
+  "command.txt": {
+   "sha256": "c7449d181e843ed4278ad60c92e870ab0ecb556187066c0dcbc3e29248d1737e",
+   "size": 357
+  },
+  "environment.md": {
+   "sha256": "c01a23e29c44386994e0bc16b573ad1b8969ab517a24b8eadcef44909728df66",
+   "size": 377
+  },
+  "logs/output.log": {
+   "sha256": "20bf0cfba04941ff270a106d4a24f9e8699198624bf906da52d2796370cc77a3",
+   "size": 109
+  },
+  "results/summary.txt": {
+   "sha256": "ec829c2b3dacb54f8f595a5634e76a3adae6f482d962807cad45f9898633cc33",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5a67a2fb54ce00a6ba862d49ab4f6be1df3944de6790381ef40813d74d81fca",
+  "run_id": "2026-11-14_184957Z_load_20c981a"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:49:57Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_184957Z_load_20c981a-2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b killed (SIGKILL) at 60 s and started at 120 s during 1.5 req/s load, Go nodes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

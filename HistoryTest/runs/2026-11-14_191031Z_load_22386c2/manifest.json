@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44e8e51089f6d181b996acc09cfa26ce6b5c21c144a194c33dbbdb6bc5d3bdca",
+   "size": 2447
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "60f8254e247cf2554b47389646a4f01a087976e9a97bfb823976d478399cfb6d",
+   "size": 237
+  },
+  "logs/load.log": {
+   "sha256": "bb62f2bf0511ed1168ef87bd4b469838fb60edc30df9ee3af59a9dc691966dd5",
+   "size": 681
+  },
+  "logs/stack.log": {
+   "sha256": "f053c892755af0cd288c9c8f2a44f2debd4be86517c3190e42cdb24107fe6046",
+   "size": 419435
+  },
+  "results/chaos.log": {
+   "sha256": "485d4c2823b625498d4a0c56d80663464ecff7cb902fdf5a9e59929be1fcb994",
+   "size": 76
+  },
+  "results/metrics-end.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/report.json": {
+   "sha256": "2a2512f39d974dc17819c9b82c0e0822a9d2c344f43071d850b544c9d154275e",
+   "size": 2582
+  },
+  "results/stats.csv": {
+   "sha256": "26fc9e60ba6fe26f309fa1ac691c9bd30cedf7221d9db56697109f9094ef3420",
+   "size": 2263
+  },
+  "results/summary.txt": {
+   "sha256": "fe0d2b549bfd48a4e31f326110e030e76c6df59e047e723ff134ab1347435e6b",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "908436f9dcc293ef3ae1692e4a845cb6f935cfcc658a7e79f8924092a9e0b21a",
+  "run_id": "2026-11-14_190706Z_load_22386c2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "2026-11-14T19:17:06Z",
+  "commit": "22386c23",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:10:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_191031Z_load_22386c2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 1913
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread (load-soak.sh --out)",
+  "title": "Chaos: gateway restarted at 90 s during load, Go nodes (no recovery)",
+  "verdict": "fail",
+  "verdict_reason": "see results"
+ },
+ "schema": 1
+}

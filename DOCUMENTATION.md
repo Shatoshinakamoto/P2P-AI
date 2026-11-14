@@ -4792,7 +4792,7 @@ A skipped check is not a pass. A check that could not run is named as "not run" 
 | `typescript`, `web` | `npm ci && npm test` in `P2P-AI-Gateways/TypeScript` and `P2P-AI-Nodes/TypeScript`; in `P2P-AI-Web/TypeScript`: `npm ci --no-fund`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` | |
 | `python` | In `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` and `P2P-AI-Gateways/NodeBridge`: install its `requirements.txt`, then `python -m compileall -q .` and its tests | |
 | `test-all` | `bash scripts/test-all.sh` (Linux); `./scripts/test-all.ps1` on the PC (Windows) | |
-| `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `python3 -I scripts/test_p2p_runner.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
+| `scripts` | `bash -n scripts/*.sh`; `python3 -I scripts/test_p2p_network_check.py`; `python3 -I scripts/test_p2p_runner.py`; `python3 -I scripts/test_mock_ollama.py`; `docker compose config --quiet` for the root file (with `--profile p2p-node`, and with the direct overlay), `deploy/compose.yml`, `deploy/peer-node/compose.yml` and `deploy/sharded/compose.yml` | `docker compose config` needs only the client, not a daemon. |
 | `secret-scan` | `gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .` (pinned 8.30.1, [commands/ci-install-scanners.md](docs/commands/ci-install-scanners.md)); for uncommitted work, `gitleaks dir` on a copy of the changed files | |
 | `sast` | Bandit 1.9.4, gosec v2.30.0 (also with `GOOS=linux`) and Semgrep 1.184.0 (`p/default`, through Docker on Windows), then `python3 scripts/sast_gate.py check ...` ([commands/sast-gate.md](docs/commands/sast-gate.md)) | |
 | `security-scans` | `govulncheck ./...`, `cargo audit`, `pip-audit -r requirements.txt`, `npm audit --omit=dev --audit-level=high`, `trivy config --severity HIGH,CRITICAL .` | They need the advisory databases. When the network policy blocks one, say so in the PR. Do not report it as clean. |
@@ -4973,7 +4973,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
 - [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). All five node languages in Docker on the PC, 26/26 each (2026-11-14, [commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: overload (a node at its in-flight limit; the load test covers a node at its own job limit), more than two nodes.
 - [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). Open: `--backend gpu` (needs GPU reservations in the Compose files) and `--no-pull`. (NEXT_TODO P0.4)
-- [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Open: a 24 h soak, chaos tests, a run with a real model.
+- [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Chaos runs done 2026-11-14 with Go nodes: a node crash, a backend crash and a gateway restart, each recovered (`load-soak.sh --chaos`). Open: a 24 h soak, network faults, a run with a real model, and the 10 to 30 s stall of requests a node takes right after its backend crashes.
 - [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](docs/commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Go gateway also done on 2026-11-08: five fuzz tests for chat requests, plan requests, node-port messages, node results and Redis records ([features/fuzz-testing.md](docs/features/fuzz-testing.md)). Open: the Python, TypeScript and Rust gateways, the five nodes, and a CI job for coverage-guided runs once Actions is back. (NEXT_TODO section 6)
 - [~] Cap generated tokens per request: neither the gateways nor the nodes bound `max_tokens` / `num_predict` (Ollama's -1 means no limit); only the job timeout does. Gateway side done in the Go and Python gateways by PR #45 (`GATEWAY_MAX_OUTPUT_TOKENS`, option ranges) and checked by `FuzzParseChatRequest`; TypeScript and Rust in PR #71; node side handed to section 5. (found by the Go fuzz work, 2026-11-08)
 
@@ -5668,7 +5668,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 | Area | Required before public launch | State |
 |---|---|---|
 | Build | All components compile in CI on clean machines | 🟡 they did on 2026-11-02, the last CI run. Since then builds are checked by hand (cloud container and Windows PC). |
-| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12). Missing: a 24 h soak, chaos tests, any test across two machines or a WAN. |
+| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12); chaos runs (node crash, backend crash, gateway restart) with Go nodes, each recovered (2026-11-14). Missing: a 24 h soak, network faults, any test across two machines or a WAN. |
 | AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles, MFA | 🟡 **Web:** Argon2id (PBKDF2 for FIPS, scrypt fallback), opaque HttpOnly sessions, CSRF, roles in the database, TOTP two-factor with recovery codes and `MFA_REQUIRE_ADMIN`, per-user gateway keys (2026-11-08). **Gateways:** hash-only API keys, owner-only atomic key store. Missing: the web app still holds the gateway admin key to issue user keys (a role limited to user keys is a `TODO(security)`). |
 | Limits | Fail-closed rate limits, caps, per-IP flood control, graceful overload | 🟡 per-key and per-IP rate limits, lockout, monthly and concurrency caps in every gateway; the Go gateway shares them across replicas through Redis. Since 2026-11-12 a full node is failed over, not quarantined, and an overloaded model answers 503 with `Retry-After`. The gateway does not yet know a node's own job and rate limits. |
 | Transport | TLS on gateway, mTLS control plane, TLS pin | 🟡 native TLS (1.2 minimum) in all 4 gateways; CA files and pins in the nodes, and mTLS and a pin in the Rust node (2026-11-08). The C++ node uses plain HTTP on Windows (use a TLS sidecar). No run with real certificates over a WAN. |
@@ -5686,7 +5686,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 - **Secrets in git history:** dev secrets committed in the root `.env` (commit 3a6d2fd) must be rotated; the file is untracked since 2026-11-07 but stays in history.
 - **No multi-machine evidence:** no two-host run over a LAN or WAN (stages 2 and 3 of [testing/two-host-tls-test-plan.md](docs/testing/two-host-tls-test-plan.md)), no live discovery with public gateways, no two-machine sharded inference.
 - **No Linux host run:** the stacks have not run on a dedicated Linux Docker Engine host, nor with GPU passthrough (AMD ROCm or NVIDIA) on Linux.
-- **Scale:** a 24 h soak, chaos tests and gateway replicas with attached nodes (replicas phases 1 and 2) are open; tracing is missing.
+- **Scale:** a 24 h soak, network-fault tests and gateway replicas with attached nodes (replicas phases 1 and 2) are open; tracing is missing.
 - Sharded inference is not in the live request path, and the runtime has no GPU backend. AMD, Intel and Apple GPU detection in the runtime is tested with mocks only.
 - The C++ node uses plain HTTP on Windows.
 - A node's hardware is a claim; there is no hardware attestation.
@@ -31003,6 +31003,7 @@ flowchart LR
 | `--allow-status` | comma-separated codes, none | | Codes counted as expected refusals, not errors. |
 | `--max-error-rate` | share, 0.01 | 0-1 | Highest error share that passes. |
 | `--max-p95-ms` | ms, 0 | 0 = no check | Highest p95 of successful requests that passes. |
+| `--require-recovery` | flag | | Fail unless the last full window has successful requests and no errors. For chaos runs: the error budget alone passes a run that is never served again. |
 | `--min-ok-rps` | requests a second, 0 | 0 = no check | Lowest rate of successful requests that passes. |
 | `--out` | file | | JSON report. |
 
@@ -31064,7 +31065,7 @@ scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --s
 
 # Chaos: node-b crashes at 60 s and comes back at 120 s; at most 2 % errors, the rest served or shed.
 scripts/load-soak.sh --lang go --chaos node --duration 180 --concurrency 4 --rate 1.5 --window 30 \
-    -- --allow-status 429,503 --max-error-rate 0.02
+    -- --allow-status 429,503 --max-error-rate 0.02 --require-recovery
 
 # Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
 scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
@@ -31077,6 +31078,11 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-12 | [2026-11-12_064910Z_load_1e01729](HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) | main 1e01729e, two Python nodes, 8 clients, 120 s | **fail**: 3,349 requests, 323 good, 3,005 `503`, 21 `502`. Both nodes quarantined again and again (below). |
 | 2026-11-12 | [2026-11-12_065233Z_load_ef510fd](HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) | the busy-node fix, same load | **pass**: 744 requests, 359 good (3.0 a second), 385 `503` with `Retry-After`, 0 errors, 0 quarantines; p95 1,036 ms |
 | 2026-11-12 | [2026-11-12_065700Z_load_2a44779](HistoryTest/runs/2026-11-12_065700Z_load_2a44779/RUN.md) | one-hour soak, 4 clients at 1.5 requests a second | **pass**: 5,400 of 5,400 answered, 0 errors; p95 957-975 ms in every 5-minute window (no drift); gateway memory 13 MiB at start, 23 MiB peak, 19 MiB at the end; nodes flat at 25 MiB |
+| 2026-11-14 | [2026-11-14_185951Z_load_22386c2](HistoryTest/runs/2026-11-14_185951Z_load_22386c2/RUN.md) | two Go nodes, 8 clients, 120 s | **pass**: 4,866 requests, 359 good (3.0 a second), 4,507 shed with 503, 0 errors; p95 18.5 ms (Go nodes answer in about 10 ms; Python nodes wait for their 1 s poll) |
+| 2026-11-14 | [2026-11-14_190157Z_load_22386c2](HistoryTest/runs/2026-11-14_190157Z_load_22386c2/RUN.md) | two Go nodes, 32 clients on one key, gateway default limits | **pass**: 9,730 requests, 226 good, 9,427 `429` and 77 `503`, 0 errors |
+| 2026-11-14 | [2026-11-14_191728Z_load_fdf2ab9](HistoryTest/runs/2026-11-14_191728Z_load_fdf2ab9/RUN.md) | `--chaos node`: node-b killed at 60 s, back at 120 s | **pass**: 272 of 272 good, 0 errors, p95 under 22 ms in every window |
+| 2026-11-14 | [2026-11-14_192101Z_load_fdf2ab9](HistoryTest/runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md) | `--chaos backend`: node-b's backend killed at 60 s, back at 120 s | **pass** (259 of 259 good, 0 errors), with an open finding: the two requests sent to node-b right after the crash took 10 s and 30 s before failover |
+| 2026-11-14 | [2026-11-14_192427Z_load_fdf2ab9](HistoryTest/runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md) | `--chaos gateway`: gateway restarted at 90 s | **pass**: 272 good, 20 `503` while the nodes re-attached, 4 dropped connections during the restart, served again in the next window |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -31084,6 +31090,8 @@ above that. The gateway counted each refusal as a node failure, so after three i
 ended; then the cycle repeated (POST `/v1/admin/scheduler/explain` during the run: both nodes "node is quarantined").
 Fixed in the Go gateway: a capacity refusal now fails over without a failure count
 ([features/gateway-scheduler.md](docs/features/gateway-scheduler.md) section 2.3).
+
+**What the chaos runs found (2026-11-14).** The first gateway-restart run served nothing after the restart: `deploy/compose.yml` keeps API keys in memory, so the clients' keys were gone and their 401s tripped the auth-failure lockout. `compose.load.yml` now keeps keys in `GATEWAY_STATE_FILE`, as the production gateway file does, and `--require-recovery` fails a run whose last full window is not served ([first run](HistoryTest/runs/2026-11-14_191031Z_load_22386c2/RUN.md)). A crashed backend still stalls the requests a node takes right after the crash for 10 to 30 s; a 5 s bound on the backend connect in the Go node did not change that, so the cause is open (probably several backend calls per job, each waiting while the stopped container's name no longer resolves).
 
 **Latency.** Every good answer takes about 1 s because attached nodes pick up jobs on their heartbeat (1 s by
 default). That is the known poll delay, not load ([latency-baseline.md](docs/commands/latency-baseline.md), Limitations).
@@ -37064,6 +37072,7 @@ deployment file.
 | `gateway.environment.GATEWAY_IP_RATE_RPS` / `_BURST` | `${LOAD_IP_RATE_RPS:-20}` / `${LOAD_IP_RATE_BURST:-40}` | no | Per-client-IP rate limit (all test clients share one IP). |
 | `gateway.environment.GATEWAY_MAX_CONCURRENT_PER_KEY` | `${LOAD_MAX_CONCURRENT_PER_KEY:-4}` | no | In-flight requests per key. |
 | `gateway.environment.GATEWAY_MAX_CONCURRENT_GLOBAL` | `${LOAD_MAX_CONCURRENT_GLOBAL:-256}` | no | In-flight requests for the gateway. |
+| `gateway.environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | yes | API key digests and usage on the gateway's volume, so a restart (`--chaos gateway`) keeps the keys, as `deploy/gateway/compose.yml` does. Written owner-only; holds digests, never keys (CWE-256). Added 2026-11-14. |
 | `gateway.environment.GATEWAY_METRICS_TOKEN` | `${GATEWAY_METRICS_TOKEN:-}` | no | Turns on `/metrics` for the run (the scheduler counters). Secret; from the env file. |
 
 **Security impact.** With the `LOAD_*` values unset, the gateway keeps its default limits (`load-soak.sh --mode

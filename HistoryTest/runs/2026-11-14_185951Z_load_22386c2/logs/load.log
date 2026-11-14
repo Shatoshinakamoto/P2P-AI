@@ -1,0 +1,18 @@
+load: 8 clients, 2 keys, 120s, stream=mixed, model=mock-model:1b
+requests 4866  ok 359  expected refusals 4507  errors 0  error rate 0.0000  40.52 req/s
+latency ok: p50 10.0 ms  p95 18.5 ms  p99 19.5 ms  max 20.7 ms
+by status: 200=359, 503=4507
+  window   0 +     0s     506 req     0 err  p95 18.9 ms
+  window   1 +    10s     396 req     0 err  p95 13.9 ms
+  window   2 +    20s     396 req     0 err  p95 12.4 ms
+  window   3 +    30s     396 req     0 err  p95 13.4 ms
+  window   4 +    40s     396 req     0 err  p95 14.7 ms
+  window   5 +    50s     397 req     0 err  p95 13.4 ms
+  window   6 +    60s     399 req     0 err  p95 14.0 ms
+  window   7 +    70s     399 req     0 err  p95 13.6 ms
+  window   8 +    80s     395 req     0 err  p95 12.9 ms
+  window   9 +    90s     393 req     0 err  p95 17.8 ms
+  window  10 +   100s     396 req     0 err  p95 13.6 ms
+  window  11 +   110s     396 req     0 err  p95 15.4 ms
+  window  12 +   120s       1 req     0 err  p95 8.5 ms
+VERDICT pass

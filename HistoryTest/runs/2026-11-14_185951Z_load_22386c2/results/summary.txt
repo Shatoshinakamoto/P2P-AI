@@ -1,0 +1,11 @@
+id: 2026-11-14_185951Z_load_22386c2
+verdict: pass
+verdict_reason: see results
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 22386c23
+machine: pc

@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33d8e4d8ddfa30520f2de05bfc9728fd61c6dbce24a2b4c5ae477da73d6b0547",
+   "size": 2247
+  },
+  "artifacts/chaos-node/chaos.log": {
+   "sha256": "388e37964cafb9179dab8eb470e980ec5220f7b948a0a908786aee39121c390a",
+   "size": 148
+  },
+  "artifacts/chaos-node/load.log": {
+   "sha256": "fca5124fe6494352c543263f0fc27a5af363caffc5db1acebc20b615476226f1",
+   "size": 653
+  },
+  "artifacts/chaos-node/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/chaos-node/report.json": {
+   "sha256": "b87ea04e91c109d800b9d42abd1a3c0fcc2fd5e49a4c2b0db8392ee3aa37eee3",
+   "size": 2934
+  },
+  "artifacts/chaos-node/stack.log": {
+   "sha256": "633f906fa4911a9797754131169159612da922688075d84590d65604a582db50",
+   "size": 88161
+  },
+  "artifacts/chaos-node/stats.csv": {
+   "sha256": "9b339482358a4e14387607d7d6be00e8d68f1db9be5432795baf67844ffe0ba8",
+   "size": 2120
+  },
+  "artifacts/chaos-node/up.log": {
+   "sha256": "0fdfc01acefff98a0e052fe41f6e3602950324d8bfdf1a10021eaed04ffcc63b",
+   "size": 12737
+  },
+  "command.txt": {
+   "sha256": "c5f6f68d9822a732298dd126320e1b325f8eeb2a22a00e5ad5cbf18d08438039",
+   "size": 405
+  },
+  "environment.md": {
+   "sha256": "64c4c6451130eb73b8ebbf5623fa50d38ca20194caecb902371e08771cc40abf",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "cfaf34f6f8b70177892d034189073baa33d5994870cca4d6d99d4fb3b1002859",
+   "size": 875
+  },
+  "results/summary.txt": {
+   "sha256": "e2c86b4a2836b9813957c74b3ae426c6297a5f98f002171f3a5ab369dce7ea4e",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a88a7aa292bf42a2782c0888262ae632c3c1d3b7d96a522328ea773608ac7d6",
+  "run_id": "2026-11-14_191031Z_load_22386c2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "fdf2ab98ad047882c52137249232f959407340f0",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:17:28Z",
+  "dirty": false,
+  "duration_s": 212.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_191728Z_load_fdf2ab9",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/chaos-node/stack.log": {
+    "private-ip": 279
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b killed (SIGKILL) at 60 s and started at 120 s during 1.5 req/s load, Go nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

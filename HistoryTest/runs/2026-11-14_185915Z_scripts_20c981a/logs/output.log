@@ -1,0 +1,7 @@
+........C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\tempfile.py:538: ResourceWarning: Implicitly cleaning up <HTTPError 404: 'Not Found'>
+  _warnings.warn(self.warn_message, ResourceWarning)
+.
+----------------------------------------------------------------------
+Ran 9 tests in 4.102s
+
+OK

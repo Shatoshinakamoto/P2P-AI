@@ -1,0 +1,4 @@
+2026-11-14T19:04:42Z kill node-b (SIGKILL)
+2026-11-14T19:04:42Z killed node-b
+2026-11-14T19:05:42Z start node-b
+2026-11-14T19:05:43Z started node-b

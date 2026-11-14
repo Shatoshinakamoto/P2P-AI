@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19886096dbeca5266f9c532de0f7b3b5f8a0d27c673f845daeecb350b7efa349",
+   "size": 1674
+  },
+  "command.txt": {
+   "sha256": "0dca04c61e856ba48b1dc754e9cdb03da52a0aaa0640b6af9bc3e1ed79d93706",
+   "size": 321
+  },
+  "environment.md": {
+   "sha256": "be15c4950d7f5e2dc6a7cc039576e6802093053fa909ff885a62016f650f2c67",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "6c499792247e6bcd4131cff427400db709bd5ac6a6538335b8b7063a9273f17f",
+   "size": 109
+  },
+  "results/summary.txt": {
+   "sha256": "4a181038912eab970bb241c39e03b234b2dc208aba6c0c042941922351349374",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "820b1ff524ae049f28fc1bf5c452c34e9e4b5dd272d3f99895063531b4451366",
+  "run_id": "2026-11-14_133705Z_node-python_9f40706"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:49:53Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_184953Z_load_20c981a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test, two Go nodes, 8 clients, 120 s (capacity mode)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
