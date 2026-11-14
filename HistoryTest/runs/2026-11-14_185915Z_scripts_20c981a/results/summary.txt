@@ -1,0 +1,11 @@
+id: 2026-11-14_185915Z_scripts_20c981a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.3
+commit: 20c981a42d581768c0e906c8c2d0e0c81da8bb4b
+machine: pc

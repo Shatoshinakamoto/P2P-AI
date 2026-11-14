@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "143e09b74bb1c544122223aa1c3db0bb1955758c73f973c04766c893bee26ddc",
+   "size": 1849
+  },
+  "artifacts/go-capacity/stack.log": {
+   "sha256": "a0cf85a3130e40974bb50f16ff2216015141e2c5f894d588835b59b70346461a",
+   "size": 47268
+  },
+  "artifacts/go-capacity/up.log": {
+   "sha256": "be9c51e38c9e87a7f5b9f9a5ede90a3effc0edf62b18a96be383323a2274debe",
+   "size": 12178
+  },
+  "command.txt": {
+   "sha256": "8d606ab86f6d2d75daa2016ba2369e148f1aa9c9115adb5e59bc42b3bb1ef961",
+   "size": 350
+  },
+  "environment.md": {
+   "sha256": "674748bae70fa69aea6db953888e36e53c8d8e2c393e683d89aa9136d402a973",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "5b4be69c29e3f4e2fafabc7b822067f0b31413e5ea591bc113d5ffdae8e861b3",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "5aaa359de52f081ec4202870dcc7572fa3c34db315634f741a578ae3fb7a864d",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53ae582d4e698796ca21876bfee3945be67cd2d5645f25c1ac0f64d133e64b07",
+  "run_id": "2026-11-14_184958Z_load_20c981a-2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:50:41Z",
+  "dirty": false,
+  "duration_s": 92.4,
+  "exit_code": 3,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185041Z_load_20c981a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test, two Go nodes, 8 clients, 120 s (capacity mode)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 3."
+ },
+ "schema": 1
+}

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7aed6964a338eb43250d3febb4d0dff250528d945b1594ee56704d0ee65d041",
+   "size": 1992
+  },
+  "artifacts/chaos-node/stack.log": {
+   "sha256": "0acfb1fa07b47d72d028700d9e54dfcb7fbd0d5d1c12da07103425772f7fcf0a",
+   "size": 47256
+  },
+  "artifacts/chaos-node/up.log": {
+   "sha256": "6f26155c75496bb16d504a7961265bd1ea5aff8536cf79d1d2a1a3f786ad57b6",
+   "size": 11117
+  },
+  "command.txt": {
+   "sha256": "3d82c5b08af443dc86c967745d54f68292fd2465d06a30a7bab073312dec7ecd",
+   "size": 386
+  },
+  "environment.md": {
+   "sha256": "813460f38d4c153ae0057d811e8d2a285d0b4fadc3aca0f78617a51aec6ff45a",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "5b5e4be1564eadb1a8312918b11ef1d0fbc4299f2b24c458cec823bbd005ab31",
+   "size": 173
+  },
+  "results/summary.txt": {
+   "sha256": "78140aa865111f98330127f19e6edae74ae761f5d81e1bb269f0db7188e74219",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de25fa1091b6a0e171cde7a448e3825eee30d0926259fb449705b446a8dbd69f",
+  "run_id": "2026-11-14_185214Z_load_20c981a"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "20c981a42d581768c0e906c8c2d0e0c81da8bb4b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:53:28Z",
+  "dirty": false,
+  "duration_s": 72.3,
+  "exit_code": 3,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185328Z_load_20c981a",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b killed (SIGKILL) at 60 s and started at 120 s during 1.5 req/s load, Go nodes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 3."
+ },
+ "schema": 1
+}

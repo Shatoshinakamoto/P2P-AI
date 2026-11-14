@@ -27,7 +27,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 | Area | Required before public launch | State |
 |---|---|---|
 | Build | All components compile in CI on clean machines | 🟡 they did on 2026-11-02, the last CI run. Since then builds are checked by hand (cloud container and Windows PC). |
-| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12). Missing: a 24 h soak, chaos tests, any test across two machines or a WAN. |
+| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12); chaos runs (node crash, backend crash, gateway restart) with Go nodes, each recovered (2026-11-14). Missing: a 24 h soak, network faults, any test across two machines or a WAN. |
 | AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles, MFA | 🟡 **Web:** Argon2id (PBKDF2 for FIPS, scrypt fallback), opaque HttpOnly sessions, CSRF, roles in the database, TOTP two-factor with recovery codes and `MFA_REQUIRE_ADMIN`, per-user gateway keys (2026-11-08). **Gateways:** hash-only API keys, owner-only atomic key store. Missing: the web app still holds the gateway admin key to issue user keys (a role limited to user keys is a `TODO(security)`). |
 | Limits | Fail-closed rate limits, caps, per-IP flood control, graceful overload | 🟡 per-key and per-IP rate limits, lockout, monthly and concurrency caps in every gateway; the Go gateway shares them across replicas through Redis. Since 2026-11-12 a full node is failed over, not quarantined, and an overloaded model answers 503 with `Retry-After`. The gateway does not yet know a node's own job and rate limits. |
 | Transport | TLS on gateway, mTLS control plane, TLS pin | 🟡 native TLS (1.2 minimum) in all 4 gateways; CA files and pins in the nodes, and mTLS and a pin in the Rust node (2026-11-08). The C++ node uses plain HTTP on Windows (use a TLS sidecar). No run with real certificates over a WAN. |
@@ -45,7 +45,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 - **Secrets in git history:** dev secrets committed in the root `.env` (commit 3a6d2fd) must be rotated; the file is untracked since 2026-11-07 but stays in history.
 - **No multi-machine evidence:** no two-host run over a LAN or WAN (stages 2 and 3 of [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md)), no live discovery with public gateways, no two-machine sharded inference.
 - **No Linux host run:** the stacks have not run on a dedicated Linux Docker Engine host, nor with GPU passthrough (AMD ROCm or NVIDIA) on Linux.
-- **Scale:** a 24 h soak, chaos tests and gateway replicas with attached nodes (replicas phases 1 and 2) are open; tracing is missing.
+- **Scale:** a 24 h soak, network-fault tests and gateway replicas with attached nodes (replicas phases 1 and 2) are open; tracing is missing.
 - Sharded inference is not in the live request path, and the runtime has no GPU backend. AMD, Intel and Apple GPU detection in the runtime is tested with mocks only.
 - The C++ node uses plain HTTP on Windows.
 - A node's hardware is a claim; there is no hardware attestation.

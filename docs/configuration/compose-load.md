@@ -22,6 +22,7 @@ deployment file.
 | `gateway.environment.GATEWAY_IP_RATE_RPS` / `_BURST` | `${LOAD_IP_RATE_RPS:-20}` / `${LOAD_IP_RATE_BURST:-40}` | no | Per-client-IP rate limit (all test clients share one IP). |
 | `gateway.environment.GATEWAY_MAX_CONCURRENT_PER_KEY` | `${LOAD_MAX_CONCURRENT_PER_KEY:-4}` | no | In-flight requests per key. |
 | `gateway.environment.GATEWAY_MAX_CONCURRENT_GLOBAL` | `${LOAD_MAX_CONCURRENT_GLOBAL:-256}` | no | In-flight requests for the gateway. |
+| `gateway.environment.GATEWAY_STATE_FILE` | `/data/gateway-state.json` | yes | API key digests and usage on the gateway's volume, so a restart (`--chaos gateway`) keeps the keys, as `deploy/gateway/compose.yml` does. Written owner-only; holds digests, never keys (CWE-256). Added 2026-11-14. |
 | `gateway.environment.GATEWAY_METRICS_TOKEN` | `${GATEWAY_METRICS_TOKEN:-}` | no | Turns on `/metrics` for the run (the scheduler counters). Secret; from the env file. |
 
 **Security impact.** With the `LOAD_*` values unset, the gateway keeps its default limits (`load-soak.sh --mode

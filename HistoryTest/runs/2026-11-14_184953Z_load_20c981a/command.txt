@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/load-soak.sh --lang go --duration 120 --concurrency 8 --keys 2 --window 10 -- --allow-status 429,503 --out C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/chaos/go-capacity

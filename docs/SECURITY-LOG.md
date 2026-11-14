@@ -1,3 +1,14 @@
+## 2026-11-14 — Availability under faults: chaos runs, bounded backend connect, an open stall
+- **Type:** hardening, and an accepted risk
+- **CVE / CWE / advisory:** none. CWE-400 (resources held by a dead backend).
+- **Severity:** not scored. Availability only, no data exposure.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/httpc.go` (backend connect); test files `deploy/compose.load.yml`, `scripts/load_test.py`, `scripts/load-soak.sh`, `deploy/mock_ollama.py`.
+- **What changed:** the Go node's connect to the provider Ollama is bounded by 5 s instead of 30 s (`backendDialTimeout`, `TestBackendDialIsBounded`). Chaos runs cover a node crash, a backend crash and a gateway restart (`load-soak.sh --chaos`), with a recovery check.
+- **Why it is secure now:** the three faults leave the service up: the other node serves, quarantine takes the broken node out, and the gateway resumes after a restart with its keys (NIST SC-5, SI-17, CP-10 in a test setting).
+- **Dependency check:** none changed.
+- **Verification:** [node crash](../HistoryTest/runs/2026-11-14_191728Z_load_fdf2ab9/RUN.md), [backend crash](../HistoryTest/runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md), [gateway restart](../HistoryTest/runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md); 0 errors in the first two, 4 dropped connections in the third.
+- **Accepted risk (open):** after a backend crash, the requests a node takes in the first seconds wait 10 to 30 s before the gateway fails over; the connect bound did not change it. Proposed fix: the node marks its backend down after the first failed call and refuses jobs at once with `unavailable`, without blocking its heartbeat.
+
 ## 2026-11-14 — Desktop Commander upstream server as an opt-in runner image
 - **Type:** hardening (new third-party component reviewed against its threat model)
 - **CVE / CWE / advisory:** GHSA-3g3m-2fjr-6pw4 (glob), GHSA-g3hv-75wg-m249 (minimatch), GHSA-w5hq-g745-h8pq (uuid),

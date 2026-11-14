@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2eabda5d3b239e2d902db3172b2559875e956f25183bb591c1fa05994da663f",
+   "size": 2132
+  },
+  "artifacts/go-shedding/load.log": {
+   "sha256": "97657271f481de7b14c637f3a7214d814821454518016e0ae69b43705bc4319a",
+   "size": 677
+  },
+  "artifacts/go-shedding/metrics-end.txt": {
+   "sha256": "c4fb063073205bde0beca494cd3ac6918a3d0e52d44a43e925940b008a8bb97f",
+   "size": 565
+  },
+  "artifacts/go-shedding/report.json": {
+   "sha256": "c04f53c7054d6fd177949acb05cb9f67ff47be3779421ec4aebd4d2888c0aec6",
+   "size": 2954
+  },
+  "artifacts/go-shedding/stack.log": {
+   "sha256": "4be83734e7b5eef33dbb455c88d8a580e169a176c279786cee3368b4175fca40",
+   "size": 2189951
+  },
+  "artifacts/go-shedding/stats.csv": {
+   "sha256": "dfc2691ceb68488d8c9d102d08c6a251a8213866522abb9cb447b6c9d323602f",
+   "size": 784
+  },
+  "artifacts/go-shedding/up.log": {
+   "sha256": "823bdf2b74b2f211fdead89456b53dfda787c820db7571a7e2bf597da325feb4",
+   "size": 11641
+  },
+  "command.txt": {
+   "sha256": "0cc3b42d5c628e7c1a9414cc22ea3aa7e5d8d9606a5ad577066c2091f2881aaa",
+   "size": 385
+  },
+  "environment.md": {
+   "sha256": "24b9cad86482d26b6ecf8a5de2490b2f55145df62b1a1c812bb29659e0eb19bc",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "4c77592afd9b33b87d15c0252ab228446e437d015d157ae6e941c5e322f3d196",
+   "size": 889
+  },
+  "results/summary.txt": {
+   "sha256": "e733208b405348acce2ec45af28450ce4f07fad00113b810a1661b0e3580892f",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d4e0e0660f805c4b0240bffbc13692aafdc787c59f49e78aefc7905e53c3375a",
+  "run_id": "2026-11-14_185915Z_scripts_20c981a"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-runs",
+  "collected_utc": "",
+  "commit": "22386c234edcd826a12978e795a7cb172a670b78",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:01:57Z",
+  "dirty": false,
+  "duration_s": 84.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190157Z_load_22386c2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/go-shedding/stack.log": {
+    "private-ip": 9734
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test, two Go nodes, 32 clients on one key, gateway default limits (shedding mode)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

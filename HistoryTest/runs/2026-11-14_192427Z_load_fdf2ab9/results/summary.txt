@@ -1,0 +1,11 @@
+id: 2026-11-14_192427Z_load_fdf2ab9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 205.5
+commit: fdf2ab98ad047882c52137249232f959407340f0
+machine: pc

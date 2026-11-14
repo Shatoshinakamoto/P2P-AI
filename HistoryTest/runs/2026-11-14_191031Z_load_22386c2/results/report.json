@@ -1,0 +1,138 @@
+{
+  "config": {
+    "concurrency": 4,
+    "duration_s": 180,
+    "rate": 1.5,
+    "keys": 2,
+    "stream": "mixed",
+    "max_tokens": 32,
+    "model": "mock-model:1b",
+    "allow_status": [
+      429,
+      503
+    ],
+    "max_error_rate": 0.05,
+    "max_p95_ms": 0.0,
+    "min_ok_rps": 0.0,
+    "gateway": "http://127.0.0.1:18080"
+  },
+  "elapsed_s": 180.0,
+  "requests": 1908,
+  "ok": 136,
+  "expected_refusals": 1747,
+  "errors": 25,
+  "error_rate": 0.0131,
+  "throughput_rps": 10.6,
+  "ok_rps": 0.76,
+  "by_status": {
+    "200": 136,
+    "0": 4,
+    "401": 21,
+    "429": 1747
+  },
+  "latency_ok_total": {
+    "count": 136,
+    "mean_ms": 9.4,
+    "p50_ms": 9.2,
+    "p95_ms": 12.3,
+    "p99_ms": 13.0,
+    "max_ms": 14.0
+  },
+  "latency_ok_first_chunk": {
+    "count": 68,
+    "mean_ms": 9.1,
+    "p50_ms": 9.0,
+    "p95_ms": 11.9,
+    "p99_ms": 12.2,
+    "max_ms": 12.4
+  },
+  "windows": [
+    {
+      "window": 0,
+      "start_s": 0,
+      "requests": 48,
+      "errors": 0,
+      "rps": 1.6,
+      "latency_ok": {
+        "count": 48,
+        "mean_ms": 9.7,
+        "p50_ms": 9.9,
+        "p95_ms": 12.5,
+        "p99_ms": 13.6,
+        "max_ms": 14.0
+      }
+    },
+    {
+      "window": 1,
+      "start_s": 30,
+      "requests": 44,
+      "errors": 0,
+      "rps": 1.47,
+      "latency_ok": {
+        "count": 44,
+        "mean_ms": 9.5,
+        "p50_ms": 8.9,
+        "p95_ms": 12.0,
+        "p99_ms": 12.7,
+        "max_ms": 13.0
+      }
+    },
+    {
+      "window": 2,
+      "start_s": 60,
+      "requests": 44,
+      "errors": 0,
+      "rps": 1.47,
+      "latency_ok": {
+        "count": 44,
+        "mean_ms": 8.9,
+        "p50_ms": 9.1,
+        "p95_ms": 11.2,
+        "p99_ms": 12.1,
+        "max_ms": 12.7
+      }
+    },
+    {
+      "window": 3,
+      "start_s": 90,
+      "requests": 584,
+      "errors": 15,
+      "rps": 19.47,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 4,
+      "start_s": 120,
+      "requests": 596,
+      "errors": 0,
+      "rps": 19.87,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 5,
+      "start_s": 150,
+      "requests": 592,
+      "errors": 10,
+      "rps": 19.73,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 6,
+      "start_s": 180,
+      "requests": 0,
+      "errors": 0,
+      "rps": 0.0,
+      "latency_ok": {
+        "count": 0
+      }
+    }
+  ],
+  "verdict": "pass",
+  "failed_checks": []
+}
