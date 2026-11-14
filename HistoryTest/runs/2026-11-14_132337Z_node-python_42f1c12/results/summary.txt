@@ -1,0 +1,11 @@
+id: 2026-11-14_132337Z_node-python_42f1c12
+verdict: partial
+verdict_reason: Verdict partial because of non-zero exit at shutdown; test results themselves are clean.
+passed: 819
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 42f1c12
+machine: pc

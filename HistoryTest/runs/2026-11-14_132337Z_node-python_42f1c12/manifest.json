@@ -1,0 +1,152 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7c66b6eafac65b069128ad0ded351f7125a374d73b836de522fb5d5ac22234b",
+   "size": 2673
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5d7375de327213e3d57d54da3682eab0bb1be429904ce69ad14116172f7951b8",
+   "size": 132
+  },
+  "logs/rd47-42f1c12/about.txt": {
+   "sha256": "207420fc7281e3e9e3d704fa6a48fc9f8d2d741e5f97b963353b4eeb3252daec",
+   "size": 121
+  },
+  "logs/rd47-42f1c12/rd47-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd47-42f1c12/rd47-env.log": {
+   "sha256": "a172e1224b8f1d1e596574d4cc3de44ebca505abb43ce6f80690e543004d8f87",
+   "size": 15
+  },
+  "logs/rd47-42f1c12/rd47-mc-run1.log": {
+   "sha256": "423630369ab55c3a26b167ebf0142155340e588f48f0dca5a95e9aaa713c4469",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run10.log": {
+   "sha256": "def5b8f4a83c1c54578a96070d23e4504fccc83003285fc459aa3e327b25533b",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run2.log": {
+   "sha256": "e6633a24ecd2df12c89957a662257e1e6dd491351380e257d77f9f23878c7d6b",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run3.log": {
+   "sha256": "249cf7b58ba967624bfb4067d1f189008b7e1158d0d79b7db339f32e8b5d5e45",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run4.log": {
+   "sha256": "cab26d48fdfb2fea4f83a63fd12c2d26a54c50b7bd62616490ab8f41f163681a",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run5.log": {
+   "sha256": "ae92c3c67f280c7458de1f586820b2836cf634ab6bd24e492d3df97dd605e2ba",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run6.log": {
+   "sha256": "655227736d641226c0d5f0c44993ebd7fdac41183785037325fa83583de27816",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run7.log": {
+   "sha256": "def5b8f4a83c1c54578a96070d23e4504fccc83003285fc459aa3e327b25533b",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run8.log": {
+   "sha256": "933f79d5b0b420f1431713c93fd3c8b5fcb35da9cdd29c94d8bb08a0ff0bdecd",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-mc-run9.log": {
+   "sha256": "b266d14b8a6962b8791075d0a564124a40e6b3c0943a2bc63af80d70c3f8b056",
+   "size": 814
+  },
+  "logs/rd47-42f1c12/rd47-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd47-42f1c12/rd47-python.log": {
+   "sha256": "e317f0d5f6719e3cc96cae408b1156217e517b5b839e1cdd40f3d26f96919910",
+   "size": 2444
+  },
+  "logs/rd47-42f1c12/rd47-sha.txt": {
+   "sha256": "cf6c3bc2d35021b9c27ab9fcb8fa62578e2bdd19cc43440b21cf58e482538195",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "abffd196e9385499c73c71a45aa54f243bd7769b3af20d6f26d071f5bc9b6b8e",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d0ca2a74461851bc3c6916fc68f3923bff291fead12ea2187a4bc1153663081",
+  "run_id": "2026-11-14_131214Z_node-python_e449bea-2"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "PR #474",
+  "collected_utc": "2026-11-14T13:23:37Z",
+  "commit": "42f1c12",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:23:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_132337Z_node-python_42f1c12",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 819,
+  "record": "imported",
+  "redactions": {
+   "logs/rd47-42f1c12/rd47-mc-run1.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run10.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run2.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run3.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run4.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run5.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run6.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run7.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run8.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-mc-run9.log": {
+    "username": 2
+   },
+   "logs/rd47-42f1c12/rd47-python.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd47-42f1c12",
+  "title": "Node Manager 413 test fix, 10 repeats + full suite on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Verdict partial because of non-zero exit at shutdown; test results themselves are clean."
+ },
+ "schema": 1
+}
