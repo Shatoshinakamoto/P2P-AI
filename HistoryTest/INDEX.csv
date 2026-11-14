@@ -583,3 +583,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_221441Z_test-matrix_7242993,2026-11-12T22:14:41Z,test-matrix,7242993,claude/project-thread-zbymsc,cloud container,pass,,,,"test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22"
 2026-11-12_221858Z_gateway-go_9f955a7,2026-11-12T22:18:58Z,gateway-go,9f955a7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with test_matrix
 2026-11-12_222053Z_test-matrix-docs_aec5022,2026-11-12T22:20:53Z,test-matrix-docs,aec5022,claude/project-thread-zbymsc,cloud container,pass,,,,test_matrix docs checks
+2026-11-14_124245Z_gateway-go_a708aea,2026-11-14T12:42:45Z,gateway-go,a708aea,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with the dc-upstream tools
+2026-11-14_124414Z_desktop-commander-client_a708aea,2026-11-14T12:44:14Z,desktop-commander-client,a708aea,claude/project-thread-zbymsc,cloud container,pass,6,0,0,Desktop Commander fixed client unit tests
+2026-11-14_124428Z_desktop-commander_a708aea,2026-11-14T12:44:28Z,desktop-commander,a708aea,claude/project-thread-zbymsc,cloud container,pass,,,,"Desktop Commander upstream tools, real stack"
+2026-11-14_124507Z_desktop-commander-deps_a708aea,2026-11-14T12:45:07Z,desktop-commander-deps,a708aea,claude/project-thread-zbymsc,cloud container,fail,,,,Desktop Commander pinned npm tree: audit and age
+2026-11-14_124520Z_desktop-commander-deps_a708aea,2026-11-14T12:45:20Z,desktop-commander-deps,a708aea,claude/project-thread-zbymsc,cloud container,pass,,,,Desktop Commander pinned npm tree: audit and age
+2026-11-14_124828Z_desktop-commander-docs_cab6afc,2026-11-14T12:48:28Z,desktop-commander-docs,cab6afc,claude/project-thread-zbymsc,cloud container,pass,,,,Desktop Commander docs checks

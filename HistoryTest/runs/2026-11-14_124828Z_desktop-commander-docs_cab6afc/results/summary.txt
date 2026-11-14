@@ -1,0 +1,11 @@
+id: 2026-11-14_124828Z_desktop-commander-docs_cab6afc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: cab6afc77e99b58f6cc3040db6c3657e25202fe5
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-14_124520Z_desktop-commander-deps_a708aea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 47.2
+commit: a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3
+machine: cloud

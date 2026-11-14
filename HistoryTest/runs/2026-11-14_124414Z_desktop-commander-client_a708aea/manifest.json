@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7927ec3812db74e48e0863f36b40a7ff1f1f1f16fc561c584f69ee363b41c07b",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "dd4029623c69186e7d8b5696d794453de7b046a6a7bfb9ab4816f784c1545e15",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "52faa51688a6fb52884ba665dfcbd45b26ae610c03cb43773433fb3d14fce456",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "ce97667902f6ea838694385a00849ce1c3ebdb7641e5ce10a7e7c6e1012c0820",
+   "size": 519
+  },
+  "results/summary.txt": {
+   "sha256": "f752e1c872d95fee82c722ea70fadb035be7c2ea78988dc688692e1651f7e8d5",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33fd4b7ddb7c384aca52d4da058f318f11ba25526ef769e1d241b39d71ba2cbd",
+  "run_id": "2026-11-14_124245Z_gateway-go_a708aea"
+ },
+ "run": {
+  "area": "desktop-commander-client",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-14T12:44:14Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124414Z_desktop-commander-client_a708aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Commander fixed client unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

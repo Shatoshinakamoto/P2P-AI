@@ -1,0 +1,4 @@
+== npm audit --package-lock-only
+vulnerabilities: {'info': 0, 'low': 0, 'moderate': 0, 'high': 2, 'critical': 0, 'total': 2} packages: 630
+  @wonderwhy-er/desktop-commander high ['zod']
+  zod high ['https://github.com/advisories/GHSA-mrhx-c7xc-m3w5']

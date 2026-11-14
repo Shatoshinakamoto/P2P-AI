@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c GOTOOLCHAIN=go1.27.4 go vet ./... && GOTOOLCHAIN=go1.27.4 go test ./... -count=1 2>&1 | grep -E "^(ok|FAIL|---|panic|\?)"; exit ${PIPESTATUS[0]}

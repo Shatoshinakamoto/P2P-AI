@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b37a81420a7b2e30d58a224ebcf3d477566f1399861205c0b32aec8f8c069cd",
+   "size": 1995
+  },
+  "command.txt": {
+   "sha256": "14a5090fe3cbc6db69b06b7f7e27f708e8f6bf897d88cad76d2325d52cf514f9",
+   "size": 246
+  },
+  "environment.md": {
+   "sha256": "492686a4e08e6be457db929f760e65931d6eb2aaeb5319b374d405ade7caa859",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "7c16b186bc01fc01ac13f81dca9276988595b4e81484cd10c2bb536e38ad1e1d",
+   "size": 251
+  },
+  "projects/input/ages.py": {
+   "sha256": "a95800841adaf24fcfd73c09648d03dcd9202cfae06464be6cefabda05de2579",
+   "size": 725
+  },
+  "projects/input/scan.sh": {
+   "sha256": "4bbec7f60bdadef9224586a41db985bd21d5b37b05ed7cbd10a3a9bdfe321d69",
+   "size": 1172
+  },
+  "results/summary.txt": {
+   "sha256": "9ca0854e137aafd5ba627271ed3c22a91e2abd976a6811f459ccd5f49c6c0d72",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98221fe061eafa53c47b4a89ccb4155a300ad7ddc30aab28cc0ce149995eedbd",
+  "run_id": "2026-11-14_124428Z_desktop-commander_a708aea"
+ },
+ "run": {
+  "area": "desktop-commander-deps",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:45:07Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124507Z_desktop-commander-deps_a708aea",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Commander pinned npm tree: audit and age",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
