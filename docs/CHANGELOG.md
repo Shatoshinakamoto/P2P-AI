@@ -6,6 +6,9 @@
 ### Changed
 - `deploy/smoke_autopilot.py`: each `INFO run` line also counts `run.experience_hint` events (`experience_hint=N`), for the experience-hints A/B eval round.
 
+### Test evidence
+- Cloud: [2026-11-14_185003Z_autopilot_c6a5c9e](../HistoryTest/runs/2026-11-14_185003Z_autopilot_c6a5c9e/RUN.md) (pass); the first attempt [2026-11-14_184947Z_autopilot_c6a5c9e](../HistoryTest/runs/2026-11-14_184947Z_autopilot_c6a5c9e/RUN.md) is marked invalid (harness gave no placeholder values).
+
 ## 2026-11-14 - Python node tests: no mock request thread outlives the suite
 
 ### Fixed

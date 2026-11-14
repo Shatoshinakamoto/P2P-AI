@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27e00dbda5ab7b5573f7754649d44f53a222918798692fc76404721f4a74335a",
+   "size": 1898
+  },
+  "command.txt": {
+   "sha256": "83232e136a0aa5a3a4911707c45a2aae6163ea76367ebe369c6b1ea9eb8b8ebb",
+   "size": 582
+  },
+  "environment.md": {
+   "sha256": "f09c79c433488682b50a47b17706f7668aea77bfecab2983dd91ee6b76f8b1cd",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "baea631f5e87a0026253e2d0dbc03bc07859a11f7c9f2b785b65445659b47794",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "d9347333407651cc94d1819a31e9ccdc28877ca8b694667ddcc2dfeb387c550b",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b335552685d6a3be2b399490d10f9c53297c4b81f86bf8c276d4771415b0eea5",
+  "run_id": "2026-11-14_184947Z_autopilot_c6a5c9e"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c6a5c9e5978387215f3693957ca9b935135049b1",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:50:03Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_185003Z_autopilot_c6a5c9e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose config passes GATEWAY_EXPERIENCE_HINTS; smoke script compiles (re-run with placeholders)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

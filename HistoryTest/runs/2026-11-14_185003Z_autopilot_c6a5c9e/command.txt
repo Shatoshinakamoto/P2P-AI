@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -m py_compile deploy/smoke_autopilot.py; cd deploy; export GATEWAY_ADMIN_KEY=[REDACTED:secret] GATEWAY_ENROLL_TOKEN=[REDACTED:secret] GATEWAY_SIGNING_KEY=[REDACTED:secret]; echo "default:"; docker compose -f compose.yml config | grep -E "GATEWAY_EXPERIENCE(_HINTS)?:" | sort -u; echo "switched on:"; GATEWAY_EXPERIENCE=true GATEWAY_EXPERIENCE_HINTS=true docker compose -f compose.yml config | grep -E "GATEWAY_EXPERIENCE(_HINTS)?: \"?true" | sort -u | tee /dev/stderr | grep -q HINTS
