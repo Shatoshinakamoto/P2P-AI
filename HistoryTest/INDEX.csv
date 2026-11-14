@@ -595,3 +595,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_122454Z_gateway_13f8b01,2026-11-14T12:24:54Z,gateway,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
 2026-11-14_122626Z_selftrain_9cfee57,2026-11-14T12:26:26Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,13,0,,"selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes"
 2026-11-14_122856Z_selftrain_9cfee57,2026-11-14T12:28:56Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,,,,"selftrain_e2e default (mock) mode after the real-model change, Go node"
+2026-11-14_123653Z_gateway_cab341c,2026-11-14T12:36:53Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway full suite with -race after S1b experience hints
+2026-11-14_123930Z_gateway_cab341c,2026-11-14T12:39:30Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,5,0,,S1b hint line: deliberate faults must fail the tests

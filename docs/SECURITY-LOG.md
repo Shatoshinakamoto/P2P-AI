@@ -1,3 +1,22 @@
+## 2026-11-14 — Experience hints (S1b): stored experience reaches a prompt only as fixed text
+- **Type:** hardening (new opt-in feature reviewed against its threat model)
+- **CVE / CWE / advisory:** none; OWASP LLM01 (prompt injection), LLM03 (data poisoning), CWE-20, CWE-770
+- **Severity:** not scored. New risk: records of past runs now influence a model's prompt when the switch is on.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/experience_hints.go` (new), `missions_autopilot.go`
+  (`workUserPrompt`), `config.go`, `admin_ui.go` (wizard schema), `agent_runs.go` (event type).
+- **What changed:** off by default and refused at start-up without the experience store. The line is a fixed template
+  holding only the task type (fixed menu), counts and tool names, each of which must be among the tools the run is
+  offered. Only this gateway's own records are read, never foreign records from federation members. A record must have
+  at least 2 passes (or failures for an antipattern) with the majority on that side, and its `origin_trust` must be at
+  or above the run's trust level. Use is counted and logged with record ids only.
+- **Why it is secure now:** no free text from the store (admin facts, model or environment strings, foreign claims)
+  can reach the model (OWASP LLM01, CWE-20 allow-list); one run or lower-trust work cannot steer a run (LLM03,
+  NIST AC-4, SI-10); the message stays inside its size cap (CWE-770); every use is auditable (NIST AU-2). Residual
+  risk: a node that serves trusted work could still produce a misleading tool order through runs it influences; the
+  line is labelled "a guide, not a rule" and the setting stays off until an A/B eval round shows it helps.
+- **Verification:** [2026-11-14_123653Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md) (Go gateway, `-race`, 4 of 4 packages),
+  [2026-11-14_123930Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md) (5 of 5 deliberate faults caught).
+
 ## 2026-11-14 — selftrain_e2e real-model mode: loopback allow-list and no model side effects
 - **Type:** hardening (new test option reviewed against its threat model)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-400

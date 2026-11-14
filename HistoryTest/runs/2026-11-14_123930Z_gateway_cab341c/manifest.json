@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c9771c87299f7a14d911b32e6347981262993f6d57464c1fe9290345ad5c8ca",
+   "size": 1711
+  },
+  "artifacts/hint_faults.sh": {
+   "sha256": "db46dd0103b0615e9d0748b9c1230e627be935b802dc88031b79005f05fff682",
+   "size": 1244
+  },
+  "command.txt": {
+   "sha256": "ca18c7af20ae1966d0d4d7ca627b8ff8bb509982c6cb75a668df2a6f7762230b",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "e33e655f6000154ad80420d1f9d8751bdead0618d8293fe0a03472286abe95a5",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f223bff300ec9e2866da3c1a3e02bca56f7f29887ee5859f9dc8206ac28536a2",
+   "size": 231
+  },
+  "results/summary.txt": {
+   "sha256": "49e339afd1097b0b13a31a4b59683afa4e8cae347641312c43846f874feb0c77",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b406d34b50298ab7b33b4e5d8833aaef948b9c83d7649e421bd30f58e4f4b6c7",
+  "run_id": "2026-11-14_123653Z_gateway_cab341c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "cab341c337fbc1af7fe3bb9320741d97ffa67db0",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:39:30Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_123930Z_gateway_cab341c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S1b hint line: deliberate faults must fail the tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
