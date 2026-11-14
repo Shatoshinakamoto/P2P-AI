@@ -1,3 +1,11 @@
+## 2026-11-14 - Compose passes `GATEWAY_EXPERIENCE_HINTS`; smoke counts experience hints
+
+### Fixed
+- `deploy/compose.yml`: the gateway service now passes `GATEWAY_EXPERIENCE_HINTS` (default `false`), as [configuration/gateway-compose.md](configuration/gateway-compose.md) already documented; before, the setting could not be switched on in the compose stack.
+
+### Changed
+- `deploy/smoke_autopilot.py`: each `INFO run` line also counts `run.experience_hint` events (`experience_hint=N`), for the experience-hints A/B eval round.
+
 ## 2026-11-14 - Python node tests: no mock request thread outlives the suite
 
 ### Fixed

@@ -108,6 +108,10 @@ services:
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}
+      # EXPERIMENTAL experience hints (ADR-023 S1b): one fixed line naming this gateway's own best-supported tool order
+      # in each Autopilot work run's task. Needs GATEWAY_EXPERIENCE=true. SECURITY: own records only, no record text;
+      # off keeps prompts byte-for-byte unchanged (docs/configuration/gateway-compose.md).
+      GATEWAY_EXPERIENCE_HINTS: ${GATEWAY_EXPERIENCE_HINTS:-false}
       # Sharing records with other gateways through a federation hub (needs GATEWAY_EXPERIENCE and GATEWAY_FEDERATION).
       # Both directions are off by default. SHARE sends this gateway's own records (task type, OS label without image
       # names, model name, tool names, counts; never project text). ACCEPT_TRUST is the lowest origin level of other
