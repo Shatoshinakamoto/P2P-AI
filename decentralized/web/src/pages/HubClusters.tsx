@@ -10,8 +10,10 @@
 //   - Names are checked here with the hub's own rule before sending, only to give a clear message; the server decides (CWE-20).
 //   - Deleting asks for confirmation; the hub refuses to delete a cluster that still has members (409), and that text is shown.
 //   - Labels and ids come from other operators' software and are rendered by React as text (CWE-79).
-import { useState } from "react";
-import { Api, ApiError, type HubInfo } from "../api";
+//   - Project pins (which cluster a project's pool requests prefer) are set by the web admin only, through the gateway; the
+//     hub sees only the cluster name with the project's pseudonym, never the project's id or name.
+import { useEffect, useState } from "react";
+import { Api, ApiError, type HubInfo, type Project } from "../api";
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Could not reach the gateway.");
 
@@ -30,6 +32,9 @@ export function clusterFormError(name: string, label: string): string {
 export function HubClusters({ api, hub, onChanged }: { api: Api; hub: HubInfo; onChanged: () => void }) {
   const [name, setName] = useState(""); const [label, setLabel] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ name: string; label: string } | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const pinsShown = hub.configured && hub.ok && hub.clusters != null && hub.pool != null && hub.pool !== "off";
+  useEffect(() => { if (pinsShown) api.projects().then(setProjects).catch(() => setProjects([])); }, [api, pinsShown]);
   if (!hub.configured || !hub.ok) return null;
   if (hub.clusters == null) return <p className="muted">This hub has no gateway clusters yet (it needs a hub version with the cluster API).</p>;
   const can = hub.can_edit_clusters === true;
@@ -64,6 +69,20 @@ export function HubClusters({ api, hub, onChanged }: { api: Api; hub: HubInfo; o
         <label>Label (optional)<input value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} /></label>
         <button type="submit" disabled={busy || !name.trim()}>Create cluster</button>
       </form>}
+      {pinsShown && projects.length > 0 && <div className="card">
+        <strong>Project pins</strong>
+        <span className="muted">A pinned project's chats prefer that cluster's gateways in the hub's pool; with no eligible gateway there, the hub uses its normal order.</span>
+        {projects.map((p) => (
+          <label key={p.id}>{p.name}
+            <select value={p.cluster ?? ""} disabled={busy} onChange={(e) => {
+              const v = e.target.value; setBusy(true);
+              api.pinProject(p.id, v).then((r) => { setErr(""); setProjects((ps) => ps.map((x) => (x.id === p.id ? { ...x, cluster: r.cluster } : x))); }).catch((er) => setErr(msg(er))).finally(() => setBusy(false));
+            }}>
+              <option value="">No pin</option>
+              {hub.clusters!.map((c) => <option key={c.name} value={c.name}>{c.label || c.name}</option>)}
+            </select></label>
+        ))}
+      </div>}
       {can && members.length > 0 && <div className="card">
         <strong>Member gateways</strong>
         {members.filter((m) => m.status !== "revoked").map((m) => (

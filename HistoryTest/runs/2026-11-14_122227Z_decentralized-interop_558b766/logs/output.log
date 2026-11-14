@@ -1,0 +1,17 @@
+OK: the hub's monitor key is refused for admin changes (403)
+{"log":"federation","event":"joined","hub_id":"hub-1","member_id":"cbf0102fb6d4134ce9db3bfb7ad49cb1516a63e3"}
+member joined, pending: cbf0102fb6d4134ce9db3bfb7ad49cb1516a63e3
+2026-11-14T12:22:33Z INFO request request_id=req-20fb8943bddae948 method=POST route=inference path=/api/chat status=200 duration_ms=21 client_ip=127.0.0.1 key_id=kf210216425 job_id=job-d3fae6f6ee948ad6 model=m1 node=e1c4ee30000df803 tier=mid node_attempts=1
+{"log":"federation","event":"fed_infer","command_id":"344e9e431401025e","request_id":"job-9405fd7037925d64.4a79cdd1","model":"m1","trust":"trusted","user":"u688e2a737c2fe626212986466eeadd3c","outcome":"ok","duration_ms":27,"prompt_tokens":4,"completion_tokens":6}
+OK: hub user request was answered through the TypeScript member: member says: hello hub
+OK: network map sees hub hub-1 with 1 member(s), including this gateway (trusted)
+OK: cluster eu-west created, relabelled and joined through the site; the hub refused to delete it while it has members (the cluster still has members; move them first); this gateway shows as kind decentralized
+2026-11-14T12:22:33Z INFO request request_id=req-3a41f02691960f4f method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-14T12:22:37Z INFO request request_id=req-023f5edcb710d4f4 method=POST route=inference path=/api/chat status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kf210216425 job_id=job-b243574e8e994c44 model=m1 node=e1c4ee30000df803 tier=mid node_attempts=1
+{"log":"federation","event":"fed_infer","command_id":"2db5bc0c7ffea777","request_id":"job-d700a389a04d1fe4.d85a866a","model":"m1","trust":"trusted","user":"uece0b4381f35e4634c1857162011d2e3","outcome":"ok","duration_ms":5,"prompt_tokens":4,"completion_tokens":6}
+OK: a project chat was answered by the hub's pool (X-P2P-Route hub-pool): member says: hello pool
+2026-11-14T12:22:42Z INFO request request_id=req-77a8efce69ac055a method=POST route=inference path=/api/chat status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kf210216425 job_id=job-48f6f341d7433b06 model=m1 node=e1c4ee30000df803 tier=mid node_attempts=1
+{"log":"federation","event":"fed_infer","command_id":"46784a81318213f4","request_id":"job-6a6ee5c7c77c8273.f82e1b39","model":"m1","trust":"trusted","user":"uece0b4381f35e4634c1857162011d2e3","outcome":"ok","duration_ms":4,"prompt_tokens":4,"completion_tokens":6}
+OK: the project pinned to cluster eu-west was answered by the hub's pool with X-P2P-Project-Cluster
+OK: the hub now counts 2 projects (the pseudonym of the site's project, not its id)
+OK: hub placement shows 1 project on this gateway (power 1.3333); what-if for 50 projects places all 50 on it; no pseudonym in the view

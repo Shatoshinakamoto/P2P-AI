@@ -583,5 +583,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_221441Z_test-matrix_7242993,2026-11-12T22:14:41Z,test-matrix,7242993,claude/project-thread-zbymsc,cloud container,pass,,,,"test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22"
 2026-11-12_221858Z_gateway-go_9f955a7,2026-11-12T22:18:58Z,gateway-go,9f955a7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with test_matrix
 2026-11-12_222053Z_test-matrix-docs_aec5022,2026-11-12T22:20:53Z,test-matrix-docs,aec5022,claude/project-thread-zbymsc,cloud container,pass,,,,test_matrix docs checks
+2026-11-14_122148Z_decentralized-gateway_558b766,2026-11-14T12:21:48Z,decentralized-gateway,558b766,,cloud container,pass,77,0,0,Project pins: gateway unit tests
+2026-11-14_122223Z_decentralized-web_558b766,2026-11-14T12:22:23Z,decentralized-web,558b766,,cloud container,pass,,,,Project pins: web unit tests
+2026-11-14_122227Z_decentralized-interop_558b766,2026-11-14T12:22:27Z,decentralized-interop,558b766,,cloud container,pass,,,,Project pin through a real Go federation hub
 2026-11-14_122452Z_gateway-tls_13f8b01,2026-11-14T12:24:52Z,gateway-tls,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,3,0,0,gateway-tls
 2026-11-14_122454Z_gateway_13f8b01,2026-11-14T12:24:54Z,gateway,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway

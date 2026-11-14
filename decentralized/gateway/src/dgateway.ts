@@ -6,6 +6,7 @@
 //   GET /v1/probe?nonce=<32 hex>   signed latency probe, unauthenticated by design (answers a fixed form only)
 //   GET /v1/admin/decentralized    admin: discovery status (key id, directories, last results)
 //   GET /v1/admin/hub              admin: read-only view of a federation hub's members and clusters (hub_view.ts, DGW_HUB_ADMIN_URL)
+//   PUT /v1/admin/hub/projects/{id}/cluster  admin: pin a project's pool requests to a hub cluster ({cluster: "" | name})
 //   GET /v1/admin/hub/what-if?projects=N  admin: how the hub's pool would split N projects (placement mirror, advice only)
 //   POST /v1/admin/hub/clusters, PATCH|DELETE /v1/admin/hub/clusters/{name}, POST /v1/admin/hub/members/cluster
 //                                  admin: cluster changes sent to the hub with DGW_HUB_ADMIN_KEY_FILE (403 when not set)
@@ -146,6 +147,7 @@ export class DecentralizedGateway extends Gateway {
       return;
     }
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation" || url.pathname === "/v1/admin/hub" || url.pathname === "/v1/admin/hub/what-if")) ||
+        (req.method === "PUT" && /^\/v1\/admin\/hub\/projects\/[^/]+\/cluster$/.test(url.pathname)) ||
         isHubClusterPath(req.method, url.pathname) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       await this.guarded(req, res, url, (c) => this.decentralizedRoute(c)); return;
@@ -188,7 +190,7 @@ export class DecentralizedGateway extends Gateway {
         delete body.project;
         body.messages = [{ role: "system", content: projectContext(m.instructions, hits) }, ...msgs];
         buf = Buffer.from(JSON.stringify(body));
-        if (this.pool && (await this.poolChat(c, key, body, projectId))) return;
+        if (this.pool && (await this.poolChat(c, key, body, projectId, this.projects!.clusterOf(m)))) return;
       }
     } catch (e) {
       const err = e instanceof ProjectError ? new ApiError(e.status, e.message, e.code) : e;
@@ -209,7 +211,7 @@ export class DecentralizedGateway extends Gateway {
    * Security: the same limits as a local request (rate, monthly cap, model allow-list, output cap, concurrency) apply first;
    *   a `private` request never leaves this gateway; only allow-listed fields go out and come back (see hub_pool.ts).
    */
-  private async poolChat(c: Ctx, key: ApiKey, body: Record<string, unknown>, projectId: string): Promise<boolean> {
+  private async poolChat(c: Ctx, key: ApiKey, body: Record<string, unknown>, projectId: string, pin = ""): Promise<boolean> {
     const canon = parseOpenAI(body); refuseRequirements(body);
     const trust = this.requiredTrust(c, key);
     if (trust === "private") return false; // SECURITY: members are never private (NIST AC-4)
@@ -227,7 +229,7 @@ export class DecentralizedGateway extends Gateway {
     for (const k of ["temperature", "top_p", "seed", "presence_penalty", "frequency_penalty"]) if (typeof body[k] === "number" && Number.isFinite(body[k])) out[k] = body[k];
     this.globalInflight++; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 0) + 1);
     let r: Awaited<ReturnType<HubClient["poolChat"]>>;
-    try { r = await this.hub!.poolChat(this.pool!.userKey, out, projectPseudonym(this.pool!.secret, projectId), trust, this.cfg.nodeTimeoutSec * 1000); }
+    try { r = await this.hub!.poolChat(this.pool!.userKey, out, projectPseudonym(this.pool!.secret, projectId), trust, this.cfg.nodeTimeoutSec * 1000, pin); }
     finally { this.globalInflight--; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 1) - 1); }
     if (!("json" in r)) throw new ApiError(r.status, r.error, r.status === 503 ? "no_capacity" : r.status === 404 ? "model_not_found" : r.status === 400 ? "invalid_request" : "hub_unreachable");
     const a = poolAnswer(r.json);
@@ -346,6 +348,20 @@ export class DecentralizedGateway extends Gateway {
       const view = await this.hub.view();
       if (!view.ok) throw new ApiError(502, view.error ?? "the hub is unreachable", "hub_unreachable");
       this.send(c.res, 200, { ...whatIf(view, Number(raw)), note: "Advice only: the hub places projects itself and falls back to every eligible member." });
+      return;
+    }
+    const pinPath = /^\/v1\/admin\/hub\/projects\/([^/]+)\/cluster$/.exec(c.url.pathname);
+    if (pinPath && c.req.method === "PUT") {
+      // Project pin: the web admin pins a project's pool requests to a hub cluster (sent as X-P2P-Project-Cluster).
+      this.operatorGate(c); // SECURITY: operator only; project owners cannot steer placement (NIST AC-3)
+      if (!this.projects || !this.hub) throw new ApiError(404, "not found", "not_found");
+      const b = (await this.body(c)) as Record<string, unknown>;
+      try {
+        const m = this.projects.access(decodeURIComponent(pinPath[1]), c.keyId ?? "", true, "viewer");
+        this.projects.setCluster(m, b.cluster);
+        this.audit.record("PUT", c.url.pathname, c.ip, c.keyId ?? "", 200); // NIST AU-2
+        this.send(c.res, 200, { id: m.id, cluster: this.projects.clusterOf(m) });
+      } catch (e) { if (e instanceof ProjectError) throw new ApiError(e.status, e.message, e.code); throw e; }
       return;
     }
     if (isHubClusterPath(c.req.method, c.url.pathname)) {

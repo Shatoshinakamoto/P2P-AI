@@ -10,7 +10,7 @@ export class ApiError extends Error {
 }
 
 export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
-export interface Project { id: string; name: string; instructions: string; role: string; files: number; bytes: number; notes: number; version: number }
+export interface Project { id: string; name: string; instructions: string; role: string; files: number; bytes: number; notes: number; version: number; /** hub cluster pin ("" = none) */ cluster?: string }
 export interface Note { id: string; title: string; text: string; created: number }
 export interface FileInfo { path: string; sha256: string; size: number }
 export interface Usage { key_id: string; name: string; role: string; period: string; prompt_tokens: number; completion_tokens: number; total_tokens: number; requests: number; monthly_cap: number | null; remaining: number | null }
@@ -156,6 +156,8 @@ export class Api {
   createCluster = (name: string, label: string) => this.json<{ changed: true }>("POST", "/v1/admin/hub/clusters", { name, label });
   relabelCluster = (name: string, label: string) => this.json<{ changed: true }>("PATCH", "/v1/admin/hub/clusters/" + encodeURIComponent(name), { label });
   deleteCluster = (name: string) => this.json<{ changed: true }>("DELETE", "/v1/admin/hub/clusters/" + encodeURIComponent(name));
+  /** Pins a project's pool requests to a hub cluster ("" removes the pin); web admin only. */
+  pinProject = (id: string, cluster: string) => this.json<{ id: string; cluster: string }>("PUT", "/v1/admin/hub/projects/" + encodeURIComponent(id) + "/cluster", { cluster });
   moveMember = (member_id: string, cluster: string) => this.json<{ changed: true }>("POST", "/v1/admin/hub/members/cluster", { member_id, cluster });
   projects = () => this.json<{ data: Project[] }>("GET", "/v1/projects").then((r) => r.data);
   createProject = (name: string, instructions: string) => this.json<Project>("POST", "/v1/projects", { name, instructions });

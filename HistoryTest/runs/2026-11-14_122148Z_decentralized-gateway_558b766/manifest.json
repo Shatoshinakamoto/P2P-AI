@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd26a5598110ae8173b4faf75b3a6480c9b2b2c87cb06a49b6485ae67c9b15ba",
+   "size": 1516
+  },
+  "command.txt": {
+   "sha256": "ce0cc26959cafabfd43f51c250546b949e2f60768b1f9d09447f6bf518d8bf90",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "3f91ef235c193f7549ac36bf6aa0d42774bafff51aae7f44f742672d48de1059",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "b9fdc67b8f1654ec7128da22fe646460164dbd31a960b6bafbe3c864cfe16ec5",
+   "size": 34745
+  },
+  "results/summary.txt": {
+   "sha256": "93f129f65d9bc54b9310e2f152f831150662ced40dbf0f05e0228ca4e6308d10",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "226360be50ed1649b93bc81e63ce578be5e1d5c8f51d1c2c4b37beea1496a203",
+  "run_id": "2026-11-12_222053Z_test-matrix-docs_aec5022"
+ },
+ "run": {
+  "area": "decentralized-gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558b76612516e02b507a390adde738ea2668ba95",
+  "count_unit": "packages",
+  "date_utc": "2026-11-14T12:21:48Z",
+  "dirty": false,
+  "duration_s": 34.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_122148Z_decentralized-gateway_558b766",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project pins: gateway unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

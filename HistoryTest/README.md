@@ -154,6 +154,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-14 12:24:54 | gateway | `13f8b01` | pass | [gateway](runs/2026-11-14_122454Z_gateway_13f8b01/RUN.md) |
 | 2026-11-14 12:24:52 | gateway-tls | `13f8b01` | pass | [gateway-tls](runs/2026-11-14_122452Z_gateway-tls_13f8b01/RUN.md) |
+| 2026-11-14 12:22:27 | decentralized-interop | `558b766` | pass | [Project pin through a real Go federation hub](runs/2026-11-14_122227Z_decentralized-interop_558b766/RUN.md) |
+| 2026-11-14 12:22:23 | decentralized-web | `558b766` | pass | [Project pins: web unit tests](runs/2026-11-14_122223Z_decentralized-web_558b766/RUN.md) |
+| 2026-11-14 12:21:48 | decentralized-gateway | `558b766` | pass | [Project pins: gateway unit tests](runs/2026-11-14_122148Z_decentralized-gateway_558b766/RUN.md) |
 | 2026-11-12 22:20:53 | test-matrix-docs | `aec5022` | pass | [test_matrix docs checks](runs/2026-11-12_222053Z_test-matrix-docs_aec5022/RUN.md) |
 | 2026-11-12 22:18:58 | gateway-go | `9f955a7` | pass | [Go gateway module with test_matrix](runs/2026-11-12_221858Z_gateway-go_9f955a7/RUN.md) |
 | 2026-11-12 22:14:41 | test-matrix | `7242993` | pass | [test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22](runs/2026-11-12_221441Z_test-matrix_7242993/RUN.md) |
