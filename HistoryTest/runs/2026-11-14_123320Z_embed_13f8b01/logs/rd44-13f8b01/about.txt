@@ -1,0 +1,1 @@
+Raw PC logs, round rd44, main 13f8b01c. Python log from the rerun (rd44-python.cmd; the first run lost it to a relative-path error). The sandbox logs rd44-osscripts and rd44-sandbox are the same full-package run twice.

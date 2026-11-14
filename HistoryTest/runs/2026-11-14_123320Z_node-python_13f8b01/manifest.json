@@ -1,0 +1,149 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "495bb932c2dd99ba9a4157d06979bd7eb5d54cffca7dc2db7b99091fb4136596",
+   "size": 3082
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c6e5557a79808d71dbd022d712a1a585144fcfc611b50f443198f632bc1178f2",
+   "size": 132
+  },
+  "logs/rd44-13f8b01/about.txt": {
+   "sha256": "ee7e4ad54893e99ebf5cd2034a6bbe73b9498710f18fdcbbe8211afe8df4ac62",
+   "size": 219
+  },
+  "logs/rd44-13f8b01/rd44-cargo.log": {
+   "sha256": "b48395773b2222edea53bae6f4bcb6ac2e87290f3e32cea78f35a154bbea8d44",
+   "size": 12561
+  },
+  "logs/rd44-13f8b01/rd44-clients-go.log": {
+   "sha256": "b292c4908ae3a3367d54bf3a9ac872f94395d7a94386c80aaf1e4525f6d1dfe7",
+   "size": 139
+  },
+  "logs/rd44-13f8b01/rd44-cpp.log": {
+   "sha256": "c6152fcf3914b8f5f100b0b0c4d4eabb0c9113c6508076184f3f2f1f49090d9d",
+   "size": 6897
+  },
+  "logs/rd44-13f8b01/rd44-embed-cpp.log": {
+   "sha256": "374797b18f0ec253af9c1ef6925899cc9c75df813327f4c13a95e6ca7c79e626",
+   "size": 577
+  },
+  "logs/rd44-13f8b01/rd44-embed-go.log": {
+   "sha256": "c4f2b0736966189b1b5dfb6f21146beec4c0e8354b904fbb7d57428dce5363de",
+   "size": 576
+  },
+  "logs/rd44-13f8b01/rd44-embed-python.log": {
+   "sha256": "e6b95aa5964b121354ef71251889180a1a0090b49fb8b50614fcdea93ba1802f",
+   "size": 580
+  },
+  "logs/rd44-13f8b01/rd44-embed-rust.log": {
+   "sha256": "030f8169e133255d5d29b35ac1fb87461149a04aa3ac9f83b343025b20527e91",
+   "size": 578
+  },
+  "logs/rd44-13f8b01/rd44-embed-typescript.log": {
+   "sha256": "154adc85ba906e08c539a77665fc09635ddf5ecb960bd9420d2225dd4eb362ec",
+   "size": 584
+  },
+  "logs/rd44-13f8b01/rd44-env.log": {
+   "sha256": "fc66524db1a807a3d62eb5a189513eae65384146b492971d9ef09628306065e0",
+   "size": 95
+  },
+  "logs/rd44-13f8b01/rd44-gw-go.log": {
+   "sha256": "12b7f7981e33325eec3822be42ad34427048234807f89b218c23aaf263d442c4",
+   "size": 374
+  },
+  "logs/rd44-13f8b01/rd44-node-go.log": {
+   "sha256": "3fe9fc80d129646f5fc138c947d2383adebe5da751f3c036a07c50da2418fafa",
+   "size": 763
+  },
+  "logs/rd44-13f8b01/rd44-nonelev-whoami.integrity.txt": {
+   "sha256": "fb66fc37f1265901a753f09961f7f7c32b78a01f1092d73564443d09991d7e73",
+   "size": 43
+  },
+  "logs/rd44-13f8b01/rd44-osscripts.log": {
+   "sha256": "42f5efd22c9d1d4105ff9f8a71323f5441b15ef3e0715ad2084bca56c13b6c1e",
+   "size": 4029
+  },
+  "logs/rd44-13f8b01/rd44-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd44-13f8b01/rd44-pip2.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd44-13f8b01/rd44-python.log": {
+   "sha256": "2930f77bbef7a0eff0e15c3ed9a0a04e7f0a1789252f462c593630731a219f56",
+   "size": 6876
+  },
+  "logs/rd44-13f8b01/rd44-sandbox.log": {
+   "sha256": "6cf455bd343e32b0b2f628095ad2f230a91a918048b1405f2cad969fb84778a5",
+   "size": 4029
+  },
+  "logs/rd44-13f8b01/rd44-sdk-go.log": {
+   "sha256": "4ee3932477cf8d0f1b32fa04c8f1cc933e62a8c77cbc04e0ece481e29759cbca",
+   "size": 1378
+  },
+  "logs/rd44-13f8b01/rd44-sha.txt": {
+   "sha256": "cfa76d715b20cca051116416ffe3d3f2fddac6085f681846e2ce30193e1b507e",
+   "size": 41
+  },
+  "logs/rd44-13f8b01/rd44-ts-npmci.log": {
+   "sha256": "5e8ce5036b408eba4ca08fb4ad2c3ee9086d03546d02257ee2c1c91be25b2c6f",
+   "size": 73
+  },
+  "logs/rd44-13f8b01/rd44-ts.log": {
+   "sha256": "f3abe18c29d6b1fe13e92ac5ed0973102bf4f8fe658f529e878de829102b79fb",
+   "size": 19316
+  },
+  "results/summary.txt": {
+   "sha256": "1789d22438a569eaba7f23443d3f3ff38c990424e1add1d95bb1305148e21518",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ccf1e17d8545de6cc673dac6551eae9387d9fe2aa37e3290ae3ffbe491a58bf",
+  "run_id": "2026-11-14_123320Z_node-ts_13f8b01"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-14T12:33:20Z",
+  "commit": "13f8b01",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:33:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_123320Z_node-python_13f8b01",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 806,
+  "record": "imported",
+  "redactions": {
+   "logs/rd44-13f8b01/rd44-python.log": {
+    "username": 16
+   },
+   "logs/rd44-13f8b01/rd44-ts.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd44-13f8b01",
+  "title": "Python node suite on Windows",
+  "verdict": "fail",
+  "verdict_reason": "3 known Windows-only test failures."
+ },
+ "schema": 1
+}
