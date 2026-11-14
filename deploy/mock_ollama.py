@@ -55,6 +55,20 @@ class Mock:
         self.hang = 0.0  # seconds before /api/generate answers at all
         # Streamed /api/pull (NODE-SPEC 4.1) is node-suite only; compose keeps the one-shot answer (None).
         self.pull_events = None
+        # Request bookkeeping the shared handler reads since 9f40706 (tests/mocks.py _Srv, added 2026-11-14): it counts
+        # running handlers under active_lock and its slow and hanging answers wait on `closing`. Without these three
+        # every request raised AttributeError and the mock answered nothing (all native e2e scripts and compose
+        # stacks that use it). This process never closes early, so `closing` is never set here.
+        self.closing = threading.Event()
+        self.active = 0
+        self.active_lock = threading.Condition()
+        # The node suite's /api/show and /api/embed overrides (tests/mocks.py, 599a867): compose answers those two
+        # paths with its own methods below, so these stay at "no override" here; they exist so the drift check
+        # (scripts/test_mock_ollama.py) passes and the shared handler never meets a missing attribute.
+        self.show_reply = None
+        self.show_status = 0
+        self.embed_reply = None
+        self.embed_status = 0
         self.pull_delay = 0.0
         self.pull_size = 1000
         # Backend timings added to the final chunk, in nanoseconds, as real Ollama reports them (added 2026-11-09):

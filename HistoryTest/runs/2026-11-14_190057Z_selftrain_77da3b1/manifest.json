@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e8806b314d010f1266926376c60d900b2435f500ca9be5bd4dd515ee279a572",
+   "size": 1509
+  },
+  "command.txt": {
+   "sha256": "01f9a093a32f31e64643e6ac1bcd4ca0ea818e086c7011ddf1340349dc27f457",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "048584a0b861144f2d83c4a06eea271cb2a9fd3b90deac4e2bdcf826a395eb7a",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "8f9eb8d35ae3025575cd5fdce2c76faa1207e46bd0417a178c10ceedd45bf6e7",
+   "size": 1106
+  },
+  "results/summary.txt": {
+   "sha256": "33b85e5f6b65cb78d09599374ad72c54e019dcd86520656b73a18a83006f4c8b",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "277c45212294ef7ffbc888a4b72e7a34bf1839ac9f87f6d7a631de5177af9b7f",
+  "run_id": "2026-11-14_190052Z_deploy_77da3b1"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "77da3b1fab9d48f6073c49e5d20ca8a81d465786",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:00:57Z",
+  "dirty": false,
+  "duration_s": 71.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190057Z_selftrain_77da3b1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "selftrain_e2e with the fixed mock, Go node",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

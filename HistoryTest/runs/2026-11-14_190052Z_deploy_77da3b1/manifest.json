@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac41fed9575b086ad87fc65dca2d6928cff93b09ddd39f6d305ac235fbe4e356",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "0f597db78cd7b40848b339fb72255f75649b379cb3931a04a265772f5d934572",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "f42bf2b2e5bdb39f8fc8ee1fe6a8b8b0f124c7e69164846d66cd834090685e46",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "60f4e65adfc13e82d9546cb53468f8a0d56a8a4dfc1d38abd7101395f489e4a3",
+   "size": 107
+  },
+  "results/summary.txt": {
+   "sha256": "9f86f6383561a85149217763ab56dc1274ac99b62155c4898953570579509558",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be2723df75d781616d0ac18eafbe187714e03e15fa00f09c04e4bd718e833a5c",
+  "run_id": "2026-11-14_185003Z_autopilot_c6a5c9e"
+ },
+ "run": {
+  "area": "deploy",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "77da3b1fab9d48f6073c49e5d20ca8a81d465786",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:00:52Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190052Z_deploy_77da3b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mock Ollama attribute fix: drift check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
