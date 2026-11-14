@@ -215,13 +215,16 @@ export class HubClient {
 
   /**
    * Sends one pool request (a project chat, already rewritten with the project's context) to the hub's
-   * POST /v1/chat/completions with the hub user key, X-P2P-Project and X-P2P-Trust, non-streaming.
+   * POST /v1/chat/completions with the hub user key, X-P2P-Project, X-P2P-Trust and, when pinned, X-P2P-Project-Cluster,
+   * non-streaming.
    * @returns the hub's JSON answer, or {status, error} with a fixed text (the hub's 400 text is passed on, cut). Never throws.
    * Security: only these headers and the body go out, to the configured origin only (CWE-918); the answer is size-capped
    *   (2 MiB) and time-capped (timeoutMs); the caller rebuilds the reply from allow-listed fields (CWE-20).
    */
-  async poolChat(userKey: string, body: unknown, pseudonym: string, trust: string, timeoutMs: number): Promise<{ json: unknown } | { status: number; error: string }> {
-    try { return { json: await this.call("POST", "/v1/chat/completions", userKey, body, { "X-P2P-Project": pseudonym, "X-P2P-Trust": trust }, timeoutMs) }; }
+  async poolChat(userKey: string, body: unknown, pseudonym: string, trust: string, timeoutMs: number, pin = ""): Promise<{ json: unknown } | { status: number; error: string }> {
+    // X-P2P-Project-Cluster: the web admin's pin (hub narrows placement to that cluster; never X-P2P-Cluster, the Go tier switch).
+    const headers: Record<string, string> = { "X-P2P-Project": pseudonym, "X-P2P-Trust": trust, ...(pin && CLUSTER_RE.test(pin) ? { "X-P2P-Project-Cluster": pin } : {}) };
+    try { return { json: await this.call("POST", "/v1/chat/completions", userKey, body, headers, timeoutMs) }; }
     catch (e) {
       if (e instanceof HubStatus && e.status === 400) return { status: 400, error: e.hubMessage || "the hub refused the request" };
       if (e instanceof HubStatus && e.status === 404) return { status: 404, error: "the hub's pool does not serve this model" };

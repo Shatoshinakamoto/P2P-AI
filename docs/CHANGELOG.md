@@ -1,3 +1,13 @@
+## 2026-11-14 - Federation Hub site: project pins
+
+### Added
+- `PUT /v1/admin/hub/projects/{id}/cluster`: the web admin can pin a project's pool requests to a gateway cluster on the
+  hub. Pinned requests carry `X-P2P-Project-Cluster`. The project view shows `cluster`.
+- Admin > Gateway clusters > **Project pins** in the decentralized web app (shown while `DGW_HUB_POOL` is on).
+
+### Changed
+- `interop-go-hub.mjs` pins the site's project to a cluster and checks that the real Go hub still answers through the pool.
+
 ## 2026-11-12 - test_matrix: the project's tests on every Linux environment
 
 ### Added

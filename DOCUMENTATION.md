@@ -6534,6 +6534,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
 | `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals, clusters and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
 | `GET` | `/v1/admin/hub/what-if?projects=N` | operator | How the hub's pool would split N (1-2000) projects, by the placement mirror; advice only |
+| `PUT` | `/v1/admin/hub/projects/{id}/cluster` | operator | Pin a project's pool requests to a hub cluster `{cluster}` (`""` = no pin); sent as `X-P2P-Project-Cluster` |
 | `POST` | `/v1/admin/hub/clusters` | operator | Create a gateway cluster on the hub `{name, label?}` (needs `DGW_HUB_ADMIN_KEY_FILE`, else 403) |
 | `PATCH` | `/v1/admin/hub/clusters/{name}` | operator | Relabel a cluster `{label}` |
 | `DELETE` | `/v1/admin/hub/clusters/{name}` | operator | Delete an empty cluster (409 while it has members) |
@@ -11462,6 +11463,8 @@ Before the call, the same checks as a local request apply: rate limit, monthly c
 Only text messages and a few generation options go out. The answer is rebuilt from its text, finish reason and whole token counts; a `stream: true` request gets it as a short SSE stream. Hub failures become fixed texts.
 
 **Privacy:** a pooled chat carries the project's instructions and the matched file snippets to the member gateway that runs it. Give the pool key a `min_trust` of `trusted` at the hub (the default the maintainer chose), so only vetted members see project content.
+
+**Project pins.** `PUT /v1/admin/hub/projects/{id}/cluster {cluster}` (operator only, audited) pins a project's pool requests to a hub cluster (`""` removes the pin). The name must match the hub's rule `^[a-z0-9][a-z0-9-]{0,31}$`. A pinned project's pool requests carry `X-P2P-Project-Cluster: <name>`, so the hub prefers that cluster's eligible members and falls back to its normal order when there are none. The hub sees the cluster name with the pseudonym only. Project owners cannot set pins, and the project view shows `cluster`. The web admin sets pins under Admin > Gateway clusters > Project pins, shown while `DGW_HUB_POOL` is on. The header is never `X-P2P-Cluster`, which is the Go gateway's tier switch.
 
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
