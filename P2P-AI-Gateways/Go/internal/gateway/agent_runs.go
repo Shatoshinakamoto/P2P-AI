@@ -100,7 +100,7 @@ var agentEventTypes = map[string]bool{
 	// Small-model helpers and environment awareness (agent_args.go, agent_shortlist.go, agent_examples.go,
 	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
 	// that is emitted but not listed here would be dropped without a trace.
-	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
+	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "run.experience_hint": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
