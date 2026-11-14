@@ -1,0 +1,1 @@
+rd47: PR #474 head 42f1c12b, Windows PC (Docker not used). test_manager_control.py x10 then full Python node suite once.
