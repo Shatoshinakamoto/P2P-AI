@@ -1,0 +1,283 @@
+name: ap-e2e
+services:
+  gateway:
+    restart: 'no'
+    cap_drop:
+      - ALL
+    cpus: 2
+    environment:
+      GATEWAY_ADMIN_KEY: [REDACTED:secret]
+      GATEWAY_AGENT_RUNS: "true"
+      GATEWAY_AGENT_TOOL_SHORTLIST: "8"
+      GATEWAY_AGENT_WRITE_GUARD: "true"
+      GATEWAY_ALLOW_INSECURE_HTTP: "true"
+      GATEWAY_ALLOW_PRIVATE_NODES: "false"
+      GATEWAY_AUTO_IMPROVE: "true"
+      GATEWAY_AUTO_IMPROVE_FORMAT: "true"
+      GATEWAY_AUTOPILOT: "true"
+      GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS: "40"
+      GATEWAY_AUTOPILOT_ASSIST_MODELS: ""
+      GATEWAY_AUTOPILOT_AUTO_APPROVE: "true"
+      GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD: "true"
+      GATEWAY_AUTOPILOT_BEST_OF_N: "3"
+      GATEWAY_AUTOPILOT_PLAN_FORMAT: "true"
+      GATEWAY_AUTOPILOT_REPO_MAP: "true"
+      GATEWAY_AUTOPILOT_ROLLBACK: "true"
+      GATEWAY_COMPOSE_TESTS: "false"
+      GATEWAY_CONTEXT_POOL: "false"
+      GATEWAY_EDIT_LINT: "true"
+      GATEWAY_ENROLL_TOKEN: [REDACTED:secret]
+      GATEWAY_EXEC: all
+      GATEWAY_EXPERIENCE: "false"
+      GATEWAY_EXPERIENCE_ACCEPT_TRUST: none
+      GATEWAY_EXPERIENCE_MAX_RECORDS: "5000"
+      GATEWAY_EXPERIENCE_SHARE: "false"
+      GATEWAY_ID: p2p-gateway
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      GATEWAY_NET_ALLOWED_HOSTS: ""
+      GATEWAY_NET_MAX_TEXT_BYTES: "65536"
+      GATEWAY_NET_TOOLS: 'off'
+      GATEWAY_NODE_KEY_FILE: [REDACTED:secret]
+      GATEWAY_NODE_LISTEN: 0.0.0.0:8090
+      GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      GATEWAY_NODE_REQUIRE_APPROVAL: "false"
+      GATEWAY_ORCHESTRATION_TOOLS: "false"
+      GATEWAY_P2P_ONLY: "true"
+      GATEWAY_RUN_PROBE: 'on'
+      GATEWAY_SELF_TRAINING: "false"
+      GATEWAY_SELF_TRAINING_EVAL_HOURS: "24"
+      GATEWAY_SELF_TRAINING_SCORE_TRUST: trusted
+      GATEWAY_SHELL_SESSIONS: "false"
+      GATEWAY_SIGNING_KEY: [REDACTED:secret]
+      GATEWAY_WORKSPACE_SYNC: "true"
+      GATEWAY_WORKSPACE_TOOLS: "true"
+    image: p2p-ai/gateway:dev
+    mem_limit: "536870912"
+    memswap_limit: "536870912"
+    networks:
+      p2p: null
+    pids_limit: 256
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: volume
+        source: gateway_data
+        target: /data
+        volume: {}
+      - type: volume
+        source: gateway_pub
+        target: /pub
+        volume: {}
+    build:
+      context: D:\p2p-ai-ci\ap
+      dockerfile: deploy/Dockerfile.gateway
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8080/health
+      timeout: 4s
+      interval: 3s
+      retries: 20
+  node:
+    restart: 'no'
+    cap_drop:
+      - ALL
+    environment:
+      P2P_NODE_ENROLL_TOKEN: [REDACTED:secret]
+      P2P_NODE_GATEWAY_ID: p2p-gateway
+      P2P_NODE_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      P2P_NODE_GATEWAY_URL: http://gateway:8090
+      P2P_NODE_MAX_CPU_UTIL_PCT: "100"
+      P2P_NODE_MAX_RAM_UTIL_PCT: "100"
+      P2P_NODE_MCP_NODE_PATH: /usr/local/bin/node
+      P2P_NODE_MODELS: qwen2.5-coder:7b
+      P2P_NODE_NAME: compose-node
+      P2P_NODE_OLLAMA_URL: http://ollama:11434
+      P2P_NODE_PLATFORM: auto
+      P2P_NODE_RAM_GB: "48"
+      P2P_NODE_SANDBOX_SOCKET: /run/p2p-sandbox/sandbox.sock
+      P2P_NODE_SELF_TRAINING: "0"
+      P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS: ""
+      P2P_NODE_SELF_TRAINING_IDLE_AFTER_S: ""
+      P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY: ""
+      P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY: ""
+      P2P_NODE_SELF_TRAINING_WINDOWS: ""
+      P2P_NODE_WEB_SOCKET: ""
+    image: p2p-ai/node:go
+    mem_limit: "536870912"
+    memswap_limit: "536870912"
+    networks:
+      p2p: null
+    pids_limit: 256
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: volume
+        source: gateway_pub
+        target: /keys
+        read_only: true
+        volume: {}
+      - type: volume
+        source: node_data
+        target: /data
+        volume: {}
+      - type: volume
+        source: sandbox_sock
+        target: /run/p2p-sandbox
+        read_only: true
+        volume: {}
+      - type: volume
+        source: web_sock
+        target: /run/p2p-web
+        read_only: true
+        volume: {}
+    build:
+      context: D:\p2p-ai-ci\ap
+      dockerfile: deploy/Dockerfile.node.go
+    depends_on:
+      gateway:
+        condition: service_healthy
+        required: true
+      ollama:
+        condition: service_healthy
+        required: true
+      sandbox:
+        condition: service_healthy
+        required: false
+  ollama:
+    restart: 'no'
+    cap_drop:
+      - ALL
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_ORIGINS: ""
+    image: p2p-ai/ollama:dev
+    mem_limit: "25769803776"
+    memswap_limit: "25769803776"
+    networks:
+      p2p: null
+    pids_limit: 1024
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: volume
+        source: ollama_models
+        target: /root/.ollama
+        volume: {}
+    build:
+      context: D:\p2p-ai-ci\ap
+      dockerfile: deploy/Dockerfile.ollama-dev
+      args:
+        OLLAMA_PRELOAD: ""
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - ollama list >/dev/null 2>&1
+      timeout: 5s
+      interval: 5s
+      retries: 20
+      start_period: 10s
+  sandbox:
+    profiles:
+      - sandbox
+    restart: 'no'
+    cap_drop:
+      - ALL
+    cpus: 2
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: p2p-gateway
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+    image: p2p-ai/sandbox:dev-core-debian12
+    init: false
+    mem_limit: "1073741824"
+    memswap_limit: "1073741824"
+    network_mode: none
+    pids_limit: 256
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    ulimits:
+      core:
+        soft: 0
+        hard: 0
+    user: 10002:10001
+    volumes:
+      - type: volume
+        source: gateway_pub
+        target: /keys
+        read_only: true
+        volume: {}
+      - type: volume
+        source: sandbox_sock
+        target: /run/p2p-sandbox
+        volume: {}
+    build:
+      context: D:\p2p-ai-ci\ap
+      dockerfile: deploy/Dockerfile.sandbox.dev-core-debian12
+    depends_on:
+      gateway:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')
+      timeout: 4s
+      interval: 3s
+      retries: 20
+networks:
+  p2p:
+    name: ap-e2e_p2p
+volumes:
+  gateway_data:
+    name: ap-e2e_gateway_data
+  gateway_pub:
+    name: ap-e2e_gateway_pub
+  node_data:
+    name: ap-e2e_node_data
+  ollama_models:
+    name: ap-e2e_ollama_models
+  sandbox_sock:
+    name: ap-e2e_sandbox_sock
+    driver: local
+    driver_opts:
+      device: tmpfs
+      o: size=1m,uid=10002,gid=10001,mode=0750
+      type: tmpfs
+  web_sock:
+    name: ap-e2e_web_sock
+    driver: local
+    driver_opts:
+      device: tmpfs
+      o: size=1m,uid=10005,gid=10001,mode=0750
+      type: tmpfs
+x-hardening:
+  cap_drop:
+    - ALL
+  networks:
+    - p2p
+  read_only: true
+  restart: 'no'
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp

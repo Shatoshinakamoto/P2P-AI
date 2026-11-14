@@ -1,0 +1,161 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19256c588744b869aa173d965e7f7936d7aaa9a09ad56db46029befee540d2a8",
+   "size": 3424
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2cd566807c1f919e3e374b55e3fcfbac2ffde30a36e7374b8e9b28da91c6d243",
+   "size": 130
+  },
+  "logs/ev7-13f8b01/about.txt": {
+   "sha256": "063bfbf9726f4050d5a8aadf3a856cf4ff62c0f84cb614a21bbd49b0cd2151df",
+   "size": 317
+  },
+  "logs/ev7-13f8b01/ap-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/ev7-13f8b01/ap-config.log": {
+   "sha256": "9cef44cf13f6b90f0a9cb7c4fe905503dba3c0248a255d9660033b2707867e44",
+   "size": 7420
+  },
+  "logs/ev7-13f8b01/ap-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/ev7-13f8b01/ap-env.log": {
+   "sha256": "581eac413e3cfd8946a15ec1d8ba12180673557e3c58533b379d2c110c073dc0",
+   "size": 35
+  },
+  "logs/ev7-13f8b01/ap-models.log": {
+   "sha256": "d30bdeeedbdd7d1f19abad33a7e9b5e9c854d2a0b11fe5a9fef2250c94dbe0fd",
+   "size": 40
+  },
+  "logs/ev7-13f8b01/ap-ollama.log": {
+   "sha256": "fcc435b94a9a2cf41357f7f2d471cdae661d279bd5e9906fdd79f0362ba9f800",
+   "size": 7770
+  },
+  "logs/ev7-13f8b01/ap-pull.log": {
+   "sha256": "d30a53117435c9eb12dcb2ed32638277aec4fc15488baa10623eaefff41a692a",
+   "size": 175981
+  },
+  "logs/ev7-13f8b01/ap-sha.txt": {
+   "sha256": "cfa76d715b20cca051116416ffe3d3f2fddac6085f681846e2ce30193e1b507e",
+   "size": 41
+  },
+  "logs/ev7-13f8b01/ap-stack.log": {
+   "sha256": "930821a8d5602bddb05098cc00abdea0d53e5c16e9577340025f000924e8c097",
+   "size": 1207473
+  },
+  "logs/ev7-13f8b01/ap-up.log": {
+   "sha256": "0e395a2fef5cbadb7f509cf30e12cdb68c322b7323c66876644fd3bc7c9946fd",
+   "size": 14217
+  },
+  "logs/ev7-13f8b01/ap-warm.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/ev7-13f8b01/ap-warm.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/ev7-13f8b01/ev7-calc-r1.log": {
+   "sha256": "43402703eb729aa8bea6484aec6def4d8b24a89be5fb9aa7a6debbb29af05dff",
+   "size": 35773
+  },
+  "logs/ev7-13f8b01/ev7-config_merge-r1.log": {
+   "sha256": "8a28467d35b384d97381dd1c9a32f1ebaf91344731addb136396ab735cd1c0f2",
+   "size": 98312
+  },
+  "logs/ev7-13f8b01/ev7-config_merge-r2.log": {
+   "sha256": "79fddd9d69f33bfb86a9f2076192fbb76b05bd0c30d5dac4444658144bef3e81",
+   "size": 98373
+  },
+  "logs/ev7-13f8b01/ev7-csv_line-r1.log": {
+   "sha256": "ac121f5a28d2c778dca8d875c351e7f1d7404d49884a135de6bf6679828b2a84",
+   "size": 158904
+  },
+  "logs/ev7-13f8b01/ev7-csv_line-r2.log": {
+   "sha256": "16d8d856829163fc53508b99b6f3b3778e9c628ccb6915828c4b9ed15ca74b47",
+   "size": 202353
+  },
+  "logs/ev7-13f8b01/ev7-inventory-r1.log": {
+   "sha256": "78b50b691484aa1629083b4cf6b972131e6bf33baf0024f50c431af727ffd5e4",
+   "size": 111246
+  },
+  "logs/ev7-13f8b01/ev7-inventory-r2.log": {
+   "sha256": "6e7d37b596d11d77a2413eae573954ed008d98aeb3a340fa3da6b99f106a4d2f",
+   "size": 92468
+  },
+  "logs/ev7-13f8b01/ev7-slugify-r1.log": {
+   "sha256": "5d63ec2eecee68425fdc8e1335ae496dbf15e61b19c1482d701ee41e6ece85a5",
+   "size": 101834
+  },
+  "logs/ev7-13f8b01/ev7-slugify-r2.log": {
+   "sha256": "6f45b5a8e52d755477b64f4f3bd80d4ade0e9a9e7ca4be0ed40830bfe0c47b46",
+   "size": 169748
+  },
+  "logs/ev7-13f8b01/ev7-summary.txt": {
+   "sha256": "ba10d38952d6a2c1a65941898b71e58dd970e147e98cd1609952b45272260fa3",
+   "size": 34845
+  },
+  "logs/ev7-13f8b01/ev7-two_files-r1.log": {
+   "sha256": "5642b7dde734fc003742c4b83d69576774f92cb21a0f6392d474322cbeea6dd2",
+   "size": 70444
+  },
+  "logs/ev7-13f8b01/ev7-two_files-r2.log": {
+   "sha256": "d6cc55a46284f0fc1165e2d7bf598543005c1f4a24e476eb486e80a9629f8c1a",
+   "size": 119695
+  },
+  "results/summary.txt": {
+   "sha256": "3cd4e7ffd084d3ed33a48a6378eef6b245f16caf7f590a2f183842e8cc321c9e",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64611f949d5f751a626dd6bd4be347700e2f706d4cbeb0e97ee4204638ba09ac",
+  "run_id": "2026-11-14_134733Z_node-python_20c981a"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-14T18:48:13Z",
+  "commit": "13f8b01",
+  "count_unit": "",
+  "date_utc": "2026-11-14T18:48:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 8,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_184812Z_autopilot_13f8b01",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/ev7-13f8b01/ap-config.log": {
+    "secret": 5
+   },
+   "logs/ev7-13f8b01/ap-stack.log": {
+    "private-ip": 4309
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/autopilot/ev7-13f8b01",
+  "title": "Autopilot eval round 7 on the PC: six tasks, CPU-only 7B model",
+  "verdict": "partial",
+  "verdict_reason": "Partial: pass rate is a measurement, not a defect; the stack ran to completion."
+ },
+ "schema": 1
+}
