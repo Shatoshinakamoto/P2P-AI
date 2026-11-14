@@ -128,7 +128,9 @@ echo "utc,container,cpu_pct,mem_usage,mem_pct,pids" >"$out/stats.csv"
             $("${compose[@]}" ps -q) 2>/dev/null | sed "s|^|$ts,|" >>"$out/stats.csv" || true
         sleep "$sample"
     done
-) &
+    # Background jobs write only to their files: one holding this script's stdout would keep a caller's output
+    # pipe open after the run (on Windows the HistoryTest recorder then cannot remove its capture, 2026-11-14).
+) </dev/null >/dev/null 2>&1 &
 sampler=$!
 
 # Fault injection (--chaos). Only services of this throwaway project are touched; the steps are fixed
@@ -153,7 +155,7 @@ if [ -n "$chaos" ]; then
                 "${compose[@]}" restart gateway >/dev/null 2>&1 && note "gateway restarted" || note "gateway restart failed"
                 ;;
         esac
-    ) &
+    ) </dev/null >/dev/null 2>&1 &
     chaos_pid=$!
 fi
 

@@ -27,6 +27,10 @@ import (
 
 const maxResponse = 64 << 20
 
+// backendDialTimeout bounds the TCP connect to the provider Ollama (newClient with an address policy).
+// A variable so tests can shorten it.
+var backendDialTimeout = 5 * time.Second
+
 type HTTPError struct{ Status int }
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("http %d", e.Status) }
@@ -89,7 +93,11 @@ func newClient(base string, t TLSConfig, timeout time.Duration, control func(str
 	tr := &http.Transport{}
 	if control != nil {
 		// SECURITY: no proxy (Transport.Proxy stays nil) and a policy-checked dialer for the provider Ollama.
-		d := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second, Control: control}
+		// The provider Ollama is local (the same host or Compose network), so a connect that takes seconds means
+		// it is gone. A crashed backend container leaves no host to answer, and each job then waited the old
+		// 30 s connect timeout before the gateway could fail over (chaos load run 2026-11-14, max 30 s).
+		// SECURITY: a bounded wait keeps a dead backend from holding jobs and slots (NIST SC-5, CWE-400).
+		d := &net.Dialer{Timeout: backendDialTimeout, KeepAlive: 30 * time.Second, Control: control}
 		tr.DialContext = d.DialContext
 	}
 	if strings.HasPrefix(base, "https://") {
