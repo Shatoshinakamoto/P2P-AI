@@ -1626,7 +1626,7 @@ def main() -> int:
     ds.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
     ds.add_argument("--net-prefix", default="10.213.77",
                     help="first three octets of the test network's /24 (default: 10.213.77)")
-    for docker_cmd in (d, dp, dm, dn, dr, df, dh, ds):
+    for docker_cmd in (d, dp, dm, dst, dn, dr, df, dh, ds):
         docker_cmd.add_argument("--report", metavar="FILE",
                                 help="also write a JSON test report to FILE (docs/commands/p2p-test-report.md)")
         docker_cmd.add_argument("--logs", metavar="DIR",
