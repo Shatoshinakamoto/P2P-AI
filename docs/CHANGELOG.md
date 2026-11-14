@@ -1,3 +1,11 @@
+## 2026-11-14 - Go gateway: renewed TLS certificates without a restart
+
+### Changed
+- The Go gateway reloads `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` when either file changes (checked at most every
+  10 seconds, from the handshake), on the API, node and federation hub listeners. A broken new pair is refused and the
+  last good one stays in service. Short-lived certificates no longer need a restart
+  ([node-gateway-tls.md](features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)).
+
 ## 2026-11-12 - test_matrix: the project's tests on every Linux environment
 
 ### Added
