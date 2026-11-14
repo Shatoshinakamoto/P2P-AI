@@ -1,3 +1,17 @@
+## 2026-11-14 - Self-training checks: blocked mode, Docker test, Windows batch st5
+
+### Added
+- `scripts/selftrain_e2e.py --expect-blocked battery_unknown|user_input`: one idle rule keeps its default and the
+  check is that the node stays held and nothing is sent ([selftrain-e2e.md](commands/selftrain-e2e.md)).
+- `scripts/p2p.py docker-selftrain` and `deploy/smoke_selftrain.py`: the two-node compose stack with
+  `GATEWAY_SELF_TRAINING=true` and both node containers opted in through `P2P_NODE_SELF_TRAINING=1`; checks the score
+  rows, the mocks' generation counts and the pause switch ([p2p-docker-selftrain.md](commands/p2p-docker-selftrain.md)).
+
+### Changed
+- `selftrain_e2e.py`: the first node status may take up to the settling period, and against a real Ollama a first
+  status with no reason listed yet counts as "not idle" (both seen on the PC in batch st5,
+  [2026-11-14_190938Z_selftrain_e60e0de](../HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)).
+
 ## 2026-11-14 - Test-only mock Ollama answers again
 
 ### Fixed

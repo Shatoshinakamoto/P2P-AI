@@ -18,6 +18,7 @@ no Docker.
 ```
 python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
                             [--ollama-url http://127.0.0.1:PORT --model NAME]
+                            [--expect-blocked battery_unknown|user_input]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
@@ -28,6 +29,7 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
 | `--ollama-url` | none (the mock) | `http://<loopback>:<port>`: host `127.0.0.1`, `localhost` or `::1`, explicit port, no path, user, query or fragment | Real-model mode (added 2026-11-14): use an Ollama that already runs on this machine instead of the mock. Needs `--model`. Anything outside the allowed form exits 2. | The allow-list keeps the eval prompts and the model commands on this machine (CWE-918). The node is given `allowed_models: [NAME]` and `auto_load: false`. |
 | `--model` | none | an Ollama model name (`^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$`), already installed | Real-model mode: the model the node measures. The script never pulls: a model that is not in `/api/tags` exits 2. It also exits 2 when the Ollama has **another** model loaded, so the run never measures, pins or unloads a model you are using. When the model is not loaded yet, the script loads it (keep alive 900 s) and unloads it at the end, because the node's eval calls set `keep_alive: -1`. When it was already loaded, it stays loaded. Any score from 0 to 8 passes, and the generation count check is reported as SKIP. | Loading a model takes memory and, on a CPU, minutes; use a small model such as `qwen2.5:3b`. While the run lasts, do not load two more models in the same Ollama: the node's cap of 2 loaded models would unload the largest. |
+| `--expect-blocked` | none | `battery_unknown`, `user_input` | Blocked mode (added 2026-11-14): the named idle rule keeps its node default (`never_on_battery: true` or `require_no_user_input: true`) and the check becomes "the node never turns idle and nothing is sent": after the settling period plus 20 s the node must list that reason and the gateway must have sent no eval and stored no score. For a machine without a battery reading (the TypeScript node on Windows) or one where input is made during the run (the PC batch runs a zero-pixel mouse mover). Mock only; with `--ollama-url` it exits 2. | none: it only puts back a default the normal mode relaxes |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -109,6 +111,9 @@ python3 scripts/selftrain_e2e.py --node cpp --cpp-bin P2P-AI-Nodes/CPP/build/p2p
 
 # Real-model mode: your own Ollama on this machine, a small installed model (loaded and unloaded by the script)
 python3 scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:11434 --model qwen2.5:3b --timeout 600
+
+# Blocked mode: the TypeScript node on Windows has no battery reading, so it must stay held
+python scripts/selftrain_e2e.py --node typescript --expect-blocked battery_unknown
 
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
