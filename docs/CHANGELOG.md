@@ -1,3 +1,22 @@
+## 2026-11-14 - Desktop Commander upstream, opt-in
+
+### Added
+- Opt-in runner image `desktop-commander-debian12` (`deploy/Dockerfile.sandbox.desktop-commander-debian12`):
+  dev-core-debian12 plus the real Desktop Commander MCP server 0.3.1 from a hash-locked npm tree
+  (`deploy/desktop-commander/`, 630 packages, install scripts off, security overrides for glob, minimatch, uuid, hono
+  and @hono/node-server) and a fixed client, `/usr/local/bin/desktop-commander`, that pins the server's tool list.
+  The build fails unless the tool list has the reviewed digest ([desktop-commander-pin.md](files/desktop-commander-pin.md)).
+- Toolkit `dc-upstream` 0.1.0: `dc_read_file` (PDF, Word and Excel too), `dc_list_directory`, `dc_get_file_info`
+  and `dc_search`, read class, sent only to runners whose probe lists `desktop-commander`
+  ([desktop-commander-upstream.md](features/desktop-commander-upstream.md)). The `desktop-commander` bundle stays the
+  default. Decision of 2026-11-14: "ours now, upstream opt-in later".
+- `scripts/desktop_commander_stack_e2e.py`: a real-stack check of the four tools
+  ([desktop-commander-stack-e2e.md](commands/desktop-commander-stack-e2e.md)).
+
+### Changed
+- `deploy/probe-platform.sh` lists `desktop-commander` as a javascript tool when the program exists.
+- `deploy/peer-node/setup.sh --sandbox` accepts `desktop-commander-debian12` (alone). `setup.ps1` does not yet.
+
 ## 2026-11-14 - Experience hints in Autopilot work runs (ADR-023 S1b, opt-in)
 
 ### Added
@@ -364,7 +383,6 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: t
   settings are checked. Tests: [HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0](../HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0/RUN.md),
   [..._182653Z_windows-vm_310b9f0](../HistoryTest/runs/2026-11-12_182653Z_windows-vm_310b9f0/RUN.md),
   [..._182756Z_windows-vm-compose_310b9f0](../HistoryTest/runs/2026-11-12_182756Z_windows-vm-compose_310b9f0/RUN.md).
-
 
 ## 2026-11-12 - Go gateway: Redis Sentinel and Redis Cluster for shared replica state
 

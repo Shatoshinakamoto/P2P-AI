@@ -51,8 +51,10 @@ only its own processes.
 
 The upstream server itself is not bundled in this slice. Version 0.3.1 (published 2026-10-22) resolves to 650 npm
 packages, three with install scripts (Desktop Commander, Puppeteer, fsevents), and `npm audit` reported 2 high and
-4 moderate advisories on 2026-11-12 (section 5). It can come later as an opt-in sandbox image, if Pheonix chooses
-that, with overrides that clear the advisories, install scripts off and a lockfile with integrity hashes.
+4 moderate advisories on 2026-11-12 (section 5). Since 2026-11-14 it is an opt-in sandbox image
+(`desktop-commander-debian12`) with four read-only `dc_*` tools: overrides that clear the moderate advisories,
+install scripts off, a lockfile with integrity hashes and the server's tool list pinned
+([desktop-commander-upstream.md](desktop-commander-upstream.md)). This bundle stays the default.
 
 ## 2. How it works
 

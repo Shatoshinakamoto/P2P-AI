@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6c4ea3a5fff3e05cc113882cbaa8fdd4c2c67699deb5e634c567b7faec0c823",
+   "size": 1675
+  },
+  "command.txt": {
+   "sha256": "f8061df19c9364823def2344d183d92f143ee634f7e513ebf3986588cfac8c34",
+   "size": 233
+  },
+  "environment.md": {
+   "sha256": "a135a8b29f75194631d565d52399c4d8998afb7298de9916e42c0a893aa52783",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "af7bb8c827c7e081e12a3ebc8ce0c3c9442398e78c6ae1e9436e1365f9136e77",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "9fc015f34ab24b1897565936f2586b800a75f8a610d492f9324db82f074a686a",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "226360be50ed1649b93bc81e63ce578be5e1d5c8f51d1c2c4b37beea1496a203",
+  "run_id": "2026-11-12_222053Z_test-matrix-docs_aec5022"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3",
+  "count_unit": "packages",
+  "date_utc": "2026-11-14T12:42:45Z",
+  "dirty": false,
+  "duration_s": 89.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124245Z_gateway-go_a708aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway module with the dc-upstream tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,21 @@
+== npm audit --package-lock-only
+vulnerabilities: {'info': 0, 'low': 0, 'moderate': 0, 'high': 2, 'critical': 0, 'total': 2} packages: 630
+  @wonderwhy-er/desktop-commander high ['zod']
+  zod high ['https://github.com/advisories/GHSA-mrhx-c7xc-m3w5']
+== packages with install scripts (not run: npm ci --ignore-scripts)
+['@wonderwhy-er/desktop-commander', 'fsevents', 'puppeteer']
+== entries without an integrity hash (must be bundled inside a hashed tarball)
+[('@desktop-commander/telemetry-contract', True)]
+== newest publish date in the tree
+592 packages; 37 published on or after 2026-10-30
+prosemirror-changeset 2.4.5 2026-10-30T06:52:25.674Z
+prosemirror-schema-list 1.6.0 2026-10-30T11:23:47.135Z
+@tiptap/extension-code-block 3.32.2 2026-10-30T13:17:43.796Z
+@tiptap/extension-document 3.32.2 2026-10-30T13:17:46.663Z
+@tiptap/extension-bold 3.32.2 2026-10-30T13:17:47.406Z
+@tiptap/extension-blockquote 3.32.2 2026-10-30T13:17:49.399Z
+@tiptap/extension-horizontal-rule 3.32.2 2026-10-30T13:17:52.730Z
+@tiptap/extension-italic 3.32.2 2026-10-30T13:17:53.742Z
+@tiptap/extension-hard-break 3.32.2 2026-10-30T13:17:54.555Z
+@tiptap/extension-paragraph 3.32.2 2026-10-30T13:18:01.199Z
+@tiptap/extension-table 3.32.2 2026-10-30T13:18:01.411Z

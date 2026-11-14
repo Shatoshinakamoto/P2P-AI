@@ -1,0 +1,11 @@
+test_mapping (__main__.Calls.test_mapping) ... ok
+test_refused (__main__.Calls.test_refused) ... ok
+test_order_and_descriptions_do_not_matter_schemas_do (__main__.Digest.test_order_and_descriptions_do_not_matter_schemas_do) ... ok
+test_inside (__main__.Paths.test_inside) ... ok
+test_refused (__main__.Paths.test_refused) ... ok
+test_symlink_out_of_the_workspace (__main__.Paths.test_symlink_out_of_the_workspace) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.004s
+
+OK

@@ -1,0 +1,11 @@
+id: 2026-11-14_124414Z_desktop-commander-client_a708aea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.1
+commit: a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3
+machine: cloud

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a515ed50f29fbbc42d2e7d873c1ef4953d8dc4539166494468f5b6c931e2259d",
+   "size": 2060
+  },
+  "command.txt": {
+   "sha256": "c73a157064ccf0c6d88dc2059f6d68b917b2b6037782632b632164952ec84434",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "b7fcb8988acba7207be041764a4dea6864d8571b45aadbe3e1d12f93b7cea624",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "5de9fe0a8fd60ff684008aae03327ffac463082ae388647b42bcc58f6e148f6f",
+   "size": 1246
+  },
+  "projects/input/Dockerfile.desktop-commander-standin": {
+   "sha256": "98f7c64abdcc095422e7e2efb1a122669b19b1fcca7845786dd034966cdd662d",
+   "size": 2096
+  },
+  "projects/input/README.txt": {
+   "sha256": "1ab1a7f4ac6cde63eab2ed8f905fa739175f9ad1f0f4958c4fdd69477efc321f",
+   "size": 469
+  },
+  "results/summary.txt": {
+   "sha256": "3675214af4a6a869db88d0957580103bcdacaef283682ba672e260e1bdd4b1cf",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ca80656010a925b186ababb0d923474ae35945439f65d2cb48fec111ac02d48",
+  "run_id": "2026-11-14_124414Z_desktop-commander-client_a708aea"
+ },
+ "run": {
+  "area": "desktop-commander",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "a708aea6d0e8a94a7ffdd403dc3f228b3cfa06e3",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:44:28Z",
+  "dirty": false,
+  "duration_s": 17.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124428Z_desktop-commander_a708aea",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Commander upstream tools, real stack",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

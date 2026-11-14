@@ -8,6 +8,7 @@ Format and every entry: [mcp-toolkits](../../docs/files/mcp-toolkits.md). Real-r
 | File | Toolkit |
 |---|---|
 | `code-nav.json` | Code navigation for small models, such as `find_definition` |
+| `dc-upstream.json` | Opt-in: read-only tools of the real Desktop Commander server, on its own runner image |
 | `compose-lab.json` | Safety checks on a project's Compose files (`compose_check`) |
 | `compose-test.json` | Run a safe Compose file on a volunteer's Docker behind its compose broker (`compose_up_test`) |
 | `context-pool.json` | Search the chunks of a project's context pool on the gateway |

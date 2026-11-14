@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d9fc03b0cc1703dc87201715e52d3544337d44eb4f82fad7b3f3fdb6ba5d0633",
+   "size": 1675
+  },
+  "command.txt": {
+   "sha256": "5f9c3a168bc986578df6729a4bca151473c86b1fc69656b81c1ece2527c868ad",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "926a02d3b60813a18b60512bb9f9378c8ad1085ea02dc62b0073285ac21d07d6",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "22810fd9d40729a5a11fd047c8ee4d0e0c202dc07042e6ad91bb46c7fde15362",
+   "size": 560
+  },
+  "results/summary.txt": {
+   "sha256": "14cf3cc29509349f2ca283bc5bf31af1718efcbe368c8264fece9b36a03d30d0",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "867fb707693c2fd5eada19c913758ad95d940c88bcc60ccbe3e812fa62c5f156",
+  "run_id": "2026-11-14_124520Z_desktop-commander-deps_a708aea"
+ },
+ "run": {
+  "area": "desktop-commander-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "cab6afc77e99b58f6cc3040db6c3657e25202fe5",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:48:28Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124828Z_desktop-commander-docs_cab6afc",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Commander docs checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

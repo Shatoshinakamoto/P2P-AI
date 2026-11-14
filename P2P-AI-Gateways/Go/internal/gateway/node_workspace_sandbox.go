@@ -112,6 +112,10 @@ type sandboxToolSpec struct {
 	// scripts); the tool then runs on a Windows copy too (windowsSandboxTool). Nil: Linux runners only,
 	// unless the tool runs the caller's own argv (run_command).
 	buildWindows func(args Map) (sandboxStep, *apiErr)
+	// needTool, when set, is a tool the copy's runner must list in its capability record (a toolchain's tools,
+	// deploy/probe-platform.sh), for tools that run a program only an opt-in image has (desktop_commander_tools.go).
+	// A runner that does not list it gets no job: 409 tool_unavailable.
+	needTool string
 }
 
 // gitPrefix runs git with its side doors closed, whatever the repository's .git/config says:
@@ -560,6 +564,10 @@ func (a *nodeAttach) sandboxPeerLocked(c *toolCall, st *projectSync, origin stri
 	case runnerFamily(p) != syncOSWindows && windowsOnlyTool(c.tool.Name):
 		// SECURITY: a Windows-only tool has no Linux build; it never reaches another runner (NIST CM-7).
 		return nil, newErr(409, `this tool runs Windows commands and the copy is not on a Windows runner; copy the project with {"os": "windows"}`, "tool_unavailable")
+	case sandboxTools[c.tool.Name].needTool != "" && !runnerHasTool(p, sandboxTools[c.tool.Name].needTool):
+		// SECURITY: deny by default: an opt-in program is used only where the runner says it is installed (NIST CM-7).
+		return nil, newErr(409, "the sandbox runner of the node that holds the copy does not have this tool's program "+
+			"("+sandboxTools[c.tool.Name].needTool+"); it needs the desktop-commander-debian12 runner image", "tool_unavailable")
 	case sessions && !p.sandbox.Sessions:
 		return nil, newErr(409, "the node that holds the copy has no sandbox runner that keeps process sessions", "tool_unavailable")
 	case !peerServesOrigin(p.caps, origin):
