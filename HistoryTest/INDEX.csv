@@ -595,5 +595,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_122454Z_gateway_13f8b01,2026-11-14T12:24:54Z,gateway,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
 2026-11-14_122626Z_selftrain_9cfee57,2026-11-14T12:26:26Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,13,0,,"selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes"
 2026-11-14_122856Z_selftrain_9cfee57,2026-11-14T12:28:56Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,,,,"selftrain_e2e default (mock) mode after the real-model change, Go node"
+2026-11-14_123320Z_clients-go_13f8b01,2026-11-14T12:33:20Z,clients-go,13f8b01,,user PC (Windows),pass,2,0,,Go client tests and SDK e2e on Windows
+2026-11-14_123320Z_embed_13f8b01,2026-11-14T12:33:20Z,embed,13f8b01,,user PC (Windows),pass,50,0,,Embedding e2e for all five nodes on Windows
+2026-11-14_123320Z_gateway-go_13f8b01,2026-11-14T12:33:20Z,gateway-go,13f8b01,,user PC (Windows),pass,4,0,,Go gateway tests on Windows
+2026-11-14_123320Z_node-cpp_13f8b01,2026-11-14T12:33:20Z,node-cpp,13f8b01,,user PC (Windows),pass,1,0,,C++ node build and ctest on Windows
+2026-11-14_123320Z_node-go_13f8b01,2026-11-14T12:33:20Z,node-go,13f8b01,,user PC (Windows),pass,8,0,,Go node tests on Windows
+2026-11-14_123320Z_node-python_13f8b01,2026-11-14T12:33:20Z,node-python,13f8b01,,user PC (Windows),fail,806,3,,Python node suite on Windows
+2026-11-14_123320Z_node-rust_13f8b01,2026-11-14T12:33:20Z,node-rust,13f8b01,,user PC (Windows),pass,1,0,,Rust node tests on Windows
+2026-11-14_123320Z_node-ts_13f8b01,2026-11-14T12:33:20Z,node-ts,13f8b01,,user PC (Windows),pass,293,0,,TypeScript node tests on Windows
+2026-11-14_123320Z_sandbox-windows_13f8b01,2026-11-14T12:33:20Z,sandbox-windows,13f8b01,,user PC (Windows),pass,1,0,,"Sandbox package on Windows at medium integrity (S-1-16-8192), main"
 2026-11-14_123653Z_gateway_cab341c,2026-11-14T12:36:53Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway full suite with -race after S1b experience hints
 2026-11-14_123930Z_gateway_cab341c,2026-11-14T12:39:30Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,5,0,,S1b hint line: deliberate faults must fail the tests

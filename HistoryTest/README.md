@@ -154,6 +154,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-14 12:39:30 | gateway | `cab341c` | pass | [S1b hint line: deliberate faults must fail the tests](runs/2026-11-14_123930Z_gateway_cab341c/RUN.md) |
 | 2026-11-14 12:36:53 | gateway | `cab341c` | pass | [Go gateway full suite with -race after S1b experience hints](runs/2026-11-14_123653Z_gateway_cab341c/RUN.md) |
+| 2026-11-14 12:33:20 | sandbox-windows | `13f8b01` | pass | [Sandbox package on Windows at medium integrity (S-1-16-8192), main](runs/2026-11-14_123320Z_sandbox-windows_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | node-ts | `13f8b01` | pass | [TypeScript node tests on Windows](runs/2026-11-14_123320Z_node-ts_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | node-rust | `13f8b01` | pass | [Rust node tests on Windows](runs/2026-11-14_123320Z_node-rust_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | node-python | `13f8b01` | fail | [Python node suite on Windows](runs/2026-11-14_123320Z_node-python_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | node-go | `13f8b01` | pass | [Go node tests on Windows](runs/2026-11-14_123320Z_node-go_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | node-cpp | `13f8b01` | pass | [C++ node build and ctest on Windows](runs/2026-11-14_123320Z_node-cpp_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | gateway-go | `13f8b01` | pass | [Go gateway tests on Windows](runs/2026-11-14_123320Z_gateway-go_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | embed | `13f8b01` | pass | [Embedding e2e for all five nodes on Windows](runs/2026-11-14_123320Z_embed_13f8b01/RUN.md) |
+| 2026-11-14 12:33:20 | clients-go | `13f8b01` | pass | [Go client tests and SDK e2e on Windows](runs/2026-11-14_123320Z_clients-go_13f8b01/RUN.md) |
 | 2026-11-14 12:28:56 | selftrain | `9cfee57` | pass | [selftrain_e2e default (mock) mode after the real-model change, Go node](runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md) |
 | 2026-11-14 12:26:26 | selftrain | `9cfee57` | pass | [selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes](runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md) |
 | 2026-11-14 12:24:54 | gateway | `13f8b01` | pass | [gateway](runs/2026-11-14_122454Z_gateway_13f8b01/RUN.md) |
