@@ -466,6 +466,10 @@ def main() -> int:
         # under test may be the reason shown instead.
         held = ("settling", args.expect_blocked) if args.expect_blocked else ("settling",)
         settling = bool(first) and first.get("idle_ready") is False and any(h in (first.get("idle_blocked_by") or []) for h in held)
+        if real and first and first.get("idle_ready") is False:
+            # Against a real Ollama the first status can come before the node's first idle check, with no reason
+            # listed yet (Python node, PC batch st5); "not idle" is what matters here, the reason is checked in mock mode.
+            settling = True
         # On a failure the node's own reasons are shown (fixed tokens such as "user_input", never free text).
         c.check(settling, "node: opted in, not idle yet right after start (settling)"
                 + ("" if settling else f" [node reports: {(first or {}).get('idle_blocked_by')}]"))
