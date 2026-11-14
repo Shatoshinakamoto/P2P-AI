@@ -1,0 +1,23 @@
+{
+  "name": "p2p-ai-desktop-commander-pin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned install of the upstream Desktop Commander MCP server for the opt-in sandbox image; see docs/files/desktop-commander-pin.md",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@wonderwhy-er/desktop-commander": "0.3.1"
+  },
+  "overrides": {
+    "@wonderwhy-er/desktop-commander": {
+      "glob": {
+        ".": "14.0.3",
+        "minimatch": "11.0.3"
+      }
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    },
+    "hono": "4.13.16",
+    "@hono/node-server": "2.1.6"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "registry_version": 1,
+  "name": "dc-upstream",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Opt-in: four read-only tools that call the real upstream Desktop Commander MCP server (@wonderwhy-er/desktop-commander 0.3.1) in the sandbox runner: read a file (PDF, Word and Excel too), list a folder, file details and search. Only on runners of the desktop-commander-debian12 image, whose fixed client pins the server's tool list; no network, a snapshot of the copy. The desktop-commander bundle, built from this network's own tools, stays the default.",
+  "tools": [
+    {
+      "name": "dc_read_file",
+      "access": "read"
+    },
+    {
+      "name": "dc_list_directory",
+      "access": "read"
+    },
+    {
+      "name": "dc_get_file_info",
+      "access": "read"
+    },
+    {
+      "name": "dc_search",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [
+    "p2p-sandbox:desktop-commander-debian12"
+  ],
+  "docs": "docs/features/desktop-commander-upstream.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-14",
+  "requested_by": "Pheonix, 2026-11-12 decision card (Desktop Commander: ours now, upstream opt-in later), chosen 2026-11-14"
+}

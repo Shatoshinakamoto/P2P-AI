@@ -119,6 +119,8 @@ Optional:
                         dev-systems-debian12 (adds clang, cmake, Go and Rust),
                         dev-data-debian12 (adds numpy, pandas and pyarrow),
                         dev-web-debian12 (adds headless chromium and playwright-core),
+                        desktop-commander-debian12 (opt-in: adds the upstream Desktop Commander
+                        server for the dc_* tools; 630 npm packages, see its docs page),
                         dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9
                         (those two toolkits on Ubuntu 26.04 / UBI 9).
                         A comma-separated list (e.g. dev-core-debian12,dev-core-ubi9) runs one node +
@@ -294,18 +296,18 @@ esac
 # A list means several pairs: the first is the primary (compose.yml's own `sandbox`), the others
 # come from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
 if [ -n "$sandbox" ]; then
-    match "$sandbox" '^[a-z0-9,-]{1,120}$' || die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9 (or a comma-separated list)"
+    match "$sandbox" '^[a-z0-9,-]{1,120}$' || die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604, dev-data-ubi9 or desktop-commander-debian12 (or a comma-separated list)"
     IFS=, read -r -a sb_list <<< "$sandbox"
     seen=","
     for o in "${sb_list[@]}"; do
-        case "$o" in base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604 | dev-systems-debian12 | dev-data-debian12 | dev-web-debian12 | dev-systems-ubuntu2604 | dev-systems-ubi9 | dev-data-ubuntu2604 | dev-data-ubi9) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9 (or a comma-separated list)" ;; esac
+        case "$o" in base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604 | dev-systems-debian12 | dev-data-debian12 | dev-web-debian12 | dev-systems-ubuntu2604 | dev-systems-ubi9 | dev-data-ubuntu2604 | dev-data-ubi9 | desktop-commander-debian12) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604, dev-data-ubi9 or desktop-commander-debian12 (or a comma-separated list)" ;; esac
         case "$seen" in *",$o,"*) die 2 "--sandbox lists $o twice" ;; esac
         seen="$seen$o,"
     done
     sandbox="${sb_list[0]}"
     for o in "${sb_list[@]:1}"; do
         [ "$o" != "base" ] || die 2 "--sandbox: base can only be the first entry"
-        # Only dev-core-<os> images have a per-OS Compose file (compose.os.<os>.yml); dev-systems-*, dev-data-* and dev-web-* run alone.
+        # Only dev-core-<os> images have a per-OS Compose file (compose.os.<os>.yml); dev-systems-*, dev-data-*, dev-web-* and desktop-commander-* run alone.
         case "$o" in dev-core-*) ;; *) die 2 "--sandbox: $o can only be the first entry (only dev-core-* images can follow it)" ;; esac
         extra_os+=("${o#dev-core-}")
     done
