@@ -304,7 +304,7 @@ def run(uk):
         save(f"agent-run-{rid}-events.txt", evtxt)
         # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
         # Neither is required: a model with native tool calls never needs the fallback.
-        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')} write_guard: cleaned={evtxt.count('tool.cleaned')} text_breaks_syntax={evtxt.count('text_breaks_syntax')} edit_breaks_syntax={evtxt.count('edit_breaks_syntax')}", flush=True)
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')} write_guard: cleaned={evtxt.count('tool.cleaned')} text_breaks_syntax={evtxt.count('text_breaks_syntax')} edit_breaks_syntax={evtxt.count('edit_breaks_syntax')} experience_hint={evtxt.count('run.experience_hint')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
     passed_now = s == 200 and (out.get("structured") or {}).get("exit_code") == 0

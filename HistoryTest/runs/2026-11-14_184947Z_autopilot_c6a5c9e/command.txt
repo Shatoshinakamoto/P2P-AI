@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; rm -f deploy/.env.histcheck; python3 -m py_compile deploy/smoke_autopilot.py; cd deploy; E=$(mktemp); cp .env.example "$E" 2>/dev/null || : > "$E"; docker compose -f compose.yml --env-file "$E" config 2>/dev/null | grep -E "GATEWAY_EXPERIENCE(_HINTS)?:" ; GATEWAY_EXPERIENCE=true GATEWAY_EXPERIENCE_HINTS=true docker compose -f compose.yml --env-file "$E" config 2>/dev/null | grep -E "GATEWAY_EXPERIENCE_HINTS: \"?true"; rm -f "$E"

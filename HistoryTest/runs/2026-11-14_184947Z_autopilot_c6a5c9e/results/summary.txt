@@ -1,0 +1,11 @@
+id: 2026-11-14_184947Z_autopilot_c6a5c9e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.2
+commit: c6a5c9e5978387215f3693957ca9b935135049b1
+machine: cloud
