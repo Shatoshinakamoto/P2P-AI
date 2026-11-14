@@ -1,0 +1,209 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e69f740a7ab0c87ed33583d1164f5d16b1fa977bb943e4d7f9cd00f8561b3a8b",
+   "size": 4684
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "eaffa1c2b1eded76a2e8ce2213a303d8cd3e1c6e9dd0c29bf5e6fae05ed4d6c3",
+   "size": 130
+  },
+  "logs/st5b-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-compose-ls-after.txt": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/st5b-compose-ls-before.txt": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/st5b-docker-selftrain.log": {
+   "sha256": "513c40069fadd994060ec5b42ac3647564d5998ce0fd3669520c00b36114bcc5",
+   "size": 354
+  },
+  "logs/st5b-done.txt": {
+   "sha256": "867fe22216a0ead10ec2e1c4d62719364e16ed02bb6e384ddf6683c82ac91215",
+   "size": 35
+  },
+  "logs/st5b-e2e-blocked-battery-typescript-gateway.log": {
+   "sha256": "ebb6ea36fc80fe1746dde12a064d27523ea2a4014aa40368c88601d13e27f168",
+   "size": 1226
+  },
+  "logs/st5b-e2e-blocked-battery-typescript-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-e2e-blocked-battery-typescript-node.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-e2e-blocked-battery-typescript.log": {
+   "sha256": "34b5b9308eb1626bae4b2194abc20473f5287c9ed25decb8a0c272a2b92fb3b9",
+   "size": 695
+  },
+  "logs/st5b-e2e-blocked-input-go-gateway.log": {
+   "sha256": "9f22cf122cddf125e5ec88b5587bb5e0f71e308914cdc6bcb1852dd02ef1a8a3",
+   "size": 1341
+  },
+  "logs/st5b-e2e-blocked-input-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-e2e-blocked-input-go-node.log": {
+   "sha256": "753beba6a08eab1d7be5ad4adf8152684e326384c3a54650d43afd92329471da",
+   "size": 86
+  },
+  "logs/st5b-e2e-blocked-input-go.log": {
+   "sha256": "6a154af46484fa63ae4ab056a7e94569c96a5c037c690b76a1045c103110f8c2",
+   "size": 672
+  },
+  "logs/st5b-e2e-blocked-input-python-gateway.log": {
+   "sha256": "451eed2c508a9cfac662e8cb1d38b751eb5f8805eeccc688c82d8d006acf871e",
+   "size": 1226
+  },
+  "logs/st5b-e2e-blocked-input-python-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-e2e-blocked-input-python-node.log": {
+   "sha256": "c4edd6f6ee5ab77c22703f813aff1f7925ea3e0665893962de17d183dff18140",
+   "size": 85
+  },
+  "logs/st5b-e2e-blocked-input-python.log": {
+   "sha256": "d031907388773f4bd777ff96133ed5136a044e76ab93615a41dcbd6ba2daac00",
+   "size": 676
+  },
+  "logs/st5b-e2e-control-go-gateway.log": {
+   "sha256": "439d957b11f0649f83b2452157add4512cc6b6c82e32bad53cd5661e1ef91dff",
+   "size": 25008
+  },
+  "logs/st5b-e2e-control-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5b-e2e-control-go-node.log": {
+   "sha256": "0828b0ffa1ed868e5816c9e4291685fbc6744e237b643041864a3b69d15ba5dc",
+   "size": 251
+  },
+  "logs/st5b-e2e-control-go.log": {
+   "sha256": "ef99c441d6c4d468bc1ea75f5e9a2189565b52d1d59fee7b62e5d3d711109fa6",
+   "size": 1285
+  },
+  "logs/st5b-e2e-real-go-gateway.log": {
+   "sha256": "62cefefecab89be7d369afde926dd3f7c9f681b9b31fc7209016aca36c4c7ad4",
+   "size": 27249
+  },
+  "logs/st5b-e2e-real-go-node.log": {
+   "sha256": "d364532c0af330e0fe363b01ef72aa459e315974344029c6334d9ec3cfaf424f",
+   "size": 245
+  },
+  "logs/st5b-e2e-real-go.log": {
+   "sha256": "71dbe5adae8afb114d404be598fe49bbc01266edd3213555de4d5c9594280d17",
+   "size": 1398
+  },
+  "logs/st5b-e2e-real-python-gateway.log": {
+   "sha256": "b2adac4ff40efcd4a186a1576c01569a198e99a15449f3906a7fd3f66eea5217",
+   "size": 27321
+  },
+  "logs/st5b-e2e-real-python-node.log": {
+   "sha256": "9610cca921ab723a332031c6f8954339ff2ba14c54ca498a0747445d797c635e",
+   "size": 266
+  },
+  "logs/st5b-e2e-real-python.log": {
+   "sha256": "5712bd9b2104fffb7a9ccf100d4fb169ae4bbc985be77efae37095c4037685d8",
+   "size": 1402
+  },
+  "logs/st5b-env.log": {
+   "sha256": "e3f29068ca5c02df5d35ccb69d1b1e82dbae516d0e1de7b2d69398ba5b44a405",
+   "size": 59
+  },
+  "logs/st5b-hash.txt": {
+   "sha256": "268e42ba8e15aeb8bc9de5586987c01be2b8ddff76e5f57c4a6a3bc2e71699ca",
+   "size": 170
+  },
+  "logs/st5b-mock.log": {
+   "sha256": "7b072db0df1ff365bc8ae6f954610a6a3778f09b85eaa6579ebc83159deb6358",
+   "size": 119
+  },
+  "logs/st5b-ollama-ps-after.txt": {
+   "sha256": "bee14892ed2cf6ad5493c8459c4f15c9b8d62e82aaa5117c57e8b7a0641d2dcd",
+   "size": 15
+  },
+  "logs/st5b-sha.txt": {
+   "sha256": "70a57fad32a00c154e0fc466bb6816355cc4853dd6703ef731973fe20fec370e",
+   "size": 41
+  },
+  "logs/st5b-start.txt": {
+   "sha256": "52c842db47a0418bd590cab8a2ecb442c8049faaac61f38419d3f46f2664ad36",
+   "size": 35
+  },
+  "logs/st5b-ts-ci.log": {
+   "sha256": "f2b3fb4bd195e19fa406be88d6dde4040a832f96f4dd0b81e63a660f10cf9210",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "fad51e9221996937dc57f51dc5b51e0cd2d7565600a14a8c662212d16d47bc2a",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ce41268500f04b952b68c3b2071fb2d88d4fd3c70d1b67dd305df8b339ab052",
+  "run_id": "2026-11-14_190938Z_selftrain_e60e0de"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-14T19:37:08Z",
+  "commit": "10fdd6ba24bb15ff83c7c74053c6603654168312",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:19:35Z",
+  "dirty": false,
+  "duration_s": 521.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_191935Z_selftrain_10fdd6b",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 70,
+  "record": "imported",
+  "redactions": {
+   "logs/st5b-e2e-blocked-battery-typescript.log": {
+    "username": 1
+   },
+   "logs/st5b-e2e-blocked-input-go.log": {
+    "username": 1
+   },
+   "logs/st5b-e2e-blocked-input-python.log": {
+    "username": 1
+   },
+   "logs/st5b-e2e-control-go.log": {
+    "username": 1
+   },
+   "logs/st5b-e2e-real-go.log": {
+    "username": 1
+   },
+   "logs/st5b-e2e-real-python.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Self-training batch st5b on the Windows PC: blocked modes, real model, Docker step",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

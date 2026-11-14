@@ -1,0 +1,11 @@
+id: 2026-11-14_190906Z_selftrain_e60e0de
+verdict: partial
+verdict_reason: not recorded
+passed: 66
+failed: 5
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e60e0dea
+machine: pc

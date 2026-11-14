@@ -1,0 +1,11 @@
+id: 2026-11-14_191935Z_selftrain_10fdd6b
+verdict: partial
+verdict_reason: not recorded
+passed: 70
+failed: 0
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 521.0
+commit: 10fdd6ba24bb15ff83c7c74053c6603654168312
+machine: pc

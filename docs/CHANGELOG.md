@@ -18,6 +18,29 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: l
 ### Dependencies
 - None.
 
+## 2026-11-14 - Self-training checks: blocked mode, Docker test, Windows batch st5
+
+### Added
+- `scripts/selftrain_e2e.py --expect-blocked battery_unknown|user_input`: one idle rule keeps its default and the
+  check is that the node stays held and nothing is sent ([selftrain-e2e.md](commands/selftrain-e2e.md)).
+- `scripts/p2p.py docker-selftrain` and `deploy/smoke_selftrain.py`: the two-node compose stack with
+  `GATEWAY_SELF_TRAINING=true` and both node containers opted in through `P2P_NODE_SELF_TRAINING=1`; checks the score
+  rows, the mocks' generation counts and the pause switch ([p2p-docker-selftrain.md](commands/p2p-docker-selftrain.md)).
+
+### Changed
+- `selftrain_e2e.py`: the first node status may take up to the settling period, and against a real Ollama a first
+  status with no reason listed yet counts as "not idle" (both seen on the PC in batch st5,
+  [2026-11-14_190938Z_selftrain_e60e0de](../HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)).
+
+### Fixed
+- `scripts/p2p.py docker-selftrain` accepts `--report` and `--logs` like the other Docker tests (the option loop
+  missed the new parser, so the first Windows attempt in batch st5b stopped with exit 2).
+
+### Test evidence
+- Windows PC batch st5b: [2026-11-14_191935Z_selftrain_10fdd6b](../HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md)
+  (70 passed, 0 failed, 5 skipped: blocked modes, real qwen2.5:3b on the Go and Python nodes); batch st5c, the Docker
+  test: [2026-11-14_193553Z_selftrain_97df769](../HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md) (9 of 9).
+
 ## 2026-11-14 - Test-only mock Ollama answers again
 
 ### Fixed

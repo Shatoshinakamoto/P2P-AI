@@ -1,0 +1,3 @@
+2026-11-14 14:27:01,074 INFO registered as c8825fd6ec999417801d2866658fdc9eb806fa3d
+2026-11-14 14:28:04,517 INFO self-training: eval of 'qwen2.5:3b' started (8 tasks)
+2026-11-14 14:28:05,337 INFO self-training: eval of 'qwen2.5:3b' ended after 0.820 s: completed

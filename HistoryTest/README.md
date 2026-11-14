@@ -153,10 +153,14 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-14 19:39:34 | node-go | `22f5850` | pass | [Cloud checks of the chaos-runs bundle rebased on main f332621](runs/2026-11-14_193934Z_node-go_22f5850/RUN.md) |
+| 2026-11-14 19:35:53 | selftrain | `97df769` | pass | [Self-training batch st5c on the Windows PC: docker-selftrain compose test](runs/2026-11-14_193553Z_selftrain_97df769/RUN.md) |
 | 2026-11-14 19:24:27 | load | `fdf2ab9` | pass | [Chaos: gateway restarted at 90 s during load, Go nodes](runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md) |
 | 2026-11-14 19:21:01 | load | `fdf2ab9` | pass | [Chaos: node-b's backend (mock Ollama) killed at 60 s and started at 120 s during load, Go nodes](runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md) |
+| 2026-11-14 19:19:35 | selftrain | `10fdd6b` | partial | [Self-training batch st5b on the Windows PC: blocked modes, real model, Docker step](runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md) |
 | 2026-11-14 19:17:28 | load | `fdf2ab9` | pass | [Chaos: node-b killed (SIGKILL) at 60 s and started at 120 s during 1.5 req/s load, Go nodes](runs/2026-11-14_191728Z_load_fdf2ab9/RUN.md) |
 | 2026-11-14 19:10:31 | load | `22386c2` | fail | [Chaos: gateway restarted at 90 s during load, Go nodes (no recovery)](runs/2026-11-14_191031Z_load_22386c2/RUN.md) |
+| 2026-11-14 19:09:38 | selftrain | `e60e0de` | partial | [PC batch st5 (Windows, no Docker): real model qwen2.5:3b, battery_unknown and real user input hold the node](runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md) |
+| 2026-11-14 19:09:06 | selftrain | `e60e0de` | invalid | [INVALID (Recorded without its logs: the --log paths pointed into a network mount and none was copied, so the results cannot be checked from this folder. The same batch is recorded again, with all 33 f](runs/2026-11-14_190906Z_selftrain_e60e0de/RUN.md) |
 | 2026-11-14 19:07:06 | load | `22386c2` | pass | [Chaos: node-b's mock Ollama killed at 60 s and started at 120 s, 1.5 req/s, Go nodes](runs/2026-11-14_190706Z_load_22386c2/RUN.md) |
 | 2026-11-14 19:03:42 | load | `22386c2` | pass | [Chaos: node-b killed (SIGKILL) at 60 s and started at 120 s, 1.5 req/s, Go nodes](runs/2026-11-14_190342Z_load_22386c2/RUN.md) |
 | 2026-11-14 19:01:57 | load | `22386c2` | pass | [Load test, two Go nodes, 32 clients on one key, gateway default limits (shedding mode)](runs/2026-11-14_190157Z_load_22386c2/RUN.md) |

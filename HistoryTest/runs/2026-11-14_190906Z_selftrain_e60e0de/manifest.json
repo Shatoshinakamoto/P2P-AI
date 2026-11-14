@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01f902a4374a8eddc446209155975ce5648ae762d41ab723367deb63f155c1df",
+   "size": 3292
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b10a9e10fa127b81caf0cda24cd8133ddc2ea3b3b86f7582e755651d97ebcf9c",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "6ffe18c03d1d667a4ec70f8e80e0259da14049b117b2a9107568d7148f9bf35f",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13107a234cb517550c964c2c2d5828d4d2322375f28880d25fdeed10b45320cb",
+  "run_id": "2026-11-14_190057Z_selftrain_77da3b1"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-14T19:09:06Z",
+  "commit": "e60e0dea",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:09:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190906Z_selftrain_e60e0de",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 66,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st5 (Windows, no Docker): real model qwen2.5:3b, battery_unknown and real user input hold the node",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
