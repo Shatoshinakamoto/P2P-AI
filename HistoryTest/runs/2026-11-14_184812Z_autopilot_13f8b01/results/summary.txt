@@ -1,0 +1,11 @@
+id: 2026-11-14_184812Z_autopilot_13f8b01
+verdict: partial
+verdict_reason: Partial: pass rate is a measurement, not a defect; the stack ran to completion.
+passed: 3
+failed: 8
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 13f8b01
+machine: pc

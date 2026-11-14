@@ -625,3 +625,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_132337Z_node-python_42f1c12,2026-11-14T13:23:37Z,node-python,42f1c12,PR #474,user PC (Windows),partial,819,0,,"Node Manager 413 test fix, 10 repeats + full suite on Windows"
 2026-11-14_133705Z_node-python_9f40706,2026-11-14T13:37:05Z,node-python,9f40706,claude/project-thread-zbymsc,cloud container,pass,,,,Python node suite after the mock thread fix
 2026-11-14_134733Z_node-python_20c981a,2026-11-14T13:47:33Z,node-python,20c981a,PR #477,user PC (Windows),pass,1618,0,,Mock Ollama shutdown fix: full Python suite x2 on Windows
+2026-11-14_184812Z_autopilot_13f8b01,2026-11-14T18:48:12Z,autopilot,13f8b01,,user PC (Windows),partial,3,8,,"Autopilot eval round 7 on the PC: six tasks, CPU-only 7B model"

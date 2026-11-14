@@ -1,0 +1,1 @@
+ev7: Autopilot evals round 7, 7B CPU model, bundle apev7-13f8b01 (sha256 d598ea569292253d0c7aec784c7ca43df1ee19f365421a38ff019e91fe5232c5), commit 13f8b01c. Started 12:25Z, finished about 18:30Z on the PC. 11 task runs: calc 1/1, two_files 2/2, config_merge 0/2, csv_line 0/2, inventory 0/2, slugify 0/2 = 3/11 pass.

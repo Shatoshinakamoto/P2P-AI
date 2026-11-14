@@ -1,0 +1,107 @@
+ Image p2p-ai/ollama:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 562B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+#3 DONE 1.7s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+#5 resolve docker.io/ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761 0.0s done
+#5 DONE 0.1s
+
+#5 [1/2] FROM docker.io/ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 0B / 3.24GB 0.2s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 0B / 16.19MB 0.2s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 0B / 102.39MB 0.2s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 2.10MB / 16.19MB 0.6s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 3.15MB / 16.19MB 0.8s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 5.24MB / 16.19MB 0.9s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 7.34MB / 16.19MB 1.1s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 9.44MB / 16.19MB 1.2s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 5.24MB / 102.39MB 1.2s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 12.58MB / 16.19MB 1.4s
+#5 sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 16.19MB / 16.19MB 1.6s done
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 12.58MB / 102.39MB 1.8s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 17.83MB / 102.39MB 2.1s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 23.07MB / 102.39MB 2.4s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 29.36MB / 102.39MB 2.7s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 35.65MB / 102.39MB 3.0s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 42.99MB / 102.39MB 3.3s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 49.28MB / 102.39MB 3.6s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 56.62MB / 102.39MB 3.9s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 62.91MB / 102.39MB 4.2s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 68.16MB / 102.39MB 4.5s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 75.50MB / 102.39MB 4.8s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 117.44MB / 3.24GB 5.3s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 82.84MB / 102.39MB 5.1s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 90.18MB / 102.39MB 5.4s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 97.52MB / 102.39MB 5.7s
+#5 sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 102.39MB / 102.39MB 6.2s done
+#5 extracting sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699
+#5 extracting sha256:c43522993d44981f1bbf424eb8b0b49c982ad72f41f8e09e756757a58a678699 1.7s done
+#5 extracting sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967
+#5 extracting sha256:e4ea3d0258e535dab69c7da2119f01365f2425c80b385e0c6ffb7a77f6eff967 0.2s done
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 283.12MB / 3.24GB 10.4s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 446.69MB / 3.24GB 15.3s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 602.93MB / 3.24GB 20.4s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 760.22MB / 3.24GB 25.5s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 923.80MB / 3.24GB 30.6s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.09GB / 3.24GB 35.5s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.26GB / 3.24GB 40.6s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.42GB / 3.24GB 45.6s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.58GB / 3.24GB 50.1s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.75GB / 3.24GB 55.0s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 1.92GB / 3.24GB 59.8s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.08GB / 3.24GB 64.6s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.25GB / 3.24GB 69.6s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.41GB / 3.24GB 74.4s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.58GB / 3.24GB 79.2s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.74GB / 3.24GB 84.0s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 2.91GB / 3.24GB 88.9s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 3.07GB / 3.24GB 94.0s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 3.24GB / 3.24GB 99.0s
+#5 sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 3.24GB / 3.24GB 100.2s done
+#5 extracting sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d
+#5 extracting sha256:ff2b5bf2d362d74fb41dc81f6866ee16a73858c632c5f91df3df6a8766ece32d 16.4s done
+#5 DONE 116.7s
+
+#6 [2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#6 DONE 1.2s
+
+#7 exporting to image
+#7 exporting layers 0.1s done
+#7 exporting manifest sha256:46c18a9153b5d35f807bb09182691384d5b4eec55192e59b449271cb239d1eb8 0.0s done
+#7 exporting config sha256:9fcc5b4ee59e6df42a08cbd8a6b74cb9e638687b4622dae08830aee9e0dde737 0.0s done
+#7 exporting attestation manifest sha256:7e54384fddffb89f2a5a53e1ddfba4547ee6ffc8adec7ac86dba529b8416c06e 0.0s done
+#7 exporting manifest list sha256:46adbae57d28e741afac4db887e8e7efc8dab6acdf963be366e4945b76772fce 0.0s done
+#7 naming to docker.io/p2p-ai/ollama:dev done
+#7 unpacking to docker.io/p2p-ai/ollama:dev
+#7 unpacking to docker.io/p2p-ai/ollama:dev 18.2s done
+#7 DONE 18.4s
+
+#8 resolving provenance for metadata file
+#8 DONE 0.0s
+ Image p2p-ai/ollama:dev Built 
+ Network ap-e2e_p2p Creating 
+ Volume ap-e2e_ollama_models Creating 
+ Volume ap-e2e_ollama_models Creating 
+ Network ap-e2e_p2p Creating 
+ Volume ap-e2e_ollama_models Created 
+ Volume ap-e2e_ollama_models Created 
+ Network ap-e2e_p2p Created 
+ Network ap-e2e_p2p Created 
+ Container ap-e2e-ollama-1 Creating 
+ Container ap-e2e-ollama-1 Created 
+ Container ap-e2e-ollama-1 Starting 
+ Container ap-e2e-ollama-1 Started 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
