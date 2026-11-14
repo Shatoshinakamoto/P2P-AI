@@ -1,0 +1,135 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb44a0ca377b8a9e1f69ef7e7992052e8e24cb2378e2adc3545ccf53e39fcf7c",
+   "size": 2857
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "285f057dbd224ec7ff1befc0e023a2af40dd1fce34dd7cc15af7c2f19ef28d93",
+   "size": 134
+  },
+  "logs/rd45-665c19c/about.txt": {
+   "sha256": "56607dc86b57a03e81891531072630898ffc81ac7df6e25d67e3aaf246d93a4e",
+   "size": 183
+  },
+  "logs/rd45-665c19c/rd45-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd45-665c19c/rd45-env.log": {
+   "sha256": "a172e1224b8f1d1e596574d4cc3de44ebca505abb43ce6f80690e543004d8f87",
+   "size": 15
+  },
+  "logs/rd45-665c19c/rd45-packaging.log": {
+   "sha256": "c3977875f72df59fd4cea55bb999fff95532dd48ba9610af44aca1a5078400e6",
+   "size": 822
+  },
+  "logs/rd45-665c19c/rd45-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd45-665c19c/rd45-python.log": {
+   "sha256": "59b9bde05e656b41a879bd7b09b87d3a07759a36ecc91343be5605636a0dcbb7",
+   "size": 7039
+  },
+  "logs/rd45-665c19c/rd45-sha.txt": {
+   "sha256": "c413399e16cae8f5bc3ac25fb941f0fcd656b26883d546fe60f7b1d9db118924",
+   "size": 41
+  },
+  "logs/rd45-665c19c/rd45b-run1.log": {
+   "sha256": "54cb7ce5d5784c31c51676e5158970c707056fa9c96219c46fa94a0425d5e6f8",
+   "size": 814
+  },
+  "logs/rd45-665c19c/rd45b-run2.log": {
+   "sha256": "d1e2ab77b9dd626dfbc56e6962bf3e44bf9f2c716dd2770f1242320d680c1077",
+   "size": 814
+  },
+  "logs/rd45-665c19c/rd45b-run3.log": {
+   "sha256": "b266d14b8a6962b8791075d0a564124a40e6b3c0943a2bc63af80d70c3f8b056",
+   "size": 814
+  },
+  "logs/rd45-665c19c/rd45b-run4.log": {
+   "sha256": "15be4f528ea97e5a329b5fc56c822c93a4e0b32baec8f47d67726f856412a3c7",
+   "size": 814
+  },
+  "logs/rd45-665c19c/rd45b-run5.log": {
+   "sha256": "ee6e4ea5ff51d415544498ff5f870391581c4749f7927b28d829e0ee01e4440b",
+   "size": 3376
+  },
+  "logs/rd45-665c19c/rd45b.cmd": {
+   "sha256": "583d718751914ca73239e334c4b00115cacba6cdb4071e6343e38d0f856419d1",
+   "size": 661
+  },
+  "logs/rd45-665c19c/run-rd45.cmd": {
+   "sha256": "726bf217605f79f45a80563f88ad1ed663984ca01f8aa709b5678e2ea8613ddf",
+   "size": 1058
+  },
+  "results/summary.txt": {
+   "sha256": "85c71f06d9d09f94bfc1e413c1ff41aecc15add81cb84f4b350e0274ecea21ed",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24585a01bca0b9e13c530e05f7aada523291fb67fea5e69b2d2a0c1b4e961d0f",
+  "run_id": "2026-11-14_130137Z_node-python_665c19c-2"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "PR #472",
+  "collected_utc": "2026-11-14T13:01:37Z",
+  "commit": "665c19c",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:01:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_130137Z_node-python_665c19c-3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/rd45-665c19c/rd45-python.log": {
+    "username": 12
+   },
+   "logs/rd45-665c19c/rd45b-run1.log": {
+    "username": 2
+   },
+   "logs/rd45-665c19c/rd45b-run2.log": {
+    "username": 2
+   },
+   "logs/rd45-665c19c/rd45b-run3.log": {
+    "username": 2
+   },
+   "logs/rd45-665c19c/rd45b-run4.log": {
+    "username": 2
+   },
+   "logs/rd45-665c19c/rd45b-run5.log": {
+    "username": 6
+   },
+   "logs/rd45-665c19c/rd45b.cmd": {
+    "username": 1
+   },
+   "logs/rd45-665c19c/run-rd45.cmd": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd45-665c19c",
+  "title": "test_manager_control.py repeated 5 times on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Intermittent Windows socket abort, test or manager fault to be decided by the owner."
+ },
+ "schema": 1
+}

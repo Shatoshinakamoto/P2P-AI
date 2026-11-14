@@ -1,0 +1,12 @@
+test_defaults_are_posix_paths_on_any_host (__main__.MacosDefaults.test_defaults_are_posix_paths_on_any_host) ... ok
+test_explicit_arguments_stay (__main__.MacosDefaults.test_explicit_arguments_stay) ... ok
+test_finder_serial_number_is_dropped (__main__.MacosDefaults.test_finder_serial_number_is_dropped) ... ok
+test_no_arguments_give_the_defaults (__main__.MacosDefaults.test_no_arguments_give_the_defaults) ... ok
+test_only_the_exact_psn_form_is_dropped (__main__.MacosDefaults.test_only_the_exact_psn_form_is_dropped) ... ok
+test_private_dir_is_owner_only (__main__.MacosDefaults.test_private_dir_is_owner_only) ... skipped 'POSIX file modes; the macOS data folder is never made on Windows'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.015s
+
+OK (skipped=1)
+rc=0 

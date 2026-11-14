@@ -1,0 +1,11 @@
+id: 2026-11-14_130137Z_node-python_665c19c-2
+verdict: partial
+verdict_reason: One intermittent failure; see rd45b.
+passed: 808
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 665c19c
+machine: pc
