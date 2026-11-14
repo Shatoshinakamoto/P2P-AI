@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fcfde655c89791b2c97a665a839db50055cc35d9f4f4f8ed062d9b9df268af83",
+   "size": 1535
+  },
+  "command.txt": {
+   "sha256": "8044043ee700041462a7ad6642039972e858788a2fc9b652d0df92bd63f10bda",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "63a5573592e9c31a5d04964d7169d33f396e82b5e094cfdf4d3f6101fd2c2650",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "9e4853130b0866e16904f2dc5e3f62e391e8cefdb63df942694e1286bf690b69",
+   "size": 1043
+  },
+  "results/summary.txt": {
+   "sha256": "17a6d98d5294a5e0b3c887982bfc127f14e6ff723c1a33239cac533b30cfc566",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce26d1cc4b064ba575af2c2fe2991afc8f5e61d23c20c17d2fde6e9a3cdfe61c",
+  "run_id": "2026-11-14_132337Z_node-python_42f1c12"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "9f4070675cfd5afceddef24db4b3362799b7197b",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:37:05Z",
+  "dirty": false,
+  "duration_s": 142.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_133705Z_node-python_9f40706",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite after the mock thread fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
