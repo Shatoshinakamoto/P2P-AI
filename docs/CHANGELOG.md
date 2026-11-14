@@ -48,6 +48,19 @@
   request that moves the copy back. Every other spelling (`macOS`, `darwin`) stays a 400; the message now lists the
   three values.
 
+## 2026-11-14 - Multi-node suite with every node language on the PC; chaos option for the load test
+
+Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: test across node languages, chaos tests).
+
+### Added
+- `scripts/load-soak.sh --chaos node|backend|gateway`: kills node-b, kills its backend, or restarts the gateway during the load, and logs each step ([commands/load-test.md](commands/load-test.md)). Not run yet: the PC's Docker is busy with Autopilot evals; the runs follow.
+
+### Tests
+- `scripts/p2p.py docker-multi` in Docker on the Windows PC with the Python, Go, Rust, TypeScript and C++ node images: 26 of 26 checks each ([commands/p2p-docker-multi.md](commands/p2p-docker-multi.md), Verification).
+
+### Dependencies
+- None.
+
 ## 2026-11-12 - Peer node: the gateway relay is the node's one way out
 
 ### Security

@@ -142,11 +142,13 @@ docker compose -p p2p-ai-multi-<hex> -f deploy/compose.yml -f deploy/compose.mul
   * a secret on a command line.
 * Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests, `--no-build`: all four phases pass (9/9, 6/6, 6/6, 5/5). Cleanup left no containers, volumes or env file.
 
+* **Docker on the maintainer's Windows PC (2026-11-14, Docker Desktop 29.9.2, main 1085c822):** all five node languages, images built from the Dockerfiles: 26 of 26 checks each (9, 6, 6, 5 over the four phases): [python](../../HistoryTest/runs/2026-11-14_121704Z_docker-multi_1085c82/RUN.md), [go](../../HistoryTest/runs/2026-11-14_121906Z_docker-multi_1085c82/RUN.md), [rust](../../HistoryTest/runs/2026-11-14_122019Z_docker-multi_1085c82/RUN.md), [typescript](../../HistoryTest/runs/2026-11-14_122235Z_docker-multi_1085c82/RUN.md), [cpp](../../HistoryTest/runs/2026-11-14_122420Z_docker-multi_1085c82/RUN.md).
+
 ## Limitations
 * One Docker host and mock Ollamas. It checks routing, failover and identity, not model quality or GPU placement.
 * Load spreading is not checked. The requests are sequential, so with nothing in flight the scheduler may pick the same node every time; the `INFO` line shows the split. In the cloud run, node B served all four model A requests.
 * Two nodes only, and no overload: a node at its in-flight limit is not tested here. The single-node smoke's cancellation checks cover the per-key concurrency limit.
-* The other node languages have not run this test in Docker yet. They share the attach protocol the Python node uses, and `--node-lang` selects them.
+* Every node language has run it in Docker on the PC (2026-11-14), not yet on a Linux host.
 
 ## Troubleshooting
 

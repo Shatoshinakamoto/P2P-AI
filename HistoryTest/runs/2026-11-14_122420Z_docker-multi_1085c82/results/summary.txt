@@ -1,0 +1,11 @@
+id: 2026-11-14_122420Z_docker-multi_1085c82
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 128.9
+commit: 1085c822244051c7536039d5e8ff9753a84c1f50
+machine: pc

@@ -1,0 +1,399 @@
+Isolated multi-node Docker project: p2p-ai-multi-c62e7741dac6 (node language: go)
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi config --quiet
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi build
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.31kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway
+#2 transferring dockerfile: 2.05kB done
+#2 DONE 0.0s
+
+#3 [mock-ollama internal] load build definition from Dockerfile.node
+#3 transferring dockerfile: 2.52kB done
+#3 DONE 0.0s
+
+#4 [node-b internal] load build definition from Dockerfile.node.go
+#4 transferring dockerfile: 3.27kB 0.0s done
+#4 DONE 0.0s
+
+#5 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#5 DONE 0.1s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 DONE 0.1s
+
+#7 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#7 DONE 0.1s
+
+#8 [mock-ollama internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#9 [gateway internal] load build context
+#9 DONE 0.0s
+
+#10 [mock-ollama-b internal] load build context
+#10 transferring context: 524.13kB 0.1s done
+#10 DONE 0.1s
+
+#11 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#11 DONE 0.1s
+
+#12 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#12 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#12 DONE 0.1s
+
+#13 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#13 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#13 DONE 0.1s
+
+#14 [mock-ollama-b 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#14 CACHED
+
+#15 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [mock-ollama-b 3/8] WORKDIR /app
+#16 CACHED
+
+#17 [mock-ollama-b 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#17 CACHED
+
+#18 [mock-ollama-b 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#18 CACHED
+
+#19 [mock-ollama-b 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#19 CACHED
+
+#20 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#20 CACHED
+
+#21 [mock-ollama-b] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:33aed4eeae8ea7a775f20ab397ba2068e02f1700b3cef1ef60691dfc0f36525f 0.0s done
+#21 exporting config sha256:2ff2f335c6a131afe69020edd7dd29b2172e58d31de45c16645c30e5811f716e 0.0s done
+#21 ...
+
+#9 [gateway internal] load build context
+#9 transferring context: 3.87MB 0.2s done
+#9 DONE 0.2s
+
+#22 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#22 CACHED
+
+#23 [gateway build 2/5] WORKDIR /src
+#23 CACHED
+
+#24 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#24 CACHED
+
+#25 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#25 CACHED
+
+#26 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#26 CACHED
+
+#27 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#27 CACHED
+
+#21 [mock-ollama-b] exporting to image
+#21 exporting attestation manifest sha256:6f2dcf2705213faf96b4ad66a9362f02403da8b49eaec230e9a6419c8ded3f67 0.0s done
+#21 exporting manifest list sha256:8f24d14271777c8f1dd43eda6c509d8429647aae75a33a25daf6f313f1de7978
+#21 exporting manifest list sha256:8f24d14271777c8f1dd43eda6c509d8429647aae75a33a25daf6f313f1de7978 0.0s done
+#21 naming to docker.io/p2p-ai/node:dev done
+#21 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#21 DONE 0.3s
+
+#28 [mock-ollama] exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:c50a0ddc6b1aa685f682a2d24c0090cdbabacda9161322dbf937ce92a43f3349 0.0s done
+#28 exporting config sha256:863db3ec31f1cdd3fbad601c6dcf9fa0b8d7734626b3eab14fb3c09a3888014a 0.0s done
+#28 exporting attestation manifest sha256:c35188a1af9dd8aeca0b6ab6dfed4f1d598033f0c304efa7cd9fdd25c92a8fca 0.1s done
+#28 exporting manifest list sha256:df6de488c05121eaece3e21a0a59fa8e1433470676caff03911d86a1f741440f 0.0s done
+#28 naming to docker.io/p2p-ai/node:dev 0.0s done
+#28 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#28 DONE 0.2s
+
+#29 [gateway] exporting to image
+#29 exporting layers done
+#29 exporting manifest sha256:491cd5ca9b6452b17eaa0b6295071ed187895053824be4e1c763a215f5cb4ef1 0.0s done
+#29 exporting config sha256:66e17f06533a03a22cc7c70b0151f36c017f1ca2506350bec720279aee4485b8 0.0s done
+#29 exporting attestation manifest sha256:69363144befa37a742d9c636127818b7c1c31ee387ff7a8f8b5f78d25fdf419d 0.1s done
+#29 exporting manifest list sha256:c0b0e62598ad5a8757dadd190566bba33b3dd22cc2745010eb0b6716fb2684a2
+#29 exporting manifest list sha256:c0b0e62598ad5a8757dadd190566bba33b3dd22cc2745010eb0b6716fb2684a2 0.0s done
+#29 naming to docker.io/p2p-ai/gateway:dev done
+#29 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#29 DONE 0.3s
+
+#30 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#30 ...
+
+#31 [mock-ollama] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#30 [node-b internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#30 DONE 0.8s
+
+#8 [node internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#11 [node build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#11 DONE 0.1s
+
+#32 [mock-ollama-b] resolving provenance for metadata file
+#32 DONE 0.0s
+
+#33 [node-b stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#33 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.0s done
+#33 DONE 0.0s
+
+#34 [node internal] load build context
+#34 ...
+
+#35 [gateway] resolving provenance for metadata file
+#35 DONE 0.0s
+
+#34 [node internal] load build context
+#34 transferring context: 1.84MB 0.8s done
+#34 DONE 0.9s
+
+#36 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#36 CACHED
+
+#37 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#37 CACHED
+
+#38 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#38 CACHED
+
+#39 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#39 CACHED
+
+#23 [node build 2/5] WORKDIR /src
+#23 CACHED
+
+#40 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#40 CACHED
+
+#41 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#42 [node] exporting to image
+#42 exporting layers done
+#42 exporting manifest sha256:a6d0f673efa8b998c8b35bfbc638ee23ea06e1b45571294d9591b75b2b0e1129 0.0s done
+#42 exporting config sha256:92a4d03fc0f1aaa8fbe33a11dd9fb526df2b4062382ae568f4db186016dede0e 0.0s done
+#42 exporting attestation manifest sha256:2f8d21c493bb3c17fefa2361dabc91051929d6916ef9b3eda56e4e38be25738d 0.0s done
+#42 exporting manifest list sha256:a752e7a4f0b58563b88ce1369647e0c03827aa194bd9e5fcf86ef3749980413d 0.0s done
+#42 naming to docker.io/p2p-ai/node:go
+#42 naming to docker.io/p2p-ai/node:go done
+#42 unpacking to docker.io/p2p-ai/node:go done
+#42 DONE 0.2s
+
+#43 [node-b] exporting to image
+#43 exporting layers done
+#43 exporting manifest sha256:d76ad8e200c1d658b5c2cdfdef9f59d7f18010d600bda98314ce62d9b2b7b8a5 0.0s done
+#43 exporting config sha256:f7e020f8fab34e5df6e59b5c9ca8c302815708f03a6159d1ef2a9d12aca7d6fa 0.0s done
+#43 exporting attestation manifest sha256:33bc457c39b780127fa8e95f9602a1923a1a5ee9e686b7daacf0887abfc7ac2a 0.0s done
+#43 exporting manifest list sha256:a95eae65b904286696a5f4e0de279eee7ba22cbd1ee641770f1f9c849d7e097f 0.0s done
+#43 naming to docker.io/p2p-ai/node:go done
+#43 unpacking to docker.io/p2p-ai/node:go done
+#43 DONE 0.3s
+
+#44 [node] resolving provenance for metadata file
+#44 DONE 0.1s
+
+#45 [node-b] resolving provenance for metadata file
+#45 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/gateway:dev Built 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env up --no-build --wait --wait-timeout 180 -d
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Creating 
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Creating 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Creating 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Creating 
+ Network p2p-ai-multi-c62e7741dac6_p2p Creating 
+ Network p2p-ai-multi-c62e7741dac6_p2p Creating 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Creating 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Creating 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Creating 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Created 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Created 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Created 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Created 
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Created 
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Created 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Created 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Created 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Created 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Created 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Created 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Created 
+ Network p2p-ai-multi-c62e7741dac6_p2p Created 
+ Network p2p-ai-multi-c62e7741dac6_p2p Created 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Creating 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Creating 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Creating 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Created 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Created 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Creating 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Created 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Creating 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Created 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Created 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Healthy 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Healthy 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi run --rm --no-deps -e SMOKE_PHASE=both smoke-multi
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-f2dd8e7365c8 Creating 
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-f2dd8e7365c8 Created 
+multi-node smoke, phase both
+PASS gateway health
+PASS admin creates user key
+PASS both nodes are online and routed, and no other node is
+PASS node A advertises only model A
+PASS node B advertises models A and B
+PASS /v1/models lists both models once
+PASS model B: 4 requests answered, every one by node B's Ollama
+PASS model A: 4 requests answered, by the two nodes' Ollamas together
+INFO model A served by node A 4x, node B 0x
+PEER_B=0366c4
+PASS smoke API key revoked
+9/9 checks passed
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env stop mock-ollama-b
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Stopped 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi run --rm --no-deps -e SMOKE_PHASE=b-ollama-down smoke-multi
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-6e0e0a2ba9f3 Creating 
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-6e0e0a2ba9f3 Created 
+multi-node smoke, phase b-ollama-down
+PASS gateway health
+PASS admin creates user key
+PASS node A is online
+PASS model A: 4 requests answered while node B's Ollama is down, all by node A
+PASS model B fails closed (5xx) while its only provider's Ollama is down
+PASS smoke API key revoked
+6/6 checks passed
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env up --no-build --no-deps --wait --wait-timeout 90 -d mock-ollama-b
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Healthy 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env stop node-b
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Stopped 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi run --rm --no-deps -e SMOKE_PHASE=b-node-down smoke-multi
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-ce8313e91333 Creating 
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-ce8313e91333 Created 
+multi-node smoke, phase b-node-down
+PASS gateway health
+PASS admin creates user key
+PASS node B has left routing and node A is online
+PASS model A: 4 requests answered with node B stopped, all by node A
+PASS model B gets 503 with its only node stopped
+PASS smoke API key revoked
+6/6 checks passed
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env up --no-build --no-deps --wait --wait-timeout 90 -d node-b
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Starting 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Started 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Waiting 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Healthy 
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi run --rm --no-deps -e SMOKE_PHASE=b-back -e SMOKE_PEER_B=0366c4 smoke-multi
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-617b0540360e Creating 
+ Container p2p-ai-multi-c62e7741dac6-smoke-multi-run-617b0540360e Created 
+multi-node smoke, phase b-back
+PASS gateway health
+PASS admin creates user key
+PASS node B is back under the same name (same identity key), with no extra node record
+PASS model B: 4 requests answered again, every one by node B's Ollama
+PASS smoke API key revoked
+5/5 checks passed
+
+$ docker compose -p p2p-ai-multi-c62e7741dac6 -f D:\p2p-ai-ci\ent2\deploy\compose.yml -f D:\p2p-ai-ci\ent2\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-multi-c62e7741dac6-cx2jj_2j.env --profile test-multi down --volumes --remove-orphans
+ Container p2p-ai-multi-c62e7741dac6-node-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Stopped 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Removing 
+ Container p2p-ai-multi-c62e7741dac6-node-b-1 Removed 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Stopped 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Removing 
+ Container p2p-ai-multi-c62e7741dac6-node-1 Removed 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Stopping 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Stopped 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Removing 
+ Container p2p-ai-multi-c62e7741dac6-gateway-1 Removed 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Stopped 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Removing 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-b-1 Removed 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Stopped 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Removing 
+ Container p2p-ai-multi-c62e7741dac6-mock-ollama-1 Removed 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Removing 
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Removing 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Removing 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Removing 
+ Network p2p-ai-multi-c62e7741dac6_p2p Removing 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_data Removed 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Removing 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Removing 
+ Volume p2p-ai-multi-c62e7741dac6_node_data Removed 
+ Volume p2p-ai-multi-c62e7741dac6_sandbox_sock Removed 
+ Volume p2p-ai-multi-c62e7741dac6_web_sock Removed 
+ Volume p2p-ai-multi-c62e7741dac6_gateway_pub Removed 
+ Volume p2p-ai-multi-c62e7741dac6_node_b_data Removed 
+ Network p2p-ai-multi-c62e7741dac6_p2p Removed 
+Test report written: C:\Users\[REDACTED:username]\AppData\Local\Temp\claude\6c4a321675c8b9d1\bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3\scratchpad\multi\go.json

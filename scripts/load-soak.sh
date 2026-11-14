@@ -19,6 +19,11 @@
 #   --sample S        seconds between resource samples (default 30)
 #   --out DIR         where report.json, stats.csv and the logs go (default: a new mktemp -d folder)
 #   --keep            leave the stack running afterwards
+#   --chaos WHAT      fault injection during the load (added 2026-11-14): "node" kills node-b (SIGKILL, a
+#                     crash) at a third of --duration and starts it again at two thirds; "backend" does the
+#                     same to node-b's mock Ollama; "gateway" restarts the gateway at half time. Each step
+#                     is written with its time to chaos.log. The per-window report shows the dip and the
+#                     recovery; pass the error budget with --max-error-rate after --.
 #   -- ARGS           passed on to load_test.py (for example --allow-status 429,503 --min-ok-rps 1.8)
 # Needs: Docker with Compose v2, Python 3.9+, bash (Git Bash on Windows works). Runs as a user that
 # may use Docker; no root.
@@ -39,7 +44,7 @@ export LC_ALL=C
 umask 077
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mode=capacity lang=python duration=300 concurrency=4 rate=0 keys=2 window=60 sample=30 out="" keep=0
+mode=capacity lang=python duration=300 concurrency=4 rate=0 keys=2 window=60 sample=30 out="" keep=0 chaos=""
 extra=()
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -53,6 +58,7 @@ while [ "$#" -gt 0 ]; do
         --sample) sample="${2:?}"; shift 2 ;;
         --out) out="${2:?}"; shift 2 ;;
         --keep) keep=1; shift ;;
+        --chaos) chaos="${2:?}"; shift 2 ;;
         --) shift; extra=("$@"); break ;;
         -h | --help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
@@ -61,6 +67,7 @@ done
 # SECURITY: allow-list every value before it reaches a command line (CWE-20, CWE-78).
 case "$mode" in capacity | shedding) ;; *) echo "--mode: capacity or shedding" >&2; exit 2 ;; esac
 case "$lang" in python | go | rust | typescript | cpp) ;; *) echo "--lang: python, go, rust, typescript or cpp" >&2; exit 2 ;; esac
+case "$chaos" in "" | node | backend | gateway) ;; *) echo "--chaos: node, backend or gateway" >&2; exit 2 ;; esac
 for v in "$duration" "$concurrency" "$keys" "$window" "$sample"; do
     [[ "$v" =~ ^[0-9]{1,6}$ ]] || { echo "durations and counts must be whole numbers" >&2; exit 2; }
 done
@@ -75,10 +82,11 @@ mkdir -p "$out"
 env_file="$work/load.env"
 compose=(docker compose -p p2p-load -f "$repo/deploy/compose.yml" -f "$repo/deploy/compose.multi.yml"
     -f "$repo/deploy/compose.load.yml" --env-file "$env_file")
-sampler=""
+sampler="" chaos_pid=""
 
 cleanup() {
     [ -n "$sampler" ] && kill "$sampler" 2>/dev/null || true
+    [ -n "$chaos_pid" ] && kill "$chaos_pid" 2>/dev/null || true
     "${compose[@]}" logs --no-color >"$out/stack.log" 2>&1 || true
     if [ "$keep" -eq 0 ]; then
         "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
@@ -123,6 +131,32 @@ echo "utc,container,cpu_pct,mem_usage,mem_pct,pids" >"$out/stats.csv"
 ) &
 sampler=$!
 
+# Fault injection (--chaos). Only services of this throwaway project are touched; the steps are fixed
+# Compose commands with allow-listed service names, nothing from outside reaches them (CWE-78).
+if [ -n "$chaos" ]; then
+    (
+        note() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >>"$out/chaos.log"; }
+        case "$chaos" in
+            node | backend)
+                svc=node-b
+                [ "$chaos" = backend ] && svc=mock-ollama-b
+                sleep $((duration / 3))
+                note "kill $svc (SIGKILL)"
+                "${compose[@]}" kill -s SIGKILL "$svc" >/dev/null 2>&1 && note "killed $svc" || note "kill $svc failed"
+                sleep $((duration / 3))
+                note "start $svc"
+                "${compose[@]}" start "$svc" >/dev/null 2>&1 && note "started $svc" || note "start $svc failed"
+                ;;
+            gateway)
+                sleep $((duration / 2))
+                note "restart gateway"
+                "${compose[@]}" restart gateway >/dev/null 2>&1 && note "gateway restarted" || note "gateway restart failed"
+                ;;
+        esac
+    ) &
+    chaos_pid=$!
+fi
+
 set +e
 (
     set -a
@@ -143,5 +177,7 @@ set -e
     curl -s --max-time 5 -H "Authorization: Bearer $GATEWAY_METRICS_TOKEN" \
         "http://127.0.0.1:${LOAD_API_PORT:-18080}/metrics" | grep -E '^p2p_gateway_(scheduler|inflight|requests_total)' || true
 ) >"$out/metrics-end.txt"
-echo "results in $out (report.json, stats.csv, load.log, metrics-end.txt, stack.log)"
+[ -n "$chaos_pid" ] && wait "$chaos_pid" 2>/dev/null || true
+chaos_pid=""
+echo "results in $out (report.json, stats.csv, load.log, metrics-end.txt, stack.log${chaos:+, chaos.log})"
 exit "$rc"

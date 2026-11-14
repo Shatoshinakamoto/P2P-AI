@@ -84,6 +84,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
+| `--chaos` | `node`, `backend`, `gateway`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 ### Environment
@@ -125,6 +126,10 @@ scripts/load-soak.sh --duration 120 --concurrency 8 -- --allow-status 429,503 --
 scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --sample 60 \
     -- --allow-status 429,503 --max-p95-ms 1500
 
+# Chaos: node-b crashes at 60 s and comes back at 120 s; at most 2 % errors, the rest served or shed.
+scripts/load-soak.sh --lang go --chaos node --duration 180 --concurrency 4 --rate 1.5 --window 30 \
+    -- --allow-status 429,503 --max-error-rate 0.02
+
 # Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
 scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
 ```
@@ -155,7 +160,7 @@ default). That is the known poll delay, not load ([latency-baseline.md](latency-
 * Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
   not know. Follow-up: nodes advertise them and the gateway plans with them.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
-* The soak ran one hour, not 24 h; chaos tests (killing nodes, network loss) are not covered yet.
+* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash and a gateway restart; network loss and packet delay between gateway and node are not covered (they need a network fault tool in the stack).
 
 ## Troubleshooting
 
