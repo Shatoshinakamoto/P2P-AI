@@ -115,6 +115,22 @@ after it, so a rotation needs no change on the nodes at the moment the gateway s
 A backup pin only helps if its certificate's private key is kept as safe as the live one; a leaked backup key can
 impersonate the gateway to every node that lists it. Remove a pin as soon as its certificate is retired.
 
+### Gateway certificate renewal without a restart
+The Go gateway re-checks `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` at most every 10 seconds, from the TLS handshake
+(added 2026-11-14). When either file's modification time or size changed it loads the new pair, and the next new
+connection gets the new certificate on all three TLS listeners (API, node port, federation hub member port). Open
+connections keep the certificate they started with. So short-lived certificates (ACME, cert-manager, an internal CA
+with 24-hour certificates) work: let the renewal tool replace both files, and nothing needs a restart.
+
+* Replace the key before or together with the certificate. A pair that does not match (or bad PEM) is refused: the
+  gateway keeps serving the last good pair and logs `tls certificate reload failed, keeping the current one` once per
+  change. It tries again when a file changes again.
+* A file missing for a moment (a tool deleting and writing it) keeps the current pair in service.
+* Every load logs `tls certificate loaded|reloaded (subject=... not_after=...)`; no key material is logged.
+* The first load at start must succeed, or the listener does not start (fail closed).
+* Nodes that pin the gateway need the new certificate's pin first (see the backup pins above). Nodes that trust the CA
+  (`ca_file`) need nothing.
+
 Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
 ## 5. Dependencies
@@ -129,7 +145,8 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 ## 6. Limitations and known risks
 * Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
   there. The Rust node has TLS on every platform.
-* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates or the pin. A
+* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates (the Go gateway reloads
+  renewed files without a restart) or the pin. A
   revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list.
 * Pins cover the leaf certificate, not its public key, so a renewed certificate with the same key still needs a new
   pin. Up to four pins (current plus three backups).

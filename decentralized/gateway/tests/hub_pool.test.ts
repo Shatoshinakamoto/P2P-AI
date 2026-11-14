@@ -52,11 +52,11 @@ test("settings: DGW_HUB_POOL needs a separate user key file and an absolute secr
 });
 
 async function fakeHub(userKey: string) {
-  const seen: { auth: string; project: string; trust: string; body: any }[] = []; let mode: "ok" | "busy" | "bad" = "ok";
+  const seen: { auth: string; project: string; trust: string; pin: string; body: any }[] = []; let mode: "ok" | "busy" | "bad" = "ok";
   const srv = http.createServer((req, res) => { let b = ""; req.on("data", (c) => { b += c; }); req.on("end", () => {
     const send = (st: number, j: unknown) => { res.writeHead(st, { "Content-Type": "application/json" }); res.end(JSON.stringify(j)); };
     if (req.url !== "/v1/chat/completions") return send(404, {});
-    seen.push({ auth: String(req.headers.authorization), project: String(req.headers["x-p2p-project"]), trust: String(req.headers["x-p2p-trust"]), body: JSON.parse(b) });
+    seen.push({ auth: String(req.headers.authorization), project: String(req.headers["x-p2p-project"]), trust: String(req.headers["x-p2p-trust"]), pin: String(req.headers["x-p2p-project-cluster"] ?? ""), body: JSON.parse(b) });
     if (req.headers.authorization !== "Bearer " + userKey) return send(403, {});
     if (mode === "busy") return send(503, { error: { message: "internal detail: member 10.0.0.9 down" } });
     if (mode === "bad") return send(200, { choices: [{ message: { content: { evil: true } } }] });
@@ -107,6 +107,24 @@ test("always: a project chat goes to the hub pool with the user key, pseudonym a
     e.hub.set("busy"); const b = await e.call("POST", "/v1/chat/completions", e.key, { project: e.prj, model: "m1", messages: [{ role: "user", content: "x" }] });
     assert.equal(b.status, 503); assert.equal(b.json.error.message, "the hub's pool has no free capacity right now"); assert.ok(!b.text.includes("10.0.0.9"));
     e.hub.set("bad"); assert.equal((await e.call("POST", "/v1/chat/completions", e.key, { project: e.prj, model: "m1", messages: [{ role: "user", content: "x" }] })).status, 502);
+  } finally { await e.close(); }
+});
+
+test("project pin: only the web admin pins a project to a hub cluster, and pool requests carry X-P2P-Project-Cluster", async () => {
+  const e = await setup("always");
+  try {
+    const pin = (key: string, cluster: unknown) => e.call("PUT", `/v1/admin/hub/projects/${e.prj}/cluster`, key, { cluster });
+    assert.equal((await pin(e.key, "eu")).status, 403, "a project owner cannot pin");
+    for (const bad of ["EU", "../x", 5, "x".repeat(33)]) assert.equal((await pin(ADMIN, bad)).status, 400, String(bad));
+    assert.equal((await e.call("PUT", "/v1/admin/hub/projects/prj-0000000000000000/cluster", ADMIN, { cluster: "eu" })).status, 404);
+    const ok = await pin(ADMIN, "eu"); assert.equal(ok.status, 200); assert.deepEqual(ok.json, { id: e.prj, cluster: "eu" });
+    assert.equal((await e.call("GET", `/v1/projects/${e.prj}`, e.key)).json.cluster, "eu");
+    await e.call("POST", "/v1/chat/completions", e.key, { project: e.prj, model: "m1", messages: [{ role: "user", content: "x" }] });
+    assert.equal(e.hub.seen.at(-1)!.pin, "eu"); assert.equal(e.hub.seen.at(-1)!.body.cluster, undefined);
+    assert.equal((await pin(ADMIN, "")).json.cluster, "");
+    await e.call("POST", "/v1/chat/completions", e.key, { project: e.prj, model: "m1", messages: [{ role: "user", content: "x" }] });
+    assert.equal(e.hub.seen.at(-1)!.pin, "", "no header without a pin");
+    const audit = JSON.stringify((await e.call("GET", "/v1/admin/audit", ADMIN)).json); assert.ok(audit.includes("/cluster"), "pins are audited");
   } finally { await e.close(); }
 });
 

@@ -15,6 +15,39 @@
 - **Verification:** [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md)
   (9 refusal cases exit 2; Go and Python node load, score and unload; 13 of 13),
   [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md) (default mode, 18 of 18).
+## 2026-11-14 — Go gateway: certificate renewal without a restart, last good pair kept
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-636, CWE-400
+- **Severity:** not scored. Before, the certificate was read once at start, so renewing a short-lived certificate
+  needed a restart; operators tended to choose long-lived certificates instead, which keeps a stolen key useful longer
+  given that no node checks CRL or OCSP.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/certreload.go` (new), `server.go` (`Serve`, `ServeNodeAttach`),
+  `federation_hub.go` (`ServeFederationHub`).
+- **What changed:** one `certReloader` per gateway serves the certificate through `tls.Config.GetCertificate`. A
+  handshake re-stats the two files at most every 10 seconds and loads a changed pair with `tls.LoadX509KeyPair`.
+- **Why it is secure now:** the first load must succeed (fail closed); a mismatched or malformed new pair is refused
+  and the last good pair stays in service, logged once per change (NIST SC-12, SC-17); the re-check is rate limited so
+  clients cannot force file reads (CWE-400); TLS 1.2 minimum on every listener is unchanged (NIST SC-8, SP 800-52r2).
+  No key material is logged, only subject and not_after.
+- **Verification:** `go test -run CertReload -v ./internal/gateway/` (renewal served to the next handshake, broken
+  key, bad PEM and a missing file keep the last good pair, recovery after failures, the interval, fail-closed first
+  load) and the full `go test ./...`, all pass. HistoryTest records of 2026-11-14.
+## 2026-11-14 — Federation Hub site: operator-only project pins
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-285, CWE-359
+- **Severity:** not applicable (no CVE)
+- **Affected:** `decentralized/gateway/src/projects.ts`, `dgateway.ts`, `hub_view.ts`; `decentralized/web/src/pages/HubClusters.tsx`
+- **What changed:** a project's pool requests can be pinned to a hub cluster. Only the operator can set a pin, through an operator-gated and audited route, and project owners get 403. The cluster name is checked against the hub's rule both when it is set and when it is loaded. The hub receives only the cluster name, next to the existing pseudonym.
+- **Why it is secure now:**
+  - Server-side authorization (CWE-285, NIST AC-3).
+  - Allow-listed input (CWE-20).
+  - No project identity reaches the hub (CWE-359).
+  - Every change is audited (NIST AU-2).
+  - The header name avoids the Go gateway's `X-P2P-Cluster` tier switch, so a pin cannot change tier routing.
+- **Verification:**
+  - Gateway unit tests (owner 403, bad names 400, unknown project 404, header sent or omitted, audit) and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub.
+  - See the HistoryTest runs of this change.
 
 ## 2026-11-12 — test_matrix: project files go to more nodes, under the same controls
 - **Type:** hardening (new feature reviewed against its threat model)

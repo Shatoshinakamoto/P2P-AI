@@ -171,7 +171,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 
 Fixed in the file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_TLS_CERT=/tls/gateway.crt`, `GATEWAY_TLS_KEY=/tls/gateway.key`, `GATEWAY_NODE_KEY_FILE=/data/gateway-node.key`, `GATEWAY_NODE_PUBKEY_FILE=/pub/gateway_public_key_hex`, `GATEWAY_NODE_APPROVALS_FILE=/data/node-approvals.json`, `GATEWAY_STATE_FILE=/data/gateway-state.json`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_ALLOW_PRIVATE_NODES=false`, `GATEWAY_MAX_BODY_BYTES=16777216`. There is no `GATEWAY_ALLOW_INSECURE_HTTP`.
 
-Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs `docker compose restart gateway`; if suppliers pinned the old certificate, they need the new pin first.
+Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs no restart: replace `gateway.crt` and `gateway.key` in `GATEWAY_TLS_DIR` and the gateway serves the new pair to new connections within about 10 seconds; a pair that does not match is refused and the old one stays in service ([../features/node-gateway-tls.md](../features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)). If suppliers pinned the old certificate, they need the new pin first.
 
 Complete example `.env` with placeholders:
 

@@ -5013,7 +5013,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](docs/features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](docs/features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
-- [ ] Gateway certificate: ~~backup pin~~ (done 2026-11-12: up to four pins in `tls.pin_sha256` in all five nodes, the entrypoint and both installers, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)) and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
+- [ ] Gateway certificate: ~~backup pin~~ (done 2026-11-12: up to four pins in `tls.pin_sha256` in all five nodes, the entrypoint and both installers, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)) and CRL/OCSP or ~~short-lived certificates~~ (done 2026-11-14: the Go gateway reloads renewed certificate files without a restart, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)). (features/node-gateway-tls.md)
 - [x] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 11, [features/node-lifecycle.md](docs/features/node-lifecycle.md).
 - [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](docs/features/node-resource-admission.md).
 - [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](docs/features/node-output-token-cap.md).
@@ -6534,6 +6534,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
 | `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals, clusters and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
 | `GET` | `/v1/admin/hub/what-if?projects=N` | operator | How the hub's pool would split N (1-2000) projects, by the placement mirror; advice only |
+| `PUT` | `/v1/admin/hub/projects/{id}/cluster` | operator | Pin a project's pool requests to a hub cluster `{cluster}` (`""` = no pin); sent as `X-P2P-Project-Cluster` |
 | `POST` | `/v1/admin/hub/clusters` | operator | Create a gateway cluster on the hub `{name, label?}` (needs `DGW_HUB_ADMIN_KEY_FILE`, else 403) |
 | `PATCH` | `/v1/admin/hub/clusters/{name}` | operator | Relabel a cluster `{label}` |
 | `DELETE` | `/v1/admin/hub/clusters/{name}` | operator | Delete an empty cluster (409 while it has members) |
@@ -11462,6 +11463,8 @@ Before the call, the same checks as a local request apply: rate limit, monthly c
 Only text messages and a few generation options go out. The answer is rebuilt from its text, finish reason and whole token counts; a `stream: true` request gets it as a short SSE stream. Hub failures become fixed texts.
 
 **Privacy:** a pooled chat carries the project's instructions and the matched file snippets to the member gateway that runs it. Give the pool key a `min_trust` of `trusted` at the hub (the default the maintainer chose), so only vetted members see project content.
+
+**Project pins.** `PUT /v1/admin/hub/projects/{id}/cluster {cluster}` (operator only, audited) pins a project's pool requests to a hub cluster (`""` removes the pin). The name must match the hub's rule `^[a-z0-9][a-z0-9-]{0,31}$`. A pinned project's pool requests carry `X-P2P-Project-Cluster: <name>`, so the hub prefers that cluster's eligible members and falls back to its normal order when there are none. The hub sees the cluster name with the pseudonym only. Project owners cannot set pins, and the project view shows `cluster`. The web admin sets pins under Admin > Gateway clusters > Project pins, shown while `DGW_HUB_POOL` is on. The header is never `X-P2P-Cluster`, which is the Go gateway's tier switch.
 
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
@@ -18696,6 +18699,22 @@ after it, so a rotation needs no change on the nodes at the moment the gateway s
 A backup pin only helps if its certificate's private key is kept as safe as the live one; a leaked backup key can
 impersonate the gateway to every node that lists it. Remove a pin as soon as its certificate is retired.
 
+#### Gateway certificate renewal without a restart
+The Go gateway re-checks `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` at most every 10 seconds, from the TLS handshake
+(added 2026-11-14). When either file's modification time or size changed it loads the new pair, and the next new
+connection gets the new certificate on all three TLS listeners (API, node port, federation hub member port). Open
+connections keep the certificate they started with. So short-lived certificates (ACME, cert-manager, an internal CA
+with 24-hour certificates) work: let the renewal tool replace both files, and nothing needs a restart.
+
+* Replace the key before or together with the certificate. A pair that does not match (or bad PEM) is refused: the
+  gateway keeps serving the last good pair and logs `tls certificate reload failed, keeping the current one` once per
+  change. It tries again when a file changes again.
+* A file missing for a moment (a tool deleting and writing it) keeps the current pair in service.
+* Every load logs `tls certificate loaded|reloaded (subject=... not_after=...)`; no key material is logged.
+* The first load at start must succeed, or the listener does not start (fail closed).
+* Nodes that pin the gateway need the new certificate's pin first (see the backup pins above). Nodes that trust the CA
+  (`ca_file`) need nothing.
+
 Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
 ### 5. Dependencies
@@ -18710,7 +18729,8 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 ### 6. Limitations and known risks
 * Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
   there. The Rust node has TLS on every platform.
-* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates or the pin. A
+* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates (the Go gateway reloads
+  renewed files without a restart) or the pin. A
   revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list.
 * Pins cover the leaf certificate, not its public key, so a renewed certificate with the same key still needs a new
   pin. Up to four pins (current plus three backups).
@@ -30050,7 +30070,7 @@ that matter for a hub:
 | `GATEWAY_FEDERATION_HUB_PUBKEY_FILE` | empty | Optional: receives the public key (public information) |
 | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE` | none (required) | Secret: token digests, approvals and the pseudonym key ([files/federation-hub-members.md](docs/files/federation-hub-members.md)) |
 | `GATEWAY_FEDERATION_HUB_EXPERIENCE` | `false` | `true` relays experience records between members that opted in ([features/federation-hub.md](docs/features/federation-hub.md) section 2.5). The hub checks every record, sets its origin from the member file and keeps none. Off: the route answers 403. Refused at start-up when the hub is off |
-| `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode |
+| `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode. Renewed files are picked up without a restart (checked at most every 10 s) |
 | `GATEWAY_ID` | `gw-1` | The hub id members pin. Choose it once; changing it stops every member until its restart |
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |
 | `GATEWAY_FEDERATION` | `off` | `on` makes this hub also a member of a parent hub (nested hubs, [features/federation-hub.md](docs/features/federation-hub.md) section 2.8). Its key and token files must differ from the hub's files; it never joins its own hub |
@@ -37501,7 +37521,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 
 Fixed in the file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_TLS_CERT=/tls/gateway.crt`, `GATEWAY_TLS_KEY=/tls/gateway.key`, `GATEWAY_NODE_KEY_FILE=/data/gateway-node.key`, `GATEWAY_NODE_PUBKEY_FILE=/pub/gateway_public_key_hex`, `GATEWAY_NODE_APPROVALS_FILE=/data/node-approvals.json`, `GATEWAY_STATE_FILE=/data/gateway-state.json`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_ALLOW_PRIVATE_NODES=false`, `GATEWAY_MAX_BODY_BYTES=16777216`. There is no `GATEWAY_ALLOW_INSECURE_HTTP`.
 
-Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs `docker compose restart gateway`; if suppliers pinned the old certificate, they need the new pin first.
+Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs no restart: replace `gateway.crt` and `gateway.key` in `GATEWAY_TLS_DIR` and the gateway serves the new pair to new connections within about 10 seconds; a pair that does not match is refused and the old one stays in service ([../features/node-gateway-tls.md](docs/features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)). If suppliers pinned the old certificate, they need the new pin first.
 
 Complete example `.env` with placeholders:
 

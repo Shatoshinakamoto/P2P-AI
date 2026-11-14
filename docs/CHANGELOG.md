@@ -8,6 +8,22 @@
   ([selftrain-e2e.md](commands/selftrain-e2e.md)). Test evidence:
   [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md),
   [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md).
+## 2026-11-14 - Go gateway: renewed TLS certificates without a restart
+
+### Changed
+- The Go gateway reloads `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` when either file changes (checked at most every
+  10 seconds, from the handshake), on the API, node and federation hub listeners. A broken new pair is refused and the
+  last good one stays in service. Short-lived certificates no longer need a restart
+  ([node-gateway-tls.md](features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)).
+## 2026-11-14 - Federation Hub site: project pins
+
+### Added
+- `PUT /v1/admin/hub/projects/{id}/cluster`: the web admin can pin a project's pool requests to a gateway cluster on the
+  hub. Pinned requests carry `X-P2P-Project-Cluster`. The project view shows `cluster`.
+- Admin > Gateway clusters > **Project pins** in the decentralized web app (shown while `DGW_HUB_POOL` is on).
+
+### Changed
+- `interop-go-hub.mjs` pins the site's project to a cluster and checks that the real Go hub still answers through the pool.
 
 ## 2026-11-12 - test_matrix: the project's tests on every Linux environment
 
