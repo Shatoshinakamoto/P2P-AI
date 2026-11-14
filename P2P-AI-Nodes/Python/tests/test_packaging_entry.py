@@ -34,6 +34,13 @@ class MacosDefaults(unittest.TestCase):
     def test_no_arguments_give_the_defaults(self):
         self.assertEqual(self.m.macos_default_args([], self.home), self.default)
 
+    def test_defaults_are_posix_paths_on_any_host(self):
+        # The shared entry is also imported on Windows, where os.path is ntpath: the macOS default must keep "/"
+        # (found by the PC batch rd38 to rd44, 2026-11-14).
+        import ntpath
+        with mock.patch.object(os, "path", ntpath):
+            self.assertEqual(self.m.macos_default_args([], self.home), self.default)
+
     def test_finder_serial_number_is_dropped(self):
         self.assertEqual(self.m.macos_default_args(["-psn_0_123456"], self.home), self.default)
 
@@ -46,6 +53,7 @@ class MacosDefaults(unittest.TestCase):
         self.assertEqual(self.m.macos_default_args(["-psn_x"], self.home), ["-psn_x"])
         self.assertEqual(self.m.macos_default_args(["--version", "-psn_0_1"], self.home), ["--version"])
 
+    @unittest.skipIf(os.name == "nt", "POSIX file modes; the macOS data folder is never made on Windows")
     def test_private_dir_is_owner_only(self):
         import tempfile
         with tempfile.TemporaryDirectory() as t:

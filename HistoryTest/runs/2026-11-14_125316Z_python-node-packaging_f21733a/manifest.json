@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6ceb4be85b3551fe7e3ff1b60a3285b34b96fc869dec306a129715259f89c749",
+   "size": 1752
+  },
+  "command.txt": {
+   "sha256": "5b22e61396236eb8d9bb797cae302d5b6cf0a048541b008a12784380bddf7ef9",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "13e84a8f02011c3c8147e0a8e644053a5a8a3a590bb6a2b1b1336f00532804d7",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "3de82225639f8c7f5baaa9fb27cda5b867e893f549f53568205026f888463234",
+   "size": 720
+  },
+  "results/summary.txt": {
+   "sha256": "bc3b3cff117ebc671961b60ea499d32c8b0ac369fb99a0b7d3f0414dcbbbac10",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30bd3b04192d46bc5829a184d84c4148822d138177bc3bd934d294896479e16f",
+  "run_id": "2026-11-14_124930Z_gateway-go_a397763"
+ },
+ "run": {
+  "area": "python-node-packaging",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f21733ad3fcab05e7afb6a28959f8675445a2959",
+  "count_unit": "tests",
+  "date_utc": "2026-11-14T12:53:16Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_125316Z_python-node-packaging_f21733a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaged manager entry tests with the POSIX path fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
