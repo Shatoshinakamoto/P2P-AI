@@ -1,0 +1,11 @@
+id: 2026-11-14_130353Z_node-manager_bf8672a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 14.0
+commit: bf8672ac70c2b3c87f95b88c734c85df07cc9cfb
+machine: cloud

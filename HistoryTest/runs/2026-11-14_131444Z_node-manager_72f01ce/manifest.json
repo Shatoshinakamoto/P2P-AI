@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e1664e62d92c96793dfb4e8ac0312e43b5525a90cfece6f33a93e25f0d1a872",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "0b9f639be06f5cc758c491e24d4a6cf7c773c107fe67de35e53f0634b1d9eb4e",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "156f7eb2aa1b479f699bd86068a4114c1f3b07ee069cf8e131aeaeca253208ec",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b58c3919eab6bc48bc520c7fb3be40adbab94944023ceb170087481d11cb0162",
+   "size": 100
+  },
+  "results/summary.txt": {
+   "sha256": "673b957e0c7d70debcae1912738d1d4d0211b6d4391e5140b7a8bc3efb172ae2",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d0ca2a74461851bc3c6916fc68f3923bff291fead12ea2187a4bc1153663081",
+  "run_id": "2026-11-14_131214Z_node-python_e449bea-2"
+ },
+ "run": {
+  "area": "node-manager",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "72f01ce1223928f190f6742bd28376fcb6c7a14a",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:14:44Z",
+  "dirty": false,
+  "duration_s": 15.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_131444Z_node-manager_72f01ce",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node Manager control tests, oversize POST headers only",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

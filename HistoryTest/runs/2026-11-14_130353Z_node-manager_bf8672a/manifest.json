@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a01db9ead0cf75fd281ba0e004cb851772d49183b069ba6ee7ac5de6d410e671",
+   "size": 1755
+  },
+  "command.txt": {
+   "sha256": "0b9f639be06f5cc758c491e24d4a6cf7c773c107fe67de35e53f0634b1d9eb4e",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "77311e7917b61185c53520dca17248a9ca1e8ef4315b3a9f89e43e4f7d8843ca",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9c0328fd51ab5a1ed4ffe225a776ae8948586db4a7237b5ed7df908794633c71",
+   "size": 100
+  },
+  "results/summary.txt": {
+   "sha256": "c3e94f76f0eb93cd488f0c26a0549c2dc2eedc4811eb9aef70c860f3277a7875",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fbeb211c4a5261ad30c5a4e0bc96fa947f4be90d60a37877f8d1c08fa4b32880",
+  "run_id": "2026-11-14_130137Z_node-python_665c19c-3"
+ },
+ "run": {
+  "area": "node-manager",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "bf8672ac70c2b3c87f95b88c734c85df07cc9cfb",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:03:53Z",
+  "dirty": false,
+  "duration_s": 14.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_130353Z_node-manager_bf8672a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node Manager control tests with refused-body draining",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

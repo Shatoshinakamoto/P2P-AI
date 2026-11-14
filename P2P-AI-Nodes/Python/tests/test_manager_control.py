@@ -8,6 +8,7 @@ relative node program paths, and a node that ignores the stop request.
 """
 import http.client
 import json
+import socket
 import logging
 import os
 import pathlib
@@ -114,8 +115,22 @@ def test_post_requires_session_origin_type_and_csrf(mgr):
 
 def test_post_body_limits(mgr):
     h = signed_in(mgr)
-    big = b'{"changes": {"node_name": "' + b"a" * (config_edit.MAX_BODY_BYTES + 10) + b'"}}'
-    assert call(mgr, "POST", "/api/config", headers=h, raw=big)[0] == 413
+    # SECURITY: an oversize body is refused from its Content-Length alone, before any of it is read (CWE-400). The
+    # request is sent as headers only: the 413 must arrive without the body. (Sending the whole body would make the
+    # server close a socket holding unread bytes, which Windows turns into a reset for the client, WinError 10053.)
+    port = mgr.httpd.server_address[1]
+    head = (f"POST /api/config HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+            + "".join(f"{k}: {v}\r\n" for k, v in h.items() if k != "Host")
+            + f"Content-Length: {config_edit.MAX_BODY_BYTES + 10}\r\n\r\n").encode()
+    with socket.create_connection(("127.0.0.1", port), timeout=10) as sock:
+        sock.sendall(head)
+        reply = b""
+        while b"\r\n" not in reply:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            reply += chunk
+    assert reply.startswith(b"HTTP/1.0 413") or reply.startswith(b"HTTP/1.1 413"), reply[:80]
     assert call(mgr, "POST", "/api/config", headers=h, raw=b"[1,2]")[0] == 400
     assert call(mgr, "POST", "/api/config", headers=h, raw=b"\xff\xfe")[0] == 400
     assert call(mgr, "POST", "/api/nope", {}, h)[0] == 404

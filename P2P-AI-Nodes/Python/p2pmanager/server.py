@@ -333,24 +333,47 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self.do_GET()
 
     # ---- POST ----
+    def _drain_small_body(self):
+        """Read and drop a refused request's body when it is small, before the answer is sent.
+
+        Closing a socket that still holds unread request bytes makes the OS reset the connection, and on Windows
+        the client then loses the refusal itself (WinError 10053, seen in the PC batch rd45, 2026-11-14). Only a
+        declared body within the normal 64 KiB limit is read, with a short timeout, so a refusal still costs at
+        most that much (CWE-400); a larger or missing length is left unread and the connection is closed anyway.
+        """
+        length = self.headers.get("Content-Length", "")
+        if not length.isdigit() or len(length) > 9 or int(length) > config_edit.MAX_BODY_BYTES:
+            return
+        try:
+            self.connection.settimeout(2)
+            self.rfile.read(int(length))
+        except OSError:
+            pass  # the client went away or was slow; the refusal is still sent if it can be
+
     def do_POST(self):
-        # An early refusal leaves the body unread, so never reuse this connection (request smuggling, CWE-444).
+        # An early refusal never reuses this connection (request smuggling, CWE-444). Its small body is drained
+        # first (_drain_small_body) so the client reliably receives the refusal.
         self.close_connection = True
         if not self._host_ok():
             log.warning("refused POST with unexpected Host header from %s", self.client_address[0])
+            self._drain_small_body()
             return self._send(421, "misdirected request", "text/plain; charset=utf-8")
         sid = self._session()
         if not self.mgr.auth.check(sid):
+            self._drain_small_body()
             return self._json(401, {"error": "not signed in"})
         # SECURITY: CSRF defence in depth: exact Origin, JSON content type (forces a preflight this server never
         # approves), and the per-session synchronizer token (CWE-352, ASVS V4.2.2).
         if self.headers.get("Origin", "") not in self.mgr.allowed_origins:
             log.warning("refused POST with missing or foreign Origin from %s", self.client_address[0])
+            self._drain_small_body()
             return self._json(403, {"error": "bad origin"})
         if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+            self._drain_small_body()
             return self._json(415, {"error": "content type must be application/json"})
         if not self.mgr.auth.check_csrf(sid, self.headers.get(CSRF_HEADER, "")):
             log.warning("refused POST with bad CSRF token from %s", self.client_address[0])
+            self._drain_small_body()
             return self._json(403, {"error": "bad csrf token"})
         body = self._read_json()
         if body is None:

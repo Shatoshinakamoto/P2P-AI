@@ -1,3 +1,15 @@
+## 2026-11-14 - Node Manager: refused POSTs reach the client on Windows
+
+### Fixed
+- `p2pmanager/server.py`: a POST refused before its body was read (Host, session, Origin, content type, CSRF) closed
+  the socket with the body still unread, so Windows reset the connection and the client lost the refusal
+  (`ConnectionAbortedError: [WinError 10053]`, about 1 in 6 runs of `test_post_requires_session_origin_type_and_csrf`
+  in PC batch rd45). The handler now reads and drops a declared body of at most 64 KiB, with a 2 s timeout, before it
+  answers; larger or undeclared bodies are still left unread and the connection is still closed (CWE-400, CWE-444)
+  ([node-manager.md](features/node-manager.md)).
+- `tests/test_manager_control.py`: the oversize POST check (413) sends headers only over a raw socket, so no unread
+  body is left for Windows to reset on (1 in 10 runs of `test_post_body_limits` in PC batch rd46).
+
 ## 2026-11-14 - Packaged manager entry: macOS defaults are POSIX paths on every host
 
 ### Fixed

@@ -153,8 +153,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-14 13:23:37 | node-python | `42f1c12` | partial | [Node Manager 413 test fix, 10 repeats + full suite on Windows](runs/2026-11-14_132337Z_node-python_42f1c12/RUN.md) |
+| 2026-11-14 13:14:44 | node-manager | `72f01ce` | pass | [Node Manager control tests, oversize POST headers only](runs/2026-11-14_131444Z_node-manager_72f01ce/RUN.md) |
 | 2026-11-14 13:12:14 | node-python | `e449bea` | pass | [Full Python node suite on Windows with the manager early-refusal fix](runs/2026-11-14_131214Z_node-python_e449bea-2/RUN.md) |
 | 2026-11-14 13:12:14 | node-python | `e449bea` | partial | [test_manager_control.py repeated 10 times on Windows after the early-refusal body drain](runs/2026-11-14_131214Z_node-python_e449bea/RUN.md) |
+| 2026-11-14 13:03:53 | node-manager | `bf8672a` | pass | [Node Manager control tests with refused-body draining](runs/2026-11-14_130353Z_node-manager_bf8672a/RUN.md) |
 | 2026-11-14 13:01:37 | node-python | `665c19c` | partial | [test_manager_control.py repeated 5 times on Windows](runs/2026-11-14_130137Z_node-python_665c19c-3/RUN.md) |
 | 2026-11-14 13:01:37 | node-python | `665c19c` | partial | [Python node suite on Windows after the MacosDefaults fix](runs/2026-11-14_130137Z_node-python_665c19c-2/RUN.md) |
 | 2026-11-14 13:01:37 | node-python | `665c19c` | pass | [Python packaging entry tests on Windows after the MacosDefaults fix](runs/2026-11-14_130137Z_node-python_665c19c/RUN.md) |
