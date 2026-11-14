@@ -2,10 +2,10 @@
 """One cross-platform entry point for P2P-AI setup, tests and local stacks.
 
 Commands: setup, doctor, test, docker-node, docker-p2p, docker-multi, docker-negative, docker-restart,
-docker-federation, docker-hub-site, docker-sharded, matrix, stack-up and stack-down (docs/commands/p2p-docker-smoke.md,
-docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md, docs/commands/p2p-docker-restart.md,
-docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-hub-site.md, docs/commands/p2p-docker-sharded.md,
-docs/commands/p2p-test-report.md).
+docker-federation, docker-hub-site, docker-sharded, docker-selftrain, matrix, stack-up and stack-down
+(docs/commands/p2p-docker-smoke.md, docs/commands/p2p-docker-multi.md, docs/commands/p2p-docker-negative.md,
+docs/commands/p2p-docker-restart.md, docs/commands/p2p-docker-federation.md, docs/commands/p2p-docker-hub-site.md,
+docs/commands/p2p-docker-sharded.md, docs/commands/p2p-docker-selftrain.md, docs/commands/p2p-test-report.md).
 
 Inputs: command-line options (allow-listed before use) and the local tool chain (git, docker).
 Outputs: console progress; with --report a JSON test report, with --logs the run's container logs.
@@ -721,6 +721,63 @@ def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = 
         return code
     finally:
         isolated_teardown(base, env, project, env_file, "test-multi", logs_dir, keep, "Multi-node stack")
+
+
+# Settings of the self-training Docker test (docker_selftrain). Fixed values, not secrets.
+SELFTRAIN_ENV = {
+    "GATEWAY_SELF_TRAINING": "true",
+    # Both nodes opt in through the container environment (deploy/node-native-entrypoint.sh allow-lists each value).
+    "P2P_NODE_SELF_TRAINING": "1",
+    "P2P_NODE_SELF_TRAINING_IDLE_AFTER_S": "60",
+    # A container has no battery reading and the GPU belongs to the (mock) Ollama container, so these two rules are
+    # relaxed for this test stack only (documented node settings; the idle gate, settling and caps stay on).
+    "P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY": "0",
+    "P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS": "1",
+}
+
+
+def docker_selftrain(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
+                     build: bool = True) -> int:
+    """Run the self-training Docker test (docs/commands/p2p-docker-selftrain.md, ADR-023).
+
+    The two-node stack of docker_multi (deploy/compose.yml + deploy/compose.multi.yml, mock Ollamas, no host port)
+    with GATEWAY_SELF_TRAINING=true and both node containers opted in through P2P_NODE_SELF_TRAINING=1
+    (SELFTRAIN_ENV). deploy/smoke_selftrain.py then waits for the idle evaluation jobs and checks the score rows, the
+    mocks' generation counts and the admin pause switch. ``node_lang`` picks both nodes' image (NODE_LANGS).
+    ``build`` False uses the p2p-ai/* images already on the host (--no-build). Returns the smoke's exit code.
+
+    Security: as docker_multi (per-run project, secrets and owner-only env file, no host port, ambient credentials
+    dropped); the extra settings are fixed values from SELFTRAIN_ENV, never taken from the caller's environment.
+    """
+    # SECURITY: allow-list; the value becomes part of an image tag and a Dockerfile path (CWE-22, CWE-73).
+    if node_lang not in NODE_LANGS:
+        print("Invalid node language. Use one of: " + ", ".join(NODE_LANGS), file=sys.stderr)
+        return 2
+    project, env_file, env = isolated_project("p2p-ai-selftrain-", node_lang)
+    env.update(SELFTRAIN_ENV)
+    print(f"Isolated self-training Docker project: {project} (node language: {node_lang})", flush=True)
+    base = ["docker", "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
+    smoke = base + ["--profile", "test-multi", "run", "--rm", "--no-deps"]
+    services = ["gateway", "mock-ollama", "mock-ollama-b", "node", "node-b"]
+    try:
+        code = run(base + ["--profile", "test-multi", "config", "--quiet"], env=env)
+        if code:
+            return code
+        if build:
+            code = run(base + ["--profile", "test-multi", "build"], env=env)
+            if code:
+                return code
+        code = run(base + ["up", "--no-build", "--wait", "--wait-timeout", "180", "-d"], env=env)
+        if code:
+            run(base + ["logs", "--tail=100"] + services, env=env)
+            return code
+        report_phase("test")
+        code = run(smoke + ["smoke-multi", "python", "smoke_selftrain.py"], env=env)
+        if code:
+            run(base + ["logs", "--tail=60"] + services, env=env)
+        return code
+    finally:
+        isolated_teardown(base, env, project, env_file, "test-multi", logs_dir, keep, "Self-training stack")
 
 
 def docker_hub_site(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
@@ -1462,7 +1519,8 @@ def docker_command(a: argparse.Namespace) -> int:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
             options.update(model=a.model, node_lang=a.node_lang, latency_baseline=a.latency_baseline)
-        elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation", "docker-hub-site"):
+        elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation", "docker-hub-site",
+                           "docker-selftrain"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
         elif a.command == "docker-sharded":
             options.update(net_prefix=a.net_prefix)
@@ -1484,6 +1542,8 @@ def docker_command(a: argparse.Namespace) -> int:
             code = docker_federation(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-hub-site":
             code = docker_hub_site(a.keep, a.node_lang, logs_dir, build=not a.no_build)
+        elif a.command == "docker-selftrain":
+            code = docker_selftrain(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         else:
             code = docker_sharded(a.keep, a.net_prefix, logs_dir)
     finally:
@@ -1526,6 +1586,13 @@ def main() -> int:
                     help="node implementation of both nodes (default: python)")
     dm.add_argument("--no-build", action="store_true",
                     help="use the p2p-ai/* images already on this host instead of building them")
+    dst = sub.add_parser("docker-selftrain",
+                         help="run the self-training Docker test (mock Ollama): idle evaluation jobs from opted-in node containers")
+    dst.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
+    dst.add_argument("--node-lang", default="python", choices=NODE_LANGS,
+                     help="node implementation of both nodes (default: python)")
+    dst.add_argument("--no-build", action="store_true",
+                     help="use the p2p-ai/* images already on this host instead of building them")
     dn = sub.add_parser("docker-negative",
                         help="run the negative Docker test (mock Ollama): forged commands, rogue nodes, a stale node")
     dn.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")
@@ -1580,7 +1647,7 @@ def main() -> int:
         if a.command == "test":
             return test(a.e2e)
         if a.command in ("docker-node", "docker-p2p", "docker-multi", "docker-negative", "docker-restart",
-                         "docker-federation", "docker-hub-site", "docker-sharded"):
+                         "docker-federation", "docker-hub-site", "docker-sharded", "docker-selftrain"):
             return docker_command(a)
         if a.command == "matrix":
             py = str(venv_python() if venv_python().exists() else Path(sys.executable))

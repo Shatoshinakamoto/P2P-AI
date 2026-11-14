@@ -20,8 +20,13 @@ loaded yet (and unloads it again at the end, because the node's eval calls keep 
 any score from 0 to 8 is accepted, because a real model's quality is not what this check is about. The script never
 pulls a model.
 
-Inputs: none besides the checkout; --node, --cpp-bin, --timeout, --idle-after, --keep, --ollama-url and --model
-(see the docs page).
+Inputs: none besides the checkout; --node, --cpp-bin, --timeout, --idle-after, --keep, --ollama-url, --model and
+--expect-blocked (see the docs page).
+
+Blocked mode (added 2026-11-14, --expect-blocked battery_unknown|user_input): one idle rule keeps its default and the
+check becomes "the node never turns idle and nothing is sent". It is for machines where that reading is missing (the
+TypeScript node on Windows has no battery reading) or where input is being made during the run (the PC batch moves
+the mouse by zero pixels every few seconds to prove the real Windows input reading holds the node).
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
 with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
@@ -311,6 +316,8 @@ def main() -> int:
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config, score file) and print its path")
     ap.add_argument("--ollama-url", default=None,
                     help="real-model mode: a loopback Ollama already running here, e.g. http://127.0.0.1:11434")
+    ap.add_argument("--expect-blocked", choices=("battery_unknown", "user_input"), default=None,
+                    help="blocked mode: keep this one idle rule at its default and check that the node is held by it")
     ap.add_argument("--model", default=None, help="real-model mode: an installed model to measure, e.g. qwen2.5:3b")
     args = ap.parse_args()
     real = args.ollama_url is not None or args.model is not None
@@ -322,6 +329,9 @@ def main() -> int:
                   file=sys.stderr)
             return 2
     model = args.model if real else MODEL
+    if args.expect_blocked and real:
+        print("--expect-blocked runs with the mock only", file=sys.stderr)
+        return 2
     if not 30 <= args.timeout <= 900 or not 60 <= args.idle_after <= 600:
         print("--timeout must be 30-900 and --idle-after 60-600", file=sys.stderr)
         return 2
@@ -435,8 +445,10 @@ def main() -> int:
                # SECURITY: only this run's model is allowed; auto_load stays off, so the node loads nothing itself.
                "allowed_models": [model], "auto_load": False,
                "self_training": {"enabled": True, "kinds": ["eval"], "idle_after_s": args.idle_after,
-                                 "never_on_battery": False, "allow_gpu_with_loaded_models": True,
-                                 "require_no_user_input": False}}
+                                 # --expect-blocked puts back the default (True / True) of the one rule under test.
+                                 "never_on_battery": args.expect_blocked == "battery_unknown",
+                                 "allow_gpu_with_loaded_models": True,
+                                 "require_no_user_input": args.expect_blocked == "user_input"}}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
         node_argv, node_env = node_command(args.node, node_bin, work, work / "node.json")
@@ -447,62 +459,81 @@ def main() -> int:
             _, s = http(node_status)
             return (s or {}).get("self_training") or {}
 
-        first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, 30)
-        settling = bool(first) and first.get("idle_ready") is False and "settling" in (first.get("idle_blocked_by") or [])
+        # Up to the settling period for the first status: against a real Ollama with many installed models the Go node
+        # answered its status only after about 30 s on the PC (batch st5, 2026-11-14), still inside the settling period.
+        first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, max(30, args.idle_after - 5))
+        # Some nodes (TypeScript) list "settling" only when nothing else holds them, so in blocked mode the rule
+        # under test may be the reason shown instead.
+        held = ("settling", args.expect_blocked) if args.expect_blocked else ("settling",)
+        settling = bool(first) and first.get("idle_ready") is False and any(h in (first.get("idle_blocked_by") or []) for h in held)
         # On a failure the node's own reasons are shown (fixed tokens such as "user_input", never free text).
         c.check(settling, "node: opted in, not idle yet right after start (settling)"
                 + ("" if settling else f" [node reports: {(first or {}).get('idle_blocked_by')}]"))
         _, view = http(st_url, key=admin)
         c.check(bool(view) and view["counters"]["sent"] == 0, "gateway: no eval is sent while the node is still settling")
 
-        # 6. After idle_after_s the node reports idle and the gateway sends one eval_job.
-        t0 = time.monotonic()
-
-        def scored():
-            _, v = http(st_url, key=admin)
-            return v if v and v.get("total") == 1 else None
-
-        view = wait_for("first score", lambda: scored() or (node.poll() is not None and {"dead": True}), args.timeout)
-        if not view or view.get("dead"):
-            c.check(False, "gateway: a score row appears after the node turned idle"
-                    f" [node reports: {node_st().get('idle_blocked_by') if node.poll() is None else 'exited'}]")
-        else:
-            row = view["scores"][0]
-            c.check(time.monotonic() - t0 >= args.idle_after - 15, "the eval was not sent before the settling period ended")
-            c.check(row["model_digest"] == digest and row["model"] == model and row["trust"] == "trusted", "score row: the loaded model's digest and name, trust level trusted")
-            if real:
-                c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 8, f"score row: 1 run, 8 tasks graded, {row['passed']} passed ({model})")
-            else:
-                c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 2, f"score row: 1 run, 8 tasks graded, {row['passed']} passed (the mock echoes the prompt)")
-            c.check(set(row["by_category"]) == {"arith", "string", "json", "code"}, "score row: all four task categories counted")
-            c.check(view["counters"]["sent"] == 1 and view["counters"]["completed"] == 1 and view["in_flight"] == 0, "gateway counters: 1 sent, 1 completed, none in flight")
-            if real:
-                c.skip("backend: generation count (a real Ollama keeps no counter)")
-            else:
-                _, stats = http(ol_url + "/mock/stats")
-                c.check(bool(stats) and stats["generations"].get(MODEL) == 8, "backend: exactly 8 generations were run")
+        if args.expect_blocked:
+            # 6b. Blocked mode (--expect-blocked, added 2026-11-14): the one rule under test keeps its default, so on
+            #     a machine where that reading is missing (battery_unknown) or someone is using it (user_input) the
+            #     node must never report idle and the gateway must send nothing, even after the settling period.
+            token = args.expect_blocked
+            time.sleep(args.idle_after + 20)
             st = node_st()
-            c.check(st.get("minutes_used_today", 0) > 0, "node: the eval's time is booked against max_minutes_per_day")
-            score_file = work / "workspaces" / "selftrain" / "scores.json"
-            text = score_file.read_text() if score_file.exists() else ""
-            c.check(bool(text) and "What is" not in text and "echo:" not in text and "e2e-node" not in text,
-                    "score file: counts only (no prompt, no answer, no node name)")
-            if os.name == "nt":
-                c.skip("score file: owner-only mode (Windows guards files with ACLs, not POSIX mode bits)")
-            else:
-                c.check(not text or (score_file.stat().st_mode & 0o777) == 0o600, "score file: owner-only (0600)")
+            blocked_by = st.get("idle_blocked_by") or []
+            c.check(st.get("idle_ready") is False and token in blocked_by,
+                    f"node: still not idle after the settling period, held by {token} [node reports: {blocked_by}]")
+            _, view = http(st_url, key=admin)
+            c.check(bool(view) and view["counters"]["sent"] == 0 and view.get("total") == 0,
+                    "gateway: no eval was sent to the held node and no score was stored")
+        else:
+            # 6. After idle_after_s the node reports idle and the gateway sends one eval_job.
+            t0 = time.monotonic()
 
-            # 7. Not again inside the interval, and the admin pause switch.
-            time.sleep(8)
-            _, view = http(st_url, key=admin)
-            c.check(bool(view) and view["counters"]["sent"] == 1, "gateway: the same model is not measured again inside the interval")
-            status, body = http(gw_url + "/v1/admin/self-training/pause", "POST", admin)
-            _, view = http(st_url, key=admin)
-            c.check(status == 200 and bool(body) and body.get("paused") is True and bool(view) and view.get("paused") is True, "admin: pause is accepted and shown")
-            c.check(http(gw_url + "/v1/admin/self-training/resume", "POST", "not-the-admin-key")[0] in (401, 403), "admin: resume without the admin key is refused")
-            status, _ = http(gw_url + "/v1/admin/self-training/resume", "POST", admin)
-            _, view = http(st_url, key=admin)
-            c.check(status == 200 and bool(view) and view.get("paused") is False, "admin: resume is accepted and shown")
+            def scored():
+                _, v = http(st_url, key=admin)
+                return v if v and v.get("total") == 1 else None
+
+            view = wait_for("first score", lambda: scored() or (node.poll() is not None and {"dead": True}), args.timeout)
+            if not view or view.get("dead"):
+                c.check(False, "gateway: a score row appears after the node turned idle"
+                        f" [node reports: {node_st().get('idle_blocked_by') if node.poll() is None else 'exited'}]")
+            else:
+                row = view["scores"][0]
+                c.check(time.monotonic() - t0 >= args.idle_after - 15, "the eval was not sent before the settling period ended")
+                c.check(row["model_digest"] == digest and row["model"] == model and row["trust"] == "trusted", "score row: the loaded model's digest and name, trust level trusted")
+                if real:
+                    c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 8, f"score row: 1 run, 8 tasks graded, {row['passed']} passed ({model})")
+                else:
+                    c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 2, f"score row: 1 run, 8 tasks graded, {row['passed']} passed (the mock echoes the prompt)")
+                c.check(set(row["by_category"]) == {"arith", "string", "json", "code"}, "score row: all four task categories counted")
+                c.check(view["counters"]["sent"] == 1 and view["counters"]["completed"] == 1 and view["in_flight"] == 0, "gateway counters: 1 sent, 1 completed, none in flight")
+                if real:
+                    c.skip("backend: generation count (a real Ollama keeps no counter)")
+                else:
+                    _, stats = http(ol_url + "/mock/stats")
+                    c.check(bool(stats) and stats["generations"].get(MODEL) == 8, "backend: exactly 8 generations were run")
+                st = node_st()
+                c.check(st.get("minutes_used_today", 0) > 0, "node: the eval's time is booked against max_minutes_per_day")
+                score_file = work / "workspaces" / "selftrain" / "scores.json"
+                text = score_file.read_text() if score_file.exists() else ""
+                c.check(bool(text) and "What is" not in text and "echo:" not in text and "e2e-node" not in text,
+                        "score file: counts only (no prompt, no answer, no node name)")
+                if os.name == "nt":
+                    c.skip("score file: owner-only mode (Windows guards files with ACLs, not POSIX mode bits)")
+                else:
+                    c.check(not text or (score_file.stat().st_mode & 0o777) == 0o600, "score file: owner-only (0600)")
+
+                # 7. Not again inside the interval, and the admin pause switch.
+                time.sleep(8)
+                _, view = http(st_url, key=admin)
+                c.check(bool(view) and view["counters"]["sent"] == 1, "gateway: the same model is not measured again inside the interval")
+                status, body = http(gw_url + "/v1/admin/self-training/pause", "POST", admin)
+                _, view = http(st_url, key=admin)
+                c.check(status == 200 and bool(body) and body.get("paused") is True and bool(view) and view.get("paused") is True, "admin: pause is accepted and shown")
+                c.check(http(gw_url + "/v1/admin/self-training/resume", "POST", "not-the-admin-key")[0] in (401, 403), "admin: resume without the admin key is refused")
+                status, _ = http(gw_url + "/v1/admin/self-training/resume", "POST", admin)
+                _, view = http(st_url, key=admin)
+                c.check(status == 200 and bool(view) and view.get("paused") is False, "admin: resume is accepted and shown")
         c.check(gw.poll() is None and node.poll() is None, "gateway and node are still running at the end")
     finally:
         for p in procs:
@@ -523,7 +554,7 @@ def main() -> int:
         else:
             shutil.rmtree(work, ignore_errors=True)
     tail = f", {c.skipped} skipped" if c.skipped else ""
-    label = f"{args.node} node" + (f", real model {model}" if real else "")
+    label = f"{args.node} node" + (f", real model {model}" if real else "") + (f", expect blocked by {args.expect_blocked}" if args.expect_blocked else "")
     print(f"selftrain-e2e ({label}): {c.passed} passed, {c.failed} failed{tail}")
     return 0 if c.failed == 0 and c.passed > 0 else 1
 
