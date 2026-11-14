@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35dee33b46cf7f62224ddd3f0cc80a5b2bac0bc2b85154104caa65913c7d072d",
+   "size": 2090
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e998e6f6c8eba527bd656d1b8efa7283b30512015db12a1beae87c4e18cd270f",
+   "size": 132
+  },
+  "logs/rd48-20c981a/about.txt": {
+   "sha256": "cbf5791e4d5c0838e6b068a04347ead2a21417ee6fe8c1bb437bd525084c7f93",
+   "size": 79
+  },
+  "logs/rd48-20c981a/rd48-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd48-20c981a/rd48-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd48-20c981a/rd48-env.log": {
+   "sha256": "a172e1224b8f1d1e596574d4cc3de44ebca505abb43ce6f80690e543004d8f87",
+   "size": 15
+  },
+  "logs/rd48-20c981a/rd48-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd48-20c981a/rd48-python-run1.log": {
+   "sha256": "de37ab7d57f28fb70a4800742703faaf33877b59ef624daf8244b4420587ff7d",
+   "size": 1718
+  },
+  "logs/rd48-20c981a/rd48-python-run2.log": {
+   "sha256": "584b9c537ee101568271713e2589424d3ca8bae5d6ed7e99d2dcb9ba8413aaf5",
+   "size": 1718
+  },
+  "logs/rd48-20c981a/rd48-sha.txt": {
+   "sha256": "5d2b2cc9f9a1c797f2f7f3a3e25f3e5349704555f714331f4706785109699578",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "fe7fb58187f4d7f2daaed60a46f29a0645b2604f6ef0d7d56bf20539de339996",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce26d1cc4b064ba575af2c2fe2991afc8f5e61d23c20c17d2fde6e9a3cdfe61c",
+  "run_id": "2026-11-14_132337Z_node-python_42f1c12"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "PR #477",
+  "collected_utc": "2026-11-14T13:47:33Z",
+  "commit": "20c981a",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:47:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_134733Z_node-python_20c981a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1618,
+  "record": "imported",
+  "redactions": {
+   "logs/rd48-20c981a/rd48-python-run1.log": {
+    "username": 2
+   },
+   "logs/rd48-20c981a/rd48-python-run2.log": {
+    "username": 2
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd48-20c981a",
+  "title": "Mock Ollama shutdown fix: full Python suite x2 on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Both runs exit 0 with no shutdown error, unlike rd47 (rc -1073740791)."
+ },
+ "schema": 1
+}
