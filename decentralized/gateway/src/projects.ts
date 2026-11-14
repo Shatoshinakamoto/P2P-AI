@@ -27,7 +27,9 @@ export interface Limits { maxProjectsPerKey: number; maxFiles: number; maxFileBy
 export const defaultLimits = (): Limits => ({ maxProjectsPerKey: 50, maxFiles: 500, maxFileBytes: 2 * 1024 * 1024, maxProjectBytes: 64 * 1024 * 1024, maxNotes: 1000, maxNoteBytes: 8192, maxMembers: 20 });
 
 export interface Note { id: string; title: string; text: string; created: number; by: string }
-interface Meta { id: string; name: string; instructions: string; owner: string; members: Record<string, "editor" | "viewer">; created: number; version: number; files: Record<string, { sha256: string; size: number }> }
+/** cluster: the federation hub cluster this project's pool requests are pinned to ("" or absent = none); set by the web admin only. */
+interface Meta { id: string; name: string; instructions: string; owner: string; members: Record<string, "editor" | "viewer">; created: number; version: number; files: Record<string, { sha256: string; size: number }>; cluster?: string }
+const CLUSTER_RE = /^[a-z0-9][a-z0-9-]{0,31}$/; // the hub's cluster name rule
 
 const ID_RE = /^prj-[0-9a-f]{16}$/;
 const NOTE_RE = /^note-[0-9a-f]{12}$/;
@@ -91,7 +93,7 @@ export class ProjectStore {
   view(m: Meta, keyId: string, admin: boolean): Record<string, unknown> {
     return { id: m.id, name: m.name, instructions: m.instructions, owner: m.owner, role: this.roleOf(m, keyId, admin), version: m.version, created: m.created,
       files: Object.keys(m.files).length, bytes: this.bytes(m), notes: (this.notes.get(m.id) ?? []).length,
-      members: this.roleOf(m, keyId, admin) === "owner" ? m.members : undefined };
+      members: this.roleOf(m, keyId, admin) === "owner" ? m.members : undefined, cluster: this.clusterOf(m) };
   }
 
   // ------------------------------------------------------------ projects
@@ -111,6 +113,14 @@ export class ProjectStore {
   update(m: Meta, patch: { name?: unknown; instructions?: unknown }): void {
     if (patch.name !== undefined) { if (typeof patch.name !== "string" || !NAME_RE.test(patch.name)) throw new ProjectError(400, "name must be 1-80 printable characters", "invalid_request"); m.name = patch.name; }
     if (patch.instructions !== undefined) { if (typeof patch.instructions !== "string" || patch.instructions.length > MAX_INSTRUCTIONS) throw new ProjectError(400, "instructions too long", "invalid_request"); m.instructions = patch.instructions; }
+    this.save(m);
+  }
+  /** The project's hub cluster pin, or "" (a stored value that breaks the hub's rule counts as none, CWE-20). */
+  clusterOf(m: Meta): string { return typeof m.cluster === "string" && CLUSTER_RE.test(m.cluster) ? m.cluster : ""; }
+  /** Pins the project's pool requests to a hub cluster ("" removes the pin). Caller must be the operator (web admin). */
+  setCluster(m: Meta, cluster: unknown): void {
+    if (typeof cluster !== "string" || (cluster !== "" && !CLUSTER_RE.test(cluster))) throw new ProjectError(400, "cluster must be a cluster name or empty", "invalid_request");
+    if (cluster === "") delete m.cluster; else m.cluster = cluster;
     this.save(m);
   }
   /** Removes the project and everything derived from it (files, memory, index). */

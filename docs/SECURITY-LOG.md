@@ -1,3 +1,20 @@
+## 2026-11-14 — Federation Hub site: operator-only project pins
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-285, CWE-359
+- **Severity:** not applicable (no CVE)
+- **Affected:** `decentralized/gateway/src/projects.ts`, `dgateway.ts`, `hub_view.ts`; `decentralized/web/src/pages/HubClusters.tsx`
+- **What changed:** a project's pool requests can be pinned to a hub cluster. Only the operator can set a pin, through an operator-gated and audited route, and project owners get 403. The cluster name is checked against the hub's rule both when it is set and when it is loaded. The hub receives only the cluster name, next to the existing pseudonym.
+- **Why it is secure now:**
+  - Server-side authorization (CWE-285, NIST AC-3).
+  - Allow-listed input (CWE-20).
+  - No project identity reaches the hub (CWE-359).
+  - Every change is audited (NIST AU-2).
+  - The header name avoids the Go gateway's `X-P2P-Cluster` tier switch, so a pin cannot change tier routing.
+- **Verification:**
+  - Gateway unit tests (owner 403, bad names 400, unknown project 404, header sent or omitted, audit) and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub.
+  - See the HistoryTest runs of this change.
+
 ## 2026-11-12 — test_matrix: project files go to more nodes, under the same controls
 - **Type:** hardening (new feature reviewed against its threat model)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-639, CWE-613, CWE-400, CWE-200, OWASP LLM09
