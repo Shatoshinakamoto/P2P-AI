@@ -5,6 +5,7 @@
   which uses backslashes when the shared entry is imported on Windows, so three `MacosDefaults` tests failed in the
   Windows PC batches (rd38 to rd44). It now uses `posixpath`; a new test checks the default with `ntpath` as
   `os.path`, and the folder-mode test (POSIX modes) is skipped on Windows ([node-macos-package.md](features/node-macos-package.md)).
+  Cloud run: `HistoryTest/runs/2026-11-14_125316Z_python-node-packaging_f21733a` (pass, 6 tests); the Windows rerun is for the PC batch.
 
 ## 2026-11-14 - Desktop Commander upstream, opt-in
 

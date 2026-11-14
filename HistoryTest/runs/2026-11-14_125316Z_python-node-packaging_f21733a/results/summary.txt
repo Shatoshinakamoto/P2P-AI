@@ -1,0 +1,11 @@
+id: 2026-11-14_125316Z_python-node-packaging_f21733a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.1
+commit: f21733ad3fcab05e7afb6a28959f8675445a2959
+machine: cloud

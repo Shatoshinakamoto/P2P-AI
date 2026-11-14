@@ -614,3 +614,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_124520Z_desktop-commander-deps_a708aea,2026-11-14T12:45:20Z,desktop-commander-deps,a708aea,claude/project-thread-zbymsc,cloud container,pass,,,,Desktop Commander pinned npm tree: audit and age
 2026-11-14_124828Z_desktop-commander-docs_cab6afc,2026-11-14T12:48:28Z,desktop-commander-docs,cab6afc,claude/project-thread-zbymsc,cloud container,pass,,,,Desktop Commander docs checks
 2026-11-14_124930Z_gateway-go_a397763,2026-11-14T12:49:30Z,gateway-go,a397763,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module after merging main
+2026-11-14_125316Z_python-node-packaging_f21733a,2026-11-14T12:53:16Z,python-node-packaging,f21733a,claude/project-thread-zbymsc,cloud container,pass,6,0,0,Packaged manager entry tests with the POSIX path fix
