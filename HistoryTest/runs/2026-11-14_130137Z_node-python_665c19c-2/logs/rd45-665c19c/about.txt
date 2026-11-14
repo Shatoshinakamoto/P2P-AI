@@ -1,0 +1,1 @@
+Raw PC logs, round rd45, PR 472 commit 665c19cf: Python node suite on Windows. rd45b-run1..5: test_manager_control.py repeated 5 times. Ran while Autopilot eval round 7 used the CPU.
