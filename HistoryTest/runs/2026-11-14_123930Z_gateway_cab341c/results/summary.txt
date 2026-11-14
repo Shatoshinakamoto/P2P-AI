@@ -1,0 +1,11 @@
+id: 2026-11-14_123930Z_gateway_cab341c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.0
+commit: cab341c337fbc1af7fe3bb9320741d97ffa67db0
+machine: cloud

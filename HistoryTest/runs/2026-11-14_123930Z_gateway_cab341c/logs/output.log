@@ -1,0 +1,6 @@
+caught: the setting is ignored (hints always on)
+caught: the origin-trust check is dropped
+caught: the evidence threshold is dropped
+caught: the tool allow-list is dropped
+caught: foreign records are read too
+faults caught: 5 of 5

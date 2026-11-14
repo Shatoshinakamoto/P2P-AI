@@ -121,8 +121,44 @@ not seen for 90 days expire; over `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000) the lo
 
 API: `GET /v1/experimental/experience?kind=&task_type=&limit=` (any key; answer `{records, count, total, summary}`),
 `POST /v1/experimental/experience {task_type?, environment?, model?, text}` (admin, facts only),
-`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. **Nothing reads records into prompts
-yet** (S1b, after the Autopilot thread's evaluation baseline, so eval runs stay comparable).
+`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. Records reach a prompt only through
+the opt-in hint line of S1b (section 2.1c).
+
+### 2.1c What S1b built (experience hints in Autopilot work runs, Go gateway, 2026-11-14)
+
+With `GATEWAY_EXPERIENCE_HINTS=true` (default `false`; needs `GATEWAY_EXPERIENCE=true`, otherwise start-up stops), each
+Autopilot work run's user message gets one line between the task (and the `find_definition` tip) and the copied DATA:
+
+```
+WHAT HAPPENED BEFORE on this gateway (a guide, not a rule): test tasks like this one were finished 3 times with these
+tools in this order: read_file, replace_in_file, run_tests. Runs that used only list_files, read_file in this order
+failed 2 times.
+```
+
+```mermaid
+flowchart LR
+  A[work run about to start] --> B{hints on?}
+  B -- no --> P[prompt bytes unchanged]
+  B -- yes --> C[own records only: same task type, environment, model]
+  C --> D{origin trust at or above the run's level, enough evidence, every tool offered to this run?}
+  D -- no --> P
+  D -- yes --> E[fixed template: task type, counts, tool names] --> F[line before DATA; evidence.used +1; run.experience_hint event with record ids]
+```
+
+Rules (`P2P-AI-Gateways/Go/internal/gateway/experience_hints.go`):
+
+| Rule | Why |
+|---|---|
+| Only this gateway's **own** records; foreign records from federation members are never read | section 2.1b: a foreign record is a claim, not this gateway's measurement (OWASP LLM03, LLM01) |
+| A recipe needs at least 2 passes and more passes than failures; an antipattern at least 2 failures and more failures than passes; the best of each by evidence | one lucky or unlucky run does not steer the next one |
+| The record's `origin_trust` must be at or above the run's required trust | public-node work cannot steer a trusted or private run (NIST AC-4) |
+| Every tool name must be among the tools this run is offered; otherwise the record is skipped | no record text, only names the gateway already put in the request (CWE-20 allow-list, OWASP LLM01) |
+| The line is a fixed template; the environment and model are compared, never copied; admin `fact` records are not used | no open words from the store reach the model |
+| Each use adds 1 to the record's `evidence.used`; the run event `run.experience_hint` lists the record ids | audit trail, ids only (NIST AU-2) |
+| Off (the default) keeps the user message byte-for-byte as before | Autopilot eval rounds 5 to 7 stay comparable (`TestExperienceHintsOffKeepsPromptBytes`) |
+
+Not done yet: the protocol vectors in `decentralized/protocol` and an A/B eval round with the setting on (the Autopilot
+thread runs it after round 7 gives baseline pass rates). Foreign records stay out of prompts; S4 (routing) is separate.
 
 ### 2.1b What S3 built (sharing through a federation hub, Go gateway, 2026-11-11)
 
@@ -845,7 +881,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | Slice | Content | Owner (proposed) | Safe to build now? |
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
-| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
+| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; S1b's opt-in prompt hint line built 2026-11-14, section 2.1c; vectors in `decentralized/protocol` still open) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
 | S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node built 2026-11-12, section 2.3e; container switch `P2P_NODE_SELF_TRAINING` 2026-11-12, section 2.3f): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; per-project `share_experience` switch S3b built 2026-11-12; not built: the `offers_experience` advert flag, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
@@ -924,6 +960,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | Windows stop fix, cloud (cf21b57) | [2026-11-12_054133Z_node-python_cf21b57](../../HistoryTest/runs/2026-11-12_054133Z_node-python_cf21b57/RUN.md) (Python 776 passed), [2026-11-12_054308Z_node-rust_cf21b57](../../HistoryTest/runs/2026-11-12_054308Z_node-rust_cf21b57/RUN.md) (Rust 150), [2026-11-12_054320Z_node-cpp_cf21b57](../../HistoryTest/runs/2026-11-12_054320Z_node-cpp_cf21b57/RUN.md) (C++ 130), [2026-11-12_054358Z_node-cpp_cf21b57](../../HistoryTest/runs/2026-11-12_054358Z_node-cpp_cf21b57/RUN.md) and [2026-11-12_054358Z_node-rust_cf21b57](../../HistoryTest/runs/2026-11-12_054358Z_node-rust_cf21b57/RUN.md) (Windows builds), [2026-11-12_054359Z_node_cf21b57](../../HistoryTest/runs/2026-11-12_054359Z_node_cf21b57/RUN.md) (5 of 5 faults caught), end to end [2026-11-12_054444Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054444Z_selftrain_cf21b57/RUN.md) (Go), [2026-11-12_054603Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054603Z_selftrain_cf21b57/RUN.md) (Python), [2026-11-12_054714Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054714Z_selftrain_cf21b57/RUN.md) (TypeScript), [2026-11-12_054826Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054826Z_selftrain_cf21b57/RUN.md) (Rust), [2026-11-12_054938Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054938Z_selftrain_cf21b57/RUN.md) (C++), 18 of 18 each | pass |
 | Windows stop fix, PC batch st4 (cf21b57) | [2026-11-12_054001Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054001Z_selftrain_cf21b57/RUN.md) (Python 762 passed, Rust 139, C++ 112 of 112) and [2026-11-12_054442Z_selftrain_cf21b57](../../HistoryTest/runs/2026-11-12_054442Z_selftrain_cf21b57/RUN.md) (end to end, all five nodes 17 passed, 1 skipped each), Windows | pass |
 | `selftrain_e2e.py` real-model mode, cloud (9cfee57) | [2026-11-14_122626Z_selftrain_9cfee57](../../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md): nine refusal cases of `--ollama-url`/`--model`, then the Go and the Python node against an Ollama stand-in that starts with the model unloaded (the script loads it and unloads it again); [2026-11-14_122856Z_selftrain_9cfee57](../../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md): default mock mode, Go node | pass (13 of 13; each node 17 passed, 1 skipped); pass (18 of 18). No real model yet: that run is queued for the PC |
+| S1b experience hints, cloud (cab341c) | [2026-11-14_123653Z_gateway_cab341c](../../HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md): `go vet ./...` and `go test -race -count=1 ./...` of the Go gateway with the new hint tests; [2026-11-14_123930Z_gateway_cab341c](../../HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md): five deliberate faults in `experience_hints.go` (off switch, origin trust, evidence threshold, tool allow-list, own records only) | pass (4 of 4 packages); pass (5 of 5 faults caught). After merging main: [2026-11-14_124053Z_gateway_3d23156](../../HistoryTest/runs/2026-11-14_124053Z_gateway_3d23156/RUN.md), pass (4 of 4 packages) |
 
 Not tested yet: a real model answering the questions (the script has a real-model mode since 2026-11-14, `--ollama-url` with `--model`; the PC run waits for a free PC); on Windows, a user-input or battery reading that turns false
 while an eval runs (the eval should end with `idle_lost`) and the TypeScript node with the defaults (it should report

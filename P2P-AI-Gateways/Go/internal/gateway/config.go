@@ -132,6 +132,10 @@ type Config struct {
 	// the store; the lowest-evidence records drop first.
 	Experience           bool
 	ExperienceMaxRecords int
+	// ExperienceHints (GATEWAY_EXPERIENCE_HINTS, default false; experience_hints.go, ADR-023 slice S1b) adds one
+	// fixed-text line to each Autopilot work run's task: the tool order of this gateway's own best-supported recipe
+	// (and antipattern) for the same task type, environment and model. Needs Experience. Off keeps prompts unchanged.
+	ExperienceHints bool
 	// ExperienceShare (GATEWAY_EXPERIENCE_SHARE, default false; experience_share.go, ADR-023 slice S3) sends this
 	// gateway's own route, recipe and antipattern records to its federation hub for the other members.
 	// ExperienceAcceptTrust (GATEWAY_EXPERIENCE_ACCEPT_TRUST, default none) is the lowest origin level of records
@@ -674,6 +678,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.Experience = true
 	}
 	c.ExperienceMaxRecords = int(num("EXPERIENCE_MAX_RECORDS", float64(c.ExperienceMaxRecords)))
+	switch strings.ToLower(g("EXPERIENCE_HINTS", "false")) {
+	case "1", "true", "yes", "on":
+		c.ExperienceHints = true
+	}
 	switch strings.ToLower(g("EXPERIENCE_SHARE", "false")) {
 	case "1", "true", "yes", "on":
 		c.ExperienceShare = true
@@ -1009,6 +1017,9 @@ func (c *Config) validateRules() error {
 	case c.ExperienceAcceptTrust != "none" && c.ExperienceAcceptTrust != "trusted" && c.ExperienceAcceptTrust != "public":
 		// SECURITY: an unknown value is refused at start-up rather than read as "accept" (CWE-20, fail closed).
 		return errors.New("GATEWAY_EXPERIENCE_ACCEPT_TRUST must be none, trusted or public")
+	case c.ExperienceHints && !c.Experience:
+		// SECURITY: refused at start-up instead of silently doing nothing, so an operator is never misled (fail closed).
+		return errors.New("GATEWAY_EXPERIENCE_HINTS needs GATEWAY_EXPERIENCE=true")
 	case (c.ExperienceShare || c.ExperienceAcceptTrust != "none") && !c.Experience:
 		return errors.New("GATEWAY_EXPERIENCE_SHARE and GATEWAY_EXPERIENCE_ACCEPT_TRUST need GATEWAY_EXPERIENCE=true")
 	case c.FederationHubExperience && c.FederationHub != "on":

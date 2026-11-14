@@ -1,3 +1,19 @@
+## 2026-11-14 - Experience hints in Autopilot work runs (ADR-023 S1b, opt-in)
+
+### Added
+- `GATEWAY_EXPERIENCE_HINTS` (default `false`, needs `GATEWAY_EXPERIENCE=true`): each Autopilot work run's task gets
+  one fixed line naming the tool order of this gateway's own best-supported recipe (at least 2 passes) and failed
+  pattern (at least 2 failures) for the same task type, environment and model, before the copied DATA. Own records
+  only, tool names the run is offered only, records from lower-trust work never used for a higher-trust run. Each use
+  raises the record's `evidence.used` and is logged as the run event `run.experience_hint` (record ids only). Off keeps
+  the work-run prompt byte-for-byte unchanged, so Autopilot eval rounds stay comparable
+  ([network-self-training.md](features/network-self-training.md) section 2.1c,
+  [gateway-compose.md](configuration/gateway-compose.md)). Test evidence:
+  [2026-11-14_123653Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md), [2026-11-14_123930Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md).
+
+### Changed
+- The work-run user message is built by `workUserPrompt` (missions_autopilot.go); same bytes as before with hints off.
+
 ## 2026-11-14 - selftrain_e2e: real-model mode
 
 ### Added

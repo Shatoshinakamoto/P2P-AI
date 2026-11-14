@@ -4967,7 +4967,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2) `scripts/p2p.py docker-restart` added 2026-11-08: five phases (before, gateway restarted, gateway key rotated, node restarted, node key rotated) check stable identity and new sessions, API keys kept across a gateway restart, a node refusing every job of a gateway key it was not given (5xx, nothing reaches Ollama), a new peer after a node key rotation with the old record offline, and no job replayed across a restart. 34/34 in cloud Docker with the Python node and natively with all five nodes. Done 2026-11-09: 34/34 in Docker on the PC with all five node images ([commands/p2p-docker-restart.md](docs/commands/p2p-docker-restart.md)).
 - [ ] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5)
 - [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
-- [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: the other node languages in Docker, overload (a node at its in-flight limit), more than two nodes.
+- [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). All five node languages in Docker on the PC, 26/26 each (2026-11-14, [commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: overload (a node at its in-flight limit; the load test covers a node at its own job limit), more than two nodes.
 - [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). Open: `--backend gpu` (needs GPU reservations in the Compose files) and `--no-pull`. (NEXT_TODO P0.4)
 - [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Open: a 24 h soak, chaos tests, a run with a real model.
 - [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](docs/commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Go gateway also done on 2026-11-08: five fuzz tests for chat requests, plan requests, node-port messages, node results and Redis records ([features/fuzz-testing.md](docs/features/fuzz-testing.md)). Open: the Python, TypeScript and Rust gateways, the five nodes, and a CI job for coverage-guided runs once Actions is back. (NEXT_TODO section 6)
@@ -17431,8 +17431,44 @@ not seen for 90 days expire; over `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000) the lo
 
 API: `GET /v1/experimental/experience?kind=&task_type=&limit=` (any key; answer `{records, count, total, summary}`),
 `POST /v1/experimental/experience {task_type?, environment?, model?, text}` (admin, facts only),
-`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. **Nothing reads records into prompts
-yet** (S1b, after the Autopilot thread's evaluation baseline, so eval runs stay comparable).
+`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. Records reach a prompt only through
+the opt-in hint line of S1b (section 2.1c).
+
+#### 2.1c What S1b built (experience hints in Autopilot work runs, Go gateway, 2026-11-14)
+
+With `GATEWAY_EXPERIENCE_HINTS=true` (default `false`; needs `GATEWAY_EXPERIENCE=true`, otherwise start-up stops), each
+Autopilot work run's user message gets one line between the task (and the `find_definition` tip) and the copied DATA:
+
+```
+WHAT HAPPENED BEFORE on this gateway (a guide, not a rule): test tasks like this one were finished 3 times with these
+tools in this order: read_file, replace_in_file, run_tests. Runs that used only list_files, read_file in this order
+failed 2 times.
+```
+
+```mermaid
+flowchart LR
+  A[work run about to start] --> B{hints on?}
+  B -- no --> P[prompt bytes unchanged]
+  B -- yes --> C[own records only: same task type, environment, model]
+  C --> D{origin trust at or above the run's level, enough evidence, every tool offered to this run?}
+  D -- no --> P
+  D -- yes --> E[fixed template: task type, counts, tool names] --> F[line before DATA; evidence.used +1; run.experience_hint event with record ids]
+```
+
+Rules (`P2P-AI-Gateways/Go/internal/gateway/experience_hints.go`):
+
+| Rule | Why |
+|---|---|
+| Only this gateway's **own** records; foreign records from federation members are never read | section 2.1b: a foreign record is a claim, not this gateway's measurement (OWASP LLM03, LLM01) |
+| A recipe needs at least 2 passes and more passes than failures; an antipattern at least 2 failures and more failures than passes; the best of each by evidence | one lucky or unlucky run does not steer the next one |
+| The record's `origin_trust` must be at or above the run's required trust | public-node work cannot steer a trusted or private run (NIST AC-4) |
+| Every tool name must be among the tools this run is offered; otherwise the record is skipped | no record text, only names the gateway already put in the request (CWE-20 allow-list, OWASP LLM01) |
+| The line is a fixed template; the environment and model are compared, never copied; admin `fact` records are not used | no open words from the store reach the model |
+| Each use adds 1 to the record's `evidence.used`; the run event `run.experience_hint` lists the record ids | audit trail, ids only (NIST AU-2) |
+| Off (the default) keeps the user message byte-for-byte as before | Autopilot eval rounds 5 to 7 stay comparable (`TestExperienceHintsOffKeepsPromptBytes`) |
+
+Not done yet: the protocol vectors in `decentralized/protocol` and an A/B eval round with the setting on (the Autopilot
+thread runs it after round 7 gives baseline pass rates). Foreign records stay out of prompts; S4 (routing) is separate.
 
 #### 2.1b What S3 built (sharing through a federation hub, Go gateway, 2026-11-11)
 
@@ -18155,7 +18191,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | Slice | Content | Owner (proposed) | Safe to build now? |
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
-| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
+| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; S1b's opt-in prompt hint line built 2026-11-14, section 2.1c; vectors in `decentralized/protocol` still open) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
 | S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node built 2026-11-12, section 2.3e; container switch `P2P_NODE_SELF_TRAINING` 2026-11-12, section 2.3f): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; per-project `share_experience` switch S3b built 2026-11-12; not built: the `offers_experience` advert flag, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
@@ -18234,6 +18270,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | Windows stop fix, cloud (cf21b57) | [2026-11-12_054133Z_node-python_cf21b57](HistoryTest/runs/2026-11-12_054133Z_node-python_cf21b57/RUN.md) (Python 776 passed), [2026-11-12_054308Z_node-rust_cf21b57](HistoryTest/runs/2026-11-12_054308Z_node-rust_cf21b57/RUN.md) (Rust 150), [2026-11-12_054320Z_node-cpp_cf21b57](HistoryTest/runs/2026-11-12_054320Z_node-cpp_cf21b57/RUN.md) (C++ 130), [2026-11-12_054358Z_node-cpp_cf21b57](HistoryTest/runs/2026-11-12_054358Z_node-cpp_cf21b57/RUN.md) and [2026-11-12_054358Z_node-rust_cf21b57](HistoryTest/runs/2026-11-12_054358Z_node-rust_cf21b57/RUN.md) (Windows builds), [2026-11-12_054359Z_node_cf21b57](HistoryTest/runs/2026-11-12_054359Z_node_cf21b57/RUN.md) (5 of 5 faults caught), end to end [2026-11-12_054444Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054444Z_selftrain_cf21b57/RUN.md) (Go), [2026-11-12_054603Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054603Z_selftrain_cf21b57/RUN.md) (Python), [2026-11-12_054714Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054714Z_selftrain_cf21b57/RUN.md) (TypeScript), [2026-11-12_054826Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054826Z_selftrain_cf21b57/RUN.md) (Rust), [2026-11-12_054938Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054938Z_selftrain_cf21b57/RUN.md) (C++), 18 of 18 each | pass |
 | Windows stop fix, PC batch st4 (cf21b57) | [2026-11-12_054001Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054001Z_selftrain_cf21b57/RUN.md) (Python 762 passed, Rust 139, C++ 112 of 112) and [2026-11-12_054442Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054442Z_selftrain_cf21b57/RUN.md) (end to end, all five nodes 17 passed, 1 skipped each), Windows | pass |
 | `selftrain_e2e.py` real-model mode, cloud (9cfee57) | [2026-11-14_122626Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md): nine refusal cases of `--ollama-url`/`--model`, then the Go and the Python node against an Ollama stand-in that starts with the model unloaded (the script loads it and unloads it again); [2026-11-14_122856Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md): default mock mode, Go node | pass (13 of 13; each node 17 passed, 1 skipped); pass (18 of 18). No real model yet: that run is queued for the PC |
+| S1b experience hints, cloud (cab341c) | [2026-11-14_123653Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md): `go vet ./...` and `go test -race -count=1 ./...` of the Go gateway with the new hint tests; [2026-11-14_123930Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md): five deliberate faults in `experience_hints.go` (off switch, origin trust, evidence threshold, tool allow-list, own records only) | pass (4 of 4 packages); pass (5 of 5 faults caught). After merging main: [2026-11-14_124053Z_gateway_3d23156](HistoryTest/runs/2026-11-14_124053Z_gateway_3d23156/RUN.md), pass (4 of 4 packages) |
 
 Not tested yet: a real model answering the questions (the script has a real-model mode since 2026-11-14, `--ollama-url` with `--model`; the PC run waits for a free PC); on Windows, a user-input or battery reading that turns false
 while an eval runs (the eval should end with `idle_lost`) and the TypeScript node with the defaults (it should report
@@ -30732,6 +30769,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
+| `--chaos` | `node`, `backend`, `gateway`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 #### Environment
@@ -30773,6 +30811,10 @@ scripts/load-soak.sh --duration 120 --concurrency 8 -- --allow-status 429,503 --
 scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --sample 60 \
     -- --allow-status 429,503 --max-p95-ms 1500
 
+# Chaos: node-b crashes at 60 s and comes back at 120 s; at most 2 % errors, the rest served or shed.
+scripts/load-soak.sh --lang go --chaos node --duration 180 --concurrency 4 --rate 1.5 --window 30 \
+    -- --allow-status 429,503 --max-error-rate 0.02
+
 # Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
 scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
 ```
@@ -30803,7 +30845,7 @@ default). That is the known poll delay, not load ([latency-baseline.md](docs/com
 * Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
   not know. Follow-up: nodes advertise them and the gateway plans with them.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](docs/features/gateway-replicas.md)).
-* The soak ran one hour, not 24 h; chaos tests (killing nodes, network loss) are not covered yet.
+* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash and a gateway restart; network loss and packet delay between gateway and node are not covered (they need a network fault tool in the stack).
 
 ### Troubleshooting
 
@@ -31429,11 +31471,13 @@ docker compose -p p2p-ai-multi-<hex> -f deploy/compose.yml -f deploy/compose.mul
   * a secret on a command line.
 * Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests, `--no-build`: all four phases pass (9/9, 6/6, 6/6, 5/5). Cleanup left no containers, volumes or env file.
 
+* **Docker on the maintainer's Windows PC (2026-11-14, Docker Desktop 29.9.2, main 1085c822):** all five node languages, images built from the Dockerfiles: 26 of 26 checks each (9, 6, 6, 5 over the four phases): [python](HistoryTest/runs/2026-11-14_121704Z_docker-multi_1085c82/RUN.md), [go](HistoryTest/runs/2026-11-14_121906Z_docker-multi_1085c82/RUN.md), [rust](HistoryTest/runs/2026-11-14_122019Z_docker-multi_1085c82/RUN.md), [typescript](HistoryTest/runs/2026-11-14_122235Z_docker-multi_1085c82/RUN.md), [cpp](HistoryTest/runs/2026-11-14_122420Z_docker-multi_1085c82/RUN.md).
+
 ### Limitations
 * One Docker host and mock Ollamas. It checks routing, failover and identity, not model quality or GPU placement.
 * Load spreading is not checked. The requests are sequential, so with nothing in flight the scheduler may pick the same node every time; the `INFO` line shows the split. In the cloud run, node B served all four model A requests.
 * Two nodes only, and no overload: a node at its in-flight limit is not tested here. The single-node smoke's cancellation checks cover the per-key concurrency limit.
-* The other node languages have not run this test in Docker yet. They share the attach protocol the Python node uses, and `--node-lang` selects them.
+* Every node language has run it in Docker on the PC (2026-11-14), not yet on a Linux host.
 
 ### Troubleshooting
 
@@ -37477,6 +37521,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_NET_MAX_TEXT_BYTES` | integer | `65536` | 4096 to 1048576 | no | Most page text one `web_fetch` call returns; a larger `max_chars` is lowered to it and the result says `truncated`. In agent runs a page is cut to at most 16000 bytes even when this is larger, so that it fits the run's tool-result limit. **Security:** bounds what one call can put into a model's context and into an answer (CWE-400, CWE-770). |
 | `GATEWAY_EXPERIENCE` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL experience store ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1, ADR-023 slice S1): the gateway keeps records of what worked in Autopilot runs (tool sequences as recipes or antipatterns, pass/fail counts per task type, model and environment) and facts an admin writes, at `/v1/experimental/experience`. Records hold tool names, fixed task types, the environment label and the model name, never titles, paths, arguments, prompts or results. Nothing reads them into prompts yet. Security: off by default; the store file is owner-only and a damaged file stops start-up (CWE-636); facts are admin-only, cleaned, capped at 400 bytes and refused when they look like a credential (CWE-20, CWE-200). |
 | `GATEWAY_EXPERIENCE_MAX_RECORDS` | integer | `5000` | 100 to 100000 | no | Most experience records kept; over the cap the lowest-evidence, oldest records drop first; records not seen for 90 days expire (CWE-770). |
+| `GATEWAY_EXPERIENCE_HINTS` | boolean | `false` | `true`, `false` | no (needs `GATEWAY_EXPERIENCE=true`; otherwise start-up stops) | EXPERIMENTAL ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1c, ADR-023 slice S1b): each Autopilot work run's task gets one fixed line naming the tool order of this gateway's own best-supported recipe (at least 2 passes) and failed pattern (at least 2 failures) for the same task type, environment and model. **Security:** own records only, never foreign ones; records from lower-trust work are not used for a higher-trust run; only tool names the run is offered; no record text; each use is counted and logged as `run.experience_hint` with record ids. Recommended: `false` in production until an A/B eval round shows it helps; off keeps prompts byte-for-byte unchanged. |
 | `GATEWAY_EXPERIENCE_SHARE` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1b, ADR-023 slice S3): this gateway, as a federation member, sends its own `route`, `recipe` and `antipattern` records to its hub, 32 at a time every 10 minutes, for the hub to relay to members that accept them. Needs `GATEWAY_EXPERIENCE=true` (otherwise start-up stops) and a federation link to a hub that relays. **Security:** off by default. What leaves: task type, operating-system label without the image name, model name, tool names, four counts; never facts, titles, paths, arguments, prompts, results, project or key ids (CWE-200). Other members see them under a stable pseudonym of this gateway. Recommended: `false` unless you want to contribute. |
 | `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | enum | `none` | `none`, `trusted`, `public` (other values stop start-up) | no | EXPERIMENTAL (same section): the lowest origin level of other gateways' records this gateway stores when its hub relays them; `none` refuses them. Needs `GATEWAY_EXPERIENCE=true` for `trusted` or `public`. **Security:** foreign records are other operators' claims. Each is checked against a closed shape, its origin level is lowered to the level the hub approved the sender at, and it is stored apart from this gateway's own records (`experience/foreign.json`, capped per origin and in total, oldest first); nothing reads them into a prompt or a routing decision yet (CWE-20, CWE-807, CWE-770; NIST AC-4). `public` also stores records of members the hub operator approved only as public. Recommended: `none`; `trusted` when you trust the hub and its trusted members. |
 | `GATEWAY_SELF_TRAINING` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL idle evaluations ([features/network-self-training.md](docs/features/network-self-training.md) section 2.3a, ADR-023 slice S2c): an attached node that opted in (`self_training` in its node file, kind `eval`) and reports `idle_ready` gets a signed `eval_job` with eight short questions for one loaded model; the gateway grades the answers and keeps pass counts per model digest, environment and trust level at `/v1/experimental/self-training`. No model is trained and nothing is routed by the scores yet. Security: off by default; answers are capped, graded and dropped; the score file is owner-only, holds no prompt, answer or node identity, and a damaged file stops start-up (CWE-636); admins can pause it (`POST /v1/admin/self-training/pause`). |
@@ -38906,7 +38951,8 @@ network, so nothing can be installed through this list.
 What the experimental experience store ([features/network-self-training.md](docs/features/network-self-training.md)
 sections 2.1a and 2.1b) writes to disk. Nothing here is configuration. The files exist only while
 `GATEWAY_EXPERIENCE=true`; they are development-stage data of an opt-in feature and no other part of the gateway reads
-them.
+them, except the opt-in hint line of `GATEWAY_EXPERIENCE_HINTS` (feature section 2.1c, added 2026-11-14), which reads
+this gateway's own records (never the foreign file) and raises a used record's `evidence.used` by one.
 
 ### Layout
 

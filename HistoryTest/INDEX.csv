@@ -604,3 +604,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_123320Z_node-rust_13f8b01,2026-11-14T12:33:20Z,node-rust,13f8b01,,user PC (Windows),pass,1,0,,Rust node tests on Windows
 2026-11-14_123320Z_node-ts_13f8b01,2026-11-14T12:33:20Z,node-ts,13f8b01,,user PC (Windows),pass,293,0,,TypeScript node tests on Windows
 2026-11-14_123320Z_sandbox-windows_13f8b01,2026-11-14T12:33:20Z,sandbox-windows,13f8b01,,user PC (Windows),pass,1,0,,"Sandbox package on Windows at medium integrity (S-1-16-8192), main"
+2026-11-14_123653Z_gateway_cab341c,2026-11-14T12:36:53Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway full suite with -race after S1b experience hints
+2026-11-14_123930Z_gateway_cab341c,2026-11-14T12:39:30Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,5,0,,S1b hint line: deliberate faults must fail the tests
+2026-11-14_124053Z_gateway_3d23156,2026-11-14T12:40:53Z,gateway,3d23156,claude/project-thread-wray30,cloud container,pass,4,0,1,"Go gateway full suite with -race, S1b merged with current main"
