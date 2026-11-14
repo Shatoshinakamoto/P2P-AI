@@ -44,7 +44,8 @@ The output is `dist/<version>/macos/P2P-AI-Node-macos-arm64-<version>.zip` and `
 Inside the app, both programs sit in `Contents/MacOS`, so the manager finds `p2pnode` next to itself as it does on
 the other systems. When Finder starts the app, it passes no arguments (older macOS versions pass a `-psn_...` serial
 number). The entry point then uses `--config ~/Library/Application Support/P2P-AI-Node/node.json --tray` and creates
-that folder with mode 0700.
+that folder with mode 0700. The default path is built with `posixpath`, so the shared entry gives the same macOS path when
+its tests run on Windows (fixed 2026-11-14; the Windows PC batches rd38 to rd44 saw backslashes there).
 
 What `install.sh` does. Everything stays in the user's home folder, and no administrator password is needed:
 

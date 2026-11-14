@@ -1,3 +1,11 @@
+## 2026-11-14 - Packaged manager entry: macOS defaults are POSIX paths on every host
+
+### Fixed
+- `P2P-AI-Nodes/Python/packaging/windows/entry_manager.py` built the macOS default `--config` path with `os.path.join`,
+  which uses backslashes when the shared entry is imported on Windows, so three `MacosDefaults` tests failed in the
+  Windows PC batches (rd38 to rd44). It now uses `posixpath`; a new test checks the default with `ntpath` as
+  `os.path`, and the folder-mode test (POSIX modes) is skipped on Windows ([node-macos-package.md](features/node-macos-package.md)).
+
 ## 2026-11-14 - Desktop Commander upstream, opt-in
 
 ### Added

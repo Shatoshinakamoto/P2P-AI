@@ -11,6 +11,7 @@ local users cannot read the node's key or token (NIST SC-28, CWE-732). Nothing h
 comes from the signed-in user's own environment.
 """
 import os
+import posixpath
 import sys
 
 from p2pmanager.__main__ import main
@@ -30,8 +31,10 @@ def macos_default_args(argv, home):
     args = [a for a in argv if not (a.startswith("-psn_") and a[5:].replace("_", "").isdigit())]
     if args:
         return args
-    data = os.path.join(home, "Library", "Application Support", "P2P-AI-Node")
-    return ["--config", os.path.join(data, "node.json"), "--tray"]
+    # macOS paths are POSIX paths: posixpath keeps "/" when this file is imported on Windows too (the shared
+    # entry and its tests run on all three builds).
+    data = posixpath.join(home, "Library", "Application Support", "P2P-AI-Node")
+    return ["--config", posixpath.join(data, "node.json"), "--tray"]
 
 
 def _ensure_private_dir(path):
