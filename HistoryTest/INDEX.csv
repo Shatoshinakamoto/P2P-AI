@@ -593,3 +593,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_122420Z_docker-multi_1085c82,2026-11-14T12:24:20Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two cpp nodes (Windows Docker Desktop)
 2026-11-14_122452Z_gateway-tls_13f8b01,2026-11-14T12:24:52Z,gateway-tls,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,3,0,0,gateway-tls
 2026-11-14_122454Z_gateway_13f8b01,2026-11-14T12:24:54Z,gateway,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-14_122626Z_selftrain_9cfee57,2026-11-14T12:26:26Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,13,0,,"selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes"
+2026-11-14_122856Z_selftrain_9cfee57,2026-11-14T12:28:56Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,,,,"selftrain_e2e default (mock) mode after the real-model change, Go node"

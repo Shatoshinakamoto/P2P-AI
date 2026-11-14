@@ -1,3 +1,20 @@
+## 2026-11-14 — selftrain_e2e real-model mode: loopback allow-list and no model side effects
+- **Type:** hardening (new test option reviewed against its threat model)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-400
+- **Severity:** not scored. Test tooling only; nothing ships in a product image.
+- **Affected:** `scripts/selftrain_e2e.py` (`--ollama-url`, `--model`), `docs/commands/selftrain-e2e.md`.
+- **What changed:** `--ollama-url` must be plain `http` on `127.0.0.1`, `localhost` or `::1` with an explicit port and no
+  user, path, query or fragment; `--model` must match a strict Ollama name pattern. The script never pulls, refuses to
+  start when another model is loaded, gives the node `allowed_models: [NAME]` and `auto_load: false`, and unloads at the
+  end only the model it loaded itself (the node's eval calls set `keep_alive: -1`).
+- **Why it is secure now:** eval prompts and model commands cannot be sent to another machine (allow-list, CWE-918,
+  OWASP ASVS V5.1); malformed names are refused (CWE-20); the run cannot measure, pin or unload a model the caller uses
+  for other work, and does not leave a model holding memory (CWE-400). Accepted risk: if two more models are loaded
+  into the same Ollama during the run, the node's cap of two loaded models unloads the largest; documented on the
+  command page.
+- **Verification:** [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md)
+  (9 refusal cases exit 2; Go and Python node load, score and unload; 13 of 13),
+  [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md) (default mode, 18 of 18).
 ## 2026-11-14 — Go gateway: certificate renewal without a restart, last good pair kept
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-295, CWE-636, CWE-400
