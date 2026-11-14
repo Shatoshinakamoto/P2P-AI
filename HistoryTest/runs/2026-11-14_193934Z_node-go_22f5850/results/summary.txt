@@ -1,0 +1,11 @@
+id: 2026-11-14_193934Z_node-go_22f5850
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 22f5850c1e4153a097864c00ab5f4fa74deec27f
+machine: cloud
