@@ -1,0 +1,8 @@
+2026/11/14 14:21:12 p2p-gateway listening on 127.0.0.1:51800
+2026/11/14 14:21:12 node attachment listening on 127.0.0.1:51801 (gateway_id=selftrain-e2e gateway_public_key_hex=df946cb2e49b881b2b6e621f0d958c134fc9b58b13c4dd664b6e693d38f1af10)
+2026/11/14 14:21:12 INFO request request_id=req-5a3cc918876ae4b1 method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/14 14:21:13 WARN request request_id=req-a8c2c6e4e8c35f1c method=GET route=other path=/v1/experimental/self-training status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/14 14:21:14 node attach: peer ec662c137c86ede4f479f20e748b20fbd47410c1 authenticated from 127.0.0.1
+2026/11/14 14:21:14 node attach: peer ec662c137c86ede4f479f20e748b20fbd47410c1 routed as e2e-node-ec662c (cluster edge)
+2026/11/14 14:21:14 INFO request request_id=req-8c1794a4a612de74 method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/14 14:22:34 INFO request request_id=req-c6f446c3055620cf method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root

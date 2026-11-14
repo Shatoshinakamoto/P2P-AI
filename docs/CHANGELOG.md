@@ -12,6 +12,15 @@
   status with no reason listed yet counts as "not idle" (both seen on the PC in batch st5,
   [2026-11-14_190938Z_selftrain_e60e0de](../HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)).
 
+### Fixed
+- `scripts/p2p.py docker-selftrain` accepts `--report` and `--logs` like the other Docker tests (the option loop
+  missed the new parser, so the first Windows attempt in batch st5b stopped with exit 2).
+
+### Test evidence
+- Windows PC batch st5b: [2026-11-14_191935Z_selftrain_10fdd6b](../HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md)
+  (70 passed, 0 failed, 5 skipped: blocked modes, real qwen2.5:3b on the Go and Python nodes); batch st5c, the Docker
+  test: [2026-11-14_193553Z_selftrain_97df769](../HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md) (9 of 9).
+
 ## 2026-11-14 - Test-only mock Ollama answers again
 
 ### Fixed

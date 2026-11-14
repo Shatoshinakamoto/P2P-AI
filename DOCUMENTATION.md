@@ -18434,13 +18434,16 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | `selftrain_e2e.py` real-model mode, cloud (9cfee57) | [2026-11-14_122626Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md): nine refusal cases of `--ollama-url`/`--model`, then the Go and the Python node against an Ollama stand-in that starts with the model unloaded (the script loads it and unloads it again); [2026-11-14_122856Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md): default mock mode, Go node | pass (13 of 13; each node 17 passed, 1 skipped); pass (18 of 18). No real model yet: that run is queued for the PC |
 | S1b experience hints, cloud (cab341c) | [2026-11-14_123653Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md): `go vet ./...` and `go test -race -count=1 ./...` of the Go gateway with the new hint tests; [2026-11-14_123930Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md): five deliberate faults in `experience_hints.go` (off switch, origin trust, evidence threshold, tool allow-list, own records only) | pass (4 of 4 packages); pass (5 of 5 faults caught). After merging main: [2026-11-14_124053Z_gateway_3d23156](HistoryTest/runs/2026-11-14_124053Z_gateway_3d23156/RUN.md), pass (4 of 4 packages) |
 | Windows PC batch st5 (e60e0de) | [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md): real model qwen2.5:3b (Go, Python), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, mock control | partial: every node behaved as expected; 5 failed lines are one over-strict script check (fixed, re-run queued as st5b). The earlier record [2026-11-14_190906Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190906Z_selftrain_e60e0de/RUN.md) is invalid (logs missing) |
+| Windows PC batch st5b (10fdd6b) | [2026-11-14_191935Z_selftrain_10fdd6b](HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md): mock control (Go), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, real model qwen2.5:3b (Go, Python) | partial: 70 passed, 0 failed, 5 skipped; the Docker step did not start (a `--report`/`--logs` argument bug in `scripts/p2p.py`, fixed in 97df769) |
+| Windows PC batch st5c, Docker (97df769) | [2026-11-14_193553Z_selftrain_97df769](HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md): `scripts/p2p.py docker-selftrain`, both node containers opted in through `P2P_NODE_SELF_TRAINING=1`, Docker Desktop (WSL2) | pass (9 of 9, 89 s) |
 
 Tested on the PC in batch st5 (2026-11-14, [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)): a real model
 (qwen2.5:3b in the host Ollama, GPU) answering the eval through the Go and the Python node, 4 of 8 passed, the model
 unloaded afterwards; the TypeScript node with the default battery rule held by `battery_unknown`; real Windows input
-(SendInput) holding the Go and the Python node in `user_input`, with no eval sent. Not tested yet: a reading that turns
-false while an eval runs (the eval should end with `idle_lost`); the nodes on macOS; busybox; the node containers with
-the switch on (`scripts/p2p.py docker-selftrain`, queued as batch st5b). The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
+(SendInput) holding the Go and the Python node in `user_input`, with no eval sent. Batch st5b repeated these with the fixed
+script check (70 passed, 0 failed), and st5c ran the node containers with the switch on (`scripts/p2p.py
+docker-selftrain`, 9 of 9). Not tested yet: a reading that turns false while an eval runs (the eval should end with
+`idle_lost`); the nodes on macOS; busybox. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ### Sources
@@ -32173,7 +32176,7 @@ python scripts/p2p.py docker-selftrain --no-build
 | every request to a mock fails, `AttributeError` in the mock's log | an image built from a checkout between 9f40706 and #481 | rebuild from current main |
 
 ### Test evidence
-See section 12 of [features/network-self-training.md](docs/features/network-self-training.md).
+Windows PC, Docker Desktop (WSL2), Python node image: [2026-11-14_193553Z_selftrain_97df769](HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md), 9 of 9 in 89 s. The first attempt (batch st5b) stopped before Docker with exit 2, because `--report` and `--logs` were not yet accepted by this command ([2026-11-14_191935Z_selftrain_10fdd6b](HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md)). More in section 12 of [features/network-self-training.md](docs/features/network-self-training.md).
 
 
 <!-- source: docs/commands/p2p-docker-sharded.md -->

@@ -1,0 +1,336 @@
+Isolated self-training Docker project: p2p-ai-selftrain-8d683a8b2ecb (node language: python)
+
+$ docker compose -p p2p-ai-selftrain-8d683a8b2ecb -f D:\p2p-ai-ci\st5c\deploy\compose.yml -f D:\p2p-ai-ci\st5c\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-selftrain-8d683a8b2ecb-fknd_y9y.env --profile test-multi config --quiet
+
+$ docker compose -p p2p-ai-selftrain-8d683a8b2ecb -f D:\p2p-ai-ci\st5c\deploy\compose.yml -f D:\p2p-ai-ci\st5c\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-selftrain-8d683a8b2ecb-fknd_y9y.env --profile test-multi build
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:python Building 
+ Image p2p-ai/node:python Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.35kB done
+#1 DONE 0.0s
+
+#2 [mock-ollama internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.54kB done
+#2 DONE 0.1s
+
+#3 [node internal] load build definition from Dockerfile.node.python
+#3 transferring dockerfile: 2.92kB done
+#3 DONE 0.1s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.05kB done
+#4 DONE 0.1s
+
+#5 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.1s
+
+#6 [node-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 ...
+
+#7 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 DONE 0.6s
+
+#6 [node internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 DONE 0.6s
+
+#8 [node internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#9 [gateway internal] load build context
+#9 DONE 0.0s
+
+#10 [node 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#10 DONE 0.1s
+
+#11 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#11 DONE 0.1s
+
+#12 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#12 DONE 0.1s
+
+#13 [mock-ollama internal] load build context
+#13 transferring context: 533.18kB 0.0s done
+#13 DONE 0.1s
+
+#14 [node internal] load build context
+#14 transferring context: 311.85kB 0.0s done
+#14 DONE 0.1s
+
+#15 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [mock-ollama-b 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#16 CACHED
+
+#17 [mock-ollama-b 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#17 CACHED
+
+#18 [mock-ollama-b 3/8] WORKDIR /app
+#18 CACHED
+
+#19 [mock-ollama-b 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#19 CACHED
+
+#20 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#20 CACHED
+
+#21 [node stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#21 CACHED
+
+#22 [node stage-0 2/9] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#22 CACHED
+
+#23 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#23 CACHED
+
+#24 [node stage-0 3/9] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#24 CACHED
+
+#25 [node stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#25 CACHED
+
+#26 [node stage-0 4/9] WORKDIR /app
+#26 CACHED
+
+#27 [node stage-0 8/9] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#27 CACHED
+
+#28 [node-b stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 DONE 0.1s
+
+#29 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+#29 ...
+
+#28 [node stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 DONE 0.1s
+
+#9 [gateway internal] load build context
+#9 transferring context: 3.96MB 0.2s done
+#9 DONE 0.2s
+
+#30 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#30 CACHED
+
+#31 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#31 CACHED
+
+#32 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#32 CACHED
+
+#33 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#33 CACHED
+
+#34 [gateway build 2/5] WORKDIR /src
+#34 CACHED
+
+#35 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#35 CACHED
+
+#29 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+#29 DONE 0.2s
+
+#36 [gateway] exporting to image
+#36 exporting layers done
+#36 exporting manifest sha256:a61d18711144623e8750711faf5180b99a62764f4d49539b48f135c0b6d5b550 0.0s done
+#36 exporting config sha256:1c06858c63bf5d72e925eac813a988f6a9bc7b5847ec3567d321927d13321554 0.0s done
+#36 exporting attestation manifest sha256:5979733281f70b47fe586087b23d03cca6de903391659d9cc434a365b3c084d3
+#36 exporting attestation manifest sha256:5979733281f70b47fe586087b23d03cca6de903391659d9cc434a365b3c084d3 0.0s done
+#36 exporting manifest list sha256:df8dc0688a0091d5117b1b2137cc4e655be903b90ed04568504e6a3e30db8342 0.0s done
+#36 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#36 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#36 DONE 0.3s
+
+#37 [node] exporting to image
+#37 exporting layers 0.2s done
+#37 exporting manifest sha256:3693bea8db8e6a2aeb0904b8a26803ff8195cc92ed0a7fe76e7170cc4df133f7 0.0s done
+#37 exporting config sha256:4aacbc134337fe33776718f4fbe79c7d82610e6b746552ea239423f2e10f71b6 0.1s done
+#37 exporting attestation manifest sha256:0617d5fd4212ddf1c6fd2c650f6043fa5e87ae82ebd6e02de65efa7af0e29375 0.1s done
+#37 exporting manifest list sha256:dabf34403dd1d966db2051986aca3f40f814757cb92a7628cae277a1d8871ef2 0.1s done
+#37 naming to docker.io/p2p-ai/node:python
+#37 naming to docker.io/p2p-ai/node:python 0.0s done
+#37 unpacking to docker.io/p2p-ai/node:python
+#37 unpacking to docker.io/p2p-ai/node:python 0.1s done
+#37 DONE 0.7s
+
+#38 [node-b] exporting to image
+#38 exporting layers 0.2s done
+#38 exporting manifest sha256:dbb44564cf873189ab2848aeca23d36a3aedbc7eee9748d2f0f592b6e6d6ad9e 0.0s done
+#38 exporting config sha256:e97f5f96541dc62d8e53a8f04cac67e13ef12c1c496ed2c3fb8607eaa4b518f0 0.0s done
+#38 exporting attestation manifest sha256:83b7a3daa3cfedf449849287b53df654e7d0493d113926372b0c2f565ae0a50b 0.1s done
+#38 exporting manifest list sha256:af66c6264ce19e567efac6800c687e76ce31375355e5a7107ba7766be9c07edf 0.1s done
+#38 naming to docker.io/p2p-ai/node:python 0.0s done
+#38 unpacking to docker.io/p2p-ai/node:python 0.1s done
+#38 DONE 0.7s
+
+#39 [mock-ollama] exporting to image
+#39 exporting layers 0.3s done
+#39 exporting manifest sha256:56b9de72ee131b6c62cbb2b5cab196928aa57758b4cfe27d01e069669b42e018 0.1s done
+#39 exporting config sha256:2ca42c7f992fae8dcc195e18242a9d8e5729654cd73458fdd6ec0e6800ffd339 0.1s done
+#39 exporting attestation manifest sha256:415174e30a9644475b8fc8db573a47428d4c86765364fdb9404f2a4bfda5e24a 0.1s done
+#39 exporting manifest list sha256:b12fcf308c470fa28c17c5fff949da3f84682c4551f80441e03aca17cde6abcd 0.0s done
+#39 naming to docker.io/p2p-ai/node:dev
+#39 ...
+
+#40 [mock-ollama-b] exporting to image
+#40 exporting layers 0.3s done
+#40 exporting manifest sha256:e0018f366afb09a1f14fb7a8a9b61b4aa2117b3845db10e552bac5e5b6190405 0.1s done
+#40 exporting config sha256:751f752621c7b8961a72e49e48312a71f2ad2055d9a0ffed6c7894a6eeb84441 0.1s done
+#40 exporting attestation manifest sha256:8bff240cac49faf42a5825de00723cac8051080a3c1c67d327cedd6966ba146b 0.1s done
+#40 exporting manifest list sha256:35f610178153504d8ff6574a82f07807e19425a6d0528c22729e684e4d7a1849 0.0s done
+#40 naming to docker.io/p2p-ai/node:dev 0.0s done
+#40 unpacking to docker.io/p2p-ai/node:dev 0.1s done
+#40 DONE 0.7s
+
+#39 [mock-ollama] exporting to image
+#39 naming to docker.io/p2p-ai/node:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/node:dev 0.1s done
+#39 DONE 0.7s
+
+#41 [gateway] resolving provenance for metadata file
+#41 DONE 0.1s
+
+#42 [node-b] resolving provenance for metadata file
+#42 DONE 0.1s
+
+#43 [mock-ollama] resolving provenance for metadata file
+#43 DONE 0.1s
+
+#44 [node] resolving provenance for metadata file
+#44 DONE 0.1s
+
+#45 [mock-ollama-b] resolving provenance for metadata file
+#45 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+
+$ docker compose -p p2p-ai-selftrain-8d683a8b2ecb -f D:\p2p-ai-ci\st5c\deploy\compose.yml -f D:\p2p-ai-ci\st5c\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-selftrain-8d683a8b2ecb-fknd_y9y.env up --no-build --wait --wait-timeout 180 -d
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Creating 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Creating 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Creating 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Created 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Created 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Created 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Created 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Starting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Starting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Starting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Started 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Started 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Started 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Starting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Started 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Starting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Started 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Waiting 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Healthy 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Healthy 
+
+$ docker compose -p p2p-ai-selftrain-8d683a8b2ecb -f D:\p2p-ai-ci\st5c\deploy\compose.yml -f D:\p2p-ai-ci\st5c\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-selftrain-8d683a8b2ecb-fknd_y9y.env --profile test-multi run --rm --no-deps smoke-multi python smoke_selftrain.py
+ Container p2p-ai-selftrain-8d683a8b2ecb-smoke-multi-run-84e6cf02f202 Creating 
+ Container p2p-ai-selftrain-8d683a8b2ecb-smoke-multi-run-84e6cf02f202 Created 
+PASS selftrain: the score view answers the admin key with self-training on
+PASS selftrain: the score view refuses a request without a key
+PASS selftrain: at least one score row within 300 s
+PASS selftrain: every row has 8 graded tasks, all four categories, 0-2 passed per run, trust trusted, a stack model
+PASS selftrain: rows hold counts only (no prompt, no answer, no node name)
+PASS selftrain: the mocks served exactly 8 generations per stored run
+PASS selftrain: gateway counters: completed equals sent, none in flight
+PASS selftrain: admin pause is accepted and shown
+PASS selftrain: admin resume is accepted and shown
+selftrain smoke: 9 passed, 0 failed
+Container logs saved: ..\logs\st5c-docker-logs\p2p-ai-selftrain-8d683a8b2ecb.log
+
+$ docker compose -p p2p-ai-selftrain-8d683a8b2ecb -f D:\p2p-ai-ci\st5c\deploy\compose.yml -f D:\p2p-ai-ci\st5c\deploy\compose.multi.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-selftrain-8d683a8b2ecb-fknd_y9y.env --profile test-multi down --volumes --remove-orphans
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Stopping 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Stopping 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Stopped 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Removing 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-1 Removed 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Stopping 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Stopped 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Removing 
+ Container p2p-ai-selftrain-8d683a8b2ecb-node-b-1 Removed 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Stopping 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Stopping 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Stopped 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Removing 
+ Container p2p-ai-selftrain-8d683a8b2ecb-gateway-1 Removed 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Stopped 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Removing 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-1 Removed 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Stopped 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Removing 
+ Container p2p-ai-selftrain-8d683a8b2ecb-mock-ollama-b-1 Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Removing 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_web_sock Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_data Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Removing 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_sandbox_sock Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_b_data Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_gateway_pub Removed 
+ Volume p2p-ai-selftrain-8d683a8b2ecb_node_data Removed 
+ Network p2p-ai-selftrain-8d683a8b2ecb_p2p Removed 
+Test report written: ..\logs\st5c-docker-report.json
+rc=0 

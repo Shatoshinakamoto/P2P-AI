@@ -1,0 +1,5 @@
+usage: p2p.py [-h]
+              {setup,doctor,test,docker-node,docker-p2p,docker-multi,docker-selftrain,docker-negative,docker-restart,docker-federation,docker-hub-site,docker-sharded,matrix,stack-up,stack-down}
+              ...
+p2p.py: error: unrecognized arguments: --report ..\logs\st5b-docker-report.json --logs ..\logs\st5b-docker-logs
+rc=2 

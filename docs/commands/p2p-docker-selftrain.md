@@ -105,4 +105,4 @@ python scripts/p2p.py docker-selftrain --no-build
 | every request to a mock fails, `AttributeError` in the mock's log | an image built from a checkout between 9f40706 and #481 | rebuild from current main |
 
 ## Test evidence
-See section 12 of [features/network-self-training.md](../features/network-self-training.md).
+Windows PC, Docker Desktop (WSL2), Python node image: [2026-11-14_193553Z_selftrain_97df769](../../HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md), 9 of 9 in 89 s. The first attempt (batch st5b) stopped before Docker with exit 2, because `--report` and `--logs` were not yet accepted by this command ([2026-11-14_191935Z_selftrain_10fdd6b](../../HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md)). More in section 12 of [features/network-self-training.md](../features/network-self-training.md).
