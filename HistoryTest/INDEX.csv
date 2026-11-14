@@ -624,3 +624,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_131444Z_node-manager_72f01ce,2026-11-14T13:14:44Z,node-manager,72f01ce,claude/project-thread-zbymsc,cloud container,pass,,,,"Node Manager control tests, oversize POST headers only"
 2026-11-14_132337Z_node-python_42f1c12,2026-11-14T13:23:37Z,node-python,42f1c12,PR #474,user PC (Windows),partial,819,0,,"Node Manager 413 test fix, 10 repeats + full suite on Windows"
 2026-11-14_133705Z_node-python_9f40706,2026-11-14T13:37:05Z,node-python,9f40706,claude/project-thread-zbymsc,cloud container,pass,,,,Python node suite after the mock thread fix
+2026-11-14_134733Z_node-python_20c981a,2026-11-14T13:47:33Z,node-python,20c981a,PR #477,user PC (Windows),pass,1618,0,,Mock Ollama shutdown fix: full Python suite x2 on Windows

@@ -1,0 +1,11 @@
+id: 2026-11-14_134733Z_node-python_20c981a
+verdict: pass
+verdict_reason: Both runs exit 0 with no shutdown error, unlike rd47 (rc -1073740791).
+passed: 1618
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 20c981a
+machine: pc
