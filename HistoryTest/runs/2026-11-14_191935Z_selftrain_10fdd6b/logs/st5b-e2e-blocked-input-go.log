@@ -1,0 +1,10 @@
+PASS: gateway: self-training is on, the score store is empty, only trusted nodes are measured
+PASS: gateway: the score view needs a key
+PASS: node: opted in, not idle yet right after start (settling)
+PASS: gateway: no eval is sent while the node is still settling
+PASS: node: still not idle after the settling period, held by user_input [node reports: ['user_input']]
+PASS: gateway: no eval was sent to the held node and no score was stored
+PASS: gateway and node are still running at the end
+work folder kept: C:\Users\[REDACTED:username]\AppData\Local\Temp\selftrain-e2e-2uvzsfrd
+selftrain-e2e (go node, expect blocked by user_input): 7 passed, 0 failed
+rc=0 

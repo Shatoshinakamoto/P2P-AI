@@ -1,0 +1,3 @@
+2026/11/14 14:20:00 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+2026/11/14 14:21:00 self-training: eval of "mock-model:1b" started (8 tasks)
+2026/11/14 14:21:00 self-training: eval of "mock-model:1b" ended after 110ms: completed

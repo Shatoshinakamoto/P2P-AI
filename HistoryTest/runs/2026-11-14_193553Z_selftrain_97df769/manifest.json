@@ -1,0 +1,105 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c24a6c9b1010bf03d724409ec1d991ba7d50b2b516c48b0cc67de6b2610ca73c",
+   "size": 2894
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "80d127034bf4e5bb8ceab54aee54d33b0243f3b05a04042fe60b541409af0f7b",
+   "size": 130
+  },
+  "logs/p2p-ai-selftrain-8d683a8b2ecb.log": {
+   "sha256": "c4db35319fb0eed702785052353483966906f22797ef1e5bd4c6b50eb1c6e66e",
+   "size": 8935
+  },
+  "logs/st5c-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st5c-compose-ls-after.txt": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/st5c-compose-ls-before.txt": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/st5c-docker-report.json": {
+   "sha256": "2d3b02a4b1eb215deb588e6ea63c7405f2b2f49f9d460f8da4e3a8bc09315ebc",
+   "size": 2565
+  },
+  "logs/st5c-docker-selftrain.log": {
+   "sha256": "1fa6853f08f2be209cd9595e4b10458e8f17dc41fee99e6fe7176df9286ecc08",
+   "size": 18084
+  },
+  "logs/st5c-done.txt": {
+   "sha256": "757fa389a5bb32d04992fa2c962cf487079574a5f4ce95754e7ac864ef9227f4",
+   "size": 35
+  },
+  "logs/st5c-env.log": {
+   "sha256": "d0988cedc24b2f91baefc19b0c47799274e5df4c31d59f368fcc5a54230f6146",
+   "size": 22
+  },
+  "logs/st5c-hash.txt": {
+   "sha256": "dfb3bbad6de9e88780826d684c097c1831689a49e8acbf4685b10753479cd707",
+   "size": 170
+  },
+  "logs/st5c-sha.txt": {
+   "sha256": "0bb7ed7e2c17a76fc66a1f2289b8a7e405f76d788500c087ffb62bf7d1bf8dc1",
+   "size": 41
+  },
+  "logs/st5c-start.txt": {
+   "sha256": "4fa9519bf19d4155c5d9e54c2ebb46ffc06460c898dfedf8106a4c839e0959af",
+   "size": 35
+  },
+  "results/summary.txt": {
+   "sha256": "ffbf6cb959633fc68987f9c5794d247c41c0121e64cf7fb88acdca68236184e5",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e58059320438ceb9db106d842abaaf45cc67c5cbf97c3467d85f671b9798105",
+  "run_id": "2026-11-14_191935Z_selftrain_10fdd6b"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-14T19:40:21Z",
+  "commit": "97df769f5bebf15e5854ae1320d5ce018823de48",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:35:53Z",
+  "dirty": false,
+  "duration_s": 89.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_193553Z_selftrain_97df769",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {
+   "logs/p2p-ai-selftrain-8d683a8b2ecb.log": {
+    "private-ip": 29
+   },
+   "logs/st5c-docker-selftrain.log": {
+    "username": 5
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Self-training batch st5c on the Windows PC: docker-selftrain compose test",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

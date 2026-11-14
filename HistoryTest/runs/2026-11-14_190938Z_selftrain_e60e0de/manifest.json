@@ -1,0 +1,205 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ad96b871188fe3312209aad36a6ed92d26f1941883ea466321608729ced80a7",
+   "size": 5328
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "147708e7d0ad7999561626521516b6839f0e1c05938384c68ace6d7e5a87efb6",
+   "size": 130
+  },
+  "logs/logs/run-st5.cmd": {
+   "sha256": "e8d40e922eaea26a5303f68cde1a71d787005955920fd7ca1f510364e6b27702",
+   "size": 3554
+  },
+  "logs/logs/st5-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-done.txt": {
+   "sha256": "e42ff72a88ea4ff166e3f809e09ecbead05b7e890621bfd32899dd30cfbc7202",
+   "size": 35
+  },
+  "logs/logs/st5-e2e-blocked-battery-typescript-gateway.log": {
+   "sha256": "f8805d4d7a7aa5e49b947d9c8ed1893a312872bb3beb66cdfba4d520e9e9b911",
+   "size": 1226
+  },
+  "logs/logs/st5-e2e-blocked-battery-typescript-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-e2e-blocked-battery-typescript-node.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-e2e-blocked-battery-typescript.log": {
+   "sha256": "860e94d4f64a0ab354e8c7d061e0835af38e041f9053290a2224c6099af2e0b9",
+   "size": 731
+  },
+  "logs/logs/st5-e2e-blocked-input-go-gateway.log": {
+   "sha256": "d48fe9f40c7b4b1bb0562e7be75c205e0ca94569173e53b52c2ffa52156c2ed1",
+   "size": 1341
+  },
+  "logs/logs/st5-e2e-blocked-input-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-e2e-blocked-input-go-node.log": {
+   "sha256": "e23817c81eb397818d39ebbe398bf0d6306e6d73432f259eaaa26f19d872567c",
+   "size": 86
+  },
+  "logs/logs/st5-e2e-blocked-input-go.log": {
+   "sha256": "8930e9250f4292c3ed19e68fb982760739533f0cbcb22db30e7cb96fd07cefb9",
+   "size": 703
+  },
+  "logs/logs/st5-e2e-blocked-input-python-gateway.log": {
+   "sha256": "a88defdf3a27fd43e5edef4d59f2be18db1a018d9f4dbd1e3f693aa929f693f4",
+   "size": 1226
+  },
+  "logs/logs/st5-e2e-blocked-input-python-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-e2e-blocked-input-python-node.log": {
+   "sha256": "0f2b6cbdb723dfa5bc6bf34499ab7bba3b23d1ba0b1a6668069fa8eb3007c2b0",
+   "size": 85
+  },
+  "logs/logs/st5-e2e-blocked-input-python.log": {
+   "sha256": "1fed040bc4d4b2f31da7a71e154728e196d6c1463c0220284e5e4f70b95497c0",
+   "size": 707
+  },
+  "logs/logs/st5-e2e-control-go-gateway.log": {
+   "sha256": "1dabaa4b22677ec8078909ce1be7024128ddd08c813711e44bf2dc1c52973a19",
+   "size": 24821
+  },
+  "logs/logs/st5-e2e-control-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/logs/st5-e2e-control-go-node.log": {
+   "sha256": "0d741afd60858847e6bd2fea186d388780d408cb4338b9b0547e7e27807d7caf",
+   "size": 250
+  },
+  "logs/logs/st5-e2e-control-go.log": {
+   "sha256": "85550941f3c5148ba3049cf4f1e6c1ee87a44d379b8309dcb15f8e40b36fcf8b",
+   "size": 1285
+  },
+  "logs/logs/st5-e2e-real-go-gateway.log": {
+   "sha256": "980bdb8b0a9db06a343835851ef064091dea726e35dd29045afad8bb252ea589",
+   "size": 27249
+  },
+  "logs/logs/st5-e2e-real-go-node.log": {
+   "sha256": "1ff4d2c7c728ba1c54c11fa947a478092cd86e56b1c7423f4e62ea06568455b2",
+   "size": 245
+  },
+  "logs/logs/st5-e2e-real-go.log": {
+   "sha256": "bc319c8efb071fc071c445b705686c6d555260353c50093867a3617ee8d82b68",
+   "size": 1419
+  },
+  "logs/logs/st5-e2e-real-python-gateway.log": {
+   "sha256": "7dfe410bf52dadb0b399dcece4805cda32d25b219eaf423fba9d3434cbe39fbe",
+   "size": 27321
+  },
+  "logs/logs/st5-e2e-real-python-node.log": {
+   "sha256": "cef509ef1fefb6b0d0f434a9de1de85c5b0f64b1a3454a40dc776b6e8bb62364",
+   "size": 266
+  },
+  "logs/logs/st5-e2e-real-python.log": {
+   "sha256": "9b89b5d4c880f468bfde2613bfe5adbb3bb6716734a6cd5eca92d0f0a696f298",
+   "size": 1421
+  },
+  "logs/logs/st5-env.log": {
+   "sha256": "e3f29068ca5c02df5d35ccb69d1b1e82dbae516d0e1de7b2d69398ba5b44a405",
+   "size": 59
+  },
+  "logs/logs/st5-hash.txt": {
+   "sha256": "734b5700593110b99e8ceb0163b488379e922c686111628cc90619992609ccd9",
+   "size": 169
+  },
+  "logs/logs/st5-input.ps1": {
+   "sha256": "cd5d09186fdededfcec4039da6d15c1f425750c62e1cf8f402316e2a5d26f005",
+   "size": 908
+  },
+  "logs/logs/st5-mock.log": {
+   "sha256": "bd5ca5e38df33aa3c7ceeec72f282fc2777c61079eb963442b4efed4a13f356d",
+   "size": 119
+  },
+  "logs/logs/st5-ollama-ps-after.txt": {
+   "sha256": "bee14892ed2cf6ad5493c8459c4f15c9b8d62e82aaa5117c57e8b7a0641d2dcd",
+   "size": 15
+  },
+  "logs/logs/st5-sha.txt": {
+   "sha256": "8ee157ede522ff1d08d2011a3cd092f6116222936e492ebc49ae19e3fdefa367",
+   "size": 41
+  },
+  "logs/logs/st5-start.txt": {
+   "sha256": "dca66d4b34c244f3ba185a984e23fc10bf97d85c8b3cbfdc76d25e0c29a23d7a",
+   "size": 35
+  },
+  "logs/logs/st5-ts-ci.log": {
+   "sha256": "f0d3e9442ec6a78f0fd062d528cf984aafdeca63c3d00b0318bb7d4e53d165b4",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "576033078fc3fcdad78b50eb3c9f8365f31f00f0ac48d79b1ff787d743d16fb1",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fdfa6289b39e13275a4da50698cd01f8aa47d6c1f6a99d6dba1c2b90d230823",
+  "run_id": "2026-11-14_190906Z_selftrain_e60e0de"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-14T19:09:38Z",
+  "commit": "e60e0dea",
+  "count_unit": "",
+  "date_utc": "2026-11-14T19:09:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_190938Z_selftrain_e60e0de",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 65,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/st5-e2e-blocked-battery-typescript.log": {
+    "username": 1
+   },
+   "logs/logs/st5-e2e-blocked-input-go.log": {
+    "username": 1
+   },
+   "logs/logs/st5-e2e-blocked-input-python.log": {
+    "username": 1
+   },
+   "logs/logs/st5-e2e-control-go.log": {
+    "username": 1
+   },
+   "logs/logs/st5-e2e-real-go.log": {
+    "username": 1
+   },
+   "logs/logs/st5-e2e-real-python.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st5 (Windows, no Docker): real model qwen2.5:3b, battery_unknown and real user input hold the node",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
