@@ -1,3 +1,14 @@
+## 2026-11-14 - selftrain_e2e: real-model mode
+
+### Added
+- `scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:PORT --model NAME`: the idle-eval end-to-end check against an
+  Ollama already running on the same machine, with a model already installed there, instead of the mock. The script
+  loads the model when it is not loaded and unloads it at the end; any score from 0 to 8 passes and the mock's
+  generation counter check is reported as SKIP. It never pulls, and it refuses to start when another model is loaded
+  ([selftrain-e2e.md](commands/selftrain-e2e.md)). Test evidence:
+  [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md),
+  [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md).
+
 ## 2026-11-12 - test_matrix: the project's tests on every Linux environment
 
 ### Added

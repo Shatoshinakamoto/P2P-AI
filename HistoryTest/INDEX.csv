@@ -583,3 +583,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_221441Z_test-matrix_7242993,2026-11-12T22:14:41Z,test-matrix,7242993,claude/project-thread-zbymsc,cloud container,pass,,,,"test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22"
 2026-11-12_221858Z_gateway-go_9f955a7,2026-11-12T22:18:58Z,gateway-go,9f955a7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with test_matrix
 2026-11-12_222053Z_test-matrix-docs_aec5022,2026-11-12T22:20:53Z,test-matrix-docs,aec5022,claude/project-thread-zbymsc,cloud container,pass,,,,test_matrix docs checks
+2026-11-14_122626Z_selftrain_9cfee57,2026-11-14T12:26:26Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,13,0,,"selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes"
+2026-11-14_122856Z_selftrain_9cfee57,2026-11-14T12:28:56Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,,,,"selftrain_e2e default (mock) mode after the real-model change, Go node"

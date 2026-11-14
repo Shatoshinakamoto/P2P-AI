@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "adafcd528812d790fa157525f83e95a39aaf2f51ca75937bdc57c61e6b1f8b61",
+   "size": 2211
+  },
+  "artifacts/real_mode_check.sh": {
+   "sha256": "38c2b6fb824a1d1554327b7e730ac0f0b4e979a2a4a6fa53c3c8ccb683e447d4",
+   "size": 2497
+  },
+  "command.txt": {
+   "sha256": "1059afcee9241d931f56887acb22862cecd8e9f594c51a937836d20d5c59d1df",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "79b5711c8871b90c76d90d8b1ff58af8d19975a5e77f5179e6f05cf6dab977fc",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "43f46557d8e2c5bea7d46b2ad70604f6c553d9c761683b282b97d16bd1fb3ba0",
+   "size": 3111
+  },
+  "results/summary.txt": {
+   "sha256": "95b524ef51b94d3d47c429270e1e5f2cbc00f723df374f5603a7abd735faad36",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "226360be50ed1649b93bc81e63ce578be5e1d5c8f51d1c2c4b37beea1496a203",
+  "run_id": "2026-11-12_222053Z_test-matrix-docs_aec5022"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "9cfee573e105ff28f2e778f79577e801d928e962",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:26:26Z",
+  "dirty": false,
+  "duration_s": 144.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_122626Z_selftrain_9cfee57",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

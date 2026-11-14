@@ -1,0 +1,11 @@
+id: 2026-11-14_122856Z_selftrain_9cfee57
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 71.3
+commit: 9cfee573e105ff28f2e778f79577e801d928e962
+machine: cloud

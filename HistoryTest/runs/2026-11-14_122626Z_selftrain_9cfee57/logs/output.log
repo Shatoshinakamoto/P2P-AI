@@ -1,0 +1,55 @@
+PASS refuses an https URL (exit 2)
+PASS refuses a non-loopback host (exit 2)
+PASS refuses a URL without a port (exit 2)
+PASS refuses a URL with a path (exit 2)
+PASS refuses a URL with a user (exit 2)
+PASS refuses a bad model name (exit 2)
+PASS refuses --model without --ollama-url (exit 2)
+PASS refuses a model that is not installed (exit 2)
+PASS refuses when another model is loaded (exit 2)
+PASS real-model mode, go node, loads and unloads the model (exit 0)
+loading mock-model:1b (this can take a few minutes on a CPU)
+PASS: gateway: self-training is on, the score store is empty, only trusted nodes are measured
+PASS: gateway: the score view needs a key
+PASS: node: opted in, not idle yet right after start (settling)
+PASS: gateway: no eval is sent while the node is still settling
+PASS: the eval was not sent before the settling period ended
+PASS: score row: the loaded model's digest and name, trust level trusted
+PASS: score row: 1 run, 8 tasks graded, 0 passed (mock-model:1b)
+PASS: score row: all four task categories counted
+PASS: gateway counters: 1 sent, 1 completed, none in flight
+SKIP: backend: generation count (a real Ollama keeps no counter)
+PASS: node: the eval's time is booked against max_minutes_per_day
+PASS: score file: counts only (no prompt, no answer, no node name)
+PASS: score file: owner-only (0600)
+PASS: gateway: the same model is not measured again inside the interval
+PASS: admin: pause is accepted and shown
+PASS: admin: resume without the admin key is refused
+PASS: admin: resume is accepted and shown
+PASS: gateway and node are still running at the end
+unloading mock-model:1b: done
+selftrain-e2e (go node, real model mock-model:1b): 17 passed, 0 failed, 1 skipped
+PASS nothing is left loaded after the go run
+PASS real-model mode, python node, loads and unloads the model (exit 0)
+loading mock-model:1b (this can take a few minutes on a CPU)
+PASS: gateway: self-training is on, the score store is empty, only trusted nodes are measured
+PASS: gateway: the score view needs a key
+PASS: node: opted in, not idle yet right after start (settling)
+PASS: gateway: no eval is sent while the node is still settling
+PASS: the eval was not sent before the settling period ended
+PASS: score row: the loaded model's digest and name, trust level trusted
+PASS: score row: 1 run, 8 tasks graded, 0 passed (mock-model:1b)
+PASS: score row: all four task categories counted
+PASS: gateway counters: 1 sent, 1 completed, none in flight
+SKIP: backend: generation count (a real Ollama keeps no counter)
+PASS: node: the eval's time is booked against max_minutes_per_day
+PASS: score file: counts only (no prompt, no answer, no node name)
+PASS: score file: owner-only (0600)
+PASS: gateway: the same model is not measured again inside the interval
+PASS: admin: pause is accepted and shown
+PASS: admin: resume without the admin key is refused
+PASS: admin: resume is accepted and shown
+PASS: gateway and node are still running at the end
+unloading mock-model:1b: done
+selftrain-e2e (python node, real model mock-model:1b): 17 passed, 0 failed, 1 skipped
+PASS nothing is left loaded after the python run
