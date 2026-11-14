@@ -1,0 +1,62 @@
+.F......................s...........ss..................                 [100%]
+================================== FAILURES ===================================
+____________________________ test_post_body_limits ____________________________
+
+mgr = <p2pmanager.server.Manager object at 0x000001D27CCDD490>
+
+    def test_post_body_limits(mgr):
+        h = signed_in(mgr)
+        big = b'{"changes": {"node_name": "' + b"a" * (config_edit.MAX_BODY_BYTES + 10) + b'"}}'
+>       assert call(mgr, "POST", "/api/config", headers=h, raw=big)[0] == 413
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_manager_control.py:118: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_manager_control.py:66: in call
+    r = c.getresponse()
+        ^^^^^^^^^^^^^^^
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\client.py:1411: in getresponse
+    response.begin()
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\client.py:324: in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\client.py:285: in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <socket.SocketIO object at 0x000001D27CE9A8F0>
+b = <memory at 0x000001D27CE287C0>
+
+    def readinto(self, b):
+        """Read up to len(b) bytes into the writable buffer *b* and return
+        the number of bytes read.  If the socket is non-blocking and no bytes
+        are available, None is returned.
+    
+        If *b* is non-empty, a 0 return value indicates that the connection
+        was shutdown at the other end.
+        """
+        self._checkClosed()
+        self._checkReadable()
+        if self._timeout_occurred:
+            raise OSError("cannot read from timed out object")
+        while True:
+            try:
+>               return self._sock.recv_into(b)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+E               ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socket.py:707: ConnectionAbortedError
+============================== warnings summary ===============================
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14
+  C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_manager_control.py::test_post_body_limits - ConnectionAbort...
+1 failed, 52 passed, 3 skipped, 1 warning in 18.84s
+rc=1 
