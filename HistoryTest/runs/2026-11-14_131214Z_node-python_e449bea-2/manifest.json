@@ -1,0 +1,159 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8af6b74bf265e7bce097de00b8f6f39926b4c7d5d638e1fae934144141945483",
+   "size": 2560
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d62203269424f58fb3ddc1c6d6f5ef2586fe1a76047e6aa219f23e335fa3b101",
+   "size": 134
+  },
+  "logs/rd46-e449bea/about.txt": {
+   "sha256": "735f323b2583e662840267b7d08e9195a9759bc93a00afbcd57b26406b8d1ccb",
+   "size": 182
+  },
+  "logs/rd46-e449bea/rd46-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd46-e449bea/rd46-env.log": {
+   "sha256": "a172e1224b8f1d1e596574d4cc3de44ebca505abb43ce6f80690e543004d8f87",
+   "size": 15
+  },
+  "logs/rd46-e449bea/rd46-mc-run1.log": {
+   "sha256": "802f3e2c2ada4558525b4a7e47178bdbf1c5853696ec7667ed94e6bdf6f89c30",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run10.log": {
+   "sha256": "6534d78d95afd5e64e469ebf06abf0165a71c4266b9547f0a05fd41495d20161",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run2.log": {
+   "sha256": "3b11bbd459549064af9410e654103fb26a8f7cf2fcdf54edaaa6a864c93d68cc",
+   "size": 3376
+  },
+  "logs/rd46-e449bea/rd46-mc-run3.log": {
+   "sha256": "1a7258d60cfe30539355dff8ff71be0e90005be28ffb1bf6ac967f19c560fb28",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run4.log": {
+   "sha256": "35a5e6b515c6d7e6b2e9d0231c6152b53cf8f83a278e4fb770b9d236f1851707",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run5.log": {
+   "sha256": "96a6a0f96ce307143f7eed4cf3292f8283302a41287b566775ca70ecc355c89d",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run6.log": {
+   "sha256": "5ee99d493401fb31051551493e22a8364364175fca42744fc30b46df7f09895b",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run7.log": {
+   "sha256": "5a162fb0f371e54f0605fb990e3a52b063f72cd5ce0fe845ebc7c4f647be56a3",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run8.log": {
+   "sha256": "c6455e82dde732ef774c09e9d05f8ed399954074da390946c06ada53e2b0c7d4",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-mc-run9.log": {
+   "sha256": "e4cb6caba7e73f7496f93321e63b4811085789e137e8188cff9c1e5109ed39a6",
+   "size": 814
+  },
+  "logs/rd46-e449bea/rd46-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd46-e449bea/rd46-python.log": {
+   "sha256": "57260c1c779bda98dac1ab36bc50184931e3ac104c735b245bc181329cefcc2f",
+   "size": 3514
+  },
+  "logs/rd46-e449bea/rd46-sha.txt": {
+   "sha256": "a3a3b34549eff0f49735c33f04f7b8a03e33d7bb5420fdaf87836eb60af29bfe",
+   "size": 41
+  },
+  "logs/rd46-e449bea/run-rd46.cmd": {
+   "sha256": "7fa040b538ab7b7e18029743a68f02f14e7403440df44a2d2df30636514c604f",
+   "size": 1220
+  },
+  "results/summary.txt": {
+   "sha256": "b3c10129ec5d13e820f9ff0e40fd8c4edbc96f7e39cfa9d78e8dca2d293fc04f",
+   "size": 239
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61306fac870591566a8db25e322900a446a9a5419170ec8ad5c58a123d70684a",
+  "run_id": "2026-11-14_131214Z_node-python_e449bea"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "PR #474",
+  "collected_utc": "2026-11-14T13:12:14Z",
+  "commit": "e449bea",
+  "count_unit": "",
+  "date_utc": "2026-11-14T13:12:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_131214Z_node-python_e449bea-2",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 809,
+  "record": "imported",
+  "redactions": {
+   "logs/rd46-e449bea/rd46-mc-run1.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run10.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run2.log": {
+    "username": 6
+   },
+   "logs/rd46-e449bea/rd46-mc-run3.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run4.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run5.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run6.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run7.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run8.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-mc-run9.log": {
+    "username": 2
+   },
+   "logs/rd46-e449bea/rd46-python.log": {
+    "username": 8
+   },
+   "logs/rd46-e449bea/run-rd46.cmd": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd46-e449bea",
+  "title": "Full Python node suite on Windows with the manager early-refusal fix",
+  "verdict": "pass",
+  "verdict_reason": "Full suite clean."
+ },
+ "schema": 1
+}

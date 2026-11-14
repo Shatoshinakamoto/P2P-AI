@@ -1,0 +1,1 @@
+Raw PC logs, round rd46, PR 474 commit e449bea5: test_manager_control.py x10 (rd46-mc-run1..10) and the full Python node suite on Windows, while Autopilot eval round 7 used the CPU.
