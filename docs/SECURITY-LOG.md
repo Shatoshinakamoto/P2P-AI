@@ -1,3 +1,20 @@
+## 2026-11-14 — Go gateway: certificate renewal without a restart, last good pair kept
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-636, CWE-400
+- **Severity:** not scored. Before, the certificate was read once at start, so renewing a short-lived certificate
+  needed a restart; operators tended to choose long-lived certificates instead, which keeps a stolen key useful longer
+  given that no node checks CRL or OCSP.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/certreload.go` (new), `server.go` (`Serve`, `ServeNodeAttach`),
+  `federation_hub.go` (`ServeFederationHub`).
+- **What changed:** one `certReloader` per gateway serves the certificate through `tls.Config.GetCertificate`. A
+  handshake re-stats the two files at most every 10 seconds and loads a changed pair with `tls.LoadX509KeyPair`.
+- **Why it is secure now:** the first load must succeed (fail closed); a mismatched or malformed new pair is refused
+  and the last good pair stays in service, logged once per change (NIST SC-12, SC-17); the re-check is rate limited so
+  clients cannot force file reads (CWE-400); TLS 1.2 minimum on every listener is unchanged (NIST SC-8, SP 800-52r2).
+  No key material is logged, only subject and not_after.
+- **Verification:** `go test -run CertReload -v ./internal/gateway/` (renewal served to the next handshake, broken
+  key, bad PEM and a missing file keep the last good pair, recovery after failures, the interval, fail-closed first
+  load) and the full `go test ./...`, all pass. HistoryTest records of 2026-11-14.
 ## 2026-11-14 — Federation Hub site: operator-only project pins
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-285, CWE-359

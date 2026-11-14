@@ -11,7 +11,6 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -114,6 +113,10 @@ type Gateway struct {
 	// that digest, so a failed delete cannot leave unverified content in service (CWE-494).
 	rejMu         sync.Mutex
 	rejectedLocal map[string]string
+	// certs is the reloading TLS certificate shared by every TLS listener (certreload.go).
+	certOnce sync.Once
+	certs    *certReloader
+	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
@@ -427,8 +430,14 @@ func (g *Gateway) ServeNodeAttach(ln net.Listener) error {
 	g.mu.Unlock()
 	log.Printf("node attachment listening on %s (gateway_id=%s gateway_public_key_hex=%s)", ln.Addr(), g.Cfg.GatewayID, g.attach.ident.PublicHex())
 	if g.Cfg.TLSCert != "" {
-		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-		return srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
+		// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
+		tc, err := g.serverTLSConfig()
+		if err != nil {
+			_ = ln.Close()
+			return err
+		}
+		srv.TLSConfig = tc
+		return srv.ServeTLS(ln, "", "")
 	}
 	return srv.Serve(ln)
 }
@@ -459,8 +468,13 @@ func (g *Gateway) Serve(ln net.Listener) error {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
 	}
 	if g.Cfg.TLSCert != "" {
-		g.srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12}
-		return g.srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
+		// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
+		tc, err := g.serverTLSConfig()
+		if err != nil {
+			return refuse(err)
+		}
+		g.srv.TLSConfig = tc
+		return g.srv.ServeTLS(ln, "", "")
 	}
 	return g.srv.Serve(ln)
 }

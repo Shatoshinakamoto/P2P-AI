@@ -1,0 +1,16 @@
+=== RUN   TestCertReloadOnRenewal
+2026/11/14 12:24:53 tls certificate loaded (subject="first" not_after=2026-11-14T13:24:53Z)
+2026/11/14 12:24:53 tls certificate reloaded (subject="second" not_after=2026-11-14T13:24:53Z)
+2026/11/14 12:24:53 tls certificate reload failed, keeping the current one: tls: private key does not match public key
+2026/11/14 12:24:53 tls certificate reload failed, keeping the current one: tls: failed to find any PEM data in certificate input
+2026/11/14 12:24:53 tls certificate reloaded (subject="third" not_after=2026-11-14T13:24:53Z)
+2026/11/14 12:24:53 http: TLS handshake error from 127.0.0.1:59380: read tcp 127.0.0.1:46759->127.0.0.1:59380: use of closed network connection
+--- PASS: TestCertReloadOnRenewal (0.01s)
+=== RUN   TestCertReloadInterval
+2026/11/14 12:24:53 tls certificate loaded (subject="first" not_after=2026-11-14T13:24:53Z)
+2026/11/14 12:24:53 tls certificate reloaded (subject="second" not_after=2026-11-14T13:24:53Z)
+--- PASS: TestCertReloadInterval (0.00s)
+=== RUN   TestCertReloadFirstLoadFailsClosed
+--- PASS: TestCertReloadFirstLoadFailsClosed (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.044s

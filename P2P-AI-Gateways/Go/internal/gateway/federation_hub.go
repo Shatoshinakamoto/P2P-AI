@@ -71,7 +71,6 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -1734,13 +1733,19 @@ func (g *Gateway) ServeFederationHub(ln net.Listener) error {
 		return errors.New("refusing the federation hub listener without GATEWAY_TLS_CERT and GATEWAY_TLS_KEY")
 	}
 	srv := &http.Server{Handler: g.hub, ReadTimeout: 60 * time.Second, ReadHeaderTimeout: 10 * time.Second,
-		WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 16 << 10,
-		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
+		WriteTimeout: 60 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 16 << 10}
+	// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
+	tc, err := g.serverTLSConfig()
+	if err != nil {
+		_ = ln.Close()
+		return err
+	}
+	srv.TLSConfig = tc
 	g.mu.Lock()
 	g.hub.srv = srv
 	g.mu.Unlock()
 	log.Printf("federation hub listening on %s (hub_id=%s hub_public_key_hex=%s)", ln.Addr(), g.hub.hubID, hex.EncodeToString(g.hub.pub))
-	return srv.ServeTLS(ln, g.Cfg.TLSCert, g.Cfg.TLSKey)
+	return srv.ServeTLS(ln, "", "")
 }
 
 // FederationHubHandler returns the member listener's handler (nil when the hub is off). Tests
