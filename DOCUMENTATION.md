@@ -4970,7 +4970,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2) `scripts/p2p.py docker-restart` added 2026-11-08: five phases (before, gateway restarted, gateway key rotated, node restarted, node key rotated) check stable identity and new sessions, API keys kept across a gateway restart, a node refusing every job of a gateway key it was not given (5xx, nothing reaches Ollama), a new peer after a node key rotation with the old record offline, and no job replayed across a restart. 34/34 in cloud Docker with the Python node and natively with all five nodes. Done 2026-11-09: 34/34 in Docker on the PC with all five node images ([commands/p2p-docker-restart.md](docs/commands/p2p-docker-restart.md)).
 - [ ] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5)
 - [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
-- [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: the other node languages in Docker, overload (a node at its in-flight limit), more than two nodes.
+- [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). All five node languages in Docker on the PC, 26/26 each (2026-11-14, [commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: overload (a node at its in-flight limit; the load test covers a node at its own job limit), more than two nodes.
 - [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). Open: `--backend gpu` (needs GPU reservations in the Compose files) and `--no-pull`. (NEXT_TODO P0.4)
 - [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Open: a 24 h soak, chaos tests, a run with a real model.
 - [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](docs/commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Go gateway also done on 2026-11-08: five fuzz tests for chat requests, plan requests, node-port messages, node results and Redis records ([features/fuzz-testing.md](docs/features/fuzz-testing.md)). Open: the Python, TypeScript and Rust gateways, the five nodes, and a CI job for coverage-guided runs once Actions is back. (NEXT_TODO section 6)
@@ -5016,7 +5016,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](docs/features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](docs/features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
-- [ ] Gateway certificate: ~~backup pin~~ (done 2026-11-12: up to four pins in `tls.pin_sha256` in all five nodes, the entrypoint and both installers, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)) and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
+- [ ] Gateway certificate: ~~backup pin~~ (done 2026-11-12: up to four pins in `tls.pin_sha256` in all five nodes, the entrypoint and both installers, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)) and CRL/OCSP or ~~short-lived certificates~~ (done 2026-11-14: the Go gateway reloads renewed certificate files without a restart, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)). (features/node-gateway-tls.md)
 - [x] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 11, [features/node-lifecycle.md](docs/features/node-lifecycle.md).
 - [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](docs/features/node-resource-admission.md).
 - [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](docs/features/node-output-token-cap.md).
@@ -6537,6 +6537,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
 | `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals, clusters and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
 | `GET` | `/v1/admin/hub/what-if?projects=N` | operator | How the hub's pool would split N (1-2000) projects, by the placement mirror; advice only |
+| `PUT` | `/v1/admin/hub/projects/{id}/cluster` | operator | Pin a project's pool requests to a hub cluster `{cluster}` (`""` = no pin); sent as `X-P2P-Project-Cluster` |
 | `POST` | `/v1/admin/hub/clusters` | operator | Create a gateway cluster on the hub `{name, label?}` (needs `DGW_HUB_ADMIN_KEY_FILE`, else 403) |
 | `PATCH` | `/v1/admin/hub/clusters/{name}` | operator | Relabel a cluster `{label}` |
 | `DELETE` | `/v1/admin/hub/clusters/{name}` | operator | Delete an empty cluster (409 while it has members) |
@@ -11465,6 +11466,8 @@ Before the call, the same checks as a local request apply: rate limit, monthly c
 Only text messages and a few generation options go out. The answer is rebuilt from its text, finish reason and whole token counts; a `stream: true` request gets it as a short SSE stream. Hub failures become fixed texts.
 
 **Privacy:** a pooled chat carries the project's instructions and the matched file snippets to the member gateway that runs it. Give the pool key a `min_trust` of `trusted` at the hub (the default the maintainer chose), so only vetted members see project content.
+
+**Project pins.** `PUT /v1/admin/hub/projects/{id}/cluster {cluster}` (operator only, audited) pins a project's pool requests to a hub cluster (`""` removes the pin). The name must match the hub's rule `^[a-z0-9][a-z0-9-]{0,31}$`. A pinned project's pool requests carry `X-P2P-Project-Cluster: <name>`, so the hub prefers that cluster's eligible members and falls back to its normal order when there are none. The hub sees the cluster name with the pseudonym only. Project owners cannot set pins, and the project view shows `cluster`. The web admin sets pins under Admin > Gateway clusters > Project pins, shown while `DGW_HUB_POOL` is on. The header is never `X-P2P-Cluster`, which is the Go gateway's tier switch.
 
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
@@ -17589,8 +17592,44 @@ not seen for 90 days expire; over `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000) the lo
 
 API: `GET /v1/experimental/experience?kind=&task_type=&limit=` (any key; answer `{records, count, total, summary}`),
 `POST /v1/experimental/experience {task_type?, environment?, model?, text}` (admin, facts only),
-`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. **Nothing reads records into prompts
-yet** (S1b, after the Autopilot thread's evaluation baseline, so eval runs stay comparable).
+`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. Records reach a prompt only through
+the opt-in hint line of S1b (section 2.1c).
+
+#### 2.1c What S1b built (experience hints in Autopilot work runs, Go gateway, 2026-11-14)
+
+With `GATEWAY_EXPERIENCE_HINTS=true` (default `false`; needs `GATEWAY_EXPERIENCE=true`, otherwise start-up stops), each
+Autopilot work run's user message gets one line between the task (and the `find_definition` tip) and the copied DATA:
+
+```
+WHAT HAPPENED BEFORE on this gateway (a guide, not a rule): test tasks like this one were finished 3 times with these
+tools in this order: read_file, replace_in_file, run_tests. Runs that used only list_files, read_file in this order
+failed 2 times.
+```
+
+```mermaid
+flowchart LR
+  A[work run about to start] --> B{hints on?}
+  B -- no --> P[prompt bytes unchanged]
+  B -- yes --> C[own records only: same task type, environment, model]
+  C --> D{origin trust at or above the run's level, enough evidence, every tool offered to this run?}
+  D -- no --> P
+  D -- yes --> E[fixed template: task type, counts, tool names] --> F[line before DATA; evidence.used +1; run.experience_hint event with record ids]
+```
+
+Rules (`P2P-AI-Gateways/Go/internal/gateway/experience_hints.go`):
+
+| Rule | Why |
+|---|---|
+| Only this gateway's **own** records; foreign records from federation members are never read | section 2.1b: a foreign record is a claim, not this gateway's measurement (OWASP LLM03, LLM01) |
+| A recipe needs at least 2 passes and more passes than failures; an antipattern at least 2 failures and more failures than passes; the best of each by evidence | one lucky or unlucky run does not steer the next one |
+| The record's `origin_trust` must be at or above the run's required trust | public-node work cannot steer a trusted or private run (NIST AC-4) |
+| Every tool name must be among the tools this run is offered; otherwise the record is skipped | no record text, only names the gateway already put in the request (CWE-20 allow-list, OWASP LLM01) |
+| The line is a fixed template; the environment and model are compared, never copied; admin `fact` records are not used | no open words from the store reach the model |
+| Each use adds 1 to the record's `evidence.used`; the run event `run.experience_hint` lists the record ids | audit trail, ids only (NIST AU-2) |
+| Off (the default) keeps the user message byte-for-byte as before | Autopilot eval rounds 5 to 7 stay comparable (`TestExperienceHintsOffKeepsPromptBytes`) |
+
+Not done yet: the protocol vectors in `decentralized/protocol` and an A/B eval round with the setting on (the Autopilot
+thread runs it after round 7 gives baseline pass rates). Foreign records stay out of prompts; S4 (routing) is separate.
 
 #### 2.1b What S3 built (sharing through a federation hub, Go gateway, 2026-11-11)
 
@@ -18313,7 +18352,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | Slice | Content | Owner (proposed) | Safe to build now? |
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
-| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
+| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; S1b's opt-in prompt hint line built 2026-11-14, section 2.1c; vectors in `decentralized/protocol` still open) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
 | S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node built 2026-11-12, section 2.3e; container switch `P2P_NODE_SELF_TRAINING` 2026-11-12, section 2.3f): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; per-project `share_experience` switch S3b built 2026-11-12; not built: the `offers_experience` advert flag, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
@@ -18391,8 +18430,10 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | Windows PC batch st3 (main e8686af) | [2026-11-12_050850Z_selftrain_e8686af](HistoryTest/runs/2026-11-12_050850Z_selftrain_e8686af/RUN.md): Rust and C++ node tests with the tool time limit, Windows | partial: the tool tests pass; the same two stop tests fail in each node |
 | Windows stop fix, cloud (cf21b57) | [2026-11-12_054133Z_node-python_cf21b57](HistoryTest/runs/2026-11-12_054133Z_node-python_cf21b57/RUN.md) (Python 776 passed), [2026-11-12_054308Z_node-rust_cf21b57](HistoryTest/runs/2026-11-12_054308Z_node-rust_cf21b57/RUN.md) (Rust 150), [2026-11-12_054320Z_node-cpp_cf21b57](HistoryTest/runs/2026-11-12_054320Z_node-cpp_cf21b57/RUN.md) (C++ 130), [2026-11-12_054358Z_node-cpp_cf21b57](HistoryTest/runs/2026-11-12_054358Z_node-cpp_cf21b57/RUN.md) and [2026-11-12_054358Z_node-rust_cf21b57](HistoryTest/runs/2026-11-12_054358Z_node-rust_cf21b57/RUN.md) (Windows builds), [2026-11-12_054359Z_node_cf21b57](HistoryTest/runs/2026-11-12_054359Z_node_cf21b57/RUN.md) (5 of 5 faults caught), end to end [2026-11-12_054444Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054444Z_selftrain_cf21b57/RUN.md) (Go), [2026-11-12_054603Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054603Z_selftrain_cf21b57/RUN.md) (Python), [2026-11-12_054714Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054714Z_selftrain_cf21b57/RUN.md) (TypeScript), [2026-11-12_054826Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054826Z_selftrain_cf21b57/RUN.md) (Rust), [2026-11-12_054938Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054938Z_selftrain_cf21b57/RUN.md) (C++), 18 of 18 each | pass |
 | Windows stop fix, PC batch st4 (cf21b57) | [2026-11-12_054001Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054001Z_selftrain_cf21b57/RUN.md) (Python 762 passed, Rust 139, C++ 112 of 112) and [2026-11-12_054442Z_selftrain_cf21b57](HistoryTest/runs/2026-11-12_054442Z_selftrain_cf21b57/RUN.md) (end to end, all five nodes 17 passed, 1 skipped each), Windows | pass |
+| `selftrain_e2e.py` real-model mode, cloud (9cfee57) | [2026-11-14_122626Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md): nine refusal cases of `--ollama-url`/`--model`, then the Go and the Python node against an Ollama stand-in that starts with the model unloaded (the script loads it and unloads it again); [2026-11-14_122856Z_selftrain_9cfee57](HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md): default mock mode, Go node | pass (13 of 13; each node 17 passed, 1 skipped); pass (18 of 18). No real model yet: that run is queued for the PC |
+| S1b experience hints, cloud (cab341c) | [2026-11-14_123653Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md): `go vet ./...` and `go test -race -count=1 ./...` of the Go gateway with the new hint tests; [2026-11-14_123930Z_gateway_cab341c](HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md): five deliberate faults in `experience_hints.go` (off switch, origin trust, evidence threshold, tool allow-list, own records only) | pass (4 of 4 packages); pass (5 of 5 faults caught). After merging main: [2026-11-14_124053Z_gateway_3d23156](HistoryTest/runs/2026-11-14_124053Z_gateway_3d23156/RUN.md), pass (4 of 4 packages) |
 
-Not tested yet: a real model answering the questions; on Windows, a user-input or battery reading that turns false
+Not tested yet: a real model answering the questions (the script has a real-model mode since 2026-11-14, `--ollama-url` with `--model`; the PC run waits for a free PC); on Windows, a user-input or battery reading that turns false
 while an eval runs (the eval should end with `idle_lost`) and the TypeScript node with the defaults (it should report
 `battery_unknown` and never be idle); the nodes on macOS; busybox and a node container with the switch on, and any
 other run inside Docker. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
@@ -18856,6 +18897,22 @@ after it, so a rotation needs no change on the nodes at the moment the gateway s
 A backup pin only helps if its certificate's private key is kept as safe as the live one; a leaked backup key can
 impersonate the gateway to every node that lists it. Remove a pin as soon as its certificate is retired.
 
+#### Gateway certificate renewal without a restart
+The Go gateway re-checks `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` at most every 10 seconds, from the TLS handshake
+(added 2026-11-14). When either file's modification time or size changed it loads the new pair, and the next new
+connection gets the new certificate on all three TLS listeners (API, node port, federation hub member port). Open
+connections keep the certificate they started with. So short-lived certificates (ACME, cert-manager, an internal CA
+with 24-hour certificates) work: let the renewal tool replace both files, and nothing needs a restart.
+
+* Replace the key before or together with the certificate. A pair that does not match (or bad PEM) is refused: the
+  gateway keeps serving the last good pair and logs `tls certificate reload failed, keeping the current one` once per
+  change. It tries again when a file changes again.
+* A file missing for a moment (a tool deleting and writing it) keeps the current pair in service.
+* Every load logs `tls certificate loaded|reloaded (subject=... not_after=...)`; no key material is logged.
+* The first load at start must succeed, or the listener does not start (fail closed).
+* Nodes that pin the gateway need the new certificate's pin first (see the backup pins above). Nodes that trust the CA
+  (`ca_file`) need nothing.
+
 Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
 ### 5. Dependencies
@@ -18870,7 +18927,8 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 ### 6. Limitations and known risks
 * Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
   there. The Rust node has TLS on every platform.
-* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates or the pin. A
+* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates (the Go gateway reloads
+  renewed files without a restart) or the pin. A
   revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list.
 * Pins cover the leaf certificate, not its public key, so a renewed certificate with the same key still needs a new
   pin. Up to four pins (current plus three backups).
@@ -30292,7 +30350,7 @@ that matter for a hub:
 | `GATEWAY_FEDERATION_HUB_PUBKEY_FILE` | empty | Optional: receives the public key (public information) |
 | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE` | none (required) | Secret: token digests, approvals and the pseudonym key ([files/federation-hub-members.md](docs/files/federation-hub-members.md)) |
 | `GATEWAY_FEDERATION_HUB_EXPERIENCE` | `false` | `true` relays experience records between members that opted in ([features/federation-hub.md](docs/features/federation-hub.md) section 2.5). The hub checks every record, sets its origin from the member file and keeps none. Off: the route answers 403. Refused at start-up when the hub is off |
-| `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode |
+| `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode. Renewed files are picked up without a restart (checked at most every 10 s) |
 | `GATEWAY_ID` | `gw-1` | The hub id members pin. Choose it once; changing it stops every member until its restart |
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |
 | `GATEWAY_FEDERATION` | `off` | `on` makes this hub also a member of a parent hub (nested hubs, [features/federation-hub.md](docs/features/federation-hub.md) section 2.8). Its key and token files must differ from the hub's files; it never joins its own hub |
@@ -30954,6 +31012,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
+| `--chaos` | `node`, `backend`, `gateway`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 #### Environment
@@ -30995,6 +31054,10 @@ scripts/load-soak.sh --duration 120 --concurrency 8 -- --allow-status 429,503 --
 scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --sample 60 \
     -- --allow-status 429,503 --max-p95-ms 1500
 
+# Chaos: node-b crashes at 60 s and comes back at 120 s; at most 2 % errors, the rest served or shed.
+scripts/load-soak.sh --lang go --chaos node --duration 180 --concurrency 4 --rate 1.5 --window 30 \
+    -- --allow-status 429,503 --max-error-rate 0.02
+
 # Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
 scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
 ```
@@ -31025,7 +31088,7 @@ default). That is the known poll delay, not load ([latency-baseline.md](docs/com
 * Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
   not know. Follow-up: nodes advertise them and the gateway plans with them.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](docs/features/gateway-replicas.md)).
-* The soak ran one hour, not 24 h; chaos tests (killing nodes, network loss) are not covered yet.
+* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash and a gateway restart; network loss and packet delay between gateway and node are not covered (they need a network fault tool in the stack).
 
 ### Troubleshooting
 
@@ -31651,11 +31714,13 @@ docker compose -p p2p-ai-multi-<hex> -f deploy/compose.yml -f deploy/compose.mul
   * a secret on a command line.
 * Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests, `--no-build`: all four phases pass (9/9, 6/6, 6/6, 5/5). Cleanup left no containers, volumes or env file.
 
+* **Docker on the maintainer's Windows PC (2026-11-14, Docker Desktop 29.9.2, main 1085c822):** all five node languages, images built from the Dockerfiles: 26 of 26 checks each (9, 6, 6, 5 over the four phases): [python](HistoryTest/runs/2026-11-14_121704Z_docker-multi_1085c82/RUN.md), [go](HistoryTest/runs/2026-11-14_121906Z_docker-multi_1085c82/RUN.md), [rust](HistoryTest/runs/2026-11-14_122019Z_docker-multi_1085c82/RUN.md), [typescript](HistoryTest/runs/2026-11-14_122235Z_docker-multi_1085c82/RUN.md), [cpp](HistoryTest/runs/2026-11-14_122420Z_docker-multi_1085c82/RUN.md).
+
 ### Limitations
 * One Docker host and mock Ollamas. It checks routing, failover and identity, not model quality or GPU placement.
 * Load spreading is not checked. The requests are sequential, so with nothing in flight the scheduler may pick the same node every time; the `INFO` line shows the split. In the cloud run, node B served all four model A requests.
 * Two nodes only, and no overload: a node at its in-flight limit is not tested here. The single-node smoke's cancellation checks cover the per-key concurrency limit.
-* The other node languages have not run this test in Docker yet. They share the attach protocol the Python node uses, and `--node-lang` selects them.
+* Every node language has run it in Docker on the PC (2026-11-14), not yet on a Linux host.
 
 ### Troubleshooting
 
@@ -35357,6 +35422,7 @@ no Docker.
 
 ```
 python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
+                            [--ollama-url http://127.0.0.1:PORT --model NAME]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
@@ -35365,6 +35431,8 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--cpp-bin` | none | a file | With `--node cpp` only: run this already built `p2pnode` binary (copied into the work folder) instead of building one. For machines that build the C++ dependencies offline (see `P2P-AI-Nodes/CPP/README.md`). Any other use exits 2. | The script runs the file you name: give it a binary you built from this checkout, never one from elsewhere. |
 | `--timeout` | 180 | 30-900 | Seconds to wait for the first score after the node started. | none |
 | `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
+| `--ollama-url` | none (the mock) | `http://<loopback>:<port>`: host `127.0.0.1`, `localhost` or `::1`, explicit port, no path, user, query or fragment | Real-model mode (added 2026-11-14): use an Ollama that already runs on this machine instead of the mock. Needs `--model`. Anything outside the allowed form exits 2. | The allow-list keeps the eval prompts and the model commands on this machine (CWE-918). The node is given `allowed_models: [NAME]` and `auto_load: false`. |
+| `--model` | none | an Ollama model name (`^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$`), already installed | Real-model mode: the model the node measures. The script never pulls: a model that is not in `/api/tags` exits 2. It also exits 2 when the Ollama has **another** model loaded, so the run never measures, pins or unloads a model you are using. When the model is not loaded yet, the script loads it (keep alive 900 s) and unloads it at the end, because the node's eval calls set `keep_alive: -1`. When it was already loaded, it stays loaded. Any score from 0 to 8 passes, and the generation count check is reported as SKIP. | Loading a model takes memory and, on a CPU, minutes; use a small model such as `qwen2.5:3b`. While the run lasts, do not load two more models in the same Ollama: the node's cap of 2 loaded models would unload the largest. |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -35400,7 +35468,8 @@ files are guarded by ACLs, not POSIX mode bits. A skipped check is never counted
 
 The mock Ollama echoes the prompt, so the model "fails" every question: 0 of 8 is the expected score (1 or 2 can
 happen when the random numbers make the echoed prompt end in the right number). The check proves the wiring and the
-counts, not model quality. A real model run belongs in the PC batch.
+counts, not model quality. A real model run belongs in the PC batch: `--ollama-url` with `--model` (added 2026-11-14)
+runs the same checks against your own Ollama, where any score from 0 to 8 passes.
 
 ### How it is secure
 
@@ -35443,6 +35512,9 @@ python3 scripts/selftrain_e2e.py --node cpp
 # The C++ node from a build you made yourself (for example with the dependencies built offline)
 python3 scripts/selftrain_e2e.py --node cpp --cpp-bin P2P-AI-Nodes/CPP/build/p2pnode
 
+# Real-model mode: your own Ollama on this machine, a small installed model (loaded and unloaded by the script)
+python3 scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:11434 --model qwen2.5:3b --timeout 600
+
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
   --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
@@ -35476,6 +35548,10 @@ with the node's own reasons, for example `[node reports: ['user_input']]` (fixed
 | exit 2 after a CMake error with `--node cpp` | a dependency download failed or did not match its SHA-256 pin, or the node does not compile | read the printed error; for a download that is blocked, build offline as `P2P-AI-Nodes/CPP/README.md` describes and pass `--cpp-bin`; never remove a pin |
 | on Windows: exit 2, `the gateway did not start` or the mock never answers, `WinError 10106` in a log | an older copy of this script that did not pass `SYSTEMROOT` to the children | use the current script |
 | `FAIL: node: opted in, not idle yet ... [node reports: [...]]` or `FAIL: gateway: a score row appears ... [node reports: [...]]` | the node is held by the reason shown (for example `cpu_util` on a busy machine, `battery_unknown` where the power source cannot be read) | remove the cause or run on a quieter machine; with `--keep`, read `node.log` |
+| exit 2, `--ollama-url (http, loopback, explicit port) and --model ... go together` | one of the two is missing, the URL is not plain loopback http with a port, or the model name has characters outside the pattern | pass both, for example `--ollama-url http://127.0.0.1:11434 --model qwen2.5:3b` |
+| exit 2, `the model ... is not installed in that Ollama` | the model is not in `ollama list` | `ollama pull NAME` yourself first; the script never pulls |
+| exit 2, `another model is loaded in that Ollama` | something else uses that Ollama right now | wait, or unload it (`ollama stop NAME`) if it is yours, then run again |
+| real-model mode: `FAIL: gateway: a score row appears ...` with no reason shown | eight generations took longer than `--timeout` (a CPU-only machine with a large model) | a smaller model, or `--timeout 900` |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ### Test evidence
@@ -37688,6 +37764,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_NET_MAX_TEXT_BYTES` | integer | `65536` | 4096 to 1048576 | no | Most page text one `web_fetch` call returns; a larger `max_chars` is lowered to it and the result says `truncated`. In agent runs a page is cut to at most 16000 bytes even when this is larger, so that it fits the run's tool-result limit. **Security:** bounds what one call can put into a model's context and into an answer (CWE-400, CWE-770). |
 | `GATEWAY_EXPERIENCE` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL experience store ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1, ADR-023 slice S1): the gateway keeps records of what worked in Autopilot runs (tool sequences as recipes or antipatterns, pass/fail counts per task type, model and environment) and facts an admin writes, at `/v1/experimental/experience`. Records hold tool names, fixed task types, the environment label and the model name, never titles, paths, arguments, prompts or results. Nothing reads them into prompts yet. Security: off by default; the store file is owner-only and a damaged file stops start-up (CWE-636); facts are admin-only, cleaned, capped at 400 bytes and refused when they look like a credential (CWE-20, CWE-200). |
 | `GATEWAY_EXPERIENCE_MAX_RECORDS` | integer | `5000` | 100 to 100000 | no | Most experience records kept; over the cap the lowest-evidence, oldest records drop first; records not seen for 90 days expire (CWE-770). |
+| `GATEWAY_EXPERIENCE_HINTS` | boolean | `false` | `true`, `false` | no (needs `GATEWAY_EXPERIENCE=true`; otherwise start-up stops) | EXPERIMENTAL ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1c, ADR-023 slice S1b): each Autopilot work run's task gets one fixed line naming the tool order of this gateway's own best-supported recipe (at least 2 passes) and failed pattern (at least 2 failures) for the same task type, environment and model. **Security:** own records only, never foreign ones; records from lower-trust work are not used for a higher-trust run; only tool names the run is offered; no record text; each use is counted and logged as `run.experience_hint` with record ids. Recommended: `false` in production until an A/B eval round shows it helps; off keeps prompts byte-for-byte unchanged. |
 | `GATEWAY_EXPERIENCE_SHARE` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1b, ADR-023 slice S3): this gateway, as a federation member, sends its own `route`, `recipe` and `antipattern` records to its hub, 32 at a time every 10 minutes, for the hub to relay to members that accept them. Needs `GATEWAY_EXPERIENCE=true` (otherwise start-up stops) and a federation link to a hub that relays. **Security:** off by default. What leaves: task type, operating-system label without the image name, model name, tool names, four counts; never facts, titles, paths, arguments, prompts, results, project or key ids (CWE-200). Other members see them under a stable pseudonym of this gateway. Recommended: `false` unless you want to contribute. |
 | `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | enum | `none` | `none`, `trusted`, `public` (other values stop start-up) | no | EXPERIMENTAL (same section): the lowest origin level of other gateways' records this gateway stores when its hub relays them; `none` refuses them. Needs `GATEWAY_EXPERIENCE=true` for `trusted` or `public`. **Security:** foreign records are other operators' claims. Each is checked against a closed shape, its origin level is lowered to the level the hub approved the sender at, and it is stored apart from this gateway's own records (`experience/foreign.json`, capped per origin and in total, oldest first); nothing reads them into a prompt or a routing decision yet (CWE-20, CWE-807, CWE-770; NIST AC-4). `public` also stores records of members the hub operator approved only as public. Recommended: `none`; `trusted` when you trust the hub and its trusted members. |
 | `GATEWAY_SELF_TRAINING` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL idle evaluations ([features/network-self-training.md](docs/features/network-self-training.md) section 2.3a, ADR-023 slice S2c): an attached node that opted in (`self_training` in its node file, kind `eval`) and reports `idle_ready` gets a signed `eval_job` with eight short questions for one loaded model; the gateway grades the answers and keeps pass counts per model digest, environment and trust level at `/v1/experimental/self-training`. No model is trained and nothing is routed by the scores yet. Security: off by default; answers are capped, graded and dropped; the score file is owner-only, holds no prompt, answer or node identity, and a damaged file stops start-up (CWE-636); admins can pause it (`POST /v1/admin/self-training/pause`). |
@@ -37732,7 +37809,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 
 Fixed in the file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_TLS_CERT=/tls/gateway.crt`, `GATEWAY_TLS_KEY=/tls/gateway.key`, `GATEWAY_NODE_KEY_FILE=/data/gateway-node.key`, `GATEWAY_NODE_PUBKEY_FILE=/pub/gateway_public_key_hex`, `GATEWAY_NODE_APPROVALS_FILE=/data/node-approvals.json`, `GATEWAY_STATE_FILE=/data/gateway-state.json`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_ALLOW_PRIVATE_NODES=false`, `GATEWAY_MAX_BODY_BYTES=16777216`. There is no `GATEWAY_ALLOW_INSECURE_HTTP`.
 
-Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs `docker compose restart gateway`; if suppliers pinned the old certificate, they need the new pin first.
+Load order: shell environment, then `deploy/gateway/.env`. Changes need `docker compose up -d` (recreate), not a restart. A new certificate (renewal) needs no restart: replace `gateway.crt` and `gateway.key` in `GATEWAY_TLS_DIR` and the gateway serves the new pair to new connections within about 10 seconds; a pair that does not match is refused and the old one stays in service ([../features/node-gateway-tls.md](docs/features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)). If suppliers pinned the old certificate, they need the new pin first.
 
 Complete example `.env` with placeholders:
 
@@ -39166,7 +39243,8 @@ network, so nothing can be installed through this list.
 What the experimental experience store ([features/network-self-training.md](docs/features/network-self-training.md)
 sections 2.1a and 2.1b) writes to disk. Nothing here is configuration. The files exist only while
 `GATEWAY_EXPERIENCE=true`; they are development-stage data of an opt-in feature and no other part of the gateway reads
-them.
+them, except the opt-in hint line of `GATEWAY_EXPERIENCE_HINTS` (feature section 2.1c, added 2026-11-14), which reads
+this gateway's own records (never the foreign file) and raises a used record's `evidence.used` by one.
 
 ### Layout
 

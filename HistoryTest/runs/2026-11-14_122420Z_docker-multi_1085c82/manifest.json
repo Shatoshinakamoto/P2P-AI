@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "36aeb1d8d7d4c38d0cb25b029245b50e3fe5b0f23d5581b23650abe55d18c426",
+   "size": 1877
+  },
+  "command.txt": {
+   "sha256": "0d99c07e49f307f1509a48394c3acb7887bc9ef9deef5fa382b846dd2e4fca85",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "6e907ab2a8042f2e971ddd0023ef32ba7f66fe7ad7f72129200d2595f638a5bd",
+   "size": 264
+  },
+  "logs/output.log": {
+   "sha256": "23819a70919fecceee8241663ba13852b88faf24d6bd40362b85c6112eb8945f",
+   "size": 28414
+  },
+  "results/summary.txt": {
+   "sha256": "9880fb1f5a4b06c3d2c2a1aca1d35a361e599765467dcb35853760ac21b20a80",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2d3a16f687a3051cca03c7519bd4f99fe4a52e2e58100181669acc0082c7c9b",
+  "run_id": "2026-11-14_122235Z_docker-multi_1085c82"
+ },
+ "run": {
+  "area": "docker-multi",
+  "branch_or_pr": "local/multi-lang-load",
+  "collected_utc": "",
+  "commit": "1085c822244051c7536039d5e8ff9753a84c1f50",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:24:20Z",
+  "dirty": true,
+  "duration_s": 128.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_122420Z_docker-multi_1085c82",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 13
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Multi-node Docker suite with two cpp nodes (Windows Docker Desktop)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

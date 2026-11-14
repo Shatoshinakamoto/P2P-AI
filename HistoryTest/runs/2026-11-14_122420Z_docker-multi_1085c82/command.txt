@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python -I scripts/p2p.py docker-multi --node-lang cpp --report C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/multi/cpp.json

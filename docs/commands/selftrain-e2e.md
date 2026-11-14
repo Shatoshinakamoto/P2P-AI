@@ -17,6 +17,7 @@ no Docker.
 
 ```
 python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
+                            [--ollama-url http://127.0.0.1:PORT --model NAME]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
@@ -25,6 +26,8 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--cpp-bin` | none | a file | With `--node cpp` only: run this already built `p2pnode` binary (copied into the work folder) instead of building one. For machines that build the C++ dependencies offline (see `P2P-AI-Nodes/CPP/README.md`). Any other use exits 2. | The script runs the file you name: give it a binary you built from this checkout, never one from elsewhere. |
 | `--timeout` | 180 | 30-900 | Seconds to wait for the first score after the node started. | none |
 | `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
+| `--ollama-url` | none (the mock) | `http://<loopback>:<port>`: host `127.0.0.1`, `localhost` or `::1`, explicit port, no path, user, query or fragment | Real-model mode (added 2026-11-14): use an Ollama that already runs on this machine instead of the mock. Needs `--model`. Anything outside the allowed form exits 2. | The allow-list keeps the eval prompts and the model commands on this machine (CWE-918). The node is given `allowed_models: [NAME]` and `auto_load: false`. |
+| `--model` | none | an Ollama model name (`^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$`), already installed | Real-model mode: the model the node measures. The script never pulls: a model that is not in `/api/tags` exits 2. It also exits 2 when the Ollama has **another** model loaded, so the run never measures, pins or unloads a model you are using. When the model is not loaded yet, the script loads it (keep alive 900 s) and unloads it at the end, because the node's eval calls set `keep_alive: -1`. When it was already loaded, it stays loaded. Any score from 0 to 8 passes, and the generation count check is reported as SKIP. | Loading a model takes memory and, on a CPU, minutes; use a small model such as `qwen2.5:3b`. While the run lasts, do not load two more models in the same Ollama: the node's cap of 2 loaded models would unload the largest. |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -60,7 +63,8 @@ files are guarded by ACLs, not POSIX mode bits. A skipped check is never counted
 
 The mock Ollama echoes the prompt, so the model "fails" every question: 0 of 8 is the expected score (1 or 2 can
 happen when the random numbers make the echoed prompt end in the right number). The check proves the wiring and the
-counts, not model quality. A real model run belongs in the PC batch.
+counts, not model quality. A real model run belongs in the PC batch: `--ollama-url` with `--model` (added 2026-11-14)
+runs the same checks against your own Ollama, where any score from 0 to 8 passes.
 
 ## How it is secure
 
@@ -103,6 +107,9 @@ python3 scripts/selftrain_e2e.py --node cpp
 # The C++ node from a build you made yourself (for example with the dependencies built offline)
 python3 scripts/selftrain_e2e.py --node cpp --cpp-bin P2P-AI-Nodes/CPP/build/p2pnode
 
+# Real-model mode: your own Ollama on this machine, a small installed model (loaded and unloaded by the script)
+python3 scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:11434 --model qwen2.5:3b --timeout 600
+
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
   --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
@@ -136,6 +143,10 @@ with the node's own reasons, for example `[node reports: ['user_input']]` (fixed
 | exit 2 after a CMake error with `--node cpp` | a dependency download failed or did not match its SHA-256 pin, or the node does not compile | read the printed error; for a download that is blocked, build offline as `P2P-AI-Nodes/CPP/README.md` describes and pass `--cpp-bin`; never remove a pin |
 | on Windows: exit 2, `the gateway did not start` or the mock never answers, `WinError 10106` in a log | an older copy of this script that did not pass `SYSTEMROOT` to the children | use the current script |
 | `FAIL: node: opted in, not idle yet ... [node reports: [...]]` or `FAIL: gateway: a score row appears ... [node reports: [...]]` | the node is held by the reason shown (for example `cpu_util` on a busy machine, `battery_unknown` where the power source cannot be read) | remove the cause or run on a quieter machine; with `--keep`, read `node.log` |
+| exit 2, `--ollama-url (http, loopback, explicit port) and --model ... go together` | one of the two is missing, the URL is not plain loopback http with a port, or the model name has characters outside the pattern | pass both, for example `--ollama-url http://127.0.0.1:11434 --model qwen2.5:3b` |
+| exit 2, `the model ... is not installed in that Ollama` | the model is not in `ollama list` | `ollama pull NAME` yourself first; the script never pulls |
+| exit 2, `another model is loaded in that Ollama` | something else uses that Ollama right now | wait, or unload it (`ollama stop NAME`) if it is yours, then run again |
+| real-model mode: `FAIL: gateway: a score row appears ...` with no reason shown | eight generations took longer than `--timeout` (a CPU-only machine with a large model) | a smaller model, or `--timeout 900` |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ## Test evidence

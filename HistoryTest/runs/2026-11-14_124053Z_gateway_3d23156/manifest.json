@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c57470fee940398cefafbfba18d3ab2ae77845c979895ea4ab1b63c3f64111f",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "5a5d1bcfb712e41ff72395706c09220e7b793e58aa99e3aee73c40239c9baec0",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "671414f134f21fcafbbc7e72a14895f7d58c5c5ff068826aadd67d3642744b02",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e686499aaf287cc49c6ea66e3fe7fafca9143467ec92f44ad271f73d24ebe220",
+   "size": 367
+  },
+  "results/summary.txt": {
+   "sha256": "39e979f5afed357362f74555974fe9b561773f876418a48f75c33b95712a2043",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "51f99149fad77cc95289304d271ba21755395a1b1f1c4d887de8a1e6b2c494a0",
+  "run_id": "2026-11-14_123930Z_gateway_cab341c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "3d23156e177bd3d9c5071ebaaca0f9cdf16f2771",
+  "count_unit": "packages",
+  "date_utc": "2026-11-14T12:40:53Z",
+  "dirty": false,
+  "duration_s": 104.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_124053Z_gateway_3d23156",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite with -race, S1b merged with current main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

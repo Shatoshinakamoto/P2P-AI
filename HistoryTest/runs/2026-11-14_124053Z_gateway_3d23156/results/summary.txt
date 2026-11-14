@@ -1,0 +1,11 @@
+id: 2026-11-14_124053Z_gateway_3d23156
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 104.7
+commit: 3d23156e177bd3d9c5071ebaaca0f9cdf16f2771
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9802a05f149d10e39fb9b639a38a22007e80f156c17f022c3cca5f0d825a5075",
+   "size": 1883
+  },
+  "command.txt": {
+   "sha256": "e8d1b08591309ce6a4980cf5c9ec8e3623fb4d5e2be7d7fe199b2e9ce668c894",
+   "size": 267
+  },
+  "environment.md": {
+   "sha256": "a59ab3dd623b66a582667cdcc336c1d0d50609d407d7c408f4c9d45f994112e7",
+   "size": 264
+  },
+  "logs/output.log": {
+   "sha256": "365747d94ee46d1fd0e6e6defd61855a35fd04716c38965bacf608ddd69b1ee3",
+   "size": 21177
+  },
+  "results/summary.txt": {
+   "sha256": "933664b58948f4d1e39bbc7a337fd85339d94dae5cc64898c51ffcb8c6ec7495",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d3d9f48b6e12c84a812d6c088492b3b48d94726feb05a3d41e41c852f905d8f",
+  "run_id": "2026-11-12_213719Z_peer-node-relay_46aac8e"
+ },
+ "run": {
+  "area": "docker-multi",
+  "branch_or_pr": "local/multi-lang-load",
+  "collected_utc": "",
+  "commit": "1085c822244051c7536039d5e8ff9753a84c1f50",
+  "count_unit": "",
+  "date_utc": "2026-11-14T12:17:04Z",
+  "dirty": true,
+  "duration_s": 117.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_121704Z_docker-multi_1085c82",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 13
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Multi-node Docker suite with two python nodes (Windows Docker Desktop)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

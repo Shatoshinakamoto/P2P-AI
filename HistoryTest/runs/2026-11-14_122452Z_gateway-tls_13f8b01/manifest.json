@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bfadb814371804bda4b30fdebebf575f2d2d8f8af7fd9a56fad7f40ded0da158",
+   "size": 1375
+  },
+  "command.txt": {
+   "sha256": "6a9696907a48b11b2a4ef5cdb9efde2b5e8053e7fb8ee31a9ae2a295ee7f2c25",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "8bee325782ee9dd7f6eb2fb2bef290b610e20bb8c17e6a52281745d1fef32352",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "a7bd0d77b0e5dfaae5fc2d8aced61a10762bedd341ed21eb0fd975b07d3058e2",
+   "size": 1185
+  },
+  "results/summary.txt": {
+   "sha256": "d0d7a972a4e2b066b734c27b798d02adefdd15667b0758a5a7ec6e656d5bd4f3",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "226360be50ed1649b93bc81e63ce578be5e1d5c8f51d1c2c4b37beea1496a203",
+  "run_id": "2026-11-12_222053Z_test-matrix-docs_aec5022"
+ },
+ "run": {
+  "area": "gateway-tls",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "13f8b01c7d76e1470e9c5191d157077f6a9d655d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-14T12:24:52Z",
+  "dirty": true,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-14_122452Z_gateway-tls_13f8b01",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gateway-tls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

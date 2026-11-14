@@ -40,6 +40,76 @@
 - **Verification:** `runs/2026-11-14_124520Z_desktop-commander-deps_a708aea` (the finding is listed); the bounds are
   tested in `runs/2026-11-14_124245Z_gateway-go_a708aea` and `runs/2026-11-14_124414Z_desktop-commander-client_a708aea`.
 
+## 2026-11-14 — Experience hints (S1b): stored experience reaches a prompt only as fixed text
+- **Type:** hardening (new opt-in feature reviewed against its threat model)
+- **CVE / CWE / advisory:** none; OWASP LLM01 (prompt injection), LLM03 (data poisoning), CWE-20, CWE-770
+- **Severity:** not scored. New risk: records of past runs now influence a model's prompt when the switch is on.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/experience_hints.go` (new), `missions_autopilot.go`
+  (`workUserPrompt`), `config.go`, `admin_ui.go` (wizard schema), `agent_runs.go` (event type).
+- **What changed:** off by default and refused at start-up without the experience store. The line is a fixed template
+  holding only the task type (fixed menu), counts and tool names, each of which must be among the tools the run is
+  offered. Only this gateway's own records are read, never foreign records from federation members. A record must have
+  at least 2 passes (or failures for an antipattern) with the majority on that side, and its `origin_trust` must be at
+  or above the run's trust level. Use is counted and logged with record ids only.
+- **Why it is secure now:** no free text from the store (admin facts, model or environment strings, foreign claims)
+  can reach the model (OWASP LLM01, CWE-20 allow-list); one run or lower-trust work cannot steer a run (LLM03,
+  NIST AC-4, SI-10); the message stays inside its size cap (CWE-770); every use is auditable (NIST AU-2). Residual
+  risk: a node that serves trusted work could still produce a misleading tool order through runs it influences; the
+  line is labelled "a guide, not a rule" and the setting stays off until an A/B eval round shows it helps.
+- **Verification:** [2026-11-14_123653Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md) (Go gateway, `-race`, 4 of 4 packages),
+  [2026-11-14_123930Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md) (5 of 5 deliberate faults caught).
+
+## 2026-11-14 — selftrain_e2e real-model mode: loopback allow-list and no model side effects
+- **Type:** hardening (new test option reviewed against its threat model)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-20, CWE-400
+- **Severity:** not scored. Test tooling only; nothing ships in a product image.
+- **Affected:** `scripts/selftrain_e2e.py` (`--ollama-url`, `--model`), `docs/commands/selftrain-e2e.md`.
+- **What changed:** `--ollama-url` must be plain `http` on `127.0.0.1`, `localhost` or `::1` with an explicit port and no
+  user, path, query or fragment; `--model` must match a strict Ollama name pattern. The script never pulls, refuses to
+  start when another model is loaded, gives the node `allowed_models: [NAME]` and `auto_load: false`, and unloads at the
+  end only the model it loaded itself (the node's eval calls set `keep_alive: -1`).
+- **Why it is secure now:** eval prompts and model commands cannot be sent to another machine (allow-list, CWE-918,
+  OWASP ASVS V5.1); malformed names are refused (CWE-20); the run cannot measure, pin or unload a model the caller uses
+  for other work, and does not leave a model holding memory (CWE-400). Accepted risk: if two more models are loaded
+  into the same Ollama during the run, the node's cap of two loaded models unloads the largest; documented on the
+  command page.
+- **Verification:** [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md)
+  (9 refusal cases exit 2; Go and Python node load, score and unload; 13 of 13),
+  [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md) (default mode, 18 of 18).
+## 2026-11-14 — Go gateway: certificate renewal without a restart, last good pair kept
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-636, CWE-400
+- **Severity:** not scored. Before, the certificate was read once at start, so renewing a short-lived certificate
+  needed a restart; operators tended to choose long-lived certificates instead, which keeps a stolen key useful longer
+  given that no node checks CRL or OCSP.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/certreload.go` (new), `server.go` (`Serve`, `ServeNodeAttach`),
+  `federation_hub.go` (`ServeFederationHub`).
+- **What changed:** one `certReloader` per gateway serves the certificate through `tls.Config.GetCertificate`. A
+  handshake re-stats the two files at most every 10 seconds and loads a changed pair with `tls.LoadX509KeyPair`.
+- **Why it is secure now:** the first load must succeed (fail closed); a mismatched or malformed new pair is refused
+  and the last good pair stays in service, logged once per change (NIST SC-12, SC-17); the re-check is rate limited so
+  clients cannot force file reads (CWE-400); TLS 1.2 minimum on every listener is unchanged (NIST SC-8, SP 800-52r2).
+  No key material is logged, only subject and not_after.
+- **Verification:** `go test -run CertReload -v ./internal/gateway/` (renewal served to the next handshake, broken
+  key, bad PEM and a missing file keep the last good pair, recovery after failures, the interval, fail-closed first
+  load) and the full `go test ./...`, all pass. HistoryTest records of 2026-11-14.
+## 2026-11-14 — Federation Hub site: operator-only project pins
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-285, CWE-359
+- **Severity:** not applicable (no CVE)
+- **Affected:** `decentralized/gateway/src/projects.ts`, `dgateway.ts`, `hub_view.ts`; `decentralized/web/src/pages/HubClusters.tsx`
+- **What changed:** a project's pool requests can be pinned to a hub cluster. Only the operator can set a pin, through an operator-gated and audited route, and project owners get 403. The cluster name is checked against the hub's rule both when it is set and when it is loaded. The hub receives only the cluster name, next to the existing pseudonym.
+- **Why it is secure now:**
+  - Server-side authorization (CWE-285, NIST AC-3).
+  - Allow-listed input (CWE-20).
+  - No project identity reaches the hub (CWE-359).
+  - Every change is audited (NIST AU-2).
+  - The header name avoids the Go gateway's `X-P2P-Cluster` tier switch, so a pin cannot change tier routing.
+- **Verification:**
+  - Gateway unit tests (owner 403, bad names 400, unknown project 404, header sent or omitted, audit) and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub.
+  - See the HistoryTest runs of this change.
+
 ## 2026-11-12 — test_matrix: project files go to more nodes, under the same controls
 - **Type:** hardening (new feature reviewed against its threat model)
 - **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-639, CWE-613, CWE-400, CWE-200, OWASP LLM09
@@ -343,7 +413,6 @@
 - **Verification:** review; the forwards are shown by `HistoryTest/runs/2026-11-12_182756Z_windows-vm-compose_310b9f0`
   (passt `-t 3389,7400 -u 3389`). A real VM run is to confirm the guest sees containers' real addresses (passt), so
   that `LocalSubnet` matches.
-
 
 ## 2026-11-12 — Go gateway: Redis TLS checks cannot be turned off from the URL; Sentinel and Cluster modes
 - **Type:** patch (skip_verify) and hardening (new modes)

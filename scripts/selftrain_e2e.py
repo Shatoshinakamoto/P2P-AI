@@ -14,7 +14,14 @@ path:
 The mock Ollama echoes the prompt, so the expected score is 0 (or, by rare coincidence of the random numbers,
 1 or 2) of 8. The check is about the wiring and the counts, not about model quality.
 
-Inputs: none besides the checkout; --node, --cpp-bin, --timeout, --idle-after and --keep (see the docs page).
+Real-model mode (added 2026-11-14, --ollama-url and --model): instead of the mock, the node talks to an Ollama the
+caller already runs on this machine, with a model already installed there. The script loads the model if it is not
+loaded yet (and unloads it again at the end, because the node's eval calls keep it loaded with keep_alive -1), and
+any score from 0 to 8 is accepted, because a real model's quality is not what this check is about. The script never
+pulls a model.
+
+Inputs: none besides the checkout; --node, --cpp-bin, --timeout, --idle-after, --keep, --ollama-url and --model
+(see the docs page).
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
 with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
@@ -25,6 +32,11 @@ Security notes:
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78).
   - SECURITY: the work folder is created by tempfile.mkdtemp (0700) and removed afterwards unless --keep is set.
   - SECURITY: child processes are always terminated in a finally block, so a failed run leaves no listener behind.
+  - SECURITY: --ollama-url must be plain http on a loopback address with an explicit port and no path, user or
+    query (allow-list, CWE-918: the script cannot be pointed at another machine), and --model must match a strict
+    name pattern (CWE-20). The model must already be installed; nothing is pulled. The script refuses to start
+    when the Ollama already has another model loaded, so the node cannot measure, pin or unload a model the
+    caller is using for something else.
   - SECURITY: every child gets an environment built from scratch (child_env): PATH and, on Windows, only the system
     folder variable Winsock needs plus profile and temp variables pointed into the work folder (CWE-526: no keys or
     proxy settings from the caller's shell reach the children; nothing is written to the caller's real profile).
@@ -52,15 +64,20 @@ import shutil
 import socket
 import subprocess
 import sys
+import re
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "mock-model:1b"
+# SECURITY: allow-list for --model (CWE-20): Ollama-style names such as qwen2.5:3b or library/llama3.2:1b only.
+MODEL_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$")
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 GATEWAY_ID = "selftrain-e2e"
 # Windows runs a native binary only under its .exe name; elsewhere there is no suffix.
 EXE = ".exe" if os.name == "nt" else ""
@@ -98,7 +115,7 @@ def http(url: str, method: str = "GET", key: str = "", timeout: float = 5.0, bod
     """Do one loopback HTTP request. Returns (status, parsed JSON or None). Never raises on HTTP errors.
 
     body, when given, is sent as JSON (scripts/pull_heartbeat_e2e.py). SECURITY: url is always built by this script
-    from 127.0.0.1 and a port it chose (no SSRF surface).
+    from 127.0.0.1 and a port it chose, or from --ollama-url after the loopback allow-list check (no SSRF surface).
     """
     data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
     req = urllib.request.Request(url, method=method, data=data)
@@ -241,6 +258,48 @@ def node_command(node: str, node_bin: Path, work: Path, cfg_path: Path) -> tuple
     return [sys.executable, "-m", "p2pnode", "--config", str(cfg_path)], node_env
 
 
+def loopback_ollama_url(raw: str) -> str | None:
+    """Check --ollama-url against the allow-list and return it normalised (no trailing slash), or None.
+
+    :param raw: the caller's value, for example http://127.0.0.1:11434.
+    :returns: "http://<host>:<port>" when the scheme is http, the host is a loopback name or address, an explicit
+        port is given and there is no user, path, query or fragment; None otherwise.
+
+    SECURITY: allow-list check (CWE-918, CWE-20). The node sends its eval prompts and loads models through this URL,
+    so it must stay on this machine.
+    """
+    try:
+        u = urllib.parse.urlsplit(raw.strip())
+        port = u.port
+    except ValueError:
+        return None
+    if u.scheme != "http" or u.hostname not in LOOPBACK_HOSTS or port is None or u.username or u.password:
+        return None
+    if u.path not in ("", "/") or u.query or u.fragment:
+        return None
+    host = f"[{u.hostname}]" if ":" in u.hostname else u.hostname
+    return f"http://{host}:{port}"
+
+
+def ollama_loaded(ol_url: str) -> list[dict] | None:
+    """Return the models a real Ollama reports as loaded (/api/ps), as dicts with name and digest, or None on error."""
+    status, body = http(ol_url + "/api/ps")
+    if status != 200 or not isinstance(body, dict):
+        return None
+    out = []
+    for m in body.get("models") or []:
+        if isinstance(m, dict):
+            out.append({"name": str(m.get("name") or m.get("model") or ""), "digest": str(m.get("digest") or "").lower()})
+    return out
+
+
+def ollama_keep(ol_url: str, model: str, keep_alive: int, timeout: float) -> bool:
+    """Load (keep_alive -1 or a positive number of seconds) or unload (0) a model with an empty /api/generate."""
+    status, _ = http(ol_url + "/api/generate", "POST", timeout=timeout,
+                     body={"model": model, "prompt": "", "keep_alive": keep_alive, "stream": False})
+    return status == 200
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--node", choices=("go", "python", "typescript", "rust", "cpp"), default="go",
@@ -250,7 +309,19 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for the first score (30-900, default 180)")
     ap.add_argument("--idle-after", type=int, default=60, help="the node's self_training.idle_after_s (60-600, default 60)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config, score file) and print its path")
+    ap.add_argument("--ollama-url", default=None,
+                    help="real-model mode: a loopback Ollama already running here, e.g. http://127.0.0.1:11434")
+    ap.add_argument("--model", default=None, help="real-model mode: an installed model to measure, e.g. qwen2.5:3b")
     args = ap.parse_args()
+    real = args.ollama_url is not None or args.model is not None
+    if real:
+        # Real-model mode needs both settings, each checked against its allow-list (see the module docstring).
+        args.ollama_url = loopback_ollama_url(args.ollama_url or "")
+        if args.ollama_url is None or not args.model or not MODEL_NAME.match(args.model):
+            print("--ollama-url (http, loopback, explicit port) and --model (an Ollama model name) go together",
+                  file=sys.stderr)
+            return 2
+    model = args.model if real else MODEL
     if not 30 <= args.timeout <= 900 or not 60 <= args.idle_after <= 600:
         print("--timeout must be 30-900 and --idle-after 60-600", file=sys.stderr)
         return 2
@@ -265,6 +336,7 @@ def main() -> int:
     procs: list[subprocess.Popen] = []
     logs = []
     c = Checks()
+    loaded_by_us = False  # real-model mode: unload the model at the end only when this run loaded it
     try:
         # 1. Build the binaries from this checkout (build() below).
         built = build(args.node, args.cpp_bin, work)
@@ -286,13 +358,46 @@ def main() -> int:
             procs.append(p)
             return p
 
-        # 3. Mock Ollama on loopback (test-only stand-in; it echoes the prompt).
-        ol_env = child_env(work, {"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "MOCK_OLLAMA_MODELS": MODEL,
-                                  "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"})
-        start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
-        ol_url = f"http://127.0.0.1:{ol_port}"
-        if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
-            return 2
+        # 3. The model backend: the mock Ollama on loopback (test-only stand-in; it echoes the prompt), or in
+        #    real-model mode the caller's own Ollama with the named model loaded.
+        digest = hashlib.sha256(MODEL.encode()).hexdigest()  # the mock's stand-in digest for its model
+        if real:
+            ol_url = args.ollama_url
+            if not wait_for("Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
+                return 2
+            status, tags = http(ol_url + "/api/tags", timeout=15)
+            names = {str(m.get("name") or m.get("model")) for m in ((tags or {}).get("models") or []) if isinstance(m, dict)}
+            if status != 200 or model not in names:
+                print(f"the model {model} is not installed in that Ollama (this script never pulls)", file=sys.stderr)
+                return 2
+            running = ollama_loaded(ol_url)
+            if running is None:
+                print("that Ollama did not answer /api/ps", file=sys.stderr)
+                return 2
+            # SECURITY: refuse when something else is loaded, so the run cannot measure, pin or unload it.
+            others = [m["name"] for m in running if m["name"] != model]
+            if others:
+                print(f"another model is loaded in that Ollama ({len(others)}); unload it or wait, then run again",
+                      file=sys.stderr)
+                return 2
+            if not running:
+                print(f"loading {model} (this can take a few minutes on a CPU)")
+                loaded_by_us = ollama_keep(ol_url, model, 900, 600)
+                if not loaded_by_us:
+                    print(f"loading {model} failed", file=sys.stderr)
+                    return 2
+            running = ollama_loaded(ol_url) or []
+            digest = next((m["digest"] for m in running if m["name"] == model), "")
+            if len(digest) != 64:
+                print("that Ollama did not report a 64-digit digest for the loaded model", file=sys.stderr)
+                return 2
+        else:
+            ol_env = child_env(work, {"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "MOCK_OLLAMA_MODELS": MODEL,
+                                      "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"})
+            start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
+            ol_url = f"http://127.0.0.1:{ol_port}"
+            if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
+                return 2
 
         # 4. Gateway with node attachment and idle evaluations on. The environment is built from scratch, so
         #    nothing from the caller's shell (keys, proxies) reaches the process.
@@ -327,6 +432,8 @@ def main() -> int:
                "gateway_public_key_hex": pub, "identity_key_file": str(work / "node.key"), "enroll_token_file": str(token_file),
                "ollama_url": ol_url, "heartbeat_interval_s": 1, "status_listen": f"127.0.0.1:{st_port}",
                "max_cpu_util_pct": 100, "max_ram_util_pct": 100, "hardware": {"cpu_cores": 4, "ram_gb": 16},
+               # SECURITY: only this run's model is allowed; auto_load stays off, so the node loads nothing itself.
+               "allowed_models": [model], "auto_load": False,
                "self_training": {"enabled": True, "kinds": ["eval"], "idle_after_s": args.idle_after,
                                  "never_on_battery": False, "allow_gpu_with_loaded_models": True,
                                  "require_no_user_input": False}}
@@ -361,14 +468,19 @@ def main() -> int:
                     f" [node reports: {node_st().get('idle_blocked_by') if node.poll() is None else 'exited'}]")
         else:
             row = view["scores"][0]
-            digest = hashlib.sha256(MODEL.encode()).hexdigest()  # the mock's stand-in digest for the model
             c.check(time.monotonic() - t0 >= args.idle_after - 15, "the eval was not sent before the settling period ended")
-            c.check(row["model_digest"] == digest and row["model"] == MODEL and row["trust"] == "trusted", "score row: the loaded model's digest and name, trust level trusted")
-            c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 2, f"score row: 1 run, 8 tasks graded, {row['passed']} passed (the mock echoes the prompt)")
+            c.check(row["model_digest"] == digest and row["model"] == model and row["trust"] == "trusted", "score row: the loaded model's digest and name, trust level trusted")
+            if real:
+                c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 8, f"score row: 1 run, 8 tasks graded, {row['passed']} passed ({model})")
+            else:
+                c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 2, f"score row: 1 run, 8 tasks graded, {row['passed']} passed (the mock echoes the prompt)")
             c.check(set(row["by_category"]) == {"arith", "string", "json", "code"}, "score row: all four task categories counted")
             c.check(view["counters"]["sent"] == 1 and view["counters"]["completed"] == 1 and view["in_flight"] == 0, "gateway counters: 1 sent, 1 completed, none in flight")
-            _, stats = http(ol_url + "/mock/stats")
-            c.check(bool(stats) and stats["generations"].get(MODEL) == 8, "backend: exactly 8 generations were run")
+            if real:
+                c.skip("backend: generation count (a real Ollama keeps no counter)")
+            else:
+                _, stats = http(ol_url + "/mock/stats")
+                c.check(bool(stats) and stats["generations"].get(MODEL) == 8, "backend: exactly 8 generations were run")
             st = node_st()
             c.check(st.get("minutes_used_today", 0) > 0, "node: the eval's time is booked against max_minutes_per_day")
             score_file = work / "workspaces" / "selftrain" / "scores.json"
@@ -403,12 +515,16 @@ def main() -> int:
                 p.kill()
         for log in logs:
             log.close()
+        if loaded_by_us:
+            # The eval's calls set keep_alive -1, so the model would stay in memory for good: unload what we loaded.
+            print(f"unloading {model}: " + ("done" if ollama_keep(args.ollama_url, model, 0, 60) else "failed, unload it by hand"))
         if args.keep:
             print(f"work folder kept: {work}")
         else:
             shutil.rmtree(work, ignore_errors=True)
     tail = f", {c.skipped} skipped" if c.skipped else ""
-    print(f"selftrain-e2e ({args.node} node): {c.passed} passed, {c.failed} failed{tail}")
+    label = f"{args.node} node" + (f", real model {model}" if real else "")
+    print(f"selftrain-e2e ({label}): {c.passed} passed, {c.failed} failed{tail}")
     return 0 if c.failed == 0 and c.passed > 0 else 1
 
 

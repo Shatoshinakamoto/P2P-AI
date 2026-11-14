@@ -106,6 +106,14 @@ try {
   const pj = await pr.json();
   if (pr.status !== 200 || pr.headers.get("x-p2p-route") !== "hub-pool" || pj.choices?.[0]?.message?.content !== "member says: hello pool") throw new Error("pool request failed: " + pr.status + " " + JSON.stringify(pj).slice(0, 300));
   console.log("OK: a project chat was answered by the hub's pool (X-P2P-Route hub-pool):", pj.choices[0].message.content);
+  // Project pin: the web admin pins the project to cluster eu-west (this member's cluster); the hub reads
+  // X-P2P-Project-Cluster and still answers through the member.
+  const pinR = await fetch(`http://127.0.0.1:${gwPort}/v1/admin/hub/projects/${prj.id}/cluster`, { method: "PUT", headers: { Authorization: "Bearer " + gcfg.adminKey, "Content-Type": "application/json" }, body: JSON.stringify({ cluster: "eu-west" }) });
+  if (pinR.status !== 200) throw new Error("pin failed " + pinR.status);
+  const pr2 = await asUser("/v1/chat/completions", { project: prj.id, model: "m1", messages: [{ role: "user", content: "pinned hello" }] });
+  const pj2 = await pr2.json();
+  if (pr2.status !== 200 || pj2.choices?.[0]?.message?.content !== "member says: pinned hello") throw new Error("pinned pool request failed: " + pr2.status + " " + JSON.stringify(pj2).slice(0, 200));
+  console.log("OK: the project pinned to cluster eu-west was answered by the hub's pool with X-P2P-Project-Cluster");
   const after2 = await until(async () => { const j = await (await site("GET", "/v1/admin/hub")).json(); return j.placement?.projects === 2 ? j : null; }, 20000);
   if (JSON.stringify(after2).includes(prj.id)) throw new Error("project id reached the hub view");
   console.log("OK: the hub now counts 2 projects (the pseudonym of the site's project, not its id)");

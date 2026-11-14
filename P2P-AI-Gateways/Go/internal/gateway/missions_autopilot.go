@@ -1184,9 +1184,7 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		f *= 2 // Auto-approve: no person waits per call, so a run may make more tool calls and steps (caps below still hold)
 	}
 	model := workModel(m, level)
-	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + toolTip(names) + "\n\nDATA (failed acceptance checks, copied output):\n" +
-		environmentNote(m.Environment, m.OtherEnvs) + failText
-	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget
+	user, hintIDs := g.workUserPrompt(m, title, detail, failText, model, names, need)
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
@@ -1201,7 +1199,26 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		log.Printf("missions: %s could not start an agent run", m.ID)
 		return nil, "run_not_started"
 	}
+	if len(hintIDs) > 0 {
+		// SECURITY: record ids only in the event (NIST AU-2); no record content, no project text.
+		g.agents.emit(run.ID, "run.experience_hint", "", Map{"records": hintIDs}, nil)
+	}
 	return run, ""
+}
+
+// workUserPrompt builds a work run's user message and returns it with the ids of the experience records its hint
+// line names (none while GATEWAY_EXPERIENCE_HINTS is off).
+//
+// SECURITY: the task and goal come first, then gateway-written tips (toolTip, the S1b hint line from
+// experience_hints.go), and only then the copied DATA, which stays marked as data (OWASP LLM01). The message is capped
+// to the model's prompt budget (CWE-770). With hints off the bytes are exactly those of earlier releases, so
+// Autopilot eval rounds stay comparable (TestExperienceHintsOffKeepsPromptBytes).
+func (g *Gateway) workUserPrompt(m *mission, title, detail, failText, model string, names []string, need Trust) (string, []string) {
+	hint, ids := g.experience.workHint(taskTypeOf(title, detail), m.Environment, model, names, need.String())
+	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + toolTip(names) + hint + "\n\nDATA (failed acceptance checks, copied output):\n" +
+		environmentNote(m.Environment, m.OtherEnvs) + failText
+	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget
+	return user, ids
 }
 
 // finishLocked completes the mission with its dossier.

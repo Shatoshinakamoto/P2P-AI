@@ -17,6 +17,49 @@
 - `deploy/probe-platform.sh` lists `desktop-commander` as a javascript tool when the program exists.
 - `deploy/peer-node/setup.sh --sandbox` accepts `desktop-commander-debian12` (alone). `setup.ps1` does not yet.
 
+## 2026-11-14 - Experience hints in Autopilot work runs (ADR-023 S1b, opt-in)
+
+### Added
+- `GATEWAY_EXPERIENCE_HINTS` (default `false`, needs `GATEWAY_EXPERIENCE=true`): each Autopilot work run's task gets
+  one fixed line naming the tool order of this gateway's own best-supported recipe (at least 2 passes) and failed
+  pattern (at least 2 failures) for the same task type, environment and model, before the copied DATA. Own records
+  only, tool names the run is offered only, records from lower-trust work never used for a higher-trust run. Each use
+  raises the record's `evidence.used` and is logged as the run event `run.experience_hint` (record ids only). Off keeps
+  the work-run prompt byte-for-byte unchanged, so Autopilot eval rounds stay comparable
+  ([network-self-training.md](features/network-self-training.md) section 2.1c,
+  [gateway-compose.md](configuration/gateway-compose.md)). Test evidence:
+  [2026-11-14_123653Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123653Z_gateway_cab341c/RUN.md), [2026-11-14_123930Z_gateway_cab341c](../HistoryTest/runs/2026-11-14_123930Z_gateway_cab341c/RUN.md).
+
+### Changed
+- The work-run user message is built by `workUserPrompt` (missions_autopilot.go); same bytes as before with hints off.
+
+## 2026-11-14 - selftrain_e2e: real-model mode
+
+### Added
+- `scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:PORT --model NAME`: the idle-eval end-to-end check against an
+  Ollama already running on the same machine, with a model already installed there, instead of the mock. The script
+  loads the model when it is not loaded and unloads it at the end; any score from 0 to 8 passes and the mock's
+  generation counter check is reported as SKIP. It never pulls, and it refuses to start when another model is loaded
+  ([selftrain-e2e.md](commands/selftrain-e2e.md)). Test evidence:
+  [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md),
+  [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md).
+## 2026-11-14 - Go gateway: renewed TLS certificates without a restart
+
+### Changed
+- The Go gateway reloads `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` when either file changes (checked at most every
+  10 seconds, from the handshake), on the API, node and federation hub listeners. A broken new pair is refused and the
+  last good one stays in service. Short-lived certificates no longer need a restart
+  ([node-gateway-tls.md](features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)).
+## 2026-11-14 - Federation Hub site: project pins
+
+### Added
+- `PUT /v1/admin/hub/projects/{id}/cluster`: the web admin can pin a project's pool requests to a gateway cluster on the
+  hub. Pinned requests carry `X-P2P-Project-Cluster`. The project view shows `cluster`.
+- Admin > Gateway clusters > **Project pins** in the decentralized web app (shown while `DGW_HUB_POOL` is on).
+
+### Changed
+- `interop-go-hub.mjs` pins the site's project to a cluster and checks that the real Go hub still answers through the pool.
+
 ## 2026-11-12 - test_matrix: the project's tests on every Linux environment
 
 ### Added
@@ -49,6 +92,19 @@
 - A run with `"os": "macos"` on a project copied to a Windows runner is refused with 409 `copy_os_mismatch` and the
   request that moves the copy back. Every other spelling (`macOS`, `darwin`) stays a 400; the message now lists the
   three values.
+
+## 2026-11-14 - Multi-node suite with every node language on the PC; chaos option for the load test
+
+Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: test across node languages, chaos tests).
+
+### Added
+- `scripts/load-soak.sh --chaos node|backend|gateway`: kills node-b, kills its backend, or restarts the gateway during the load, and logs each step ([commands/load-test.md](commands/load-test.md)). Not run yet: the PC's Docker is busy with Autopilot evals; the runs follow.
+
+### Tests
+- `scripts/p2p.py docker-multi` in Docker on the Windows PC with the Python, Go, Rust, TypeScript and C++ node images: 26 of 26 checks each ([commands/p2p-docker-multi.md](commands/p2p-docker-multi.md), Verification).
+
+### Dependencies
+- None.
 
 ## 2026-11-12 - Peer node: the gateway relay is the node's one way out
 
@@ -327,7 +383,6 @@
   settings are checked. Tests: [HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0](../HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0/RUN.md),
   [..._182653Z_windows-vm_310b9f0](../HistoryTest/runs/2026-11-12_182653Z_windows-vm_310b9f0/RUN.md),
   [..._182756Z_windows-vm-compose_310b9f0](../HistoryTest/runs/2026-11-12_182756Z_windows-vm-compose_310b9f0/RUN.md).
-
 
 ## 2026-11-12 - Go gateway: Redis Sentinel and Redis Cluster for shared replica state
 

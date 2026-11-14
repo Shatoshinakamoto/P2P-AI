@@ -3,7 +3,8 @@
 What the experimental experience store ([features/network-self-training.md](../features/network-self-training.md)
 sections 2.1a and 2.1b) writes to disk. Nothing here is configuration. The files exist only while
 `GATEWAY_EXPERIENCE=true`; they are development-stage data of an opt-in feature and no other part of the gateway reads
-them.
+them, except the opt-in hint line of `GATEWAY_EXPERIENCE_HINTS` (feature section 2.1c, added 2026-11-14), which reads
+this gateway's own records (never the foreign file) and raises a used record's `evidence.used` by one.
 
 ## Layout
 

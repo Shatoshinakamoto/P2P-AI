@@ -67,3 +67,23 @@ describe("Clusters card", () => {
     expect(calls.every((c) => c.url.startsWith("/v1/admin/hub/"))).toBe(true);
   });
 });
+
+describe("Project pins", () => {
+  it("lists projects when the pool is on and pins one through the gateway", async () => {
+    const calls: { m: string; url: string; body?: string }[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ m: init?.method ?? "GET", url, body: init?.body as string | undefined });
+      const j = url === "/v1/projects" ? { data: [{ id: "prj-0123456789abcdef", name: "<b>Plans</b>", instructions: "", role: "owner", files: 0, bytes: 0, notes: 0, version: 1, cluster: "" }] } : { id: "prj-0123456789abcdef", cluster: "eu" };
+      return new Response(JSON.stringify(j), { status: 200, headers: { "Content-Type": "application/json" } });
+    });
+    render(<HubClusters api={new Api("k", f as any)} hub={{ ...hub(false), pool: "always" }} onChanged={() => {}} />);
+    const sel = await screen.findByLabelText("<b>Plans</b>"); expect(document.querySelector("b")).toBeNull();
+    fireEvent.change(sel, { target: { value: "eu" } });
+    await waitFor(() => expect(calls.some((c) => c.m === "PUT")).toBe(true));
+    expect(calls.find((c) => c.m === "PUT")).toEqual({ m: "PUT", url: "/v1/admin/hub/projects/prj-0123456789abcdef/cluster", body: JSON.stringify({ cluster: "eu" }) });
+    await waitFor(() => expect((screen.getByLabelText("<b>Plans</b>") as HTMLSelectElement).value).toBe("eu"));
+    cleanup(); calls.length = 0;
+    render(<HubClusters api={new Api("k", f as any)} hub={{ ...hub(false), pool: "off" }} onChanged={() => {}} />);
+    expect(screen.queryByText("Project pins")).toBeNull(); expect(calls).toHaveLength(0);
+  });
+});

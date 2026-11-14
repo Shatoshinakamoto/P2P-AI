@@ -583,6 +583,30 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_221441Z_test-matrix_7242993,2026-11-12T22:14:41Z,test-matrix,7242993,claude/project-thread-zbymsc,cloud container,pass,,,,"test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22"
 2026-11-12_221858Z_gateway-go_9f955a7,2026-11-12T22:18:58Z,gateway-go,9f955a7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with test_matrix
 2026-11-12_222053Z_test-matrix-docs_aec5022,2026-11-12T22:20:53Z,test-matrix-docs,aec5022,claude/project-thread-zbymsc,cloud container,pass,,,,test_matrix docs checks
+2026-11-14_121704Z_docker-multi_1085c82,2026-11-14T12:17:04Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two python nodes (Windows Docker Desktop)
+2026-11-14_121906Z_docker-multi_1085c82,2026-11-14T12:19:06Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two go nodes (Windows Docker Desktop)
+2026-11-14_122019Z_docker-multi_1085c82,2026-11-14T12:20:19Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two rust nodes (Windows Docker Desktop)
+2026-11-14_122148Z_decentralized-gateway_558b766,2026-11-14T12:21:48Z,decentralized-gateway,558b766,,cloud container,pass,77,0,0,Project pins: gateway unit tests
+2026-11-14_122223Z_decentralized-web_558b766,2026-11-14T12:22:23Z,decentralized-web,558b766,,cloud container,pass,,,,Project pins: web unit tests
+2026-11-14_122227Z_decentralized-interop_558b766,2026-11-14T12:22:27Z,decentralized-interop,558b766,,cloud container,pass,,,,Project pin through a real Go federation hub
+2026-11-14_122235Z_docker-multi_1085c82,2026-11-14T12:22:35Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two typescript nodes (Windows Docker Desktop)
+2026-11-14_122420Z_docker-multi_1085c82,2026-11-14T12:24:20Z,docker-multi,1085c82,local/multi-lang-load,user PC (Windows),pass,,,,Multi-node Docker suite with two cpp nodes (Windows Docker Desktop)
+2026-11-14_122452Z_gateway-tls_13f8b01,2026-11-14T12:24:52Z,gateway-tls,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,3,0,0,gateway-tls
+2026-11-14_122454Z_gateway_13f8b01,2026-11-14T12:24:54Z,gateway,13f8b01,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-14_122626Z_selftrain_9cfee57,2026-11-14T12:26:26Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,13,0,,"selftrain_e2e real-model mode: allow-list refusals and load/unload, Go and Python nodes"
+2026-11-14_122856Z_selftrain_9cfee57,2026-11-14T12:28:56Z,selftrain,9cfee57,claude/project-thread-wray30,cloud container,pass,,,,"selftrain_e2e default (mock) mode after the real-model change, Go node"
+2026-11-14_123320Z_clients-go_13f8b01,2026-11-14T12:33:20Z,clients-go,13f8b01,,user PC (Windows),pass,2,0,,Go client tests and SDK e2e on Windows
+2026-11-14_123320Z_embed_13f8b01,2026-11-14T12:33:20Z,embed,13f8b01,,user PC (Windows),pass,50,0,,Embedding e2e for all five nodes on Windows
+2026-11-14_123320Z_gateway-go_13f8b01,2026-11-14T12:33:20Z,gateway-go,13f8b01,,user PC (Windows),pass,4,0,,Go gateway tests on Windows
+2026-11-14_123320Z_node-cpp_13f8b01,2026-11-14T12:33:20Z,node-cpp,13f8b01,,user PC (Windows),pass,1,0,,C++ node build and ctest on Windows
+2026-11-14_123320Z_node-go_13f8b01,2026-11-14T12:33:20Z,node-go,13f8b01,,user PC (Windows),pass,8,0,,Go node tests on Windows
+2026-11-14_123320Z_node-python_13f8b01,2026-11-14T12:33:20Z,node-python,13f8b01,,user PC (Windows),fail,806,3,,Python node suite on Windows
+2026-11-14_123320Z_node-rust_13f8b01,2026-11-14T12:33:20Z,node-rust,13f8b01,,user PC (Windows),pass,1,0,,Rust node tests on Windows
+2026-11-14_123320Z_node-ts_13f8b01,2026-11-14T12:33:20Z,node-ts,13f8b01,,user PC (Windows),pass,293,0,,TypeScript node tests on Windows
+2026-11-14_123320Z_sandbox-windows_13f8b01,2026-11-14T12:33:20Z,sandbox-windows,13f8b01,,user PC (Windows),pass,1,0,,"Sandbox package on Windows at medium integrity (S-1-16-8192), main"
+2026-11-14_123653Z_gateway_cab341c,2026-11-14T12:36:53Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway full suite with -race after S1b experience hints
+2026-11-14_123930Z_gateway_cab341c,2026-11-14T12:39:30Z,gateway,cab341c,claude/project-thread-wray30,cloud container,pass,5,0,,S1b hint line: deliberate faults must fail the tests
+2026-11-14_124053Z_gateway_3d23156,2026-11-14T12:40:53Z,gateway,3d23156,claude/project-thread-wray30,cloud container,pass,4,0,1,"Go gateway full suite with -race, S1b merged with current main"
 2026-11-14_124245Z_gateway-go_a708aea,2026-11-14T12:42:45Z,gateway-go,a708aea,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with the dc-upstream tools
 2026-11-14_124414Z_desktop-commander-client_a708aea,2026-11-14T12:44:14Z,desktop-commander-client,a708aea,claude/project-thread-zbymsc,cloud container,pass,6,0,0,Desktop Commander fixed client unit tests
 2026-11-14_124428Z_desktop-commander_a708aea,2026-11-14T12:44:28Z,desktop-commander,a708aea,claude/project-thread-zbymsc,cloud container,pass,,,,"Desktop Commander upstream tools, real stack"

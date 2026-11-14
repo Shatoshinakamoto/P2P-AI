@@ -1,0 +1,27 @@
+PASS: gateway: the node attached over TLS and serves the model
+PASS: gateway: a user key was created
+PASS: p2pai health over TLS ('ok, 1 node(s) online')
+PASS: p2pai models lists the node's model
+PASS: p2pai chat: the node's answer ('hi there')
+PASS: p2pai chat --stream, prompt on stdin ('hi there')
+PASS: p2pai --json chat: the answer has token usage
+PASS: p2pai embed: one vector per text from the node's backend ('')
+PASS: p2pai usage ('key k61a14bb98e (user), 2026-11: 16 tokens (10 prompt, 6 completion), 4 requests, cap 100000, 99984 left')
+PASS: p2pai files upload ('')
+PASS: p2pai files list shows the upload
+PASS: p2pai files get: the gateway's SHA-256 matches
+PASS: p2pai files download: same bytes, a new file (0600 checked off Windows) ('')
+PASS: p2pai files download refuses an existing file
+PASS: p2pai files delete; the file is gone (404)
+PASS: p2pai projects create ('')
+PASS: p2pai projects list: the key owns the project
+PASS: p2pai projects get
+PASS: p2pai projects delete
+PASS: without the CA file the gateway's certificate is refused (CWE-295)
+PASS: a wrong key is refused with 401
+PASS: there is no --key flag (CWE-214)
+PASS: an id with a path is refused before any request
+PASS: no key or token in any output or log 
+PASS: no prompt text in the gateway, node or mock logs 
+client-sdk-e2e (go client): 25 passed, 0 failed
+rc=0 

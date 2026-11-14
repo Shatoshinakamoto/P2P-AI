@@ -1,0 +1,11 @@
+id: 2026-11-14_122452Z_gateway-tls_13f8b01
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.9
+commit: 13f8b01c7d76e1470e9c5191d157077f6a9d655d
+machine: cloud
