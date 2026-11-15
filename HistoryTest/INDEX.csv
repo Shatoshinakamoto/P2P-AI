@@ -657,3 +657,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_025447Z_selftrain_8eac299,2026-11-15T02:54:47Z,selftrain,8eac299,claude/project-thread-wray30,user PC (Windows),partial,90,4,,Self-training batch st6 on the Windows PC: an eval stops when idle is lost (all five nodes)
 2026-11-15_030425Z_selftrain_774cbca,2026-11-15T03:04:25Z,selftrain,774cbca,claude/project-thread-wray30,cloud container,pass,13,0,,"Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix"
 2026-11-15_030425Z_selftrain_8eac299,2026-11-15T03:04:25Z,selftrain,8eac299,claude/project-thread-wray30,cloud container,partial,89,1,,"Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval"
+2026-11-15_032350Z_selftrain_6af7f1f,2026-11-15T03:23:50Z,selftrain,6af7f1f,claude/project-thread-wray30,cloud container,pass,26,0,,"Idle-lost mode, cloud: Go and Python nodes after the timing fixes"

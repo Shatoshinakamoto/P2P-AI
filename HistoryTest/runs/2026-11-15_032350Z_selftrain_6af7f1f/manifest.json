@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf7e34e446c1473c0cbb79d1ee8e866e0cbc694acfaffc38c55d4e8afa88cacd",
+   "size": 1686
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2c7cd1dcac6fb3ae1b391b2e1d6c1c0df05951a987e06a66362d25473d0fc991",
+   "size": 128
+  },
+  "logs/go.log": {
+   "sha256": "beafb1c0c3d68e24548993cad1cfe0bf67793454e6eed5ae9aaa25632ecda642",
+   "size": 1010
+  },
+  "logs/python.log": {
+   "sha256": "c12ad55cabc70ab7a2786eaf2473e67f16d71e698489f3c8592ab1d0739badef",
+   "size": 1014
+  },
+  "results/summary.txt": {
+   "sha256": "8ee2a9aa5aa8cf18007295d64f28d8a35f66b5782382216ace803cb523ca4873",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55b1ce8f8d2f2d15a55a2c5ff52b929c4dc2cd3082e58575f98129efcc2fd96e",
+  "run_id": "2026-11-15_030425Z_selftrain_8eac299"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-15T03:23:50Z",
+  "commit": "6af7f1fe",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:23:50Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_032350Z_selftrain_6af7f1f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle-lost mode, cloud: Go and Python nodes after the timing fixes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

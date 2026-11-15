@@ -18436,14 +18436,18 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | Windows PC batch st5 (e60e0de) | [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md): real model qwen2.5:3b (Go, Python), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, mock control | partial: every node behaved as expected; 5 failed lines are one over-strict script check (fixed, re-run queued as st5b). The earlier record [2026-11-14_190906Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190906Z_selftrain_e60e0de/RUN.md) is invalid (logs missing) |
 | Windows PC batch st5b (10fdd6b) | [2026-11-14_191935Z_selftrain_10fdd6b](HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md): mock control (Go), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, real model qwen2.5:3b (Go, Python) | partial: 70 passed, 0 failed, 5 skipped; the Docker step did not start (a `--report`/`--logs` argument bug in `scripts/p2p.py`, fixed in 97df769) |
 | Windows PC batch st5c, Docker (97df769) | [2026-11-14_193553Z_selftrain_97df769](HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md): `scripts/p2p.py docker-selftrain`, both node containers opted in through `P2P_NODE_SELF_TRAINING=1`, Docker Desktop (WSL2) | pass (9 of 9, 89 s) |
+| Idle-lost mode, cloud (8eac299, 774cbca, 6af7f1f) | [2026-11-15_030425Z_selftrain_8eac299](HistoryTest/runs/2026-11-15_030425Z_selftrain_8eac299/RUN.md): `selftrain_e2e.py --expect-idle-lost window` for Go, Python, Rust and TypeScript (the node's time window closes mid-eval); [2026-11-15_030425Z_selftrain_774cbca](HistoryTest/runs/2026-11-15_030425Z_selftrain_774cbca/RUN.md): TypeScript under full CPU load; [2026-11-15_032350Z_selftrain_6af7f1f](HistoryTest/runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md): Go and Python after the timing fixes | partial, 93 passed, 1 failed (TypeScript's first status under load, fixed); pass 13 of 13; pass 26 of 26 |
+| Windows PC batch st6 (8eac299) | [2026-11-15_025447Z_selftrain_8eac299](HistoryTest/runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md): idle-lost mode, window for all five nodes, user_input (a zero-pixel mouse move through the Windows API) for Go and Python | partial: every node stopped the eval with `aborted` / `idle_lost` and stored no score; 90 passed, 4 failed, all four check timing in the script (fixed, rerun as st6b) |
 
 Tested on the PC in batch st5 (2026-11-14, [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)): a real model
 (qwen2.5:3b in the host Ollama, GPU) answering the eval through the Go and the Python node, 4 of 8 passed, the model
 unloaded afterwards; the TypeScript node with the default battery rule held by `battery_unknown`; real Windows input
 (SendInput) holding the Go and the Python node in `user_input`, with no eval sent. Batch st5b repeated these with the fixed
 script check (70 passed, 0 failed), and st5c ran the node containers with the switch on (`scripts/p2p.py
-docker-selftrain`, 9 of 9). Not tested yet: a reading that turns false while an eval runs (the eval should end with
-`idle_lost`); the nodes on macOS; busybox. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
+docker-selftrain`, 9 of 9). A reading that turns false while an eval runs was tested in batch st6 (2026-11-15): with the time window
+closing mid-eval, all five nodes stopped the eval with `idle_lost` within the probe interval, and with a real mouse
+move the Go and the Python node stopped it about 4 s later; the gateway counted each as aborted and stored no score.
+Not tested yet: the nodes on macOS; busybox. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ### Sources
