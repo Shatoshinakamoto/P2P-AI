@@ -101,6 +101,8 @@ var agentEventTypes = map[string]bool{
 	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
 	// that is emitted but not listed here would be dropped without a trace.
 	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "run.experience_hint": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
+	// Autopilot auto-test (GATEWAY_AUTOPILOT_AUTO_TEST): the executor ran the tests after a step that changed a file.
+	"tool.auto_test": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.

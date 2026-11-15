@@ -231,6 +231,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values); for a `write_file` text whose backslash-n sequences were written as line breaks also `fix` (`literal_newlines`) and `line_breaks` (how many), see [edit-toolkit.md](edit-toolkit.md), "The write guard" |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
+| `tool.auto_test` | `step`: Autopilot runs with `GATEWAY_AUTOPILOT_AUTO_TEST` only. After this step changed a file, the executor ran `run_tests` with the mission's tests check (the usual `tool.*` events and approval follow) and added the result to the step's last write result |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
