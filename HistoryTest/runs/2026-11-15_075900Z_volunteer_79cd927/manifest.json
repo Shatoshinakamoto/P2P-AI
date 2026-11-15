@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cc3d34d41749804b6f5172f2c0c5e0fdc60ca8cc80f1d5a06945bb59cda5a412",
+   "size": 1809
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5d67354ea5cc82235fa0a7deece5221f6ecb0cc92aba16a725ed5b1893fde160",
+   "size": 193
+  },
+  "logs/rs1-ps1b.log": {
+   "sha256": "c40f393a9bf059e0ca9be776a628d3a73319520d64376fb8999f9df17fcf9a8d",
+   "size": 579
+  },
+  "results/summary.txt": {
+   "sha256": "1102a73fe386c7a2f4e05237c08ed27582d6de45bc56b377b8199b6f98137dae",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c4897f85615b8ec2bf820a6f9169b835ad4b51c6fa5d33679dbc8227d2f4a04",
+  "run_id": "2026-11-15_075800Z_volunteer_79cd927"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T07:56:13Z",
+  "commit": "79cd9277",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:59:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075900Z_volunteer_79cd927",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup.ps1 launcher tests on the PC after the token-echo fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

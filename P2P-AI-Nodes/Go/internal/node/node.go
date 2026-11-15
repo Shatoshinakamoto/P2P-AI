@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -722,21 +723,28 @@ func (n *Node) Reconcile() {
 	}
 }
 
-// AutoLoad loads one installed, allowed model when Ollama reports none loaded (config auto_load).
+// AutoLoad loads installed, allowed models when Ollama reports fewer loaded than the node may hold (config
+// auto_load).
 //
 // The bridge only routes to models a node reports as loaded (/api/ps). After the provider's
 // Ollama restarts nothing is loaded, so without this the node stays online but unusable until
-// someone warms a model by hand. Candidates are allowed_models in order, or the recommended
-// models when that list is empty; the first one present in /api/tags is loaded. The load runs
-// in a background goroutine (it can take minutes on CPU) so heartbeats are never delayed, and
-// at most one runs at a time.
+// someone warms a model by hand. With an allowed_models list every allowed model present in
+// /api/tags is loaded, in list order, until min(max_loaded_models, HardMaxModel) are loaded: the
+// volunteer setup lists a coding model and, for its own gateway's context pool, an embedding model,
+// and both must be loaded to be advertised (PC run rs3, 2026-11-15: embeddinggemma stayed unloaded
+// and the gateway answered no_capacity). With an empty list only the first installed recommended
+// model is loaded, and only when none is loaded, as before: the operator chose no models, so the
+// node does not fill memory with a second one. The loads run in a background goroutine (they can
+// take minutes on CPU) so heartbeats are never delayed, and at most one such goroutine runs at a
+// time.
 //
 // Security: never pulls (allow_pull is not consulted) and only loads a model the operator has
 // both allowed and installed, so a gateway cannot use it to make the node download or run
-// anything new (deny by default, NIST SP 800-53 CM-7). It is skipped when max_loaded_models is
-// 0, so it can never fight Reconcile.
+// anything new (deny by default, NIST SP 800-53 CM-7). It never loads more than the cap Reconcile
+// enforces, so the two never fight, and it is skipped when max_loaded_models is 0.
 func (n *Node) AutoLoad() {
-	if !n.Cfg.AutoLoad || min(n.Cfg.MaxLoadedModels, HardMaxModel) < 1 {
+	capN := min(n.Cfg.MaxLoadedModels, HardMaxModel)
+	if !n.Cfg.AutoLoad || capN < 1 {
 		return
 	}
 	// SECURITY: single-flight guard bounds the work one slow Ollama can cause (CWE-400).
@@ -744,7 +752,16 @@ func (n *Node) AutoLoad() {
 		return
 	}
 	release := func() { n.autoLoadBusy.Store(false) }
-	if len(n.loaded()) > 0 {
+	loaded := map[string]bool{}
+	for _, m := range n.loaded() {
+		loaded[m.Name] = true
+	}
+	candidates, want := n.Cfg.AllowedModels, capN
+	if len(candidates) == 0 {
+		candidates, want = n.Recommended(), 1
+	}
+	free := want - len(loaded)
+	if free < 1 {
 		release()
 		return
 	}
@@ -757,18 +774,16 @@ func (n *Node) AutoLoad() {
 	for _, t := range tags {
 		installed[t.Name] = true
 	}
-	candidates := n.Cfg.AllowedModels
-	if len(candidates) == 0 {
-		candidates = n.Recommended()
-	}
-	name := ""
+	var names []string
 	for _, c := range candidates {
-		if installed[c] {
-			name = c
+		if len(names) == free {
 			break
 		}
+		if installed[c] && !loaded[c] && !slices.Contains(names, c) {
+			names = append(names, c)
+		}
 	}
-	if name == "" {
+	if len(names) == 0 {
 		release()
 		return
 	}
@@ -778,13 +793,15 @@ func (n *Node) AutoLoad() {
 		defer release()
 		n.modelMu.Lock()
 		defer n.modelMu.Unlock()
-		// A failure is retried on a later cycle; the model name comes from the operator's own
-		// config, so logging it does not echo untrusted input (CWE-117).
-		if err := n.Ol.Load(name); err != nil {
-			fmt.Fprintln(os.Stderr, "auto-load failed:", name)
-			return
+		for _, name := range names {
+			// A failure is retried on a later cycle; the model name comes from the operator's own
+			// config, so logging it does not echo untrusted input (CWE-117).
+			if err := n.Ol.Load(name); err != nil {
+				fmt.Fprintln(os.Stderr, "auto-load failed:", name)
+				continue
+			}
+			fmt.Fprintln(os.Stderr, "auto-loaded", name)
 		}
-		fmt.Fprintln(os.Stderr, "auto-loaded", name)
 	}()
 }
 

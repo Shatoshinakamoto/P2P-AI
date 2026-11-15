@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4a0f420342fca5c34f7c0e6cdfff24c7469bee32170f6d72581125865a7b8b3",
+   "size": 1703
+  },
+  "artifacts/cloudchk.sh": {
+   "sha256": "b2ddedeee1fe56a7858fca5ec679859ca9027d0a96a645e7e569e8fae93407e9",
+   "size": 488
+  },
+  "command.txt": {
+   "sha256": "fd484277270f5c9f9515b494255901fbd594d98e8ed25551a4fb052197e2c29b",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "8c700173e1fa56405bb84c945b0d3568f45ac36ca3ecaaae7fc38cb4d2222728",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "f64e7b078ce3110f47d309e250b54577d77719d5ef10c86a7d17fbe92b1ef562",
+   "size": 278
+  },
+  "results/summary.txt": {
+   "sha256": "37f873ae4abb5c3f02781807ae639ac5223a56f4c338986620ed0436e19e6519",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "238fc04e1adceacec3e2676fe7491552730327f31ca44a1b89e07bf257028c0c",
+  "run_id": "2026-11-15_073640Z_volunteer_3069a4a"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "",
+  "commit": "3069a4af55601e15fd276f840f1fd0cfdf85584e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T07:43:46Z",
+  "dirty": true,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_074346Z_volunteer_3069a4a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup checks after the Windows curl hint",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

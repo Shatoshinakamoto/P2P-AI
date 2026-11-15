@@ -6,7 +6,7 @@ Added 2026-11-12. Experimental.
 ## Synopsis
 
 ```
-deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [--host-ollama] [--models LIST]
+deploy/volunteer/setup.sh [--role both] [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [--ollama MODE] [--models LIST]
                           [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
                           [--serve-nodes] [--docker-tests] [--no-start] [--no-build] [--no-probe] [--force]
                           [--mock-ollama]
@@ -14,7 +14,9 @@ deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [
                            [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
-                          [options]
+                          [options]                              # --role node, the default with --gateway-url
+deploy/volunteer/setup.sh --role gateway --public-host NAME [--gateway-id ID] [--dev-tools] [--no-start] [--no-build]
+                          [--no-probe] [--force]
 ```
 
 **Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
@@ -32,6 +34,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 
 | Option | Argument | Default | Allowed | What it does | Security note |
 |---|---|---|---|---|---|
+| `--role` | role | `both`, or `node` with `--gateway-url` | `both`, `node`, `gateway` | `both`: a node and its own gateway here. `node`: a node for the gateway in `--gateway-url`. `gateway` (added 2026-11-15): a gateway only, that other machines' nodes join; no node, Ollama, sandbox or web tools here (`P2P_NODE_SCALE=0`). Needs `--public-host`, implies `--serve-nodes`; with `--dev-tools` runs for admin keys go to the joined nodes (`GATEWAY_EXEC=admin`). After start it copies the gateway's public key to `gateway/` and prints what node operators need, without the token | `gateway` publishes the node port 8090 on all addresses with TLS and approval on; node-only options are refused, not ignored (NIST CM-7); the enrollment token is never printed |
 | `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | which Linux sandbox image runs (profile `linux`) | the sandbox has no network in every kind |
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
 | `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](../features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
@@ -42,9 +45,12 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--windows-cpus` | count | `4` | 1-64 | VM cores and the container's CPU limit | |
 | `--windows-disk` | GB | `64` | 64-2048 | VM disk (grows as Windows writes) | |
 | `--windows-prepare-minutes` | minutes | `240` | 30-1440 | time limit of the one-time download and install; at the limit the VM is stopped (2 minutes to shut down) and setup stops with exit 4 | an interrupted prepare leaves no marker, so a half-installed VM never starts in run mode; the next run resumes |
-| `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux), then a host Ollama | `amd` is Linux only (devices `/dev/kfd`, `/dev/dri`) |
-| `--host-ollama` | none | off | | use the Ollama installed on this host through `ollama-guard` (AMD on Windows, macOS) | the guard reaches `host.docker.internal` only |
-| `--models` | list | `llama3.2:1b` | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` | the node never pulls a model a job names |
+| `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama, and the GPU claim with the host Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux) | `amd` with the bundled Ollama is Linux only (devices `/dev/kfd`, `/dev/dri`) |
+| `--ollama` | mode | `auto` | `auto`, `host`, `bundled` | `auto` (since 2026-11-15): **the Ollama already on this host first**, through `ollama-guard`, when it answers where containers reach it: `127.0.0.1:11434` on Docker Desktop (Windows, macOS), the Docker bridge address (such as `172.17.0.1:11434`) on a native Linux engine. Otherwise the bundled Ollama container. `host`: always the host's Ollama. `bundled`: always the container | the guard reaches `host.docker.internal` only; setup warns, without stopping, when the host Ollama is older than 0.40, lacks a chosen model, or listens on all addresses (read with `ss` on Linux and `netstat` on Windows and macOS). On Linux an Ollama on `127.0.0.1` only is not used, and setup prints the bridge address to bind instead, never `0.0.0.0` |
+| `--host-ollama` | none | off | | the same as `--ollama host`, kept for one release | as `--ollama host` |
+| `--hardware` | profile | `auto` | `auto`, `cpu`, `gpu-small`, `gpu-large`, `unified-64`, `unified-128` (the last two experimental) | **Hardware profile** (added 2026-11-15, decided by Pheonix; measured by the GPU optimization work, PR #496). Sets the coding model (unless `--models` is given), the context per task, tasks at once, flash attention, the KV cache type and, with the own gateway, an embedding model for the context pool; see the table below. `auto` picks from the largest GPU memory the chosen Ollama can use (NVIDIA through `nvidia-smi`, AMD through sysfs on Linux or the registry on Windows), or from total memory on Apple Silicon with the host Ollama | values come from a fixed table; with the host Ollama only the context per task is enforced from the stack (through `ollama-guard`), the rest is printed or applied with the next option. Eval rounds ignore the profile and stay on `qwen2.5-coder:7b` |
+| `--apply-ollama-settings` | flag | off | | Also set `OLLAMA_NUM_PARALLEL`, `OLLAMA_FLASH_ATTENTION` and `OLLAMA_KV_CACHE_TYPE` on **your own** Ollama (the user's environment on Windows, `launchctl` on macOS) and restart it, only when no model is loaded. The values before the first apply are saved in `host-ollama-settings.saved`; a later run **without** this option puts them back and removes the file. On Windows the restart reads the `OLLAMA_*` values again from the machine and user settings, so machine-wide values such as `OLLAMA_KEEP_ALIVE` stay in force. On Linux nothing is changed: setup prints the systemd drop-in to add with sudo | changes the volunteer's own Ollama, so it is off by default and the app asks twice; only those three names, with values from the fixed table, are ever written or restored; never runs as Administrator or root. Refused with `--ollama bundled` and `--role gateway` |
+| `--models` | list | the profile's model | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` (bundled) or pulled by you (host). Overrides the profile's model | the node never pulls a model a job names |
 | `--gpus` | claim | NVIDIA: read from `nvidia-smi`; else empty | `vendor:model:vram_gb` or `none` | GPU claim sent to the gateway | a claim, not a credential |
 | `--name` | name | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | node name | |
 | `--gateway-id` | id | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | own gateway's id, or the remote gateway's id | signatures are bound to it |
@@ -96,12 +102,34 @@ is read in a throw-away container with no network, no capabilities and the volum
 Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_EXCL` under Git Bash, `LC_ALL=C` and
 `umask 077`). Output files: see [configuration/volunteer-compose.md](../configuration/volunteer-compose.md).
 
+### Hardware profiles
+
+| Profile | When `auto` picks it | Model | Context per task | At once | Flash attention | KV cache | Embedding model (own gateway) |
+|---|---|---|---|---|---|---|---|
+| `cpu` | no usable GPU, or under 8 GB | `qwen2.5-coder:7b` | 8192 | 2 | Ollama default | Ollama default (f16) | none |
+| `gpu-small` | 8 to 15 GB of GPU memory (or 16 to 63 GB unified) | `qwen2.5-coder:7b` | 16384 | 2 | on | `q8_0` | none |
+| `gpu-large` | 16 GB or more of GPU memory | `qwen2.5-coder:7b` (`qwen3-coder:30b` through `--models`) | 16384 | 2 | on | `q8_0` | `embeddinggemma` |
+| `unified-64` (experimental) | Apple Silicon, 64 to 127 GB, host Ollama | `qwen3-coder:30b` | 32768 | 2 | on | `q8_0` | `embeddinggemma` |
+| `unified-128` (experimental) | Apple Silicon, 128 GB or more, host Ollama | `qwen3-coder-next:q4_K_M` (52 GB); `qwen3-coder:30b` when memory is under 128 GB or the host Ollama has only that one | 32768 | 2 | on | `q8_0` | `qwen3-embedding:8b` |
+
+With the bundled Ollama all values go into its container (`P2P_OLLAMA_*`), with a memory cap of 10, 10, 12, 32 or 64
+GB. With the host Ollama, `ollama-guard` writes the context per task into every chat (`GUARD_NUM_CTX`); the other
+three are your Ollama's own settings, printed by setup or set with `--apply-ollama-settings`. With the host Ollama,
+pull the models yourself (`ollama pull qwen2.5-coder:7b`); setup warns when one is missing. If the unified-128 pull
+of the bundled Ollama fails, run setup again with `--models qwen3-coder:30b`.
+
+With the own gateway, the profiles that have an embedding model also turn on the gateway's context pool
+(`GATEWAY_CONTEXT_POOL=true`). The unified profiles set the larger code search limits, for 100 to 500 MB repositories
+(`GATEWAY_CONTEXT_POOL_SIZE=large`; the gateway side is PR #496); the others keep `standard`. Setup writes every model
+name as Ollama lists it, with a tag (`embeddinggemma` becomes `embeddinggemma:latest`), because the node and the
+gateway compare names exactly. Tested on a Windows PC with its own Ollama: [rs5](../../HistoryTest/runs/2026-11-15_154150Z_volunteer_ec2609c/RUN.md).
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | done |
-| 1 | usage error (unknown option, missing value, an option that needs another mode) |
+| 1 | usage error (unknown option, missing value, an option that needs another mode or role, such as `--linux base` with `--role gateway`, `--role gateway` without `--public-host`, or `--role node` without `--gateway-url`) |
 | 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows, a private `--gateway-url` without `--gateway-on-lan`, a loopback or link-local `--gateway-url`, `--windows` without KVM or without enough memory for the VM) |
 | 3 | a tool is missing (Docker, Compose 2.24+, or with `--no-build` the probe image or the Windows VM image for `--windows`) |
 | 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack, or the Windows VM's prepare step did not finish; exit code 124 in its message means the time limit) |
@@ -114,8 +142,17 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 ./setup.sh --models llama3.2:1b
 # Common: developer tools, a toolkit image and documentation pages
 ./setup.sh --models qwen2.5-coder:7b --linux dev-core-ubuntu2604 --web docs --dev-tools
-# AMD on Windows (Git Bash) or macOS: the host's Ollama
-./setup.sh --host-ollama --models llama3.2:3b
+# Ollama already installed on this PC or Mac: picked by default (any GPU); force the bundled one instead
+./setup.sh --models llama3.2:3b
+./setup.sh --ollama bundled --models llama3.2:3b
+# Native Linux engine: let the host Ollama listen on the Docker bridge address so setup can use it
+OLLAMA_HOST=172.17.0.1:11434 ollama serve   # the address setup prints; never 0.0.0.0
+# Host a network only: a gateway that other machines' nodes join (approval on); it prints what they need
+./setup.sh --role gateway --public-host gw.example.org
+# Hardware profile: let setup pick (default), or choose one; --models still wins
+./setup.sh --hardware gpu-large
+# Also apply the profile's settings to your own Ollama (restarted when idle); a later run without it undoes this
+./setup.sh --hardware gpu-large --apply-ollama-settings
 # Advanced: lend the node to a remote gateway with a private CA, token from stdin
 ./setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway --pubkey-file ./gw.pub \
     --ca-file ./gw-ca.pem --token-stdin --models llama3.2:1b < ./enroll_token
@@ -139,3 +176,17 @@ shell script in `deploy/` or `scripts/` uses a regex repeat bound over 255 (Git 
 It runs bash from `P2P_TEST_BASH` when set, else Git Bash (`%ProgramFiles%\Git\bin\bash.exe`) on Windows, else
 `bash` on `PATH`; it never uses `C:\Windows\System32\bash.exe`, the WSL launcher. Without a usable bash the token
 tests are skipped and the bound check still runs.
+
+## Troubleshooting on Windows (Git Bash)
+
+Found in the PC runs of 2026-11-15 ([run A](../../HistoryTest/runs/2026-11-15_073312Z_volunteer_3069a4a/RUN.md),
+[run B](../../HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a/RUN.md)):
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `curl: (60) schannel: the revocation status is unknown` when calling `https://127.0.0.1:8080` | Git Bash's curl uses Windows Schannel, which looks up revocation for every certificate; the stack's own CA has no revocation list | Add `--ssl-no-revoke` (setup now prints it in the "Make an API key" hint on Windows). It skips only the revocation lookup: the chain to `tls/ca/ca.pem` and the host name are still checked. Never use `-k`/`--insecure`. Or use `python ../../scripts/volunteer_stack_check.py`, which uses Python's own TLS |
+| Two copies of `deploy/volunteer` on one machine (for example a gateway-only copy and a node-only copy for a test) replace each other's containers | Both use the Compose project name `p2p-volunteer` | Run the second copy with its own name: `COMPOSE_PROJECT_NAME=p2p-volnode ./setup.sh ...`, and use the same variable for every later `docker compose` command in that folder |
+| `bash` runs WSL instead of Git Bash | `C:\Windows\System32\bash.exe` is the WSL launcher | Start `"C:\Program Files\Git\bin\bash.exe"` |
+
+`docker compose down` keeps the stack's volumes; `docker compose down -v` deletes them (gateway data, approvals, node
+data, the bundled Ollama's models). Use `-v` only when you mean to start over.

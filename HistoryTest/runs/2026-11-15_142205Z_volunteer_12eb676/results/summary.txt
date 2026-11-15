@@ -1,0 +1,11 @@
+id: 2026-11-15_142205Z_volunteer_12eb676
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 20.0
+commit: 12eb6765
+machine: pc

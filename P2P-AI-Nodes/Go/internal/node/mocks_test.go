@@ -68,6 +68,9 @@ type MockOllama struct {
 	// EmbedReply (the whole answer) or EmbedStatus is set.
 	EmbedReply  map[string]any
 	EmbedStatus int
+	// EmbedOnly models refuse /api/generate with 400, as Ollama does for embedding models; an /api/embed with
+	// keep_alive loads (-1) or unloads (0) them (autoload_test.go).
+	EmbedOnly map[string]bool
 	// Model info tests (model_info_test.go): /api/show answers ShowReply (default: a llama-like record with a
 	// template, a modelfile and tokenizer data the node must drop), or ShowStatus.
 	ShowReply  map[string]any
@@ -108,6 +111,14 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 		case r.URL.Path == "/api/embed":
 			b := readBody(r)
 			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			if ka, ok := b["keep_alive"]; ok {
+				model, _ := b["model"].(string)
+				if ka == float64(0) {
+					delete(m.Loaded, model)
+				} else {
+					m.Loaded[model] = true
+				}
+			}
 			if m.EmbedStatus != 0 {
 				w.WriteHeader(m.EmbedStatus)
 				return
@@ -148,6 +159,11 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 			b := readBody(r)
 			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
 			model, _ := b["model"].(string)
+			if m.EmbedOnly[model] {
+				w.WriteHeader(http.StatusBadRequest)
+				writeJSON(w, map[string]any{"error": "\"" + model + "\" does not support generate"})
+				return
+			}
 			if b["prompt"] == "" {
 				if b["keep_alive"] == float64(0) {
 					delete(m.Loaded, model)

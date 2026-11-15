@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "46643b18e5cb4983bff07314715c78c4bc49821ccb5cacbf218b90d0f1763266",
+   "size": 1616
+  },
+  "artifacts/doccheck.sh": {
+   "sha256": "66d8bc44c05c9789d4e11706f8ac8f7268f59e576bffc194286c04f6d25a3347",
+   "size": 893
+  },
+  "command.txt": {
+   "sha256": "b93c7aa98f0711d82748ab46f9037ab35145b8e38e6a5c3da5a3886162d4baf6",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "f39b0069be06f3e633f233e1641bcdbb0336532659e4d0c7ea8ae805912e3965",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "d63c720228c8d714be0819e9deb01878dc07db944aff654d5dae700fb767e44d",
+   "size": 585
+  },
+  "results/summary.txt": {
+   "sha256": "c75e34e8ea078f816e682119c112924f3eed3ce2e98cd30b2c1d9a8a41afc717",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "db01a67cd8df5e2e89c301be6ae54413d520a111b0e6041018baa5562200f82f",
+  "run_id": "2026-11-15_064110Z_volunteer_3d0526c"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "f19586d51c98f93ef30ced51624823cf889c72a8",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:41:37Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_064137Z_docs_f19586d",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after the host-Ollama-first change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

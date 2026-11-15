@@ -46,6 +46,8 @@ deploy/volunteer/secrets/
 deploy/volunteer/tls/
 deploy/volunteer/gateway/
 deploy/volunteer/.env
+# The volunteer's own Ollama settings saved by setup.sh --apply-ollama-settings, put back later.
+deploy/volunteer/host-ollama-settings.saved
 
 # Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
 enroll.token

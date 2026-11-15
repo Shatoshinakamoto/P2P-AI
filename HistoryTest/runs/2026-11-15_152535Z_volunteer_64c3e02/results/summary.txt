@@ -1,0 +1,11 @@
+id: 2026-11-15_152535Z_volunteer_64c3e02
+verdict: fail
+verdict_reason: not recorded
+passed: 4
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 180.0
+commit: 64c3e02a
+machine: pc

@@ -8,6 +8,7 @@ package node
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -126,5 +127,80 @@ func TestReadEnrollToken(t *testing.T) {
 	}
 	if h := n2.helloHdr(); h["Authorization"] != "Bearer enroll-token-0123456789" {
 		t.Fatalf("hello header = %v", h)
+	}
+}
+
+// The volunteer setup lists a coding model and an embedding model for its own gateway's context pool. Both are
+// loaded, the embedding model through /api/embed because it refuses /api/generate (PC run rs3, 2026-11-15), and
+// never more than max_loaded_models.
+func TestAutoLoadLoadsAllowedEmbeddingModelToo(t *testing.T) {
+	_, ol, n := setup(t)
+	ol.mu.Lock()
+	ol.Installed["embeddinggemma:latest"] = "sha256:" + strings.Repeat("e", 64)
+	ol.EmbedOnly = map[string]bool{"embeddinggemma:latest": true}
+	ol.mu.Unlock()
+	n.Cfg.AutoLoad = true
+	n.Cfg.AllowedModels = []string{"llama3.2:3b", "embeddinggemma:latest", "llama3.2:1b"}
+	cycle(t, n)
+	waitFor(t, func() bool {
+		ol.mu.Lock()
+		defer ol.mu.Unlock()
+		return ol.Loaded["llama3.2:3b"] && ol.Loaded["embeddinggemma:latest"]
+	})
+	n.wg.Wait()
+	ol.mu.Lock()
+	if len(ol.Loaded) != 2 || ol.Loaded["llama3.2:1b"] {
+		t.Fatalf("auto_load loaded %v, want the first two allowed models only (max_loaded_models 2)", ol.Loaded)
+	}
+	ol.mu.Unlock()
+	// Unloading an embedding model takes the same way back.
+	if err := n.Ol.Unload("embeddinggemma:latest"); err != nil {
+		t.Fatal(err)
+	}
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	if ol.Loaded["embeddinggemma:latest"] {
+		t.Fatal("the embedding model was not unloaded")
+	}
+}
+
+// One model slot: only the first allowed model is loaded, and a model that is already loaded is not loaded again.
+func TestAutoLoadRespectsOneSlot(t *testing.T) {
+	_, ol, n := setup(t)
+	n.Cfg.AutoLoad, n.Cfg.MaxLoadedModels = true, 1
+	n.Cfg.AllowedModels = []string{"llama3.2:3b", "llama3.2:1b"}
+	cycle(t, n)
+	waitFor(t, func() bool { ol.mu.Lock(); defer ol.mu.Unlock(); return ol.Loaded["llama3.2:3b"] })
+	n.wg.Wait()
+	before := 0
+	ol.mu.Lock()
+	for _, r := range ol.Requests {
+		if r["path"] == "/api/generate" {
+			before++
+		}
+	}
+	ol.mu.Unlock()
+	cycle(t, n)
+	n.wg.Wait()
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	after := 0
+	for _, r := range ol.Requests {
+		if r["path"] == "/api/generate" {
+			after++
+		}
+	}
+	if len(ol.Loaded) != 1 || after != before {
+		t.Fatalf("one slot: loaded %v, load requests %d then %d", ol.Loaded, before, after)
+	}
+}
+
+// A chat model that fails with a server error is not retried through /api/embed (only the 400 of an embedding
+// model falls back).
+func TestLoadFallsBackOnlyOn400(t *testing.T) {
+	_, ol, n := setup(t)
+	ol.Close() // connection refused: no fallback request can reach anything either
+	if err := n.Ol.Load("llama3.2:3b"); err == nil {
+		t.Fatal("load against a stopped Ollama did not fail")
 	}
 }

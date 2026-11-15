@@ -1,3 +1,107 @@
+## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
+
+### Fixed
+- `setup.sh --apply-ollama-settings` on Windows: the restarted Ollama inherited setup's own environment, so it ran without the new values and also without machine-wide ones such as `OLLAMA_NUM_PARALLEL=6` (it fell back to 1). The restart now clears the `OLLAMA_*` names in its own process and reads them again from the machine and then the user settings before it starts the tray app.
+- Go node: with the profile's embedding model in `allowed_models`, the node never loaded or advertised it, and the gateway's embeddings answered 503 `no_capacity`. `auto_load` now loads every allowed, installed model up to `min(max_loaded_models, 2)` (only one when no list is set), and `Load`/`Unload` use `/api/embed` when `/api/generate` answers 400, as Ollama does for embedding-only models ([NODE-SPEC section 10](../P2P-AI-Nodes/spec/NODE-SPEC.md)).
+- `setup.sh`: the warning for an Ollama listening on all addresses used `ss`, which Windows and macOS lack, so it never showed there. It now reads `netstat` on those systems.
+- The restart message no longer says "new settings" after a restore.
+- `setup.sh` writes every model name with its tag (`embeddinggemma` becomes `embeddinggemma:latest`): the node and the gateway compare names exactly, so the untagged embedding model was never matched to the loaded one (PC run rs4).
+
+### Added
+- The `unified-64` and `unified-128` profiles set `GATEWAY_CONTEXT_POOL_SIZE=large` (code search for 100 to 500 MB repositories, Pheonix 2026-11-15; read by the gateway from PR #496); the others set `standard`.
+
+### Test evidence
+- PC: [rs3, fail](../HistoryTest/runs/2026-11-15_152535Z_volunteer_64c3e02/RUN.md) (the three findings), [rs4, partial](../HistoryTest/runs/2026-11-15_153703Z_volunteer_7cb7e3c/RUN.md) (restart and warning fixed; untagged embedding name), [rs5, pass](../HistoryTest/runs/2026-11-15_154150Z_volunteer_ec2609c/RUN.md) (apply with the owner's machine settings kept, embeddings 200 with 2 vectors of 768 dims, restore exactly as before).
+- Cloud: [2026-11-15_154419Z_volunteer_ec2609c](../HistoryTest/runs/2026-11-15_154419Z_volunteer_ec2609c/RUN.md) (volunteer tests, guard tests, Go vet and tests).
+
+## 2026-11-15 - Volunteer setup: hardware profile
+
+### Added
+- `deploy/volunteer/setup.sh --hardware auto|cpu|gpu-small|gpu-large|unified-64|unified-128`. One choice that sets the coding model (unless `--models` is given), context per task, tasks at once, flash attention, KV cache type and, with the own gateway, an embedding model plus the context pool. `auto` picks from the GPU memory the chosen Ollama can use (NVIDIA, AMD on Linux and Windows) or from total memory on Apple Silicon. The `unified-*` profiles are experimental. The spec came from the GPU optimization thread, the choices from Pheonix ([commands/volunteer-setup.md](commands/volunteer-setup.md#hardware-profiles)).
+- `setup.sh --apply-ollama-settings` ("Apply these settings to my Ollama"): sets `OLLAMA_NUM_PARALLEL`, `OLLAMA_FLASH_ATTENTION` and `OLLAMA_KV_CACHE_TYPE` on the volunteer's own Ollama (Windows, macOS) and restarts it only when no model is loaded. The old values are saved in `host-ollama-settings.saved`, and a later run without the option puts them back. On Linux, setup prints the systemd drop-in instead.
+- `ollama-guard`: `GUARD_NUM_CTX` (`P2P_HOST_OLLAMA_NUM_CTX`) writes the profile's context into every chat and generate call to the host Ollama and caps `num_ctx` there ([features/host-ollama.md](features/host-ollama.md)).
+- `deploy/volunteer/compose.yml`: the bundled Ollama takes `P2P_OLLAMA_CONTEXT_LENGTH`, `P2P_OLLAMA_NUM_PARALLEL`, `P2P_OLLAMA_FLASH_ATTENTION` and `P2P_OLLAMA_KV_CACHE_TYPE`; the guard takes `GUARD_NUM_CTX`; the gateway takes `GATEWAY_CONTEXT_POOL` and `P2P_EMBED_MODEL` ([configuration/volunteer-compose.md](configuration/volunteer-compose.md)).
+- `options.json` entries `hardware` and `apply-ollama-settings` (28 entries); `scripts/test_volunteer_hardware.py` (10 tests), in CI.
+
+### Changed
+- The default served model is now the profile's model (`qwen2.5-coder:7b` on every non-unified profile) instead of `llama3.2:1b`. `--models llama3.2:1b` keeps the old behaviour. Pheonix confirmed this default on 2026-11-15.
+
+### Test evidence
+- Cloud: [2026-11-15_151200Z_volunteer_64c3e02](../HistoryTest/runs/2026-11-15_151200Z_volunteer_64c3e02/RUN.md) (hardware tests 10 of 10, guard 10 of 10, options check, Compose hardening 98 of 98, earlier volunteer tests).
+- PC: [2026-11-15_151252Z_volunteer_64c3e02](../HistoryTest/runs/2026-11-15_151252Z_volunteer_64c3e02/RUN.md) (auto picked gpu-large from 20 GB; a gpu-small start made the host Ollama load qwen2.5-coder:7b with 16384 context; chat 4 of 4). `--apply-ollama-settings` and the embedding model are not yet tried on a real machine.
+
+## 2026-11-15 - setup.ps1 keeps running when its output is redirected
+
+### Fixed
+- `deploy/volunteer/setup.ps1`: under Windows PowerShell 5.1 with output redirected (as the desktop app will run it), the first line setup wrote to stderr stopped the launcher with `NativeCommandError` while bash kept running. The launcher now runs bash with `ErrorActionPreference` `Continue` and returns `setup.sh`'s exit code. New test `test_stderr_redirected_keeps_setup_exit_code` (6 tests now).
+
+### Test evidence
+- PC: [2026-11-15_142205Z_volunteer_12eb676](../HistoryTest/runs/2026-11-15_142205Z_volunteer_12eb676/RUN.md) (**fail**, found it) and [2026-11-15_142320Z_volunteer_2a90958](../HistoryTest/runs/2026-11-15_142320Z_volunteer_2a90958/RUN.md) (tests 6 of 6 in PowerShell 5.1 and 7.7; a real start through `setup.ps1`, the `--ssl-no-revoke` hint confirmed, chat 4 of 4).
+
+## 2026-11-15 - Volunteer setup from PowerShell
+
+### Added
+- `deploy/volunteer/setup.ps1`: a Windows launcher that finds Git for Windows' `bash.exe` (fixed install folders only, never the WSL launcher; `P2P_BASH` to choose one) and runs `setup.sh` with the same options, so there is one implementation and one options list. It refuses `--token`, `--enroll-token`, `--token=` and `--token-stdin` before starting bash, naming only the option ([commands/volunteer-setup-ps1.md](commands/volunteer-setup-ps1.md)). The restructure plan's step 2 changed from a full PowerShell copy to this launcher.
+- `scripts/test_volunteer_setup_ps1.py` (Windows only; 6 tests after the stderr fix below), in CI on `windows-latest`.
+
+### Test evidence
+- PC: [2026-11-15_075800Z_volunteer_79cd927](../HistoryTest/runs/2026-11-15_075800Z_volunteer_79cd927/RUN.md) (**fail**, found the `--token=VALUE` echo, fixed before commit) and [2026-11-15_075900Z_volunteer_79cd927](../HistoryTest/runs/2026-11-15_075900Z_volunteer_79cd927/RUN.md) (5 of 5, PowerShell 5.1 and 7.7).
+
+## 2026-11-15 - Volunteer setup tried on a real PC: host Ollama and the gateway role
+
+### Changed
+- `deploy/volunteer/setup.sh` prints `curl --ssl-no-revoke --cacert ...` in its "Make an API key" hint when it runs in Git Bash on Windows: Schannel cannot look up revocation for the stack's local CA and refused the call (curl exit 60). The chain and host name are still verified.
+- [commands/volunteer-setup.md](commands/volunteer-setup.md): new "Troubleshooting on Windows (Git Bash)" section (the curl error, two copies on one machine need their own `COMPOSE_PROJECT_NAME`, the WSL `bash`, `down` against `down -v`). Restructure pages and [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) record the PC results.
+
+### Test evidence
+- PC: [2026-11-15_073312Z_volunteer_3069a4a](../HistoryTest/runs/2026-11-15_073312Z_volunteer_3069a4a/RUN.md) (default setup picked the host Ollama 0.40.16, no bundled Ollama container, probes isolated, chat 4 of 4) and [2026-11-15_073640Z_volunteer_3069a4a](../HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a/RUN.md) (gateway-only stack, node-only copy joining over the LAN, unrouted until approved, then chat 4 of 4).
+
+## 2026-11-15 - Volunteer setup roles: both, node, gateway
+
+### Added
+- `deploy/volunteer/setup.sh --role both|node|gateway` (restructure step 2). `both` (default) and `node` (default with `--gateway-url`) are what setup did before. `gateway` runs a gateway only, for other machines' nodes: it needs `--public-host`, publishes the node port 8090 with approval on and an approvals file, runs no node, Ollama or environments, refuses node-only options, sends `--dev-tools` runs to the joined nodes, and after start copies the gateway's public key to `gateway/` and prints what node operators need, without the token ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
+- `P2P_NODE_SCALE` in `deploy/volunteer/compose.yml` (`scale` of `p2p-node`, default 1; `0` for the gateway role). A count rather than a profile, so a `.env` from an older setup still starts its node.
+- `role` entry in `deploy/volunteer/options.json` (the app's Node and Gateway switch); option `roles` now use `both`, `node`, `gateway`. `scripts/test_volunteer_roles.py` (10 tests), in CI.
+
+### Test evidence
+- Cloud: [2026-11-15_072445Z_volunteer_fc67f4e](../HistoryTest/runs/2026-11-15_072445Z_volunteer_fc67f4e/RUN.md) (roles, 10 of 10), [2026-11-15_072446Z_volunteer_fc67f4e](../HistoryTest/runs/2026-11-15_072446Z_volunteer_fc67f4e/RUN.md) (earlier volunteer checks rerun, 27 of 27), [2026-11-15_072447Z_volunteer_fc67f4e](../HistoryTest/runs/2026-11-15_072447Z_volunteer_fc67f4e/RUN.md) (Compose hardening, 84 of 84). Started for real on the PC the same day (see the entry above).
+
+## 2026-11-15 - Volunteer options list for the desktop app
+
+### Added
+- `deploy/volunteer/options.json`: every user-facing `deploy/volunteer/setup.sh` choice (25) with a label, a plain-words hover hint, its group, default, allowed values, whether it is experimental, and what it opens. The desktop app will draw its controls from it; setup flags it never offers are listed with the reason ([files/volunteer-options.md](files/volunteer-options.md)).
+- `scripts/volunteer_options.py check` (the list must match `setup.sh`'s flags, choices, ranges and patterns, and the Compose profiles) and `render`, which generates [run-without-the-app.md](run-without-the-app.md), the one reference page for running setup without the app ([commands/volunteer-options.md](commands/volunteer-options.md)). Both run in CI, with `scripts/test_volunteer_options.py` (13 tests).
+
+### Test evidence
+- Cloud: [2026-11-15_064636Z_volunteer_9d49247](../HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247/RUN.md) (13 of 13, check and render pass), [2026-11-15_064636Z_volunteer_9d49247-2](../HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247-2/RUN.md) (Ollama pick 14 of 14 rerun), [2026-11-15_064637Z_docs_9d49247](../HistoryTest/runs/2026-11-15_064637Z_docs_9d49247/RUN.md) (docs checks).
+
+## 2026-11-15 - Volunteer setup uses the host's Ollama first; options list planned for the desktop app
+
+### Changed
+- `deploy/volunteer/setup.sh`: new `--ollama auto|host|bundled` (default `auto`). `auto` now uses the Ollama already on this host, through `ollama-guard`, whenever it answers where containers can reach it, with any GPU: `127.0.0.1:11434` on Docker Desktop, the Docker bridge address on a native Linux engine. The bundled Ollama starts only when there is none. Before, the host Ollama was used only when no GPU could be passed into Docker. `--host-ollama` stays as an alias of `--ollama host` for one release. The NVIDIA GPU claim is filled from `nvidia-smi` on both paths ([commands/volunteer-setup.md](commands/volunteer-setup.md), restructure step 1).
+- Setup warns, without stopping, when the host Ollama is older than 0.40, lacks a chosen model (it prints the `ollama pull` to run on the host), or listens on all addresses. On Linux an Ollama on `127.0.0.1` only is not used, and setup prints the bridge address to bind instead, never `0.0.0.0`.
+- Restructure plan: section 7 of [restructure/README.md](restructure/README.md) makes the desktop app the front door. One options list (`deploy/volunteer/options.json`, planned) with hover hints and an experimental heading drives both the app and `setup.sh`, and one generated reference page replaces the many "how to run it" Compose instructions.
+
+### Added
+- `scripts/test_volunteer_ollama_pick.py` (14 tests, stub docker, curl, nvidia-smi and ss; no daemon), run in the CI scripts job.
+
+### Test evidence
+- Cloud: [2026-11-15_064108Z_volunteer_3d0526c](../HistoryTest/runs/2026-11-15_064108Z_volunteer_3d0526c/RUN.md) (14 of 14), [2026-11-15_064110Z_volunteer_3d0526c](../HistoryTest/runs/2026-11-15_064110Z_volunteer_3d0526c/RUN.md) (regex bounds). Not yet run with a real host Ollama on Linux or the PC.
+
+## 2026-11-15 - Restructure plan: one volunteer Docker setup and one desktop app
+
+### Added
+- `docs/restructure/README.md`: the restructure goals and steps, built from the all-in-one volunteer design: one release Docker setup (`deploy/volunteer`) that uses the host's Ollama first, and one desktop app. It says plainly that the Go node's lead in the load and chaos runs comes mostly from instant pickup, which only the Go node has.
+- `docs/restructure/docker-consolidation.md` and `docs/restructure/desktop-app.md`: the two plans.
+- ADR-025 in `docs/DECISIONS.md`: Pheonix's four answers of 2026-11-15 (one universal app with a header switch; all five node languages with Go the default; keys, join files and TLS certificates in the app; Docker control limited to our own containers).
+- A "Next goal" section in the root README.
+
+### Changed
+- `docs/gui-roadmap.md` points to the new desktop app plan.
+
+### Test evidence
+- Cloud: [2026-11-15_061128Z_docs_1c2a877](../HistoryTest/runs/2026-11-15_061128Z_docs_1c2a877/RUN.md) (DOCUMENTATION.md up to date, API docs check 380 routes 0 missing, 0 broken links in the changed pages).
+
 ## 2026-11-15 - GPU speed-ups measured; embedding model wiring for Autopilot (off by default)
 
 ### Added

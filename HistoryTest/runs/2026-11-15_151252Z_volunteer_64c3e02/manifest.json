@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a175b215429eca07e4ca9dd4c8bb2072af7c5ccccaccaa1662ef543408c6393d",
+   "size": 2734
+  },
+  "artifacts/rs2-hw.sh": {
+   "sha256": "2199ec8e9f09c5678fbc15c88fcedcb909d6e8369ff7cdb9f5b5f477cf65d6a7",
+   "size": 2120
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "fe19deda50420d0f29712bfd166ee087b45e64aabd6ab7ab2a6c66ff9513c18c",
+   "size": 241
+  },
+  "logs/rs2-hw.log": {
+   "sha256": "15dd39f4625a0bae53da699e9b37e4358b55ee42b55d99146157e0eca09d40a9",
+   "size": 2331
+  },
+  "results/summary.txt": {
+   "sha256": "f6dbf5f08865c8f496037558e1f17a5c19222661dfa95d8f2b8e03dcaca62205",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3dd1a24b8309c42ef9c5599a35b3a244df5e0e054476f27720c50d435ae63f9",
+  "run_id": "2026-11-15_151200Z_volunteer_64c3e02"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T15:14:19Z",
+  "commit": "64c3e02a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T15:12:52Z",
+  "dirty": false,
+  "duration_s": 63.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_151252Z_volunteer_64c3e02",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware profile on the PC: auto picks gpu-large, gpu-small start gives 16384 context on the host Ollama",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

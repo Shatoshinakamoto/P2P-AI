@@ -58,6 +58,13 @@ services:
       OLLAMA_KEEP_ALIVE: "-1"
       # SECURITY: no browser origins; only the node calls Ollama.
       OLLAMA_ORIGINS: ""
+      # Hardware profile (setup.sh --hardware, docs/commands/volunteer-setup.md): context per task, answer slots,
+      # flash attention and KV cache type. Empty = Ollama's own default. No security effect: the node is still
+      # the only caller; they change speed and memory use only.
+      OLLAMA_CONTEXT_LENGTH: ${P2P_OLLAMA_CONTEXT_LENGTH:-}
+      OLLAMA_NUM_PARALLEL: ${P2P_OLLAMA_NUM_PARALLEL:-}
+      OLLAMA_FLASH_ATTENTION: ${P2P_OLLAMA_FLASH_ATTENTION:-}
+      OLLAMA_KV_CACHE_TYPE: ${P2P_OLLAMA_KV_CACHE_TYPE:-}
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
@@ -141,6 +148,9 @@ services:
       GUARD_MODELS: ${P2P_NODE_MODELS:-}
       # SECURITY: *-cloud models stay off unless the volunteer opts in (prompts would leave the machine).
       GUARD_ALLOW_CLOUD: ${P2P_HOST_OLLAMA_ALLOW_CLOUD:-0}
+      # Hardware profile: the context per task written into every chat call to the host Ollama (empty = off).
+      # SECURITY: set by setup only; the node cannot raise it (the guard caps num_ctx at this value).
+      GUARD_NUM_CTX: ${P2P_HOST_OLLAMA_NUM_CTX:-}
     # Linux hosts need the mapping; Docker Desktop provides the name itself.
     extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
@@ -201,6 +211,12 @@ services:
       # compose_up_test on this node's broker (setup.sh --docker-tests sets it with --dev-tools); an exec tool.
       GATEWAY_COMPOSE_TESTS: ${GATEWAY_COMPOSE_TESTS:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
+      # Hardware profile: the context pool with an embedding model for repository search (setup.sh --hardware
+      # gpu-large and up). The embedding model is one of the node's served models. No new exposure.
+      GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
+      GATEWAY_CONTEXT_POOL_EMBED_MODEL: ${P2P_EMBED_MODEL:-}
+      # standard | large (larger code search limits; set by the unified-* hardware profiles, needs the pool on).
+      GATEWAY_CONTEXT_POOL_SIZE: ${GATEWAY_CONTEXT_POOL_SIZE:-standard}
       # SECURITY: work goes only to attached nodes; no node is registered by URL (CWE-918).
       GATEWAY_P2P_ONLY: "true"
       GATEWAY_ALLOW_PRIVATE_NODES: "false"
@@ -250,6 +266,10 @@ services:
     build:
       context: ../..
       dockerfile: deploy/Dockerfile.node.go
+    # One node, or none for setup.sh --role gateway (a gateway that only serves other machines' nodes;
+    # docs/restructure/docker-consolidation.md step 3). A count rather than a profile, so a .env written by an
+    # older setup.sh (no P2P_NODE_SCALE) still starts the node.
+    scale: ${P2P_NODE_SCALE:-1}
     depends_on:
       # Each is skipped when its profile is off (required: false).
       gateway: { condition: service_healthy, required: false }

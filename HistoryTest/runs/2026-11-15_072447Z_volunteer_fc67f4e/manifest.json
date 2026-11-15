@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ebd7cf26d900aced309068a43c8f9e176a48b1a66451ac66f824c0abb31b7c7",
+   "size": 1833
+  },
+  "command.txt": {
+   "sha256": "f6b1f6f84067c025105e9687f2e049a327c6d87c38920e8b24bfaf2ba7e03a09",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "37105cf18f4b376f7126913463f4720bee3add7397e631ac71461d3e9659a5f5",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "7c0604b97aed7aa94fb06c955bc724ccc988248e3f723f0d2642b27e6d5a3d04",
+   "size": 2903
+  },
+  "results/summary.txt": {
+   "sha256": "f1c20d7873b40ed658f57d71e7b4f51928dfc577ee46cceeb646a792d3285bf1",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0376f29287223a842ca2a298db5ed8d1a4d44d6b5fc76b3a7dd0d96cf2bb0843",
+  "run_id": "2026-11-15_072446Z_volunteer_fc67f4e"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "fc67f4e6810852a79b0fcc4c9dc953c294f55310",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:24:47Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_072447Z_volunteer_fc67f4e",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose hardening check of deploy/volunteer/compose.yml with the node scale setting",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

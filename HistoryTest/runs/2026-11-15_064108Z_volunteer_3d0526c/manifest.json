@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f9f52c725d6c74020cfa9a4d52723de21730510c2ee59e7f4bb1c90c11ccb8da",
+   "size": 2168
+  },
+  "command.txt": {
+   "sha256": "2e3157780ad7370998bf08796b4bec823fbcfe5f69214252197641d36ca1d9f7",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "e032837ce4a001e2f92aad2061daf51a7daf16f04adab73444e0f9f10a9a2388",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "6e2a207a462a0d7b363f7f4b5c4d248ea93f1c8f14353fbdce0d37f5508cfa87",
+   "size": 1433
+  },
+  "results/summary.txt": {
+   "sha256": "688aeff0c84ffc7fedf82c403b639156ce8a460d7a7154183fcdcd5e8a0932e3",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89f9fb72785179fb048930bd4a0827acf530cf682a3e6ceba355478701c991c5",
+  "run_id": "2026-11-15_061128Z_docs_1c2a877"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "3d0526c28830b35a5cb7663901a88da743de9299",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:41:08Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_064108Z_volunteer_3d0526c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup picks the host Ollama first (stub docker/curl/nvidia-smi/ss)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

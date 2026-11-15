@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a33c978cc89dbcad3b1f81f694478586a6760bbe79f0b5563241162d0b53dcd9",
+   "size": 4144
+  },
+  "artifacts/rs1-b.sh": {
+   "sha256": "4267a813b9e5bda12d2ce23d78767b80a2e3141162be44ac563dfea93bf61881",
+   "size": 3033
+  },
+  "artifacts/rs1-b2.sh": {
+   "sha256": "47d22064a4ff97f3215acc3dea709efe169270fbe9bcd6784d4b640ed251448e",
+   "size": 1032
+  },
+  "artifacts/rs1-c.sh": {
+   "sha256": "4cae139ba0e56e931afe2a1484800b6a5c4352a3c38881b0fe631f2c2b9f7c98",
+   "size": 593
+  },
+  "artifacts/rs1_approve.py": {
+   "sha256": "72737c5756330158c39361530d89fd09d9607ed76b932c63a1ae07949e724da2",
+   "size": 1344
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "287732fe3cb82f32a0c157dd2c55e86de2930c64e7c0c6902bed6d6889ffceab",
+   "size": 179
+  },
+  "logs/rs1-b.log": {
+   "sha256": "df6bf63d2f1a32bc9972a59e4de219fc0201569185a777959e1ced4826c77aca",
+   "size": 34334
+  },
+  "logs/rs1-b2.log": {
+   "sha256": "307eb584ec53e85d8420d843c503417560bc8b6e4ec7c7803276add62d2f41aa",
+   "size": 721
+  },
+  "logs/rs1-c.log": {
+   "sha256": "240d6619ba7d8e0302a9bfa8a1b4b49a23723f5da5e3658569e53f96354d723c",
+   "size": 2427
+  },
+  "results/summary.txt": {
+   "sha256": "e1aaa95b3b1f3b7a44caef5a1cee00df44bce3ee44f854ac3ebeaaa3b6f5929a",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75a0e63a06fcca3fd1e9f7b0aa13e1468eac0e41d0d758d89af9881cd0de6d21",
+  "run_id": "2026-11-15_073312Z_volunteer_3069a4a"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T07:42:06Z",
+  "commit": "3069a4af",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:36:40Z",
+  "dirty": false,
+  "duration_s": 290.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_073640Z_volunteer_3069a4a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/rs1-b.log": {
+    "private-ip": 8
+   }
+  },
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway-only stack on the PC with a node-only stack joining over the LAN, approval required",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

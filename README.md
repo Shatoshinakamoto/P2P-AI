@@ -8,6 +8,13 @@ OpenAI APIs.**
 > sharded runtime's head driver are still open. What is done and what is missing: [STATUS.md](STATUS.md),
 > [docs/production-readiness.md](docs/production-readiness.md), [docs/MASTER-TODO.md](docs/MASTER-TODO.md).
 
+## Next goal: one Docker setup and one desktop app
+
+The project is being restructured around its final release shape: **one optimized all-in-one Docker setup**
+(`deploy/volunteer`) that uses the Ollama already on your computer when there is one, and **one desktop app** (Rust
+and TypeScript) with a Node and a Gateway view that starts it, makes the keys and certificates, and shows what is
+running. Goals, steps and the decisions made on 2026-11-15: **[docs/restructure/README.md](docs/restructure/README.md)**.
+
 ## Start here
 
 | I want to... | Read |

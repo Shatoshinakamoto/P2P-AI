@@ -1,0 +1,22 @@
+== curl hint: make a key (status only, key not printed)
+status 201
+key id present: True
+== same call without --ssl-no-revoke
+status 000
+curl exit 60
+== stack check
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2450 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+stack check exit 0
+== down (keeps volumes)
+8
+down exit 0
+bench-ollama-models
+p2p-volunteer_gateway_data
+p2p-volunteer_gateway_pub
+p2p-volunteer_node_data
+p2p-volunteer_sandbox_sock
+p2p-volunteer_web_sock

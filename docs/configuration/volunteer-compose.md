@@ -32,8 +32,8 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 |---|---|---|
 | `ollama` | `ollama` | setup, when the bundled Ollama is used (CPU, NVIDIA, AMD on Linux) |
 | `init` | `model-init` (one-shot model download and warm-up) | setup runs it once with `--profile init run` |
-| `host-ollama` | `ollama-guard` | `--host-ollama`, or setup's detection |
-| `gateway` | `gateway` | own-gateway mode (the default) |
+| `host-ollama` | `ollama-guard` | `--ollama host`, or setup's default `--ollama auto` when an Ollama answers on this host |
+| `gateway` | `gateway` | `--role both` (the default) and `--role gateway` |
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay), `probe-windows` (Windows VM overlay) | setup runs them after start |
@@ -42,7 +42,9 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `windows` | `windows`, `windows-bridge`, `p2p-node-windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
 | `probe-windows-prep` | `probe-windows-prep` (Windows VM overlay) | setup runs it before the prepare step |
 
-`p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
+`p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile. `p2p-node` runs
+`P2P_NODE_SCALE` copies (`scale`, default 1): `setup.sh --role gateway` writes `0`, so a gateway-only machine runs no
+node (added 2026-11-15). A `.env` from an older setup has no `P2P_NODE_SCALE` and keeps one node.
 
 ## Networks
 
@@ -77,6 +79,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `COMPOSE_FILE` | list | `compose.yml` | the files above, `:`-separated | yes | compose file and overlays | the mock overlay is test-only |
 | `COMPOSE_PATH_SEPARATOR` | char | `:` | `:` | yes | separator for `COMPOSE_FILE` | none |
 | `COMPOSE_PROFILES` | list | set by setup | the profiles above | yes | what runs | keep `probe` off here; setup runs probes on demand |
+| `P2P_NODE_SCALE` | integer | `1` | `0` or `1` | no | how many `p2p-node` containers run; `setup.sh --role gateway` writes `0` (added 2026-11-15) | `0` means no node on this machine; the gateway still serves other machines' nodes |
 | `P2P_NODE_NAME` | string | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | yes | node name shown to the gateway | not secret |
 | `P2P_GATEWAY_ID` | string | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | yes | gateway id; jobs signed for another id are refused | binds signatures to one gateway (CWE-345) |
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
@@ -89,7 +92,17 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
 | `P2P_NODE_OLLAMA_URL` | URL | `http://ollama:11434` | `http://ollama:11434`, `http://ollama-guard:11434`, `http://ollama-mock:11434` | yes | which Ollama the node calls | all on `backend` only |
-| `P2P_NODE_MODELS` | list | `llama3.2:1b` | up to 8 names, comma-separated | yes | models served and downloaded once | the node never pulls a model a job asks for |
+| `P2P_NODE_MODELS` | list | the hardware profile's model | up to 8 names, comma-separated | yes | models served and downloaded once (with the own gateway on `gpu-large` and up, the embedding model too) | the node never pulls a model a job asks for |
+| `P2P_HARDWARE_PROFILE` | string | `auto` result | `cpu`, `gpu-small`, `gpu-large`, `unified-64`, `unified-128` | no | the profile setup used (`setup.sh --hardware`); a record only, nothing reads it | none |
+| `P2P_OLLAMA_CONTEXT_LENGTH` | number | empty (Ollama default) | 8192, 16384, 32768 from setup | no | bundled Ollama's `OLLAMA_CONTEXT_LENGTH`, the context per task | none; more context uses more memory |
+| `P2P_OLLAMA_NUM_PARALLEL` | number | empty | 1 to 4 | no | bundled Ollama's `OLLAMA_NUM_PARALLEL` (tasks at once) | none; each slot reserves its own cache |
+| `P2P_OLLAMA_FLASH_ATTENTION` | string | empty | empty or `1` | no | bundled Ollama's `OLLAMA_FLASH_ATTENTION` | none |
+| `P2P_OLLAMA_KV_CACHE_TYPE` | string | empty (f16) | empty or `q8_0` | no | bundled Ollama's `OLLAMA_KV_CACHE_TYPE` | none |
+| `P2P_OLLAMA_MEM_GB` | number | 8 | 10, 12, 32 or 64 from setup | no | memory cap of the bundled Ollama and its model download (CIS Docker 5.10) | keep it at the profile's value or lower |
+| `P2P_HOST_OLLAMA_NUM_CTX` | number | empty (off) | 2048 to 262144 | no | `ollama-guard`'s `GUARD_NUM_CTX`: the context per task written into every chat and generate call to the host Ollama, also its num_ctx cap | set only by setup; the node cannot raise it |
+| `GATEWAY_CONTEXT_POOL` | bool | `false` | `true`, `false` | no | the own gateway's context pool, on when the profile has an embedding model | no new exposure |
+| `GATEWAY_CONTEXT_POOL_SIZE` | string | `standard` | `standard`, `large` | no | the own gateway's code search limits; `large` (100 to 500 MB repositories) is set by the `unified-64` and `unified-128` profiles and needs the pool on; read by the gateway from PR #496 on | more memory and disk for the index; bounded by the gateway's own caps |
+| `P2P_EMBED_MODEL` | string | empty | a model name | no | the own gateway's `GATEWAY_CONTEXT_POOL_EMBED_MODEL`; one of `P2P_NODE_MODELS` | none |
 | `P2P_NODE_GPUS` | string | empty or the NVIDIA claim | `vendor:model:vram_gb` or `none` | no | GPU claim for the gateway | a claim, not a credential |
 | `P2P_RENDER_GID`, `P2P_VIDEO_GID` | integer | from `getent` (video 44) | host group ids | AMD only | groups for `/dev/kfd` and `/dev/dri` | no other device is passed |
 | `P2P_OLLAMA_MEM_GB` | integer | `8` | 1 and up | optional | memory limit of `ollama` and `model-init`, and the node's RAM claim | resource cap (NIST SC-5) |

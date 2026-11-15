@@ -1,5 +1,9 @@
 # GUI Roadmap
 
+> **Superseded direction (2026-11-15, ADR-025):** the next desktop GUI is one universal Tauri (Rust) app with a
+> TypeScript front end and a Node/Gateway switch, which deploys the `deploy/volunteer` Docker setup. Plan:
+> [restructure/desktop-app.md](restructure/desktop-app.md). The tools below stay until it replaces them.
+
 Goal: visual tools that simplify configuration for both sides. The web app already serves chat and admin; these are **desktop/local** GUIs.
 
 ## P2P-AI-Nodes GUI (for people supplying compute)

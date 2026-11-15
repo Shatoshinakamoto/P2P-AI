@@ -1,0 +1,51 @@
+﻿python : test_help_comes_from_setup_sh (__main__.Launcher.test_help_comes_from_setup_sh) ... ok
+At line:1 char:228
++ ... sh 2>$null; python -I scripts\test_volunteer_setup_ps1.py 2>&1 | Out- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_help_comes...etup_sh) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_option_with_space_stays_one_argument (__main__.Launcher.test_option_with_space_stays_one_argument) ... ok
+test_setup_exit_codes_pass_through (__main__.Launcher.test_setup_exit_codes_pass_through) ... ok
+test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) ... 
+  test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) 
+(shell='powershell.exe') ... ERROR
+Exception ignored while closing generator <generator object Launcher.each at 0x00000236FC8D8D40>:
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\rs1\scripts\test_volunteer_setup_ps1.py", line 67, in test_token_options_refused_before_bash
+    self.assertNotIn("dummy-not-a-secret", r.stdout + r.stderr)
+RuntimeError: generator ignored GeneratorExit
+  test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) (shell='pwsh.exe') 
+... ERROR
+test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) ... FAIL
+test_wsl_bash_refused (__main__.Launcher.test_wsl_bash_refused) ... ok
+
+======================================================================
+ERROR: test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) 
+(shell='powershell.exe')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\rs1\scripts\test_volunteer_setup_ps1.py", line 40, in each
+    yield sh
+GeneratorExit
+
+======================================================================
+ERROR: test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash) 
+(shell='pwsh.exe')
+----------------------------------------------------------------------
+GeneratorExit
+
+======================================================================
+FAIL: test_token_options_refused_before_bash (__main__.Launcher.test_token_options_refused_before_bash)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\rs1\scripts\test_volunteer_setup_ps1.py", line 67, in test_token_options_refused_before_bash
+    self.assertNotIn("dummy-not-a-secret", r.stdout + r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'dummy-not-a-secret' unexpectedly found in 'setup.ps1: --token=[REDACTED:secret] is not accepted: the 
+token would show in the process list and history. Use --token-file FILE.\n'
+
+----------------------------------------------------------------------
+Ran 5 tests in 5.551s
+
+FAILED (failures=1, errors=2)

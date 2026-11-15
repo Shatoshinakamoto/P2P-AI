@@ -15,7 +15,8 @@ http://host.docker.internal:11434), GUARD_HOST_ONLY (1, the default: the upstrea
 names; empty = any well-formed name), GUARD_ALLOW_CLOUD (1 lets *-cloud models through; prompts then leave the
 machine), GUARD_MAX_BODY (8 MiB), GUARD_MAX_RESPONSE (64 MiB), GUARD_RATE (20 requests/s), GUARD_BURST (40),
 GUARD_MAX_CONCURRENT (8), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600),
-GUARD_NUM_GPU and GUARD_NUM_THREAD (unset by default; operator-only placement options, see below).
+GUARD_NUM_GPU and GUARD_NUM_THREAD (unset by default; operator-only placement options, see below), GUARD_NUM_CTX
+(unset by default; the context per task of the volunteer's hardware profile, see below).
 
 Security controls (CWE-441 confused deputy, CWE-918 SSRF, CWE-20, CWE-770, CWE-200; OWASP API4/API8; NIST SC-7, SI-10):
   * Method + path allow-list: GET /api/tags|/api/version|/api/ps and POST /api/chat|/api/generate|/api/embed|
@@ -36,6 +37,10 @@ Security controls (CWE-441 confused deputy, CWE-918 SSRF, CWE-20, CWE-770, CWE-2
     GUARD_NUM_GPU (0 to 999; 0 = CPU only) and GUARD_NUM_THREAD (1 to 256) are set by the operator at start-up and
     written into every chat/generate/embed call. The client still cannot set them (they stay off OPTIONS), so a
     container never chooses GPU or thread use on the host; the operator's value always wins.
+  * Context per task (added 2026-11-15 for setup.sh --hardware, docs/commands/volunteer-setup.md): GUARD_NUM_CTX
+    (2048 to 262144) is written as num_ctx into every chat and generate call, whatever the client sent, so each
+    task gets the profile's context and the host Ollama does not reload the model for a different size. It also
+    lowers the num_ctx cap to that value. Embedding calls keep their own (smaller) context.
   * Logs: method, route name, status, bytes; never prompts, responses or client-supplied strings (CWE-117, CWE-532).
 Dependencies: Python standard library only.
 """
@@ -123,6 +128,14 @@ class Config:
                 if not raw.isdigit() or not lo <= int(raw) <= hi:
                     raise ValueError(f"{key} must be an integer from {lo} to {hi}")
                 self.forced[opt] = int(raw)
+        # SECURITY: same strict parsing as the placement options; a typo refuses start-up (CWE-20, NIST CM-6).
+        self.num_ctx = None
+        raw = env.get("GUARD_NUM_CTX", "").strip()
+        if raw:
+            if not raw.isdigit() or not 2048 <= int(raw) <= 262144:
+                raise ValueError("GUARD_NUM_CTX must be an integer from 2048 to 262144")
+            self.num_ctx = int(raw)
+            self.max_ctx = min(self.max_ctx, self.num_ctx)
 
 
 def check_model(cfg, name):
@@ -200,6 +213,9 @@ def clean_body(cfg, route, raw):
         # SECURITY: operator-set placement (num_gpu/num_thread) overrides anything else; the client cannot
         # send these keys (clean_options drops them), so only the operator chooses host resources.
         out["options"] = {**out.get("options", {}), **cfg.forced}
+    if cfg.num_ctx and route[1] in ("/api/chat", "/api/generate"):
+        # The profile's context per task wins over the client's value (it is never larger than the cap).
+        out["options"] = {**out.get("options", {}), "num_ctx": cfg.num_ctx}
     if "messages" in body:
         out["messages"] = clean_messages(body["messages"])
     elif route[1] == "/api/chat":

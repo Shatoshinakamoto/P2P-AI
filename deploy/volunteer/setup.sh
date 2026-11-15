@@ -6,11 +6,13 @@
 # deploy/volunteer/compose.yml and run the isolation probes. Two modes:
 #   own gateway (default)   node + volunteer gateway on this machine; the API is on https://127.0.0.1:8080
 #   remote gateway          --gateway-url ...: the node works for a gateway on another machine
+#   gateway only            --role gateway: a gateway that other machines' nodes join (port 8090 on all
+#                           addresses, approval of new nodes on), no node, Ollama or environments here
 # Guide: docs/features/volunteer-all-in-one.md. Every option: docs/commands/volunteer-setup.md.
 #
 # Synopsis:
 #   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off]
-#       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--host-ollama] [--models LIST] [--dev-tools]
+#       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
 #       [--docker-tests] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N]]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
@@ -50,7 +52,8 @@
 #   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
 # Exit codes: 0 done; 1 usage; 2 bad value or host check failed (also: no KVM for --windows); 3 tool missing;
 #   4 a Docker step failed (also: the Windows VM's preparation did not finish); 5 an isolation probe failed.
-# Dependencies: bash 4+, Docker with Compose 2.24 or newer; curl (optional, to find a host Ollama). Works in Git
+# Dependencies: bash 4+, Docker with Compose 2.24 or newer; curl (optional, to find a host Ollama); ss (optional,
+# to warn about a host Ollama on all addresses). Works in Git
 # Bash on Windows (paths are converted for Docker with cygpath).
 set -euo pipefail
 # SECURITY: byte-wise character classes so the allow-lists mean the same in every locale.
@@ -74,9 +77,9 @@ readonly token_re='^[!-~]+$'
 readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
-node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
+node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
@@ -110,18 +113,29 @@ What runs:
   --windows-disk GB    VM disk, 64-2048 (default 64; grows as Windows writes)
   --windows-prepare-minutes N   time limit of the one-time download and install, 30-1440 (default 240)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
-  --host-ollama        use the Ollama installed on this host (AMD on Windows, macOS); auto-picked when no
-                       GPU can be passed in and an Ollama answers on 127.0.0.1:11434
-  --models LIST        comma list of models to serve (default llama3.2:1b)
+  --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
+                       reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
+                       bundled one; host: always the host's Ollama; bundled: always the bundled container
+  --host-ollama        the same as --ollama host (kept for one release)
+  --hardware PROFILE   auto (default), cpu, gpu-small, gpu-large, unified-64, unified-128 (experimental):
+                       the coding model, context per task, tasks at once, flash attention, KV cache type and
+                       an embedding model; auto picks from the GPU memory the chosen Ollama can use
+  --apply-ollama-settings  also set those on your own (host) Ollama and restart it when idle (Windows,
+                       macOS); your old values are saved and put back on a later run without this option
+  --models LIST        comma list of models to serve (default: the hardware profile's model)
   --gpus CLAIM         GPU claim for the gateway, vendor:model:vram_gb or none (setup fills it for NVIDIA)
   --name NAME          node name (default volunteer-node)
-Own gateway (default mode):
+What this computer does:
+  --role ROLE          both (default without --gateway-url): a node and its own gateway; node (default with
+                       --gateway-url): a node for a gateway on another machine; gateway: a gateway only, that
+                       other machines' nodes join (implies --serve-nodes; no node, Ollama or environments here)
+Own gateway (roles both and gateway):
   --gateway-id ID      the gateway's id (default volunteer-gw)
   --dev-tools          turn on workspace sync, workspace tools, agent runs, code runs for admin keys
                        (and web_fetch for admin keys with --web)
   --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
   --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
-Remote gateway (instead of the own gateway):
+Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
   --pubkey HEX | --pubkey-file FILE   the gateway's public node key (64 hex)
@@ -142,10 +156,12 @@ Exit codes: 0 done, 1 usage, 2 bad value or host check, 3 tool missing, 4 Docker
 EOF
 }
 
+# Every option below is also listed in options.json (the desktop app's controls and hints). When you add or change
+# one, update options.json and run: python3 -I scripts/volunteer_options.py check && python3 -I scripts/volunteer_options.py render
 while [ $# -gt 0 ]; do
     need() { [ $# -ge 2 ] || die 1 "$1 needs a value"; }
     case "$1" in
-        --linux) need "$@"; linux="$2"; shift 2 ;;
+        --linux) need "$@"; linux="$2"; linux_set=1; shift 2 ;;
         --web) need "$@"; web="$2"; shift 2 ;;
         --browser) browser=1; shift ;;
         --docker-tests) docker_tests=1; shift ;;
@@ -156,8 +172,12 @@ while [ $# -gt 0 ]; do
         --windows-disk) need "$@"; windows_disk="$2"; shift 2 ;;
         --windows-prepare-minutes) need "$@"; windows_minutes="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
-        --host-ollama) host_ollama=1; shift ;;
-        --models) need "$@"; models="$2"; shift 2 ;;
+        --role) need "$@"; role="$2"; shift 2 ;;
+        --ollama) need "$@"; ollama_mode="$2"; shift 2 ;;
+        --host-ollama) ollama_mode="host"; shift ;;  # alias of --ollama host, kept for one release
+        --models) need "$@"; models="$2"; models_set=1; shift 2 ;;
+        --hardware) need "$@"; hardware="$2"; shift 2 ;;
+        --apply-ollama-settings) apply_ollama=1; shift ;;
         --gpus) need "$@"; gpus="$2"; shift 2 ;;
         --name) need "$@"; node_name="$2"; shift 2 ;;
         --gateway-id) need "$@"; gateway_id="$2"; shift 2 ;;
@@ -185,11 +205,35 @@ done
 
 # ---- 1. Validate every value (CWE-20) ------------------------------------------------------------
 mode="local"; [ -n "$gateway_url" ] && mode="remote"
+# Role (restructure step 2, docs/restructure/docker-consolidation.md): both | node | gateway. The mode follows it:
+# node = remote gateway, both and gateway = own gateway on this machine.
+if [ -z "$role" ]; then if [ "$mode" = remote ]; then role="node"; else role="both"; fi; fi
+case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;; esac
+[ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url (the gateway this node works for)"
+[ "$role" != node ] && [ "$mode" = remote ] && die 1 "--gateway-url is for --role node; roles both and gateway run their own gateway"
+if [ "$role" = gateway ]; then
+    # SECURITY: a gateway-only machine runs no node, so nothing that only a node uses may be turned on here: deny by
+    # default, and say so instead of silently ignoring an option the operator asked for (NIST CM-7).
+    [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--role gateway runs no node: --linux is for roles both and node"
+    [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$windows" = 0 ] && [ "$mock" = 0 ] \
+        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --windows and --mock-ollama are for roles both and node"
+    [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
+    [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
+        || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
+    # Nodes on other machines check the certificate's names, so the gateway needs the name or address they use.
+    [ -n "$public_host" ] || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to)"
+    linux="off" serve_nodes=1
+fi
 case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or off" ;; esac
 case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
 # SECURITY: the browser exists only inside the web runner, behind the egress proxy (fail closed).
 [ "$browser" = 1 ] && [ "$web" = off ] && die 1 "--browser needs --web docs or --web open"
 case "$gpu" in auto|nvidia|amd|none) ;; *) die 2 "--gpu: auto, nvidia, amd or none" ;; esac
+case "$ollama_mode" in auto|host|bundled) ;; *) die 2 "--ollama: auto, host or bundled" ;; esac
+[ "$mock" = 1 ] && [ "$ollama_mode" != auto ] && die 1 "--mock-ollama cannot be combined with --ollama"
+case "$hardware" in auto|cpu|gpu-small|gpu-large|unified-64|unified-128) ;; *) die 2 "--hardware: auto, cpu, gpu-small, gpu-large, unified-64 or unified-128" ;; esac
+[ "$apply_ollama" = 1 ] && [ "$ollama_mode" = bundled ] && die 1 "--apply-ollama-settings is for your own (host) Ollama; the bundled one gets the settings by itself"
+[ "$apply_ollama" = 1 ] && [ "$mock" = 1 ] && die 1 "--apply-ollama-settings cannot be combined with --mock-ollama"
 # in_range VALUE LOW HIGH: VALUE is a decimal number (no sign, no leading zero) from LOW to HIGH (CWE-20).
 in_range() { match "$1" '^[1-9][0-9]{0,4}$' && [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; }
 case "$windows_version" in 11|11e|11l|2025) ;; *) die 2 "--windows-version: 11, 11e, 11l or 2025" ;; esac
@@ -246,34 +290,137 @@ win=0; case "$os" in MINGW*|MSYS*|CYGWIN*) win=1 ;; esac
 hostpath() { if [ "$win" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 if [ "$win" = 1 ]; then export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'; fi
 
-# Ollama path: bundled (CPU, NVIDIA, AMD on Linux) or the host's own Ollama through the guard.
-ollama="bundled" overlay_gpu="" render_gid="" video_gid=""
-host_ollama_up() { command -v curl >/dev/null 2>&1 && curl -fsS -m 3 -o /dev/null http://127.0.0.1:11434/api/version 2>/dev/null; }
-if [ "$mock" = 1 ]; then
-    ollama="mock"
-elif [ "$host_ollama" = 1 ]; then
-    ollama="host"
-else
-    if [ "$gpu" = auto ]; then
-        if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then gpu=nvidia
-        elif [ "$os" = Linux ] && [ -e /dev/kfd ]; then gpu=amd
-        elif host_ollama_up; then
-            gpu=none; ollama="host"
-            echo "setup: no GPU can be passed into Docker here, and an Ollama answers on this host: using it (--gpu none to stay on CPU)"
-        else gpu=none
+# Ollama path (restructure step 1, docs/restructure/docker-consolidation.md section 3): the host's own Ollama
+# first, through ollama-guard, whenever it answers where containers can reach it; the bundled Ollama container
+# (CPU, NVIDIA, AMD on Linux) only when there is none, or on --ollama bundled. The host Ollama already sees the GPU
+# (NVIDIA, AMD, Apple or the CPU), so using it is never more restrictive, and models are not stored twice.
+ollama="bundled" overlay_gpu="" render_gid="" video_gid="" host_url="" host_version=""
+# Version of the bundled image (compose.yml); a host Ollama older than this gets a warning, not a stop.
+readonly ollama_tested_major=0 ollama_tested_minor=40
+# ollama_answers URL: true when an Ollama answers GET URL/api/version within 3 s; its version is left in
+# host_version. SECURITY: only fixed loopback or Docker-bridge addresses are ever passed here (never user input),
+# and the answer is reduced to digits and dots before use (CWE-20, CWE-117).
+ollama_answers() {
+    local body
+    command -v curl >/dev/null 2>&1 || return 1
+    body="$(curl -fsS -m 3 "$1/api/version" 2>/dev/null)" || return 1
+    host_version="$(printf '%s' "$body" | sed -nE 's/.*"version"[[:space:]]*:[[:space:]]*"([0-9][0-9.]{0,30}).*/\1/p' | head -n1)"
+    return 0
+}
+# find_host_ollama: sets host_url to where this host's Ollama answers in the way containers reach it, or leaves
+# it empty. Docker Desktop (Windows, macOS) forwards host.docker.internal to the host's loopback, so 127.0.0.1
+# counts. A native Linux engine maps host.docker.internal to the bridge address (host-gateway), so an Ollama on
+# 127.0.0.1 only is NOT reachable from containers; there it must answer on the bridge address.
+engine_kind=""
+find_host_ollama() {
+    local bridge_gw=""
+    host_url=""
+    engine_kind="$(docker info --format '{{.OperatingSystem}}' 2>/dev/null || true)"
+    case "$engine_kind" in
+        *"Docker Desktop"*) ollama_answers "http://127.0.0.1:11434" && host_url="http://127.0.0.1:11434" ;;
+        *)
+            if [ "$os" = Linux ]; then
+                bridge_gw="$(docker network inspect bridge --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
+                # SECURITY: use the engine's answer only when it is a private IPv4 address (CWE-20, CWE-918).
+                if match "$bridge_gw" '^(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}$' \
+                    && ollama_answers "http://$bridge_gw:11434"; then
+                    host_url="http://$bridge_gw:11434"
+                elif ollama_answers "http://127.0.0.1:11434"; then
+                    echo "setup: an Ollama answers on 127.0.0.1 only, which containers on this Linux engine cannot reach."
+                    echo "setup:   To share it, let it listen on the Docker bridge address too: OLLAMA_HOST=${bridge_gw:-172.17.0.1}:11434"
+                    echo "setup:   (never 0.0.0.0, which opens it to your network). Using the bundled Ollama for now."
+                fi
+            else
+                ollama_answers "http://127.0.0.1:11434" && host_url="http://127.0.0.1:11434"
+            fi ;;
+    esac
+    return 0
+}
+# check_host_ollama: warnings about the host Ollama that setup is about to use. Warnings only: the volunteer
+# owns that Ollama, and the guard limits what the node may ask of it either way.
+# host_ollama_listens_everywhere: true when something listens on port 11434 on every address (0.0.0.0, [::], *).
+# Linux uses ss. Windows and macOS have no ss, so their netstat is read instead (PC run rs3, 2026-11-15: the
+# check was skipped on Windows although the PC's Ollama listened on 0.0.0.0). Windows' netstat prints the local
+# address in the second column ("TCP 0.0.0.0:11434 0.0.0.0:0 LISTENING", the state word is translated, so only
+# the address is matched: a local 0.0.0.0 address only exists for a listener); macOS prints "*.11434".
+# SECURITY: read-only, fixed commands with no outside input (CWE-78); a failure just skips the warning.
+host_ollama_listens_everywhere() {
+    if [ "$win" != 1 ] && command -v ss >/dev/null 2>&1; then
+        ss -ltnH 2>/dev/null | grep -Eq '(^|[[:space:]])(0\.0\.0\.0|\*|\[::\]):11434([[:space:]]|$)'
+    elif [ "$win" = 1 ]; then
+        netstat -an -p TCP 2>/dev/null | tr -d '\r' | grep -Eq '^[[:space:]]*TCP[[:space:]]+(0\.0\.0\.0|\[::\]):11434[[:space:]]' \
+            || netstat -an -p TCPv6 2>/dev/null | tr -d '\r' | grep -Eq '^[[:space:]]*TCP[[:space:]]+\[::\]:11434[[:space:]]'
+    elif command -v netstat >/dev/null 2>&1; then
+        netstat -an -p tcp 2>/dev/null | grep -Eq '^tcp[46]*[[:space:]].*[[:space:]]\*\.11434[[:space:]].*LISTEN'
+    else
+        return 1
+    fi
+}
+check_host_ollama() {
+    local tags m vmaj vmin missing=""
+    if [ -n "$host_version" ]; then
+        vmaj="${host_version%%.*}" vmin="${host_version#*.}"; vmin="${vmin%%.*}"
+        if match "$vmaj" '^[0-9]{1,4}$' && match "$vmin" '^[0-9]{1,4}$'; then
+            if [ "$vmaj" -lt "$ollama_tested_major" ] || { [ "$vmaj" -eq "$ollama_tested_major" ] && [ "$vmin" -lt "$ollama_tested_minor" ]; }; then
+                echo "setup: WARNING: the host Ollama is $host_version; this stack is tested with $ollama_tested_major.$ollama_tested_minor or newer"
+            fi
         fi
     fi
+    [ -n "$host_url" ] || return 0
+    tags="$(curl -fsS -m 5 "$host_url/api/tags" 2>/dev/null || true)"
+    for m in $(printf '%s' "$models" | tr ',' ' '); do
+        # A model without a tag is stored as name:latest.
+        case "$m" in *:*) ;; *) m="$m:latest" ;; esac
+        case "$tags" in *"\"$m\""*) ;; *) missing="${missing:+$missing }$m" ;; esac
+    done
+    if [ -n "$missing" ]; then
+        # SECURITY: the guard refuses pull from containers on purpose, so the volunteer pulls on the host.
+        echo "setup: WARNING: the host Ollama does not have: $missing. Pull it on this machine: ollama pull <model>"
+    fi
+    # SECURITY: an Ollama that listens on every address is open to the LAN (NIST SC-7). Setup cannot close it,
+    # so it says so plainly; the stack itself only ever reaches the host through the guard.
+    if host_ollama_listens_everywhere; then
+        echo "setup: WARNING: the host Ollama listens on all addresses (OLLAMA_HOST=0.0.0.0), so your network can reach it. Bind it to 127.0.0.1 (Docker Desktop) or the Docker bridge address (Linux)."
+    fi
+    return 0
+}
+
+# GPU: found the same way for both paths. For the bundled Ollama it picks the overlay; for the host Ollama it
+# only fills the GPU claim the gateway sees.
+if [ "$mock" = 0 ] && [ "$role" != gateway ] && [ "$gpu" = auto ]; then
+    if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then gpu=nvidia
+    elif [ "$os" = Linux ] && [ -e /dev/kfd ]; then gpu=amd
+    else gpu=none
+    fi
+fi
+if [ "$gpu" = nvidia ] && [ -z "$gpus" ] && command -v nvidia-smi >/dev/null 2>&1; then
+    # First GPU's name and memory as the claim, cleaned to the allowed characters.
+    g="$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 || true)"
+    gname="$(printf '%s' "${g%%,*}" | tr -cd 'A-Za-z0-9 ._()+-' | cut -c1-64)"
+    gmem="$(printf '%s' "${g##*,}" | tr -cd '0-9')"
+    [ -n "$gname" ] && [ -n "$gmem" ] && gpus="nvidia:${gname}:$(( (gmem + 512) / 1024 ))"
+    match "${gpus:-none}" "$gpus_re" || gpus=""
+fi
+
+if [ "$role" = gateway ]; then
+    ollama="none"
+elif [ "$mock" = 1 ]; then
+    ollama="mock"
+elif [ "$ollama_mode" = host ]; then
+    ollama="host"
+    find_host_ollama
+    [ -n "$host_url" ] || echo "setup: WARNING: --ollama host: no Ollama answered where containers can reach it; ollama-guard will wait for it"
+elif [ "$ollama_mode" = auto ]; then
+    find_host_ollama
+    if [ -n "$host_url" ]; then
+        ollama="host"
+        echo "setup: an Ollama ${host_version:+$host_version }answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)"
+    fi
+fi
+if [ "$ollama" = bundled ]; then
     case "$gpu" in
-        nvidia) overlay_gpu="compose.nvidia.yml"
-            if [ -z "$gpus" ] && command -v nvidia-smi >/dev/null 2>&1; then
-                # First GPU's name and memory as the claim, cleaned to the allowed characters.
-                g="$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 || true)"
-                gname="$(printf '%s' "${g%%,*}" | tr -cd 'A-Za-z0-9 ._()+-' | cut -c1-64)"
-                gmem="$(printf '%s' "${g##*,}" | tr -cd '0-9')"
-                [ -n "$gname" ] && [ -n "$gmem" ] && gpus="nvidia:${gname}:$(( (gmem + 512) / 1024 ))"
-                match "${gpus:-none}" "$gpus_re" || gpus=""
-            fi ;;
-        amd) [ "$os" = Linux ] || die 2 "--gpu amd works on Linux only; on Windows and macOS use --host-ollama"
+        nvidia) overlay_gpu="compose.nvidia.yml" ;;
+        amd) [ "$os" = Linux ] || die 2 "--gpu amd works on Linux only; on Windows and macOS install Ollama on the host (setup then uses it)"
             [ -e /dev/kfd ] || die 2 "--gpu amd: /dev/kfd not found (amdgpu/ROCm driver missing?)"
             overlay_gpu="compose.amd.yml"
             render_gid="$(getent group render | cut -d: -f3 || true)"
@@ -282,6 +429,111 @@ else
         none) ;;
     esac
 fi
+
+# Hardware profile (measured in the GPU optimization work, PR #496; decided by Pheonix 2026-11-15): one choice that sets the coding
+# model, the context per task, answer slots, flash attention, the KV cache type and an optional embedding model.
+# auto picks from the largest GPU memory the chosen Ollama can use, or from total memory on unified-memory Macs.
+# SECURITY: every value comes from the fixed table below, never from outside input; hardware facts are read from
+# nvidia-smi, sysfs, sysctl or a fixed PowerShell query and reduced to digits before use (CWE-20, CWE-78).
+# vram_gb / ram_gb: whole GB, 0 when unknown.
+digits() { printf '%s' "$1" | tr -cd '0-9' | cut -c1-8; }
+detect_vram_gb() {
+    local best=0 v f
+    if command -v nvidia-smi >/dev/null 2>&1; then
+        for v in $(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits 2>/dev/null | tr -cd '0-9\n'); do
+            v=$(( (v + 512) / 1024 )); [ "$v" -gt "$best" ] && best=$v
+        done
+    fi
+    if [ "$os" = Linux ]; then
+        for f in /sys/class/drm/card*/device/mem_info_vram_total; do
+            [ -r "$f" ] || continue
+            v="$(digits "$(cat "$f" 2>/dev/null)")"; [ -n "$v" ] || continue
+            v=$(( v / 1073741824 )); [ "$v" -gt "$best" ] && best=$v
+        done
+    fi
+    if [ "$win" = 1 ] && command -v powershell.exe >/dev/null 2>&1; then
+        # Display adapters' memory from the registry (AdapterRAM stops at 4 GB). Fixed query, no outside input.
+        v="$(digits "$(powershell.exe -NoProfile -NonInteractive -Command '$m=0; Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}" -ErrorAction SilentlyContinue | ForEach-Object { $q=(Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue)."HardwareInformation.qwMemorySize"; if ($q -gt $m) { $m=$q } }; [math]::Round($m/1GB)' 2>/dev/null)")"
+        [ -n "$v" ] && [ "$v" -gt "$best" ] && best=$v
+    fi
+    printf '%s' "$best"
+}
+detect_ram_gb() {
+    local v=""
+    case "$os" in
+        Darwin) v="$(digits "$(sysctl -n hw.memsize 2>/dev/null)")"; [ -n "$v" ] && v=$(( v / 1073741824 )) ;;
+        Linux) v="$(digits "$(sed -n 's/^MemTotal:[[:space:]]*\([0-9]*\).*/\1/p' /proc/meminfo 2>/dev/null)")"; [ -n "$v" ] && v=$(( v / 1048576 )) ;;
+        *) [ "$win" = 1 ] && command -v powershell.exe >/dev/null 2>&1 \
+               && v="$(digits "$(powershell.exe -NoProfile -NonInteractive -Command '[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB)' 2>/dev/null)")" ;;
+    esac
+    printf '%s' "${v:-0}"
+}
+prof_model="" prof_ctx="" prof_par="" prof_fa="" prof_kv="" prof_embed="" prof_mem="" profile_from=""
+if [ "$role" != gateway ] && [ "$mock" = 0 ]; then
+    unified=0; [ "$os" = Darwin ] && [ "$(uname -m)" = arm64 ] && unified=1
+    ram_gb="$(detect_ram_gb)"
+    # A GPU counts only when the chosen Ollama can use it: the host Ollama sees every GPU; the bundled one only
+    # an NVIDIA or AMD GPU passed in by the overlay.
+    vram_gb=0
+    if [ "$ollama" = host ] || [ -n "$overlay_gpu" ]; then vram_gb="$(detect_vram_gb)"; fi
+    if [ "$hardware" = auto ]; then
+        profile_from="picked by setup"
+        if [ "$unified" = 1 ] && [ "$ollama" = host ]; then
+            if [ "$ram_gb" -ge 128 ]; then hardware=unified-128
+            elif [ "$ram_gb" -ge 64 ]; then hardware=unified-64
+            elif [ "$ram_gb" -ge 16 ]; then hardware=gpu-small
+            else hardware=cpu; fi
+        elif [ "$vram_gb" -ge 16 ]; then hardware=gpu-large
+        elif [ "$vram_gb" -ge 8 ]; then hardware=gpu-small
+        else hardware=cpu; fi
+    else
+        profile_from="chosen with --hardware"
+    fi
+    # model | context per task | answer slots | flash attention | KV cache | embedding model | bundled Ollama memory (GB)
+    case "$hardware" in
+        cpu)         prof_model="qwen2.5-coder:7b" prof_ctx=8192  prof_par=2 prof_fa=""  prof_kv=""     prof_embed=""                 prof_mem=10 ;;
+        gpu-small)   prof_model="qwen2.5-coder:7b" prof_ctx=16384 prof_par=2 prof_fa=1   prof_kv=q8_0   prof_embed=""                 prof_mem=10 ;;
+        gpu-large)   prof_model="qwen2.5-coder:7b" prof_ctx=16384 prof_par=2 prof_fa=1   prof_kv=q8_0   prof_embed="embeddinggemma:latest" prof_mem=12 ;;
+        unified-64)  prof_model="qwen3-coder:30b"  prof_ctx=32768 prof_par=2 prof_fa=1   prof_kv=q8_0   prof_embed="embeddinggemma:latest" prof_mem=32 ;;
+        unified-128) prof_model="qwen3-coder-next:q4_K_M" prof_ctx=32768 prof_par=2 prof_fa=1 prof_kv=q8_0 prof_embed="qwen3-embedding:8b" prof_mem=64 ;;
+    esac
+    # unified-128 falls back to qwen3-coder:30b when memory is short (the 52 GB model plus context needs 128 GB)
+    # or when the host Ollama has the fallback but not the large model.
+    if [ "$hardware" = unified-128 ] && [ "$models_set" = 0 ]; then
+        fb=""
+        if [ "$ram_gb" -gt 0 ] && [ "$ram_gb" -lt 128 ]; then fb="only ${ram_gb} GB of memory"
+        elif [ "$ollama" = host ] && [ -n "$host_url" ]; then
+            tags="$(curl -fsS -m 5 "$host_url/api/tags" 2>/dev/null || true)"
+            case "$tags" in *'"qwen3-coder-next:q4_K_M"'*) ;; *'"qwen3-coder:30b"'*) fb="the host Ollama has qwen3-coder:30b but not qwen3-coder-next:q4_K_M" ;; esac
+        fi
+        [ -n "$fb" ] && { prof_model="qwen3-coder:30b"; echo "setup: hardware profile unified-128: using qwen3-coder:30b ($fb)"; }
+    fi
+    # --models wins over the profile's model; the embedding model is added only with the own gateway, whose
+    # context pool uses it (a remote gateway chooses its own).
+    [ "$models_set" = 0 ] && models="$prof_model"
+    [ "$mode" = local ] || prof_embed=""
+    if [ -n "$prof_embed" ]; then
+        case ",$models," in *",$prof_embed,"*) ;; *) models="$models,$prof_embed" ;; esac
+    fi
+    echo "setup: hardware profile $hardware ($profile_from; GPU memory ${vram_gb} GB, memory ${ram_gb} GB): model ${models}, context ${prof_ctx} per task, ${prof_par} at once${prof_fa:+, flash attention}${prof_kv:+, KV cache $prof_kv}"
+    case "$hardware" in unified-*) echo "setup: the unified-memory profiles are experimental" ;; esac
+    if [ "$ollama" = host ] && [ "$apply_ollama" = 0 ]; then
+        echo "setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=$prof_par${prof_fa:+ OLLAMA_FLASH_ATTENTION=$prof_fa}${prof_kv:+ OLLAMA_KV_CACHE_TYPE=$prof_kv}"
+        echo "setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)"
+    fi
+fi
+# Every model name as Ollama stores it (name:tag; no tag = :latest). The node, the gateway and /api/ps compare names
+# exactly, so "embeddinggemma" in the node's list never matched the loaded "embeddinggemma:latest" and the model was
+# never served (PC run rs4, 2026-11-15). Duplicates are dropped.
+# SECURITY: the names already passed the allow-list above (CWE-20); only ":latest" is appended, never outside text.
+norm_models=""
+for m in $(printf '%s' "$models" | tr ',' ' '); do
+    case "$m" in *:*) ;; *) m="$m:latest" ;; esac
+    case ",$norm_models," in *",$m,"*) ;; *) norm_models="${norm_models:+$norm_models,}$m" ;; esac
+done
+models="$norm_models"
+# Host Ollama checks (version, models, listening address) after the profile chose the models.
+[ "$ollama" = host ] && check_host_ollama
 
 # Compose tests: the broker needs a Linux engine (Docker Desktop's counts) that has the fix of CVE-2024-29018.
 # SECURITY: checked before anything is written; the broker checks the engine again at every start (fail closed).
@@ -408,7 +660,10 @@ files="compose.yml" profiles=""
 add_profile() { profiles="${profiles:+$profiles,}$1"; }
 [ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
 [ "$mode" = local ] && add_profile gateway
+# The gateway role runs no node: P2P_NODE_SCALE=0 (compose.yml scale), written to .env below.
+node_scale=1; [ "$role" = gateway ] && node_scale=0
 case "$ollama" in
+    none) ollama_url="" backend_pass="" ;;
     bundled) add_profile ollama; ollama_url="http://ollama:11434"; backend_pass="ollama:11434"
         [ -n "$overlay_gpu" ] && files="$files:$overlay_gpu" ;;
     host) add_profile host-ollama; ollama_url="http://ollama-guard:11434"; backend_pass="ollama-guard:11434" ;;
@@ -486,6 +741,8 @@ if [ "$mode" = local ]; then
         # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
         # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
         if [ "$linux" != off ] || [ "$windows" = 1 ]; then exec_mode="admin"; fi
+        # Gateway only: the environments are on the nodes that join, so runs for admin keys go to them.
+        [ "$role" = gateway ] && exec_mode="admin"
         # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux or Windows
         # environment.
         if [ "$docker_tests" = 1 ]; then
@@ -506,7 +763,13 @@ GATEWAY_COMPOSE_TESTS=$compose_tests
 # 127.0.0.1 = only this stack's node attaches; setup.sh --serve-nodes = 0.0.0.0 with approval on.
 GATEWAY_NODE_BIND=$node_bind
 GATEWAY_NODE_REQUIRE_APPROVAL=$approval
-GATEWAY_NODE_APPROVALS_FILE=$approvals_file"
+GATEWAY_NODE_APPROVALS_FILE=$approvals_file
+# Hardware profile: the context pool with an embedding model (empty = off).
+GATEWAY_CONTEXT_POOL=$( [ -n "$prof_embed" ] && echo true || echo false )
+P2P_EMBED_MODEL=$prof_embed
+# Code search limits: large (100 to 500 MB repositories) only on the unified-memory profiles, which have the memory
+# for it, and only with the pool on (Pheonix, 2026-11-15; the gateway side is PR #496).
+GATEWAY_CONTEXT_POOL_SIZE=$( [ -n "$prof_embed" ] && case "$hardware" in unified-*) echo large ;; *) echo standard ;; esac || echo standard )"
 fi
 mcp_path=""; [ "$dev_tools" = 1 ] && mcp_path="/usr/local/bin/node"
 
@@ -516,6 +779,7 @@ write_file .env 644 <<EOF
 COMPOSE_FILE=$files
 COMPOSE_PATH_SEPARATOR=:
 COMPOSE_PROFILES=$profiles
+P2P_NODE_SCALE=$node_scale
 P2P_NODE_NAME=$node_name
 P2P_GATEWAY_ID=$gateway_id
 P2P_GATEWAY_NODE_URL=$node_url
@@ -524,6 +788,14 @@ P2P_NODE_TLS_CA_FILE=$node_ca
 P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_OLLAMA_URL=$ollama_url
 P2P_NODE_MODELS=$models
+# Hardware profile $hardware (setup.sh --hardware): bundled Ollama settings, or the context per task through ollama-guard.
+P2P_HARDWARE_PROFILE=$hardware
+P2P_OLLAMA_CONTEXT_LENGTH=$( [ "$ollama" = bundled ] && printf '%s' "$prof_ctx" )
+P2P_OLLAMA_NUM_PARALLEL=$( [ "$ollama" = bundled ] && printf '%s' "$prof_par" )
+P2P_OLLAMA_FLASH_ATTENTION=$( [ "$ollama" = bundled ] && printf '%s' "$prof_fa" )
+P2P_OLLAMA_KV_CACHE_TYPE=$( [ "$ollama" = bundled ] && printf '%s' "$prof_kv" )
+P2P_OLLAMA_MEM_GB=${prof_mem:-8}
+P2P_HOST_OLLAMA_NUM_CTX=$( [ "$ollama" = host ] && printf '%s' "$prof_ctx" )
 P2P_NODE_GPUS=$gpus
 P2P_RENDER_GID=$render_gid
 P2P_VIDEO_GID=$video_gid
@@ -572,7 +844,91 @@ if [ "$mode" = local ]; then
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
 fi
 
-echo "setup: mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
+echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
+
+# ---- Your own Ollama's settings (setup.sh --apply-ollama-settings; Pheonix, 2026-11-15) -------------------------
+# With the flag, setup sets OLLAMA_NUM_PARALLEL, OLLAMA_FLASH_ATTENTION and OLLAMA_KV_CACHE_TYPE of the host's own
+# Ollama to the hardware profile's values, after saving the current values in host-ollama-settings.saved, and
+# restarts Ollama only when it has no model loaded. Without the flag, saved values are put back (the app's checkbox
+# unticked). Windows: the user's environment variables and the Ollama tray app. macOS: launchctl and Ollama.app.
+# Linux: the service runs as root (systemd), so setup only prints the drop-in to add.
+# SECURITY: the names and values come from the fixed profile table (never outside input, CWE-78); the saved file
+# holds only those three names and values checked against a fixed pattern before they are used again (CWE-20).
+# Nothing else of the volunteer's Ollama is touched, and nothing runs as Administrator or root (NIST AC-6).
+readonly ollama_setting_names="OLLAMA_NUM_PARALLEL OLLAMA_FLASH_ATTENTION OLLAMA_KV_CACHE_TYPE"
+readonly saved_settings="$here/host-ollama-settings.saved"
+# os_getenv NAME / os_setenv NAME VALUE (empty VALUE removes it): the per-user setting Ollama reads at start.
+os_getenv() {
+    if [ "$win" = 1 ]; then
+        powershell.exe -NoProfile -NonInteractive -Command "[Environment]::GetEnvironmentVariable('$1','User')" 2>/dev/null | tr -d '\r'
+    else launchctl getenv "$1" 2>/dev/null || true; fi
+}
+os_setenv() {
+    if [ "$win" = 1 ]; then
+        # An empty value removes the variable ($null), as on a machine that never had it.
+        if [ -n "$2" ]; then powershell.exe -NoProfile -NonInteractive -Command "[Environment]::SetEnvironmentVariable('$1','$2','User')" >/dev/null
+        else powershell.exe -NoProfile -NonInteractive -Command "[Environment]::SetEnvironmentVariable('$1',\$null,'User')" >/dev/null; fi
+    elif [ -n "$2" ]; then launchctl setenv "$1" "$2"
+    else launchctl unsetenv "$1"; fi
+}
+# restart_host_ollama: restarts the volunteer's Ollama so it reads the new values, only when no model is loaded.
+restart_host_ollama() {
+    local ps app
+    ps="$(curl -fsS -m 5 "${host_url:-http://127.0.0.1:11434}/api/ps" 2>/dev/null || true)"
+    case "$ps" in *'"name"'*)
+        echo "setup: your Ollama has a model loaded, so it was not restarted; the settings apply after its next restart"
+        return 0 ;;
+    esac
+    if [ "$win" = 1 ]; then
+        app="$(powershell.exe -NoProfile -NonInteractive -Command '$a=Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama app.exe"; if (Test-Path -LiteralPath $a) { $a }' 2>/dev/null | tr -d '\r')"
+        [ -n "$app" ] || { echo "setup: Ollama's tray app was not found in its usual folder; restart Ollama yourself to use the settings"; return 0; }
+        # A program started from here inherits this shell's environment, not the values just saved in the registry,
+        # so the old OLLAMA_* values (or none) would reach the new Ollama and the machine-wide ones could be lost
+        # (PC run rs3, 2026-11-15). The OLLAMA_* names are therefore cleared and read again from the machine and
+        # then the user settings (user wins, as Windows does at sign-in) right before the tray app starts.
+        # SECURITY: a fixed command with no outside input (CWE-78); only OLLAMA_* names are touched, and only in
+        # this one process's environment; Ollama runs as this user, never elevated (NIST AC-6).
+        powershell.exe -NoProfile -NonInteractive -Command 'Get-Process -Name "ollama app","ollama" -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep -Seconds 2; foreach ($n in @(Get-ChildItem Env: | Where-Object { $_.Name -like "OLLAMA_*" } | ForEach-Object { $_.Name })) { Remove-Item -LiteralPath ("Env:" + $n) }; foreach ($s in "Machine","User") { $e = [Environment]::GetEnvironmentVariables($s); foreach ($k in @($e.Keys)) { if ($k -like "OLLAMA_*") { Set-Item -LiteralPath ("Env:" + $k) -Value $e[$k] } } }; Start-Process -FilePath (Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama app.exe")' >/dev/null 2>&1 \
+            || { echo "setup: restarting Ollama failed; restart it yourself to use the settings"; return 0; }
+    else
+        osascript -e 'quit app "Ollama"' >/dev/null 2>&1 || true; sleep 2; open -a Ollama >/dev/null 2>&1 \
+            || { echo "setup: restarting Ollama failed; restart it yourself to use the settings"; return 0; }
+    fi
+    local i; for i in $(seq 1 30); do ollama_answers "http://127.0.0.1:11434" && { echo "setup: your Ollama was restarted and read its settings again"; return 0; }; sleep 1; done
+    echo "setup: WARNING: your Ollama did not answer within 30 s after the restart; start it yourself"
+}
+if [ "$ollama" = host ] && { [ "$win" = 1 ] || [ "$os" = Darwin ]; }; then
+    if [ "$apply_ollama" = 1 ]; then
+        if [ ! -f "$saved_settings" ]; then
+            # Save the current values once, so unticking always restores what the volunteer had before setup.
+            { for n in $ollama_setting_names; do printf '%s=%s\n' "$n" "$(os_getenv "$n" | tr -cd 'A-Za-z0-9_.-' | cut -c1-16)"; done; } \
+                | write_file host-ollama-settings.saved 600
+        fi
+        os_setenv OLLAMA_NUM_PARALLEL "$prof_par"
+        os_setenv OLLAMA_FLASH_ATTENTION "$prof_fa"
+        os_setenv OLLAMA_KV_CACHE_TYPE "$prof_kv"
+        echo "setup: your Ollama's settings set for profile $hardware; the old values are in $saved_settings"
+        restart_host_ollama
+    elif [ -f "$saved_settings" ]; then
+        # SECURITY: only the three known names, with values of the fixed shape, are restored (CWE-20).
+        while IFS='=' read -r n v; do
+            case " $ollama_setting_names " in *" $n "*) ;; *) continue ;; esac
+            match "$v" '^[A-Za-z0-9_.-]{0,16}$' || continue
+            os_setenv "$n" "$v"
+        done < "$saved_settings"
+        rm -f -- "$saved_settings"
+        echo "setup: your Ollama's own settings were put back (--apply-ollama-settings was not given)"
+        restart_host_ollama
+    fi
+elif [ "$apply_ollama" = 1 ]; then
+    if [ "$ollama" = host ] && [ "$os" = Linux ]; then
+        echo "setup: --apply-ollama-settings: on Linux the Ollama service runs as root, so setup does not change it. Add this with sudo systemctl edit ollama:"
+        echo "setup:   [Service]"
+        echo "setup:   Environment=OLLAMA_NUM_PARALLEL=$prof_par${prof_fa:+ OLLAMA_FLASH_ATTENTION=$prof_fa}${prof_kv:+ OLLAMA_KV_CACHE_TYPE=$prof_kv}"
+    else
+        echo "setup: --apply-ollama-settings: no host Ollama is used, so nothing was changed"
+    fi
+fi
 if [ "$start" = 0 ]; then
     if [ "$windows" = 1 ]; then
         echo "setup: --no-start: the Windows VM is not prepared yet; run this setup again without --no-start to download and install it"
@@ -677,13 +1033,40 @@ if [ "$probe" = 1 ]; then
     fi
 fi
 
-if [ "$mode" = local ]; then
+if [ "$role" = gateway ]; then
+    # What a node's operator needs, without any secret: the public key from the running gateway, the CA and the pin.
+    # SECURITY: the enrollment token is never printed or written here; it goes to node operators privately (CWE-532).
+    dc cp gateway:/pub/gateway_public_key_hex gateway/gateway_public_key_hex >/dev/null 2>&1 \
+        || echo "setup: could not copy the gateway's public key yet; run: docker compose cp gateway:/pub/gateway_public_key_hex gateway/" >&2
+    pin_line=""
+    if command -v openssl >/dev/null 2>&1 && [ -f tls/server/tls.crt ]; then
+        pin_line="$(openssl x509 -in tls/server/tls.crt -outform DER 2>/dev/null | openssl dgst -sha256 2>/dev/null | sed 's/^.*= *//' || true)"
+        match "$pin_line" "$hex64_re" || pin_line=""
+    fi
+    cat <<MSG
+
+Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
+  API (HTTPS, this machine only): https://127.0.0.1:8080   Admin key: $here/secrets/admin_key (keep it private)
+  Give each node operator: the gateway id ($gateway_id), the address https://$public_host:8090, the public key in
+  $here/gateway/gateway_public_key_hex, the CA certificate $here/gateway/ca.pem${pin_line:+, and the pin $pin_line}.
+  Send the enrollment token ($here/secrets/enroll_token) privately, never in a public channel.
+  They run: ./setup.sh --gateway-url https://$public_host:8090 --gateway-id $gateway_id --pubkey-file gateway_public_key_hex \\
+              --ca-file ca.pem${pin_line:+ --pin $pin_line} --token-stdin < enroll_token
+            (plus --gateway-on-lan when $public_host is a private address)
+  Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in $here)
+MSG
+elif [ "$mode" = local ]; then
+    # Git Bash's curl on Windows uses Schannel, which refuses a certificate whose revocation status it cannot
+    # look up (curl exit 60, "the revocation status is unknown"); the stack's own CA has no revocation list.
+    # SECURITY: --ssl-no-revoke skips only that lookup; the chain to tls/ca/ca.pem and the host name are still
+    # verified (CWE-295). It is printed only on Windows, where the check cannot succeed for a local CA.
+    revoke=""; [ "$win" = 1 ] && revoke=" --ssl-no-revoke"
     cat <<MSG
 
 Done. Your volunteer gateway and node are running.
   API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: $here/tls/ca/ca.pem
   Admin key: $here/secrets/admin_key (keep it private)
-  Make an API key:  curl --cacert tls/ca/ca.pem -H "Authorization: Bearer \$(cat secrets/admin_key)" \\
+  Make an API key:  curl$revoke --cacert tls/ca/ca.pem -H "Authorization: Bearer \$(cat secrets/admin_key)" \\
                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
 Start again later with: docker compose up -d   (in $here)
 MSG

@@ -1,0 +1,11 @@
+id: 2026-11-15_072447Z_volunteer_fc67f4e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: fc67f4e6810852a79b0fcc4c9dc953c294f55310
+machine: cloud

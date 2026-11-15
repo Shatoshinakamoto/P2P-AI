@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Tests for deploy/volunteer/setup.sh --role both|node|gateway (restructure step 2: one setup for every role).
+
+Purpose: run the real setup.sh, in a throw-away copy of deploy/volunteer, with stub `docker`, `curl` and
+`nvidia-smi` programs (no Docker daemon, no network, no GPU) and --no-start, and check the .env it writes:
+  * both (default without --gateway-url): profile gateway and one node (P2P_NODE_SCALE=1); node port on loopback, approval off;
+  * node (default with --gateway-url): one node, no gateway, the remote overlay;
+  * gateway: profile gateway only and P2P_NODE_SCALE=0 (no node, no Ollama, no Linux sandbox), node port on all addresses with
+    approval on and an approvals file, no Ollama detection at all, --public-host required;
+  * gateway + --dev-tools: runs for admin keys go to the nodes that join (GATEWAY_EXEC=admin);
+  * refusals: node-only options with --role gateway, --role node without --gateway-url, --gateway-url with
+    another role, an unknown role.
+Trust boundaries exercised: operator options (CWE-20); deny by default for a gateway-only machine (NIST CM-7).
+Security: setup runs in a temporary folder; the token file holds a random test value, never a real secret.
+Run: python3 -I scripts/test_volunteer_roles.py   (standard library only)
+"""
+import os
+import secrets
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SETUP_DIR = ROOT / "deploy" / "volunteer"
+
+# Stub docker: answers setup's questions; for the certificate tool it creates the files gencert would write in the
+# mounted folder (empty placeholders, no keys); logs every call so a test can see what ran.
+DOCKER = r"""#!/bin/sh
+echo "docker $*" >> "$STUBLOG"
+case "$*" in
+  "compose version --short") echo "2.29.1"; exit 0 ;;
+  "info --format {{.OperatingSystem}}") echo "Docker Desktop"; exit 0 ;;
+esac
+case "$*" in
+  *gencert*)
+    for a in "$@"; do case "$a" in type=bind,source=*) src="${a#type=bind,source=}"; src="${src%%,target=*}" ;; esac; done
+    mkdir -p "$src/ca" "$src/server" && : > "$src/ca/ca.pem" && : > "$src/server/tls.crt" && : > "$src/server/tls.key" ;;
+esac
+exit 0
+"""
+CURL = r"""#!/bin/sh
+echo "curl $*" >> "$STUBLOG"
+exit 7
+"""
+NVIDIA = "#!/bin/sh\nexit 9\n"
+
+
+class Roles(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="volunteer-roles-"))
+        self.dir = self.tmp / "deploy" / "volunteer"
+        shutil.copytree(SETUP_DIR, self.dir, ignore=shutil.ignore_patterns(".env", "secrets", "gateway", "tls"))
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        for name, body in (("docker", DOCKER), ("curl", CURL), ("nvidia-smi", NVIDIA)):
+            f = self.bin / name
+            f.write_text(body)
+            f.chmod(f.stat().st_mode | stat.S_IXUSR)
+        self.log = self.tmp / "stub.log"
+        self.log.write_text("")
+        self.token = self.tmp / "token"
+        self.token.write_text(secrets.token_hex(24))
+        self.token.chmod(0o600)
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_setup(self, *args: str) -> subprocess.CompletedProcess:
+        env = {"PATH": f"{self.bin}:{os.environ.get('PATH', '/usr/bin:/bin')}", "HOME": str(self.tmp),
+               "STUBLOG": str(self.log)}
+        cmd = ["bash", str(self.dir / "setup.sh"), "--no-start", "--no-build", "--no-probe", *args]
+        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60, cwd=self.tmp)
+
+    def remote(self) -> list:
+        return ["--gateway-url", "https://gw.example.org:8090", "--gateway-id", "gw1", "--pubkey", "a" * 64,
+                "--token-file", str(self.token)]
+
+    def settings(self) -> dict:
+        out = {}
+        for line in (self.dir / ".env").read_text().splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                out[k] = v
+        return out
+
+    def profiles(self) -> set:
+        return set(filter(None, self.settings()["COMPOSE_PROFILES"].split(",")))
+
+    def ok(self, r: subprocess.CompletedProcess) -> None:
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # ---- the three roles ------------------------------------------------------------------------
+    def test_both_is_default(self) -> None:
+        r = self.run_setup("--ollama", "bundled")
+        self.ok(r)
+        self.assertIn("role both", r.stdout)
+        self.assertTrue({"gateway", "ollama", "linux"} <= self.profiles())
+        s = self.settings()
+        self.assertEqual(s["P2P_NODE_SCALE"], "1")
+        self.assertEqual(s["GATEWAY_NODE_BIND"], "127.0.0.1")
+        self.assertEqual(s["GATEWAY_NODE_REQUIRE_APPROVAL"], "false")
+
+    def test_node_is_default_with_gateway_url(self) -> None:
+        r = self.run_setup(*self.remote(), "--ollama", "bundled")
+        self.ok(r)
+        self.assertIn("role node", r.stdout)
+        self.assertEqual(self.settings()["P2P_NODE_SCALE"], "1")
+        self.assertNotIn("gateway", self.profiles())
+        self.assertIn("compose.remote-gateway.yml", self.settings()["COMPOSE_FILE"])
+
+    def test_gateway_only(self) -> None:
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org")
+        self.ok(r)
+        self.assertIn("role gateway", r.stdout)
+        self.assertEqual(self.profiles(), {"gateway"})
+        s = self.settings()
+        self.assertEqual(s["P2P_NODE_SCALE"], "0")
+        self.assertEqual(s["GATEWAY_NODE_BIND"], "0.0.0.0")
+        self.assertEqual(s["GATEWAY_NODE_REQUIRE_APPROVAL"], "true")
+        self.assertEqual(s["GATEWAY_NODE_APPROVALS_FILE"], "/data/node-approvals.json")
+        self.assertEqual(s["P2P_NODE_OLLAMA_URL"], "")
+        self.assertEqual(s["GATEWAY_EXEC"], "off")
+        # No Ollama or GPU detection on a gateway-only machine.
+        self.assertNotIn("api/version", self.log.read_text())
+        self.assertIn("gw.example.org", " ".join(l for l in self.log.read_text().splitlines() if "gencert" in l))
+        self.assertTrue((self.dir / "gateway" / "ca.pem").is_file())
+
+    def test_gateway_only_dev_tools(self) -> None:
+        r = self.run_setup("--role", "gateway", "--public-host", "203.0.113.7", "--dev-tools")
+        self.ok(r)
+        self.assertEqual(self.settings()["GATEWAY_EXEC"], "admin")
+        self.assertEqual(self.settings()["GATEWAY_WORKSPACE_SYNC"], "true")
+
+    # ---- refusals -------------------------------------------------------------------------------
+    def assert_refused(self, code: int, *args: str) -> None:
+        r = self.run_setup(*args)
+        self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+        self.assertFalse((self.dir / ".env").exists(), "nothing may be written when setup refuses")
+
+    def test_gateway_needs_public_host(self) -> None:
+        self.assert_refused(1, "--role", "gateway")
+
+    def test_gateway_refuses_node_options(self) -> None:
+        gw = ["--role", "gateway", "--public-host", "gw.example.org"]
+        for extra in (["--linux", "base"], ["--web", "docs"], ["--docker-tests"], ["--windows"],
+                      ["--ollama", "host"], ["--mock-ollama"]):
+            with self.subTest(extra=extra):
+                self.assert_refused(1, *gw, *extra)
+
+    def test_gateway_accepts_linux_off(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--linux", "off"))
+
+    def test_node_needs_gateway_url(self) -> None:
+        self.assert_refused(1, "--role", "node")
+
+    def test_gateway_url_needs_role_node(self) -> None:
+        self.assert_refused(1, "--role", "both", *self.remote())
+        self.assert_refused(1, "--role", "gateway", "--public-host", "gw.example.org", *self.remote())
+
+    def test_unknown_role(self) -> None:
+        self.assert_refused(2, "--role", "relay")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

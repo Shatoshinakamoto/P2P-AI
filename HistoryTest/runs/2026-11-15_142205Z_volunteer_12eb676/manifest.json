@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "394ddad1e7bab501eff3429e2d255423e8ffc70b0d5fecfdf9b49e318f4b1ba2",
+   "size": 2097
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "95e216bb148de6c3f278c5f3404d3d1a04652add84e265b4c5b352ae1a4ea626",
+   "size": 247
+  },
+  "logs/rs1-ps1-e2e.log": {
+   "sha256": "b1e0fdcd2f413773787358aaa7243e7c48b56adf02938b18ed469f97f44b3e68",
+   "size": 117
+  },
+  "results/summary.txt": {
+   "sha256": "3e4810a01a54eb6ff351d0c751252d9b64e0f94cb647bdf8710c8be8719c97c1",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "511e48373ab7f1723de237a5069910b3a95fe7a9e808a5142768a9bbd635c9ee",
+  "run_id": "2026-11-15_075910Z_volunteer_12eb676"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T14:25:05Z",
+  "commit": "12eb6765",
+  "count_unit": "",
+  "date_utc": "2026-11-15T14:22:05Z",
+  "dirty": false,
+  "duration_s": 20.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_142205Z_volunteer_12eb676",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup.ps1 real start on the PC, output redirected: launcher stopped early",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

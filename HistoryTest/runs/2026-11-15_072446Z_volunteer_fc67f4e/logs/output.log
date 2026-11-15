@@ -1,0 +1,47 @@
+test_all_addresses_warns (__main__.OllamaPick.test_all_addresses_warns) ... ok
+test_bad_value_refused (__main__.OllamaPick.test_bad_value_refused) ... ok
+test_bundled_wins_over_host (__main__.OllamaPick.test_bundled_wins_over_host) ... ok
+test_desktop_loopback_ollama_is_used_even_with_nvidia (__main__.OllamaPick.test_desktop_loopback_ollama_is_used_even_with_nvidia) ... ok
+test_host_ollama_alias (__main__.OllamaPick.test_host_ollama_alias) ... ok
+test_host_without_answer_warns (__main__.OllamaPick.test_host_without_answer_warns) ... ok
+test_linux_bridge_ollama_is_used (__main__.OllamaPick.test_linux_bridge_ollama_is_used) ... ok
+test_linux_loopback_only_falls_back_with_hint (__main__.OllamaPick.test_linux_loopback_only_falls_back_with_hint) ... ok
+test_linux_public_bridge_answer_is_ignored (__main__.OllamaPick.test_linux_public_bridge_answer_is_ignored) ... ok
+test_loopback_listen_no_warning (__main__.OllamaPick.test_loopback_listen_no_warning) ... ok
+test_missing_model_warns (__main__.OllamaPick.test_missing_model_warns) ... ok
+test_mock_with_ollama_refused (__main__.OllamaPick.test_mock_with_ollama_refused) ... ok
+test_no_host_ollama_bundled_with_nvidia_overlay (__main__.OllamaPick.test_no_host_ollama_bundled_with_nvidia_overlay) ... ok
+test_old_version_warns (__main__.OllamaPick.test_old_version_warns) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.861s
+
+OK
+test_choice_drift (__main__.VolunteerOptions.test_choice_drift) ... ok
+test_default_not_a_choice (__main__.VolunteerOptions.test_default_not_a_choice) ... ok
+test_forgotten_setup_flag (__main__.VolunteerOptions.test_forgotten_setup_flag) ... ok
+test_markup_in_hint (__main__.VolunteerOptions.test_markup_in_hint) ... ok
+test_new_setup_flag_must_be_listed (__main__.VolunteerOptions.test_new_setup_flag_must_be_listed) ... ok
+test_pattern_drift (__main__.VolunteerOptions.test_pattern_drift) ... ok
+test_range_drift (__main__.VolunteerOptions.test_range_drift) ... ok
+test_real_file_passes (__main__.VolunteerOptions.test_real_file_passes) ... ok
+test_render_check_detects_stale_page (__main__.VolunteerOptions.test_render_check_detects_stale_page) ... ok
+test_render_marks_experimental_and_opens (__main__.VolunteerOptions.test_render_marks_experimental_and_opens) ... ok
+test_secret_default (__main__.VolunteerOptions.test_secret_default) ... ok
+test_unknown_flag (__main__.VolunteerOptions.test_unknown_flag) ... ok
+test_unknown_profile (__main__.VolunteerOptions.test_unknown_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.027s
+
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+26 options checked, 0 problem(s)
+docs/run-without-the-app.md is up to date
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.024s
+
+OK
