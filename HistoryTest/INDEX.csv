@@ -653,4 +653,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_192101Z_load_fdf2ab9,2026-11-14T19:21:01Z,load,fdf2ab9,local/chaos-runs,user PC (Windows),pass,,,,"Chaos: node-b's backend (mock Ollama) killed at 60 s and started at 120 s during load, Go nodes"
 2026-11-14_192427Z_load_fdf2ab9,2026-11-14T19:24:27Z,load,fdf2ab9,local/chaos-runs,user PC (Windows),pass,,,,"Chaos: gateway restarted at 90 s during load, Go nodes"
 2026-11-14_193553Z_selftrain_97df769,2026-11-14T19:35:53Z,selftrain,97df769,claude/project-thread-wray30,user PC (Windows),pass,9,0,,Self-training batch st5c on the Windows PC: docker-selftrain compose test
+2026-11-14_193900Z_autopilot_e0bb96f,2026-11-14T19:39:00Z,autopilot,e0bb96f,,user PC (Windows),partial,251,49,0,"Autopilot eval round 8 on the PC: experience-hints A/B, B arm (hints on), qwen2.5-coder:7b (e0bb96f)"
 2026-11-14_193934Z_node-go_22f5850,2026-11-14T19:39:34Z,node-go,22f5850,claude/project-thread-wray30,cloud container,pass,10,0,,Cloud checks of the chaos-runs bundle rebased on main f332621

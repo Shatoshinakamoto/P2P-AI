@@ -1,3 +1,12 @@
+## 2026-11-15 — Autopilot wall-clock stop verifies the open run's work first
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (bounded overshoot kept)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/missions.go`, `missions_autopilot.go`
+- **What changed:** at the time limit with an open agent run, the run is cancelled at once and the checks run once; the mission then stops or completes. No new work starts; a fixed 25-minute grace period bounds the extra time, after which the mission stops as before.
+- **Why it is secure now:** resource limits still hold (NIST SC-6), the outcome is decided only by the checks, and the cancel happens before the checks so no approval can be pending. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestAutopilotFinalCheckAfterTimeLimit); see the changelog entry of the same date.
+
 ## 2026-11-14 — Availability under faults: chaos runs, bounded backend connect, an open stall
 - **Type:** hardening, and an accepted risk
 - **CVE / CWE / advisory:** none. CWE-400 (resources held by a dead backend).

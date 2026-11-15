@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-14 19:39:34 | node-go | `22f5850` | pass | [Cloud checks of the chaos-runs bundle rebased on main f332621](runs/2026-11-14_193934Z_node-go_22f5850/RUN.md) |
+| 2026-11-14 19:39:00 | autopilot | `e0bb96f` | partial | [Autopilot eval round 8 on the PC: experience-hints A/B, B arm (hints on), qwen2.5-coder:7b (e0bb96f)](runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md) |
 | 2026-11-14 19:35:53 | selftrain | `97df769` | pass | [Self-training batch st5c on the Windows PC: docker-selftrain compose test](runs/2026-11-14_193553Z_selftrain_97df769/RUN.md) |
 | 2026-11-14 19:24:27 | load | `fdf2ab9` | pass | [Chaos: gateway restarted at 90 s during load, Go nodes](runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md) |
 | 2026-11-14 19:21:01 | load | `fdf2ab9` | pass | [Chaos: node-b's backend (mock Ollama) killed at 60 s and started at 120 s during load, Go nodes](runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md) |

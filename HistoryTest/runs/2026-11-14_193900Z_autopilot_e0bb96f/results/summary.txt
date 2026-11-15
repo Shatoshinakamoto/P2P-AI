@@ -1,0 +1,11 @@
+id: 2026-11-14_193900Z_autopilot_e0bb96f
+verdict: partial
+verdict_reason: Hints were delivered on every work run but showed no gain: 1 of 10 measured runs passed with hints vs 2 of 10 without. The difference is within sample noise; no evidence that the hints help this 7B model on these tasks.
+passed: 251
+failed: 49
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 25380.0
+commit: e0bb96f
+machine: pc
