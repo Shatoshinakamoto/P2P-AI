@@ -1,0 +1,1 @@
+powershell -File D:\p2p-ai-ci\run-autopilot-final1.ps1 -Mode host

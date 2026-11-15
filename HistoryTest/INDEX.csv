@@ -660,15 +660,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_030425Z_selftrain_774cbca,2026-11-15T03:04:25Z,selftrain,774cbca,claude/project-thread-wray30,cloud container,pass,13,0,,"Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix"
 2026-11-15_030425Z_selftrain_8eac299,2026-11-15T03:04:25Z,selftrain,8eac299,claude/project-thread-wray30,cloud container,partial,89,1,,"Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval"
 2026-11-15_030907Z_autopilot_4c329f7,2026-11-15T03:09:07Z,autopilot,4c329f7,,cloud container,pass,7,0,0,Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES
+2026-11-15_032019Z_perf_d543eb2,2026-11-15T03:20:19Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),partial,7,5,,"CPU inference benchmark round 1 on the PC: qwen2.5-coder:7b in the eval Ollama image (baseline, flash attention + q8 KV,"
 2026-11-15_032329Z_selftrain_fc9727a,2026-11-15T03:23:29Z,selftrain,fc9727a,claude/project-thread-wray30,user PC (Windows),pass,68,0,,Self-training batch st6b on the Windows PC: rerun of the st6 idle-lost misses after the timing fixes
 2026-11-15_032350Z_selftrain_6af7f1f,2026-11-15T03:23:50Z,selftrain,6af7f1f,claude/project-thread-wray30,cloud container,pass,26,0,,"Idle-lost mode, cloud: Go and Python nodes after the timing fixes"
+2026-11-15_033737Z_perf_d543eb2,2026-11-15T03:37:37Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),pass,12,0,,"CPU inference benchmark round 2 on the PC: thread and batch sweep in Docker, native Windows Ollama CPU-only"
 2026-11-15_035700Z_autopilot_d543eb2,2026-11-15T03:57:00Z,autopilot,d543eb2,,user PC (Windows),partial,2,1,,autopilot
+2026-11-15_035805Z_scripts_d543eb2,2026-11-15T03:58:05Z,scripts,d543eb2,claude/project-thread-bzpfed,cloud container,pass,6,0,0,Unit tests of scripts/cpu_bench.py (CPU inference benchmark)
 2026-11-15_035850Z_autopilot_8fddde3,2026-11-15T03:58:50Z,autopilot,8fddde3,,cloud container,invalid,1,0,0,"INVALID (The compose hardening check was called with a wrong argument (path instead of -f), so the run exited 2. The Go part passed (vet, TestAutopilotTersePrompts, full package 82 s) but is re-run in"
 2026-11-15_040027Z_autopilot_8fddde3,2026-11-15T04:00:27Z,autopilot,8fddde3,,cloud container,pass,1,0,0,autopilot
 2026-11-15_041805Z_autopilot_fe4443c,2026-11-15T04:18:05Z,autopilot,fe4443c,,cloud container,pass,4,0,0,autopilot
 2026-11-15_041929Z_autopilot_fe4443c,2026-11-15T04:19:29Z,autopilot,fe4443c,,cloud container,invalid,,,,"INVALID (The analysis script ran from a session scratch folder, so command.txt names a machine-specific path and the run cannot be reproduced from the repository. The results stand, but the same analy"
+2026-11-15_041929Z_scripts_6d9fdc1,2026-11-15T04:19:29Z,scripts,6d9fdc1,487,cloud container,pass,23,0,0,"Unit tests: ollama_replay proxy, ollama_guard operator placement, cpu_bench llama.cpp mode"
 2026-11-15_042043Z_autopilot_4ec9b54,2026-11-15T04:20:43Z,autopilot,4ec9b54,,cloud container,pass,,,,autopilot
 2026-11-15_045200Z_autopilot_bcb91d2,2026-11-15T04:52:00Z,autopilot,bcb91d2,,user PC (Windows),partial,1,2,,autopilot
 2026-11-15_045628Z_autopilot_197e7ce,2026-11-15T04:56:28Z,autopilot,197e7ce,,cloud container,pass,1,0,0,autopilot
+2026-11-15_054049Z_perf_c405caa,2026-11-15T05:40:49Z,perf,c405caa,487,user PC (Windows),partial,3,0,,"CPU bench round 3/3b: speculative decoding (llama.cpp, 0.5b draft) and host Ollama reachability"
 2026-11-15_054248Z_autopilot_411c6a9,2026-11-15T05:42:48Z,autopilot,411c6a9,,cloud container,pass,3,0,0,autopilot
+2026-11-15_064806Z_autopilot_86b6177,2026-11-15T06:48:06Z,autopilot,86b6177,487,user PC (Windows),partial,3,3,,"Autopilot quick tier, final CPU speed-up batch: all ranks on, RAM 3200, each task twice, then hybrid replay"
 2026-11-15_073237Z_autopilot_b864104,2026-11-15T07:32:37Z,autopilot,b864104,,cloud container,pass,6,0,0,autopilot
+2026-11-15_075539Z_scripts_4b0007b,2026-11-15T07:55:39Z,scripts,4b0007b,487,cloud container,pass,23,0,0,"Pre-merge check of PR 487 on main 4daabc9: unit tests, gateway go test, compose config"

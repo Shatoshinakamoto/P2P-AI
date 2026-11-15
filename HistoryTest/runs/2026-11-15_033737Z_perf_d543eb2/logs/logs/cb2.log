@@ -1,0 +1,95 @@
+﻿2026-11-14T22:37:37.8288618-05:00 start
+fdf9aed78fad8a42e0d5c8661037e9e7d8a013bf582b89f7a6bcb60f5cf1706c
+2026-11-14T22:37:39.5850372-05:00 == D0b-default opts={}
+D0b-default    warm       prompt=   33 prefill=58.59 tok/s  gen=   2 decode=11.85 tok/s  load=8.1s wall=8.835s
+D0b-default    cold       prompt= 1864 prefill=62.93 tok/s  gen= 128 decode=5.51 tok/s  load=0.0s wall=52.871s
+D0b-default    prefix     prompt= 2017 prefill=2892.49 tok/s  gen= 128 decode=5.48 tok/s  load=0.0s wall=24.07s
+2026-11-14T22:39:05.5033275-05:00 rc=0
+2026-11-14T22:39:05.5048415-05:00 == D1-thr6 opts=num_thread=6
+D1-thr6        warm       prompt=   33 prefill=47.41 tok/s  gen=   2 decode=12.16 tok/s  load=5.3s wall=6.189s
+D1-thr6        cold       prompt= 1864 prefill=49.91 tok/s  gen= 128 decode=5.4 tok/s  load=0.0s wall=61.08s
+D1-thr6        prefix     prompt= 2017 prefill=1778.49 tok/s  gen= 128 decode=5.23 tok/s  load=0.0s wall=25.627s
+2026-11-14T22:40:38.5524201-05:00 rc=0
+2026-11-14T22:40:38.5539256-05:00 == D1-thr8 opts=num_thread=8
+D1-thr8        warm       prompt=   33 prefill=61.53 tok/s  gen=   2 decode=12.45 tok/s  load=5.1s wall=5.777s
+D1-thr8        cold       prompt= 1864 prefill=54.34 tok/s  gen= 128 decode=5.67 tok/s  load=0.0s wall=56.927s
+D1-thr8        prefix     prompt= 2017 prefill=3099.41 tok/s  gen= 128 decode=4.89 tok/s  load=0.0s wall=26.837s
+2026-11-14T22:42:08.2543548-05:00 rc=0
+2026-11-14T22:42:08.2558671-05:00 == D1-thr10 opts=num_thread=10
+D1-thr10       warm       prompt=   33 prefill=58.25 tok/s  gen=   2 decode=12.09 tok/s  load=5.3s wall=6.063s
+D1-thr10       cold       prompt= 1864 prefill=59.62 tok/s  gen= 128 decode=4.92 tok/s  load=0.0s wall=57.319s
+D1-thr10       prefix     prompt= 2017 prefill=2748.31 tok/s  gen= 128 decode=4.67 tok/s  load=0.0s wall=28.176s
+2026-11-14T22:43:39.9805757-05:00 rc=0
+2026-11-14T22:43:39.9830949-05:00 == D1-thr12 opts=num_thread=12
+D1-thr12       warm       prompt=   33 prefill=63.97 tok/s  gen=   2 decode=11.69 tok/s  load=8.7s wall=9.433s
+D1-thr12       cold       prompt= 1864 prefill=53.35 tok/s  gen= 128 decode=5.55 tok/s  load=0.0s wall=58.019s
+D1-thr12       prefix     prompt= 2017 prefill=2261.11 tok/s  gen= 128 decode=5.35 tok/s  load=0.0s wall=24.843s
+2026-11-14T22:45:12.5329707-05:00 rc=0
+2026-11-14T22:45:12.5349850-05:00 == D1-thr16 opts=num_thread=16
+D1-thr16       warm       prompt=   33 prefill=56.29 tok/s  gen=   2 decode=9.11 tok/s  load=5.6s wall=6.396s
+D1-thr16       cold       prompt= 1864 prefill=73.87 tok/s  gen= 128 decode=4.91 tok/s  load=0.0s wall=51.329s
+D1-thr16       prefix     prompt= 2017 prefill=3438.79 tok/s  gen= 128 decode=5.0 tok/s  load=0.0s wall=26.189s
+2026-11-14T22:46:36.6114173-05:00 rc=0
+2026-11-14T22:46:36.6134312-05:00 == D1-thr20 opts=num_thread=20
+D1-thr20       warm       prompt=   33 prefill=73.16 tok/s  gen=   2 decode=11.5 tok/s  load=5.1s wall=5.843s
+D1-thr20       cold       prompt= 1864 prefill=83.31 tok/s  gen= 128 decode=5.25 tok/s  load=0.0s wall=46.779s
+D1-thr20       prefix     prompt= 2017 prefill=3792.37 tok/s  gen= 128 decode=4.99 tok/s  load=0.0s wall=26.246s
+2026-11-14T22:47:55.7216938-05:00 rc=0
+2026-11-14T22:47:55.7237175-05:00 == D2-batch1024 opts=num_batch=1024
+D2-batch1024   warm       prompt=   33 prefill=56.06 tok/s  gen=   2 decode=12.15 tok/s  load=4.8s wall=5.575s
+D2-batch1024   cold       prompt= 1864 prefill=61.2 tok/s  gen= 128 decode=5.62 tok/s  load=0.0s wall=53.24s
+D2-batch1024   prefix     prompt= 2017 prefill=2881.38 tok/s  gen= 128 decode=5.58 tok/s  load=0.0s wall=23.685s
+2026-11-14T22:49:18.4004003-05:00 rc=0
+bench-ollama
+2026-11-14T22:49:23.8346437-05:00 native ollama 0.40.16 pid=20720
+2026-11-14T22:49:23.8361491-05:00 == N0-native-cpu opts=num_gpu=0
+N0-native-cpu  warm       prompt=   33 prefill=74.12 tok/s  gen=   2 decode=9.45 tok/s  load=7.1s wall=7.842s
+N0-native-cpu  cold       prompt= 1864 prefill=101.13 tok/s  gen= 128 decode=4.91 tok/s  load=0.0s wall=44.542s
+N0-native-cpu  prefix     prompt= 2017 prefill=3945.42 tok/s  gen= 128 decode=4.93 tok/s  load=0.0s wall=26.556s
+2026-11-14T22:50:42.9181428-05:00 rc=0
+2026-11-14T22:50:42.9196451-05:00 == N1-native-thr8 opts=num_gpu=0,num_thread=8
+N1-native-thr8 warm       prompt=   33 prefill=75.09 tok/s  gen=   2 decode=12.38 tok/s  load=3.9s wall=4.551s
+N1-native-thr8 cold       prompt= 1864 prefill=87.53 tok/s  gen= 128 decode=5.76 tok/s  load=0.0s wall=43.565s
+N1-native-thr8 prefix     prompt= 2017 prefill=3397.65 tok/s  gen= 128 decode=5.35 tok/s  load=0.0s wall=24.58s
+2026-11-14T22:51:55.7846370-05:00 rc=0
+2026-11-14T22:51:55.7861370-05:00 == N1-native-thr12 opts=num_gpu=0,num_thread=12
+N1-native-thr12 warm       prompt=   33 prefill=81.85 tok/s  gen=   2 decode=11.8 tok/s  load=4.0s wall=4.634s
+N1-native-thr12 cold       prompt= 1864 prefill=105.31 tok/s  gen= 128 decode=5.68 tok/s  load=0.0s wall=40.303s
+N1-native-thr12 prefix     prompt= 2017 prefill=4000.9 tok/s  gen= 128 decode=5.59 tok/s  load=0.0s wall=23.445s
+2026-11-14T22:53:04.3145789-05:00 rc=0
+2026-11-14T22:53:04.3160788-05:00 == N1-native-thr16 opts=num_gpu=0,num_thread=16
+N1-native-thr16 warm       prompt=   33 prefill=86.72 tok/s  gen=   2 decode=11.48 tok/s  load=4.0s wall=4.597s
+N1-native-thr16 cold       prompt= 1864 prefill=108.27 tok/s  gen= 128 decode=5.56 tok/s  load=0.0s wall=40.296s
+N1-native-thr16 prefix     prompt= 2017 prefill=4331.97 tok/s  gen= 128 decode=5.55 tok/s  load=0.0s wall=23.589s
+2026-11-14T22:54:12.9647216-05:00 rc=0
+2026-11-14T22:54:12.9662214-05:00 == N1-native-thr24 opts=num_gpu=0,num_thread=24
+N1-native-thr24 warm       prompt=   33 prefill=87.36 tok/s  gen=   2 decode=11.37 tok/s  load=4.0s wall=4.598s
+N1-native-thr24 cold       prompt= 1864 prefill=117.39 tok/s  gen= 128 decode=5.39 tok/s  load=0.0s wall=39.654s
+N1-native-thr24 prefix     prompt= 2017 prefill=4466.67 tok/s  gen= 128 decode=5.3 tok/s  load=0.0s wall=24.639s
+2026-11-14T22:55:22.0393116-05:00 rc=0
+{
+    "models":  [
+                   {
+                       "name":  "qwen2.5-coder:7b",
+                       "model":  "qwen2.5-coder:7b",
+                       "size":  6930112184,
+                       "digest":  "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+                       "details":  {
+                                       "parent_model":  "",
+                                       "format":  "gguf",
+                                       "family":  "qwen2",
+                                       "families":  [
+                                                        "qwen2"
+                                                    ],
+                                       "parameter_size":  "7.6B",
+                                       "quantization_level":  "Q4_K_M"
+                                   },
+                       "expires_at":  "2026-11-14T23:25:22.021809-05:00",
+                       "size_vram":  0,
+                       "context_length":  32768,
+                       "runner":  "llamacpp"
+                   }
+               ]
+}
+2026-11-14T22:55:22.3180022-05:00 native server stopped
+2026-11-14T22:55:22.3190004-05:00 done

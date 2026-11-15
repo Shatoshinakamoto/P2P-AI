@@ -1,0 +1,1 @@
+powershell -File D:\p2p-ai-ci\bench\run-cpu-bench3.ps1 ; then run-cpu-bench3b.ps1

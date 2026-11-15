@@ -1,0 +1,13 @@
+error: --prompt-chars 200..200000, --gen 1..4096, --parallel 0..8, --repeats 1..10
+.error: call failed: URLError: <urlopen error [Errno 111] Connection refused>
+.t              warm       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.002s
+t              cold       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              prefix     prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              par2       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              par2       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              par2 aggregate: 100 tokens in 0.0s wall (2 calls)
+....
+----------------------------------------------------------------------
+Ran 6 tests in 0.537s
+
+OK

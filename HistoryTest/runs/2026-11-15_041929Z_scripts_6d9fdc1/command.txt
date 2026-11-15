@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 -W error::ResourceWarning scripts/test_ollama_replay.py && python3 -W error::ResourceWarning scripts/test_ollama_guard.py && python3 -W error::ResourceWarning scripts/test_cpu_bench.py

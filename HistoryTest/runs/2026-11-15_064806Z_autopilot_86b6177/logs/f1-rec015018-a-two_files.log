@@ -1,0 +1,911 @@
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/16 waiting=False
+  state=completed reason=checks_passed cycle=2 checks=1/1 tasks=1/16 waiting=False
+PASS finished tasks are never lost: tasks_done (plus noop re-marks) never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS event log: the hash chain verifies and the dossier names its head
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+INFO run run_a47793605fccb1f63b33fcf03e3cb8bc: tool.text_calls=6 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0 auto_test=2
+INFO run run_43e734bce5649165d72400ef62d766ff: tool.text_calls=6 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0 auto_test=2
+PASS independent re-run: the test passes now
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":433,\"file_count\":3,\"object\":\"workspace.sync\",\"peer_id\":\"37377bb4d44bb5d18b56f8079bfc637b279a4ea6\",\"project_id\":\"d50b9bccbef94141e85369d1e06227f7\",\"started_at\":1794725423,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-d50b9bccbef94141e85369d1e06227f7\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 4,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794725871,
+      "duration_ms": 726,
+      "evidence_sha256": "b1d46bdacb34f4368117bac7f6c48f4d207e94ba4e85cfdf6009523374b51016",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "8af3250315d448289b9e44edf499373c75c0438d180fd50e2d0c708e31994e59",
+      "stderr": "----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 3,
+        "skipped": 0,
+        "total": 3
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794725426,
+  "cycle": 2,
+  "cycle_limit": 3,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Make every unit test in test_app.py pass. The bug is not necessarily in app.py.",
+  "has_dossier": true,
+  "id": "msn_c71a85391bcb8ab7",
+  "interval_s": 3600,
+  "key_id": "k1d1d24481d",
+  "kind": "autopilot",
+  "max_cycles": 3,
+  "max_hours": 12,
+  "max_minutes": 15,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794725870,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "d50b9bccbef94141e85369d1e06227f7",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_a47793605fccb1f63b33fcf03e3cb8bc",
+    "run_43e734bce5649165d72400ef62d766ff"
+  ],
+  "started_at": 1794725426,
+  "state": "completed",
+  "strategy": 1,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Check the implementation of the `volume` function in `app.py` to ensure it correctly calculates the volume based on the input.",
+      "id": "tsk_6038737d",
+      "run_id": "run_a47793605fccb1f63b33fcf03e3cb8bc",
+      "state": "noop",
+      "title": "Review the volume function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the specific test cases `test_high` and `test_middle` from `test_app.py` to isolate the issue.",
+      "id": "tsk_e38b4dcc",
+      "state": "skipped",
+      "title": "Run isolated tests"
+    },
+    {
+      "cycle": 1,
+      "detail": "Verify that the `util.py` file is not affecting the `volume` function by checking its implementation and usage.",
+      "id": "tsk_50054543",
+      "state": "skipped",
+      "title": "Check the util.py file"
+    },
+    {
+      "cycle": 1,
+      "detail": "Adjust the `volume` function in `app.py` to fix the bugs identified in the isolated tests.",
+      "id": "tsk_562bed23",
+      "state": "skipped",
+      "title": "Fix the volume function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Re-run the specific test cases `test_high` and `test_middle` from `test_app.py` to ensure they pass.",
+      "id": "tsk_5934eb1e",
+      "state": "skipped",
+      "title": "Verify fixed tests"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run all unit tests in `test_app.py` to ensure no other tests are affected by the changes.",
+      "id": "tsk_ebc2098f",
+      "state": "skipped",
+      "title": "Run all unit tests"
+    },
+    {
+      "cycle": 1,
+      "detail": "Review the implementation of the `volume` function once more to ensure it is correct and efficient.",
+      "id": "tsk_ea67dc09",
+      "state": "skipped",
+      "title": "Final review of volume function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Commit the changes to the project repository and push them to ensure the fix is saved.",
+      "id": "tsk_8bdcdcb5",
+      "state": "skipped",
+      "title": "Commit and push changes"
+    },
+    {
+      "cycle": 2,
+      "detail": "app.py",
+      "id": "tsk_74618312",
+      "run_id": "run_43e734bce5649165d72400ef62d766ff",
+      "state": "done",
+      "title": "Ensure the volume function in app.py is correctly implemented."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_1c64b873",
+      "state": "todo",
+      "title": "Verify that the test_middle test correctly calls the volume function with the argument 5."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_c36866d1",
+      "state": "todo",
+      "title": "Verify that the test_high test correctly calls the volume function with the argument 42."
+    },
+    {
+      "cycle": 2,
+      "detail": "app.py",
+      "id": "tsk_be5a239c",
+      "state": "todo",
+      "title": "Ensure that the volume function returns the correct volume for the given input."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_323cd254",
+      "state": "todo",
+      "title": "Run the test_middle test again to confirm it passes."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_7187f435",
+      "state": "todo",
+      "title": "Run the test_high test again to confirm it passes."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_e7e06da5",
+      "state": "todo",
+      "title": "Run all tests to ensure no other tests are failing."
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_2b042c55",
+      "state": "todo",
+      "title": "Commit the changes and push to the repository."
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_retried": 0,
+  "tasks_total": 16,
+  "tests_failed": 0,
+  "tokens": 10172,
+  "tool_calls": 8,
+  "updated_at": 1794725871,
+  "verifications": 3,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794725426,
+      "hash": "c97f4bbf090f439bd18ea621ea9eb5b7bf835fd385d649c6cd37af38caa7bd28",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794725426,
+      "hash": "f89630c1128e5fab3d3876a77ee543815a47e46e8e0c4f8c7f58632656981c80",
+      "seq": 2,
+      "text": "best so far (1002): snapshot ce75f6b438a07324, manifest 78f2bebda4b4",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794725426,
+      "hash": "9fd486f4c1e7d7f31d30fee309e7035b411f4e6626ae462310a76ad5251b631d",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794725510,
+      "hash": "5e2f621a1e4c8af500f9127e2d979ac0edc86388a7249fd6aaa1e31bf20c0efc",
+      "seq": 4,
+      "text": "cycle 1: Review the volume function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794725614,
+      "hash": "75c9a95c4532bf9a81265311c789001120d491ec52eeb94b19e25b5741f05ac8",
+      "seq": 5,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794725616,
+      "hash": "8c99dd51fe4ba81005292a8a5e078e928255329ebf24dfbf35cbb578e4872cd7",
+      "seq": 6,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794725672,
+      "hash": "8bb67dc984dd41742ee5b1480b0ba13ae8fe6feb6274cb0776892a4391aa1cae",
+      "seq": 7,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794725672,
+      "hash": "2a9b91e45236e21caf0b19abe665ece47334164ebe297c18c6248292f2b44df9",
+      "seq": 8,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794725672,
+      "hash": "653482d38f59c25dfdfd2d50b07b1215d1075713d9d7f8c8dfc882dc49daae54",
+      "seq": 9,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794725672,
+      "hash": "06467731d711673e94a8e7fbdb64a25f2fb7f8f72ab6706a3d832069eef2437e",
+      "seq": 10,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794725672,
+      "hash": "0af58275ef31b193067c7176abbe017706a5bd23ccaef1fdc8cedc5c40342f74",
+      "seq": 11,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794725764,
+      "hash": "e47c0d8f82833764664caf851651a6e99823e8941a833e6a902159996f91324e",
+      "seq": 12,
+      "text": "cycle 2: Ensure the volume function in app.py is correctly implemented.",
+      "type": "run_started"
+    },
+    {
+      "at": 1794725848,
+      "hash": "a3d5b1eed7add4d3f55bcaecf9b249fcd92b97363efd2a16e8ffbd6cbc31ac62",
+      "seq": 13,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794725850,
+      "hash": "0e2a6b5be7bfc83bd4235440ee302fcffc395216b9b27d14309af92d25fee825",
+      "seq": 14,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794725870,
+      "hash": "f5ada628145e706f95d913b6e40b5613a7b47f775e16f9e242eccbf6b9f03ef5",
+      "seq": 15,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794725871,
+      "hash": "f3cf89dc519fd04fe83cbc1ef883f977c8cd0daa0637e0d7c0873ece21516afa",
+      "seq": 16,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794725871,
+      "hash": "44766d95c31372d249b3cf498bbe6e0a7839d68a15242741eb308000c31a8cd8",
+      "seq": 17,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "44766d95c31372d249b3cf498bbe6e0a7839d68a15242741eb308000c31a8cd8",
+  "last_seq": 17,
+  "mission_id": "msn_c71a85391bcb8ab7",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_a47793605fccb1f63b33fcf03e3cb8bc",
+      "run_43e734bce5649165d72400ef62d766ff"
+    ],
+    "checks": [
+      {
+        "at": 1794725871,
+        "duration_ms": 726,
+        "evidence_sha256": "b1d46bdacb34f4368117bac7f6c48f4d207e94ba4e85cfdf6009523374b51016",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "8af3250315d448289b9e44edf499373c75c0438d180fd50e2d0c708e31994e59",
+        "stderr": "----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 3,
+          "skipped": 0,
+          "total": 3
+        }
+      }
+    ],
+    "completed_at": 1794725871,
+    "cycles": 2,
+    "events_head_sha256": "44766d95c31372d249b3cf498bbe6e0a7839d68a15242741eb308000c31a8cd8",
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record.",
+    "project_id": "d50b9bccbef94141e85369d1e06227f7",
+    "project_version": 1,
+    "source_manifest_sha256": "8af3250315d448289b9e44edf499373c75c0438d180fd50e2d0c708e31994e59",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Check the implementation of the `volume` function in `app.py` to ensure it correctly calculates the volume based on the input.",
+        "id": "tsk_6038737d",
+        "run_id": "run_a47793605fccb1f63b33fcf03e3cb8bc",
+        "state": "noop",
+        "title": "Review the volume function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the specific test cases `test_high` and `test_middle` from `test_app.py` to isolate the issue.",
+        "id": "tsk_e38b4dcc",
+        "state": "skipped",
+        "title": "Run isolated tests"
+      },
+      {
+        "cycle": 1,
+        "detail": "Verify that the `util.py` file is not affecting the `volume` function by checking its implementation and usage.",
+        "id": "tsk_50054543",
+        "state": "skipped",
+        "title": "Check the util.py file"
+      },
+      {
+        "cycle": 1,
+        "detail": "Adjust the `volume` function in `app.py` to fix the bugs identified in the isolated tests.",
+        "id": "tsk_562bed23",
+        "state": "skipped",
+        "title": "Fix the volume function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Re-run the specific test cases `test_high` and `test_middle` from `test_app.py` to ensure they pass.",
+        "id": "tsk_5934eb1e",
+        "state": "skipped",
+        "title": "Verify fixed tests"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run all unit tests in `test_app.py` to ensure no other tests are affected by the changes.",
+        "id": "tsk_ebc2098f",
+        "state": "skipped",
+        "title": "Run all unit tests"
+      },
+      {
+        "cycle": 1,
+        "detail": "Review the implementation of the `volume` function once more to ensure it is correct and efficient.",
+        "id": "tsk_ea67dc09",
+        "state": "skipped",
+        "title": "Final review of volume function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Commit the changes to the project repository and push them to ensure the fix is saved.",
+        "id": "tsk_8bdcdcb5",
+        "state": "skipped",
+        "title": "Commit and push changes"
+      },
+      {
+        "cycle": 2,
+        "detail": "app.py",
+        "id": "tsk_74618312",
+        "run_id": "run_43e734bce5649165d72400ef62d766ff",
+        "state": "done",
+        "title": "Ensure the volume function in app.py is correctly implemented."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_1c64b873",
+        "state": "todo",
+        "title": "Verify that the test_middle test correctly calls the volume function with the argument 5."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_c36866d1",
+        "state": "todo",
+        "title": "Verify that the test_high test correctly calls the volume function with the argument 42."
+      },
+      {
+        "cycle": 2,
+        "detail": "app.py",
+        "id": "tsk_be5a239c",
+        "state": "todo",
+        "title": "Ensure that the volume function returns the correct volume for the given input."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_323cd254",
+        "state": "todo",
+        "title": "Run the test_middle test again to confirm it passes."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_7187f435",
+        "state": "todo",
+        "title": "Run the test_high test again to confirm it passes."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_e7e06da5",
+        "state": "todo",
+        "title": "Run all tests to ensure no other tests are failing."
+      },
+      {
+        "cycle": 2,
+        "detail": "test_app.py",
+        "id": "tsk_2b042c55",
+        "state": "todo",
+        "title": "Commit the changes and push to the repository."
+      }
+    ],
+    "tokens": 10172,
+    "tool_calls": 8,
+    "verified_on": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)"
+  },
+  "goal": "Make every unit test in test_app.py pass. The bug is not necessarily in app.py.",
+  "mission_id": "msn_c71a85391bcb8ab7",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_a47793605fccb1f63b33fcf03e3cb8bc.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794725510,
+  "events": 30,
+  "finished_at": 1794725672,
+  "id": "run_a47793605fccb1f63b33fcf03e3cb8bc",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "d50b9bccbef94141e85369d1e06227f7",
+  "result": "Please review the `volume` function implementation in `app.py` and ensure that the `old_text` parameter in the `replace_in_file` function call matches the exact text in the file, including spaces and line breaks.",
+  "result_truncated": false,
+  "started_at": 1794725510,
+  "state": "completed",
+  "steps": 4,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "find_definition",
+    "workspace_diff",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 124,
+    "prompt_tokens": 3813,
+    "total_tokens": 3937
+  }
+}
+
+===== evidence/agent-run-run_a47793605fccb1f63b33fcf03e3cb8bc-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-1","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":1,"timestamp":1794725510392,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"d50b9bccbef94141e85369d1e06227f7","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","find_definition","workspace_diff","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-2","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":2,"timestamp":1794725510408,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-3","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":3,"timestamp":1794725510409,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":16,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-4","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":4,"timestamp":1794725510409,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-5","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":5,"timestamp":1794725553765,"type":"inference.completed","job_id":"job-fc33b6e9b192add1","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":755,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-6","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":6,"timestamp":1794725553774,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-7","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":7,"timestamp":1794725553782,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"find_definition"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-8","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":8,"timestamp":1794725553783,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"find_definition"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-9","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":9,"timestamp":1794725553801,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":259,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"find_definition"}}
+
+id: 10
+event: inference.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-10","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":10,"timestamp":1794725553802,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 11
+event: inference.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-11","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":11,"timestamp":1794725582751,"type":"inference.completed","job_id":"job-9a316eced799b0a2","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":819,"step":2,"tool_calls":1}}
+
+id: 12
+event: tool.text_calls
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-12","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":12,"timestamp":1794725582761,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 13
+event: tool.proposed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-13","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":13,"timestamp":1794725582773,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":2,"tool":"read_file"}}
+
+id: 14
+event: tool.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-14","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":14,"timestamp":1794725582773,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":2,"tool":"read_file"}}
+
+id: 15
+event: tool.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-15","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":15,"timestamp":1794725582806,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":263,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"read_file"}}
+
+id: 16
+event: inference.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-16","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":16,"timestamp":1794725582807,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 17
+event: inference.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-17","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":17,"timestamp":1794725612716,"type":"inference.completed","job_id":"job-28d26b505af7c2c0","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":44,"prompt_tokens":885,"step":3,"tool_calls":1}}
+
+id: 18
+event: tool.text_calls
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-18","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":18,"timestamp":1794725612724,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 19
+event: tool.proposed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-19","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":19,"timestamp":1794725612727,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 20
+event: tool.approval_required
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-20","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":20,"timestamp":1794725612727,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_3a4ef6ea510e1d1cb1040ae8cecf8774","call":1,"expires_at":1794726212,"step":3,"tool":"replace_in_file"}}
+
+id: 21
+event: tool.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-21","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":21,"timestamp":1794725614669,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 22
+event: tool.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-22","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":22,"timestamp":1794725614672,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":248,"call":1,"is_error":true,"step":3,"too_large":false,"tool":"replace_in_file"}}
+
+id: 23
+event: tool.auto_test
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-23","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":23,"timestamp":1794725614672,"type":"tool.auto_test","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 24
+event: tool.proposed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-24","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":24,"timestamp":1794725614717,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":2,"step":3,"tool":"run_tests"}}
+
+id: 25
+event: tool.approval_required
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-25","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":25,"timestamp":1794725614717,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_155df2e9e7179733432815d8bf07dfe5","call":2,"expires_at":1794726214,"step":3,"tool":"run_tests"}}
+
+id: 26
+event: tool.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-26","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":26,"timestamp":1794725616676,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":2,"step":3,"tool":"run_tests"}}
+
+id: 27
+event: tool.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-27","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":27,"timestamp":1794725617207,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":1580,"call":2,"is_error":true,"step":3,"too_large":false,"tool":"run_tests"}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-28","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":28,"timestamp":1794725617207,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-29","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":29,"timestamp":1794725672607,"type":"inference.completed","job_id":"job-77b8a6a8bc955858","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":46,"prompt_tokens":1354,"step":4,"tool_calls":0}}
+
+id: 30
+event: run.completed
+data: {"event_id":"run_a47793605fccb1f63b33fcf03e3cb8bc-30","run_id":"run_a47793605fccb1f63b33fcf03e3cb8bc","sequence":30,"timestamp":1794725672610,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":4,"tool_calls":4}}
+
+
+
+===== evidence/agent-run-run_43e734bce5649165d72400ef62d766ff.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794725764,
+  "events": 30,
+  "finished_at": 1794725869,
+  "id": "run_43e734bce5649165d72400ef62d766ff",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "d50b9bccbef94141e85369d1e06227f7",
+  "result": "All unit tests now pass.",
+  "result_truncated": false,
+  "started_at": 1794725764,
+  "state": "completed",
+  "steps": 4,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "find_definition",
+    "workspace_diff",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 121,
+    "prompt_tokens": 4290,
+    "total_tokens": 4411
+  }
+}
+
+===== evidence/agent-run-run_43e734bce5649165d72400ef62d766ff-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-1","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":1,"timestamp":1794725764834,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"d50b9bccbef94141e85369d1e06227f7","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","find_definition","workspace_diff","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-2","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":2,"timestamp":1794725764846,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-3","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":3,"timestamp":1794725764847,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":16,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-4","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":4,"timestamp":1794725764847,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-5","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":5,"timestamp":1794725791450,"type":"inference.completed","job_id":"job-5fa33d333e0a6db8","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":922,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-6","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":6,"timestamp":1794725791457,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-7","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":7,"timestamp":1794725791465,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"find_definition"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-8","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":8,"timestamp":1794725791465,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"find_definition"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-9","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":9,"timestamp":1794725791480,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":259,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"find_definition"}}
+
+id: 10
+event: inference.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-10","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":10,"timestamp":1794725791481,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 11
+event: inference.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-11","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":11,"timestamp":1794725805827,"type":"inference.completed","job_id":"job-128cb988e7fb6550","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":19,"prompt_tokens":987,"step":2,"tool_calls":1}}
+
+id: 12
+event: tool.text_calls
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-12","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":12,"timestamp":1794725805831,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 13
+event: tool.proposed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-13","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":13,"timestamp":1794725805833,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":2,"tool":"read_file"}}
+
+id: 14
+event: tool.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-14","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":14,"timestamp":1794725805833,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":2,"tool":"read_file"}}
+
+id: 15
+event: tool.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-15","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":15,"timestamp":1794725808623,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":263,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"read_file"}}
+
+id: 16
+event: inference.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-16","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":16,"timestamp":1794725808623,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 17
+event: inference.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-17","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":17,"timestamp":1794725847253,"type":"inference.completed","job_id":"job-296345acdc7285c6","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":78,"prompt_tokens":1052,"step":3,"tool_calls":1}}
+
+id: 18
+event: tool.text_calls
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-18","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":18,"timestamp":1794725847264,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 19
+event: tool.proposed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-19","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":19,"timestamp":1794725847272,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 20
+event: tool.approval_required
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-20","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":20,"timestamp":1794725847272,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_01f3adab6d0a0e0ac3606939155685db","call":1,"expires_at":1794726447,"step":3,"tool":"replace_in_file"}}
+
+id: 21
+event: tool.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-21","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":21,"timestamp":1794725848596,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 22
+event: tool.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-22","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":22,"timestamp":1794725848612,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":364,"call":1,"is_error":false,"step":3,"too_large":false,"tool":"replace_in_file"}}
+
+id: 23
+event: tool.auto_test
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-23","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":23,"timestamp":1794725848612,"type":"tool.auto_test","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 24
+event: tool.proposed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-24","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":24,"timestamp":1794725848614,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":2,"step":3,"tool":"run_tests"}}
+
+id: 25
+event: tool.approval_required
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-25","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":25,"timestamp":1794725848614,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_1f88436b8a500b75f6f1b834ee2f9471","call":2,"expires_at":1794726448,"step":3,"tool":"run_tests"}}
+
+id: 26
+event: tool.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-26","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":26,"timestamp":1794725850597,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":2,"step":3,"tool":"run_tests"}}
+
+id: 27
+event: tool.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-27","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":27,"timestamp":1794725852644,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":694,"call":2,"is_error":false,"step":3,"too_large":false,"tool":"run_tests"}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-28","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":28,"timestamp":1794725852644,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-29","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":29,"timestamp":1794725869547,"type":"inference.completed","job_id":"job-79ebac36eff06f5b","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":7,"prompt_tokens":1329,"step":4,"tool_calls":0}}
+
+id: 30
+event: run.completed
+data: {"event_id":"run_43e734bce5649165d72400ef62d766ff-30","run_id":"run_43e734bce5649165d72400ef62d766ff","sequence":30,"timestamp":1794725869550,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":4,"tool_calls":4}}
+
+
+
+===== evidence/final-util.py =====
+def clamp(x, low, high):
+    return max(low, min(x, low))
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 4,
+  "cycles": 2,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": true,
+  "reason": "checks_passed",
+  "seconds": 445,
+  "state": "completed",
+  "task": "two_files",
+  "tokens": 10172,
+  "tool_calls": 8
+}
+
+20/20 checks passed; evidence in /tmp/autopilot-e2e

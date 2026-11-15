@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "806cf5b99fe8dae6914499728960653a56876fdde3adba4d6ef2b7fffbbf65b3",
+   "size": 3254
+  },
+  "artifacts/cpu_bench.py": {
+   "sha256": "9577bdf8a6e5ae064add893c5826dcc5b5263607e0548db9a2bf3bfbad7dca7e",
+   "size": 16278
+  },
+  "artifacts/run-cpu-bench3.ps1": {
+   "sha256": "34d3bbfbd7c7b1b3c97bd638aa06a5d5c7adbfc9c438806dcd283ffbca7e25e5",
+   "size": 4613
+  },
+  "artifacts/run-cpu-bench3b.ps1": {
+   "sha256": "ea90cfaf84ebba84a47548b0b57cba9b63b04a34fae6715b1401af1f04b99173",
+   "size": 3345
+  },
+  "command.txt": {
+   "sha256": "7b6f3ca557bd9b88861821f26a9583a68559a4ed1ce4c4e2f20339f854118c93",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "79c251fab4943e436e67aa9b3e850423ef36fd76924097e4a02f057021c0bd96",
+   "size": 125
+  },
+  "logs/cb3.log": {
+   "sha256": "1d3cfee5fc3fead6d29b0fe18180ef594d4e68120e7700859233b97e8072c01a",
+   "size": 13116
+  },
+  "logs/cb3b.log": {
+   "sha256": "5dc9433cc12d654fff8e0d449c81d409b248f3b530a66b5f1f9d6eb6fcb52fab",
+   "size": 5876
+  },
+  "results/cb3-results.jsonl": {
+   "sha256": "6643b8ce7fe92e7b131ebb4d2399e2dd2badc7a3087a43b890f1bad93b53f871",
+   "size": 1563
+  },
+  "results/cb3b-results.jsonl": {
+   "sha256": "df04cb8605216e6d99373fbb9aa89e0794316da451e14921ea5b6d27acc057ca",
+   "size": 3444
+  },
+  "results/summary.txt": {
+   "sha256": "ef6cb491e76546c7c4a26cde03fb2a5082fe5c0418036f583820dab08630221e",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f520c8adf6aaec3f862599deb96c08f4827ff31977a72cb198595328ab484052",
+  "run_id": "2026-11-15_054248Z_autopilot_411c6a9"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "487",
+  "collected_utc": "2026-11-15T06:31:52Z",
+  "commit": "c405caa4",
+  "count_unit": "",
+  "date_utc": "2026-11-15T05:40:49Z",
+  "dirty": false,
+  "duration_s": 2200.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_054049Z_perf_c405caa",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-cpu-bench3.ps1": {
+    "username": 2
+   },
+   "artifacts/run-cpu-bench3b.ps1": {
+    "username": 1
+   }
+  },
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CPU bench round 3/3b: speculative decoding (llama.cpp, 0.5b draft) and host Ollama reachability",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

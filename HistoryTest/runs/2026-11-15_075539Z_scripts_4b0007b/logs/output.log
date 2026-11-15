@@ -1,0 +1,89 @@
+error: --prompt-chars 200..200000, --gen 1..4096, --parallel 0..8, --repeats 1..10
+.error: call failed: URLError: <urlopen error [Errno 111] Connection refused>
+.run            warm       prompt= 1000 prefill=200.0 tok/s  gen=  64 decode=16.0 tok/s  load=0.0s wall=0.001s draft=45/60
+run            cold       prompt= 1000 prefill=200.0 tok/s  gen=  64 decode=16.0 tok/s  load=0.0s wall=0.001s draft=45/60
+run            prefix     prompt= 1000 prefill=200.0 tok/s  gen=  64 decode=16.0 tok/s  load=0.0s wall=0.001s draft=45/60
+error: --options are Ollama request options; set llama-server flags when starting it
+.t              warm       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              cold       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              prefix     prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.001s
+t              par2       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.002s
+t              par2       prompt= 1000 prefill=100.0 tok/s  gen=  50 decode=10.0 tok/s  load=0.0s wall=0.002s
+t              par2 aggregate: 100 tokens in 0.0s wall (2 calls)
+....
+----------------------------------------------------------------------
+Ran 7 tests in 1.023s
+
+OK
+ollama-replay: record /api/chat recorded 107 bytes (hit=0 miss=0 recorded=1 forwarded=0)
+.ollama-replay: hybrid /api/chat recorded 107 bytes (hit=0 miss=0 recorded=1 forwarded=0)
+ollama-replay: hybrid /api/chat hit 107 bytes (hit=1 miss=0 recorded=1 forwarded=0)
+.ollama-replay: replay /api/tags forwarded 107 bytes (hit=0 miss=0 recorded=0 forwarded=1)
+ollama-replay: replay /api/version forwarded 107 bytes (hit=0 miss=0 recorded=0 forwarded=2)
+ollama-replay: replay /api/show forwarded 107 bytes (hit=0 miss=0 recorded=0 forwarded=3)
+ollama-replay: replay /api/generate forwarded 107 bytes (hit=0 miss=0 recorded=0 forwarded=4)
+ollama-replay: replay /api/embed forwarded 107 bytes (hit=0 miss=0 recorded=0 forwarded=5)
+.ollama-replay: record /api/chat recorded 107 bytes (hit=0 miss=0 recorded=1 forwarded=0)
+ollama-replay: replay /api/chat hit 107 bytes (hit=1 miss=0 recorded=0 forwarded=0)
+..ollama-replay: replay /api/chat miss 0 bytes (hit=0 miss=1 recorded=0 forwarded=0)
+..
+----------------------------------------------------------------------
+Ran 7 tests in 4.034s
+
+OK
+ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/version ok 56 bytes
+.ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused DELETE 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused HEAD 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused GET 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused PUT 403
+ollama-guard: refused GET 403
+.ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 403
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+...ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/generate ok 56 bytes
+ollama-guard: POST /api/embed ok 56 bytes
+ollama-guard: POST /api/show ok 56 bytes
+ollama-guard: POST /api/chat ok 56 bytes
+.ollama-guard: POST /api/generate ok 56 bytes
+.ollama-guard: refused POST 413
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused POST 403
+ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/chat ok 56 bytes
+..
+----------------------------------------------------------------------
+Ran 9 tests in 5.560s
+
+OK
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	(cached)
+compose compose.ollama.yml + replay: ok
+compose compose.host-ollama.yml + replay: ok

@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0f602a2e6950a9e369730b09e91ed9a55bee33028d4dd025d6fd3022ccdd52d",
+   "size": 3403
+  },
+  "artifacts/cpu_bench.py": {
+   "sha256": "28c6bbb484ac16b7e90fe9af8ac4b3d7fab31fff71b9b1843cba419386490df7",
+   "size": 13375
+  },
+  "artifacts/run-cpu-bench1.ps1": {
+   "sha256": "51a1c579ba05abae4c5ab25a40458e9254de2093659b87ad24a4b142b34b8236",
+   "size": 4187
+  },
+  "command.txt": {
+   "sha256": "5400f9577fefc3677cea22612c8990f5ac70114a432b56a3ed54217659d61127",
+   "size": 55
+  },
+  "environment.md": {
+   "sha256": "a783580cf18855a233e6827102af58ee8fc2e44ba374acb4d2d247ace6d08754",
+   "size": 239
+  },
+  "logs/logs/cb1-aborted-shortgen.log": {
+   "sha256": "56a3e9340e3503ebf300b6153ed05ba3a013337900dd543d075058fdddfe17a0",
+   "size": 8170
+  },
+  "logs/logs/cb1.log": {
+   "sha256": "69326dee908ef06eee7334e261620546c30d67e4efed4a1dc89ca52dc3841df1",
+   "size": 4577
+  },
+  "results/results/cb1-aborted-shortgen.jsonl": {
+   "sha256": "d0db4be5acf0f605c229d64934c7c3626789dd8190a380ef12227e3fdd62e275",
+   "size": 1244
+  },
+  "results/results/cb1-results.jsonl": {
+   "sha256": "e880cdaea478a72e1ee00d879a89e62f2c72b3a078792440143da873d407f472",
+   "size": 3848
+  },
+  "results/summary.txt": {
+   "sha256": "b4f446ba9d5ebf5e0a32efd22a410db84a05c67a8be4c05657b92dcb2747957a",
+   "size": 322
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bd36b81e3df73411afb63f18ea335ac4038bc115b04b48731397929080d5ed1",
+  "run_id": "2026-11-15_030907Z_autopilot_4c329f7"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "claude/project-thread-bzpfed",
+  "collected_utc": "2026-11-15T03:56:09Z",
+  "commit": "d543eb2",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:20:19Z",
+  "dirty": false,
+  "duration_s": 1460.0,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "d543eb2",
+  "id": "2026-11-15_032019Z_perf_d543eb2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-cpu-bench1.ps1": {
+    "username": 1
+   }
+  },
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\bench on the test PC",
+  "title": "CPU inference benchmark round 1 on the PC: qwen2.5-coder:7b in the eval Ollama image (baseline, flash attention + q8 KV,",
+  "verdict": "partial",
+  "verdict_reason": "Baseline, flash attention and parallel slots measured; the thread and batch sweep did not run (redone in round 2)."
+ },
+ "schema": 1
+}

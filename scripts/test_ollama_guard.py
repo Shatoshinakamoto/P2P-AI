@@ -130,6 +130,32 @@ class GuardTests(unittest.TestCase):
         opts = json.loads(SEEN[0][3])["options"]
         self.assertEqual(opts, {"num_predict": 100, "num_ctx": 131072, "temperature": 0.2})
 
+    def test_operator_placement_overrides_the_client(self):
+        """GUARD_NUM_GPU / GUARD_NUM_THREAD (CPU eval rounds on the host Ollama) win over anything sent."""
+        port = self.guard(GUARD_NUM_GPU=0, GUARD_NUM_THREAD=12)
+        SEEN.clear()
+        msg = [{"role": "user", "content": "x"}]
+        # SECURITY: the client's own num_gpu/num_thread are dropped; the operator's values are written in.
+        self.call(port, "POST", "/api/chat", {"model": "m", "messages": msg, "options": {"num_gpu": 99, "num_thread": 64, "temperature": 0}})
+        self.call(port, "POST", "/api/generate", {"model": "m", "prompt": "", "keep_alive": -1})
+        self.call(port, "POST", "/api/embed", {"model": "m", "input": "x"})
+        self.call(port, "POST", "/api/show", {"model": "m"})
+        opts = [json.loads(b[3]).get("options") for b in SEEN]
+        self.assertEqual(opts[0], {"temperature": 0, "num_predict": 8192, "num_gpu": 0, "num_thread": 12})
+        self.assertEqual(opts[1], {"num_predict": 8192, "num_gpu": 0, "num_thread": 12})
+        self.assertEqual(opts[2], {"num_gpu": 0, "num_thread": 12})
+        self.assertIsNone(opts[3])  # /api/show is not an inference call
+        # Unset (the default): nothing is added, as before.
+        port = self.guard()
+        SEEN.clear()
+        self.call(port, "POST", "/api/chat", {"model": "m", "messages": msg})
+        self.assertEqual(json.loads(SEEN[0][3])["options"], {"num_predict": 8192})
+        # Malformed values refuse start-up instead of being clamped.
+        for env in ({"GUARD_NUM_GPU": "-1"}, {"GUARD_NUM_GPU": "1000"}, {"GUARD_NUM_THREAD": "0"},
+                    {"GUARD_NUM_THREAD": "8.5"}, {"GUARD_NUM_GPU": "zero"}):
+            with self.assertRaises(ValueError):
+                og.Config(env)
+
     def test_size_and_rate_and_model_list(self):
         port = self.guard(GUARD_MAX_BODY=1024)
         self.assertEqual(self.call(port, "POST", "/api/chat", raw=b'{"model":"m","messages":[{"role":"user","content":"' + b"a" * 2000 + b'"}]}')[0], 413)

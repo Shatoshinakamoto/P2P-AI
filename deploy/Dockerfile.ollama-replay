@@ -1,0 +1,16 @@
+# deploy/Dockerfile.ollama-replay -- record/replay proxy between the node and Ollama (deploy/ollama_replay.py).
+# TEST AND EVAL STACKS ONLY: used by the opt-in overlay deploy/compose.replay.yml so engine-only eval rounds can
+# replay recorded model answers instead of waiting for a CPU model. Build context: repository root.
+# SECURITY: Python standard library only (no pip, no apt), non-root UID, no secrets, base pinned by digest (same
+# as deploy/Dockerfile.ollama-guard). The compose service adds: all capabilities dropped, read-only root,
+# memory/pid limits; the only writable path is the recordings folder.
+FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+# Unbuffered logs (counters appear live), no .pyc files written into the read-only image.
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# SECURITY: a dedicated unprivileged user (NIST AC-6, CIS Docker 4.1).
+RUN useradd --system --uid 10004 --no-create-home replay
+WORKDIR /app
+COPY deploy/ollama_replay.py ./
+USER 10004:10004
+EXPOSE 11434
+CMD ["python", "ollama_replay.py"]

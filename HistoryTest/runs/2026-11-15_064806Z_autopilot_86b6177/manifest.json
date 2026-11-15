@@ -1,0 +1,126 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12bacb6cbaf184e26e6e9ac5eeed4ce7ae72bcfe34cda958b1b3792754d7439a",
+   "size": 4215
+  },
+  "artifacts/run-autopilot-final1.ps1": {
+   "sha256": "8272aa53490183f36972e4cb5dd3ccdfddb070ec40fb3fad24b258b10e4b3ba1",
+   "size": 9319
+  },
+  "command.txt": {
+   "sha256": "8382471234feba2a7d12d441f7bfc6964449a7f203ea3002ab773f515c90d1d2",
+   "size": 66
+  },
+  "environment.md": {
+   "sha256": "2f5449306396abd3b3297a8f001c35d31a24ab152ced57e3fb1393e81b7efa3c",
+   "size": 130
+  },
+  "logs/f1-rec015018-a-two_files.err": {
+   "sha256": "2d27b69c2b93ca9a6a0af153e274d1136bb082fafe5eacdb996d399efe8818bc",
+   "size": 685
+  },
+  "logs/f1-rec015018-a-two_files.log": {
+   "sha256": "bdbe7d29f2acd6985952b7e39520c714c2d0819b7cfd91184053163465f9c19f",
+   "size": 39751
+  },
+  "logs/f1-rec015018-b-inventory.log": {
+   "sha256": "ba11a4e0e9d733c5b3d7db183d17d2d6392ca2fcb88f63a2725c537658a1056e",
+   "size": 52833
+  },
+  "logs/f1-rec020023-a-calc.log": {
+   "sha256": "11da894665b303cac434b2664870eead6e80dc19673512ad9ced19110707fc47",
+   "size": 23569
+  },
+  "logs/f1-rec020023-b-two_files.log": {
+   "sha256": "7c9bdb75e72c881760c2a63ca5f78b1792d4215d3577b768ce344bf0f01840c9",
+   "size": 57039
+  },
+  "logs/f1-rec020807-a-inventory.log": {
+   "sha256": "c589e0bd4a46adab4f5252b4fc41c8f424c4d7a5afa989f1ed825ab974f59d33",
+   "size": 49762
+  },
+  "logs/f1-rec020807-b-calc.log": {
+   "sha256": "185e9d1cebc6cfb9c86bf23d7d576ab963bc60b23dcf9f93ca285f5d027d4f2d",
+   "size": 19818
+  },
+  "logs/f1-rep-calc.log": {
+   "sha256": "59693d641339d0f2cecf9ad1b948b4533dbd1fe0f1665825617b7de1d9e1875d",
+   "size": 19748
+  },
+  "logs/f1-rep-inventory.log": {
+   "sha256": "a4f4a438dcdf891b9d8418322e56a12c52032f7cdba50aecaeef5bc1adc74907",
+   "size": 49695
+  },
+  "logs/f1-rep-two_files.log": {
+   "sha256": "f0bd84ce375e85ad0b0c2f8ed00002ebd203393b67bf5288d374c0cf8d396f53",
+   "size": 56721
+  },
+  "logs/f1-replay-hybrid.log": {
+   "sha256": "e1052c9fbb95fdf178a1200fceab6882e014b1cfacba6e0ad346b46793024599",
+   "size": 137961
+  },
+  "logs/f1-replay-record.log": {
+   "sha256": "79ab00dc74433eae5d6991e369ae0cb995249057c94d7b892f50b40820dfa853",
+   "size": 340714
+  },
+  "logs/f1-stack-record.log": {
+   "sha256": "8d5d562d7552b5d7c9fd659cfb7efac3d0c325fda0efa4f50093308de36f429c",
+   "size": 201078
+  },
+  "logs/f1-up.log": {
+   "sha256": "3e139d02ac64bbcf89df9e138691f743ce2c02c521e3426e3eb92dcfa89beae6",
+   "size": 25108
+  },
+  "results/f1-bench.jsonl": {
+   "sha256": "7dd2fd36f31c4fbc36a0753d2822547282175868996a1ca01205ff6dd4f0a630",
+   "size": 1312
+  },
+  "results/f1-summary.txt": {
+   "sha256": "4538f076099daf5349a827fd5c4b3f8f940202d35304c3a86248d0ebcef15c78",
+   "size": 7568
+  },
+  "results/summary.txt": {
+   "sha256": "ea095a0f3ef1a86b222e8702d872c8e779b859106ff18d9fe2f3f97dd9b189c9",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f520c8adf6aaec3f862599deb96c08f4827ff31977a72cb198595328ab484052",
+  "run_id": "2026-11-15_054248Z_autopilot_411c6a9"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "487",
+  "collected_utc": "2026-11-15T07:29:20Z",
+  "commit": "86b61773",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:48:06Z",
+  "dirty": false,
+  "duration_s": 1974.0,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_064806Z_autopilot_86b6177",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-autopilot-final1.ps1": {
+    "username": 3
+   }
+  },
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Autopilot quick tier, final CPU speed-up batch: all ranks on, RAM 3200, each task twice, then hybrid replay",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

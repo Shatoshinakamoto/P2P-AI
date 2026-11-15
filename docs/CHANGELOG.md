@@ -28,6 +28,27 @@
 ### Test evidence
 - Windows PC, quick tier, same 7B model on CPU: [2026-11-15_035700Z_autopilot_d543eb2](../HistoryTest/runs/2026-11-15_035700Z_autopilot_d543eb2/RUN.md). 2 of 3 passed (calc, inventory); two_files stopped at its 3-cycle cap. The round took 41 minutes instead of 4 to 8 hours; the three tasks took 24 of them. This is the baseline for quick round 2 (short-output prompts on).
 
+## 2026-11-15 - CPU speed-ups: where eval time goes, Ollama settings benchmark, ranked plan
+
+Ranks 4 to 7 of the plan (approved by Pheonix 2026-11-15; ranks 2 and 3 are in the Go gateway, Autopilot thread):
+
+### Added
+- `deploy/ollama_replay.py`, `deploy/Dockerfile.ollama-replay`, `deploy/compose.replay.yml` ([command page](commands/ollama-replay.md)): record, replay or hybrid proxy between node and Ollama, so engine-only eval rounds replay recorded answers. Test only.
+- `deploy/compose.ollama.yml`: `P2P_OLLAMA_NUM_PARALLEL` (empty by default, so existing stacks are unchanged).
+- `deploy/ollama_guard.py`: operator-only `GUARD_NUM_GPU` / `GUARD_NUM_THREAD` (from `P2P_HOST_OLLAMA_NUM_GPU` / `_NUM_THREAD` in `compose.host-ollama.yml`) for CPU-only eval rounds on the host Ollama; the node still cannot set them.
+- `scripts/cpu_bench.py --api llamacpp`: times a llama.cpp server (speculative decoding with a draft model), with draft acceptance counts and an answer digest to check answers are identical.
+- Cloud unit run [2026-11-15_041929Z_scripts_6d9fdc1](../HistoryTest/runs/2026-11-15_041929Z_scripts_6d9fdc1/RUN.md) (23 of 23 pass).
+
+Requested by Pheonix (faster CPU eval rounds with the same model). Page: [features/cpu-speedups.md](features/cpu-speedups.md).
+
+### Test evidence
+- PC final batch [2026-11-15_064806Z_autopilot_86b6177](../HistoryTest/runs/2026-11-15_064806Z_autopilot_86b6177/RUN.md) (partial): 3 of 6 passed, 6 task runs in 25 min two at a time, setup 0.8 min, replay 21 of 36 hits.
+- PC bench round 3/3b [2026-11-15_054049Z_perf_c405caa](../HistoryTest/runs/2026-11-15_054049Z_perf_c405caa/RUN.md) (partial): speculative decoding about 2x decode with answers not byte-identical; a container reaches a second native Ollama on 127.0.0.1:11600, so the final eval batch uses it.
+
+### Added
+- `scripts/cpu_bench.py` ([command page](commands/cpu-bench.md)) and `scripts/test_cpu_bench.py`: times a loopback Ollama on fixed, agent-sized prompts; prefill and decode separately, prefix reuse and parallel slots. Test only, standard library only. Cloud unit run [2026-11-15_035805Z_scripts_d543eb2](../HistoryTest/runs/2026-11-15_035805Z_scripts_d543eb2/RUN.md) (6 of 6 pass).
+- PC records [2026-11-15_032019Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) (partial) and [2026-11-15_033737Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md) (pass): `qwen2.5-coder:7b` decodes at 4.6 to 5.8 tok/s with any thread count, batch size, flash attention, KV cache type, or native Windows instead of Docker; native Windows reads prompts up to 1.9 times faster. Round 8 spent 79% of its time in the model and about 85% of that writing tokens.
+
 ## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_AUTO_TEST` (experimental, off) and two measured non-changes
 
 ### Added

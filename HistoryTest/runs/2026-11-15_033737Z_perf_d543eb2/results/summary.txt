@@ -1,0 +1,11 @@
+id: 2026-11-15_033737Z_perf_d543eb2
+verdict: pass
+verdict_reason: All 12 configurations ran and returned counters (exit 0 each).
+passed: 12
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1065.0
+commit: d543eb2
+machine: pc

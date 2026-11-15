@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b74774c7f8a021930466f7eaf92693a8db7988780b895d5fc26ec97654ea186",
+   "size": 1556
+  },
+  "command.txt": {
+   "sha256": "4845d950a96a5f57a6bed4506029f4f68139ce589667cb12c64dfe7eb8dd1ac5",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "540e385e476e5f9e5920b9c6e7c4d0f61612fa86c3336e6fd8d5ae29633d5b85",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "d6a1ef5689bdf152a8fbbd64a6a9a3ad941625b83d40f6c928828418a37b3f1b",
+   "size": 879
+  },
+  "results/summary.txt": {
+   "sha256": "8d1293c91182d20b0f954d4a15f28402bcd157ebcb9731ab7928a88451af8e57",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "440648eb73f66d4b5f5776f54f2baff8942afb79fe5b71eb6da57bf4792e36ab",
+  "run_id": "2026-11-15_033737Z_perf_d543eb2"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "claude/project-thread-bzpfed",
+  "collected_utc": "",
+  "commit": "d543eb24684dd84ca2615875ee2c635d848528e0",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:58:05Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_035805Z_scripts_d543eb2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests of scripts/cpu_bench.py (CPU inference benchmark)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

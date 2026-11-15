@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b203eceff8b7711ca4c2c7eb306bf2bfec1c78259bbdca637eca7f53a7aa4dbe",
+   "size": 1720
+  },
+  "command.txt": {
+   "sha256": "5aa59d27a79374d9911e95c19b869337b40692cf721c1b2375136656f327819b",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "c8e74aeb1f99ceca533dfbe26fd314b79e71b4d616a61e16225008c2e4a6bc77",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c9519e8ed0fd48fb9355a7491873760e49c4233ec08fb07aea7de5581d109ade",
+   "size": 4296
+  },
+  "results/summary.txt": {
+   "sha256": "7d720ae4122759e7e0c3d7068b67311492a62cc294514056af26fa75d135d997",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91dfecd08449780f49f588958051be937293b65aee13e2db49ebe65192030b24",
+  "run_id": "2026-11-15_073237Z_autopilot_b864104"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "487",
+  "collected_utc": "",
+  "commit": "4b0007b1c569aadf1dc8bc85bd7e2f2231290c74",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T07:55:39Z",
+  "dirty": false,
+  "duration_s": 11.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075539Z_scripts_4b0007b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pre-merge check of PR 487 on main 4daabc9: unit tests, gateway go test, compose config",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-15_064806Z_autopilot_86b6177
+verdict: partial
+verdict_reason: not recorded
+passed: 3
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1974.0
+commit: 86b61773
+machine: pc
