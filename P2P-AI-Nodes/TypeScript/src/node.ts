@@ -142,6 +142,8 @@ export class Node implements EvalHost {
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION,
+      // NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
+      limits: { max_concurrent_jobs: Math.trunc(this.cfg.max_concurrent_jobs), rate_limit_per_min: Math.trunc(this.cfg.rate_limit_per_min) },
       // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
       features: [EMBED_FEATURE, MODEL_INFO_FEATURE],
       // The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.

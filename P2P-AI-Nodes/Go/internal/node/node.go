@@ -295,6 +295,8 @@ func (n *Node) Capabilities() map[string]any {
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
 		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps(),
+		// NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
+		"limits": map[string]any{"max_concurrent_jobs": n.Cfg.MaxConcurrentJobs, "rate_limit_per_min": n.Cfg.RateLimitPerMin},
 		// Node-side commands beyond the base set; the gateway sends `embed` / `model_info` only to a node that lists
 		// embed_v1 / model_info_v1.
 		"features": []string{embedFeature, modelInfoFeature}}
@@ -597,6 +599,11 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			if m.Digest == digest {
 				name = m.Name
 			}
+		}
+		if name == "" && n.Ol.Down() {
+			// The backend is unreachable (backend_breaker.go): say so at once, so the gateway fails over now.
+			n.result(cid, false, "unavailable", "backend unreachable", nil)
+			return
 		}
 		if jobID == "" || name == "" {
 			n.result(cid, false, "invalid_argument", "bad job", nil)

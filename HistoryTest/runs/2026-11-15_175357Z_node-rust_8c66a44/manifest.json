@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6be0e1a3cca2b7150536a5e63d3e41a615230324bad9f9413a47011daaea1ee",
+   "size": 1454
+  },
+  "command.txt": {
+   "sha256": "256fa5ff1d3924d49150c9cf2db7a3ff61af6e47703ca93a277d06015188cffc",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "249fc164de2fd133934fe286f265adc0cc856cb0e6ff92ae7672df596c628c4a",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "da45e16be46f789d692c75afbb8e265db5c938d20ef2770314d1e14f1e7ee360",
+   "size": 9918
+  },
+  "results/summary.txt": {
+   "sha256": "849d5e751a80b79729072812e320a833ce1011f0a7d668e7838a17fb409f4029",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e6f808d5c94d8837744a30df960d305544ddb7bc37face9bb13447093bcfa051",
+  "run_id": "2026-11-15_175329Z_node-typescript_8c66a44"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "8c66a441c937595f97eff9db7765fb29710fed27",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:53:57Z",
+  "dirty": false,
+  "duration_s": 54.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175357Z_node-rust_8c66a44",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Node job limits in capabilities and the scheduler (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

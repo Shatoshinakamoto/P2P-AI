@@ -145,6 +145,11 @@ class Node:
             log.warning("event post failed: %s", e)
 
     # ---- state ----
+    def _backend_down(self):
+        """True while the backend breaker is open (breaker.py); a test double without one is never down."""
+        down = getattr(self.ollama, "down", None)
+        return bool(down()) if callable(down) else False
+
     def _loaded(self):
         """The loaded models of the local Ollama that this node serves (see _reported), for every caller.
 
@@ -198,6 +203,9 @@ class Node:
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION,
+                # NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
+                "limits": {"max_concurrent_jobs": int(self.cfg["max_concurrent_jobs"]),
+                           "rate_limit_per_min": int(self.cfg["rate_limit_per_min"])},
                 # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed",
                 # model_info_v1 = it answers "model_info".
                 "features": [embed.FEATURE, model_info.FEATURE],
@@ -495,9 +503,13 @@ class Node:
                "context_tokens": int(ctx) if isinstance(ctx, (int, float)) else 0, "origin": body.get("origin", "public"),
                "model_size_bytes": size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else 0}
         verdict = pol.authorize(pcfg, req, state)
+        if verdict != "ok" and ctype == "run_inference" and self._backend_down():
+            # The backend is unreachable (breaker.py): say so at once, so the gateway fails over now.
+            verdict = "backend unreachable"
         if verdict != "ok":
             code = "resource_exhausted" if verdict in ("too_many_models", "overloaded", "insufficient_memory") else \
-                "invalid_argument" if verdict in ("bad_digest", "unknown_op", "context_too_large") else "permission_denied"
+                "invalid_argument" if verdict in ("bad_digest", "unknown_op", "context_too_large") else \
+                "unavailable" if verdict == "backend unreachable" else "permission_denied"
             if ctype == "run_inference":
                 self.executor.counters["jobs_rejected"] += 1
                 self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": code, "message": verdict}})

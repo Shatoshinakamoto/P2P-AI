@@ -2282,3 +2282,19 @@ TEST(wait_ms_is_the_interval_capped) {
   CHECK_EQ(MAX_WAIT_MS, 10000);
   CHECK_EQ(wait_ms_for(0.0004), 0);
 }
+
+// NODE-SPEC 7: the node reports its own job limits in its capabilities, so the gateway sends no more work than it
+// would accept.
+TEST(capabilities_report_the_job_limits) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.max_concurrent_jobs = 3;
+  c.rate_limit_per_min = 90;
+  Node n(c);
+  n.cycle();
+  std::lock_guard<std::mutex> l(g.mu);
+  CHECK(!g.caps.empty());
+  CHECK(g.caps.back().contains("limits"));
+  CHECK_EQ(g.caps.back()["limits"]["max_concurrent_jobs"].get<int>(), 3);
+  CHECK_EQ(g.caps.back()["limits"]["rate_limit_per_min"].get<int>(), 90);
+}

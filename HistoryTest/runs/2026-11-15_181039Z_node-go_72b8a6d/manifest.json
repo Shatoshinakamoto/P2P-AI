@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7e1f0aa99a2c1278fd97a4d01197ce7241529d7a49b35f56bb6e09789fa80d6",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "86c7a03cf2c4f7bc63a1bee631e4142a823fcfaa98dc9cbff5b4e3d7ca92a369",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "0fc56eec46e5ec041f1168e48166727f8f0a79d63714c251f873b1956405767b",
+   "size": 756
+  },
+  "results/summary.txt": {
+   "sha256": "3389185e6312cfeee727e86733b8ab833edac3a3aa1def976cef18fa9a389ae0",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21532ddd25594528265d41042c31e9fc7d11815dd97c9975c788c62fb11b0691",
+  "run_id": "2026-11-15_180114Z_load_0ffd56b"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "72b8a6d65924438e21e3157ea6721bb8e05130a1",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T18:10:39Z",
+  "dirty": false,
+  "duration_s": 32.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_181039Z_node-go_72b8a6d",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Backend-crash stall fix (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite with the backend breaker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

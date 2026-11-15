@@ -1,3 +1,34 @@
+## 2026-11-15 - A crashed model backend no longer stalls jobs for 10-30 s (Go and Python nodes)
+
+Found by the chaos runs of 2026-11-14 (an open finding until now). Guide: [commands/load-test.md](commands/load-test.md), Results.
+
+### Fixed
+- Go and Python nodes: a circuit breaker on the provider-Ollama connection. When the backend container dies, its Compose name stops resolving, and on Docker Desktop each lookup then takes about 4 s before it fails ([measured](../HistoryTest/runs/2026-11-15_175800Z_load_8c66a44/RUN.md)); a node made several backend calls per job, so jobs waited 10 to 30 s before the gateway failed over. Now the first failed connect opens the breaker: every backend call fails at once, the heartbeat reports no loaded model, `run_inference` is refused with `unavailable`, and a probe (`GET /api/version` every second) closes it when the backend answers again. HTTP error statuses do not trip it.
+- The same chaos run with Go nodes: worst request 4.4 s instead of 30 s, 270 of 270 answered, 0 errors ([run](../HistoryTest/runs/2026-11-15_180114Z_load_0ffd56b/RUN.md)). The remaining 4.4 s is the one lookup that opens the breaker.
+
+### Not done
+- The TypeScript, Rust and C++ nodes do not have the breaker yet; they still pay the lookup on every backend call after a crash.
+
+### Tests
+- Go: `TestBackendBreakerFailsFastAndRecovers`, `TestBackendBreakerIgnoresHTTPErrors`. Python: `tests/test_backend_breaker.py` (3).
+
+### Dependencies
+- None.
+
+## 2026-11-15 - Nodes report their job limits; the gateway respects them
+
+Requested by Pheonix on 2026-11-15 (load balancing for heavy traffic, step 3 of the plan). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3; NODE-SPEC section 2 (`limits`) and 7.
+
+### Added
+- All five nodes: capabilities carry `limits` `{max_concurrent_jobs, rate_limit_per_min}`.
+- Go gateway: a node at its own concurrency limit, or whose mirrored token bucket is empty, is skipped and shown in the scheduler explanation; a busy refusal empties the mirror.
+
+### Tests
+- Go gateway: `TestJobLimitsOf`, `TestSchedulerRespectsTheNodesJobLimit`, `TestSchedulerRespectsTheNodesRateLimit`, `TestSchedulerBusyEmptiesTheRateMirror`, `TestSchedulerWithoutReportedLimits`, `TestNodeAttachReadsTheNodesJobLimits`. One capabilities test per node language.
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - Desktop app core
 
 ### Added

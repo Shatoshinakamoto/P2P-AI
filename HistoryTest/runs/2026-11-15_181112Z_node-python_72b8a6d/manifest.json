@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c8e18cb946cf697873fca1931911b0491a231fb8caa117bc5d6e21efd4e44af1",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "aa1feff3cdde0c62f20b33d2460b17eb88966d07baaca9ed5771ee48157f594d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "2e0d0501c90ac1779b684aae6eae9afb6be7a15c0325f3e7b9e20c8ac6cd4cc5",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "11bbf2af47a28f6493ea9db32c3afc516a2cf39e36abef7b19476a67fb8c9213",
+   "size": 1686
+  },
+  "results/summary.txt": {
+   "sha256": "1eb256c281d133d22763e6e48be650a2a7f10c676e454107b59df22acecd3ccc",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7e6a35160535a91d43489e1028f627bc4c339fc12797be86a52702527971323",
+  "run_id": "2026-11-15_181039Z_node-go_72b8a6d"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "72b8a6d65924438e21e3157ea6721bb8e05130a1",
+  "count_unit": "",
+  "date_utc": "2026-11-15T18:11:12Z",
+  "dirty": false,
+  "duration_s": 171.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_181112Z_node-python_72b8a6d",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Backend-crash stall fix (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite with the backend breaker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

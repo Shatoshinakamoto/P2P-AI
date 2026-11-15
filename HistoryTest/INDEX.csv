@@ -736,6 +736,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_174208Z_desktop_852d893,2026-11-15T17:42:08Z,desktop,852d893,desktop-core,cloud container,partial,6,0,0,Desktop app Node view: TypeScript view checks and the Rust core
 2026-11-15_174441Z_desktop_210c71f,2026-11-15T17:44:41Z,desktop,210c71f,desktop-core,user PC (Windows),fail,2,1,,Desktop app first Windows build (dk2)
 2026-11-15_174719Z_volunteer_879bdc1,2026-11-15T17:47:19Z,volunteer,879bdc1,493,cloud container,pass,85,0,0,PR 493 after the rebase on main 83ba73f (with #495 and #496)
+2026-11-15_174819Z_gateway_8c66a44,2026-11-15T17:48:19Z,gateway,8c66a44,local/node-job-limits,user PC (Windows),pass,4,0,1,Go gateway suite with node job limits (main 83ba73f)
+2026-11-15_175009Z_node-go_8c66a44,2026-11-15T17:50:09Z,node-go,8c66a44,local/node-job-limits,user PC (Windows),pass,7,0,3,Go node suite
+2026-11-15_175044Z_node-python_8c66a44,2026-11-15T17:50:44Z,node-python,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,Python node suite
 2026-11-15_175137Z_volunteer_0f80b2e,2026-11-15T17:51:37Z,volunteer,0f80b2e,493,user PC (Windows),pass,6,0,,PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)
+2026-11-15_175329Z_node-typescript_8c66a44,2026-11-15T17:53:29Z,node-typescript,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,TypeScript node suite
+2026-11-15_175357Z_node-rust_8c66a44,2026-11-15T17:53:57Z,node-rust,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,Rust node suite
 2026-11-15_175419Z_desktop_cd8828d,2026-11-15T17:54:19Z,desktop,cd8828d,desktop-core,user PC (Windows),partial,6,1,,"Desktop app Windows build with icons, MSVC toolchain (dk3)"
+2026-11-15_175453Z_node-cpp_8c66a44,2026-11-15T17:54:53Z,node-cpp,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,"C++ node suite (MinGW g++ 16.2, Ninja)"
+2026-11-15_175800Z_load_8c66a44,2026-11-15T17:58:00Z,load,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,Diagnosis: a killed backend container's name takes about 4 s to fail to resolve on Docker Desktop
 2026-11-15_175837Z_desktop_200686a,2026-11-15T17:58:37Z,desktop,200686a,desktop-core,user PC (Windows),pass,9,0,,Desktop app Windows build: every check passes (dk4)
+2026-11-15_180114Z_load_0ffd56b,2026-11-15T18:01:14Z,load,0ffd56b,local/node-job-limits,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, Go nodes with the backend breaker"
+2026-11-15_181039Z_node-go_72b8a6d,2026-11-15T18:10:39Z,node-go,72b8a6d,local/node-job-limits,user PC (Windows),pass,7,0,3,Go node suite with the backend breaker
+2026-11-15_181112Z_node-python_72b8a6d,2026-11-15T18:11:12Z,node-python,72b8a6d,local/node-job-limits,user PC (Windows),pass,,,,Python node suite with the backend breaker
+2026-11-15_182456Z_nodes_d2aebaa,2026-11-15T18:24:56Z,nodes,d2aebaa,claude/project-thread-ljozz5,cloud container,pass,330,0,6,"Node job limits + backend breaker, rebased on main 090a28f: gateway, Go, Python, TypeScript, Rust suites and docs checks"

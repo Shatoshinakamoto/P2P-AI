@@ -1,0 +1,11 @@
+id: 2026-11-15_181112Z_node-python_72b8a6d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 171.4
+commit: 72b8a6d65924438e21e3157ea6721bb8e05130a1
+machine: pc

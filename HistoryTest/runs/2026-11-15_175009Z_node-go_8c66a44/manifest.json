@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "898d2f7e02432a04f8f7076ec48b95a877a226b740867d67456e27dca6218441",
+   "size": 1437
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "c63ef7f510deee342f0bc87eb1b1af1e20e74e7f5cef3bae50e4fa313ee111d2",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "25d9e29c2d9abb489be6e85038e8c93957f80c60e7a96fd12cce738d48bfffac",
+   "size": 756
+  },
+  "results/summary.txt": {
+   "sha256": "533348bcea76dbcd583504c8a3e84da41b968b51c820189a7c1d2c3a60f64359",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c31cd19aa4a7c445f3c30371e05c5a1f4ff83b988a4f7095fbd13b10c278907c",
+  "run_id": "2026-11-15_174819Z_gateway_8c66a44"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "8c66a441c937595f97eff9db7765fb29710fed27",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T17:50:09Z",
+  "dirty": false,
+  "duration_s": 34.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175009Z_node-go_8c66a44",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Node job limits in capabilities and the scheduler (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

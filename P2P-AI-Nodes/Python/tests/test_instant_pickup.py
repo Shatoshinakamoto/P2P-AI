@@ -124,3 +124,11 @@ def test_wait_ms():
     assert wait_ms(5) == 5000
     assert wait_ms(30) == MAX_WAIT_MS == 10000
     assert wait_ms(0.0004) == 0
+
+
+def test_capabilities_report_the_job_limits(env):
+    """NODE-SPEC 7: the node's own job limits go to the gateway, which then sends no more work than they allow."""
+    gw, n = env
+    n.cfg["max_concurrent_jobs"], n.cfg["rate_limit_per_min"] = 3, 90
+    n.register()
+    assert gw.capabilities["limits"] == {"max_concurrent_jobs": 3, "rate_limit_per_min": 90}

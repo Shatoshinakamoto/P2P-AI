@@ -955,6 +955,13 @@ type Node struct {
 	// reported). Both feed the per-device accounting in scheduler.go.
 	Devices   []float64
 	MaxLoaded int
+	// JobLimit and RatePerMin are the node's own job limits (capabilities "limits": max_concurrent_jobs and
+	// rate_limit_per_min, NODE-SPEC section 7; 0 = not reported). The scheduler sends no more work than they allow,
+	// so a node is not handed jobs it would refuse with resource_exhausted (added 2026-11-15).
+	// SECURITY: a claim that only limits the node's own share of work; bounded on input (CWE-20), and a node that
+	// claims more than it takes still refuses the excess, which fails over without a fault (Outcome.Busy).
+	JobLimit   int
+	RatePerMin float64
 	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
 	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
 	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).

@@ -63,7 +63,10 @@ The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
 
 **Capabilities** (`mode` ∈ PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED): `{peer_id, node_name, cpu_cores, system_ram_bytes,
 devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loaded_models, loaded:[{digest,name,vram_bytes}],
-mode, recommended_models:[name], compression:["gzip"]}`.
+mode, recommended_models:[name], compression:["gzip"], limits?:{max_concurrent_jobs, rate_limit_per_min}}`.
+`limits` (all five nodes since 2026-11-15) are the node's own section 7 limits as whole numbers. The Go gateway sends no
+more jobs than they allow (in flight, and a mirror of the token bucket), so a node is rarely handed work it must refuse;
+the node still enforces its own limits whatever the gateway does.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (all five nodes, when `sandbox_socket` is set and the runner answers): the runner's own

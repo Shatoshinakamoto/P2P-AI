@@ -1,0 +1,11 @@
+id: 2026-11-15_175800Z_load_8c66a44
+verdict: pass
+verdict_reason: the measurement answered the question
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 15.0
+commit: 8c66a441
+machine: pc

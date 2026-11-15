@@ -940,6 +940,21 @@ func nodeTiming(v any) (int64, bool) {
 }
 
 // clampNum keeps a node-reported number finite and inside [0, max] (CWE-20).
+// jobLimitsOf reads capabilities "limits" {max_concurrent_jobs, rate_limit_per_min} (NODE-SPEC 7). A missing,
+// non-integer or out-of-range value is 0 (not reported), so the gateway then routes as before.
+// SECURITY: strict whole numbers in fixed ranges (1-1024 jobs, 1-100000 a minute), nothing else is read (CWE-20).
+func jobLimitsOf(v any) (int, float64) {
+	m, _ := v.(Map)
+	whole := func(k string, max float64) float64 {
+		f, ok := m[k].(float64)
+		if !ok || f != math.Trunc(f) || f < 1 || f > max {
+			return 0
+		}
+		return f
+	}
+	return int(whole("max_concurrent_jobs", 1024)), whole("rate_limit_per_min", 100000)
+}
+
 func clampNum(v any, max float64) float64 {
 	f, _ := v.(float64)
 	if math.IsNaN(f) || f < 0 {
@@ -1026,6 +1041,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	// SECURITY: strict boolean, anything else (missing, string, number) means "does not serve" (CWE-20).
 	n.ServesPublic, _ = caps["serve_public_network"].(bool)
+	n.JobLimit, n.RatePerMin = jobLimitsOf(caps["limits"])
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
