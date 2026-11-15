@@ -1,0 +1,185 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a82d004dda2e35ce9fa4cb8934bfdc16473e7c8e5d8c8f35b5e33922a34bb8a",
+   "size": 5209
+  },
+  "artifacts/inventory-last-saved-file-of-failed-mission/report.py": {
+   "sha256": "fc694739738d5d00ba76b97e55fba123786cacd5f634ce85a36d38d7fd65f95a",
+   "size": 181
+  },
+  "artifacts/inventory-last-saved-file-of-failed-mission/store.py": {
+   "sha256": "baba639dd981e1d2e725f7f0b8152f23e2d1a1b1ec40b220223e6cd21f439926",
+   "size": 407
+  },
+  "artifacts/inventory-test-project-as-given/report.py": {
+   "sha256": "c9f23a0d1d2bdff3fcdcb5e703aea37d5f173f6fd196dd0ab3bacde062eb08a7",
+   "size": 180
+  },
+  "artifacts/inventory-test-project-as-given/store.py": {
+   "sha256": "0690c841229912f84237149d9ce2bccd3ad6ee3a1e7748a7e57354cd05a27a1b",
+   "size": 406
+  },
+  "artifacts/inventory-test-project-as-given/test_shop.py": {
+   "sha256": "7e7f98f2426e875a5293082f462bbcd573fb349cf8357f8a61376eaccd2f22b1",
+   "size": 639
+  },
+  "artifacts/log-replay-q1-vs-q2.txt": {
+   "sha256": "be8266522f870ede8d98992ed79c40843667e2aa4aecfbeb6b9513c24b448953",
+   "size": 1244
+  },
+  "artifacts/two_files-last-saved-file-of-failed-mission/util.py": {
+   "sha256": "dcd44c8de8f8860d35c0a7fa4d0264144b0d332f3a3987e5abc99aaa698064e6",
+   "size": 59
+  },
+  "artifacts/two_files-test-project-as-given/app.py": {
+   "sha256": "dc4b998b40e41fa495a9ca9a3890113827fdfd9ea8fe07cd9bd7e2e0e7bc35bb",
+   "size": 110
+  },
+  "artifacts/two_files-test-project-as-given/test_app.py": {
+   "sha256": "e8fd4f0a8e16c44aba483850ce63213d1e2ae0979ec4579083656fe6956faa2c",
+   "size": 265
+  },
+  "artifacts/two_files-test-project-as-given/util.py": {
+   "sha256": "6603a09be6ef31dd632dc9eb5c2b47754110ac8db93c24691661c6b5cbdf06ef",
+   "size": 58
+  },
+  "command.txt": {
+   "sha256": "65620f01da2d0c79755632f97a1d73564ba60e3e8d6fc606d9c25fcfc3336fb5",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "d36b18779dd300307918f1372051d5a0377c8af77a87d54213e7c9aa9f7a9562",
+   "size": 391
+  },
+  "logs/q2-bcb91d2/about.txt": {
+   "sha256": "ae5fde380cb014351f44f8b28746bc34b3f99a2802f6474245d3fe5ce11b3802",
+   "size": 275
+  },
+  "logs/q2-bcb91d2/ap-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q2-bcb91d2/ap-config.log": {
+   "sha256": "b664327309708e22b99b3d6302969a9f56c325eee187e0c854d9e893d883816c",
+   "size": 7498
+  },
+  "logs/q2-bcb91d2/ap-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/q2-bcb91d2/ap-env.log": {
+   "sha256": "581eac413e3cfd8946a15ec1d8ba12180673557e3c58533b379d2c110c073dc0",
+   "size": 35
+  },
+  "logs/q2-bcb91d2/ap-models.log": {
+   "sha256": "ca8e703990f9dec0fbab5eecf67b537d61815a758937d7f46c1d6ce7bad3ed15",
+   "size": 78
+  },
+  "logs/q2-bcb91d2/ap-ollama.log": {
+   "sha256": "48a5631271e9e562705497512020f638903a0961e0d202ea0c09a6afbfdc52df",
+   "size": 2453
+  },
+  "logs/q2-bcb91d2/ap-pull.log": {
+   "sha256": "b5b8c62968974e7e738bf33fcd876eab8a1511682b2a1e06c40d5a419752312c",
+   "size": 177241
+  },
+  "logs/q2-bcb91d2/ap-sha.txt": {
+   "sha256": "9c5520c8e2e90a9473ccf0af631f28339531bd3b25107a83f25f4f526b2fb5d3",
+   "size": 41
+  },
+  "logs/q2-bcb91d2/ap-stack.log": {
+   "sha256": "12b675b62fbb71f7dc958ca02fbe1ea6f9fefb9a0df9dc3ec14ada5c6c544427",
+   "size": 564321
+  },
+  "logs/q2-bcb91d2/ap-up.log": {
+   "sha256": "bd0ef7356d2c39eb7a1e6a4d890066cdaa9c31f9ffd53157ba6b6a6e8d72994f",
+   "size": 15795
+  },
+  "logs/q2-bcb91d2/ap-warm.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q2-bcb91d2/ap-warm.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q2-bcb91d2/q2-calc.log": {
+   "sha256": "248df24586dbccc93b821a45177a3e7dc29549b2d86a379b3b62ed9e8459b039",
+   "size": 22372
+  },
+  "logs/q2-bcb91d2/q2-inventory.log": {
+   "sha256": "2c4e084b50d12843afdfe24a6df9a696a412c602ab58b6b76916bdd2070ac209",
+   "size": 53845
+  },
+  "logs/q2-bcb91d2/q2-summary.txt": {
+   "sha256": "58a3605ea27cc148e5b9a85aaacf861661f5be182cb12d65a069fe64e0c6987c",
+   "size": 5849
+  },
+  "logs/q2-bcb91d2/q2-two_files.log": {
+   "sha256": "9e80017a31d293d7a864263bf71465aed07b2c7f7ded0a857f707fe607bce237",
+   "size": 51743
+  },
+  "projects/diff.patch": {
+   "sha256": "e8cd187696b5e081c64a959e714461cc86ada28da43e4de4ea3f25c30bc6a722",
+   "size": 420
+  },
+  "projects/input/calc/calc.py": {
+   "sha256": "64bf492ddd630b8c9d396f7acad68242eedef97987f8173266ce958036fc8966",
+   "size": 66
+  },
+  "projects/input/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/output/calc/calc.py": {
+   "sha256": "452360637fbfd68f4b6a1556e136a08de60d02bbf2c89197ecf03e48e8b57018",
+   "size": 67
+  },
+  "results/summary.txt": {
+   "sha256": "ef64b2230b0c6d347d0601cbd611ad2dc59bf587e44a02074694ac1ea0f39fce",
+   "size": 453
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ea8e297015dfee4d0b785666ec00606429f4e859ce0f9709f4a84be5194b7da2",
+  "run_id": "2026-11-15_045628Z_autopilot_197e7ce"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-15T05:41:38Z",
+  "commit": "bcb91d2",
+  "count_unit": "",
+  "date_utc": "2026-11-15T04:52:00Z",
+  "dirty": false,
+  "duration_s": 1800.0,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": 2,
+  "harness_commit": "",
+  "id": "2026-11-15_045200Z_autopilot_bcb91d2",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/q2-bcb91d2/ap-config.log": {
+    "secret": 5
+   },
+   "logs/q2-bcb91d2/ap-stack.log": {
+    "private-ip": 2885
+   }
+  },
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "batch/run-autopilot-quick2.cmd",
+  "title": "autopilot",
+  "verdict": "partial",
+  "verdict_reason": "Partial: 2 of 3 tasks failed. The run is valid (same model, sha verified). One sample per task, so the lost inventory pass is weak evidence, but the vague plans point at the short plan prompt; the short work prompt carries the token saving."
+ },
+ "schema": 1
+}

@@ -1,3 +1,12 @@
+## 2026-11-15 - Autopilot quick eval round 2; `GATEWAY_AUTOPILOT_TERSE` now shortens only the work prompt
+
+### Changed
+- `GATEWAY_AUTOPILOT_TERSE` no longer changes the plan prompt; the work prompt is still the short one. Quick round 2 showed that the short plan prompt gave plans that named no file or function ("Identify issues" three times on inventory), while plans are a small share of the generated tokens ([features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [configuration/gateway-compose.md](configuration/gateway-compose.md)).
+
+### Test evidence
+- Windows PC, quick round 2 (short prompts on, same model on CPU): [2026-11-15_045200Z_autopilot_bcb91d2](../HistoryTest/runs/2026-11-15_045200Z_autopilot_bcb91d2/RUN.md). 1 of 3 passed against 2 of 3 in round 1. There were 43% fewer generated tokens, and task time fell from 1,421 s to 795 s.
+- Cloud: see the run linked in the PR.
+
 ## 2026-11-15 - Autopilot: Auto-approve missions look every 2 seconds
 
 ### Changed

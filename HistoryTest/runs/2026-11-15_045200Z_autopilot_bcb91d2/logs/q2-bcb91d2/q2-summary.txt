@@ -1,0 +1,43 @@
+calc rc=0 
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_3259bd33f800436459a04df84a691d14: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+      "passed": true,
+        "passed": 2,
+        "passed": true,
+          "passed": 2,
+    "cycles": 1,
+  "cycles": 1,
+  "passed": true,
+  "seconds": 125,
+two_files rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 3}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '0c2230c4f5d040db87202ab02cdcd84c453a7356f9015af263bf8f439e1e84b3', 'dossier': None}
+INFO rollback: snapshot_saved=1 rolled_back=2 candidate=1 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_b5c75ee4979ca1ed2fb4824c8a70332b: tool.text_calls=12 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+INFO run run_909382ad6167f67e7908e3b241e3d3ea: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+INFO run run_e5e0e55f27d06c382b60f44e266f7e72: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_high (test_app.T.test_high)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-427259091/test_app.py", line 11, in test_high\n    self
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_high (test_app.T.test_high)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2657903985/test_app.py\", line 11, in test_high\n    self.assertEqual(volume(42), 10)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 0 != 10\n\n======================================================================\nFAIL: test_middle (test_app.T.test_middle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2657903985/test_app.py\", line 7, in test_middle\n    self.assertEqual(volume(5), 5)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\nAssertionError: 0 != 5\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (failures=2)\n",
+        "passed": 1,
+  "cycles": 3,
+  "passed": false,
+  "seconds": 370,
+inventory rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 3}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '4d1923c9769d4c2bef6550a518833a8f4c70f24edbbdd0a0186f369a7638de19', 'dossier': None}
+INFO rollback: snapshot_saved=1 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_042a0eae87d6a95d2ce544a7a3636c3a: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+INFO run run_f75e2270704e7fe02d60ad3fd0508f63: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+INFO run run_cff7d8f10f47d64fe6a0371fc92a14d4: tool.text_calls=14 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-1546495514/test_shop.py", line
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2365463751/test_shop.py\", line 15, in test_sold_out_is_gone\n    self.assertEqual(report(self.s), 'apple: 3')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'pear: 0\\napple: 3' != 'apple: 3'\n- pear: 0\n  apple: 3\n\n\n======================================================================\nFAIL: test_sorted (test_shop.T.test_sorted)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2365463751/test_shop.py\", line 12, in test_sorted\n    self.assertEqual(report(self.s), 'apple: 3\\npear: 2')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'pear: 2\\napple: 3' != 'apple: 3\\npear: 2'\n+ apple: 3\n  pear: 2\n- apple: 3\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=2)\n",
+        "passed": 2,
+  "cycles": 3,
+  "passed": false,
+  "seconds": 300,
