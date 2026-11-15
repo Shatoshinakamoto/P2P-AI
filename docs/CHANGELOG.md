@@ -1,3 +1,16 @@
+## 2026-11-15 - Autopilot: Auto-approve missions look every 2 seconds
+
+### Changed
+- An Auto-approve mission (eval and throw-away stacks) looks at its running agent run every 2 s and waits 2 s after a plan, instead of 10 s and 20 s. The mission clock ticks every second instead of every 5. Quick round 1 spent about 270 of its 1,421 task seconds waiting for these looks. Missions with a person approving keep the old pace ([features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md)).
+
+### Test evidence
+- Cloud: [2026-11-15_045628Z_autopilot_197e7ce](../HistoryTest/runs/2026-11-15_045628Z_autopilot_197e7ce/RUN.md) (vet, TestAutopilotPace, the full gateway package with the race detector).
+
+## 2026-11-15 - Autopilot quick eval round 1 recorded
+
+### Test evidence
+- Windows PC, quick tier, same 7B model on CPU: [2026-11-15_035700Z_autopilot_d543eb2](../HistoryTest/runs/2026-11-15_035700Z_autopilot_d543eb2/RUN.md). 2 of 3 passed (calc, inventory); two_files stopped at its 3-cycle cap. The round took 41 minutes instead of 4 to 8 hours; the three tasks took 24 of them. This is the baseline for quick round 2 (short-output prompts on).
+
 ## 2026-11-15 - CPU speed-ups: where eval time goes, Ollama settings benchmark, ranked plan
 
 Ranks 4 to 7 of the plan (approved by Pheonix 2026-11-15; ranks 2 and 3 are in the Go gateway, Autopilot thread):

@@ -1,0 +1,11 @@
+id: 2026-11-15_045628Z_autopilot_197e7ce
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 125.7
+commit: 197e7cec797b24b3479bc7fb6c465d084ca5734d
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-15_035700Z_autopilot_d543eb2
+verdict: partial
+verdict_reason: Partial: two_files did not pass; the run itself is valid (same model, sha verified, verdicts confirmed by independent re-runs).
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2460.0
+commit: d543eb2
+machine: pc

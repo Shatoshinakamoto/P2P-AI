@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4030dc489f5feea6757aeca614906cbc6dcbc88ec7aff764c5bbc63b6484d01d",
+   "size": 1488
+  },
+  "command.txt": {
+   "sha256": "31ecffb93e6087c9fe212124f3d058480c84c390a347194b3cf1ac649e78b760",
+   "size": 327
+  },
+  "environment.md": {
+   "sha256": "0ab89a9bb87cc68499645b662a53bb732c5ad55a344acdc003927c71710a4698",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "244a1908cbb017ea464ee6c927d121ab781f7e50f7ab63e27846316f5cc693c6",
+   "size": 76
+  },
+  "results/summary.txt": {
+   "sha256": "a4cc7068dd7cc3b3ab55e86607358169738e7b01bb777c108f9226464b3651f0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a055edeaa50209bf24fda20ed753407cc265284150470f21af8013ba71bdae5f",
+  "run_id": "2026-11-15_042043Z_autopilot_4ec9b54"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "197e7cec797b24b3479bc7fb6c465d084ca5734d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T04:56:28Z",
+  "dirty": false,
+  "duration_s": 125.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_045628Z_autopilot_197e7ce",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "autopilot",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

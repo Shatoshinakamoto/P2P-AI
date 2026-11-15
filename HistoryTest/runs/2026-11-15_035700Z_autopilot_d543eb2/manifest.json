@@ -1,0 +1,185 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2ca4bd0f698eb73979c22fecea865c39ac73299edc9ea50b3eabc7f2bef1f0f",
+   "size": 4810
+  },
+  "artifacts/log-replay.txt": {
+   "sha256": "a2892615823aea0290e91f5ab452ffea0b61392d03eed4ac460d2141c1146031",
+   "size": 837
+  },
+  "artifacts/two_files-last-saved-file-of-failed-mission/util.py": {
+   "sha256": "dcd44c8de8f8860d35c0a7fa4d0264144b0d332f3a3987e5abc99aaa698064e6",
+   "size": 59
+  },
+  "artifacts/two_files-test-project-as-given/app.py": {
+   "sha256": "dc4b998b40e41fa495a9ca9a3890113827fdfd9ea8fe07cd9bd7e2e0e7bc35bb",
+   "size": 110
+  },
+  "artifacts/two_files-test-project-as-given/test_app.py": {
+   "sha256": "e8fd4f0a8e16c44aba483850ce63213d1e2ae0979ec4579083656fe6956faa2c",
+   "size": 265
+  },
+  "artifacts/two_files-test-project-as-given/util.py": {
+   "sha256": "6603a09be6ef31dd632dc9eb5c2b47754110ac8db93c24691661c6b5cbdf06ef",
+   "size": 58
+  },
+  "command.txt": {
+   "sha256": "603e92e3989fb71f375e38be49cbf0c554087239c80ffbc758fb8a0923a9b92a",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "a25e6401b7edb961492f19ce8b73780027d75517da105166186dcf66b043312a",
+   "size": 398
+  },
+  "logs/q1-d543eb2/about.txt": {
+   "sha256": "421b518a179cf47e3c258371d5715bc950f4c8a6218ebcb010c09f8872421879",
+   "size": 256
+  },
+  "logs/q1-d543eb2/ap-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q1-d543eb2/ap-config.log": {
+   "sha256": "31e1735f610fca5edb83e0da725522b7c392a4c1c7ca68710580b9d4eda13792",
+   "size": 7460
+  },
+  "logs/q1-d543eb2/ap-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/q1-d543eb2/ap-env.log": {
+   "sha256": "581eac413e3cfd8946a15ec1d8ba12180673557e3c58533b379d2c110c073dc0",
+   "size": 35
+  },
+  "logs/q1-d543eb2/ap-models.log": {
+   "sha256": "d30bdeeedbdd7d1f19abad33a7e9b5e9c854d2a0b11fe5a9fef2250c94dbe0fd",
+   "size": 40
+  },
+  "logs/q1-d543eb2/ap-ollama.log": {
+   "sha256": "e58bbcff92455aa1a9536987a36090e27de73a5bf717afae15ce73d38db2a4a1",
+   "size": 2448
+  },
+  "logs/q1-d543eb2/ap-pull.log": {
+   "sha256": "ecc078dc492d59f646c465efb0b1789dd13d3486ed39ce703b8a2ba6e1977617",
+   "size": 168309
+  },
+  "logs/q1-d543eb2/ap-sha.txt": {
+   "sha256": "d3f3522c298d06ab96a4f1ed357e364dfffb70e358f21e1a33040388f710f84b",
+   "size": 41
+  },
+  "logs/q1-d543eb2/ap-stack.log": {
+   "sha256": "4c768c064fee395a7bfae53ed644b9f73d2221b6229244249279da64e334de42",
+   "size": 116301
+  },
+  "logs/q1-d543eb2/ap-up.log": {
+   "sha256": "bb94b575603afd08668694628da9f8f423347ce3dbdb927d002645931629e66b",
+   "size": 16491
+  },
+  "logs/q1-d543eb2/ap-warm.err": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q1-d543eb2/ap-warm.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/q1-d543eb2/q1-calc.log": {
+   "sha256": "aad8b17a873f927046321c0ff794aecc87574212b3745ab08fa8516818e4f8ee",
+   "size": 35400
+  },
+  "logs/q1-d543eb2/q1-inventory.log": {
+   "sha256": "05874b0e8c0ec44b6e0bd8f3376bcba2b2877efd5f5890cea6bc75fc0f9471ed",
+   "size": 34824
+  },
+  "logs/q1-d543eb2/q1-summary.txt": {
+   "sha256": "91ec5cc0cd8a4a41278a0ecad3b2914a0f202f5977f4600d85843f12d85debc3",
+   "size": 3873
+  },
+  "logs/q1-d543eb2/q1-two_files.log": {
+   "sha256": "c8ac8741626c94824022b02e5f7b163ef63d2f640b21e74ab4f02ddce52f667a",
+   "size": 48302
+  },
+  "projects/diff.patch": {
+   "sha256": "4a523388d93de42f10992646b92ee90247183d5dff3da28e9720171cc0c46cc4",
+   "size": 1715
+  },
+  "projects/input/calc/calc.py": {
+   "sha256": "64bf492ddd630b8c9d396f7acad68242eedef97987f8173266ce958036fc8966",
+   "size": 66
+  },
+  "projects/input/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/input/inventory/report.py": {
+   "sha256": "c9f23a0d1d2bdff3fcdcb5e703aea37d5f173f6fd196dd0ab3bacde062eb08a7",
+   "size": 180
+  },
+  "projects/input/inventory/store.py": {
+   "sha256": "0690c841229912f84237149d9ce2bccd3ad6ee3a1e7748a7e57354cd05a27a1b",
+   "size": 406
+  },
+  "projects/input/inventory/test_shop.py": {
+   "sha256": "7e7f98f2426e875a5293082f462bbcd573fb349cf8357f8a61376eaccd2f22b1",
+   "size": 639
+  },
+  "projects/output/calc/calc.py": {
+   "sha256": "452360637fbfd68f4b6a1556e136a08de60d02bbf2c89197ecf03e48e8b57018",
+   "size": 67
+  },
+  "projects/output/inventory/report.py": {
+   "sha256": "b62ecc1b7efa1e5ccf450222c167291f12a4d9ca402c12e989f82a722630771a",
+   "size": 200
+  },
+  "projects/output/inventory/store.py": {
+   "sha256": "baba639dd981e1d2e725f7f0b8152f23e2d1a1b1ec40b220223e6cd21f439926",
+   "size": 407
+  },
+  "results/summary.txt": {
+   "sha256": "41da300db5e5eb512fafafaa05383c38a0f23fdcb862c5e77958068d34ea68e3",
+   "size": 340
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a055edeaa50209bf24fda20ed753407cc265284150470f21af8013ba71bdae5f",
+  "run_id": "2026-11-15_042043Z_autopilot_4ec9b54"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-15T04:53:48Z",
+  "commit": "d543eb2",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:57:00Z",
+  "dirty": false,
+  "duration_s": 2460.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": 5,
+  "harness_commit": "",
+  "id": "2026-11-15_035700Z_autopilot_d543eb2",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/q1-d543eb2/ap-config.log": {
+    "secret": 5
+   },
+   "logs/q1-d543eb2/ap-stack.log": {
+    "private-ip": 382
+   }
+  },
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "batch/run-autopilot-quick1.cmd",
+  "title": "autopilot",
+  "verdict": "partial",
+  "verdict_reason": "Partial: two_files did not pass; the run itself is valid (same model, sha verified, verdicts confirmed by independent re-runs)."
+ },
+ "schema": 1
+}
