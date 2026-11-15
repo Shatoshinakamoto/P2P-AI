@@ -1,3 +1,25 @@
+## 2026-11-15 - A node fault no longer answers 502 when the other nodes are only full
+
+Fixes the second open finding of the entry below. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Fixed
+- Go gateway: after a node fault, a chat request (streaming or not) re-plans every 50 ms, for at most 2 s, while some node that would serve it is only at a capacity limit (`GATEWAY_NODE_MAX_INFLIGHT`, or the node's own job or rate limit), and goes to the first node it has not tried that takes it. If none does in time, the answer is `503 no_capacity` with `Retry-After: 1` instead of `502 upstream_error`. A request with no such node gets the old answer at once.
+
+### Added
+- Access log: `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms` on a request that waited ([features/gateway-structured-logs.md](features/gateway-structured-logs.md)).
+
+### Results
+- The backend-crash chaos runs again: C++ 272 of 272 ([run](../HistoryTest/runs/2026-11-15_194241Z_load_e991c2c/RUN.md)) and TypeScript 268 of 268 ([run](../HistoryTest/runs/2026-11-15_194624Z_load_e991c2c/RUN.md)), 0 errors; before, 1 and 2 requests were answered 502. The TypeScript node's 7.3 s worst request is unchanged (the other open finding).
+
+### Tests
+- `TestFailoverWaitsForAFullNodeAfterAFault`, `TestFailoverWaitEndsWithARetryable503`, `TestFailoverDoesNotWaitWithoutAFullNode` (streaming and not; the access log fields too) and `TestRegistrySaturated`. Go gateway suite: [run](../HistoryTest/runs/2026-11-15_195134Z_gateway_f416dd3/RUN.md).
+
+### Not changed
+- Agent runs, embeddings and the tiered pre-stage keep the old failover (no wait).
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - The backend-crash fix reaches the TypeScript, Rust and C++ nodes
 
 Closes the "Not done" item of the entry below. Guide: [commands/load-test.md](commands/load-test.md), Results.

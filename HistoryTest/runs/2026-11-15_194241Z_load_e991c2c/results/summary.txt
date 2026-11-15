@@ -1,0 +1,11 @@
+id: 2026-11-15_194241Z_load_e991c2c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 221.9
+commit: e991c2c6e04983b68aee99236fdae750961205c0
+machine: pc

@@ -34,6 +34,7 @@ flowchart LR
 | `error_code` | on an error | The gateway's error code (`unauthenticated`, `forbidden`, `rate_limit_exceeded`, `no_capacity`, ...). |
 | `job_id`, `model` | inference | The job (same as `X-P2P-Job-Id`) and the requested model. |
 | `node`, `tier`, `node_attempts` | a node was called | The last node tried, its tier, and how many nodes were tried (failover). |
+| `failover_wait`, `failover_wait_ms` | a chat request waited after a node fault | How the wait for a node that was only full ended (`node_found` or `gave_up`) and how long it took ([gateway-scheduler.md](gateway-scheduler.md) section 2.3). Go gateway only. |
 | `level` | always | `INFO` below 400, `WARN` for 4xx, `ERROR` for 5xx. |
 
 * HTTP-registered nodes receive the gateway's id as `X-Request-Id` next to `X-P2P-Job-Id`. Attached nodes (node port) get the job id inside the signed command, as before.

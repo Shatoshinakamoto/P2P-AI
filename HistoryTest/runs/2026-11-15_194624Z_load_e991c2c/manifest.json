@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a772fcf2c2ffe453f262213c54a95f341d21d7e854a71e4277de858921be7b4b",
+   "size": 2560
+  },
+  "artifacts/failover-wait-typescript/chaos.log": {
+   "sha256": "86cadd21e79ded85bd36423d24168efb5092ef1fac701d32b91cfacb4788d672",
+   "size": 176
+  },
+  "artifacts/failover-wait-typescript/load.log": {
+   "sha256": "097c7c5a7b9eb223b088ea7102b6d01dc7c69978212ac089752cf91e13e76116",
+   "size": 656
+  },
+  "artifacts/failover-wait-typescript/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/failover-wait-typescript/report.json": {
+   "sha256": "33ab0f249ee25eaf6f9fe23546e65a005cae87698a5dabecd8625d6bd32436e5",
+   "size": 2945
+  },
+  "artifacts/failover-wait-typescript/stack.log": {
+   "sha256": "f47418b01d36a3595e50f43a146735b548242240d52233c6cd578381837ef947",
+   "size": 85675
+  },
+  "artifacts/failover-wait-typescript/stats.csv": {
+   "sha256": "069c1c38cfbe79273a5d51a92304651a6642d4daac7cab829c26772440537851",
+   "size": 2108
+  },
+  "artifacts/failover-wait-typescript/up.log": {
+   "sha256": "b01947179df72a3e4d340910841a671bb14fd8bc4160d517d3e7b3180a01b0e9",
+   "size": 12385
+  },
+  "command.txt": {
+   "sha256": "d3a5c3c94d770f58328ee7880bad66cd8b4c578dadbff838ff4ba3b53000e3a2",
+   "size": 430
+  },
+  "environment.md": {
+   "sha256": "9796462f8e585e91184aafa260c6273db197c4bd47aac58633322dd371fa90fe",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "4822573bcd3ddea81d2b7140e5d17c0b1f5529ef7a3ef26e360190346ed60435",
+   "size": 892
+  },
+  "results/summary.txt": {
+   "sha256": "9c8452fae460c8402290627cb5e10ff8b7d911dd8c2acf04d8162eab1fdb06de",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c14e5748be43ac8801554058a7c7f75817c88d1c404460ef62489df6d47e5afd",
+  "run_id": "2026-11-15_194241Z_load_e991c2c"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/failover-when-full",
+  "collected_utc": "",
+  "commit": "e991c2c6e04983b68aee99236fdae750961205c0",
+  "count_unit": "",
+  "date_utc": "2026-11-15T19:46:24Z",
+  "dirty": false,
+  "duration_s": 207.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_194624Z_load_e991c2c",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/failover-wait-typescript/stack.log": {
+    "private-ip": 274
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Gateway failover wait after a node fault (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b backend killed at 60 s and back at 120 s, typescript nodes, gateway with the failover wait",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

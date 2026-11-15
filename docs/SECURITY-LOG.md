@@ -1,3 +1,14 @@
+## 2026-11-15 — Gateway answers a node fault retryably when the other nodes are only full
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770 (bounded wait, reservations), CWE-117 (new log fields).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go` (new), `server.go` (`callNonStream`, `callStream`, the chat handler), `scheduler.go` (`Registry.Saturated`), `logging.go`, `agent_runs_exec.go` (signature only).
+- **What changed:** after a node fault a chat request re-plans for at most 2 s while some node that would serve it is only at a capacity limit, and is sent to the first new node that takes it; otherwise it gets `503 no_capacity` with `Retry-After` instead of `502`. The access log records how the wait ended.
+- **Why it is secure now:** the wait is bounded (2 s and the request's own context, NIST SC-5); the re-plan applies the same trust, requirement and federation filters as the first plan (NIST AC-4); every reservation goes through `Registry.Acquire` (CWE-770); a node is tried at most once per request, so a fault cannot multiply load (CWE-400); the log fields are fixed words and a number (CWE-117).
+- **Dependency check:** none changed.
+- **Verification:** the four failover tests; Go gateway suite [run](../HistoryTest/runs/2026-11-15_195134Z_gateway_f416dd3/RUN.md); chaos runs C++ [run](../HistoryTest/runs/2026-11-15_194241Z_load_e991c2c/RUN.md) and TypeScript [run](../HistoryTest/runs/2026-11-15_194624Z_load_e991c2c/RUN.md) (0 errors each, before 1 and 2).
+- **Accepted risk:** a request that met a fault can be held up to 2 s longer, re-planning up to 40 times (the registry lock, once per 50 ms); the number of waiting requests is bounded by the requests in flight. The wait is fixed, not configurable.
+
 ## 2026-11-15 — TypeScript, Rust and C++ nodes fail fast while their model backend is unreachable
 - **Type:** hardening (closes the accepted risk of the entry below for these three nodes)
 - **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend), CWE-918 (the probe follows the address policy), CWE-770 (one prober per node).
