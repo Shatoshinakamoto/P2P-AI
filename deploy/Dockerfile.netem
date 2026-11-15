@@ -1,0 +1,14 @@
+# TEST ONLY: a tiny image with `tc` (iproute2) for the link-delay chaos run of scripts/load-soak.sh
+# (--chaos delay). load-soak.sh builds it from stdin (no build context), runs it as a short-lived sidecar
+# in node-b's network namespace to add and later remove a netem qdisc, and removes the image afterwards.
+# Never part of a deployment: it exists only while a chaos run needs it.
+#
+# SECURITY: the same Ubuntu base the node images pin by digest (no new image source, SLSA / CIS Docker 4.2);
+# only iproute2 is installed, without recommended packages; the apt lists are removed. The sidecar runs with
+# every capability dropped except NET_ADMIN, which it needs to change node-b's queueing discipline, and only
+# inside node-b's network namespace of the throwaway p2p-load stack (SECURITY-WARNING: TEST ONLY).
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+ENTRYPOINT ["tc"]

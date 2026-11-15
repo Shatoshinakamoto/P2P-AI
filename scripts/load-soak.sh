@@ -24,7 +24,10 @@
 #                     same to node-b's mock Ollama; "gateway" restarts the gateway at half time;
 #                     "partition" (added 2026-11-15) disconnects node-b from the stack's network at a third
 #                     and connects it again at two thirds (a pulled cable: its open connections get no
-#                     answer and no reset). Each step is written with its time to chaos.log. The per-window
+#                     answer and no reset); "delay" (added 2026-11-15) gives node-b's link 200 ms +-50 ms of
+#                     delay and 5 % packet loss for the middle third (tc netem from a TEST ONLY sidecar
+#                     with NET_ADMIN in node-b's network namespace; deploy/Dockerfile.netem, built for the
+#                     run and removed after it). Each step is written with its time to chaos.log. The per-window
 #                     report shows the dip and the recovery; pass the error budget with --max-error-rate
 #                     after --.
 #   -- ARGS           passed on to load_test.py (for example --allow-status 429,503 --min-ok-rps 1.8)
@@ -70,7 +73,7 @@ done
 # SECURITY: allow-list every value before it reaches a command line (CWE-20, CWE-78).
 case "$mode" in capacity | shedding) ;; *) echo "--mode: capacity or shedding" >&2; exit 2 ;; esac
 case "$lang" in python | go | rust | typescript | cpp) ;; *) echo "--lang: python, go, rust, typescript or cpp" >&2; exit 2 ;; esac
-case "$chaos" in "" | node | backend | gateway | partition) ;; *) echo "--chaos: node, backend, gateway or partition" >&2; exit 2 ;; esac
+case "$chaos" in "" | node | backend | gateway | partition | delay) ;; *) echo "--chaos: node, backend, gateway, partition or delay" >&2; exit 2 ;; esac
 for v in "$duration" "$concurrency" "$keys" "$window" "$sample"; do
     [[ "$v" =~ ^[0-9]{1,6}$ ]] || { echo "durations and counts must be whole numbers" >&2; exit 2; }
 done
@@ -86,11 +89,14 @@ env_file="$work/load.env"
 compose=(docker compose -p p2p-load -f "$repo/deploy/compose.yml" -f "$repo/deploy/compose.multi.yml"
     -f "$repo/deploy/compose.load.yml" --env-file "$env_file")
 sampler="" chaos_pid=""
+# TEST ONLY image with `tc` for --chaos delay (deploy/Dockerfile.netem); removed at cleanup.
+netem_img="p2p-load/netem:local"
 
 cleanup() {
     [ -n "$sampler" ] && kill "$sampler" 2>/dev/null || true
     [ -n "$chaos_pid" ] && kill "$chaos_pid" 2>/dev/null || true
     "${compose[@]}" logs --no-color >"$out/stack.log" 2>&1 || true
+    [ "$chaos" = delay ] && docker rmi "$netem_img" >/dev/null 2>&1 || true
     if [ "$keep" -eq 0 ]; then
         "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
     else
@@ -115,6 +121,13 @@ open(sys.argv[3], "w").write("\n".join(lines) + "\n")
 ' "$mode" "$lang" "$env_file"
 
 "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
+if [ "$chaos" = delay ]; then
+    # Built from stdin: no build context, so nothing from the repository goes into the image.
+    if ! docker build -t "$netem_img" - <"$repo/deploy/Dockerfile.netem" >"$out/netem-build.log" 2>&1; then
+        echo "the netem image did not build; see $out/netem-build.log" >&2
+        exit 3
+    fi
+fi
 if ! "${compose[@]}" up --build --wait >"$out/up.log" 2>&1; then
     echo "the stack did not start; see $out/up.log" >&2
     exit 3
@@ -156,6 +169,20 @@ if [ -n "$chaos" ]; then
                 sleep $((duration / 2))
                 note "restart gateway"
                 "${compose[@]}" restart gateway >/dev/null 2>&1 && note "gateway restarted" || note "gateway restart failed"
+                ;;
+            delay)
+                # SECURITY-WARNING: TEST ONLY. A short-lived sidecar in node-b's network namespace with every
+                # capability dropped except NET_ADMIN sets, and later removes, a netem qdisc on node-b's interface.
+                # It touches nothing but node-b of this throwaway project; the container id comes from Compose and
+                # the tc arguments are fixed here (CWE-78).
+                cid="$("${compose[@]}" ps -q node-b)"
+                tcrun() { docker run --rm --network "container:$cid" --cap-drop ALL --cap-add NET_ADMIN "$netem_img" "$@"; }
+                sleep $((duration / 3))
+                note "netem on node-b: delay 200ms 50ms loss 5%"
+                tcrun qdisc add dev eth0 root netem delay 200ms 50ms loss 5% >/dev/null 2>&1 && note "netem on" || note "netem on failed"
+                sleep $((duration / 3))
+                note "netem off on node-b"
+                tcrun qdisc del dev eth0 root >/dev/null 2>&1 && note "netem off" || note "netem off failed"
                 ;;
             partition)
                 # node-b loses its network for the middle third: disconnected from this project's own network
