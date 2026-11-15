@@ -167,14 +167,17 @@ type mission struct {
 	BestChecks []checkResult `json:"best_checks,omitempty"`
 	noRollback bool          // the copy's node has no snapshot tools (memory only)
 	// Candidate is the best-of-N try of the current task (0 = first; missions_best_of_n.go).
-	Candidate     int      `json:"candidate,omitempty"`
-	newBest       bool     // the last verification reached a new best score (memory only)
-	Escalations   int      `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
-	Dossier       *dossier `json:"dossier,omitempty"`
-	LastVer       int64    `json:"last_ver,omitempty"`
-	NoEdit        int      `json:"no_edit,omitempty"` // consecutive runs that changed no file
-	ranRun        bool     // an agent run just ended (memory only)
-	TasksArchived int      `json:"tasks_archived,omitempty"` // done tasks folded off the board
+	Candidate   int      `json:"candidate,omitempty"`
+	newBest     bool     // the last verification reached a new best score (memory only)
+	Escalations int      `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
+	Dossier     *dossier `json:"dossier,omitempty"`
+	LastVer     int64    `json:"last_ver,omitempty"`
+	NoEdit      int      `json:"no_edit,omitempty"` // consecutive runs that changed no file
+	ranRun      bool     // an agent run just ended (memory only)
+	// finalCheck: the wall-clock limit passed while an agent run was open; the run is cancelled and its work is
+	// verified once before the mission stops (memory only; missions_autopilot.go).
+	finalCheck    bool
+	TasksArchived int `json:"tasks_archived,omitempty"` // done tasks folded off the board
 	// TasksRetried counts done tasks that best-of-N put back on the board after a rollback undid their change, so a
 	// reader can tell that drop of tasks_done from finished work being lost (missions_best_of_n.go).
 	TasksRetried int      `json:"tasks_retried,omitempty"`
@@ -561,6 +564,19 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	// ---- caps (T2)
 	switch {
+	case wallClockSpent(m) != "" && m.Kind == missionAutopilot && m.RunID != "" &&
+		time.Since(time.Unix(m.StartedAt, 0)) < wallClockLimit(m)+finalCheckGrace:
+		// Time is up while an agent run is open. Its writes are already in the copy, so cancel it and verify them
+		// once before stopping: eval round 8 lost a fixed task (two_bugs) because the stop came before the check.
+		// SECURITY: no new work starts (the cycle stops right after the checks), the run is cancelled at once and
+		// the grace period bounds the overshoot (CWE-400, NIST SC-6).
+		if !m.finalCheck {
+			m.finalCheck = true
+			s.eventLocked(m, "final_check", "time is up ("+wallClockSpent(m)+"); stopping the open agent run and checking its work before the mission stops")
+			if s.g != nil && s.g.agents != nil {
+				s.g.agents.cancel(m.RunID, errAgentCancelled)
+			}
+		}
 	case wallClockSpent(m) != "":
 		// SECURITY: wall-clock cap (CWE-400, NIST SC-6): checked before every step, so a mission overshoots by at
 		// most one step (bounded by the step context below).
@@ -923,6 +939,18 @@ func (s *missionStore) forgetProject(pid string) {
 	}
 	s.f.Missions = kept
 	s.saveLocked()
+}
+
+// finalCheckGrace bounds the last verification after the wall-clock limit (one cancelled run plus the checks).
+const finalCheckGrace = 25 * time.Minute
+
+// wallClockLimit is the smaller of a mission's two wall-clock limits.
+func wallClockLimit(m *mission) time.Duration {
+	lim := time.Duration(m.MaxHours) * time.Hour
+	if m.MaxMinutes > 0 && time.Duration(m.MaxMinutes)*time.Minute < lim {
+		lim = time.Duration(m.MaxMinutes) * time.Minute
+	}
+	return lim
 }
 
 // wallClockSpent reports which wall-clock limit a mission has used up: "max_minutes" when its finer minute limit
