@@ -97,6 +97,8 @@ are unchanged: their `busy` answers still count toward quarantine ([federation-h
 
 **After a node fault, a short wait for a node that is only full** (2026-11-15, found by the backend-crash chaos runs, [commands/load-test.md](../commands/load-test.md)). The plan leaves out a node at a capacity limit, so when the one node with room failed, a chat request used to get `502 upstream_error` although another node freed a slot milliseconds later. Now a chat request (streaming or not) whose attempt faulted re-plans (first after 5 ms, then with the pause doubling up to 50 ms), for at most 2 s, while some node that would serve it is only full (`GATEWAY_NODE_MAX_INFLIGHT`, or its own job or rate limit; `Registry.Saturated`), and goes to the first node it has not tried that takes it. If none does in time it gets `503 no_capacity` with `Retry-After: 1`; a request with no such node gets the old answer at once. Each node is tried at most once per request, the re-plan applies the same trust, requirement and federation filters as the first plan, and the access log line shows `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms`. Agent runs, embeddings and the tiered pre-stage do not wait (`failover_wait.go`).
 
+**An attached node with nothing loaded serves no model** (2026-11-15). An attached node's model list is what it reports loaded on every heartbeat, and an empty list means "none" (for an HTTP node that reports no models it still means "any"). Before, a node whose backend had died counted as serving every model, so it stayed in the plan and each job sent to it was refused by the gateway and counted as a fault.
+
 **A node that lost its network** (2026-11-15, found by the network-partition chaos runs, [commands/load-test.md](../commands/load-test.md)). An attached node that uses instant pickup sends its next heartbeat right after each answer, or after at most the hold it asked for. When its network is gone without a reset (a pulled cable, a dropped link), its held heartbeat still ends normally on the gateway's side and the answer goes nowhere, so the gateway used to keep routing to it and jobs waited the whole heartbeat timeout (30 s) before failing over. Now such a node that stays silent for `GATEWAY_NODE_ACK_TIMEOUT_SEC` (default 5) plus its hold, or does not acknowledge a job a heartbeat carried within `GATEWAY_NODE_ACK_TIMEOUT_SEC`, is taken out of routing until its next heartbeat, and the job fails over: about 6 s in the chaos runs. The gateway logs "did not heartbeat again after its last answer" or "did not acknowledge a job".
 
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
@@ -316,10 +318,10 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 - **Failover wait.** Fixed at 2 s, re-planning after 5 ms first and then at most every 50 ms (not configurable), so a
   waiting request re-plans up to about 45 times. Chat completions only: agent runs, embeddings and the tiered pre-stage
   fail over without waiting.
-- **Attached nodes are planned by the models they reported at attach**, while dispatch checks the models they report
-  loaded now. A node whose backend died stays in the plan; the gateway then refuses the job itself ("model not loaded
-  on node") and counts a fault, and the request fails over (seen in the backend-crash chaos runs of 2026-11-15).
-  Planning by the loaded list touches auto-provisioning; follow-up.
+- **No admission queue.** When every node for the model is only full and nothing failed, the request gets `503
+  no_capacity` with `Retry-After` at once; the short wait above runs only after a node fault. Seen at the moment a
+  node's backend died in the chaos runs of 2026-11-15 (2 of 274 requests); whether to queue briefly instead is a
+  policy decision.
 
 ## 7. Troubleshooting
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a2550b4a24c9f369557debbbd25a74ce85d4027a2b3ffa8e01d1099b3f7d4eb",
+   "size": 1671
+  },
+  "command.txt": {
+   "sha256": "9057f8d6345a00d29ed695aee9947a29e72ce6a32ccbe64339a394c559233eb4",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "b86f9b0a79867ef3327a9e12dd630a59131d34ecfac6367cc5bbc72477b973bd",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "8e9d85ffb3569bef80944bd53163f0192cbc56c20cee0aa93710c5cfa32a8ee1",
+   "size": 1285
+  },
+  "results/summary.txt": {
+   "sha256": "c59e7dde83640ef1ec1ba6de21969ecd42729210f81910385b6364574f06b113",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a53256c3edcfd55cd16f579b7ead04d7db4c6f41ddac1da22a04be14d06ffebc",
+  "run_id": "2026-11-15_212121Z_gateway_bc371b4"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/attached-empty-models",
+  "collected_utc": "",
+  "commit": "ab99d2e52ec754aaba8a547d1be0693a79499230",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T21:27:41Z",
+  "dirty": true,
+  "duration_s": 5.9,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_212741Z_gateway_ab99d2e",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Attached nodes with nothing loaded (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mutation check: the new tests with the old hasModel rule restored (expected to fail)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

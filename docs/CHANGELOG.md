@@ -1,3 +1,22 @@
+## 2026-11-15 - An attached node that reports nothing loaded is no longer sent jobs
+
+Closes the "Open" item of the DNS-bound entry below, whose explanation was wrong: the gateway does plan attached nodes by the models they report loaded on every heartbeat. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Fixed
+- Go gateway: `hasModel` read an empty model list as "any model", a convention for HTTP nodes that do not report their models. An attached node whose backend had died reports nothing loaded, so it counted as serving every model: the scheduler kept planning it, and the gateway refused each such job itself ("model not loaded on node") and counted a node fault toward quarantine. An attached node with an empty list now serves nothing. With no other node the request gets `503 no_capacity` (or `model_provisioning` when the catalog allows), not `502`. HTTP nodes are unchanged.
+
+### Results
+- The backend-crash chaos run with C++ nodes ([run](../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md)): 0 errors, failover waits during the outage 1 instead of 45, p95 in the outage windows 14 ms instead of 28 ms ([run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md)). 2 of 274 requests got a retryable `503 no_capacity` at the crash moment, when node-b was correctly out of the plan and node-a was at its job limit for an instant; before, such requests were rescued by the failover wait after the fault the bug caused.
+
+### Open
+- Whether a request should wait briefly for a node that is only full when there was no fault (an admission queue) instead of getting `503` with `Retry-After` at once: a policy decision.
+
+### Tests
+- `TestHasModelEmptyListMeansNoneForAnAttachedNode`, `TestAttachedNodeWithNothingLoadedIsNotPlanned`; both fail with the old rule restored ([run](../HistoryTest/runs/2026-11-15_212741Z_gateway_ab99d2e/RUN.md), an intended failure). Go gateway suite [run](../HistoryTest/runs/2026-11-15_212802Z_gateway_ab99d2e/RUN.md).
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - Network-partition chaos test; a node that loses its network is given up on in about 6 s, not 30 s
 
 Covers the "network loss between gateway and node" gap of [commands/load-test.md](commands/load-test.md). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
