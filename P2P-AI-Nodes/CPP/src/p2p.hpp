@@ -303,6 +303,9 @@ class HttpClient {
   // limit: the largest answer accepted in bytes (default MAX_RESPONSE, 64 MiB); a larger one throws (CWE-400).
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "",
             size_t limit = 0);
+  // One JSON POST with a bearer token that another thread can end with ab.abort() (HttpErr(0, "aborted")): the held
+  // heartbeat of instant pickup (NODE-SPEC 4), which shutdown cuts short. Same TLS, pin and limits as call().
+  json call_abortable(const std::string& path, const json& body, const std::string& bearer, StreamAbort& ab, size_t limit = 0);
   // f returns false to stop early. With `ab`, ab->abort() from another thread ends the request (HttpErr(0, "aborted")).
   void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab = nullptr);
   // One raw-bytes GET (run inputs by reference, NODE-SPEC 3.2): status, body (empty unless 200) and Retry-After.
@@ -466,6 +469,15 @@ constexpr double MAX_BACKOFF_S = 60.0;     // longest reconnect backoff
 constexpr int RETRY_ATTEMPTS = 3;          // attempts for a terminal event or command result
 constexpr double RETRY_DELAYS_S[2] = {0.5, 1.0};  // waits before the second and the third attempt
 constexpr double SHUTDOWN_GRACE_S = 5.0;   // how long shutdown waits for running jobs
+// Instant pickup (NODE-SPEC 4): the longest hold a node asks for; the Go gateway caps it at the same value and at a
+// third of its heartbeat timeout, so a held node never looks offline.
+constexpr int MAX_WAIT_MS = 10000;
+// The hold run() asks the gateway for: the heartbeat interval in whole milliseconds, at most MAX_WAIT_MS.
+inline int wait_ms_for(double interval_s) {
+  double ms = interval_s * 1000.0;
+  if (!(ms > 0)) return 0;
+  return ms >= MAX_WAIT_MS ? MAX_WAIT_MS : (int)(ms + 0.5);
+}
 // b * (0.5 + r / 2) for r in [0, 1): between half and all of the backoff ("equal jitter").
 double backoff_delay(double backoff_s, double r);
 // min(MAX_BACKOFF_S, 2 * b).
@@ -681,7 +693,9 @@ class Node {
   ~Node();
   bool registered() const { return registered_; }
   void register_node();  // throws
-  void cycle();          // throws on failure
+  // One round; throws on failure. wait_ms > 0 asks the gateway to hold the heartbeat (instant pickup, NODE-SPEC 4).
+  // Returns whether the gateway held it and how many commands came back.
+  std::pair<bool, size_t> cycle(int wait_ms = 0);
   int run(bool once);
   // Asks the node to stop. Only a lock-free atomic store, so it is safe from a signal handler.
   void stop() { stop_ = true; }
@@ -723,6 +737,7 @@ class Node {
 
  private:
   json authed(const std::string& path, const json& body);
+  json held_heartbeat(const json& body);
   void result(const std::string& id, bool ok, const std::string& code, const std::string& msg, const char* extra_key = nullptr,
               const json& extra = json());
   void post_event(const std::string& job, const json& ev);
@@ -789,6 +804,10 @@ class Node {
   std::vector<std::thread> sandbox_jobs_;
   std::atomic<bool> sandbox_up_{false};  // whether the last capabilities carried a sandbox record
   std::chrono::steady_clock::time_point sandbox_check_{};
+  // Instant pickup: when housekeeping (reconcile, auto_load, sandbox refresh) last ran; held heartbeats come back to
+  // back, so it runs at most once per heartbeat interval. Only the run loop's thread touches it.
+  std::chrono::steady_clock::time_point last_housekeeping_{};
+  bool housekept_ = false;
   bool sandbox_checked_ = false;  // refresh_sandbox state; touched only by the cycle thread
 };
 

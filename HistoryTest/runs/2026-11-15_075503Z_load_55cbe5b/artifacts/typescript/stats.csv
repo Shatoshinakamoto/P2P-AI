@@ -1,0 +1,11 @@
+utc,container,cpu_pct,mem_usage,mem_pct,pids
+2026-11-15T07:55:25Z,p2p-load-gateway-1,0.68%,14.98MiB / 512MiB,2.93%,7
+2026-11-15T07:55:25Z,p2p-load-mock-ollama-1,10.64%,23.65MiB / 128MiB,18.48%,1
+2026-11-15T07:55:25Z,p2p-load-mock-ollama-b-1,21.98%,23.2MiB / 128MiB,18.12%,1
+2026-11-15T07:55:25Z,p2p-load-node-1,1.58%,19.38MiB / 512MiB,3.78%,11
+2026-11-15T07:55:25Z,p2p-load-node-b-1,1.64%,36.97MiB / 512MiB,7.22%,11
+2026-11-15T07:55:57Z,p2p-load-gateway-1,2.89%,19.36MiB / 512MiB,3.78%,8
+2026-11-15T07:55:57Z,p2p-load-mock-ollama-1,0.70%,23.2MiB / 128MiB,18.12%,1
+2026-11-15T07:55:57Z,p2p-load-mock-ollama-b-1,0.72%,23.41MiB / 128MiB,18.29%,1
+2026-11-15T07:55:57Z,p2p-load-node-1,1.74%,23.48MiB / 512MiB,4.59%,11
+2026-11-15T07:55:57Z,p2p-load-node-b-1,1.69%,38.54MiB / 512MiB,7.53%,11

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "533944e9c6615299d8fe34fb75302f2c74044d18c12118add04187ecae9f70e1",
+   "size": 1553
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e7ce716f3e2b334ab427a4a7fff79ab32601dcc5c8a5ba440439dea583a30894",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "6363a46bc70c1fdff0f788fbd0af939b264dfb2e60c5f231d2a8f276702faede",
+   "size": 367
+  },
+  "results/summary.txt": {
+   "sha256": "1bdef436dbebcb2350286d1b3a816468d1de76bf8c76af287d4e426c542ed2ce",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f2f94df22175de73da0ec17bf52a4fd0834a999cc1cded9f3cae91d16950bdd",
+  "run_id": "2026-11-15_080557Z_node-cpp_55cbe5b"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 495",
+  "collected_utc": "",
+  "commit": "23c94fe67b0a4353b512ba41564cbf0c3266883c",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T17:31:29Z",
+  "dirty": false,
+  "duration_s": 123.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173129Z_gateway_23c94fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge PR 495 (instant pickup) after a retest on latest main (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 495 retest: Go gateway suite on main d2491a32",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

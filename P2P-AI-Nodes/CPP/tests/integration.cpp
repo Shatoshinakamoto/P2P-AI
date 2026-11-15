@@ -221,6 +221,11 @@ struct MockGateway : Srv {
   std::vector<uint8_t> node_pub;
   std::atomic<int> hellos{0}, heartbeats{0};
   std::atomic<bool> bad_gid{false}, reject_next{false};
+  // Instant pickup (NODE-SPEC 4): with hold set, a heartbeat that asks for wait_ms is answered with held: true after
+  // hold_ms, without holding `mu`; the wait ends early when the mock is destroyed (closing).
+  std::atomic<bool> hold{false}, closing{false};
+  std::atomic<int> hold_ms{0};
+  std::vector<json> heartbeat_bodies;  // every heartbeat body (guarded by mu)
   int counter = 0;
   // Lifecycle knobs (NODE-SPEC 11), guarded by mu: the next fail_terminal terminal events and the next fail_results
   // command results get fail_status; every attempt is counted per job id / command id.
@@ -233,6 +238,7 @@ struct MockGateway : Srv {
   std::vector<int> file_status;
   std::vector<std::pair<std::string, std::string>> file_requests;
 
+  ~MockGateway() { closing = true; }
   MockGateway() {
     s.Post("/v1/node/hello", [this](const httplib::Request& q, httplib::Response& r) {
       json b = json::parse(q.body);
@@ -257,13 +263,27 @@ struct MockGateway : Srv {
       });
     };
     guarded("/v1/node/capabilities", [this](const json& b) { caps.push_back(b); return json::object(); });
-    guarded("/v1/node/heartbeat", [this](const json& b) {
-      heartbeats++;
-      last_status = b.contains("status") ? b["status"] : json();
+    s.Post("/v1/node/heartbeat", [this](const httplib::Request& q, httplib::Response& r) {
+      if (reject_next.exchange(false) || q.get_header_value("Authorization") != "Bearer " + token) { r.status = 401; return; }
+      json b = json::parse(q.body);
+      bool held = hold && b.contains("wait_ms") && b["wait_ms"].is_number_integer() && b["wait_ms"].get<int>() > 0;
+      {
+        std::lock_guard<std::mutex> g(mu);
+        heartbeats++;
+        heartbeat_bodies.push_back(b);
+        last_status = b.contains("status") ? b["status"] : json();
+      }
+      if (held) {
+        auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(hold_ms.load());
+        while (!closing && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      }
+      std::lock_guard<std::mutex> g(mu);
       json c = json::array();
       for (auto& e : queue) c.push_back(e);
       queue.clear();
-      return json{{"commands", c}};
+      json out = {{"commands", c}};
+      if (held) out["held"] = true;
+      r.set_content(out.dump(), "application/json");
     });
     // events and command_result can fail on purpose, so they are written out instead of using guarded().
     auto failable = [this](const char* path, bool results_path) {
@@ -2175,4 +2195,90 @@ TEST(model_info_reduce_hostile) {
   CHECK(half["model_info"] == json::object());
   for (const json& v : {json(), json("x"), json::array(), json(3)})
     CHECK(reduce_model_info(v) == json({{"details", json::object()}, {"model_info", json::object()}, {"capabilities", json::array()}}));
+}
+
+// ---- Instant pickup (node.cpp cycle and run, NODE-SPEC 4): the same cases as the Go node's run_hold_test.go.
+// Security: a gateway that claims a hold but answers at once with nothing cannot make the node spin, and a held
+// heartbeat does not delay shutdown (CWE-400, CWE-835).
+namespace {
+// Runs n.run(false) until `enough` heartbeats arrived, then stops the node; returns the seconds the run took.
+double run_until_beats(MockGateway& g, Node& n, int enough) {
+  auto t0 = std::chrono::steady_clock::now();
+  {
+    Runner run(n);
+    CHECK(wait_until([&] { return g.heartbeats.load() >= enough; }, 10));
+    n.stop();
+    CHECK(run.wait(5));
+    CHECK_EQ(run.code.load(), 0);
+  }
+  return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+}
+}  // namespace
+
+TEST(run_asks_for_a_hold_and_skips_the_sleep) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.heartbeat_interval_s = 0.2;
+  g.hold = true; g.hold_ms = 150;  // at least half the interval: a real hold
+  Node n(c);
+  double took = run_until_beats(g, n, 6);
+  {
+    std::lock_guard<std::mutex> l(g.mu);
+    for (auto& b : g.heartbeat_bodies) CHECK(b.contains("wait_ms") && b["wait_ms"] == 200);
+  }
+  if (took >= 1.15) std::fprintf(stderr, "held run took %.3f s for %d heartbeats\n", took, g.heartbeats.load());
+  CHECK(took < 1.15);  // six held heartbeats of 150 ms with no sleep between them
+}
+
+TEST(run_sleeps_when_the_gateway_does_not_hold) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.heartbeat_interval_s = 0.2;  // an old gateway: wait_ms is ignored and no held comes back
+  Node n(c);
+  CHECK(run_until_beats(g, n, 4) >= 0.55);
+}
+
+TEST(run_does_not_spin_on_an_early_held_answer) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.heartbeat_interval_s = 0.2;
+  g.hold = true;  // held: true at once, with no command: not a real hold
+  Node n(c);
+  CHECK(run_until_beats(g, n, 4) >= 0.55);
+}
+
+TEST(shutdown_cuts_a_held_heartbeat_short) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.heartbeat_interval_s = 5;
+  g.hold = true; g.hold_ms = 5000;
+  Node n(c);
+  Runner run(n);
+  CHECK(wait_until([&] { return g.heartbeats.load() >= 1; }, 10));
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));  // the heartbeat is now held by the gateway
+  auto t0 = std::chrono::steady_clock::now();
+  n.stop();
+  CHECK(run.wait(5));
+  CHECK_EQ(run.code.load(), 0);
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(2));
+}
+
+TEST(cycle_and_once_never_ask_for_a_hold) {
+  MockGateway g; MockOllama o;
+  g.hold = true; g.hold_ms = 2000;
+  Node n(make_cfg(g, o));
+  n.cycle();
+  CHECK_EQ(n.run(true), 0);
+  std::lock_guard<std::mutex> l(g.mu);
+  CHECK(g.heartbeat_bodies.size() >= 2);
+  for (auto& b : g.heartbeat_bodies) CHECK(!b.contains("wait_ms"));
+}
+
+TEST(wait_ms_is_the_interval_capped) {
+  CHECK_EQ(wait_ms_for(0.2), 200);
+  CHECK_EQ(wait_ms_for(1), 1000);
+  CHECK_EQ(wait_ms_for(5), 5000);
+  CHECK_EQ(wait_ms_for(30), MAX_WAIT_MS);
+  CHECK_EQ(MAX_WAIT_MS, 10000);
+  CHECK_EQ(wait_ms_for(0.0004), 0);
 }

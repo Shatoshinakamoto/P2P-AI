@@ -147,6 +147,11 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-14 | [2026-11-14_191728Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_191728Z_load_fdf2ab9/RUN.md) | `--chaos node`: node-b killed at 60 s, back at 120 s | **pass**: 272 of 272 good, 0 errors, p95 under 22 ms in every window |
 | 2026-11-14 | [2026-11-14_192101Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_192101Z_load_fdf2ab9/RUN.md) | `--chaos backend`: node-b's backend killed at 60 s, back at 120 s | **pass** (259 of 259 good, 0 errors), with an open finding: the two requests sent to node-b right after the crash took 10 s and 30 s before failover |
 | 2026-11-14 | [2026-11-14_192427Z_load_fdf2ab9](../../HistoryTest/runs/2026-11-14_192427Z_load_fdf2ab9/RUN.md) | `--chaos gateway`: gateway restarted at 90 s | **pass**: 272 good, 20 `503` while the nodes re-attached, 4 dropped connections during the restart, served again in the next window |
+| 2026-11-15 | [2026-11-15_075322Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_075322Z_load_55cbe5b/RUN.md) | two Python nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 12.3 ms |
+| 2026-11-15 | [2026-11-15_075503Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_075503Z_load_55cbe5b/RUN.md) | two TypeScript nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 12.8 ms |
+| 2026-11-15 | [2026-11-15_075630Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_075630Z_load_55cbe5b/RUN.md) | two Rust nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 7.3 ms |
+| 2026-11-15 | [2026-11-15_075827Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_075827Z_load_55cbe5b/RUN.md) | two C++ nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 8.8 ms |
+| 2026-11-15 | [2026-11-15_080015Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_080015Z_load_55cbe5b/RUN.md) | two Go nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 7.6 ms |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -157,8 +162,9 @@ Fixed in the Go gateway: a capacity refusal now fails over without a failure cou
 
 **What the chaos runs found (2026-11-14).** The first gateway-restart run served nothing after the restart: `deploy/compose.yml` keeps API keys in memory, so the clients' keys were gone and their 401s tripped the auth-failure lockout. `compose.load.yml` now keeps keys in `GATEWAY_STATE_FILE`, as the production gateway file does, and `--require-recovery` fails a run whose last full window is not served ([first run](../../HistoryTest/runs/2026-11-14_191031Z_load_22386c2/RUN.md)). A crashed backend still stalls the requests a node takes right after the crash for 10 to 30 s; a 5 s bound on the backend connect in the Go node did not change that, so the cause is open (probably several backend calls per job, each waiting while the stopped container's name no longer resolves).
 
-**Latency.** Every good answer takes about 1 s because attached nodes pick up jobs on their heartbeat (1 s by
-default). That is the known poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).
+**Latency.** Until 2026-11-14 every good answer from a non-Go node took about 1 s, because those nodes picked jobs up only
+on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language asks the gateway to hold its heartbeat
+(instant pickup, NODE-SPEC 4) and answers in 7 to 13 ms in these runs. The 1 s was the poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).
 
 ## Limitations
 

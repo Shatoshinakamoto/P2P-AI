@@ -25,6 +25,11 @@ const GB = 2 ** 30;
 /** Model commands waiting behind the running one (NODE-SPEC 3.2 "Model commands"): room for an unload-then-load pair
  * per model slot. SECURITY: bounds the queue (CWE-770). */
 export const MAX_MODEL_QUEUE = 8;
+/** Longest hold a node asks for (instant pickup, NODE-SPEC 4); the Go gateway caps it at the same value and at a
+ *  third of its heartbeat timeout, so a held node never looks offline. */
+export const MAX_WAIT_MS = 10000;
+/** The hold run() asks the gateway for: the heartbeat interval in whole milliseconds, at most MAX_WAIT_MS. */
+export function waitMs(intervalS: number): number { return Math.trunc(Math.min(Math.round(intervalS * 1000), MAX_WAIT_MS)); }
 /** pull's verdict when shutdown began during the download (not a quota verdict). */
 const PULL_STOPPED = "shutting_down";
 const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", embed: "RUN_INFERENCE", model_info: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
@@ -37,6 +42,10 @@ export class Node implements EvalHost {
   /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
   drained = true;
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
+  /** The heartbeat the gateway is holding (instant pickup); shutdown destroys it. */
+  private heldReq?: http.ClientRequest;
+  /** When housekeeping (reconcile, auto-load, sandbox refresh) last ran, in ms; held heartbeats come back to back. */
+  private lastHousekeeping = 0;
   /** Gateway enrollment token, sent only on hello (never logged). */
   private enroll: string;
   /** Capability record v1 from platform_file (routing hint; the gateway validates it). */
@@ -522,35 +531,85 @@ export class Node implements EvalHost {
     return this.autoLoading;
   }
 
-  async cycle() {
+  /**
+   * One round: housekeeping, a heartbeat, and the commands it brought.
+   * @param wait with wait > 0 the heartbeat carries wait_ms (instant pickup, NODE-SPEC 4, added to this node
+   *   2026-11-15): a gateway that supports it answers as soon as a command is queued, or after wait ms, and says
+   *   held: true. Housekeeping then runs at most once per heartbeat interval. 0 (tests, --once) is the plain heartbeat.
+   * @returns whether the gateway held the request and how many commands came back.
+   * Security: shutdown destroys a held request at once, so a gateway cannot keep the node from stopping; the client's
+   * own timeout still bounds it (CWE-400). Every command is verified by handleEnvelope as before (at most 32).
+   */
+  async cycle(wait = 0): Promise<{ held: boolean; got: number }> {
     if (!this.registered) await this.register();
-    await this.reconcile();
-    void this.autoLoad(); // background: never delays the heartbeat
-    await this.refreshSandbox();
-    const resp = await this.authed("/v1/node/heartbeat", { status: await this.workerStatus() });
-    for (const env of (resp.commands ?? []).slice(0, 32)) await this.handleEnvelope(env);
+    if (wait <= 0 || Date.now() - this.lastHousekeeping >= this.cfg.heartbeat_interval_s * 1000) {
+      await this.reconcile();
+      void this.autoLoad(); // background: never delays the heartbeat
+      await this.refreshSandbox();
+      this.lastHousekeeping = Date.now();
+    }
+    const body: any = { status: await this.workerStatus() };
+    let resp: any;
+    if (wait > 0) {
+      body.wait_ms = Math.trunc(wait);
+      resp = await this.heldHeartbeat(body);
+      if (resp === undefined) return { held: false, got: 0 }; // shutdown cut the held request short
+    } else {
+      resp = await this.authed("/v1/node/heartbeat", body);
+    }
+    const cmds = (resp?.commands ?? []).slice(0, 32);
+    for (const env of cmds) await this.handleEnvelope(env);
+    return { held: resp?.held === true, got: cmds.length };
+  }
+
+  /** POST a heartbeat the gateway may hold; undefined when shutdown began while it was held. A 401 drops the session
+   *  as authed() does (CWE-613). */
+  private async heldHeartbeat(body: any): Promise<any | undefined> {
+    try {
+      return await this.gw.json("POST", "/v1/node/heartbeat", body, this.auth(), undefined, (req) => {
+        this.heldReq = req;
+        if (this.stopped) req.destroy();
+      });
+    } catch (e) {
+      if (this.stopped) return undefined;
+      if (e instanceof HttpError && e.status === 401) this.registered = false;
+      throw e;
+    } finally {
+      this.heldReq = undefined;
+    }
   }
 
   private sleep(s: number) { return new Promise<void>((r) => { this.wake = r; this.sleepTimer = setTimeout(r, s * 1000); }); }
 
   async run(once = false): Promise<number> {
     if (this.cfg.status_listen) this.startStatus();
+    const interval = this.cfg.heartbeat_interval_s;
+    const wait = once ? 0 : waitMs(interval); // --once is one quick round: no hold
     while (!this.stopped) {
+      const start = Date.now();
+      let r: { held: boolean; got: number };
       // --once still returns after the model commands it received have ended, as before the model worker existed.
-      try { await this.cycle(); this.backoff = 1; if (once) { await this.modelWork; return 0; } }
+      try { r = await this.cycle(wait); this.backoff = 1; if (once) { await this.modelWork; return 0; } }
       catch {
+        if (this.stopped) break; // shutdown cut a held heartbeat short: not a failure to back off from
         if (once) return 1;
         // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
         await this.sleep(jittered(this.backoff)); this.backoff = nextBackoff(this.backoff); continue;
       }
-      await this.sleep(this.cfg.heartbeat_interval_s);
+      if (this.stopped) break;
+      // The gateway held the heartbeat (it did the waiting), so the next one goes out at once. A gateway that claims a
+      // hold but answers early with no command is treated as not holding: the node sleeps the rest of the interval, so
+      // a faulty or hostile gateway cannot make it spin (CWE-400, CWE-835).
+      const elapsed = (Date.now() - start) / 1000;
+      if (r.held && (r.got > 0 || elapsed >= interval / 2)) continue;
+      await this.sleep(Math.max(0, interval - elapsed));
     }
     this.drained = await this.drain();
     return 0;
   }
 
   /** Ask the node to stop: no further heartbeat, the status server closes; run() then drains the jobs. */
-  shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.httpd?.close(); }
+  shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.heldReq?.destroy(); this.httpd?.close(); }
 
   /** NODE-SPEC 11 shutdown steps 2-3: stop every job with unavailable, wait at most SHUTDOWN_GRACE_S. True when idle. */
   async drain(): Promise<boolean> {

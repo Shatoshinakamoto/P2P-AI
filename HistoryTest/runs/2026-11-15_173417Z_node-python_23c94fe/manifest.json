@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc7d5c621bc0aa00d0e11671c6562e005ccf89fbf4233e82f5626edc1ea863e6",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "aa1feff3cdde0c62f20b33d2460b17eb88966d07baaca9ed5771ee48157f594d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "f546eeed12553f8ab0425caf1609f4b35a929dbd1f38ccc31d7c7660fee4d776",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9f15b46a2da59b57368da205f75611a179f7aa8ad57b7dd9c46168a24ef09fac",
+   "size": 1686
+  },
+  "results/summary.txt": {
+   "sha256": "fa4de1653cd7914f55a8de6be5970802172d3443c65d53768e06b4da1ea86796",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aad69064181f38c2c74de714a4395b0a5a6a7da7b4b92757ffb519e81181e31d",
+  "run_id": "2026-11-15_173341Z_node-go_23c94fe"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "PR 495",
+  "collected_utc": "",
+  "commit": "23c94fe67b0a4353b512ba41564cbf0c3266883c",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:34:17Z",
+  "dirty": false,
+  "duration_s": 163.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173417Z_node-python_23c94fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Merge PR 495 (instant pickup) after a retest on latest main (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 495 retest: Python node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
