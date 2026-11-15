@@ -1,3 +1,12 @@
+## 2026-11-15 — Embedding model pass-through and eval pool builds (off by default)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20 (model tag allow-list), CWE-400 (bounded build wait), OWASP LLM01 (retrieved text stays an untrusted tool result)
+- **Severity:** not scored (test harness and an optional Compose setting, off by default)
+- **Affected:** `deploy/compose.yml` (node `P2P_NODE_MODELS`, gateway `GATEWAY_CONTEXT_POOL_EMBED_MODEL`, autopilot-e2e), `deploy/smoke_autopilot.py`, `scripts/check_embed_wiring.sh`
+- **What changed:** `P2P_EMBED_MODEL` adds one embedding model to the node's allow-listed served models and to the gateway's pool setting; the gateway still refuses to start when it is set without `GATEWAY_CONTEXT_POOL`. The Autopilot harness can build the project's pool before a mission (`SMOKE_POOL_BUILD`), with the tag allow-listed and a 5-minute bounded wait. The GPU bench and eval scripts (outside the repo, recorded in HistoryTest) bind their Ollama to 127.0.0.1 only and stop it at the end.
+- **Why it is secure now:** no new route, permission or default; builds still run under the editor's key and trust level (NIST AC-3); hits still enter conversations as untrusted tool results. Pool size limits are unchanged; raising them for large repos is a separate decision. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `bash scripts/check_embed_wiring.sh` (7 checks, hardening 90 of 90), HistoryTest 2026-11-15_083046Z_deploy_0288398.
+
 ## 2026-11-15 — Autopilot can keep test files fixed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-345 (the outcome must not be judged by checks the actor rewrote)

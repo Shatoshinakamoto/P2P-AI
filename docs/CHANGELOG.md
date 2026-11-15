@@ -1,3 +1,15 @@
+## 2026-11-15 - GPU speed-ups measured; embedding model wiring for Autopilot (off by default)
+
+### Added
+- `P2P_EMBED_MODEL` in `deploy/compose.yml` (empty by default): an embedding model the node also serves, passed to the gateway as `GATEWAY_CONTEXT_POOL_EMBED_MODEL` for hybrid keyword plus meaning search ([features/embedding-retrieval.md](features/embedding-retrieval.md), [configuration/deploy-compose.md](configuration/deploy-compose.md)).
+- `SMOKE_POOL_BUILD` and `SMOKE_EMBED_MODEL` in `deploy/smoke_autopilot.py`: build the project's context pool before the mission so Autopilot work runs start with its top hits; run lines now count `context.injected` ([commands/smoke-autopilot.md](commands/smoke-autopilot.md)).
+- `scripts/check_embed_wiring.sh`: cloud check of that wiring.
+- [features/gpu-speedups.md](features/gpu-speedups.md): GPU settings bench, the GPU quick eval round, the MoE experiment and draft hardware profiles.
+
+### Test evidence
+- Windows PC, RX 7900 XT, same model: [2026-11-15_080219Z_perf_d2491a3](../HistoryTest/runs/2026-11-15_080219Z_perf_d2491a3/RUN.md) (settings bench: 106 tok/s at 3.7K tokens, q8_0 -4%), [2026-11-15_081050Z_autopilot_d2491a3](../HistoryTest/runs/2026-11-15_081050Z_autopilot_d2491a3/RUN.md) (quick round on the GPU: 4 of 6 passed, 6 task runs in 4.7 min against 25.2 min on CPU), [2026-11-15_082232Z_perf_d2491a3](../HistoryTest/runs/2026-11-15_082232Z_perf_d2491a3/RUN.md) (MoE qwen3-coder:30b, labeled experiment, partial).
+- Cloud: [2026-11-15_083046Z_deploy_0288398](../HistoryTest/runs/2026-11-15_083046Z_deploy_0288398/RUN.md) (compose interpolation with and without the embedding model, compose hardening 90 of 90).
+
 ## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_PROTECT_TESTS` (experimental, off)
 
 ### Added

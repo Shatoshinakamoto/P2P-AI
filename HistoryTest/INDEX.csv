@@ -679,3 +679,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_064806Z_autopilot_86b6177,2026-11-15T06:48:06Z,autopilot,86b6177,487,user PC (Windows),partial,3,3,,"Autopilot quick tier, final CPU speed-up batch: all ranks on, RAM 3200, each task twice, then hybrid replay"
 2026-11-15_073237Z_autopilot_b864104,2026-11-15T07:32:37Z,autopilot,b864104,,cloud container,pass,6,0,0,autopilot
 2026-11-15_075539Z_scripts_4b0007b,2026-11-15T07:55:39Z,scripts,4b0007b,487,cloud container,pass,23,0,0,"Pre-merge check of PR 487 on main 4daabc9: unit tests, gateway go test, compose config"
+2026-11-15_080219Z_perf_d2491a3,2026-11-15T08:02:19Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),pass,,,,"GPU settings bench, qwen2.5-coder:7b on RX 7900 XT (step 1)"
+2026-11-15_081050Z_autopilot_d2491a3,2026-11-15T08:10:50Z,autopilot,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,4,2,,Autopilot quick eval round on the GPU (step 2)
+2026-11-15_082232Z_perf_d2491a3,2026-11-15T08:22:32Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,,,,"MoE experiment qwen3-coder:30b on RX 7900 XT (step 3, labeled, not an eval-model run)"
+2026-11-15_083046Z_deploy_0288398,2026-11-15T08:30:46Z,deploy,0288398,,cloud container,pass,,,,"Embedding model wiring: compose interpolation, hardening check, harness compile"

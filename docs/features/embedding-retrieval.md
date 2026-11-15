@@ -57,4 +57,4 @@ No new dependencies.
 ## 8. Test evidence
 
 - Retrieval check on this repo: see [gpu-speedups.md](gpu-speedups.md) test evidence (added when the run finishes).
-- Compose interpolation (`docker compose config` with and without `P2P_EMBED_MODEL`) and the compose hardening check: see the cloud run in [CHANGELOG](../CHANGELOG.md) for 2026-11-15.
+- [2026-11-15_083046Z_deploy_0288398](../../HistoryTest/runs/2026-11-15_083046Z_deploy_0288398/RUN.md): compose interpolation with and without `P2P_EMBED_MODEL`, compose hardening 90 of 90, harness compile.

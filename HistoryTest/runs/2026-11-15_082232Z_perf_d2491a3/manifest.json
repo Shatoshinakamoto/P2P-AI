@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9d63e3ed554158971c7b737f4d3c84b357cddeec2e4a07c4f89458df4bf726b",
+   "size": 2203
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "62a63f2f4d44c4bb77bf5705af505674089c387d54f4820d9e3f316f05bae617",
+   "size": 125
+  },
+  "logs/step3/bench.log": {
+   "sha256": "39144946376aa0b5a977e0d43b39c70139b5ab81e11c193cf19e5a34103dbe8c",
+   "size": 2207
+  },
+  "logs/step3/ps.jsonl": {
+   "sha256": "11f8b837df8a8fbfbb53994838dd12d1cfa75aba4f4463e71e22d2b6ffb7e98d",
+   "size": 846
+  },
+  "logs/step3/results.jsonl": {
+   "sha256": "9b4e6a474a6b597a93c22584ccb2cef924a7a91283ae14417cd0dfb19e0ea257",
+   "size": 6708
+  },
+  "results/summary.txt": {
+   "sha256": "73b02f3e638a56b04effe9922f8f8b486dc9e550b9322f2fb857ee6747d88549",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7e3a98d3334c50e733e94573d0e7ba38bba54186db8e899856408c3d1d2f7f3",
+  "run_id": "2026-11-15_081050Z_autopilot_d2491a3"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "2026-11-15T08:30:28Z",
+  "commit": "d2491a3",
+  "count_unit": "",
+  "date_utc": "2026-11-15T08:22:32Z",
+  "dirty": false,
+  "duration_s": 321.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_082232Z_perf_d2491a3",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\gpu\\out\\20261115_082232-moe",
+  "title": "MoE experiment qwen3-coder:30b on RX 7900 XT (step 3, labeled, not an eval-model run)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

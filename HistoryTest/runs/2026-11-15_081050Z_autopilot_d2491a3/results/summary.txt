@@ -1,0 +1,11 @@
+id: 2026-11-15_081050Z_autopilot_d2491a3
+verdict: partial
+verdict_reason: not recorded
+passed: 4
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 332.0
+commit: d2491a3
+machine: pc
