@@ -492,7 +492,15 @@ def main() -> int:
 
         # Up to the settling period for the first status: against a real Ollama with many installed models the Go node
         # answered its status only after about 30 s on the PC (batch st5, 2026-11-14), still inside the settling period.
-        first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, max(30, args.idle_after - 5))
+        # Wait for the node's first idle reading, not only its first status: before it, a node's status page shows
+        # "not idle" with no reason (the TypeScript node under load, cloud run 2026-11-15), which says nothing yet.
+        def first_reading():
+            s = node_st()
+            return s if s.get("enabled") and (s.get("idle_blocked_by") or s.get("idle_ready")) else None
+
+        first = wait_for("node status", first_reading, max(30, args.idle_after - 5))
+        if not first:
+            first = node_st() or None  # no reading in time: the check below shows what the node reported
         # Some nodes (TypeScript) list "settling" only when nothing else holds them, so in blocked mode the rule
         # under test may be the reason shown instead.
         held = ("settling", args.expect_blocked) if args.expect_blocked else ("settling",)
