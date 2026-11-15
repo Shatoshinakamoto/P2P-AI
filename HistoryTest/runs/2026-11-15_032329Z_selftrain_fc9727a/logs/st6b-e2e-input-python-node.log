@@ -1,0 +1,3 @@
+2026-11-14 22:38:18,376 INFO registered as 6ed96ec086f8c16b0f87058512600d7a98bff031
+2026-11-14 22:40:14,047 INFO self-training: eval of 'mock-model:1b' started (8 tasks)
+2026-11-14 22:40:18,345 INFO self-training: eval of 'mock-model:1b' ended after 4.297 s: aborted / idle_lost

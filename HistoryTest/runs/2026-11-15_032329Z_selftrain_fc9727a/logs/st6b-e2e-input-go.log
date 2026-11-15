@@ -1,0 +1,13 @@
+PASS: gateway: self-training is on, the score store is empty, only trusted nodes are measured
+PASS: gateway: the score view needs a key
+PASS: node: opted in, not idle yet right after start (settling)
+PASS: gateway: no eval is sent while the node is still settling
+PASS: gateway: an eval is sent and running once the node turned idle
+PASS: gateway: the eval was stopped and counted as aborted [counters: {'aborted': 1, 'completed': 0, 'invalid': 0, 'refused': 0, 'sent': 1, 'timeouts': 0}]
+PASS: gateway: no score row was stored for the stopped eval
+PASS: backend: the eval did not run all 8 generations (1 started)
+PASS: node log: the eval ended with the outcome idle_lost
+PASS: gateway and node are still running at the end
+work folder kept: C:\Users\[REDACTED:username]\AppData\Local\Temp\selftrain-e2e-5rz2g39f
+selftrain-e2e (go node, expect idle_lost by user_input): 10 passed, 0 failed
+rc=0 

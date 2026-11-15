@@ -19,6 +19,8 @@
   [2026-11-15_032350Z_selftrain_6af7f1f](../HistoryTest/runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md).
 - Windows PC batch st6: [2026-11-15_025447Z_selftrain_8eac299](../HistoryTest/runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md)
   (every node stopped the eval with `idle_lost`; 90 passed, 4 check-timing misses).
+- Windows PC batch st6b: [2026-11-15_032329Z_selftrain_fc9727a](../HistoryTest/runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md)
+  (the four misses again with the fixed script, 68 of 68).
 
 ## 2026-11-14 - Chaos and Go-node load runs on the PC; mock Ollama check in CI
 

@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-15 03:23:50 | selftrain | `6af7f1f` | pass | [Idle-lost mode, cloud: Go and Python nodes after the timing fixes](runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md) |
+| 2026-11-15 03:23:29 | selftrain | `fc9727a` | pass | [Self-training batch st6b on the Windows PC: rerun of the st6 idle-lost misses after the timing fixes](runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md) |
 | 2026-11-15 03:04:25 | selftrain | `8eac299` | partial | [Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval](runs/2026-11-15_030425Z_selftrain_8eac299/RUN.md) |
 | 2026-11-15 03:04:25 | selftrain | `774cbca` | pass | [Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix](runs/2026-11-15_030425Z_selftrain_774cbca/RUN.md) |
 | 2026-11-15 02:54:47 | selftrain | `8eac299` | partial | [Self-training batch st6 on the Windows PC: an eval stops when idle is lost (all five nodes)](runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md) |
