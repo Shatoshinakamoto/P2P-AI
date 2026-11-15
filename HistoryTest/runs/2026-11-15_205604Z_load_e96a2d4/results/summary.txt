@@ -1,0 +1,11 @@
+id: 2026-11-15_205604Z_load_e96a2d4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 220.9
+commit: e96a2d4901abec188780717c02c5d5ec8a2b2eee
+machine: pc

@@ -1,3 +1,14 @@
+## 2026-11-15 — The gateway gives up on a node that lost its network in about 6 s, not 30 s
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (requests held by a node that is gone), CWE-20 (the grace uses only bounded values).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` (`silentAfterAnswer`, `unacknowledged`, heartbeat, dispatch), `config.go`, `admin_ui.go`; `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go` (re-plan race); `scripts/load-soak.sh` (`--chaos partition`).
+- **What changed:** a node that asked to be held and stays silent after an answer for `GATEWAY_NODE_ACK_TIMEOUT_SEC` plus its hold, or does not acknowledge a job a heartbeat carried within `GATEWAY_NODE_ACK_TIMEOUT_SEC`, is marked departed and taken out of routing until its next heartbeat; its job fails over. The failover re-plan reads the full list before the plan and confirms "nothing to wait for" once.
+- **Why it is secure now:** fail closed for routing after a silent connection loss (NIST SC-5); only the gateway's own clock decides, and the node-supplied hold is already bounded by `holdFor` (at most 10 s), so a node cannot stretch the grace; the setting is range-checked (1-3600, NaN refused).
+- **Dependency check:** none changed.
+- **Verification:** partition chaos runs [run](../HistoryTest/runs/2026-11-15_210745Z_load_a89ef66/RUN.md) and [run](../HistoryTest/runs/2026-11-15_211127Z_load_a89ef66/RUN.md) (6 s instead of 30 s, 0 errors); Go gateway suite [run](../HistoryTest/runs/2026-11-15_210536Z_gateway_a89ef66/RUN.md); stress [run](../HistoryTest/runs/2026-11-15_205202Z_gateway_e96a2d4/RUN.md).
+- **Accepted risk:** a node that is alive but takes longer than the grace to send its next heartbeat (for example one stuck in a slow backend call) is briefly taken out of routing and its job fails over; it is routed again with its next heartbeat. A node without instant pickup is still detected only after `GATEWAY_HEARTBEAT_TIMEOUT_SEC`.
+
 ## 2026-11-15 — Integration nodes wait about 2 s, not 4 to 8 s, on a dead backend's name
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400.

@@ -1,0 +1,11 @@
+id: 2026-11-15_205202Z_gateway_e96a2d4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 100.2
+commit: e96a2d4901abec188780717c02c5d5ec8a2b2eee
+machine: pc
