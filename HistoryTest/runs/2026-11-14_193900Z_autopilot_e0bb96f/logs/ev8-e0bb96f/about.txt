@@ -1,0 +1,1 @@
+ev8: Autopilot evals round 8 (experience hints B arm), bundle apev8-e0bb96f (sha256 67262ab58d887c2399980c3657b17568a4f86eb905b48628802a1f6e4e71353f), commit e0bb96fb. Started 19:39Z Nov 14, finished about 02:42Z Nov 15 on the PC. Seed phase r0 (calc off_by_one two_bugs lru_cache intervals), then five tasks x2.

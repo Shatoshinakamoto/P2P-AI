@@ -1,0 +1,13 @@
+skip  calc (no reference solution)
+ok    config_merge
+ok    csv_line
+ok    intervals
+ok    inventory
+ok    lru_cache
+skip  off_by_one (no reference solution)
+skip  slugify (no reference solution)
+skip  two_bugs (no reference solution)
+skip  two_files (no reference solution)
+ok    tier quick: calc two_files inventory
+ok    tier standard: calc off_by_one two_files slugify two_bugs inventory lru_cache csv_line intervals config_merge
+5 task(s) checked, 0 not sound

@@ -234,3 +234,14 @@ EVALS = {
         },
     },
 }
+
+# Eval tiers (user request 2026-11-15: shorter runs, same model). A batch script runs the tasks of one tier in this order.
+#   quick    -- about 45 minutes on the PC's CPU (7B): one sanity task and the two that flipped between rounds 5 to 8,
+#               so an engine change shows up quickly. Use with SMOKE_MAX_CYCLES=3 and SMOKE_AP_TIMEOUT_S=1200.
+#   standard -- all ten tasks once, the comparison set of rounds 4 to 6 (about 4 to 5 hours on CPU, 6 cycles, 3600 s).
+# The three tasks no round has fixed more than once (csv_line, config_merge, slugify) are left out of quick on purpose:
+# they cost the most time and have given no signal at 7B.
+TIERS = {
+    "quick": ["calc", "two_files", "inventory"],
+    "standard": list(EVALS),
+}

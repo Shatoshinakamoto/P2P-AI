@@ -714,3 +714,43 @@ func TestOutcomeNote(t *testing.T) {
 		t.Fatalf("worse: %q", n)
 	}
 }
+
+// TestAutopilotFinalCheckAfterTimeLimit covers the last verification after the wall-clock limit (eval round 8,
+// two_bugs): a run that was open when time ran out has its work checked once; passing checks complete the
+// mission, failing ones stop it with the limit as reason, and past the grace period it stops at once.
+func TestAutopilotFinalCheckAfterTimeLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		pass      bool
+		ago       time.Duration
+		state, re string
+	}{
+		{"fixed by the last run", true, 6 * time.Minute, "completed", ""},
+		{"still failing", false, 6 * time.Minute, "stopped", "max_minutes"},
+		{"past the grace period", true, 5*time.Minute + finalCheckGrace + time.Minute, "stopped", "max_minutes"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x := apSetup(t)
+			failing := true
+			x.answerChecks(func() bool { return failing })
+			x.script.answers = []string{`{"tasks":[{"title":"Fix the parser","detail":"handle empty input"}]}`}
+			id := x.start(t)
+			runCycleNow(t, x.env, id) // checks fail, plan, one run started
+			s := x.gw.missions
+			s.mu.Lock()
+			m := s.byID[id]
+			if m.RunID == "" {
+				s.mu.Unlock()
+				t.Fatal("no run started")
+			}
+			m.MaxMinutes, m.StartedAt = 5, time.Now().Add(-tc.ago).Unix()
+			s.mu.Unlock()
+			failing = !tc.pass
+			runCycleNow(t, x.env, id)
+			st := missionState(t, x.env, x.owner, id)
+			if st["state"] != tc.state || (tc.re != "" && st["reason"] != tc.re) {
+				t.Fatalf("got %v / %v", st["state"], st["reason"])
+			}
+		})
+	}
+}

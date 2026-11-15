@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -m py_compile deploy/smoke_autopilot.py deploy/autopilot_evals.py; python3 scripts/check_autopilot_evals.py

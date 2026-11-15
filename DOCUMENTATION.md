@@ -9327,6 +9327,7 @@ Not claimed: this design does not make a deployment compliant with any framework
 - Completion is decided only by the checks. The model is never asked whether the project is done. The dossier (`GET /v1/missions/{id}/dossier`) holds the check results with the tail of stdout and stderr (16 KiB each, control characters removed, SHA-256 of the evidence), the source manifest digest the runner reported, the project version, the agent runs, tool calls, tokens, cycles and the task board. The evidence is the runner's own report; export the project to keep the source with it.
 - Broken tests rank worst (2026-11-12): a tests check whose module could not be imported or collected (unittest `_FailedTest` / "Failed to import test module", pytest "ERROR collecting" / "errors during collection", or a top-level `SyntaxError`, `IndentationError`, `TabError` line) now scores as the worst result of that check. Before, it counted as one failing test and could rank better than the honest failures it replaced, so rollback kept the broken file (eval round 5: `inventory` ended with `report.py` written on one line, `config_merge` with `config.py` holding `<updated_content>`). Now such an attempt is undone like any other worse attempt. The output is untrusted, so this can only rank a result worse, never pass it. Mission reads also show `tasks_retried`: done tasks that best-of-N put back on the board after a rollback undid their change (the smoke check "finished tasks are never lost" counts them).
 - Find-definition hint (2026-11-12): when a work run is offered `find_definition` (toolkit code-nav, [code-nav.md](docs/features/code-nav.md)), its task gets a fixed gateway sentence, before the copied DATA, telling it to look up where the failing function or class is defined and fix it there. It is gateway text only, never text from files or the model.
+- Final check after the time limit (2026-11-15): when `max_minutes` or `max_hours` runs out while an agent run is open, the gateway cancels that run, verifies the copy once (the run's writes are already in it) and then stops: passing checks complete the mission with its dossier, failing ones stop it with the limit as reason. No new work starts, and a grace period of 25 minutes bounds the overshoot. Event `final_check`. Eval round 8 lost a fixed task (`two_bugs`) because the stop came before the checks.
 - Minute limit (2026-11-12): a create request may set `max_minutes` (whole number, 1 to `max_hours`×60; left out means the hour limit alone). The gateway checks it before every step with the hour limit, the smaller wins, and the mission stops with the reason `max_minutes`. It can only shorten a mission, never lengthen it past the gateway's `GATEWAY_MISSION_MAX_HOURS` cap. A step that is already running (one agent run or check) finishes first, so a mission can end up to one step after the limit. `deploy/smoke_autopilot.py` sets it five minutes below `SMOKE_AP_TIMEOUT_S`, so a long eval task ends with a recorded reason instead of the harness giving up on a running mission.
 - Stop reasons added: `checks_unavailable_<code>` (pause: a check could not run, for example `no_copy`; fix the copy or policy and resume), `stalled` (pause: the same checks failed on 3 verifications in a row), `run_errors`, `exec_not_allowed` (stop: the operator narrowed `GATEWAY_EXEC` or switched tools off), `max_cycles` (stop). Stopping, pausing, the kill switch and a lost key also cancel the agent run of the mission.
 - Mission view adds `run_id`, `waiting_approval`, `tool_calls`, `verifications`, `checks_passed`/`checks_total`, `tasks_done`/`tasks_total`, `has_dossier`; `GET /v1/missions/{id}` adds `acceptance`, `tasks`, `checks`, `runs`.
@@ -9413,6 +9414,8 @@ only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the sli
 | 4 | 8c8bc8b | 5 of 10 (write guard) | [2026-11-11_145500Z_autopilot_8c8bc8b](HistoryTest/runs/2026-11-11_145500Z_autopilot_8c8bc8b/RUN.md) |
 | 5 | c726091 | 6 of 10 (import reach; two_files passes) | [2026-11-11_192300Z_autopilot_c726091](HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) |
 | 6 | 19f7c12 | 6 of 10 (find_definition, broken files rolled back; inventory passes, two_files fails) | [2026-11-12_005200Z_autopilot_19f7c12](HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) |
+| 7 | 13f8b01 | weak tasks repeated: 3 of 11 runs (A arm, hints off) | [2026-11-14_184812Z_autopilot_13f8b01](HistoryTest/runs/2026-11-14_184812Z_autopilot_13f8b01/RUN.md) |
+| 8 | e0bb96f | hints on (B arm): seed 4 of 5, weak 1 of 10 | [2026-11-14_193900Z_autopilot_e0bb96f](HistoryTest/runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md) |
 
 Cloud unit runs of the 2026-11-12 changes: [minute limit](HistoryTest/runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md), [find_definition hint](HistoryTest/runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md), [broken tests rank worst](HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md).
 
@@ -36038,6 +36041,7 @@ Docker flags used: `-d`, `--name`, `--read-only`, `--cap-drop`, `--security-opt`
 | `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` starts the mission with Auto-approve (needs `GATEWAY_AUTOPILOT_AUTO_APPROVE=true` on the gateway; the e2e cmd sets both) and also approves any change still waiting, as a fallback. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
+| `SMOKE_MAX_CYCLES` | `6` | Cycle cap of the Autopilot mission (1 to 20). The quick eval tier uses `3`. |
 | `SMOKE_FIXTURE` | `calc` | Eval suite task from `deploy/autopilot_evals.py` (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`); an unknown name stops the script. See [files/autopilot-evals.md](docs/files/autopilot-evals.md). |
 | `SMOKE_SKIP_IMPROVE` | `0` | `1` skips the Auto Improve part (and its kill-switch step), for eval loops that measure only Autopilot. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
@@ -36073,6 +36077,23 @@ Python standard library only. Test image `p2p-ai/node:dev` (copies the script). 
 ### Running on CPU with the bundled Ollama (`deploy/compose.ollama.yml`)
 
 CPU-only inference of a 7b model takes minutes per answer, so a full Autopilot run can take 1 to 3 hours. Set `SMOKE_AP_TIMEOUT_S=7200` (or more) and bound any model warm-up: call it with a timeout (the PC script `run-autopilot-e2e9.cmd` kills a warm-up after 900 s and goes on, since the node loads the model on the first agent call). An unbounded `ollama run` warm-up once hung for an hour. An agent run that hits its own time limit (15 minutes at level 0, doubled per escalation) counts as a failed attempt, so slow hardware also uses up attempts faster; prefer a GPU or a 3b model for quick checks.
+
+### Eval tiers (shorter PC runs)
+
+Requested 2026-11-15: full eval rounds took 4 to 8 hours of PC time and the last ones gave little new signal. Keep the **same model** as earlier rounds (`qwen2.5-coder:7b`) so results stay comparable, and pick a tier from `TIERS` in `deploy/autopilot_evals.py`:
+
+| Tier | Tasks | Settings | PC time (CPU, 7B) | Use for |
+|---|---|---|---|---|
+| `quick` | calc, two_files, inventory | `SMOKE_MAX_CYCLES=3`, `SMOKE_AP_TIMEOUT_S=1200` | about 45 min | every engine change; one sanity task plus the two tasks whose result flipped between rounds 5 and 8 |
+| `standard` | all ten | `SMOKE_MAX_CYCLES=6`, `SMOKE_AP_TIMEOUT_S=3600` | 4 to 5 h | a milestone comparison with rounds 4 to 6 |
+
+Why the quick settings: in rounds 5 to 8 a task the model had not fixed by cycle 3 was fixed later only a few times, and failing tasks used most of the PC time (25 to 55 minutes each at 6 cycles). With a 20-minute wait the mission stops itself after 15 minutes (`max_minutes`), and the gateway's final check (2026-11-15) still counts a fix the last run wrote.
+
+Other ways to save time, in order of effect:
+- **GPU instead of CPU, same model.** `deploy/compose.host-ollama.yml` points the node at the host's native Ollama (which uses the AMD GPU on Windows) through `ollama-guard`. Pull the same tag on the host (`ollama pull qwen2.5-coder:7b`). Answers are several times faster; note the change of hardware in the HistoryTest record, since timings are then not comparable with CPU rounds.
+- **Build once.** Build the stack and the `autopilot-e2e` image once before the task loop, then use `run --rm` without `--build` per task.
+- **One stack for all tasks**, as the batch scripts already do; never restart it between tasks.
+- **Repeat only on a change.** Run the quick tier per change; repeat a task (two samples) only when its result flips.
 
 
 <!-- source: docs/commands/smoke-toolkits.md -->
@@ -39001,6 +39022,10 @@ Changes are approved by the project owner in the pull request.
 - A task that is too easy or too hard says nothing. Keep a spread, and watch for one that every model passes or fails.
 - The tasks are public, so a model may have seen similar code. The suite compares engine versions and local models; it is not a capability claim.
 - The fixtures are never executed by the harness itself. The tests run in the sandbox, so a mistake in a fixture cannot reach the host.
+
+### Eval tiers (added 2026-11-15)
+
+`TIERS` names which tasks a batch runs: `quick` (calc, two_files, inventory; about 45 minutes on CPU with `SMOKE_MAX_CYCLES=3` and `SMOKE_AP_TIMEOUT_S=1200`) and `standard` (all ten). Requested by the project owner to shorten PC runs while keeping the same model. Changing a tier changes what later rounds compare against, so note it in the HistoryTest record. `scripts/check_autopilot_evals.py` refuses a tier with unknown or repeated tasks. See [commands/smoke-autopilot.md](docs/commands/smoke-autopilot.md), "Eval tiers".
 
 
 <!-- source: docs/files/compose-allowlist.md -->

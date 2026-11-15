@@ -797,6 +797,15 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		s.finishLocked(m, pr, results)
 		return
 	}
+	if m.finalCheck {
+		// The last verification after the time limit did not pass: stop now, with the limit as the reason.
+		why := wallClockSpent(m)
+		if why == "" {
+			why = "max_hours"
+		}
+		s.endLocked(m, missionStopped, why)
+		return
+	}
 	// ---- no progress on the same failures: ask the owner
 	// Progress is a strictly better failure score than the best seen so far (fewer failing checks, then fewer
 	// failing tests). A different but not better set of failures is NOT progress: before, any change of the
