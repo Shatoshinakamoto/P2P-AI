@@ -779,3 +779,17 @@ func TestAutopilotTersePrompts(t *testing.T) {
 		}
 	}
 }
+
+// TestAutopilotPace: an Auto-approve mission looks every 2 s (no person to wait for); others keep the 20 s gap and 10 s
+// poll; the clock ticks fast enough for the short pace.
+func TestAutopilotPace(t *testing.T) {
+	if g, p := autopilotPace(&mission{AutoApprove: true}); g != 2 || p != 2 {
+		t.Fatalf("auto-approve pace %d/%d", g, p)
+	}
+	if g, p := autopilotPace(&mission{}); g != autopilotGapS || p != autopilotPollS {
+		t.Fatalf("default pace %d/%d", g, p)
+	}
+	if missionTick > 2*time.Second {
+		t.Fatalf("missionTick %v is coarser than the 2 s pace", missionTick)
+	}
+}

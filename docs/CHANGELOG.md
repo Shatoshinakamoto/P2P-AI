@@ -1,3 +1,11 @@
+## 2026-11-15 - Autopilot: Auto-approve missions look every 2 seconds
+
+### Changed
+- An Auto-approve mission (eval and throw-away stacks) looks at its running agent run every 2 s and waits 2 s after a plan, instead of 10 s and 20 s. The mission clock ticks every second instead of every 5. Quick round 1 spent about 270 of its 1,421 task seconds waiting for these looks. Missions with a person approving keep the old pace ([features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md)).
+
+### Test evidence
+- Cloud: [2026-11-15_045628Z_autopilot_197e7ce](../HistoryTest/runs/2026-11-15_045628Z_autopilot_197e7ce/RUN.md) (vet, TestAutopilotPace, the full gateway package with the race detector).
+
 ## 2026-11-15 - Autopilot quick eval round 1 recorded
 
 ### Test evidence

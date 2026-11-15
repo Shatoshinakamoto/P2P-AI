@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -euo pipefail; test -z "$(gofmt -l internal/gateway)"; go vet ./internal/gateway; go test ./internal/gateway -run "TestAutopilotPace|Autopilot|Mission" -count=1 -v 2>&1 | grep -cE "^--- PASS"; go test ./internal/gateway -race -count=1
