@@ -1,0 +1,11 @@
+id: 2026-11-15_175137Z_volunteer_0f80b2e
+verdict: pass
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 150.0
+commit: 0f80b2eb
+machine: pc
