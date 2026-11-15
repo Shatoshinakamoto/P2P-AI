@@ -325,6 +325,11 @@ type Config struct {
 	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
 	ModelIdleTTLSec, NodeQuarantineSec float64
 	NodeMaxInflight                    int
+	// NodeAckTimeoutSec (GATEWAY_NODE_ACK_TIMEOUT_SEC, default 5, 1..3600): how long an attached node may take to
+	// acknowledge a job after a heartbeat answer carried it. A node that does not is treated as gone (out of
+	// routing until its next heartbeat) and the job fails over (node_attach.go, dispatchOrigin). Found by the
+	// network-partition chaos runs of 2026-11-15: before, such a job waited the whole heartbeat timeout (30 s).
+	NodeAckTimeoutSec float64
 	// Context memory (KV cache) a long-context request needs on top of the model estimate
 	// (scheduler.go KVExtraGB). DefaultContextTokens (GATEWAY_DEFAULT_CONTEXT_TOKENS, default
 	// 4096, 256..131072) is the context the model estimates already cover; a request asking for
@@ -444,7 +449,7 @@ func DefaultConfig() Config {
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
 		NetTools: "off", NetMaxTextBytes: 64 << 10,
-		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
+		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
 		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
@@ -832,6 +837,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	}
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
+	c.NodeAckTimeoutSec = num("NODE_ACK_TIMEOUT_SEC", c.NodeAckTimeoutSec)
 	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
 	c.KVCacheRatio = num("KV_CACHE_RATIO", c.KVCacheRatio)
 	c.DefaultContextTokens = int(num("DEFAULT_CONTEXT_TOKENS", float64(c.DefaultContextTokens)))
@@ -975,6 +981,8 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_MODEL_IDLE_TTL_SEC must be 0..604800")
 	case c.NodeQuarantineSec < 1 || c.NodeQuarantineSec > 86400:
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
+	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
+		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
 		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
 	case !(c.KVCacheRatio >= 0 && c.KVCacheRatio <= 1): // also refuses NaN
