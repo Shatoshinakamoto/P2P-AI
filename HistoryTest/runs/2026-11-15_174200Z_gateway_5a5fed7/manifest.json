@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ebce3f6182627cd9f9de4fc482382fdb3a96827cdf0f6229da71947e369197e",
+   "size": 1633
+  },
+  "command.txt": {
+   "sha256": "2166d6ec378f59bc175c2ea2b09a45c9a8fda158d52c61572c8ab833aad3e0c1",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "5a2323559550a0dd30f8474e903be4f57b76f530b4f5568d9be1ae40d87c3271",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "78fcf2ee417a08f74ae51955a7bab43a42db8874ef76f78fa85bd3bc099e7ffa",
+   "size": 800
+  },
+  "results/summary.txt": {
+   "sha256": "20e70ad6cd576aaf0fab404e9ed352cdc7ff284d0a35e6827237de5a295ef765",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32427fd5218fca2d1f3d48827d662ccda59531f5651b348601560d2b8618eba1",
+  "run_id": "2026-11-15_173728Z_node-rust_23c94fe"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "496",
+  "collected_utc": "",
+  "commit": "5a5fed7f4cff84dddc8eb2a7c026b48a4c45fd58",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T17:42:00Z",
+  "dirty": false,
+  "duration_s": 144.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_174200Z_gateway_5a5fed7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

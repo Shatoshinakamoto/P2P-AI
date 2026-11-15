@@ -1,0 +1,22 @@
+[
+ {"q": "where does the gateway reload its TLS certificate when the cert files on disk change", "gold": "P2P-AI-Gateways/Go/internal/gateway/certreload.go"},
+ {"q": "check python source for syntax problems without running an interpreter", "gold": "P2P-AI-Gateways/Go/internal/gateway/py_quick.go"},
+ {"q": "apply a unified diff that touches several files, all or nothing", "gold": "P2P-AI-Gateways/Go/internal/gateway/patch_tools.go"},
+ {"q": "try several attempts with a small model and keep the best one", "gold": "P2P-AI-Gateways/Go/internal/gateway/missions_best_of_n.go"},
+ {"q": "operator allow-list of models identified by their sha256 digest", "gold": "P2P-AI-Gateways/Go/internal/gateway/models_catalog.go"},
+ {"q": "resumable upload sessions exposed on the public api", "gold": "P2P-AI-Gateways/Go/internal/gateway/uploads_api.go"},
+ {"q": "hubs of hubs: gateways that federate other gateways", "gold": "P2P-AI-Gateways/Go/internal/gateway/federation_nested.go"},
+ {"q": "fix up malformed tool call arguments from a model and give a helpful refusal", "gold": "P2P-AI-Gateways/Go/internal/gateway/agent_args.go"},
+ {"q": "only show a small model the few tools that fit the current step", "gold": "P2P-AI-Gateways/Go/internal/gateway/agent_shortlist.go"},
+ {"q": "operator must approve a newly attached node before it gets work", "gold": "P2P-AI-Gateways/Go/internal/gateway/node_approval.go"},
+ {"q": "scheduler state shared between gateway replicas stored in redis", "gold": "P2P-AI-Gateways/Go/internal/gateway/shared_sched.go"},
+ {"q": "fetch a web page for the model, the first network access tool", "gold": "P2P-AI-Gateways/Go/internal/gateway/net_tools.go"},
+ {"q": "small eval projects with failing tests used to score autopilot", "gold": "deploy/autopilot_evals.py"},
+ {"q": "safety check in front of automatic approval of autopilot plans", "gold": "P2P-AI-Gateways/Go/internal/gateway/missions_approve_guard.go"},
+ {"q": "go back to the best earlier state of the project copy when a change made things worse", "gold": "P2P-AI-Gateways/Go/internal/gateway/missions_rollback.go"},
+ {"q": "bounds and validation of generation options like temperature sent by a client", "gold": "P2P-AI-Gateways/Go/internal/gateway/options.go"},
+ {"q": "run a linter after a file edit and refuse the edit if it breaks the file", "gold": "P2P-AI-Gateways/Go/internal/gateway/edit_lint.go"},
+ {"q": "bring changes a node made in its workspace copy back as a new project version", "gold": "P2P-AI-Gateways/Go/internal/gateway/node_workspace_delta.go"},
+ {"q": "throwaway certificate authority for the federation test stack", "gold": "deploy/fed_init.py"},
+ {"q": "restart the stack and rotate keys, then check everything still works", "gold": "deploy/smoke_restart.py"}
+]

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68629efeb3f9e28458e074321f1b5039c2583b20336f9443612f894c621eec09",
+   "size": 2366
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "79adea8e71ffb8dbe1c874a64fa5b4eabcba2815a023d93ccf7eac6a14c8c502",
+   "size": 125
+  },
+  "logs/step1/bench.log": {
+   "sha256": "246fa2776651df51039dbe2e800da6e06ffd549671b3ce0831e9bfe4ef02c8ce",
+   "size": 7415
+  },
+  "logs/step1/cpu_bench.py": {
+   "sha256": "9577bdf8a6e5ae064add893c5826dcc5b5263607e0548db9a2bf3bfbad7dca7e",
+   "size": 16278
+  },
+  "logs/step1/gpu-bench.ps1": {
+   "sha256": "10a57b341d7efdf76e4ce7214852f0152d2434c3258dc72b62bccb23168dd242",
+   "size": 5164
+  },
+  "logs/step1/ps.jsonl": {
+   "sha256": "e3f5df9f459afac57e203650f5520f731f055103d007dd3db6ecb3eb3cbeda05",
+   "size": 1664
+  },
+  "logs/step1/results.jsonl": {
+   "sha256": "f22171387a09eccba3b1003c35334cdb207e91316eaa4d86f7262fa2bf41013b",
+   "size": 25520
+  },
+  "results/summary.txt": {
+   "sha256": "bd2aa10ff2d4ff999e16138ea0a9f9deb1fbe4aedc37f64f066a72f07a5f98ac",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa2d7bb7453e3510958fcd59959f291c2365046c3022c91906475541375b43e9",
+  "run_id": "2026-11-15_075539Z_scripts_4b0007b"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "2026-11-15T08:30:27Z",
+  "commit": "d2491a3",
+  "count_unit": "",
+  "date_utc": "2026-11-15T08:02:19Z",
+  "dirty": false,
+  "duration_s": 471.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_080219Z_perf_d2491a3",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\gpu\\out\\20261115_080219-settings",
+  "title": "GPU settings bench, qwen2.5-coder:7b on RX 7900 XT (step 1)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

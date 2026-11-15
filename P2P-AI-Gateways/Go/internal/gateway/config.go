@@ -245,6 +245,10 @@ type Config struct {
 	// ContextPoolEmbedModel (GATEWAY_CONTEXT_POOL_EMBED_MODEL) is the embedding model for chunk vectors when a
 	// build asks for embeddings without naming one.
 	ContextPoolEmbedModel string
+	// ContextPoolSize (GATEWAY_CONTEXT_POOL_SIZE, default "standard"; contextpool/sizes.go) picks the pool's
+	// size preset: "standard" (today's limits) or "large" (100 to 500 MB codebases, for machines with
+	// 64 GB+ unified memory; also raises the per-project file limit to 50,000). Needs ContextPool for "large".
+	ContextPoolSize string
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -668,6 +672,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	}
 	c.ContextPoolSummaryModel = strings.TrimSpace(g("CONTEXT_POOL_SUMMARY_MODEL", ""))
 	c.ContextPoolEmbedModel = strings.TrimSpace(g("CONTEXT_POOL_EMBED_MODEL", ""))
+	c.ContextPoolSize = strings.ToLower(strings.TrimSpace(g("CONTEXT_POOL_SIZE", "standard")))
 	switch strings.ToLower(g("CONTEXT_POOL", "false")) {
 	case "1", "true", "yes", "on":
 		c.ContextPool = true
@@ -1031,6 +1036,17 @@ func (c *Config) validateRules() error {
 	}
 	if c.ContextPoolEmbedModel != "" && (!c.ContextPool || len(c.ContextPoolEmbedModel) > 128 || !modelNameRe.MatchString(c.ContextPoolEmbedModel)) {
 		return errors.New("GATEWAY_CONTEXT_POOL_EMBED_MODEL needs GATEWAY_CONTEXT_POOL and must be a model name")
+	}
+	// SECURITY: allow-listed preset names only; "large" raises memory, disk and time limits, so it
+	// must be asked for together with the pool, never reached by a typo (fail closed, CWE-20).
+	switch c.ContextPoolSize {
+	case "", "standard":
+	case "large":
+		if !c.ContextPool {
+			return errors.New("GATEWAY_CONTEXT_POOL_SIZE=large needs GATEWAY_CONTEXT_POOL")
+		}
+	default:
+		return errors.New("GATEWAY_CONTEXT_POOL_SIZE must be standard or large")
 	}
 	// SECURITY: mission caps are limits, so a zero, negative or absurd value is a start-up error
 	// rather than "unlimited" (fail closed, CWE-770, CWE-20).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4cfc176fa2aad2c8132e9fc6543fa0d896a9e2d75fbe2317e288a39f5ea6be16",
+   "size": 1682
+  },
+  "command.txt": {
+   "sha256": "af73278ca7d94a884269cb6a1a181774c6d3fc3a56ec8ffe944b58862f59005f",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "3fda12e04950a2a79e70a68bd8b9a5ac4f83a16fd65ba0c92d4675839edd54d0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "f411017ccb55f4d4c378fbe575ea2fb840bc01c81e7e9cddba2c68f4976e2f09",
+   "size": 219
+  },
+  "results/summary.txt": {
+   "sha256": "ac85d86405188089f7ffbc8904875c84b58ccc0d988733a2fc5b2cafb84c5e02",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e22e6676e4616935ca56f0000cd60340eb119f8990e75dca82941a39a5c08769",
+  "run_id": "2026-11-15_082232Z_perf_d2491a3"
+ },
+ "run": {
+  "area": "deploy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0288398e6696c7a509ebcc48776400fc887d6081",
+  "count_unit": "",
+  "date_utc": "2026-11-15T08:30:46Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_083046Z_deploy_0288398",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Embedding model wiring: compose interpolation, hardening check, harness compile",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

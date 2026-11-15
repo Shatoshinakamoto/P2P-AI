@@ -1,0 +1,7 @@
+PASS node serves coder+embed
+PASS gateway embed model set
+PASS harness embed model set
+PASS default: coder only
+PASS default: no embed model
+PASS smoke_autopilot.py compiles
+compose-hardening-check: 90 passed, 0 failed

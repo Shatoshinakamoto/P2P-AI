@@ -692,10 +692,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_075827Z_load_55cbe5b,2026-11-15T07:58:27Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two cpp nodes after instant pickup, 4 clients at 3 req/s, 60 s"
 2026-11-15_080015Z_load_55cbe5b,2026-11-15T08:00:15Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two go nodes after instant pickup, 4 clients at 3 req/s, 60 s"
 2026-11-15_080201Z_node-python_55cbe5b,2026-11-15T08:02:01Z,node-python,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,Python node suite with instant pickup
+2026-11-15_080219Z_perf_d2491a3,2026-11-15T08:02:19Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),pass,,,,"GPU settings bench, qwen2.5-coder:7b on RX 7900 XT (step 1)"
 2026-11-15_080443Z_node-cpp_55cbe5b,2026-11-15T08:04:43Z,node-cpp,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"C++ node suite with instant pickup, rerun 1 (MinGW g++ 16.2, Ninja)"
 2026-11-15_080557Z_node-cpp_55cbe5b,2026-11-15T08:05:57Z,node-cpp,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"C++ node suite with instant pickup, rerun 2 (MinGW g++ 16.2, Ninja)"
+2026-11-15_081050Z_autopilot_d2491a3,2026-11-15T08:10:50Z,autopilot,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,4,2,,Autopilot quick eval round on the GPU (step 2)
+2026-11-15_082232Z_perf_d2491a3,2026-11-15T08:22:32Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,,,,"MoE experiment qwen3-coder:30b on RX 7900 XT (step 3, labeled, not an eval-model run)"
+2026-11-15_083046Z_deploy_0288398,2026-11-15T08:30:46Z,deploy,0288398,,cloud container,pass,,,,"Embedding model wiring: compose interpolation, hardening check, harness compile"
+2026-11-15_140747Z_perf_d2491a3,2026-11-15T14:07:47Z,perf,d2491a3,496,user PC (Windows),pass,,,,"Embedding retrieval check on this repo, embedding model beside the coding model (step 4)"
+2026-11-15_153709Z_gateway_63a20e5,2026-11-15T15:37:09Z,gateway,63a20e5,496,cloud container,pass,6,0,1,"Context pool size presets (standard|large): vet, full Go suite, race on new tests, compose wiring and hardening"
 2026-11-15_173129Z_gateway_23c94fe,2026-11-15T17:31:29Z,gateway,23c94fe,PR 495,user PC (Windows),pass,4,0,1,PR 495 retest: Go gateway suite on main d2491a32
 2026-11-15_173341Z_node-go_23c94fe,2026-11-15T17:33:41Z,node-go,23c94fe,PR 495,user PC (Windows),pass,7,0,3,PR 495 retest: Go node suite
 2026-11-15_173417Z_node-python_23c94fe,2026-11-15T17:34:17Z,node-python,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Python node suite
 2026-11-15_173701Z_node-typescript_23c94fe,2026-11-15T17:37:01Z,node-typescript,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: TypeScript node suite
 2026-11-15_173728Z_node-rust_23c94fe,2026-11-15T17:37:28Z,node-rust,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Rust node suite
+2026-11-15_174200Z_gateway_5a5fed7,2026-11-15T17:42:00Z,gateway,5a5fed7,496,cloud container,pass,6,0,1,"PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening"

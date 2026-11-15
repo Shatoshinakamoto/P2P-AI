@@ -102,15 +102,24 @@ type IndexFile struct {
 }
 
 // Store is the pool's folder.
-type Store struct{ root string }
+type Store struct {
+	root  string
+	sizes Sizes // read caps for index.json and vectors.json (sizes.go)
+}
 
-// Open creates the pool folder (0700) if needed.
-func Open(root string) (*Store, error) {
+// Open creates the pool folder (0700) if needed, with the standard size preset.
+func Open(root string) (*Store, error) { return OpenSized(root, Standard) }
+
+// OpenSized is Open with a size preset (sizes.go); z must come from SizesByName.
+func OpenSized(root string, z Sizes) (*Store, error) {
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, err
 	}
-	return &Store{root: root}, nil
+	return &Store{root: root, sizes: z}, nil
 }
+
+// Sizes returns the store's size preset.
+func (s *Store) Sizes() Sizes { return s.sizes }
 
 // ValidProjectID reports whether id has the form of a project id.
 func ValidProjectID(id string) bool { return projectIDRe.MatchString(id) }
@@ -251,7 +260,7 @@ func (s *Store) LoadIndex(pid string) (*IndexFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, err := readCapped(filepath.Join(d, "index.json"), maxIndexBytes)
+	b, err := readCapped(filepath.Join(d, "index.json"), s.sizes.MaxIndexBytes) // SECURITY: size-capped read (CWE-400)
 	if err != nil {
 		return nil, err
 	}

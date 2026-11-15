@@ -877,3 +877,36 @@ func TestContextPoolEmbeddings(t *testing.T) {
 		t.Fatal("vectors outlived the pool")
 	}
 }
+
+// GATEWAY_CONTEXT_POOL_SIZE: allow-listed names only, "large" needs the pool, and the preset
+// reaches the store and the project file limit (CWE-20, CWE-770).
+func TestContextPoolSizePreset(t *testing.T) {
+	for _, c := range []struct {
+		env map[string]string
+		ok  bool
+	}{
+		{map[string]string{}, true},
+		{map[string]string{"GATEWAY_CONTEXT_POOL_SIZE": "standard"}, true},
+		{map[string]string{"GATEWAY_CONTEXT_POOL": "true", "GATEWAY_CONTEXT_POOL_SIZE": "large"}, true},
+		{map[string]string{"GATEWAY_CONTEXT_POOL_SIZE": "large"}, false},
+		{map[string]string{"GATEWAY_CONTEXT_POOL": "true", "GATEWAY_CONTEXT_POOL_SIZE": "huge"}, false},
+	} {
+		c.env["GATEWAY_ADMIN_KEY"] = adminKey
+		_, err := ConfigFromEnv(func(s string) string { return c.env[s] })
+		if (err == nil) != c.ok {
+			t.Errorf("%v: err=%v", c.env, err)
+		}
+	}
+	std := setup(t, poolOn)
+	if z := std.gw.pool.st.Sizes(); z.Name != "standard" || std.gw.projectFileLimit() != maxProjectFiles {
+		t.Fatalf("default preset: %s %d", z.Name, std.gw.projectFileLimit())
+	}
+	off := setup(t, nil)
+	if off.gw.projectFileLimit() != maxProjectFiles {
+		t.Fatalf("pool off: %d", off.gw.projectFileLimit())
+	}
+	large := setup(t, func(c *Config) { poolOn(c); c.ContextPoolSize = "large" })
+	if z := large.gw.pool.st.Sizes(); z.Name != "large" || large.gw.projectFileLimit() != 50000 {
+		t.Fatalf("large preset: %s %d", z.Name, large.gw.projectFileLimit())
+	}
+}

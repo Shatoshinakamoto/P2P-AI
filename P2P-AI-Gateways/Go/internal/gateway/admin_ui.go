@@ -376,6 +376,7 @@ var configSchema = []configSetting{
 	{"CONTEXT_POOL", "agents", "bool", "false", nil, nil, nil, "Per-project context pool (/v1/projects/{id}/context): search and outline over a project's text files, and the context-pool tools for runs and MCP. Derived data is stored under WORKSPACE_DIR/context-pool."},
 	{"CONTEXT_POOL_SUMMARY_MODEL", "agents", "string", "", nil, nil, nil, "Model that builds context pool summaries when a build request names none. Needs CONTEXT_POOL."},
 	{"CONTEXT_POOL_EMBED_MODEL", "agents", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},
+	{"CONTEXT_POOL_SIZE", "agents", "enum", "standard", nil, nil, []string{"standard", "large"}, "Context pool size preset. standard = today's limits (64 MiB of text, 20,000 chunks and vectors, 10,000 files per project). large = 100 to 500 MB codebases (512 MiB, 120,000 chunks and vectors, 50,000 files, 3 h builds) for machines with 64 GB+ unified memory. large needs CONTEXT_POOL."},
 	{"MCP_ENDPOINT", "agents", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},

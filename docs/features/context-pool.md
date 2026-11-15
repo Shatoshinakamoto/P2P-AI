@@ -68,13 +68,40 @@ Summaries are stored in `summaries.json` next to the index and deleted with the 
 ### Embeddings and hybrid search
 
 `POST …/context/build` with `{"embeddings": true, "embed_model": "<model>"}` (or `GATEWAY_CONTEXT_POOL_EMBED_MODEL`) first indexes, then embeds
-every chunk that has no vector yet (at most 5,000 per build, 16 per request, 3,000 bytes of a chunk, at most 20,000 vectors per project),
+every chunk that has no vector yet (at most 5,000 per build, 16 per request, 3,000 bytes of a chunk, at most 20,000 vectors per project
+in the standard [size preset](#size-presets)),
 through the gateway's embeddings path: HTTP nodes (the gateway's local Ollama and registered HTTP nodes) and attached nodes that list `embed_v1` (all five nodes since 2026-11-12), at or above the building
 key's trust level, billed to that key. The pool stores only quantized vectors (8 bits per dimension, `vectors.json`), never chunk text.
 A search then embeds the query with the same model and fuses the cosine ranking with BM25 by reciprocal rank fusion; `retrieval` in the
 answer is `hybrid`. It stays `lexical` when there are no vectors, when the stored level is not met by the caller's required level, when
 the caller's key may not use the model, or when the query cannot be embedded (the search never fails for that). A different model or
 trust level on the next build starts the vectors again. `GET …/context` shows `embeddings: {model, dims, chunks, trust, at}`.
+
+### Size presets
+
+`GATEWAY_CONTEXT_POOL_SIZE` picks one of two fixed presets (`internal/contextpool/sizes.go`). There are no free numbers, so every
+combination is reviewed and tested. Owner decision 2026-11-15: raise the limits only for unified-memory machines; the volunteer setup's
+"Hardware profile" sets `large` only for `unified-64` and `unified-128` ([gpu-speedups.md](gpu-speedups.md#5-hardware-profiles-draft)).
+
+| Limit | `standard` (default) | `large` |
+| --- | --- | --- |
+| Files indexed per build | 5,000 | 50,000 |
+| Bytes per file | 1 MiB | 1 MiB |
+| Text per project | 64 MiB | 512 MiB |
+| Chunks per project | 20,000 | 120,000 |
+| Stored `index.json` read cap | 32 MiB | 256 MiB |
+| Vectors per project | 20,000 | 120,000 |
+| Stored `vectors.json` read cap | 96 MiB | 768 MiB |
+| Chunks embedded per build | 5,000 | 120,000 |
+| Build wall time | 30 min | 3 h |
+| Projects whose index stays in memory | 4 | 1 |
+| Files per project (project store) | 10,000 | 50,000 |
+
+`large` sizing: 500 MB of code is about 110,000 chunks of 4.8 KB. Vectors for 120,000 chunks at 4,096 dimensions take about 670 MB on
+disk and 2 GB in memory (768 dimensions, the default `embeddinggemma`, about a fifth of that); the lexical index can take a few GB, so
+only one project stays cached. At the measured 4.8 MB/min (HistoryTest `2026-11-15_140747Z_perf_d2491a3`) a first 500 MB embedding
+build takes about 1.7 h; later builds embed only changed files. `large` needs `GATEWAY_CONTEXT_POOL=true`, or the gateway refuses to
+start; an unknown value also stops it.
 
 ### Routes
 
@@ -163,6 +190,9 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 - **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
   says why (`too_large`, `not_text`, `pool_full`, `not_available`, `digest_mismatch`, `too_complex`, `unreadable`,
   `reserved_name`).
+- **`large` needs memory.** It is meant for 64 GB+ unified-memory machines; on a small machine a 500 MB build can use several GB
+  of RAM and disk. Keep `standard` there. Changing the preset does not rewrite stored data: a project above the `standard` caps
+  must be rebuilt after switching back (its stored files then fail their read caps and are treated as damaged).
 - **Per replica.** The pool lives under the replica's workspace folder like the project files; replicas do not share it.
 - **Derived data reveals words.** Treat the pool folder like the project files (volume encryption, backups).
 - **Identical content at two paths** shares one chunk id; `context_chunk` returns the first path and lists others in

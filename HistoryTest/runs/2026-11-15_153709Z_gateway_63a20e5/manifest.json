@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b95413565e2074f3d53921135ae970cf75ad52b352757f3df553ab355833af7b",
+   "size": 2120
+  },
+  "command.txt": {
+   "sha256": "2166d6ec378f59bc175c2ea2b09a45c9a8fda158d52c61572c8ab833aad3e0c1",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "dca0d4c8fc8f40e6841ce95dba95646188f88a46d75a7c380236275d586a2ae5",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "da0becd81348e67ac8730aecdec91861070e1274eec8be9d2a9ac9a135b9ed06",
+   "size": 800
+  },
+  "results/summary.txt": {
+   "sha256": "375e13db02e08115fdadaf721258797283bb15d56ce3f9f62ab958940ddd4c86",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b054b66d94428d9dfdc1f703dcb3aecd52063302305de495494ec88d0f1f6263",
+  "run_id": "2026-11-15_140747Z_perf_d2491a3"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "496",
+  "collected_utc": "",
+  "commit": "63a20e56439978f1182d107e2e7f99b2859ed894",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T15:37:09Z",
+  "dirty": false,
+  "duration_s": 92.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_153709Z_gateway_63a20e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Context pool size presets (standard|large): vet, full Go suite, race on new tests, compose wiring and hardening",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

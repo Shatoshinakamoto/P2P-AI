@@ -1,0 +1,68 @@
+2026-11-15T08:02:25Z set default: fa= kv=f16 np=1
+default-14000  warm       prompt=   33 prefill=530.73 tok/s  gen=   2 decode=213.81 tok/s  load=5.2s wall=5.288s
+default-14000  cold       prompt= 3665 prefill=3176.53 tok/s  gen= 202 decode=106.56 tok/s  load=0.0s wall=3.11s
+default-14000  cold       prompt= 3665 prefill=3434.58 tok/s  gen= 202 decode=106.54 tok/s  load=0.0s wall=3.051s
+default-14000  prefix     prompt= 3891 prefill=122647.75 tok/s  gen= 256 decode=105.82 tok/s  load=0.0s wall=2.5s
+default-56000  warm       prompt=   33 prefill=531.8 tok/s  gen=   2 decode=216.01 tok/s  load=12.8s wall=12.887s
+default-56000  cold       prompt=14483 prefill=2839.79 tok/s  gen= 202 decode=91.79 tok/s  load=0.0s wall=7.385s
+default-56000  cold       prompt=14483 prefill=2877.07 tok/s  gen= 202 decode=91.67 tok/s  load=0.0s wall=7.466s
+default-56000  prefix     prompt=14709 prefill=381853.58 tok/s  gen= 202 decode=91.37 tok/s  load=0.0s wall=2.33s
+default-110000 warm       prompt=   33 prefill=528.87 tok/s  gen=   2 decode=213.47 tok/s  load=11.2s wall=11.306s
+default-110000 cold       prompt=28391 prefill=2333.19 tok/s  gen= 211 decode=76.61 tok/s  load=0.0s wall=15.052s
+default-110000 cold       prompt=28391 prefill=2333.84 tok/s  gen= 204 decode=76.69 tok/s  load=0.0s wall=15.211s
+default-110000 prefix     prompt=28619 prefill=583965.88 tok/s  gen= 204 decode=76.63 tok/s  load=0.0s wall=2.831s
+2026-11-15T08:04:01Z set fa-on: fa=1 kv=f16 np=1
+fa-on-14000    warm       prompt=   33 prefill=541.05 tok/s  gen=   2 decode=215.42 tok/s  load=5.2s wall=5.269s
+fa-on-14000    cold       prompt= 3665 prefill=3149.19 tok/s  gen= 202 decode=106.15 tok/s  load=0.0s wall=3.117s
+fa-on-14000    cold       prompt= 3665 prefill=3398.3 tok/s  gen= 202 decode=106.05 tok/s  load=0.0s wall=3.07s
+fa-on-14000    prefix     prompt= 3891 prefill=124356.8 tok/s  gen= 256 decode=105.1 tok/s  load=0.0s wall=2.5s
+fa-on-56000    warm       prompt=   33 prefill=534.82 tok/s  gen=   2 decode=214.52 tok/s  load=11.2s wall=11.324s
+fa-on-56000    cold       prompt=14483 prefill=2824.21 tok/s  gen= 202 decode=91.52 tok/s  load=0.0s wall=7.425s
+fa-on-56000    cold       prompt=14483 prefill=2858.1 tok/s  gen= 202 decode=91.34 tok/s  load=0.0s wall=7.497s
+fa-on-56000    prefix     prompt=14709 prefill=365422.84 tok/s  gen= 202 decode=90.62 tok/s  load=0.0s wall=2.354s
+fa-on-110000   warm       prompt=   33 prefill=535.3 tok/s  gen=   2 decode=212.16 tok/s  load=8.6s wall=8.703s
+fa-on-110000   cold       prompt=28391 prefill=2321.19 tok/s  gen= 211 decode=76.4 tok/s  load=0.0s wall=15.124s
+fa-on-110000   cold       prompt=28391 prefill=2325.55 tok/s  gen= 204 decode=76.36 tok/s  load=0.0s wall=15.278s
+fa-on-110000   prefix     prompt=28619 prefill=621719.67 tok/s  gen= 204 decode=76.28 tok/s  load=0.0s wall=2.848s
+2026-11-15T08:05:31Z set fa-on-q8: fa=1 kv=q8_0 np=1
+fa-on-q8-14000 warm       prompt=   33 prefill=498.96 tok/s  gen=   2 decode=135.42 tok/s  load=5.2s wall=5.271s
+fa-on-q8-14000 cold       prompt= 3665 prefill=3142.32 tok/s  gen= 202 decode=102.29 tok/s  load=0.0s wall=3.203s
+fa-on-q8-14000 cold       prompt= 3665 prefill=3375.3 tok/s  gen= 202 decode=102.37 tok/s  load=0.0s wall=3.134s
+fa-on-q8-14000 prefix     prompt= 3891 prefill=122181.75 tok/s  gen= 256 decode=101.88 tok/s  load=0.0s wall=2.593s
+fa-on-q8-56000 warm       prompt=   33 prefill=484.8 tok/s  gen=   2 decode=159.43 tok/s  load=12.8s wall=12.918s
+fa-on-q8-56000 cold       prompt=14483 prefill=2811.11 tok/s  gen= 202 decode=88.19 tok/s  load=0.0s wall=7.525s
+fa-on-q8-56000 cold       prompt=14483 prefill=2851.57 tok/s  gen= 202 decode=88.12 tok/s  load=0.0s wall=7.537s
+fa-on-q8-56000 prefix     prompt=14709 prefill=367872.15 tok/s  gen= 202 decode=87.8 tok/s  load=0.0s wall=2.423s
+fa-on-q8-110000 warm       prompt=   33 prefill=495.38 tok/s  gen=   2 decode=160.46 tok/s  load=11.2s wall=11.341s
+fa-on-q8-110000 cold       prompt=28391 prefill=2316.58 tok/s  gen= 203 decode=74.29 tok/s  load=0.0s wall=15.123s
+fa-on-q8-110000 cold       prompt=28391 prefill=2320.53 tok/s  gen= 203 decode=74.17 tok/s  load=0.0s wall=15.239s
+fa-on-q8-110000 prefix     prompt=28618 prefill=600638.04 tok/s  gen= 203 decode=73.99 tok/s  load=0.0s wall=2.908s
+2026-11-15T08:07:08Z set fa-on-q8-p4: fa=1 kv=q8_0 np=4
+fa-on-q8-p4-14000 warm       prompt=   33 prefill=502.99 tok/s  gen=   2 decode=157.49 tok/s  load=4.9s wall=5.043s
+fa-on-q8-p4-14000 cold       prompt= 3665 prefill=3139.02 tok/s  gen= 202 decode=102.19 tok/s  load=0.0s wall=3.207s
+fa-on-q8-p4-14000 cold       prompt= 3665 prefill=3370.14 tok/s  gen= 202 decode=101.59 tok/s  load=0.0s wall=3.169s
+fa-on-q8-p4-14000 prefix     prompt= 3891 prefill=121267.84 tok/s  gen= 256 decode=101.73 tok/s  load=0.0s wall=2.583s
+fa-on-q8-p4-14000 par4       prompt= 3669 prefill=2952.13 tok/s  gen= 202 decode=31.38 tok/s  load=0.0s wall=7.758s
+fa-on-q8-p4-14000 par4       prompt= 3669 prefill=1874.22 tok/s  gen= 202 decode=38.93 tok/s  load=0.0s wall=7.815s
+fa-on-q8-p4-14000 par4       prompt= 3669 prefill=2604.14 tok/s  gen= 202 decode=62.69 tok/s  load=0.0s wall=7.892s
+fa-on-q8-p4-14000 par4       prompt= 3669 prefill=2769.23 tok/s  gen= 202 decode=47.44 tok/s  load=0.0s wall=7.851s
+fa-on-q8-p4-14000 par4 aggregate: 808 tokens in 7.9s wall (4 calls)
+fa-on-q8-p4-56000 warm       prompt=   33 prefill=504.54 tok/s  gen=   2 decode=161.77 tok/s  load=8.6s wall=8.708s
+fa-on-q8-p4-56000 cold       prompt=14483 prefill=2809.65 tok/s  gen= 203 decode=87.71 tok/s  load=0.0s wall=7.556s
+fa-on-q8-p4-56000 cold       prompt=14483 prefill=2848.41 tok/s  gen= 202 decode=87.68 tok/s  load=0.0s wall=7.552s
+fa-on-q8-p4-56000 prefix     prompt=14709 prefill=376690.23 tok/s  gen= 202 decode=87.24 tok/s  load=0.0s wall=2.445s
+fa-on-q8-p4-56000 par4       prompt=14496 prefill=2146.84 tok/s  gen= 207 decode=14.17 tok/s  load=0.0s wall=25.706s
+fa-on-q8-p4-56000 par4       prompt=14496 prefill=2416.49 tok/s  gen= 209 decode=22.04 tok/s  load=0.0s wall=25.845s
+fa-on-q8-p4-56000 par4       prompt=14496 prefill=2598.98 tok/s  gen= 209 decode=44.12 tok/s  load=0.0s wall=25.927s
+fa-on-q8-p4-56000 par4       prompt=14496 prefill=2555.09 tok/s  gen= 209 decode=10.57 tok/s  load=0.0s wall=25.607s
+fa-on-q8-p4-56000 par4 aggregate: 834 tokens in 25.9s wall (4 calls)
+fa-on-q8-p4-110000 warm       prompt=   33 prefill=471.07 tok/s  gen=   2 decode=139.49 tok/s  load=13.6s wall=13.672s
+fa-on-q8-p4-110000 cold       prompt=28391 prefill=2337.93 tok/s  gen= 211 decode=73.98 tok/s  load=0.0s wall=15.116s
+fa-on-q8-p4-110000 cold       prompt=28391 prefill=2338.11 tok/s  gen= 203 decode=74.12 tok/s  load=0.0s wall=15.162s
+fa-on-q8-p4-110000 prefix     prompt=28618 prefill=597889.9 tok/s  gen= 203 decode=73.79 tok/s  load=0.0s wall=2.93s
+fa-on-q8-p4-110000 par4       prompt=28416 prefill=2084.93 tok/s  gen= 203 decode=32.57 tok/s  load=0.0s wall=56.878s
+fa-on-q8-p4-110000 par4       prompt=28416 prefill=2028.47 tok/s  gen= 203 decode=10.96 tok/s  load=0.0s wall=56.675s
+fa-on-q8-p4-110000 par4       prompt=28416 prefill=1889.08 tok/s  gen= 203 decode=6.54 tok/s  load=0.0s wall=56.395s
+fa-on-q8-p4-110000 par4       prompt=28416 prefill=2296.13 tok/s  gen= 203 decode=4.68 tok/s  load=0.0s wall=56.03s
+fa-on-q8-p4-110000 par4 aggregate: 812 tokens in 56.9s wall (4 calls)
+2026-11-15T08:10:10Z DONE

@@ -670,7 +670,7 @@ func (g *Gateway) commitDelta(pid, keyID string, cp *projectSync, out *deltaOutc
 		if changed == 0 {
 			return errDeltaNoChange
 		}
-		if len(files) > maxProjectFiles {
+		if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
 			return errProjectLimit
 		}
 		if err := checkManifestPaths(files); err != nil {

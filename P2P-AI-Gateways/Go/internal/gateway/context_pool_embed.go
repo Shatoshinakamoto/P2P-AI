@@ -20,8 +20,8 @@ package gateway
 //     with a model the caller's key may use; otherwise the search is lexical (NIST AC-4).
 //   - A query is embedded under the caller's key (rate-limit slots, token metering), at the
 //     caller's own level; a failure never fails the search (it falls back to BM25).
-//   - Bounded: poolEmbedMaxChunks embeddings per build, batches of poolEmbedBatch, 3,000 bytes of
-//     a chunk per input, MaxVecChunks vectors per project, the build's wall-time limit (CWE-400).
+//   - Bounded: the size preset's EmbedPerBuild embeddings per build (contextpool/sizes.go), batches of poolEmbedBatch, 3,000 bytes of
+//     a chunk per input, the preset's MaxVecChunks vectors per project, the build's wall-time limit (CWE-400).
 //   - Chunk text is untrusted data sent only to an embedding model, which has no tools; logs
 //     hold counts only (CWE-532, AU-3).
 //
@@ -40,7 +40,6 @@ import (
 
 const (
 	poolEmbedBatch      = 16
-	poolEmbedMaxChunks  = 5000
 	poolEmbedChunkBytes = 3000
 )
 
@@ -115,6 +114,7 @@ func (g *Gateway) embedInputs(ctx context.Context, key *APIKey, need Trust, mode
 // embedPool embeds the chunks that have no vector yet and saves the vector file.
 func (g *Gateway) embedPool(ctx context.Context, pr *Project, ixf *contextpool.IndexFile, o *poolEmbedOpts, progress func(done, total int)) error {
 	st := g.pool.st
+	z := st.Sizes()
 	vf, err := st.LoadVectors(pr.ID)
 	// A different model or trust level starts again: vectors of two models cannot be compared,
 	// and vectors made at a lower level must not serve a caller that needs a higher one.
@@ -192,7 +192,8 @@ func (g *Gateway) embedPool(ctx context.Context, pr *Project, ixf *contextpool.I
 			if _, have := vf.Entries[k]; have {
 				continue
 			}
-			if embedded+len(batch) >= poolEmbedMaxChunks || len(vf.Entries)+len(batch) >= contextpool.MaxVecChunks {
+			// SECURITY: per-build and per-project caps from the size preset (CWE-400).
+			if embedded+len(batch) >= z.EmbedPerBuild || len(vf.Entries)+len(batch) >= z.MaxVecChunks {
 				break
 			}
 			if blob == nil {

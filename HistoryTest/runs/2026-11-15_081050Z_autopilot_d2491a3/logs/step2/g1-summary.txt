@@ -1,0 +1,61 @@
+2026-11-15T08:10:50.8417892Z start fa=1 kv=q8_0 np=2 commit=d2491a3
+2026-11-15T08:10:57.5408424Z host model: qwen2.5-coder:7b                                                         dae161e27b0e    4.7 GB    2 days ago      
+2026-11-15T08:11:29.4174415Z up=0
+2026-11-15T08:11:34.4788869Z setup wall=0.6 min
+2026-11-15T08:13:21.7071358Z run031134-a two_files rc= wall=0s
+   "passed": true,
+   "tokens": 13850,
+   "passed": true,
+   "cycles": 3,
+   "tokens": 13850,
+   "cycles": 3,
+   "passed": true,
+   "seconds": 80,
+2026-11-15T08:13:21.7266367Z run031134-b inventory rc= wall=0s
+   "passed": true,
+   "tokens": 15465,
+   "passed": true,
+   "cycles": 2,
+   "tokens": 15465,
+   "cycles": 2,
+   "passed": true,
+   "seconds": 75,
+2026-11-15T08:14:50.4402165Z run031321-a calc rc= wall=0s
+   "passed": true,
+   "tokens": 3039,
+   "passed": true,
+   "cycles": 1,
+   "tokens": 3039,
+   "cycles": 1,
+   "passed": true,
+   "seconds": 20,
+2026-11-15T08:14:50.4467189Z run031321-b two_files rc= wall=-63930309222s
+   FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 3}
+   FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+   FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'b79310ac1c3168850a6c082f26b3a91e2aba942407704cdcba95144aaac5010f', 'dossier': None}
+   FAIL dossier: the agent run, its tool calls and tokens are recorded
+   FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_high (test_app.T.test_high)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3986438031/test_app.py", line 11, in test_high\n    sel
+   "passed": false,
+   "tokens": 16480,
+   "cycles": 3,
+2026-11-15T08:16:17.7659407Z run031450-a inventory rc= wall=-63930309290s
+   FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 3}
+   FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+   FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '8e352828b8a16598297adccdaada2c24eff7fb7864aaa6e265b61ad00b755338', 'dossier': None}
+   FAIL dossier: the agent run, its tool calls and tokens are recorded
+   FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-2444158599/test_shop.py", line
+   "passed": false,
+   "tokens": 20705,
+   "cycles": 3,
+2026-11-15T08:16:17.7704383Z run031450-b calc rc= wall=0s
+   "passed": true,
+   "tokens": 3099,
+   "passed": true,
+   "cycles": 1,
+   "tokens": 3099,
+   "cycles": 1,
+   "passed": true,
+   "seconds": 25,
+2026-11-15T08:16:17.7739373Z tasks wall=4.7 min
+2026-11-15T08:16:22.2007019Z bench Ollama 11600 stopped
+2026-11-15T08:16:22.2022019Z done total=5.3 min

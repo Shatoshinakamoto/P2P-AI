@@ -1,0 +1,11 @@
+id: 2026-11-15_082232Z_perf_d2491a3
+verdict: partial
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 321.0
+commit: d2491a3
+machine: pc

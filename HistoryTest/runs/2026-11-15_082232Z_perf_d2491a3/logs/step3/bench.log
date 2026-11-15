@@ -1,0 +1,21 @@
+2026-11-15T08:22:36Z set moe-fa-q8: fa=1 kv=q8_0 np=1
+moe-fa-q8-28000 warm       prompt=   12 prefill=41.37 tok/s  gen=   2 decode=119.2 tok/s  load=16.5s wall=16.816s
+moe-fa-q8-28000 cold       prompt= 7244 prefill=329.39 tok/s  gen=  13 decode=86.32 tok/s  load=0.0s wall=22.214s
+moe-fa-q8-28000 cold       prompt= 7244 prefill=811.23 tok/s  gen=  13 decode=52.73 tok/s  load=0.0s wall=9.396s
+moe-fa-q8-28000 prefix     prompt= 7281 prefill=123166.71 tok/s  gen=  18 decode=52.11 tok/s  load=0.0s wall=0.462s
+moe-fa-q8-56000 warm       prompt=   12 prefill=49.2 tok/s  gen=   2 decode=118.07 tok/s  load=23.8s wall=24.101s
+moe-fa-q8-56000 cold       prompt=14462 prefill=2019.92 tok/s  gen=  13 decode=15.18 tok/s  load=0.0s wall=8.108s
+moe-fa-q8-56000 cold       prompt=14462 prefill=2032.42 tok/s  gen=  13 decode=16.49 tok/s  load=0.0s wall=8.146s
+moe-fa-q8-56000 prefix     prompt=14499 prefill=172127.64 tok/s  gen=  18 decode=16.21 tok/s  load=0.0s wall=1.259s
+2026-11-15T08:24:15Z set moe-default: fa= kv=f16 np=1
+moe-default-28000 warm       prompt=   12 prefill=48.43 tok/s  gen=   2 decode=90.83 tok/s  load=17.0s wall=17.313s
+moe-default-28000 cold       prompt= 7244 prefill=381.22 tok/s  gen=  13 decode=12.46 tok/s  load=0.0s wall=20.126s
+moe-default-28000 cold       prompt= 7244 prefill=441.52 tok/s  gen=  13 decode=9.41 tok/s  load=0.0s wall=17.984s
+moe-default-28000 prefix     prompt= 7281 prefill=24180.45 tok/s  gen=  18 decode=12.96 tok/s  load=0.0s wall=1.736s
+2026-11-15T08:25:12Z WARN: user's Ollama loaded a model during moe-default-28000; mark this set invalid
+moe-default-56000 warm       prompt=   12 prefill=33.27 tok/s  gen=   2 decode=34.12 tok/s  load=25.0s wall=25.461s
+moe-default-56000 cold       prompt=14462 prefill=227.75 tok/s  gen=  13 decode=10.86 tok/s  load=0.0s wall=64.809s
+moe-default-56000 cold       prompt=14462 prefill=227.63 tok/s  gen=  13 decode=10.76 tok/s  load=0.0s wall=65.151s
+moe-default-56000 prefix     prompt=14499 prefill=32420.94 tok/s  gen=  18 decode=10.61 tok/s  load=0.0s wall=2.234s
+2026-11-15T08:27:50Z WARN: user's Ollama loaded a model during moe-default-56000; mark this set invalid
+2026-11-15T08:27:53Z DONE
