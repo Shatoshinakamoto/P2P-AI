@@ -59,7 +59,7 @@ No new dependencies.
 
 ## 6. Limitations and known risks
 
-- **The pool is sized for projects up to tens of MB, not 100 to 500 MB.** One build embeds at most 5,000 chunks (`poolEmbedMaxChunks`, about 24 MB of text at 4.8 KB a chunk); a project keeps at most 20,000 vectors (`contextpool.MaxVecChunks`), and the stored index file is capped at 32 MB. Large-repo use needs these limits as operator settings, raised only in the unified-memory hardware profiles. That is a separate change for the owner to approve.
+- **The standard pool is sized for projects up to tens of MB.** In the default `standard` preset one build embeds at most 5,000 chunks (about 24 MB of text at 4.8 KB a chunk), a project keeps at most 20,000 vectors, and the stored index file is capped at 32 MB. For 100 to 500 MB codebases set `GATEWAY_CONTEXT_POOL_SIZE=large` (120,000 chunks and vectors, 512 MiB of text, 3 h builds), which the unified-memory hardware profiles do; owner decision 2026-11-15 ([context-pool.md](context-pool.md#size-presets)). `large` has not yet been run on a real 100 to 500 MB repo.
 - The quick eval tasks have 2 to 4 files each, so search cannot make them faster; a speed effect needs a large-repo task.
 - The search query is the user's goal text; a vague goal gives weak hits.
 
@@ -71,4 +71,5 @@ No new dependencies.
 ## 8. Test evidence
 
 - [2026-11-15_140747Z_perf_d2491a3](../../HistoryTest/runs/2026-11-15_140747Z_perf_d2491a3/RUN.md): retrieval check on the PC, pass.
+- [2026-11-15_153709Z_gateway_63a20e5](../../HistoryTest/runs/2026-11-15_153709Z_gateway_63a20e5/RUN.md): size presets (`GATEWAY_CONTEXT_POOL_SIZE`), Go suite and compose pass-through, pass.
 - [2026-11-15_083046Z_deploy_0288398](../../HistoryTest/runs/2026-11-15_083046Z_deploy_0288398/RUN.md): compose interpolation with and without `P2P_EMBED_MODEL`, compose hardening 90 of 90, harness compile.

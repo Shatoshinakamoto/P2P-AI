@@ -684,3 +684,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_082232Z_perf_d2491a3,2026-11-15T08:22:32Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,,,,"MoE experiment qwen3-coder:30b on RX 7900 XT (step 3, labeled, not an eval-model run)"
 2026-11-15_083046Z_deploy_0288398,2026-11-15T08:30:46Z,deploy,0288398,,cloud container,pass,,,,"Embedding model wiring: compose interpolation, hardening check, harness compile"
 2026-11-15_140747Z_perf_d2491a3,2026-11-15T14:07:47Z,perf,d2491a3,496,user PC (Windows),pass,,,,"Embedding retrieval check on this repo, embedding model beside the coding model (step 4)"
+2026-11-15_153709Z_gateway_63a20e5,2026-11-15T15:37:09Z,gateway,63a20e5,496,cloud container,pass,6,0,1,"Context pool size presets (standard|large): vet, full Go suite, race on new tests, compose wiring and hardening"
