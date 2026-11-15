@@ -1,0 +1,11 @@
+id: 2026-11-15_032329Z_selftrain_fc9727a
+verdict: pass
+verdict_reason: not recorded
+passed: 68
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fc9727a9
+machine: pc

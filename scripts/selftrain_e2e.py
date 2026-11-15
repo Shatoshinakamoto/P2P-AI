@@ -27,6 +27,12 @@ Blocked mode (added 2026-11-14, --expect-blocked battery_unknown|user_input): on
 check becomes "the node never turns idle and nothing is sent". It is for machines where that reading is missing (the
 TypeScript node on Windows has no battery reading) or where input is being made during the run (the PC batch moves
 the mouse by zero pixels every few seconds to prove the real Windows input reading holds the node).
+Idle-lost mode (added 2026-11-15, --expect-idle-lost window|user_input): the mock answers each prompt only after
+--hang seconds, so the eval is still running when an idle condition turns false, and the check is that the node
+stops it (`aborted` / `idle_lost`), the gateway counts it as aborted and stores no score. `window` gives the node one
+time window that closes about 150 s after the settling period ends, so it runs on any machine. `user_input` keeps the
+input rule at its default and, once the eval runs, this script makes a zero-pixel mouse move through the Windows
+API (mouse_event), so it runs on Windows only, on a machine nobody is using during the settling period.
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
 with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
@@ -61,6 +67,7 @@ binary the caller already built from this checkout (for machines that build the 
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -319,6 +326,10 @@ def main() -> int:
     ap.add_argument("--expect-blocked", choices=("battery_unknown", "user_input"), default=None,
                     help="blocked mode: keep this one idle rule at its default and check that the node is held by it")
     ap.add_argument("--model", default=None, help="real-model mode: an installed model to measure, e.g. qwen2.5:3b")
+    ap.add_argument("--expect-idle-lost", choices=("window", "user_input"), default=None,
+                    help="idle-lost mode: make this idle condition turn false while an eval runs and check it is stopped")
+    ap.add_argument("--hang", type=int, default=40,
+                    help="idle-lost mode: seconds the mock waits before each answer (20-120, default 40)")
     args = ap.parse_args()
     real = args.ollama_url is not None or args.model is not None
     if real:
@@ -331,6 +342,14 @@ def main() -> int:
     model = args.model if real else MODEL
     if args.expect_blocked and real:
         print("--expect-blocked runs with the mock only", file=sys.stderr)
+        return 2
+    lost = args.expect_idle_lost
+    if lost and (real or args.expect_blocked or not 20 <= args.hang <= 120):
+        print("--expect-idle-lost runs with the mock only, without --expect-blocked, and --hang must be 20-120",
+              file=sys.stderr)
+        return 2
+    if lost == "user_input" and os.name != "nt":
+        print("--expect-idle-lost user_input needs Windows (it makes the input through the Windows API)", file=sys.stderr)
         return 2
     if not 30 <= args.timeout <= 900 or not 60 <= args.idle_after <= 600:
         print("--timeout must be 30-900 and --idle-after 60-600", file=sys.stderr)
@@ -403,7 +422,9 @@ def main() -> int:
                 return 2
         else:
             ol_env = child_env(work, {"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "MOCK_OLLAMA_MODELS": MODEL,
-                                      "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"})
+                                      "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1",
+                                      # Idle-lost mode: a slow answer keeps the eval running (deploy/mock_ollama.py).
+                                      "MOCK_OLLAMA_HANG_S": str(args.hang if lost else 0)})
             start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
             ol_url = f"http://127.0.0.1:{ol_port}"
             if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
@@ -449,6 +470,17 @@ def main() -> int:
                                  "never_on_battery": args.expect_blocked == "battery_unknown",
                                  "allow_gpu_with_loaded_models": True,
                                  "require_no_user_input": args.expect_blocked == "user_input"}}
+        window_end = None
+        if lost == "window":
+            # One local-time window from a minute ago until about 150 s after the settling period ends (room for a node that
+            # starts slowly, such as the Go node on the PC), rounded up to
+            # the next whole minute (the nodes read windows by the minute). Midnight wrap is allowed by every node.
+            now = datetime.datetime.now().replace(second=0, microsecond=0)
+            window_end = now + datetime.timedelta(minutes=1 + (time.localtime().tm_sec + args.idle_after + 150) // 60)
+            begin = now - datetime.timedelta(minutes=1)
+            cfg["self_training"]["windows"] = [f"{begin:%H:%M}-{window_end:%H:%M}"]
+        if lost == "user_input":
+            cfg["self_training"]["require_no_user_input"] = True
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
         node_argv, node_env = node_command(args.node, node_bin, work, work / "node.json")
@@ -459,12 +491,24 @@ def main() -> int:
             _, s = http(node_status)
             return (s or {}).get("self_training") or {}
 
-        # Up to the settling period for the first status: against a real Ollama with many installed models the Go node
-        # answered its status only after about 30 s on the PC (batch st5, 2026-11-14), still inside the settling period.
-        first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, max(30, args.idle_after - 5))
+        # Up to 120 s for the first status: the Go node on the PC answered its status only after about 30 s against a
+        # real Ollama (batch st5, 2026-11-14) and after about a minute with the mock (batch st6, 2026-11-15). The settling
+        # period counts from the node's own start, so a late first reading still falls inside it.
+        # Wait for the node's first idle reading, not only its first status: before it, a node's status page shows
+        # "not idle" with no reason (the TypeScript node under load, cloud run 2026-11-15), which says nothing yet.
+        def first_reading():
+            s = node_st()
+            return s if s.get("enabled") and (s.get("idle_blocked_by") or s.get("idle_ready")) else None
+
+        first = wait_for("node status", first_reading, 120)
+        if not first:
+            first = node_st() or None  # no reading in time: the check below shows what the node reported
         # Some nodes (TypeScript) list "settling" only when nothing else holds them, so in blocked mode the rule
         # under test may be the reason shown instead.
-        held = ("settling", args.expect_blocked) if args.expect_blocked else ("settling",)
+        # In idle-lost user_input mode the node may still be held by input made just before the run (the previous run's
+        # mouse moves, PC batch st6), which is also "not idle yet".
+        held = ("settling", args.expect_blocked) if args.expect_blocked else (
+            ("settling", "user_input") if lost == "user_input" else ("settling",))
         settling = bool(first) and first.get("idle_ready") is False and any(h in (first.get("idle_blocked_by") or []) for h in held)
         if real and first and first.get("idle_ready") is False:
             # Against a real Ollama the first status can come before the node's first idle check, with no reason
@@ -476,7 +520,56 @@ def main() -> int:
         _, view = http(st_url, key=admin)
         c.check(bool(view) and view["counters"]["sent"] == 0, "gateway: no eval is sent while the node is still settling")
 
-        if args.expect_blocked:
+        if lost:
+            # 6c. Idle-lost mode (--expect-idle-lost, added 2026-11-15): the eval must start, then stop with
+            #     aborted / idle_lost once the condition turns false, and nothing may be stored.
+            def sent():
+                _, v = http(st_url, key=admin)
+                return v if v and v["counters"]["sent"] >= 1 and v.get("in_flight") == 1 else None
+
+            view = wait_for("eval sent", sent, args.timeout)
+            c.check(bool(view), "gateway: an eval is sent and running once the node turned idle")
+            if view and window_end is not None:
+                c.check(datetime.datetime.now() < window_end, "the eval started before the time window closed")
+            if view and lost == "user_input":
+                import ctypes  # Windows only (checked above); standard library
+                time.sleep(3)
+                # SECURITY: a zero-pixel relative mouse move (MOUSEEVENTF_MOVE = 1, dx = dy = 0): it updates the
+                # system's last-input time and moves, clicks and types nothing.
+                for _ in range(3):
+                    ctypes.windll.user32.mouse_event(1, 0, 0, 0, 0)
+                    time.sleep(1)
+            limit = args.hang * 8 + 60
+            if window_end is not None:
+                limit = max(30, int((window_end - datetime.datetime.now()).total_seconds())) + 60
+
+            def ended():
+                _, v = http(st_url, key=admin)
+                return v if v and v.get("in_flight") == 0 and v["counters"]["sent"] >= 1 else None
+
+            view = wait_for("eval stopped", ended, limit) if view else None
+            if window_end is not None and view:
+                c.check(datetime.datetime.now() >= window_end - datetime.timedelta(seconds=5),
+                        "the eval ran until the time window closed")
+            counters = (view or {}).get("counters") or {}
+            c.check(bool(view) and counters.get("aborted") == 1 and counters.get("completed") == 0,
+                    f"gateway: the eval was stopped and counted as aborted [counters: {counters}]")
+            c.check(bool(view) and view.get("total") == 0, "gateway: no score row was stored for the stopped eval")
+            _, stats = http(ol_url + "/mock/stats")
+            served = ((stats or {}).get("generations") or {}).get(MODEL, -1)
+            c.check(0 <= served < 8, f"backend: the eval did not run all 8 generations ({served} started)")
+            token = "outside_windows" if lost == "window" else "user_input"
+            # The node may list only idle_work for a moment while the stopped eval winds down (Python node on the PC,
+            # batch st6), so poll briefly for the reason under test.
+            st = wait_for("node reason", lambda: (lambda s: s if token in (s.get("idle_blocked_by") or []) else None)(node_st()),
+                          20) or node_st()
+            if lost == "window":
+                c.check(st.get("idle_ready") is False and token in (st.get("idle_blocked_by") or []),
+                        f"node: not idle afterwards, held by {token} [node reports: {st.get('idle_blocked_by')}]")
+            time.sleep(2)  # let the node write its log line
+            node_log = (work / "node.log").read_text(errors="replace")
+            c.check("idle_lost" in node_log, "node log: the eval ended with the outcome idle_lost")
+        elif args.expect_blocked:
             # 6b. Blocked mode (--expect-blocked, added 2026-11-14): the one rule under test keeps its default, so on
             #     a machine where that reading is missing (battery_unknown) or someone is using it (user_input) the
             #     node must never report idle and the gateway must send nothing, even after the settling period.
@@ -558,7 +651,7 @@ def main() -> int:
         else:
             shutil.rmtree(work, ignore_errors=True)
     tail = f", {c.skipped} skipped" if c.skipped else ""
-    label = f"{args.node} node" + (f", real model {model}" if real else "") + (f", expect blocked by {args.expect_blocked}" if args.expect_blocked else "")
+    label = f"{args.node} node" + (f", real model {model}" if real else "") + (f", expect blocked by {args.expect_blocked}" if args.expect_blocked else "") + (f", expect idle_lost by {lost}" if lost else "")
     print(f"selftrain-e2e ({label}): {c.passed} passed, {c.failed} failed{tail}")
     return 0 if c.failed == 0 and c.passed > 0 else 1
 

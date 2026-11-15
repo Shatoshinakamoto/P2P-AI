@@ -1,0 +1,50 @@
+--- PASS: TestAutopilotTersePrompts (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.019s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	81.911s
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: devices only from the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS gateway: published ports bind loopback only
+PASS mock-ollama: cap_drop: [ALL]
+PASS mock-ollama: no cap_add outside the allow-list
+PASS mock-ollama: devices only from the allow-list
+PASS mock-ollama: no-new-privileges:true
+PASS mock-ollama: default seccomp/AppArmor/SELinux kept
+PASS mock-ollama: not privileged
+PASS mock-ollama: no host network_mode
+PASS mock-ollama: no host pid
+PASS mock-ollama: no host ipc
+PASS mock-ollama: no host uts
+PASS mock-ollama: no docker.sock mount
+PASS mock-ollama: read_only root filesystem
+PASS mock-ollama: mem_limit set
+PASS mock-ollama: pids_limit set
+PASS mock-ollama: published ports bind loopback only
+PASS node: cap_drop: [ALL]
+PASS node: no cap_add outside the allow-list
+PASS node: devices only from the allow-list
+PASS node: no-new-privileges:true
+PASS node: default seccomp/AppArmor/SELinux kept
+PASS node: not privileged
+PASS node: no host network_mode
+PASS node: no host pid
+PASS node: no host ipc
+PASS node: no host uts
+PASS node: no docker.sock mount
+PASS node: read_only root filesystem
+PASS node: mem_limit set
+PASS node: pids_limit set
+PASS node: published ports bind loopback only
+compose-hardening-check: 45 passed, 0 failed

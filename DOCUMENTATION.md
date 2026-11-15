@@ -9327,6 +9327,7 @@ Not claimed: this design does not make a deployment compliant with any framework
 - Completion is decided only by the checks. The model is never asked whether the project is done. The dossier (`GET /v1/missions/{id}/dossier`) holds the check results with the tail of stdout and stderr (16 KiB each, control characters removed, SHA-256 of the evidence), the source manifest digest the runner reported, the project version, the agent runs, tool calls, tokens, cycles and the task board. The evidence is the runner's own report; export the project to keep the source with it.
 - Broken tests rank worst (2026-11-12): a tests check whose module could not be imported or collected (unittest `_FailedTest` / "Failed to import test module", pytest "ERROR collecting" / "errors during collection", or a top-level `SyntaxError`, `IndentationError`, `TabError` line) now scores as the worst result of that check. Before, it counted as one failing test and could rank better than the honest failures it replaced, so rollback kept the broken file (eval round 5: `inventory` ended with `report.py` written on one line, `config_merge` with `config.py` holding `<updated_content>`). Now such an attempt is undone like any other worse attempt. The output is untrusted, so this can only rank a result worse, never pass it. Mission reads also show `tasks_retried`: done tasks that best-of-N put back on the board after a rollback undid their change (the smoke check "finished tasks are never lost" counts them).
 - Find-definition hint (2026-11-12): when a work run is offered `find_definition` (toolkit code-nav, [code-nav.md](docs/features/code-nav.md)), its task gets a fixed gateway sentence, before the copied DATA, telling it to look up where the failing function or class is defined and fix it there. It is gateway text only, never text from files or the model.
+- Final check after the time limit (2026-11-15): when `max_minutes` or `max_hours` runs out while an agent run is open, the gateway cancels that run, verifies the copy once (the run's writes are already in it) and then stops: passing checks complete the mission with its dossier, failing ones stop it with the limit as reason. No new work starts, and a grace period of 25 minutes bounds the overshoot. Event `final_check`. Eval round 8 lost a fixed task (`two_bugs`) because the stop came before the checks.
 - Minute limit (2026-11-12): a create request may set `max_minutes` (whole number, 1 to `max_hours`×60; left out means the hour limit alone). The gateway checks it before every step with the hour limit, the smaller wins, and the mission stops with the reason `max_minutes`. It can only shorten a mission, never lengthen it past the gateway's `GATEWAY_MISSION_MAX_HOURS` cap. A step that is already running (one agent run or check) finishes first, so a mission can end up to one step after the limit. `deploy/smoke_autopilot.py` sets it five minutes below `SMOKE_AP_TIMEOUT_S`, so a long eval task ends with a recorded reason instead of the harness giving up on a running mission.
 - Stop reasons added: `checks_unavailable_<code>` (pause: a check could not run, for example `no_copy`; fix the copy or policy and resume), `stalled` (pause: the same checks failed on 3 verifications in a row), `run_errors`, `exec_not_allowed` (stop: the operator narrowed `GATEWAY_EXEC` or switched tools off), `max_cycles` (stop). Stopping, pausing, the kill switch and a lost key also cancel the agent run of the mission.
 - Mission view adds `run_id`, `waiting_approval`, `tool_calls`, `verifications`, `checks_passed`/`checks_total`, `tasks_done`/`tasks_total`, `has_dossier`; `GET /v1/missions/{id}` adds `acceptance`, `tasks`, `checks`, `runs`.
@@ -9413,6 +9414,8 @@ only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the sli
 | 4 | 8c8bc8b | 5 of 10 (write guard) | [2026-11-11_145500Z_autopilot_8c8bc8b](HistoryTest/runs/2026-11-11_145500Z_autopilot_8c8bc8b/RUN.md) |
 | 5 | c726091 | 6 of 10 (import reach; two_files passes) | [2026-11-11_192300Z_autopilot_c726091](HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) |
 | 6 | 19f7c12 | 6 of 10 (find_definition, broken files rolled back; inventory passes, two_files fails) | [2026-11-12_005200Z_autopilot_19f7c12](HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) |
+| 7 | 13f8b01 | weak tasks repeated: 3 of 11 runs (A arm, hints off) | [2026-11-14_184812Z_autopilot_13f8b01](HistoryTest/runs/2026-11-14_184812Z_autopilot_13f8b01/RUN.md) |
+| 8 | e0bb96f | hints on (B arm): seed 4 of 5, weak 1 of 10 | [2026-11-14_193900Z_autopilot_e0bb96f](HistoryTest/runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md) |
 
 Cloud unit runs of the 2026-11-12 changes: [minute limit](HistoryTest/runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md), [find_definition hint](HistoryTest/runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md), [broken tests rank worst](HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md).
 
@@ -18436,14 +18439,20 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | Windows PC batch st5 (e60e0de) | [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md): real model qwen2.5:3b (Go, Python), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, mock control | partial: every node behaved as expected; 5 failed lines are one over-strict script check (fixed, re-run queued as st5b). The earlier record [2026-11-14_190906Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190906Z_selftrain_e60e0de/RUN.md) is invalid (logs missing) |
 | Windows PC batch st5b (10fdd6b) | [2026-11-14_191935Z_selftrain_10fdd6b](HistoryTest/runs/2026-11-14_191935Z_selftrain_10fdd6b/RUN.md): mock control (Go), TypeScript `--expect-blocked battery_unknown`, Go and Python `--expect-blocked user_input` with real mouse input, real model qwen2.5:3b (Go, Python) | partial: 70 passed, 0 failed, 5 skipped; the Docker step did not start (a `--report`/`--logs` argument bug in `scripts/p2p.py`, fixed in 97df769) |
 | Windows PC batch st5c, Docker (97df769) | [2026-11-14_193553Z_selftrain_97df769](HistoryTest/runs/2026-11-14_193553Z_selftrain_97df769/RUN.md): `scripts/p2p.py docker-selftrain`, both node containers opted in through `P2P_NODE_SELF_TRAINING=1`, Docker Desktop (WSL2) | pass (9 of 9, 89 s) |
+| Idle-lost mode, cloud (8eac299, 774cbca, 6af7f1f) | [2026-11-15_030425Z_selftrain_8eac299](HistoryTest/runs/2026-11-15_030425Z_selftrain_8eac299/RUN.md): `selftrain_e2e.py --expect-idle-lost window` for Go, Python, Rust and TypeScript (the node's time window closes mid-eval); [2026-11-15_030425Z_selftrain_774cbca](HistoryTest/runs/2026-11-15_030425Z_selftrain_774cbca/RUN.md): TypeScript under full CPU load; [2026-11-15_032350Z_selftrain_6af7f1f](HistoryTest/runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md): Go and Python after the timing fixes | partial, 93 passed, 1 failed (TypeScript's first status under load, fixed); pass 13 of 13; pass 26 of 26 |
+| Windows PC batch st6 (8eac299) | [2026-11-15_025447Z_selftrain_8eac299](HistoryTest/runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md): idle-lost mode, window for all five nodes, user_input (a zero-pixel mouse move through the Windows API) for Go and Python | partial: every node stopped the eval with `aborted` / `idle_lost` and stored no score; 90 passed, 4 failed, all four check timing in the script (fixed, rerun as st6b) |
+| Windows PC batch st6b (fc9727a) | [2026-11-15_032329Z_selftrain_fc9727a](HistoryTest/runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md): the four st6 misses again with the fixed script (window: Go, Python, Rust; user_input: Go then Python) | pass (68 of 68) |
 
 Tested on the PC in batch st5 (2026-11-14, [2026-11-14_190938Z_selftrain_e60e0de](HistoryTest/runs/2026-11-14_190938Z_selftrain_e60e0de/RUN.md)): a real model
 (qwen2.5:3b in the host Ollama, GPU) answering the eval through the Go and the Python node, 4 of 8 passed, the model
 unloaded afterwards; the TypeScript node with the default battery rule held by `battery_unknown`; real Windows input
 (SendInput) holding the Go and the Python node in `user_input`, with no eval sent. Batch st5b repeated these with the fixed
 script check (70 passed, 0 failed), and st5c ran the node containers with the switch on (`scripts/p2p.py
-docker-selftrain`, 9 of 9). Not tested yet: a reading that turns false while an eval runs (the eval should end with
-`idle_lost`); the nodes on macOS; busybox. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
+docker-selftrain`, 9 of 9). A reading that turns false while an eval runs was tested in batch st6 (2026-11-15): with the time window
+closing mid-eval, all five nodes stopped the eval with `idle_lost` within the probe interval, and with a real mouse
+move the Go and the Python node stopped it about 4 s later; the gateway counted each as aborted and stored no score;
+batch st6b repeated the four runs whose checks had missed on timing, 68 of 68.
+Not tested yet: the nodes on macOS; busybox. The C++ build that downloads its four pinned dependencies ran on the PC (batches st1 to st4). For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ### Sources
@@ -35552,6 +35561,7 @@ no Docker.
 python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
                             [--ollama-url http://127.0.0.1:PORT --model NAME]
                             [--expect-blocked battery_unknown|user_input]
+                            [--expect-idle-lost window|user_input [--hang S]]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
@@ -35563,6 +35573,8 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--ollama-url` | none (the mock) | `http://<loopback>:<port>`: host `127.0.0.1`, `localhost` or `::1`, explicit port, no path, user, query or fragment | Real-model mode (added 2026-11-14): use an Ollama that already runs on this machine instead of the mock. Needs `--model`. Anything outside the allowed form exits 2. | The allow-list keeps the eval prompts and the model commands on this machine (CWE-918). The node is given `allowed_models: [NAME]` and `auto_load: false`. |
 | `--model` | none | an Ollama model name (`^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$`), already installed | Real-model mode: the model the node measures. The script never pulls: a model that is not in `/api/tags` exits 2. It also exits 2 when the Ollama has **another** model loaded, so the run never measures, pins or unloads a model you are using. When the model is not loaded yet, the script loads it (keep alive 900 s) and unloads it at the end, because the node's eval calls set `keep_alive: -1`. When it was already loaded, it stays loaded. Any score from 0 to 8 passes, and the generation count check is reported as SKIP. | Loading a model takes memory and, on a CPU, minutes; use a small model such as `qwen2.5:3b`. While the run lasts, do not load two more models in the same Ollama: the node's cap of 2 loaded models would unload the largest. |
 | `--expect-blocked` | none | `battery_unknown`, `user_input` | Blocked mode (added 2026-11-14): the named idle rule keeps its node default (`never_on_battery: true` or `require_no_user_input: true`) and the check becomes "the node never turns idle and nothing is sent": after the settling period plus 20 s the node must list that reason and the gateway must have sent no eval and stored no score. For a machine without a battery reading (the TypeScript node on Windows) or one where input is made during the run (the PC batch runs a zero-pixel mouse mover). Mock only; with `--ollama-url` it exits 2. | none: it only puts back a default the normal mode relaxes |
+| `--expect-idle-lost` | none | `window`, `user_input` | Idle-lost mode (added 2026-11-15): the mock waits `--hang` seconds before each answer, so the eval is still running when an idle condition turns false. `window` gives the node one local-time window (`self_training.windows`) that closes about 150 s after the settling period, rounded up to a whole minute; it runs on any OS. `user_input` keeps `require_no_user_input: true` and, once the eval runs, makes three zero-pixel mouse moves through the Windows API (`mouse_event`, `MOUSEEVENTF_MOVE`, dx = dy = 0); Windows only (elsewhere it exits 2), and nobody may use the machine during the settling period. Checks: the eval is sent and running; it stops (`window`: not before the window closed); the gateway counts it as `aborted`, none `completed`, and stores no score; fewer than 8 generations started; the node log names the outcome `idle_lost`; with `window`, the node then lists `outside_windows`. Mock only, not with `--expect-blocked`. | The mouse move clicks, moves and types nothing; it only resets the system's last-input time. |
+| `--hang` | 40 | 20-120 | Idle-lost mode only: seconds the mock waits before each `/api/generate` answer (`MOCK_OLLAMA_HANG_S`). With 8 prompts the eval would last 8 times this, longer than the window. | none |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -35647,6 +35659,12 @@ python3 scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:11434 --model qwe
 
 # Blocked mode: the TypeScript node on Windows has no battery reading, so it must stay held
 python scripts/selftrain_e2e.py --node typescript --expect-blocked battery_unknown
+
+# Idle-lost mode: the time window closes while the eval runs (any OS, about 5 minutes)
+python3 scripts/selftrain_e2e.py --node python --expect-idle-lost window
+
+# Idle-lost mode on Windows: a zero-pixel mouse move while the eval runs
+python scripts/selftrain_e2e.py --node go --expect-idle-lost user_input
 
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
@@ -36023,6 +36041,7 @@ Docker flags used: `-d`, `--name`, `--read-only`, `--cap-drop`, `--security-opt`
 | `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` starts the mission with Auto-approve (needs `GATEWAY_AUTOPILOT_AUTO_APPROVE=true` on the gateway; the e2e cmd sets both) and also approves any change still waiting, as a fallback. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
+| `SMOKE_MAX_CYCLES` | `6` | Cycle cap of the Autopilot mission (1 to 20). The quick eval tier uses `3`. |
 | `SMOKE_FIXTURE` | `calc` | Eval suite task from `deploy/autopilot_evals.py` (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`); an unknown name stops the script. See [files/autopilot-evals.md](docs/files/autopilot-evals.md). |
 | `SMOKE_SKIP_IMPROVE` | `0` | `1` skips the Auto Improve part (and its kill-switch step), for eval loops that measure only Autopilot. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
@@ -36058,6 +36077,23 @@ Python standard library only. Test image `p2p-ai/node:dev` (copies the script). 
 ### Running on CPU with the bundled Ollama (`deploy/compose.ollama.yml`)
 
 CPU-only inference of a 7b model takes minutes per answer, so a full Autopilot run can take 1 to 3 hours. Set `SMOKE_AP_TIMEOUT_S=7200` (or more) and bound any model warm-up: call it with a timeout (the PC script `run-autopilot-e2e9.cmd` kills a warm-up after 900 s and goes on, since the node loads the model on the first agent call). An unbounded `ollama run` warm-up once hung for an hour. An agent run that hits its own time limit (15 minutes at level 0, doubled per escalation) counts as a failed attempt, so slow hardware also uses up attempts faster; prefer a GPU or a 3b model for quick checks.
+
+### Eval tiers (shorter PC runs)
+
+Requested 2026-11-15: full eval rounds took 4 to 8 hours of PC time and the last ones gave little new signal. Keep the **same model** as earlier rounds (`qwen2.5-coder:7b`) so results stay comparable, and pick a tier from `TIERS` in `deploy/autopilot_evals.py`:
+
+| Tier | Tasks | Settings | PC time (CPU, 7B) | Use for |
+|---|---|---|---|---|
+| `quick` | calc, two_files, inventory | `SMOKE_MAX_CYCLES=3`, `SMOKE_AP_TIMEOUT_S=1200` | about 45 min | every engine change; one sanity task plus the two tasks whose result flipped between rounds 5 and 8 |
+| `standard` | all ten | `SMOKE_MAX_CYCLES=6`, `SMOKE_AP_TIMEOUT_S=3600` | 4 to 5 h | a milestone comparison with rounds 4 to 6 |
+
+Why the quick settings: in rounds 5 to 8 a task the model had not fixed by cycle 3 was fixed later only a few times, and failing tasks used most of the PC time (25 to 55 minutes each at 6 cycles). With a 20-minute wait the mission stops itself after 15 minutes (`max_minutes`), and the gateway's final check (2026-11-15) still counts a fix the last run wrote.
+
+Other ways to save time, in order of effect:
+- **GPU instead of CPU, same model.** `deploy/compose.host-ollama.yml` points the node at the host's native Ollama (which uses the AMD GPU on Windows) through `ollama-guard`. Pull the same tag on the host (`ollama pull qwen2.5-coder:7b`). Answers are several times faster; note the change of hardware in the HistoryTest record, since timings are then not comparable with CPU rounds.
+- **Build once.** Build the stack and the `autopilot-e2e` image once before the task loop, then use `run --rm` without `--build` per task.
+- **One stack for all tasks**, as the batch scripts already do; never restart it between tasks.
+- **Repeat only on a change.** Run the quick tier per change; repeat a task (two samples) only when its result flips.
 
 
 <!-- source: docs/commands/smoke-toolkits.md -->
@@ -37361,6 +37397,19 @@ or remove files there).
 #### `mock-ollama`
 
 A test-only Ollama stand-in (`deploy/mock_ollama.py`) that serves `P2P_MODEL`.
+
+The script also reads these variables (native test scripts set them; Compose leaves them at their defaults):
+
+| Variable | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `MOCK_OLLAMA_MODELS` | comma list | none (required) | model names | The models it serves. |
+| `MOCK_OLLAMA_PORT` | integer | `11434` | 1-65535 | Listen port. |
+| `MOCK_OLLAMA_HOST` | string | `0.0.0.0` | `0.0.0.0`, `127.0.0.1` | Bind address; native scripts use loopback. |
+| `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](docs/commands/pull-heartbeat-e2e.md)). |
+| `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](docs/commands/selftrain-e2e.md) idle-lost mode). |
+
+Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
+120 s per request (CWE-400). Test only, never in a production stack.
 
 #### `smoke` (profile `test`)
 
@@ -38973,6 +39022,10 @@ Changes are approved by the project owner in the pull request.
 - A task that is too easy or too hard says nothing. Keep a spread, and watch for one that every model passes or fails.
 - The tasks are public, so a model may have seen similar code. The suite compares engine versions and local models; it is not a capability claim.
 - The fixtures are never executed by the harness itself. The tests run in the sandbox, so a mistake in a fixture cannot reach the host.
+
+### Eval tiers (added 2026-11-15)
+
+`TIERS` names which tasks a batch runs: `quick` (calc, two_files, inventory; about 45 minutes on CPU with `SMOKE_MAX_CYCLES=3` and `SMOKE_AP_TIMEOUT_S=1200`) and `standard` (all ten). Requested by the project owner to shorten PC runs while keeping the same model. Changing a tier changes what later rounds compare against, so note it in the HistoryTest record. `scripts/check_autopilot_evals.py` refuses a tier with unknown or repeated tasks. See [commands/smoke-autopilot.md](docs/commands/smoke-autopilot.md), "Eval tiers".
 
 
 <!-- source: docs/files/compose-allowlist.md -->

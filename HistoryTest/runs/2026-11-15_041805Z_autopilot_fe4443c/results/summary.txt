@@ -1,0 +1,11 @@
+id: 2026-11-15_041805Z_autopilot_fe4443c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 84.3
+commit: fe4443cfe2784ed85aa4f48c30b918d67d157f4e
+machine: cloud

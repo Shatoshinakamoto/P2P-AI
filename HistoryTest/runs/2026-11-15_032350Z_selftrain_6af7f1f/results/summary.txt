@@ -1,0 +1,11 @@
+id: 2026-11-15_032350Z_selftrain_6af7f1f
+verdict: pass
+verdict_reason: not recorded
+passed: 26
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6af7f1fe
+machine: cloud

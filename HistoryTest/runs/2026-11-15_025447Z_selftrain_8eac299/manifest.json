@@ -1,0 +1,224 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9615b023464a8708f44e3719c2967c36fe9edc2308fc5b1ef8048a302b185316",
+   "size": 4922
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "62842bd7432907e8c42255515a8009abba2ff8fde70d80f884ede0ed000dbeee",
+   "size": 130
+  },
+  "logs/st6-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-done.txt": {
+   "sha256": "7ccb60b5f484ea671cb60f5aacb6be457c3093bb6c5e4dd2b0020801648cdad9",
+   "size": 35
+  },
+  "logs/st6-e2e-input-go-gateway.log": {
+   "sha256": "55ea649e73dd967b7fd4e12ff7a1a5f30555966d790bdfa68d345c7f575e7ad7",
+   "size": 23594
+  },
+  "logs/st6-e2e-input-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-input-go-node.log": {
+   "sha256": "e2af5028d58f1be1395a275b1132a472884efd438709f478ef30e842aeecd512",
+   "size": 262
+  },
+  "logs/st6-e2e-input-go.log": {
+   "sha256": "f07e2e9492444fc2776569f31fb621638aed584b3ba1291f1266a2b27c1e5b41",
+   "size": 910
+  },
+  "logs/st6-e2e-input-python-gateway.log": {
+   "sha256": "36cf59e6f0f73b74cf117747813d07bd4e8fbf68ef50361cdcd945bce0c9b0cc",
+   "size": 43114
+  },
+  "logs/st6-e2e-input-python-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-input-python-node.log": {
+   "sha256": "8163ed54e77b69a6377147ee0f6e16debb47840e66b863a7a257bff4f9269e15",
+   "size": 282
+  },
+  "logs/st6-e2e-input-python.log": {
+   "sha256": "ae37888f410f6afa6d4b04bce711305d9d441e3e72ce4f421eca936ea7abe990",
+   "size": 944
+  },
+  "logs/st6-e2e-window-cpp-gateway.log": {
+   "sha256": "cf9f2f1166d261d37c42a3dda901ed26d6cdc7240dfb66f21532a58bc19c51fd",
+   "size": 65180
+  },
+  "logs/st6-e2e-window-cpp-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-window-cpp-node.log": {
+   "sha256": "e341d1338957b7e317f40785a7467109eb6da1d35f5b945f93f40ca57eaac145",
+   "size": 141
+  },
+  "logs/st6-e2e-window-cpp.log": {
+   "sha256": "7f47a17443fe8fd658e4125562110518d9a84353638779d7595aee08d6464c52",
+   "size": 1104
+  },
+  "logs/st6-e2e-window-go-gateway.log": {
+   "sha256": "8c9d11b3ba50912447144fe680686b76b700be41d850398bc44067a34c990e29",
+   "size": 71092
+  },
+  "logs/st6-e2e-window-go-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-window-go-node.log": {
+   "sha256": "2ba23148f22b27f0ec3633783288c33992a0a9c62f5085ba7cc355b937f99756",
+   "size": 265
+  },
+  "logs/st6-e2e-window-go.log": {
+   "sha256": "d431047e4cfb7a1b6d4b50f6f6744d71d9b7529556b80c0b4f04879f33ccb194",
+   "size": 1137
+  },
+  "logs/st6-e2e-window-python-gateway.log": {
+   "sha256": "457881677c08c96e230efb491d9b7a71770d06a5b393cdc8b24390fe053bc2a4",
+   "size": 64432
+  },
+  "logs/st6-e2e-window-python-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-window-python-node.log": {
+   "sha256": "b2df94d0d2bc3069711fad41b657e159b8bef928d8232b5cef3512ee96170304",
+   "size": 284
+  },
+  "logs/st6-e2e-window-python.log": {
+   "sha256": "757aa41f165a8cf182ca6dfa2efe860c07f90c27885a86d05e6121b9f5ff3571",
+   "size": 1101
+  },
+  "logs/st6-e2e-window-rust-gateway.log": {
+   "sha256": "ad8ab9c32a187860ae6d55820cfece0285da8feab47745c9c5a481620ffdd360",
+   "size": 56204
+  },
+  "logs/st6-e2e-window-rust-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-window-rust-node.log": {
+   "sha256": "ca9c3e34b209dcf881ff25a07eb57c93f27d44f58466415fb645aa487d8f974a",
+   "size": 138
+  },
+  "logs/st6-e2e-window-rust.log": {
+   "sha256": "2b5d0aca5a5d1a6dae85cfaff1276f6037c4343a9a13b4c24e98cf00a0af0e8d",
+   "size": 1099
+  },
+  "logs/st6-e2e-window-typescript-gateway.log": {
+   "sha256": "819317793c46593962afdadba7f309d2a786ce07c442fe8337d949ac4e47e09c",
+   "size": 64806
+  },
+  "logs/st6-e2e-window-typescript-mock-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st6-e2e-window-typescript-node.log": {
+   "sha256": "7334d3bd678d8d50a45ff84c22807fa37565a1cf8bb1db17597217dc46e15a0f",
+   "size": 139
+  },
+  "logs/st6-e2e-window-typescript.log": {
+   "sha256": "a79b2a86943627d69a2bb62e2da0ddda661ff897dea7d373803d0bd4e21fdbfe",
+   "size": 1124
+  },
+  "logs/st6-env.log": {
+   "sha256": "c6aa04b980e3aada1a8d48f9061a38199c09b5b115c8c4fd35a37805f98d81cf",
+   "size": 185
+  },
+  "logs/st6-hash.txt": {
+   "sha256": "d188cb8a9b7bac9dd70d74727f9d34504473d0ed19ea00b342c329bd3cc14b59",
+   "size": 169
+  },
+  "logs/st6-mock.log": {
+   "sha256": "26ec24421b793163c3066cc86816a4a90f5abb7a151ecac9e0995ecf6be1b1da",
+   "size": 119
+  },
+  "logs/st6-node-cpp.log": {
+   "sha256": "77154800b89f74444739c9ca41896fb4ffe0d2c550afdb93c089f446c22036a3",
+   "size": 4662
+  },
+  "logs/st6-sha.txt": {
+   "sha256": "72835a902e644784542193f42ddc92ff0728c330659088ff0607d89819e6e20c",
+   "size": 41
+  },
+  "logs/st6-start.txt": {
+   "sha256": "b069e66bfcd84247ee0ecc6db589ad87a20d49f246ba39a5288c6fb4c4f95190",
+   "size": 35
+  },
+  "logs/st6-ts-ci.log": {
+   "sha256": "f2b3fb4bd195e19fa406be88d6dde4040a832f96f4dd0b81e63a660f10cf9210",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "79e918f696201b6768ed18bf4af91dad8b470981a51ff7c3ea630cd91274f60d",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55b1ce8f8d2f2d15a55a2c5ff52b929c4dc2cd3082e58575f98129efcc2fd96e",
+  "run_id": "2026-11-15_030425Z_selftrain_8eac299"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-15T03:22:39Z",
+  "commit": "8eac299e",
+  "count_unit": "",
+  "date_utc": "2026-11-15T02:54:47Z",
+  "dirty": false,
+  "duration_s": 1176.0,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_025447Z_selftrain_8eac299",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 90,
+  "record": "imported",
+  "redactions": {
+   "logs/st6-e2e-input-go.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-input-python.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-window-cpp.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-window-go.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-window-python.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-window-rust.log": {
+    "username": 1
+   },
+   "logs/st6-e2e-window-typescript.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Self-training batch st6 on the Windows PC: an eval stops when idle is lost (all five nodes)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

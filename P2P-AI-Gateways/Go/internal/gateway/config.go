@@ -185,6 +185,16 @@ type Config struct {
 	// AutopilotRepoMap (GATEWAY_AUTOPILOT_REPO_MAP, default true): the Autopilot plan prompt lists what the files named in
 	// the failing output define (kind, name, line; missions_repo_map.go). Names only, bounded; false leaves it out.
 	AutopilotRepoMap bool
+	// AutopilotTerse (GATEWAY_AUTOPILOT_TERSE, default false): the Autopilot plan and work prompts ask for short output
+	// (1 to 3 tasks with one-sentence details; no explanations or repeated code in replies). On CPU a 7B model writes
+	// about 5 tokens a second and writing was about 85% of model time in eval round 8, so fewer written tokens is the
+	// largest time saving. Off keeps the prompts byte-for-byte unchanged, so earlier eval rounds stay comparable.
+	AutopilotTerse bool
+	// AutopilotAutoTest (GATEWAY_AUTOPILOT_AUTO_TEST, default false): in an Autopilot work run, after a step that changed
+	// a file, the gateway runs the mission's tests itself (run_tests with the mission's tests check) and shows the result
+	// to the model with that step's tool results. This saves the model's own run_tests call and the "done" reply the
+	// finish guard sends back. The call is budgeted and approved like a model call. Needs a tests check and run_tests.
+	AutopilotAutoTest bool
 	// AutopilotRollback (GATEWAY_AUTOPILOT_ROLLBACK, default true): Autopilot saves a snapshot of the project copy at each
 	// new best check score and restores it when an attempt makes the score worse (missions_rollback.go). Needs a node with
 	// the workspace snapshot tools; elsewhere it is skipped.
@@ -724,6 +734,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("AUTOPILOT_ROLLBACK", "true")) {
 	case "0", "false", "no", "off":
 		c.AutopilotRollback = false
+	}
+	switch strings.ToLower(g("AUTOPILOT_TERSE", "false")) {
+	case "1", "true", "yes", "on":
+		c.AutopilotTerse = true
+	}
+	switch strings.ToLower(g("AUTOPILOT_AUTO_TEST", "false")) {
+	case "1", "true", "yes", "on":
+		c.AutopilotAutoTest = true
 	}
 	switch strings.ToLower(g("AUTOPILOT_REPO_MAP", "true")) {
 	case "0", "false", "no", "off":

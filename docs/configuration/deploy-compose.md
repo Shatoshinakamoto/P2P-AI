@@ -105,6 +105,19 @@ or remove files there).
 
 A test-only Ollama stand-in (`deploy/mock_ollama.py`) that serves `P2P_MODEL`.
 
+The script also reads these variables (native test scripts set them; Compose leaves them at their defaults):
+
+| Variable | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `MOCK_OLLAMA_MODELS` | comma list | none (required) | model names | The models it serves. |
+| `MOCK_OLLAMA_PORT` | integer | `11434` | 1-65535 | Listen port. |
+| `MOCK_OLLAMA_HOST` | string | `0.0.0.0` | `0.0.0.0`, `127.0.0.1` | Bind address; native scripts use loopback. |
+| `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](../commands/pull-heartbeat-e2e.md)). |
+| `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](../commands/selftrain-e2e.md) idle-lost mode). |
+
+Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
+120 s per request (CWE-400). Test only, never in a production stack.
+
 ### `smoke` (profile `test`)
 
 Runs `deploy/smoke.py` once against the gateway ([commands/compose-smoke.md](../commands/compose-smoke.md)).

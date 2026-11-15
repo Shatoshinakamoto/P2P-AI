@@ -61,3 +61,59 @@ func TestCondenseMsgs(t *testing.T) {
 		t.Fatal("under the limit nothing folds")
 	}
 }
+
+// TestAgentRunAutoTest checks GATEWAY_AUTOPILOT_AUTO_TEST in the executor. After a step that wrote a file, the
+// executor runs run_tests with the given arguments, through the same approval, and adds the result to the write's
+// tool result. The model then finishes without the finish guard's no_test reminder, so it makes two model calls
+// instead of four. autoTestArgs takes the mission's first tests check and ignores command checks.
+func TestAgentRunAutoTest(t *testing.T) {
+	ae, f, sn, owner, _, pid := sandboxToolsSetup(t, "all", workspaceRecord())
+	var seen string
+	m := newScript(f, callTools(toolCallOf("write_file", Map{"path": "b.txt", "text": "b"})), func(b Map) []Map {
+		msgs := b["messages"].([]any)
+		seen, _ = msgs[len(msgs)-1].(map[string]any)["content"].(string)
+		return answer("done")
+	})
+	key := ae.gw.Keys.Authenticate(owner)
+	tools, names, e := ae.gw.parseRunTools([]any{"read_file", "write_file", "run_tests"})
+	if e != nil {
+		t.Fatal(e.msg)
+	}
+	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: pid, Model: "m", Tools: names, State: agentQueued,
+		MaxSteps: 8, MaxToolCalls: 8, TimeoutS: 60, Trust: "trusted", CreatedAt: time.Now().Unix(), ApprovalTimeoutS: 30}
+	in := &agentInput{messages: []Map{{"role": "user", "content": "fix it"}}, options: Map{}, tools: tools, finishGuard: true,
+		autoTest: Map{"framework": "pytest"}}
+	jobs := sn.count()
+	if err := ae.gw.startAgentRun(run, in); err != nil {
+		t.Fatal(err)
+	}
+	// The write and then the automatic test run each wait for the owner's approval, as model calls do.
+	a := pendingOf(t, ae, owner, run.ID)
+	if a["tool"] != "write_file" {
+		t.Fatalf("first approval: %v", a)
+	}
+	mustStatus(t, decide(ae, owner, run.ID, Map{"approval_id": a["id"], "decision": "approve", "arguments_sha256": a["arguments_sha256"]}), 200, "approve write")
+	b := pendingOf2(t, ae, owner, run.ID, a["id"].(string))
+	if b["tool"] != "run_tests" {
+		t.Fatalf("second approval: %v", b)
+	}
+	mustStatus(t, decide(ae, owner, run.ID, Map{"approval_id": b["id"], "decision": "approve", "arguments_sha256": b["arguments_sha256"]}), 200, "approve tests")
+	got := waitRun(t, ae, owner, run.ID)
+	if got["state"] != agentCompleted || m.count() != 2 || got["tool_calls"] != float64(2) {
+		t.Fatalf("model calls = %d, run %v", m.count(), got)
+	}
+	if !strings.Contains(seen, "Tests after this change (run automatically):") || sn.count() != jobs+1 {
+		t.Fatalf("auto test result not shown (jobs %d -> %d): %q", jobs, sn.count(), seen)
+	}
+	if strings.Join(toolArgv(sn.last()), " ") == "" {
+		t.Fatal("no test job reached the sandbox")
+	}
+
+	checks := []acceptCheck{{ID: "c", Kind: "command", Argv: []string{"make"}}, {ID: "u", Kind: "tests", Framework: "unittest", Cwd: "src"}}
+	if a := autoTestArgs(checks); a["framework"] != "unittest" || a["cwd"] != "src" {
+		t.Fatalf("autoTestArgs: %v", a)
+	}
+	if autoTestArgs(checks[:1]) != nil {
+		t.Fatal("command checks only: no auto test")
+	}
+}

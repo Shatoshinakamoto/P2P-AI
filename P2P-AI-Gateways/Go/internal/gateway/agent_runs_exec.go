@@ -41,6 +41,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"maps"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -136,6 +137,12 @@ type agentInput struct {
 	// (all but the last agentKeepResults) are folded to a short head, so a small model's context stays usable over a long
 	// run (after OpenHands' condenser; deterministic, no extra model call). Event context.condensed.
 	condenseBytes int
+	// autoTest (Autopilot runs with GATEWAY_AUTOPILOT_AUTO_TEST; nil = off) is the run_tests arguments (the mission's own
+	// tests check: framework and cwd). After a step that changed a file, the executor runs the tests itself and adds the
+	// result to that step's last tool result, so the model sees it without writing a run_tests call or a "done" reply that
+	// the finish guard would send back (in eval round 8 those were about a third of all generated tokens). The call goes
+	// through agentBudgetedCall like a model call: same policy checks, approval, tool budget and events.
+	autoTest Map
 }
 
 // agentKeepResults is how many of the newest tool results a condensed run keeps whole.
@@ -385,6 +392,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			echo[i] = Map{"function": Map{"name": parsed[i].name, "arguments": parsed[i].echoArgs()}}
 		}
 		msgs = append(msgs, Map{"role": "assistant", "content": text, "tool_calls": echo})
+		lastWrite, stepTested := -1, false // message index of this step's last write result; tests run after it
 		for i, c := range parsed {
 			calls++
 			if _, isTool := allowed[c.name]; isTool {
@@ -408,9 +416,28 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 			if t, isTool := allowed[c.name]; isTool && t.Write {
 				wrote, untested = true, true
+				lastWrite, stepTested = len(msgs)-1, false
 			} else if c.name == "run_tests" || c.name == "test_matrix" {
-				untested = false
+				untested, stepTested = false, true
 			}
+		}
+		if in.autoTest != nil && lastWrite >= 0 && !stepTested && allowed["run_tests"].Name != "" && calls < agentMaxCallsPerRun {
+			// SECURITY: an ordinary run_tests call with the owner's own check arguments (no model text in them); it is
+			// counted, budgeted, policy-checked and approved like a model call (CWE-770, NIST AC-3).
+			calls++
+			g.agents.emit(id, "tool.auto_test", "", Map{"step": step}, func(r *agentRun) { r.ToolCalls = calls })
+			content, stop := g.agentBudgetedCall(ctx, run, step, len(parsed)+1, agentCall{name: "run_tests", args: maps.Clone(in.autoTest)}, allowed, cache, &executed)
+			if ctx.Err() != nil {
+				g.agentStop(ctx, id, "")
+				return
+			}
+			if stop != nil {
+				g.agentStop(ctx, id, stop.code)
+				return
+			}
+			prev, _ := msgs[lastWrite]["content"].(string)
+			msgs[lastWrite]["content"] = prev + "\n\nTests after this change (run automatically):\n" + content
+			untested = false
 		}
 		if in.condenseBytes > 0 {
 			if n := condenseMsgs(msgs, in.condenseBytes); n > 0 {

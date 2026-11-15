@@ -1,0 +1,2 @@
+# run in repository folder `HistoryTest/runs`, as an argument list (no shell)
+python3 -I /tmp/claude-0/-home-user/b7bb666b-8bc9-5c25-8164-fe2b654eb122/scratchpad/analysis/round_logs_analysis.py 2026-11-14_193900Z_autopilot_e0bb96f 2026-11-14_184812Z_autopilot_13f8b01 2026-11-12_005200Z_autopilot_19f7c12 2026-11-11_192300Z_autopilot_c726091

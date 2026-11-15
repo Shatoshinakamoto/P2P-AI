@@ -1,3 +1,21 @@
+## 2026-11-15 — Autopilot automatic test runs go through the normal tool policy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-770 (tool budget), CWE-88 (no model text in the arguments)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/agent_runs_exec.go`, `agent_runs.go`, `missions_autopilot.go`, `config.go`, `admin_ui.go`; `deploy/compose.yml`
+- **What changed:** with `GATEWAY_AUTOPILOT_AUTO_TEST`, the executor itself calls `run_tests` after a step that changed a file. The arguments come only from the owner's validated tests check (framework from the fixed list, confined cwd). The call goes through `agentBudgetedCall`, so it is policy-checked, waits for approval like any exec tool, counts against the run's tool budget and the per-run call cap, and is recorded with `tool.auto_test` and the usual `tool.*` events.
+- **Why it is secure now:** no new path to the sandbox; it uses the same checks as a model-proposed call (NIST AC-3, AU-2). Default off. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestAgentRunAutoTest: two approvals, one sandbox job, two model calls instead of four).
+
+## 2026-11-15 — Autopilot short-output prompts keep the injection rule
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. OWASP LLM01 (prompt injection), CWE-400 (fewer tokens, less model time)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/config.go`, `admin_ui.go`, `missions_autopilot.go`; `deploy/compose.yml`
+- **What changed:** new off-by-default switch `GATEWAY_AUTOPILOT_TERSE` selects shorter plan and work system prompts. Both keep the rule that project text and tool results are data, not instructions; approvals, caps and checks are unchanged.
+- **Why it is secure now:** a test fails if either short prompt loses the DATA or tool-only rule, and the default is off (fail closed to the reviewed prompts). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway` (TestAutopilotTersePrompts); see the changelog entry of the same date.
+
 ## 2026-11-15 — Autopilot wall-clock stop verifies the open run's work first
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (bounded overshoot kept)

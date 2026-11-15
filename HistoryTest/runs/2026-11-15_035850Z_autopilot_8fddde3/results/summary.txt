@@ -1,0 +1,11 @@
+id: 2026-11-15_035850Z_autopilot_8fddde3
+verdict: fail
+verdict_reason: The command ended with exit code 2.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 2
+duration_s: 84.1
+commit: 8fddde3a3d70317ad4d32c0a5aeb3834fe96fcdc
+machine: cloud

@@ -15,6 +15,53 @@ Requested by Pheonix (faster CPU eval rounds with the same model). Page: [featur
 - `scripts/cpu_bench.py` ([command page](commands/cpu-bench.md)) and `scripts/test_cpu_bench.py`: times a loopback Ollama on fixed, agent-sized prompts; prefill and decode separately, prefix reuse and parallel slots. Test only, standard library only. Cloud unit run [2026-11-15_035805Z_scripts_d543eb2](../HistoryTest/runs/2026-11-15_035805Z_scripts_d543eb2/RUN.md) (6 of 6 pass).
 - PC records [2026-11-15_032019Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) (partial) and [2026-11-15_033737Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md) (pass): `qwen2.5-coder:7b` decodes at 4.6 to 5.8 tok/s with any thread count, batch size, flash attention, KV cache type, or native Windows instead of Docker; native Windows reads prompts up to 1.9 times faster. Round 8 spent 79% of its time in the model and about 85% of that writing tokens.
 
+## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_AUTO_TEST` (experimental, off) and two measured non-changes
+
+### Added
+- `GATEWAY_AUTOPILOT_AUTO_TEST` (default false): after an Autopilot work-run step that changed a file, the gateway runs `run_tests` with the mission's tests check and shows the result to the model with that step's tool results. New event `tool.auto_test`; `deploy/smoke_autopilot.py` counts it on its `INFO run` lines (`auto_test=`). Passed through `deploy/compose.yml`. In eval round 8, 30% of all generated tokens were "done" replies that the finish guard sent back for a test run or a change, so this cuts model calls without changing the model ([features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [configuration/gateway-compose.md](configuration/gateway-compose.md), [features/agent-runs.md](features/agent-runs.md)).
+
+- `scripts/autopilot_log_replay.py`: replay analysis of archived eval logs (token split per round, stall-limit replay), read only ([commands/autopilot-log-replay.md](commands/autopilot-log-replay.md)).
+
+### Not changed, measured
+- No answer cap for tool steps: the longest single answer in round 8 was 906 tokens, so a safe cap saves nothing.
+- No tighter eval stall rule yet: replayed on the round 5 to 8 logs, "end after 2 verifications" would have ended 12 of 19 passing tasks too early, and "after 4" would have ended 4 of them.
+
+### Test evidence
+- Cloud: [2026-11-15_041805Z_autopilot_fe4443c](../HistoryTest/runs/2026-11-15_041805Z_autopilot_fe4443c/RUN.md) (vet, TestAgentRunAutoTest and the full gateway package, compose hardening check).
+- Log replay: [2026-11-15_042043Z_autopilot_4ec9b54](../HistoryTest/runs/2026-11-15_042043Z_autopilot_4ec9b54/RUN.md). The first try, [2026-11-15_041929Z_autopilot_fe4443c](../HistoryTest/runs/2026-11-15_041929Z_autopilot_fe4443c/RUN.md), is marked invalid because it ran the script from a scratch folder.
+
+## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_TERSE` short-output prompts (experimental, off)
+
+### Added
+- `GATEWAY_AUTOPILOT_TERSE` (default false): short plan and work prompts that ask the model for fewer written tokens (1 to 3 short tasks; no step explanations or repeated code, one short closing line). Model writing is about 85% of Autopilot model time on the PC's CPU, so this is the first speed lever to try without a GPU, with the same model. Off keeps the original prompts unchanged. Passed through `deploy/compose.yml`; documented in [configuration/gateway-compose.md](configuration/gateway-compose.md) and [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
+### Test evidence
+- Cloud: [2026-11-15_040027Z_autopilot_8fddde3](../HistoryTest/runs/2026-11-15_040027Z_autopilot_8fddde3/RUN.md) (vet, TestAutopilotTersePrompts, full gateway package, compose hardening check); the first try [2026-11-15_035850Z_autopilot_8fddde3](../HistoryTest/runs/2026-11-15_035850Z_autopilot_8fddde3/RUN.md) is marked invalid (wrong check argument).
+
+## 2026-11-15 - Self-training check: an eval stops when idle is lost
+
+### Added
+- `scripts/selftrain_e2e.py --expect-idle-lost window|user_input` (and `--hang S`): the mock answers slowly, then the
+  node's time window closes (any OS) or a zero-pixel mouse move is made (Windows) while the eval runs; the check is
+  that the node stops it (`idle_lost`), the gateway counts it as aborted and stores no score
+  ([selftrain-e2e.md](commands/selftrain-e2e.md)).
+- `deploy/mock_ollama.py`: `MOCK_OLLAMA_HANG_S` (0-120, default 0), a wait before each `/api/generate` answer
+  ([configuration/deploy-compose.md](configuration/deploy-compose.md)).
+
+### Fixed
+- `selftrain_e2e.py`: the settling check waits up to 120 s for the node's first idle reading (a TypeScript node under
+  load answered before it, and the Go node on the PC took about a minute to answer); after an abort it polls up to
+  20 s for the reason under test; in `user_input` mode, input just before the run also counts as "not idle yet".
+
+### Test evidence
+- Cloud: [2026-11-15_030425Z_selftrain_8eac299](../HistoryTest/runs/2026-11-15_030425Z_selftrain_8eac299/RUN.md),
+  [2026-11-15_030425Z_selftrain_774cbca](../HistoryTest/runs/2026-11-15_030425Z_selftrain_774cbca/RUN.md),
+  [2026-11-15_032350Z_selftrain_6af7f1f](../HistoryTest/runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md).
+- Windows PC batch st6: [2026-11-15_025447Z_selftrain_8eac299](../HistoryTest/runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md)
+  (every node stopped the eval with `idle_lost`; 90 passed, 4 check-timing misses).
+- Windows PC batch st6b: [2026-11-15_032329Z_selftrain_fc9727a](../HistoryTest/runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md)
+  (the four misses again with the fixed script, 68 of 68).
+
 ## 2026-11-15 - Autopilot evals: quick tier and `SMOKE_MAX_CYCLES` (shorter PC runs, same model)
 
 ### Added
