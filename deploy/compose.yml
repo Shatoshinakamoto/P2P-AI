@@ -147,6 +147,8 @@ services:
       GATEWAY_AUTOPILOT_TERSE: ${GATEWAY_AUTOPILOT_TERSE:-false}
       # After a step that changed a file, the gateway runs the mission's tests itself (approved and budgeted like a model call).
       GATEWAY_AUTOPILOT_AUTO_TEST: ${GATEWAY_AUTOPILOT_AUTO_TEST:-false}
+      # Work runs may not write test files (the tests judge the work); leave off when the goal is to write tests.
+      GATEWAY_AUTOPILOT_PROTECT_TESTS: ${GATEWAY_AUTOPILOT_PROTECT_TESTS:-false}
       # Keep a snapshot of the copy at the best check score and restore it when an attempt makes it worse.
       GATEWAY_AUTOPILOT_ROLLBACK: ${GATEWAY_AUTOPILOT_ROLLBACK:-true}
       # Models under 8B: up to N agent runs per task, each from the best state (1 = off, max 4).

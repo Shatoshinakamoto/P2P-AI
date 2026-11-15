@@ -1,0 +1,11 @@
+id: 2026-11-15_073237Z_autopilot_b864104
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 128.3
+commit: b8641042010e29fa8116e5b8d26217872b154560
+machine: cloud

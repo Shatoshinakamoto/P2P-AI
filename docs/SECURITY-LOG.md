@@ -1,3 +1,12 @@
+## 2026-11-15 — Autopilot can keep test files fixed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345 (the outcome must not be judged by checks the actor rewrote)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/agent_runs_exec.go`, `missions_autopilot.go`, `config.go`, `admin_ui.go`; `deploy/compose.yml`
+- **What changed:** with `GATEWAY_AUTOPILOT_PROTECT_TESTS`, a write call of an Autopilot work run whose path, or any file in its patch, is a test file is refused before approval and execution with `test_file_protected`. The refusal is recorded as `tool.proposed` and `tool.failed`.
+- **Why it is secure now:** the mission's acceptance tests cannot be weakened by the model to reach "checks passed" (OWASP LLM08 excessive agency). Default off, because some goals are to write tests. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestAgentRunProtectTests: no approval is asked for the test-file write; name patterns).
+
 ## 2026-11-15 — Autopilot automatic test runs go through the normal tool policy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-770 (tool budget), CWE-88 (no model text in the arguments)
