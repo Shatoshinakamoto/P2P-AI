@@ -4,7 +4,7 @@
 - `GATEWAY_AUTOPILOT_PROTECT_TESTS` (default false): Autopilot work runs may not write test files (`test_*.py`, `*_test.go`, `*.test.js` and the like). Such a write is refused at once with `test_file_protected` instead of costing a cycle. In the final speed-up batch, one inventory sample spent a whole cycle editing `test_shop.py`. Passed through `deploy/compose.yml` ([configuration/gateway-compose.md](configuration/gateway-compose.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md)).
 
 ### Test evidence
-- Cloud: see the run linked in the PR.
+- Cloud: [2026-11-15_073237Z_autopilot_b864104](../HistoryTest/runs/2026-11-15_073237Z_autopilot_b864104/RUN.md) (vet, TestAgentRunProtectTests and the other new tests, full gateway package with the race detector, compose hardening check).
 
 ## 2026-11-15 - Autopilot quick eval round 2; `GATEWAY_AUTOPILOT_TERSE` now shortens only the work prompt
 
