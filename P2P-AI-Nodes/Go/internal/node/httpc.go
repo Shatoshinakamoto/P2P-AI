@@ -38,6 +38,9 @@ func (e *HTTPError) Error() string { return fmt.Sprintf("http %d", e.Status) }
 type Client struct {
 	base string
 	hc   *http.Client
+	// breaker, set on the provider-Ollama clients only (backend_breaker.go), makes every request fail at once while
+	// the backend is unreachable.
+	breaker *backendBreaker
 }
 
 func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error) {
@@ -171,7 +174,18 @@ func (c *Client) doCtx(ctx context.Context, method, path string, body any, heade
 	for k, v := range headers {
 		req.Header.Set(k, v)
 	}
-	return c.hc.Do(req)
+	if c.breaker == nil {
+		return c.hc.Do(req)
+	}
+	if c.breaker.open() {
+		return nil, errBackendDown
+	}
+	res, err := c.hc.Do(req)
+	// A request the caller cancelled says nothing about the backend; any other transport error opens the breaker.
+	if err == nil || ctx.Err() == nil {
+		c.breaker.report(err)
+	}
+	return res, err
 }
 
 // errBadResponse is a backend answer that is unreadable, not JSON or larger than maxResponse.

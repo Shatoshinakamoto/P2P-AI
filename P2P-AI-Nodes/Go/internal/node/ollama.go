@@ -52,6 +52,7 @@ func NewOllamaWithPolicy(base string, tlsConfig TLSConfig, allowRemote bool) (*O
 	if err != nil {
 		return nil, err
 	}
+	withBreaker(c, pc) // fail fast while the backend is unreachable (backend_breaker.go)
 	return &Ollama{c, pc}, nil
 }
 

@@ -600,6 +600,11 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 				name = m.Name
 			}
 		}
+		if name == "" && n.Ol.Down() {
+			// The backend is unreachable (backend_breaker.go): say so at once, so the gateway fails over now.
+			n.result(cid, false, "unavailable", "backend unreachable", nil)
+			return
+		}
 		if jobID == "" || name == "" {
 			n.result(cid, false, "invalid_argument", "bad job", nil)
 			return
