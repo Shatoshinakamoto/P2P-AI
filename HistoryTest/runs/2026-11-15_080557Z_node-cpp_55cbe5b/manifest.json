@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "235fdf14265a81d38d1f72b3a12fe02caff1cfcd0c04342579939e33d704e342",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "76f8ec3441fe88d30d4dd98d17a8f12487101a9f4021c204421c0a2528b1466f",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "93a818a65b9bf6ea27c2c67c3ab203eba6a67afd9984dc2e10415b5f6d78939a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "20f1c6172813092334e1d4d6d61816f436d02013e276a1bac576a106a49baeab",
+   "size": 7833
+  },
+  "results/summary.txt": {
+   "sha256": "9a65afb040ddd6d9cf05da772a36748f2626c67c0b8417f026e046fd577b5987",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6537bdff95c5850d2d37e0324ffe91322a72cab5c9688a11ae30a69f0a643b1b",
+  "run_id": "2026-11-15_080443Z_node-cpp_55cbe5b"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T08:05:57Z",
+  "dirty": false,
+  "duration_s": 73.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_080557Z_node-cpp_55cbe5b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite with instant pickup, rerun 2 (MinGW g++ 16.2, Ninja)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

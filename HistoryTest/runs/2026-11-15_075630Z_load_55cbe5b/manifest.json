@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b4815ca6e9a38f95fe4cbf06318ad3c47580e890f89e2b3357a211a8a589da3b",
+   "size": 2244
+  },
+  "artifacts/rust/load.log": {
+   "sha256": "d78f655fcad5c7ea1525d1de0064100aa5682e069db5bc26d7ab3d4d68196f66",
+   "size": 535
+  },
+  "artifacts/rust/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/rust/report.json": {
+   "sha256": "2854cb4277cb3e0f7f6862a2e6bfcd8d45918c97edb2ec6d45a646958fc80cde",
+   "size": 2325
+  },
+  "artifacts/rust/stack.log": {
+   "sha256": "bce630b735cd3bb96137e79c2dbbbdc850603562cbb65a282dd06c81e74ac345",
+   "size": 58113
+  },
+  "artifacts/rust/stats.csv": {
+   "sha256": "edc9a1155ac3725fc5bdd0520c1a2699280038b87c8500938ec0d7a87ed05149",
+   "size": 784
+  },
+  "artifacts/rust/up.log": {
+   "sha256": "c33befa7dbfbf2e0c16e4e1840e33e8ab1aeed6ae826494f788edcf2de27d37a",
+   "size": 20289
+  },
+  "command.txt": {
+   "sha256": "055d54de76f7e1a90911546cad7e22d0f880f0a0fc78ec788060d21ecddffa28",
+   "size": 354
+  },
+  "environment.md": {
+   "sha256": "7db66d7ea8ed6478b19652a92f9b38db66db06853002d101bd21f6c900adac8d",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "28faf12a39a725dc67e652ac506504bfe41145eabe525cb09a15e1fd02f8d8c0",
+   "size": 741
+  },
+  "results/summary.txt": {
+   "sha256": "fff36bcefdcdb67873031c1e1c4ebdee98654a75a6dd8e3a317354d50aa48fda",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2afc9c9d78c6378ac182d1311dc7ba1354b816c6a9ab1a80429674f9730ae211",
+  "run_id": "2026-11-15_075503Z_load_55cbe5b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:56:30Z",
+  "dirty": false,
+  "duration_s": 115.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075630Z_load_55cbe5b",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/rust/stack.log": {
+    "private-ip": 186
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test with two rust nodes after instant pickup, 4 clients at 3 req/s, 60 s",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

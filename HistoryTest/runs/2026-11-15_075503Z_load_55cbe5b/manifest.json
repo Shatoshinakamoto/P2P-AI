@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd1bea3d5e29c370316593bb8b68df47cc27a44204299a5981a611d9972d903a",
+   "size": 2296
+  },
+  "artifacts/typescript/load.log": {
+   "sha256": "467ceddacb81e0ecbe815b86d7ad6a806fef2279468b83b248f9783fb79fed1f",
+   "size": 536
+  },
+  "artifacts/typescript/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/typescript/report.json": {
+   "sha256": "7691a096118df09b491a880f2ccd64dd84630d1311a402d4b0b4ff7386374508",
+   "size": 2337
+  },
+  "artifacts/typescript/stack.log": {
+   "sha256": "10f9bd583b8dd528f38e05111c724f27ab0c7638e8c90849b7cc2744a4bd2c66",
+   "size": 58254
+  },
+  "artifacts/typescript/stats.csv": {
+   "sha256": "a3f2367e2452bc044652b39297b21ecabc10a525df7c4bc92241cd126be65eec",
+   "size": 785
+  },
+  "artifacts/typescript/up.log": {
+   "sha256": "dfc19798cc96d9a7c0bb7c898c2283957dadc16dcd4e96616792cc1ac77cd578",
+   "size": 13044
+  },
+  "command.txt": {
+   "sha256": "4088940b03f659d1888ae91f63855e683eb038ed5f44605dcb22612025b174c9",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "5515fe425c429a8737d04b56f64701102850182346e1a88fd874963a9b9841f0",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "aa968aec0b540dc6595a2c4888734d77a874637435047047cbe35758abd84803",
+   "size": 748
+  },
+  "results/summary.txt": {
+   "sha256": "6914561be8c190c72bb0880c5f4343d6ec13d7733cc5595bfc87702fdd61f53e",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6625d52c5427e531de1c8bedda614d1e74a178b99deae50e6a28edf3cf05a3ca",
+  "run_id": "2026-11-15_075322Z_load_55cbe5b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:55:03Z",
+  "dirty": false,
+  "duration_s": 87.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075503Z_load_55cbe5b",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/typescript/stack.log": {
+    "private-ip": 186
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test with two typescript nodes after instant pickup, 4 clients at 3 req/s, 60 s",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
