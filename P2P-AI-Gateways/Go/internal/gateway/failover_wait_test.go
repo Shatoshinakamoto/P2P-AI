@@ -67,6 +67,29 @@ func TestFailoverWaitsForAFullNodeAfterAFault(t *testing.T) {
 	}
 }
 
+// The re-plan pause starts small: a node that frees its slot after about 10 ms is found within a few milliseconds of
+// that, not after a whole failoverPoll (a flat 50 ms pause added 50 ms to such requests in the chaos runs).
+func TestFailoverWaitFindsAShortlyFullNodeQuickly(t *testing.T) {
+	ow, omin, op := failoverWait, failoverPollMin, failoverPoll
+	failoverWait, failoverPollMin, failoverPoll = 2*time.Second, 5*time.Millisecond, 50*time.Millisecond
+	t.Cleanup(func() { failoverWait, failoverPollMin, failoverPoll = ow, omin, op })
+	e, buf := withLog(t, nil)
+	a := e.addNode("a", 24, nil)
+	b := e.addNode("b", 24, nil)
+	k := e.userKey(-1)
+	free := fillNode(t, e.gw, "b")
+	a.fail = true
+	go func() { time.Sleep(10 * time.Millisecond); free() }()
+	r := e.call("POST", "/v1/chat/completions", k, chat("hi", Map{"stream": false}))
+	eq(t, r.status, 200, r.text)
+	eq(t, b.hits, 1, "the node that was full served the request")
+	l := buf.lineFor(t, r.h.Get("X-Request-Id"))
+	eq(t, l["failover_wait"], "node_found", "failover_wait on the access log")
+	if ms, _ := l["failover_wait_ms"].(float64); ms >= 45 {
+		t.Fatalf("failover_wait_ms = %v: the first re-plan pauses were not short", ms)
+	}
+}
+
 // The other node stays full for the whole wait: a retryable 503 no_capacity with Retry-After, not 502, and the
 // request is not held longer than the wait.
 func TestFailoverWaitEndsWithARetryable503(t *testing.T) {

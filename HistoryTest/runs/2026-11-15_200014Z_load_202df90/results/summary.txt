@@ -1,0 +1,11 @@
+id: 2026-11-15_200014Z_load_202df90
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 221.1
+commit: 202df90a59a540db973c977b6c7b4589908c6e8a
+machine: pc

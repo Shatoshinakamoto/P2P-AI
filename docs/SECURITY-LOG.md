@@ -1,3 +1,14 @@
+## 2026-11-15 — Integration nodes wait about 2 s, not 4 to 8 s, on a dead backend's name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400.
+- **Severity:** not scored. Availability only.
+- **Affected:** `deploy/compose.yml` (`node` service); `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go`.
+- **What changed:** `dns_opt: ["timeout:1", "attempts:2"]` on the integration stack's node, so a lookup of a stopped container's name fails in about 2 s (3 s in Node.js) instead of 4 to 8 s; the failover wait's re-plan pause starts at 5 ms and doubles up to 50 ms.
+- **Why it is secure now:** bounded resolver waits (NIST SC-5); the address policy still checks every resolved address (CWE-918); the number of re-plans per wait stays bounded, about 45 in 2 s (CWE-400).
+- **Dependency check:** none changed.
+- **Verification:** measurements [run](../HistoryTest/runs/2026-11-15_200609Z_node-typescript_202df90/RUN.md) and [run](../HistoryTest/runs/2026-11-15_200817Z_node-typescript_202df90/RUN.md); chaos runs TypeScript [run](../HistoryTest/runs/2026-11-15_201130Z_load_4fc3c25/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_201455Z_load_4fc3c25/RUN.md) and [run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md); Go gateway suite [run](../HistoryTest/runs/2026-11-15_202112Z_gateway_23c9807/RUN.md).
+- **Accepted risk:** the production peer-node stack is unchanged, so a node there still waits 4 to 8 s on Docker Desktop after its `ollama` container dies (decision pending, [configuration/peer-node-compose.md](configuration/peer-node-compose.md)).
+
 ## 2026-11-15 — Gateway answers a node fault retryably when the other nodes are only full
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400, CWE-770 (bounded wait, reservations), CWE-117 (new log fields).

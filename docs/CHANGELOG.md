@@ -1,3 +1,29 @@
+## 2026-11-15 - A dead backend costs the integration stack's nodes about 2 s, not 4 to 8 s
+
+Closes the TypeScript node's open finding of the entries below. Guide: [configuration/deploy-compose.md](configuration/deploy-compose.md) (`node`), [commands/load-test.md](commands/load-test.md) (Results).
+
+### Found
+- A diagnostic run with temporary timing logs in the TypeScript node ([run](../HistoryTest/runs/2026-11-15_200014Z_load_202df90/RUN.md)) showed the cause of its 7.3 s: the first lookup of the stopped backend's name took 7.95 s to fail, inside the heartbeat cycle, so the jobs just sent to the node waited with it.
+- Measured on Docker Desktop ([run](../HistoryTest/runs/2026-11-15_200609Z_node-typescript_202df90/RUN.md)): a lookup of a stopped container's name fails after about 4 s or about 8 s, varying per query, with glibc and Node.js alike (Node's c-ares resolver: 9 s). Every node language can hit the 8 s; the TypeScript runs kept hitting it. With the resolver options `timeout:1 attempts:2` it fails in a steady 2.0 s with glibc and 3.0 s with Node.js ([run](../HistoryTest/runs/2026-11-15_200817Z_node-typescript_202df90/RUN.md)).
+
+### Changed
+- `deploy/compose.yml`: the node service sets `dns_opt: ["timeout:1", "attempts:2"]`; the load, chaos and multi-node stacks inherit it. Every name a node resolves there is a compose service. The production peer-node stack is unchanged, because there the node may resolve a public gateway name (open decision, [configuration/peer-node-compose.md](configuration/peer-node-compose.md)).
+- Go gateway: the failover wait re-plans after 5 ms first and doubles the pause up to 50 ms (it was a flat 50 ms). The access log showed that every waiting request waited exactly 50 ms, although the full node freed its slot after one short job.
+
+### Results
+Backend of node-b killed at 60 s and back at 120 s, 4 clients at 1.5 req/s for 180 s.
+- TypeScript: 272 of 272, worst request 1.4 s (was 7.3 s) ([run](../HistoryTest/runs/2026-11-15_201130Z_load_4fc3c25/RUN.md)).
+- C++: 272 of 272, worst 2.4 s (was 3.4 s) ([run](../HistoryTest/runs/2026-11-15_201455Z_load_4fc3c25/RUN.md)); with the shorter first pause the p95 during the outage is 28 ms instead of 63 ms ([run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md)).
+
+### Open
+- During the outage the gateway still tries node-b first for some requests. It plans attached nodes by the models they reported at attach, while dispatch checks the models they report loaded now, so it refuses the job itself ("model not loaded on node") and counts a fault. Planning by the loaded list touches auto-provisioning, so it is left for a separate change.
+
+### Tests
+- `TestFailoverWaitFindsAShortlyFullNodeQuickly`; Go gateway suite ([run](../HistoryTest/runs/2026-11-15_202112Z_gateway_23c9807/RUN.md)).
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - A node fault no longer answers 502 when the other nodes are only full
 
 Fixes the second open finding of the entry below. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.

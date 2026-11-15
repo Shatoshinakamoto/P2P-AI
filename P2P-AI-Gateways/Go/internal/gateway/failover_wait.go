@@ -6,7 +6,7 @@ package gateway
 // Purpose: found by the backend-crash chaos runs of 2026-11-15 (docs/commands/load-test.md, "Backend crash, fixed").
 // When the one node with room failed (its backend had just died) and every other node for the model was at its own
 // job limit, the request was answered 502 upstream_error at once, although the other node freed a slot milliseconds
-// later. Now a request whose attempt faulted re-plans every failoverPoll, for at most failoverWait, while some node
+// later. Now a request whose attempt faulted re-plans (pauses from 5 ms doubling to 50 ms), for at most failoverWait, while some node
 // that would serve it is only at a capacity limit (Registry.Saturated), and is sent to the first new node that takes
 // it. If none does in time it is answered 503 no_capacity with Retry-After (retryable) instead of 502. A request with
 // no such node keeps the old answer at once.
@@ -24,11 +24,16 @@ import (
 	"time"
 )
 
-// failoverWait bounds how long a request that met a node fault waits for a full node to free a slot;
-// failoverPoll is how often it re-plans meanwhile. Variables so tests can shorten them.
+// failoverWait bounds how long a request that met a node fault waits for a full node to free a slot. Meanwhile it
+// re-plans after failoverPollMin, doubling the pause up to failoverPoll: a node that is full for one short job (about
+// 10 ms with the test backend) is found within milliseconds, while a long wait still re-plans only every
+// failoverPoll, so a 2 s wait re-plans at most about 45 times. (Until 2026-11-15 the pause was a flat 50 ms, which
+// added 50 ms to every such request in the backend-crash chaos runs: failover_wait_ms=50 on the access log.)
+// Variables so tests can shorten them.
 var (
-	failoverWait = 2 * time.Second
-	failoverPoll = 50 * time.Millisecond
+	failoverWait    = 2 * time.Second
+	failoverPollMin = 5 * time.Millisecond
+	failoverPoll    = 50 * time.Millisecond
 )
 
 // replanFunc re-plans one request: ready are the nodes that can take it now, in routing order; full are those that
@@ -73,7 +78,8 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 		w.began = time.Now()
 		w.until = w.began.Add(failoverWait)
 	}
-	t := time.NewTicker(failoverPoll)
+	pause := min(failoverPollMin, failoverPoll)
+	t := time.NewTimer(pause)
 	defer t.Stop()
 	for {
 		ready, full := w.replan()
@@ -96,6 +102,9 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 			return nil, nil
 		case <-t.C:
 		}
+		// SECURITY: the pause doubles up to failoverPoll, so the number of re-plans per wait stays bounded (CWE-400).
+		pause = min(2*pause, failoverPoll)
+		t.Reset(pause)
 	}
 }
 

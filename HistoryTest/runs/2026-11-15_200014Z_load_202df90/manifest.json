@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38e886d881bf676c48ce2d8cc32401f50bd7d051214843ebe20656981aa00927",
+   "size": 2515
+  },
+  "artifacts/diag-typescript/chaos.log": {
+   "sha256": "01c26fcf06f1dbc4b5b7f6ba098e8d39d06bfe67c6004ad4993b7902cfa4108f",
+   "size": 176
+  },
+  "artifacts/diag-typescript/load.log": {
+   "sha256": "f0eb19beb75707f45cbee026f64c8cfb8840edee3e1984fefcbf687928172f1c",
+   "size": 657
+  },
+  "artifacts/diag-typescript/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/diag-typescript/report.json": {
+   "sha256": "55fd29328ccbae36a6dcba02e11dc7b6d79795ab5e62d79d975de77993d98fcd",
+   "size": 2946
+  },
+  "artifacts/diag-typescript/stack.log": {
+   "sha256": "6e40329072933e8b3d5797e5c8e05933a66daa9a14e7f0a473675fd826caec81",
+   "size": 571412
+  },
+  "artifacts/diag-typescript/stats.csv": {
+   "sha256": "508db4624e93a9c679dd4bb3db952cfb1205630a940c2b23dcbec7d3d7607238",
+   "size": 2105
+  },
+  "artifacts/diag-typescript/up.log": {
+   "sha256": "660f6e2b9239b21c95f1578c6e3610880a58effb26d8ab1372a1d3b4ef435032",
+   "size": 13085
+  },
+  "command.txt": {
+   "sha256": "703e8e4f221cf6a1821895702be11d3b784eaf0be6ac9286b501fa7941670291",
+   "size": 421
+  },
+  "environment.md": {
+   "sha256": "6a254dcb7aaf12232e9a7ca8032995a3a87aaa1b9756d3b16d8da95332ae9562",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "5177800458e1e4e48a8c7d60e954029fff69927ec3ed64288531542527456e2d",
+   "size": 884
+  },
+  "results/summary.txt": {
+   "sha256": "96f06b611359c9cdb35e03f9dcc7db31c1eee39a0d5c7d0654c0072324eeeb60",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4ad8fc9aefde9afaf684fa89421f7fcc2eac35ae3d59fa5300f94224628bdde",
+  "run_id": "2026-11-15_195506Z_gateway_f9e6033"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/ts-crash-stall",
+  "collected_utc": "",
+  "commit": "202df90a59a540db973c977b6c7b4589908c6e8a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:00:14Z",
+  "dirty": true,
+  "duration_s": 221.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_200014Z_load_202df90",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/diag-typescript/stack.log": {
+    "private-ip": 274
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "TypeScript node stall after a backend crash (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Diagnostic: backend-crash chaos run, typescript nodes with temporary timing logs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

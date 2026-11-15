@@ -95,7 +95,7 @@ are unchanged: their `busy` answers still count toward quarantine ([federation-h
 
 **The node's own job limits** (2026-11-15). Every node reports `limits` `{max_concurrent_jobs, rate_limit_per_min}` in its capabilities (NODE-SPEC 7). The gateway then sends it no more jobs at once than `max_concurrent_jobs`, and keeps a mirror of its token bucket (full at `rate_limit_per_min`, refilled at that many a minute), so it skips a node that would refuse the job (`POST /v1/admin/scheduler/explain` lists it as "node is at its own job limit" or "... rate limit"). A busy refusal empties the mirror, which keeps it in step when another client uses the node. Values are whole numbers in 1-1024 and 1-100000; anything else means "not reported" and the node is routed as before. The limits only ever reduce the node's own share of work; the node still enforces them itself.
 
-**After a node fault, a short wait for a node that is only full** (2026-11-15, found by the backend-crash chaos runs, [commands/load-test.md](../commands/load-test.md)). The plan leaves out a node at a capacity limit, so when the one node with room failed, a chat request used to get `502 upstream_error` although another node freed a slot milliseconds later. Now a chat request (streaming or not) whose attempt faulted re-plans every 50 ms, for at most 2 s, while some node that would serve it is only full (`GATEWAY_NODE_MAX_INFLIGHT`, or its own job or rate limit; `Registry.Saturated`), and goes to the first node it has not tried that takes it. If none does in time it gets `503 no_capacity` with `Retry-After: 1`; a request with no such node gets the old answer at once. Each node is tried at most once per request, the re-plan applies the same trust, requirement and federation filters as the first plan, and the access log line shows `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms`. Agent runs, embeddings and the tiered pre-stage do not wait (`failover_wait.go`).
+**After a node fault, a short wait for a node that is only full** (2026-11-15, found by the backend-crash chaos runs, [commands/load-test.md](../commands/load-test.md)). The plan leaves out a node at a capacity limit, so when the one node with room failed, a chat request used to get `502 upstream_error` although another node freed a slot milliseconds later. Now a chat request (streaming or not) whose attempt faulted re-plans (first after 5 ms, then with the pause doubling up to 50 ms), for at most 2 s, while some node that would serve it is only full (`GATEWAY_NODE_MAX_INFLIGHT`, or its own job or rate limit; `Registry.Saturated`), and goes to the first node it has not tried that takes it. If none does in time it gets `503 no_capacity` with `Retry-After: 1`; a request with no such node gets the old answer at once. Each node is tried at most once per request, the re-plan applies the same trust, requirement and federation filters as the first plan, and the access log line shows `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms`. Agent runs, embeddings and the tiered pre-stage do not wait (`failover_wait.go`).
 
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
 count, so a node that answered heartbeats but failed every request kept getting work). Admin
@@ -310,8 +310,13 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
   Both send a signed `load_model` through the same helper (`nodeAttach.loadModel`) and mark the node
   `provisioning` through `Registry.SetProvisioning`.
 - The scoring weights are fixed constants; tune them only with measurements from a real fleet.
-- **Failover wait.** Fixed at 2 s with a re-plan every 50 ms (not configurable), so a waiting request re-plans up to 40
-  times. Chat completions only: agent runs, embeddings and the tiered pre-stage fail over without waiting.
+- **Failover wait.** Fixed at 2 s, re-planning after 5 ms first and then at most every 50 ms (not configurable), so a
+  waiting request re-plans up to about 45 times. Chat completions only: agent runs, embeddings and the tiered pre-stage
+  fail over without waiting.
+- **Attached nodes are planned by the models they reported at attach**, while dispatch checks the models they report
+  loaded now. A node whose backend died stays in the plan; the gateway then refuses the job itself ("model not loaded
+  on node") and counts a fault, and the request fails over (seen in the backend-crash chaos runs of 2026-11-15).
+  Planning by the loaded list touches auto-provisioning; follow-up.
 
 ## 7. Troubleshooting
 

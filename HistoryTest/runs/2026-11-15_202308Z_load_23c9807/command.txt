@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+C:/Program Files/Git/bin/bash.exe scripts/load-soak.sh --out C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/chaos/dns-opt2-cpp --lang cpp --chaos backend --duration 180 --concurrency 4 --rate 1.5 --window 30 -- --allow-status 429,503 --max-error-rate 0.02 --require-recovery

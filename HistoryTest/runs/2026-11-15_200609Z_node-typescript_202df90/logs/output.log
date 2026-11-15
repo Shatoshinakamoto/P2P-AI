@@ -1,0 +1,53 @@
+Unable to find image 'ubuntu:26.04' locally
+26.04: Pulling from library/ubuntu
+96aae9022e0e: Pulling fs layer
+517b871c26ea: Pulling fs layer
+96aae9022e0e: Download complete
+e211d985152c: Download complete
+517b871c26ea: Download complete
+96aae9022e0e: Pull complete
+517b871c26ea: Pull complete
+Digest: sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
+Status: Downloaded newer image for ubuntu:26.04
+== alive:
+[REDACTED:private-ip]      STREAM diag-victim
+== killed diag-victim at 20:06:16
+== ubuntu:26.04 (glibc getaddrinfo, AF_UNSPEC):
+getent ahosts   exit=2 7980 ms
+getent ahosts   exit=2 3966 ms
+getent ahostsv4 exit=2 3983 ms
+getent ahostsv4 exit=2 7971 ms
+== node:22-trixie-slim (the TypeScript node image's base):
+Unable to find image 'node:22-trixie-slim' locally
+22-trixie-slim: Pulling from library/node
+51cf0333599f: Pulling fs layer
+830095a7942d: Pulling fs layer
+8bbfb0b42276: Pulling fs layer
+fd3668407153: Pulling fs layer
+37fb86c2a767: Pulling fs layer
+37fb86c2a767: Already exists
+51cf0333599f: Download complete
+830095a7942d: Download complete
+830095a7942d: Pull complete
+fd3668407153: Download complete
+3087c77662d9: Download complete
+6a62bf7d4df1: Download complete
+8bbfb0b42276: Download complete
+8bbfb0b42276: Pull complete
+51cf0333599f: Pull complete
+fd3668407153: Pull complete
+Digest: sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+Status: Downloaded newer image for node:22-trixie-slim
+lookup all:true            ENOTFOUND 4007 ms
+lookup family 4            ENOTFOUND 3955 ms
+lookup family 6            ENOTFOUND 1 ms
+lookup 4 and 6 in parallel ENOTFOUND 3951 ms
+resolve4 (c-ares)          ENOTFOUND 8965 ms
+lookup all:true            ENOTFOUND 4002 ms
+lookup family 4            ENOTFOUND 3956 ms
+lookup family 6            ENOTFOUND 2 ms
+lookup 4 and 6 in parallel ENOTFOUND 3955 ms
+resolve4 (c-ares)          ENOTFOUND 8966 ms
+== resolv.conf in the node image:
+cat: 'C:/Program Files/Git/etc/resolv.conf': No such file or directory
+DONE
