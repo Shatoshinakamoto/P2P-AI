@@ -35552,6 +35552,7 @@ no Docker.
 python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
                             [--ollama-url http://127.0.0.1:PORT --model NAME]
                             [--expect-blocked battery_unknown|user_input]
+                            [--expect-idle-lost window|user_input [--hang S]]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
@@ -35563,6 +35564,8 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--ollama-url` | none (the mock) | `http://<loopback>:<port>`: host `127.0.0.1`, `localhost` or `::1`, explicit port, no path, user, query or fragment | Real-model mode (added 2026-11-14): use an Ollama that already runs on this machine instead of the mock. Needs `--model`. Anything outside the allowed form exits 2. | The allow-list keeps the eval prompts and the model commands on this machine (CWE-918). The node is given `allowed_models: [NAME]` and `auto_load: false`. |
 | `--model` | none | an Ollama model name (`^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$`), already installed | Real-model mode: the model the node measures. The script never pulls: a model that is not in `/api/tags` exits 2. It also exits 2 when the Ollama has **another** model loaded, so the run never measures, pins or unloads a model you are using. When the model is not loaded yet, the script loads it (keep alive 900 s) and unloads it at the end, because the node's eval calls set `keep_alive: -1`. When it was already loaded, it stays loaded. Any score from 0 to 8 passes, and the generation count check is reported as SKIP. | Loading a model takes memory and, on a CPU, minutes; use a small model such as `qwen2.5:3b`. While the run lasts, do not load two more models in the same Ollama: the node's cap of 2 loaded models would unload the largest. |
 | `--expect-blocked` | none | `battery_unknown`, `user_input` | Blocked mode (added 2026-11-14): the named idle rule keeps its node default (`never_on_battery: true` or `require_no_user_input: true`) and the check becomes "the node never turns idle and nothing is sent": after the settling period plus 20 s the node must list that reason and the gateway must have sent no eval and stored no score. For a machine without a battery reading (the TypeScript node on Windows) or one where input is made during the run (the PC batch runs a zero-pixel mouse mover). Mock only; with `--ollama-url` it exits 2. | none: it only puts back a default the normal mode relaxes |
+| `--expect-idle-lost` | none | `window`, `user_input` | Idle-lost mode (added 2026-11-15): the mock waits `--hang` seconds before each answer, so the eval is still running when an idle condition turns false. `window` gives the node one local-time window (`self_training.windows`) that closes about 90 s after the settling period, rounded up to a whole minute; it runs on any OS. `user_input` keeps `require_no_user_input: true` and, once the eval runs, makes three zero-pixel mouse moves through the Windows API (`mouse_event`, `MOUSEEVENTF_MOVE`, dx = dy = 0); Windows only (elsewhere it exits 2), and nobody may use the machine during the settling period. Checks: the eval is sent and running; it stops (`window`: not before the window closed); the gateway counts it as `aborted`, none `completed`, and stores no score; fewer than 8 generations started; the node log names the outcome `idle_lost`; with `window`, the node then lists `outside_windows`. Mock only, not with `--expect-blocked`. | The mouse move clicks, moves and types nothing; it only resets the system's last-input time. |
+| `--hang` | 40 | 20-120 | Idle-lost mode only: seconds the mock waits before each `/api/generate` answer (`MOCK_OLLAMA_HANG_S`). With 8 prompts the eval would last 8 times this, longer than the window. | none |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -35647,6 +35650,12 @@ python3 scripts/selftrain_e2e.py --ollama-url http://127.0.0.1:11434 --model qwe
 
 # Blocked mode: the TypeScript node on Windows has no battery reading, so it must stay held
 python scripts/selftrain_e2e.py --node typescript --expect-blocked battery_unknown
+
+# Idle-lost mode: the time window closes while the eval runs (any OS, about 4 minutes)
+python3 scripts/selftrain_e2e.py --node python --expect-idle-lost window
+
+# Idle-lost mode on Windows: a zero-pixel mouse move while the eval runs
+python scripts/selftrain_e2e.py --node go --expect-idle-lost user_input
 
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
@@ -37361,6 +37370,19 @@ or remove files there).
 #### `mock-ollama`
 
 A test-only Ollama stand-in (`deploy/mock_ollama.py`) that serves `P2P_MODEL`.
+
+The script also reads these variables (native test scripts set them; Compose leaves them at their defaults):
+
+| Variable | Type | Default | Allowed | What it does |
+|---|---|---|---|---|
+| `MOCK_OLLAMA_MODELS` | comma list | none (required) | model names | The models it serves. |
+| `MOCK_OLLAMA_PORT` | integer | `11434` | 1-65535 | Listen port. |
+| `MOCK_OLLAMA_HOST` | string | `0.0.0.0` | `0.0.0.0`, `127.0.0.1` | Bind address; native scripts use loopback. |
+| `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](docs/commands/pull-heartbeat-e2e.md)). |
+| `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](docs/commands/selftrain-e2e.md) idle-lost mode). |
+
+Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
+120 s per request (CWE-400). Test only, never in a production stack.
 
 #### `smoke` (profile `test`)
 

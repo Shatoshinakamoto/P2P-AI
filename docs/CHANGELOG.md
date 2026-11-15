@@ -1,3 +1,13 @@
+## 2026-11-15 - Self-training check: an eval stops when idle is lost
+
+### Added
+- `scripts/selftrain_e2e.py --expect-idle-lost window|user_input` (and `--hang S`): the mock answers slowly, then the
+  node's time window closes (any OS) or a zero-pixel mouse move is made (Windows) while the eval runs; the check is
+  that the node stops it (`idle_lost`), the gateway counts it as aborted and stores no score
+  ([selftrain-e2e.md](commands/selftrain-e2e.md)).
+- `deploy/mock_ollama.py`: `MOCK_OLLAMA_HANG_S` (0-120, default 0), a wait before each `/api/generate` answer
+  ([configuration/deploy-compose.md](configuration/deploy-compose.md)).
+
 ## 2026-11-14 - Chaos and Go-node load runs on the PC; mock Ollama check in CI
 
 Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: load, soak and chaos tests). Guide: [commands/load-test.md](commands/load-test.md).
