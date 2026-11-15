@@ -656,3 +656,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_193900Z_autopilot_e0bb96f,2026-11-14T19:39:00Z,autopilot,e0bb96f,,user PC (Windows),partial,251,49,0,"Autopilot eval round 8 on the PC: experience-hints A/B, B arm (hints on), qwen2.5-coder:7b (e0bb96f)"
 2026-11-14_193934Z_node-go_22f5850,2026-11-14T19:39:34Z,node-go,22f5850,claude/project-thread-wray30,cloud container,pass,10,0,,Cloud checks of the chaos-runs bundle rebased on main f332621
 2026-11-15_024925Z_autopilot_2c780b5,2026-11-15T02:49:25Z,autopilot,2c780b5,,cloud container,pass,1,0,0,Go gateway tests with the final check after the time limit
+2026-11-15_030907Z_autopilot_4c329f7,2026-11-15T03:09:07Z,autopilot,4c329f7,,cloud container,pass,7,0,0,Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES
