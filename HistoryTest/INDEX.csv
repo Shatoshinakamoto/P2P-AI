@@ -750,3 +750,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_181039Z_node-go_72b8a6d,2026-11-15T18:10:39Z,node-go,72b8a6d,local/node-job-limits,user PC (Windows),pass,7,0,3,Go node suite with the backend breaker
 2026-11-15_181112Z_node-python_72b8a6d,2026-11-15T18:11:12Z,node-python,72b8a6d,local/node-job-limits,user PC (Windows),pass,,,,Python node suite with the backend breaker
 2026-11-15_182456Z_nodes_d2aebaa,2026-11-15T18:24:56Z,nodes,d2aebaa,claude/project-thread-ljozz5,cloud container,pass,330,0,6,"Node job limits + backend breaker, rebased on main 090a28f: gateway, Go, Python, TypeScript, Rust suites and docs checks"
+2026-11-15_191716Z_desktop_7854b1a,2026-11-15T19:17:16Z,desktop,7854b1a,#497,cloud container,pass,1,0,0,Retest after merging main into PR 497
