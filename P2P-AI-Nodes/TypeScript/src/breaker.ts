@@ -42,9 +42,10 @@ export class Breaker {
    * Register a request that is resolving the backend name or connecting; `fail` ends it with an error. Returns the
    * function that unregisters it, which the caller runs once the socket connected or the request ended.
    * Why: Node.js resolves names on a pool of 4 threads, and a lookup of a dead container's name holds a thread for
-   * about 4 s, so requests that started before the breaker opened queue behind each other: in the chaos run of
-   * 2026-11-15 two requests waited 7.3 s, not 3.6 s. trip() fails them at once instead (CWE-400). A request that has
-   * connected reached the backend and is left alone, so a false trip cannot cut a live generation short.
+   * about 4 s, so more than four requests that started before the breaker opened would queue behind each other's
+   * lookups. trip() fails them at once instead (CWE-400). A request that has connected reached the backend and is
+   * left alone, so a false trip cannot cut a live generation short. (This did not change the 7.3 s worst request of
+   * the TypeScript chaos run of 2026-11-15, whose cause is still open: docs/commands/load-test.md.)
    */
   watch(fail: (e: Error) => void): () => void {
     this.connecting.add(fail);
