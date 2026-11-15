@@ -7,7 +7,7 @@
 - CI: `cargo audit` also covers `P2P-AI-Desktop/core` and, with two accepted advisories ignored, the Tauri shell; a new `desktop` job type-checks, tests, builds and audits the view and lints and tests the shell; the generic Rust loop skips the shell (it needs webkit2gtk).
 
 ### Test evidence
-- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [2026-11-15_173719Z_desktop_23a43d9](../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) (13 of 13); Node view: [{R}](../HistoryTest/runs/{R}/RUN.md) (partial: view checks pass, the Tauri shell is not compiled in the cloud).
+- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [2026-11-15_173719Z_desktop_23a43d9](../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) (13 of 13); Node view: [2026-11-15_174208Z_desktop_852d893](../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md) (partial: view checks pass, the Tauri shell is not compiled in the cloud).
 
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 
