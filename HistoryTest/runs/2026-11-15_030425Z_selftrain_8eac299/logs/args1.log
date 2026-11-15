@@ -1,0 +1,1 @@
+--expect-idle-lost user_input needs Windows (it makes the input through the Windows API)

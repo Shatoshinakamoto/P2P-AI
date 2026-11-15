@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "476e0e6b6a2c4e39a2f7c32f2e80d94f1480a7c4b0c0548edc17df2dadc434d8",
+   "size": 3082
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5c59a326319ad0eb145fd6f2aa029d37ebbb66a51e6b635bf257bb1f902d46a3",
+   "size": 128
+  },
+  "logs/args1.log": {
+   "sha256": "b8e4723c983b793b1489c90dcbba96fb345efd61a155f05ff30d4bfeef784316",
+   "size": 89
+  },
+  "logs/cpp.log": {
+   "sha256": "cf8164b7845b27588e174556a29be92dbd6ad046df46288bac86b89e268afb44",
+   "size": 2006
+  },
+  "logs/go-default.log": {
+   "sha256": "4602ad91b72e598e9d8c8c656b1bef27a50b46520a191f9d348cbef60216bf34",
+   "size": 1111
+  },
+  "logs/go.log": {
+   "sha256": "aec5a10532d7bb2cbf08e14150e9fee305777deee58ba3b5e197848590d0131a",
+   "size": 1043
+  },
+  "logs/mock.log": {
+   "sha256": "69573b970cb9c6a8a339d279c42d1ab3f0a098f87a2506ff925dfc89b95a2d7f",
+   "size": 112
+  },
+  "logs/py.log": {
+   "sha256": "c23a08425cca33d4545a5c3b80dea60131d3403b6f2f9db6e7c5037126fa03d2",
+   "size": 1060
+  },
+  "logs/rust.log": {
+   "sha256": "cbeb730cef13bfdbfcce0f1e75147d01f80876df469c2f74e419b3de9b4a6f12",
+   "size": 1012
+  },
+  "logs/typescript.log": {
+   "sha256": "c251186c7eb0e3adf382a104b8d9452b5133063d5c779b24036b23f417eb91d0",
+   "size": 1037
+  },
+  "logs/typescript2.log": {
+   "sha256": "670edb85807ac553991cee74af8f013c11c4970b80c1f1e3942fd572169ec319",
+   "size": 1018
+  },
+  "results/summary.txt": {
+   "sha256": "b3a6e3955ebe2e5065167a2eb8363d15d57ab088dc2b28933afee6cf21d5d8fa",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d489c523e33e6b93604ab0953d7ab5f2aefb914ceec996d0cd828fe642e4066",
+  "run_id": "2026-11-14_193934Z_node-go_22f5850"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-15T03:04:25Z",
+  "commit": "8eac299e",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:04:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_030425Z_selftrain_8eac299",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 89,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "971c3d2b5a3fd0788fde286e29674cb4160a51d88651f250df6b8ff7286b5fec",
+   "size": 1807
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1335381fd26964a348553ebb85f3318e33acd06a955094ba539dca5237e38d10",
+   "size": 128
+  },
+  "logs/typescript3.log": {
+   "sha256": "2a82ab7f3bcbb4acf5f3d55ecc856e064952732a4a712e51be9cd0ad1778686d",
+   "size": 1018
+  },
+  "results/summary.txt": {
+   "sha256": "5be51c6f5a0bc37099c7241bdb2a64ec68055ed32ccb4571c9870e61f5d55a79",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55b1ce8f8d2f2d15a55a2c5ff52b929c4dc2cd3082e58575f98129efcc2fd96e",
+  "run_id": "2026-11-15_030425Z_selftrain_8eac299"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-15T03:04:25Z",
+  "commit": "774cbca7",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:04:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_030425Z_selftrain_774cbca",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
