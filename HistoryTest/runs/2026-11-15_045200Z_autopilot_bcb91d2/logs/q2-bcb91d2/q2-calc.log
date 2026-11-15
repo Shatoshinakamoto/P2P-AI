@@ -1,0 +1,521 @@
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-autopilot-e2e-run-d4172297736e Creating 
+ Container ap-e2e-autopilot-e2e-run-d4172297736e Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/2 waiting=False
+  state=completed reason=checks_passed cycle=1 checks=1/1 tasks=1/2 waiting=False
+PASS finished tasks are never lost: tasks_done (plus noop re-marks) never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS event log: the hash chain verifies and the dossier names its head
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+INFO run run_3259bd33f800436459a04df84a691d14: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0 experience_hint=0
+PASS independent re-run: the test passes now
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":264,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"5dda5e8491fff3ae45de2e1cbfcc77651e303634\",\"project_id\":\"750a8cac99282046dcd7edab6afd091e\",\"started_at\":1794719366,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-750a8cac99282046dcd7edab6afd091e\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 2,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794719489,
+      "duration_ms": 196,
+      "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+      "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 2,
+        "skipped": 0,
+        "total": 2
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794719368,
+  "cycle": 1,
+  "cycle_limit": 3,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "has_dossier": true,
+  "id": "msn_a7c561736db6ab55",
+  "interval_s": 3600,
+  "key_id": "k006414bebf",
+  "kind": "autopilot",
+  "max_cycles": 3,
+  "max_hours": 12,
+  "max_minutes": 15,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794719489,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "750a8cac99282046dcd7edab6afd091e",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_3259bd33f800436459a04df84a691d14"
+  ],
+  "started_at": 1794719368,
+  "state": "completed",
+  "strategy": 0,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Fix the implementation of the add function.",
+      "id": "tsk_06aa1e46",
+      "run_id": "run_3259bd33f800436459a04df84a691d14",
+      "state": "done",
+      "title": "Fix add function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests to verify the fix.",
+      "id": "tsk_e053430c",
+      "state": "todo",
+      "title": "Run unit tests"
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_retried": 0,
+  "tasks_total": 2,
+  "tests_failed": 0,
+  "tokens": 5556,
+  "tool_calls": 4,
+  "updated_at": 1794719489,
+  "verifications": 2,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794719368,
+      "hash": "a376b0bf987d5b6d32c026fda924f3a8d7cafd7fa6da06ae9a9dd7a4c8b74899",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794719369,
+      "hash": "0ad9e5a528ccc8f51ce0ea4d977fc7d94a2fcec20a4516b78da14a54b82340fa",
+      "seq": 2,
+      "text": "best so far (1001): snapshot b91da05c92c62976, manifest 20b8e7557f00",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794719369,
+      "hash": "b1655f01f9954ac55251f56c520b18d4ae4da0f1b74c7b9031e7c74046b86f5d",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794719387,
+      "hash": "eaec3df9a34a410aa5071434526c56b8e514feb184744c5cf0361a283b65f9c3",
+      "seq": 4,
+      "text": "cycle 1: Fix add function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794719459,
+      "hash": "c968c33c5e0c9b7a713cd04505a0907cbbc8b9f9f195ff7c9d566f13e6609589",
+      "seq": 5,
+      "text": "auto-approved replace_in_file calc.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794719474,
+      "hash": "103a45fcf4698eda8cf6056d5737988619c6d8861e10f8174125ba9aced86373",
+      "seq": 6,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794719489,
+      "hash": "e1f0a27a2c5582bb5a89b4e4e633144cd1e36375ab022a5cb3944cd465268cfe",
+      "seq": 7,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794719489,
+      "hash": "7a9d267a4f0be90e0d8f902cd58b614f8fa1fbb62b94322a90c79a8da56ea48a",
+      "seq": 8,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794719489,
+      "hash": "1fa8e00f38b893ebd9fe177221ff6f4d73655d4f812d60a0ab57e51b9bf10f37",
+      "seq": 9,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "1fa8e00f38b893ebd9fe177221ff6f4d73655d4f812d60a0ab57e51b9bf10f37",
+  "last_seq": 9,
+  "mission_id": "msn_a7c561736db6ab55",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_3259bd33f800436459a04df84a691d14"
+    ],
+    "checks": [
+      {
+        "at": 1794719489,
+        "duration_ms": 196,
+        "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+        "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 2,
+          "skipped": 0,
+          "total": 2
+        }
+      }
+    ],
+    "completed_at": 1794719489,
+    "cycles": 1,
+    "events_head_sha256": "1fa8e00f38b893ebd9fe177221ff6f4d73655d4f812d60a0ab57e51b9bf10f37",
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record.",
+    "project_id": "750a8cac99282046dcd7edab6afd091e",
+    "project_version": 1,
+    "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Fix the implementation of the add function.",
+        "id": "tsk_06aa1e46",
+        "run_id": "run_3259bd33f800436459a04df84a691d14",
+        "state": "done",
+        "title": "Fix add function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the unit tests to verify the fix.",
+        "id": "tsk_e053430c",
+        "state": "todo",
+        "title": "Run unit tests"
+      }
+    ],
+    "tokens": 5556,
+    "tool_calls": 4,
+    "verified_on": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)"
+  },
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "mission_id": "msn_a7c561736db6ab55",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_3259bd33f800436459a04df84a691d14.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794719387,
+  "events": 35,
+  "finished_at": 1794719483,
+  "id": "run_3259bd33f800436459a04df84a691d14",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "750a8cac99282046dcd7edab6afd091e",
+  "result": "All tests passed. Your change has been successfully implemented.",
+  "result_truncated": false,
+  "started_at": 1794719387,
+  "state": "completed",
+  "steps": 6,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "find_definition",
+    "workspace_diff",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 160,
+    "prompt_tokens": 4957,
+    "total_tokens": 5117
+  }
+}
+
+===== evidence/agent-run-run_3259bd33f800436459a04df84a691d14-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-1","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":1,"timestamp":1794719387389,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"750a8cac99282046dcd7edab6afd091e","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","find_definition","workspace_diff","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-2","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":2,"timestamp":1794719387395,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-3","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":3,"timestamp":1794719387396,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":16,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-4","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":4,"timestamp":1794719387396,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-5","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":5,"timestamp":1794719425043,"type":"inference.completed","job_id":"job-84d899677ff6f3f9","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":19,"prompt_tokens":626,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-6","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":6,"timestamp":1794719425047,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-7","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":7,"timestamp":1794719425049,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-8","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":8,"timestamp":1794719425049,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-9","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":9,"timestamp":1794719425054,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":354,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 10
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-10","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":10,"timestamp":1794719425055,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 11
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-11","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":11,"timestamp":1794719431050,"type":"inference.completed","job_id":"job-dba59abfc207272c","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":714,"step":2,"tool_calls":1}}
+
+id: 12
+event: tool.text_calls
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-12","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":12,"timestamp":1794719431053,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 13
+event: tool.proposed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-13","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":13,"timestamp":1794719431055,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":2,"tool":"read_file"}}
+
+id: 14
+event: tool.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-14","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":14,"timestamp":1794719431055,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":2,"tool":"read_file"}}
+
+id: 15
+event: tool.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-15","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":15,"timestamp":1794719431058,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":212,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"read_file"}}
+
+id: 16
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-16","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":16,"timestamp":1794719431058,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 17
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-17","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":17,"timestamp":1794719451103,"type":"inference.completed","job_id":"job-eb6b5efd0c6d5869","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":82,"prompt_tokens":767,"step":3,"tool_calls":1}}
+
+id: 18
+event: tool.text_calls
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-18","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":18,"timestamp":1794719451107,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 19
+event: tool.proposed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-19","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":19,"timestamp":1794719451110,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 20
+event: tool.approval_required
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-20","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":20,"timestamp":1794719451110,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_f2bada650fe3c6c2bbb7abc964cefe33","call":1,"expires_at":1794720051,"step":3,"tool":"replace_in_file"}}
+
+id: 21
+event: tool.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-21","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":21,"timestamp":1794719459732,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 22
+event: tool.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-22","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":22,"timestamp":1794719459879,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":372,"call":1,"is_error":false,"step":3,"too_large":false,"tool":"replace_in_file"}}
+
+id: 23
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-23","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":23,"timestamp":1794719459879,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 24
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-24","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":24,"timestamp":1794719467701,"type":"inference.completed","job_id":"job-a226a21e1abb14ea","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":14,"prompt_tokens":860,"step":4,"tool_calls":0}}
+
+id: 25
+event: run.nudged
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-25","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":25,"timestamp":1794719467704,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":4}}
+
+id: 26
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-26","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":26,"timestamp":1794719467705,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 27
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-27","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":27,"timestamp":1794719471658,"type":"inference.completed","job_id":"job-dbaa28459cae56c5","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":16,"prompt_tokens":909,"step":5,"tool_calls":1}}
+
+id: 28
+event: tool.text_calls
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-28","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":28,"timestamp":1794719471661,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":5}}
+
+id: 29
+event: tool.proposed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-29","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":29,"timestamp":1794719471664,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":5,"tool":"run_tests"}}
+
+id: 30
+event: tool.approval_required
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-30","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":30,"timestamp":1794719471664,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_449064e35b7e41aaa6bc76b5656c22bd","call":1,"expires_at":1794720071,"step":5,"tool":"run_tests"}}
+
+id: 31
+event: tool.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-31","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":31,"timestamp":1794719474731,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":5,"tool":"run_tests"}}
+
+id: 32
+event: tool.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-32","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":32,"timestamp":1794719475267,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":691,"call":1,"is_error":false,"step":5,"too_large":false,"tool":"run_tests"}}
+
+id: 33
+event: inference.started
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-33","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":33,"timestamp":1794719475267,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":6}}
+
+id: 34
+event: inference.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-34","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":34,"timestamp":1794719483778,"type":"inference.completed","job_id":"job-71509701d8bcf36b","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":12,"prompt_tokens":1081,"step":6,"tool_calls":0}}
+
+id: 35
+event: run.completed
+data: {"event_id":"run_3259bd33f800436459a04df84a691d14-35","run_id":"run_3259bd33f800436459a04df84a691d14","sequence":35,"timestamp":1794719483782,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":6,"tool_calls":4}}
+
+
+
+===== evidence/final-calc.py =====
+def add(a, b):
+    return a + b
+
+
+def mul(a, b):
+    return a * b
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 2,
+  "cycles": 1,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": true,
+  "reason": "checks_passed",
+  "seconds": 125,
+  "state": "completed",
+  "task": "calc",
+  "tokens": 5556,
+  "tool_calls": 4
+}
+
+20/20 checks passed; evidence in /tmp/autopilot-e2e

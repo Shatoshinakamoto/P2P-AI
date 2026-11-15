@@ -185,8 +185,8 @@ type Config struct {
 	// AutopilotRepoMap (GATEWAY_AUTOPILOT_REPO_MAP, default true): the Autopilot plan prompt lists what the files named in
 	// the failing output define (kind, name, line; missions_repo_map.go). Names only, bounded; false leaves it out.
 	AutopilotRepoMap bool
-	// AutopilotTerse (GATEWAY_AUTOPILOT_TERSE, default false): the Autopilot plan and work prompts ask for short output
-	// (1 to 3 tasks with one-sentence details; no explanations or repeated code in replies). On CPU a 7B model writes
+	// AutopilotTerse (GATEWAY_AUTOPILOT_TERSE, default false): the Autopilot work prompt asks for short output (no
+	// explanations or repeated code in replies; the plan prompt stays the default, see workSystemTerse). On CPU a 7B model writes
 	// about 5 tokens a second and writing was about 85% of model time in eval round 8, so fewer written tokens is the
 	// largest time saving. Off keeps the prompts byte-for-byte unchanged, so earlier eval rounds stay comparable.
 	AutopilotTerse bool

@@ -143,7 +143,7 @@ services:
       GATEWAY_AUTOPILOT_PLAN_FORMAT: ${GATEWAY_AUTOPILOT_PLAN_FORMAT:-true}
       # The plan prompt lists what the files named in the failing output define (names and lines only); false = file names only.
       GATEWAY_AUTOPILOT_REPO_MAP: ${GATEWAY_AUTOPILOT_REPO_MAP:-true}
-      # Short-output plan and work prompts (fewer generated tokens, faster on CPU); off keeps the original prompts.
+      # Short-output work prompt (fewer generated tokens, faster on CPU); off keeps the original prompt.
       GATEWAY_AUTOPILOT_TERSE: ${GATEWAY_AUTOPILOT_TERSE:-false}
       # After a step that changed a file, the gateway runs the mission's tests itself (approved and budgeted like a model call).
       GATEWAY_AUTOPILOT_AUTO_TEST: ${GATEWAY_AUTOPILOT_AUTO_TEST:-false}

@@ -1,0 +1,11 @@
+id: 2026-11-15_045200Z_autopilot_bcb91d2
+verdict: partial
+verdict_reason: Partial: 2 of 3 tasks failed. The run is valid (same model, sha verified). One sample per task, so the lost inventory pass is weak evidence, but the vague plans point at the short plan prompt; the short work prompt carries the token saving.
+passed: 1
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1800.0
+commit: bcb91d2
+machine: pc
