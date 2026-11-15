@@ -92,3 +92,9 @@ test("waitMs", () => {
   assert.equal(MAX_WAIT_MS, 10000);
   assert.equal(waitMs(0.0004), 0);
 });
+
+test("capabilities report the job limits (NODE-SPEC 7)", () => env(async (gw, n) => {
+  n.cfg.max_concurrent_jobs = 3; n.cfg.rate_limit_per_min = 90;
+  await n.cycle();
+  assert.deepEqual(gw.capabilities.limits, { max_concurrent_jobs: 3, rate_limit_per_min: 90 });
+}));

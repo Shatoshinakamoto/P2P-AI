@@ -1,3 +1,17 @@
+## 2026-11-15 - Nodes report their job limits; the gateway respects them
+
+Requested by Pheonix on 2026-11-15 (load balancing for heavy traffic, step 3 of the plan). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3; NODE-SPEC section 2 (`limits`) and 7.
+
+### Added
+- All five nodes: capabilities carry `limits` `{max_concurrent_jobs, rate_limit_per_min}`.
+- Go gateway: a node at its own concurrency limit, or whose mirrored token bucket is empty, is skipped and shown in the scheduler explanation; a busy refusal empties the mirror.
+
+### Tests
+- Go gateway: `TestJobLimitsOf`, `TestSchedulerRespectsTheNodesJobLimit`, `TestSchedulerRespectsTheNodesRateLimit`, `TestSchedulerBusyEmptiesTheRateMirror`, `TestSchedulerWithoutReportedLimits`, `TestNodeAttachReadsTheNodesJobLimits`. One capabilities test per node language.
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 
 ### Fixed

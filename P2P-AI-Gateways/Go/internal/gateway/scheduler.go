@@ -143,6 +143,9 @@ type nodeSched struct {
 	provisioning     int     // model loads in progress (set by provisioning code)
 	tps              float64 // EWMA of generated tokens per second; 0 = not measured yet
 	startS           float64 // EWMA of seconds from sending a job to its first answer; 0 = not measured yet
+	// jobTokens mirrors the node's own token bucket for jobs (Node.RatePerMin; refilled at RatePerMin/60 a second
+	// up to RatePerMin, as NODE-SPEC 7 defines it). jobTokensAt is when it was last refilled; 0 = full, not used yet.
+	jobTokens, jobTokensAt float64
 	failRate         float64 // EWMA of request outcomes, 1 = failure
 	served           int     // requests completed (for the explain output)
 }
@@ -445,6 +448,12 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	}
 	if r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight {
 		return "node is at GATEWAY_NODE_MAX_INFLIGHT"
+	}
+	if n.JobLimit > 0 && n.Inflight >= n.JobLimit {
+		return "node is at its own job limit (max_concurrent_jobs)"
+	}
+	if n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1 {
+		return "node is at its own rate limit (rate_limit_per_min)"
 	}
 	if !n.hasModel(model) {
 		return "model not available on node"
@@ -752,6 +761,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 	res.KVGB += kv
 	res.LastUsed = now
 	n.Inflight++
+	r.takeJobTokenLocked(n, now)
 	hook := r.onUnload
 	r.mu.Unlock()
 	if hook != nil {
@@ -797,6 +807,12 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		// Not a failure in a row (n.Failures is left alone) and not a success either.
 		n.sched.failRate = (1-ewmaAlpha)*n.sched.failRate + ewmaAlpha
 		r.busyRefusals++
+		// The node's own bucket is empty even if this replica's mirror is not (another client of the node, or a
+		// restart): start the mirror from empty, so no further job is sent until it would refill.
+		if n.RatePerMin > 0 {
+			r.jobTokensLocked(n, now)
+			n.sched.jobTokens = 0
+		}
 		return
 	}
 	n.sched.failRate *= 1 - ewmaAlpha
@@ -827,6 +843,26 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		} else {
 			n.sched.startS = (1-ewmaAlpha)*n.sched.startS + ewmaAlpha*start
 		}
+	}
+}
+
+// jobTokensLocked refills and returns the mirror of n's job bucket (n.RatePerMin > 0). Caller holds r.mu.
+func (r *Registry) jobTokensLocked(n *Node, now float64) float64 {
+	s := &n.sched
+	if s.jobTokensAt == 0 {
+		s.jobTokens, s.jobTokensAt = n.RatePerMin, now // a new node starts full, as the node's own bucket does
+	}
+	if dt := now - s.jobTokensAt; dt > 0 {
+		s.jobTokens = math.Min(n.RatePerMin, s.jobTokens+dt*n.RatePerMin/60)
+	}
+	s.jobTokensAt = now
+	return s.jobTokens
+}
+
+// takeJobTokenLocked uses one token of n's job bucket mirror for a job just sent. Caller holds r.mu.
+func (r *Registry) takeJobTokenLocked(n *Node, now float64) {
+	if n.RatePerMin > 0 && r.jobTokensLocked(n, now) >= 1 {
+		n.sched.jobTokens--
 	}
 }
 

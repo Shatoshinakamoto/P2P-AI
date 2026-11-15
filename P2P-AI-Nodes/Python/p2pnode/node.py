@@ -198,6 +198,9 @@ class Node:
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION,
+                # NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
+                "limits": {"max_concurrent_jobs": int(self.cfg["max_concurrent_jobs"]),
+                           "rate_limit_per_min": int(self.cfg["rate_limit_per_min"])},
                 # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed",
                 # model_info_v1 = it answers "model_info".
                 "features": [embed.FEATURE, model_info.FEATURE],
