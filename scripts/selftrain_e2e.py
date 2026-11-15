@@ -505,7 +505,10 @@ def main() -> int:
             first = node_st() or None  # no reading in time: the check below shows what the node reported
         # Some nodes (TypeScript) list "settling" only when nothing else holds them, so in blocked mode the rule
         # under test may be the reason shown instead.
-        held = ("settling", args.expect_blocked) if args.expect_blocked else ("settling",)
+        # In idle-lost user_input mode the node may still be held by input made just before the run (the previous run's
+        # mouse moves, PC batch st6), which is also "not idle yet".
+        held = ("settling", args.expect_blocked) if args.expect_blocked else (
+            ("settling", "user_input") if lost == "user_input" else ("settling",))
         settling = bool(first) and first.get("idle_ready") is False and any(h in (first.get("idle_blocked_by") or []) for h in held)
         if real and first and first.get("idle_ready") is False:
             # Against a real Ollama the first status can come before the node's first idle check, with no reason
