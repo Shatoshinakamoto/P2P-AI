@@ -6,7 +6,8 @@
 #   P2P_REPLAY_MODE=record|replay|hybrid  P2P_REPLAY_DIR=<host folder for the recordings>
 #   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml -f deploy/compose.replay.yml --env-file deploy/.env up -d --wait
 # record = forward and save; replay = answer only from the recordings (a miss fails with 503); hybrid = replay
-# hits, forward and record misses. Recordings are tied to the exact model tag: record and replay with the same one.
+# hits, forward and record misses. With compose.host-ollama.yml instead of compose.ollama.yml, also set
+# P2P_REPLAY_UPSTREAM=http://ollama-guard:11434 and list this file after it. Recordings are tied to the exact model tag: record and replay with the same one.
 # Security: same hardening as the other services (all capabilities dropped, no-new-privileges, read-only root,
 # memory, CPU and pid limits). The proxy reaches only the ollama service, forwards a fixed route allow-list, and
 # writes only into the recordings folder. The recordings hold prompts and answers (test project code): keep the
@@ -18,7 +19,9 @@ services:
     environment:
       # Required, no default: a stack never replays by accident.
       REPLAY_MODE: ${P2P_REPLAY_MODE:?Set P2P_REPLAY_MODE to record, replay or hybrid}
-      REPLAY_UPSTREAM: http://ollama:11434
+      # The Ollama to forward to: the bundled one (compose.ollama.yml, default) or ollama-guard when used with
+      # compose.host-ollama.yml (P2P_REPLAY_UPSTREAM=http://ollama-guard:11434). Fixed at start-up (CWE-918).
+      REPLAY_UPSTREAM: ${P2P_REPLAY_UPSTREAM:-http://ollama:11434}
       REPLAY_DIR: /replay
       REPLAY_LISTEN: 0.0.0.0:11434
       # 1 = ignore volatile text (sandbox job folders, run ids, timestamps) when matching a call.
@@ -26,8 +29,8 @@ services:
     volumes:
       # Host folder, so recordings survive `down --volumes` between rounds. Required, no default.
       - ${P2P_REPLAY_DIR:?Set P2P_REPLAY_DIR to a host folder for the recordings}:/replay
-    depends_on:
-      ollama: { condition: service_healthy }
+    # No depends_on: the upstream is ollama or ollama-guard depending on the overlay. The health check calls
+    # /api/version through the proxy, so it turns healthy only once the upstream answers, and the node waits for it.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
       interval: 5s

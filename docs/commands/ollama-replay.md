@@ -33,7 +33,7 @@ flowchart LR
 | Variable (compose variable) | Type | Default | Allowed | Description | Security impact |
 | --- | --- | --- | --- | --- | --- |
 | `REPLAY_MODE` (`P2P_REPLAY_MODE`) | string | none, required | `record`, `replay`, `hybrid` | Mode above | Required so a stack never replays by accident |
-| `REPLAY_UPSTREAM` | URL | `http://ollama:11434` | `http://host:port`, no path or credentials | The Ollama to forward to | Fixed at start-up; the client cannot redirect calls (CWE-918) |
+| `REPLAY_UPSTREAM` (`P2P_REPLAY_UPSTREAM`) | URL | `http://ollama:11434` (`http://ollama-guard:11434` with `compose.host-ollama.yml`) | `http://host:port`, no path or credentials | The Ollama to forward to | Fixed at start-up; the client cannot redirect calls (CWE-918) |
 | `REPLAY_DIR` (`P2P_REPLAY_DIR`, host folder) | path | `/replay` | a writable folder | Where recordings live | Holds prompts and answers (test code): keep it outside the repo and images |
 | `REPLAY_LISTEN` | host:port | `0.0.0.0:11434` | IPv4:port | Listen address | Compose network only; no host port is published |
 | `REPLAY_NORMALIZE` (`P2P_REPLAY_NORMALIZE`) | 0/1 | `1` | `0`, `1` | Ignore volatile text when matching | `0` matches raw bytes only |
