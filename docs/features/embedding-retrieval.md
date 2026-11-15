@@ -1,0 +1,60 @@
+# Embedding retrieval for Autopilot and large codebases
+
+Status: wiring added 2026-11-15 (Compose pass-through and an eval-harness switch, both off by default). The gateway's dense search itself already existed ([context-pool.md](context-pool.md#embeddings-and-hybrid-search), PR 119).
+
+## 1. Overview
+
+A codebase of 100 to 500 MB is 25 to 130 million tokens, far beyond any model's context. The way to work on it is to keep each task's prompt at 16K to 32K tokens and fill it with the right files, found by search. The gateway's context pool already does keyword (BM25) search, and hybrid keyword plus meaning (embedding) search when an embedding model is set, and Autopilot already adds the pool's top 5 hits to each work run. Until now nothing turned it on: the pool was off in every eval round, nothing built a project's index, and the embedding model setting was not passed through Compose.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[eval harness or owner] -->|POST /v1/projects/id/context/build embeddings| G[gateway context pool]
+  G -->|chunks| N[node: embed command]
+  N -->|embedding model next to the coding model| O[Ollama]
+  G -->|BM25 + cosine, fused| I[index and vectors]
+  M[Autopilot work run] -->|last user message as query| I
+  I -->|top 5 hits as an untrusted tool result| M
+```
+
+- `deploy/compose.yml`: `P2P_EMBED_MODEL` (empty by default) is added to the node's served models and becomes the gateway's `GATEWAY_CONTEXT_POOL_EMBED_MODEL`. With it set, `GATEWAY_CONTEXT_POOL` must be `true`, or the gateway refuses to start.
+- `deploy/smoke_autopilot.py`: `SMOKE_POOL_BUILD=1` builds the project's pool before the mission (with embeddings when `P2P_EMBED_MODEL` is set), waits up to 5 minutes, saves `context-pool.json` and checks the build. Each run's `INFO` line now counts `context.injected` events.
+- Ollama keeps both models loaded when `OLLAMA_MAX_LOADED_MODELS` is 2 or more (the owner's PC has 6).
+
+## 3. How it is secure
+
+- Off by default; earlier rounds stay comparable.
+- Builds run as the project editor's key at its trust level; the embedding model must be one the key may use and the operator catalog allows (NIST AC-3).
+- Hits enter the conversation as an untrusted tool result, never a system message (OWASP LLM01).
+- The model tag is allow-listed in the harness (CWE-20) and by the node entrypoint; the build wait is bounded (CWE-400).
+- Pool limits stay as they are (see Limitations).
+
+## 4. How to use it
+
+```bash
+GATEWAY_CONTEXT_POOL=true P2P_EMBED_MODEL=embeddinggemma SMOKE_POOL_BUILD=1 \
+  docker compose -f deploy/compose.yml ... --profile autopilot run --rm autopilot-e2e
+```
+
+On a host Ollama, also list the embedding model in `P2P_HOST_OLLAMA_MODELS` (ollama-guard's allow-list), for example `qwen2.5-coder:7b,embeddinggemma`.
+
+## 5. Dependencies
+
+No new dependencies.
+
+## 6. Limitations and known risks
+
+- **The pool is sized for projects up to tens of MB, not 100 to 500 MB.** One build embeds at most 5,000 chunks (`poolEmbedMaxChunks`, about 24 MB of text at 4.8 KB a chunk); a project keeps at most 20,000 vectors (`contextpool.MaxVecChunks`), and the stored index file is capped at 32 MB. Large-repo use needs these limits as operator settings, raised only in the unified-memory hardware profiles. That is a separate change for the owner to approve.
+- The quick eval tasks have 2 to 4 files each, so search cannot make them faster; a speed effect needs a large-repo task.
+- The search query is the user's goal text; a vague goal gives weak hits.
+
+## 7. Troubleshooting
+
+- Gateway exits with "GATEWAY_CONTEXT_POOL_EMBED_MODEL needs GATEWAY_CONTEXT_POOL": set `GATEWAY_CONTEXT_POOL=true` or clear `P2P_EMBED_MODEL`.
+- `embeddings stored for the pool` fails: the node does not serve the embedding model (check `P2P_HOST_OLLAMA_MODELS` and `ollama list`).
+
+## 8. Test evidence
+
+- Retrieval check on this repo: see [gpu-speedups.md](gpu-speedups.md) test evidence (added when the run finishes).
+- Compose interpolation (`docker compose config` with and without `P2P_EMBED_MODEL`) and the compose hardening check: see the cloud run in [CHANGELOG](../CHANGELOG.md) for 2026-11-15.

@@ -34,6 +34,7 @@ throw-away stack with a throw-away project, as here. It prints each approved cha
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -72,6 +73,14 @@ if FIXTURE not in EVALS:  # SECURITY: allow-list of known task names (CWE-20)
     raise SystemExit("unknown SMOKE_FIXTURE " + repr(FIXTURE[:40]) + "; known: " + ", ".join(sorted(EVALS)))
 TASK = EVALS[FIXTURE]
 SKIP_IMPROVE = os.environ.get("SMOKE_SKIP_IMPROVE", "0").strip().lower() in ("1", "true")
+# SMOKE_POOL_BUILD=1 builds the project's context pool before the mission, so Autopilot's work runs start with the
+# pool's top hits (context_pool_auto.go). SMOKE_EMBED_MODEL adds embeddings to that build (hybrid keyword + meaning
+# search); empty = keyword only. Off by default, so earlier rounds stay comparable (docs/features/embedding-retrieval.md).
+POOL_BUILD = os.environ.get("SMOKE_POOL_BUILD", "0").strip().lower() in ("1", "true")
+EMBED_MODEL = os.environ.get("SMOKE_EMBED_MODEL", "").strip()
+# SECURITY: the tag goes into a JSON body only, but is still allow-listed like the gateway's own model names (CWE-20).
+if EMBED_MODEL and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}", EMBED_MODEL):
+    raise SystemExit("SMOKE_EMBED_MODEL must be a model tag")
 
 
 def call(method, path, key=None, body=None, timeout=60):
@@ -207,6 +216,26 @@ def run(uk):
     st = out.get("structured") or {}
     check("baseline: the test fails in the sandbox", s == 200 and st.get("exit_code") not in (0, None), (s, st.get("stderr")))
 
+    # ---- optional: context pool build (keyword index, plus embeddings when SMOKE_EMBED_MODEL is set)
+    if POOL_BUILD:
+        body = {"embeddings": True, "embed_model": EMBED_MODEL} if EMBED_MODEL else {}
+        b0 = time.time()
+        s, raw = call("POST", f"/v1/projects/{pid}/context/build", uk, body)
+        check("context pool build accepted", s == 202, (s, raw[:200]))
+        pool = {}
+        for _ in range(150):  # bounded wait: 5 minutes (CWE-400)
+            pool = js(call("GET", f"/v1/projects/{pid}/context", uk)[1])
+            if ((pool.get("build") or {}).get("state")) not in ("running", None):
+                break
+            time.sleep(2)
+        save("context-pool.json", pool)
+        emb = pool.get("embeddings") or {}
+        print(f"INFO context pool: build={(pool.get('build') or {}).get('state')} seconds={round(time.time() - b0, 1)} "
+              f"chunks={(pool.get('index') or {}).get('chunks')} embedded={emb.get('chunks')} embed_model={emb.get('model')}", flush=True)
+        check("context pool built", (pool.get("build") or {}).get("state") == "completed" and (pool.get("index") or {}).get("chunks", 0) > 0, pool.get("build"))
+        if EMBED_MODEL:
+            check("embeddings stored for the pool", (emb.get("chunks") or 0) > 0 and emb.get("model") == EMBED_MODEL, emb)
+
     # ---- negative checks
     goal = TASK["goal"]
     t_start = time.time()
@@ -312,7 +341,7 @@ def run(uk):
         save(f"agent-run-{rid}-events.txt", evtxt)
         # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
         # Neither is required: a model with native tool calls never needs the fallback.
-        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')} write_guard: cleaned={evtxt.count('tool.cleaned')} text_breaks_syntax={evtxt.count('text_breaks_syntax')} edit_breaks_syntax={evtxt.count('edit_breaks_syntax')} experience_hint={evtxt.count('run.experience_hint')} auto_test={evtxt.count('tool.auto_test')}", flush=True)
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')} write_guard: cleaned={evtxt.count('tool.cleaned')} text_breaks_syntax={evtxt.count('text_breaks_syntax')} edit_breaks_syntax={evtxt.count('edit_breaks_syntax')} experience_hint={evtxt.count('run.experience_hint')} auto_test={evtxt.count('tool.auto_test')} context_injected={evtxt.count('context.injected')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
     passed_now = s == 200 and (out.get("structured") or {}).get("exit_code") == 0

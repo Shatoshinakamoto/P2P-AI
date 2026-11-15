@@ -28,6 +28,8 @@
 | `SMOKE_MAX_CYCLES` | `6` | Cycle cap of the Autopilot mission (1 to 20). The quick eval tier uses `3`. |
 | `SMOKE_FIXTURE` | `calc` | Eval suite task from `deploy/autopilot_evals.py` (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`); an unknown name stops the script. See [files/autopilot-evals.md](../files/autopilot-evals.md). |
 | `SMOKE_SKIP_IMPROVE` | `0` | `1` skips the Auto Improve part (and its kill-switch step), for eval loops that measure only Autopilot. |
+| `SMOKE_POOL_BUILD` | `0` | `1` builds the project's context pool before the mission (needs `GATEWAY_CONTEXT_POOL=true`) and checks the build; Autopilot work runs then start with the pool's top 5 hits ([features/embedding-retrieval.md](../features/embedding-retrieval.md)). |
+| `SMOKE_EMBED_MODEL` | from `P2P_EMBED_MODEL`, empty | Embedding model for that build (a model tag, allow-listed); empty = keyword index only. Also checks that vectors were stored. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
 
 ## Run on the compose stack with a real model

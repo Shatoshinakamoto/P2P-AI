@@ -155,6 +155,9 @@ services:
       GATEWAY_AUTOPILOT_BEST_OF_N: ${GATEWAY_AUTOPILOT_BEST_OF_N:-3}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
+      # Embedding model for the pool's dense search (same tag as the node's P2P_EMBED_MODEL). Needs
+      # GATEWAY_CONTEXT_POOL=true, else the gateway refuses to start (fail closed, CM-6). Empty = keyword search only.
+      GATEWAY_CONTEXT_POOL_EMBED_MODEL: ${P2P_EMBED_MODEL:-}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
       # Experimental shell-session toolkit (docs/features/shell-session-tools.md): long-running processes in
       # a node's sandbox runner; also needs GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC. Off by default.
@@ -198,7 +201,10 @@ services:
       # The test-only mock by default. A real model run (deploy/smoke_autopilot.py) points this at a real
       # Ollama, e.g. http://host.docker.internal:11434, and P2P_MODEL at a model it has loaded.
       P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://mock-ollama:11434}
-      P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}
+      # P2P_EMBED_MODEL (optional): an embedding model the node also serves, e.g. embeddinggemma, so the gateway's
+      # context pool can add meaning-based search to keyword search (docs/features/embedding-retrieval.md). The
+      # entrypoint allow-lists every tag (node-native-entrypoint.sh, CWE-20); empty = the coding model only.
+      P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}${P2P_EMBED_MODEL:+,${P2P_EMBED_MODEL}}
       # Capability record v1 sent to the gateway (docs/platform-roadmap.md phase 2): "auto" probes
       # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
       # routing hint only: it grants no access.
@@ -486,6 +492,10 @@ services:
       SMOKE_FIXTURE: ${SMOKE_FIXTURE:-calc}
       SMOKE_SKIP_IMPROVE: ${SMOKE_SKIP_IMPROVE:-0}
       SMOKE_IMPROVE_TIMEOUT_S: ${SMOKE_IMPROVE_TIMEOUT_S:-900}
+      # "1": build the project's context pool (with embeddings when P2P_EMBED_MODEL is set) before the mission, so
+      # Autopilot's work runs start with the top search hits (context_pool_auto.go). Needs GATEWAY_CONTEXT_POOL=true.
+      SMOKE_POOL_BUILD: ${SMOKE_POOL_BUILD:-0}
+      SMOKE_EMBED_MODEL: ${P2P_EMBED_MODEL:-}
       SMOKE_OUT_DIR: /tmp/autopilot-e2e
 
   # Real run of the gateway-side toolkits (deploy/smoke_toolkits.py): context imports/tasks, the task
