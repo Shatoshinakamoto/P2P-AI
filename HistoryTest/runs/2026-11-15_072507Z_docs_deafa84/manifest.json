@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "814f1bc029f6fe762c6ecc4b69dcae2aba156fbd4e04ab9fbf16da06c16d32b5",
+   "size": 1463
+  },
+  "artifacts/doccheck.sh": {
+   "sha256": "9040f9918a88d7978e720bb2844d75acaef48ed96df5ccf22fb3195a1f8762c5",
+   "size": 1142
+  },
+  "command.txt": {
+   "sha256": "b93c7aa98f0711d82748ab46f9037ab35145b8e38e6a5c3da5a3886162d4baf6",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "3318d380e2616f41983fd28a031b467677dbac19efa306c6b72d616b70cae1f5",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "d63c720228c8d714be0819e9deb01878dc07db944aff654d5dae700fb767e44d",
+   "size": 585
+  },
+  "results/summary.txt": {
+   "sha256": "133c76a8797f3273967746d9d0982916ee7b58ba781a3f62cb4023f10afae84f",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22629c3347b5323bf9c82eade440c9c7bbdab417a1feb3ca4b7b457eecc07bb0",
+  "run_id": "2026-11-15_072447Z_volunteer_fc67f4e"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "deafa847da83ebd9ccf334ac320d037b8c66d05a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:25:07Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_072507Z_docs_deafa84",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after the roles change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

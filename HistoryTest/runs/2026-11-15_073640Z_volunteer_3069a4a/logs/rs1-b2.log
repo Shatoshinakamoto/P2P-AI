@@ -1,0 +1,17 @@
+== date 2026-11-15T07:40:22Z
+attached 200 approval_required True
+ node 5f554073 volunteer-node-5f5540 approved False routed False ['llama3.2:1b']
+approve 200
+ node 5f554073 volunteer-node-5f5540 approved True routed True ['llama3.2:1b']
+== approve exit 0
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2438 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+== stack check exit 0
+== node port listens on
+  TCP    0.0.0.0:8090           0.0.0.0:0              LISTENING
+  TCP    127.0.0.1:8090         0.0.0.0:0              LISTENING
+== node logs (attach lines)
+done

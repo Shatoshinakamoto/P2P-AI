@@ -1,0 +1,11 @@
+id: 2026-11-15_142320Z_volunteer_2a90958
+verdict: pass
+verdict_reason: not recorded
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 120.0
+commit: 2a90958dc6143f08f62586968dde56566a5532cc
+machine: pc

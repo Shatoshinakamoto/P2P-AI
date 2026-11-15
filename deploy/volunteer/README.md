@@ -7,12 +7,15 @@ every start. **Guide: [docs/features/volunteer-all-in-one.md](../../docs/feature
 
 ```bash
 ./setup.sh --models llama3.2:1b        # own gateway on https://127.0.0.1:8080
+./setup.sh --role gateway --public-host gw.example.org   # a gateway only, for other machines' nodes
 ./setup.sh --help                      # every option
+.\setup.ps1 --models llama3.2:1b      # the same from PowerShell on Windows (runs setup.sh in Git Bash)
 ```
 
 | File | What it does |
 |---|---|
 | `setup.sh` | Detects the GPU and a host Ollama, writes `.env`, `secrets/`, `gateway/`, `tls/`, builds, starts, checks isolation ([every option](../../docs/commands/volunteer-setup.md)) |
+| `setup.ps1` | Windows launcher: finds Git Bash and runs `setup.sh` with the same options; refuses token options that would expose the token ([guide](../../docs/commands/volunteer-setup-ps1.md)) |
 | `compose.yml` | Every service under a profile: `ollama`, `init`, `host-ollama`, `gateway`, `linux`, `web`, `probe` ([every setting](../../docs/configuration/volunteer-compose.md)) |
 | `compose.nvidia.yml`, `compose.amd.yml` | An NVIDIA GPU, or an AMD GPU with ROCm on Linux, for the bundled Ollama |
 | `compose.remote-gateway.yml` | The node works for a gateway on another machine, reaching it only through `gateway-relay` (a CONNECT relay to that gateway's `host:port` and nothing else) |
@@ -21,6 +24,7 @@ every start. **Guide: [docs/features/volunteer-all-in-one.md](../../docs/feature
 | `compose.windows.yml` | The **with Windows** release: an optional Windows 11 VM (profiles `windows-prepare` once, then `windows`; needs KVM; `setup.sh --windows`; [guide](../../docs/features/volunteer-windows-vm.md)) |
 | `windows/` | The VM image's entry wrapper (`p2p-windows-entry.sh`) and first-logon script (`oem/install.bat`) |
 | `compose.mock-ollama.yml` | **Test only:** a mock Ollama instead of a model |
+| `options.json` | Every setup choice with its label, hover hint and what it opens, for the desktop app ([format](../../docs/files/volunteer-options.md), [generated reference](../../docs/run-without-the-app.md)); `scripts/volunteer_options.py check` keeps it in step with `setup.sh` |
 | `isolation_probe.py` | The isolation check each probe service runs ([isolation-probe](../../docs/commands/isolation-probe.md)) |
 
 Written by setup and never committed: `.env` (no secrets), `secrets/` (0700), `gateway/`, `tls/`.

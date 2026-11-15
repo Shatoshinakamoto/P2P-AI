@@ -5,6 +5,7 @@ package node
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 )
@@ -109,8 +110,19 @@ func (o *Ollama) Ps() ([]Running, error) {
 	return out, nil
 }
 
+// keep loads (ka -1: kept until unloaded) or unloads (ka 0) name. An empty /api/generate is Ollama's own way to do
+// that, but an embedding-only model (embeddinggemma, qwen3-embedding) refuses /api/generate with 400 ("does not
+// support generate"), so the node could never load or advertise it (PC run rs3, 2026-11-15). Only on that 400 the
+// same keep_alive is sent through /api/embed with a one-letter input, which loads or unloads the model there.
+// SECURITY: the model name is one the caller already checked against the operator's allowed list; the fallback is
+// limited to status 400, so a timeout or a 5xx of a chat model never turns into a second load attempt (CWE-400).
 func (o *Ollama) keep(name string, ka int) error {
 	_, err := o.c.JSON("POST", "/api/generate", map[string]any{"model": name, "prompt": "", "keep_alive": ka, "stream": false}, nil)
+	var he *HTTPError
+	if err == nil || !errors.As(err, &he) || he.Status != 400 {
+		return err
+	}
+	_, err = o.c.JSON("POST", "/api/embed", map[string]any{"model": name, "input": "a", "keep_alive": ka}, nil)
 	return err
 }
 func (o *Ollama) Load(name string) error   { return o.keep(name, -1) }

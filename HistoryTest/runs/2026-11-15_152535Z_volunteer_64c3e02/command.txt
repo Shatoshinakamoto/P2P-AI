@@ -1,0 +1,1 @@
+bash D:/p2p-ai-ci/rs3-apply.sh

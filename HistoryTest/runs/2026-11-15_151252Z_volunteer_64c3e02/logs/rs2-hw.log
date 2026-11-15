@@ -1,0 +1,41 @@
+== date 2026-11-15T15:12:52Z
+loaded before: 
+== (1) auto, --no-start
+2026/11/15 15:13:05 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: hardware profile gpu-large (picked by setup; GPU memory 20 GB, memory 96 GB): model qwen2.5-coder:7b,embeddinggemma, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)
+setup: WARNING: the host Ollama does not have: embeddinggemma:latest. Pull it on this machine: ollama pull <model>
+P2P_NODE_MODELS=qwen2.5-coder:7b,embeddinggemma
+P2P_HARDWARE_PROFILE=gpu-large
+P2P_HOST_OLLAMA_NUM_CTX=16384
+GATEWAY_CONTEXT_POOL=true
+P2P_EMBED_MODEL=embeddinggemma
+== (2) gpu-small, real start
+setup: an Ollama 0.40.16 answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)
+setup: hardware profile gpu-small (chosen with --hardware; GPU memory 20 GB, memory 96 GB): model qwen2.5-coder:7b, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)
+setup: role both; mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rs2/deploy/volunteer
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-gateway: isolated
+Done. Your volunteer gateway and node are running.
+setup exit 0
+P2P_NODE_MODELS=qwen2.5-coder:7b
+P2P_HARDWARE_PROFILE=gpu-small
+P2P_HOST_OLLAMA_NUM_CTX=16384
+GUARD_NUM_CTX=16384
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2457 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+stack check exit 0
+== host Ollama: context of the loaded model
+qwen2.5-coder:7b context_length 16384
+== (3) down (volumes kept)
+down exit 0
+unload qwen2.5-coder:7b 200
+bench-ollama-models
+done

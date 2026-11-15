@@ -1,0 +1,11 @@
+id: 2026-11-15_072507Z_docs_deafa84
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: deafa847da83ebd9ccf334ac320d037b8c66d05a
+machine: cloud

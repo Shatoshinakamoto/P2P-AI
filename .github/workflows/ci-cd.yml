@@ -262,6 +262,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-all.ps1
+      - name: Volunteer setup.ps1 launcher tests (Windows)
+        # Runs deploy/volunteer/setup.ps1 under PowerShell 5.1 and 7 with option paths that stop before Docker:
+        # options passed through unchanged, token options refused without echoing them, WSL bash refused.
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -I scripts/test_volunteer_setup_ps1.py
 
   security-scans:
     name: Dependency scans and SBOM
@@ -440,6 +446,23 @@ jobs:
         # The Compose stacks' mock (deploy/mock_ollama.py) reuses the node suite's handler; when the handler
         # reads a new attribute the mock lacks, every stack using the mock fails to start (2026-11-14). No daemon.
         run: python3 -I scripts/test_mock_ollama.py
+      - name: Test how the volunteer setup picks the host or bundled Ollama
+        # Runs deploy/volunteer/setup.sh with stub docker, curl, nvidia-smi and ss in a temporary copy; no daemon.
+        run: python3 -I scripts/test_volunteer_ollama_pick.py
+      - name: Test the volunteer setup roles (both, node, gateway)
+        # setup.sh --no-start with stub docker, curl and nvidia-smi in a temporary copy; no daemon.
+        run: python3 -I scripts/test_volunteer_roles.py
+      - name: Test the volunteer hardware profile and applying it to the host Ollama
+        # setup.sh --no-start with stub docker, curl, nvidia-smi and (Windows cases) uname, cygpath and powershell.exe;
+        # nothing on the runner's own environment is changed.
+        run: python3 -I scripts/test_volunteer_hardware.py
+      - name: Check the volunteer options list against setup.sh and the Compose files
+        # deploy/volunteer/options.json drives the desktop app; it must match setup.sh's flags, values and
+        # patterns, and docs/run-without-the-app.md must be regenerated (docs/commands/volunteer-options.md).
+        run: |
+          python3 -I scripts/test_volunteer_options.py
+          python3 -I scripts/volunteer_options.py check
+          python3 -I scripts/volunteer_options.py render --check
       # Every Compose service keeps cap_drop ALL, no-new-privileges, the default seccomp profile,
       # a read-only root and memory/pids limits (CIS Docker 5.x; docs/commands/compose-hardening-check.md).
       # --placeholders: fake values for required secrets; only `docker compose config` runs.

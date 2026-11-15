@@ -1,0 +1,11 @@
+id: 2026-11-15_153703Z_volunteer_7cb7e3c
+verdict: partial
+verdict_reason: not recorded
+passed: 7
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 160.0
+commit: 7cb7e3c5
+machine: pc

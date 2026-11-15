@@ -676,8 +676,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_045628Z_autopilot_197e7ce,2026-11-15T04:56:28Z,autopilot,197e7ce,,cloud container,pass,1,0,0,autopilot
 2026-11-15_054049Z_perf_c405caa,2026-11-15T05:40:49Z,perf,c405caa,487,user PC (Windows),partial,3,0,,"CPU bench round 3/3b: speculative decoding (llama.cpp, 0.5b draft) and host Ollama reachability"
 2026-11-15_054248Z_autopilot_411c6a9,2026-11-15T05:42:48Z,autopilot,411c6a9,,cloud container,pass,3,0,0,autopilot
+2026-11-15_061128Z_docs_1c2a877,2026-11-15T06:11:28Z,docs,1c2a877,claude/project-thread-ewve7w,cloud container,pass,,,,"Restructure plan docs: bundle, API docs and link checks"
+2026-11-15_064108Z_volunteer_3d0526c,2026-11-15T06:41:08Z,volunteer,3d0526c,claude/project-thread-ewve7w,cloud container,pass,14,0,0,Volunteer setup picks the host Ollama first (stub docker/curl/nvidia-smi/ss)
+2026-11-15_064110Z_volunteer_3d0526c,2026-11-15T06:41:10Z,volunteer,3d0526c,claude/project-thread-ewve7w,cloud container,pass,3,0,0,Shell regex bound check over setup scripts
+2026-11-15_064137Z_docs_f19586d,2026-11-15T06:41:37Z,docs,f19586d,claude/project-thread-ewve7w,cloud container,pass,,,,Docs checks after the host-Ollama-first change
+2026-11-15_064636Z_volunteer_9d49247,2026-11-15T06:46:36Z,volunteer,9d49247,claude/project-thread-ewve7w,cloud container,pass,13,0,0,"Volunteer options list: checker tests, check, render --check"
+2026-11-15_064636Z_volunteer_9d49247-2,2026-11-15T06:46:36Z,volunteer,9d49247,claude/project-thread-ewve7w,cloud container,pass,14,0,0,Host Ollama pick tests rerun after the options-list comment in setup.sh
+2026-11-15_064637Z_docs_9d49247,2026-11-15T06:46:37Z,docs,9d49247,claude/project-thread-ewve7w,cloud container,pass,,,,Docs checks after the options list
 2026-11-15_064806Z_autopilot_86b6177,2026-11-15T06:48:06Z,autopilot,86b6177,487,user PC (Windows),partial,3,3,,"Autopilot quick tier, final CPU speed-up batch: all ranks on, RAM 3200, each task twice, then hybrid replay"
+2026-11-15_072445Z_volunteer_fc67f4e,2026-11-15T07:24:45Z,volunteer,fc67f4e,claude/project-thread-ewve7w,cloud container,pass,10,0,0,"Volunteer setup roles both, node, gateway (stubs)"
+2026-11-15_072446Z_volunteer_fc67f4e,2026-11-15T07:24:46Z,volunteer,fc67f4e,claude/project-thread-ewve7w,cloud container,pass,27,0,0,"Ollama pick, options list, regex bounds rerun on the roles commit"
+2026-11-15_072447Z_volunteer_fc67f4e,2026-11-15T07:24:47Z,volunteer,fc67f4e,claude/project-thread-ewve7w,cloud container,pass,,,,Compose hardening check of deploy/volunteer/compose.yml with the node scale setting
+2026-11-15_072507Z_docs_deafa84,2026-11-15T07:25:07Z,docs,deafa84,claude/project-thread-ewve7w,cloud container,pass,,,,Docs checks after the roles change
 2026-11-15_073237Z_autopilot_b864104,2026-11-15T07:32:37Z,autopilot,b864104,,cloud container,pass,6,0,0,autopilot
+2026-11-15_073312Z_volunteer_3069a4a,2026-11-15T07:33:12Z,volunteer,3069a4a,PR #493,user PC (Windows),pass,4,0,,Volunteer setup on Windows Docker Desktop picks the host Ollama and serves a chat
+2026-11-15_073640Z_volunteer_3069a4a,2026-11-15T07:36:40Z,volunteer,3069a4a,PR #493,user PC (Windows),pass,4,0,,"Gateway-only stack on the PC with a node-only stack joining over the LAN, approval required"
+2026-11-15_074346Z_volunteer_3069a4a,2026-11-15T07:43:46Z,volunteer,3069a4a,PR #493,cloud container,pass,24,0,0,Volunteer setup checks after the Windows curl hint
 2026-11-15_074741Z_node-python_55cbe5b,2026-11-15T07:47:41Z,node-python,55cbe5b,local/instant-pickup,user PC (Windows),invalid,,,,"INVALID (Harness fault: the batch put MinGW's bin folder first on PATH (for the C++ build), so 'python' was MinGW's Python without pytest ('No module named pytest'). Nothing was tested; rerun with the"
 2026-11-15_074744Z_node-typescript_55cbe5b,2026-11-15T07:47:44Z,node-typescript,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,TypeScript node suite with instant pickup
 2026-11-15_074812Z_node-rust_55cbe5b,2026-11-15T07:48:12Z,node-rust,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,Rust node suite with instant pickup
@@ -689,7 +703,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_075503Z_load_55cbe5b,2026-11-15T07:55:03Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two typescript nodes after instant pickup, 4 clients at 3 req/s, 60 s"
 2026-11-15_075539Z_scripts_4b0007b,2026-11-15T07:55:39Z,scripts,4b0007b,487,cloud container,pass,23,0,0,"Pre-merge check of PR 487 on main 4daabc9: unit tests, gateway go test, compose config"
 2026-11-15_075630Z_load_55cbe5b,2026-11-15T07:56:30Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two rust nodes after instant pickup, 4 clients at 3 req/s, 60 s"
+2026-11-15_075800Z_volunteer_79cd927,2026-11-15T07:58:00Z,volunteer,79cd927,PR #493,user PC (Windows),fail,4,1,,"setup.ps1 launcher tests on the PC, first run"
 2026-11-15_075827Z_load_55cbe5b,2026-11-15T07:58:27Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two cpp nodes after instant pickup, 4 clients at 3 req/s, 60 s"
+2026-11-15_075900Z_volunteer_79cd927,2026-11-15T07:59:00Z,volunteer,79cd927,PR #493,user PC (Windows),pass,5,0,,setup.ps1 launcher tests on the PC after the token-echo fix
+2026-11-15_075910Z_volunteer_12eb676,2026-11-15T07:59:10Z,volunteer,12eb676,PR #493,cloud container,pass,50,0,5,Restructure PR checks after rebasing on main d2491a32
 2026-11-15_080015Z_load_55cbe5b,2026-11-15T08:00:15Z,load,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"Load test with two go nodes after instant pickup, 4 clients at 3 req/s, 60 s"
 2026-11-15_080201Z_node-python_55cbe5b,2026-11-15T08:02:01Z,node-python,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,Python node suite with instant pickup
 2026-11-15_080219Z_perf_d2491a3,2026-11-15T08:02:19Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),pass,,,,"GPU settings bench, qwen2.5-coder:7b on RX 7900 XT (step 1)"
@@ -699,10 +716,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_082232Z_perf_d2491a3,2026-11-15T08:22:32Z,perf,d2491a3,claude/project-thread-ljozz5,user PC (Windows),partial,,,,"MoE experiment qwen3-coder:30b on RX 7900 XT (step 3, labeled, not an eval-model run)"
 2026-11-15_083046Z_deploy_0288398,2026-11-15T08:30:46Z,deploy,0288398,,cloud container,pass,,,,"Embedding model wiring: compose interpolation, hardening check, harness compile"
 2026-11-15_140747Z_perf_d2491a3,2026-11-15T14:07:47Z,perf,d2491a3,496,user PC (Windows),pass,,,,"Embedding retrieval check on this repo, embedding model beside the coding model (step 4)"
+2026-11-15_142205Z_volunteer_12eb676,2026-11-15T14:22:05Z,volunteer,12eb676,PR #493,user PC (Windows),fail,0,1,,"setup.ps1 real start on the PC, output redirected: launcher stopped early"
+2026-11-15_142320Z_volunteer_2a90958,2026-11-15T14:23:20Z,volunteer,2a90958,PR #493,user PC (Windows),pass,11,0,,"setup.ps1 real start on the PC after the stderr fix: tests 6 of 6, stack and chat pass"
+2026-11-15_151200Z_volunteer_64c3e02,2026-11-15T15:12:00Z,volunteer,64c3e02,PR #493,cloud container,pass,47,0,6,"Hardware profile: setup tests, guard, options list, Compose hardening, docs"
+2026-11-15_151252Z_volunteer_64c3e02,2026-11-15T15:12:52Z,volunteer,64c3e02,PR #493,user PC (Windows),pass,4,0,,"Hardware profile on the PC: auto picks gpu-large, gpu-small start gives 16384 context on the host Ollama"
+2026-11-15_152535Z_volunteer_64c3e02,2026-11-15T15:25:35Z,volunteer,64c3e02,493,user PC (Windows),fail,4,3,,Hardware profile on the PC's own Ollama: --apply-ollama-settings and the embedding model (rs3)
+2026-11-15_153703Z_volunteer_7cb7e3c,2026-11-15T15:37:03Z,volunteer,7cb7e3c,493,user PC (Windows),partial,7,1,,Hardware profile on the PC's own Ollama after the rs3 fixes (rs4)
 2026-11-15_153709Z_gateway_63a20e5,2026-11-15T15:37:09Z,gateway,63a20e5,496,cloud container,pass,6,0,1,"Context pool size presets (standard|large): vet, full Go suite, race on new tests, compose wiring and hardening"
+2026-11-15_154150Z_volunteer_ec2609c,2026-11-15T15:41:50Z,volunteer,ec2609c,493,user PC (Windows),pass,9,0,,"Hardware profile on the PC's own Ollama: apply, embedding model, restore (rs5)"
+2026-11-15_154419Z_volunteer_ec2609c,2026-11-15T15:44:19Z,volunteer,ec2609c,493,cloud container,pass,69,0,0,Cloud tests for the hardware profile PC-run fixes
 2026-11-15_173129Z_gateway_23c94fe,2026-11-15T17:31:29Z,gateway,23c94fe,PR 495,user PC (Windows),pass,4,0,1,PR 495 retest: Go gateway suite on main d2491a32
 2026-11-15_173341Z_node-go_23c94fe,2026-11-15T17:33:41Z,node-go,23c94fe,PR 495,user PC (Windows),pass,7,0,3,PR 495 retest: Go node suite
 2026-11-15_173417Z_node-python_23c94fe,2026-11-15T17:34:17Z,node-python,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Python node suite
 2026-11-15_173701Z_node-typescript_23c94fe,2026-11-15T17:37:01Z,node-typescript,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: TypeScript node suite
 2026-11-15_173728Z_node-rust_23c94fe,2026-11-15T17:37:28Z,node-rust,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Rust node suite
 2026-11-15_174200Z_gateway_5a5fed7,2026-11-15T17:42:00Z,gateway,5a5fed7,496,cloud container,pass,6,0,1,"PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening"
+2026-11-15_174719Z_volunteer_879bdc1,2026-11-15T17:47:19Z,volunteer,879bdc1,493,cloud container,pass,85,0,0,PR 493 after the rebase on main 83ba73f (with #495 and #496)
+2026-11-15_175137Z_volunteer_0f80b2e,2026-11-15T17:51:37Z,volunteer,0f80b2e,493,user PC (Windows),pass,6,0,,PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)

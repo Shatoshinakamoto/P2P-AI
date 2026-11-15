@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67d6dd65923edecd1c1e37bb4f89ddd3652cac4c712f0c1be7dee41a178aa150",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "d39f3ecaaf4c125b858b71d43ae23e0177eecedcd8c1bae4cc8e53c70701524e",
+   "size": 284
+  },
+  "environment.md": {
+   "sha256": "2f55f83b6c2e46f2701492c079021b0c620be1f0395af0abaf6ff9bc74c9fe5a",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "bbb1d3f8637e7bcb958c08611cab434e8ae85f3e5527e78abceedab993411d76",
+   "size": 8172
+  },
+  "results/summary.txt": {
+   "sha256": "0041daeb6e271a66d7225aed05c28208ac0c411b82c034cb4ae2db03f6d771f5",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bda6046ec908df2f273e2cf396b833dc9fd79aaecd7a3d1a0e7d82409b5cdfcd",
+  "run_id": "2026-11-15_154150Z_volunteer_ec2609c"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "",
+  "commit": "ec2609cea9b7cf9bc57798f44110459753675b98",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T15:44:19Z",
+  "dirty": false,
+  "duration_s": 45.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_154419Z_volunteer_ec2609c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 69,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud tests for the hardware profile PC-run fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

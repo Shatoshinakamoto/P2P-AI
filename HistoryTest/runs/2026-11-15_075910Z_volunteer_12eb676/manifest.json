@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a943375eb481d0486837da27ce9246621a25848fa3753249db24209920917df",
+   "size": 1877
+  },
+  "artifacts/postrebase.sh": {
+   "sha256": "a83a9d9e97b674831b5cecae4a5b29ef53b5bd069a17cd556c5cc2216b39d236",
+   "size": 959
+  },
+  "command.txt": {
+   "sha256": "d850b2517bd86861f2cf4e0d823e0d4eb19524b0b1a6eaa47b792a5109505e35",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "ae0f0291f3f8635b079dc8bbfe4ae0d993b3c91a57e37f87c589e73afd76011b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "c74639c768cc61fcd9ade4edd607e7ae857c0c482b5158906d6c3fc824b8265a",
+   "size": 1803
+  },
+  "results/summary.txt": {
+   "sha256": "637e68bcae4002c81727464cb31c450d0e4459809c95174867a452709ac2adb9",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31ced28e25cb733ea576cdcdf3ab5fb9b2b9a28d6290e4148e4e7c8bc1d4a046",
+  "run_id": "2026-11-15_075900Z_volunteer_79cd927"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "",
+  "commit": "12eb6765be5e3fcb6b12400854227557a83de4ce",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T07:59:10Z",
+  "dirty": false,
+  "duration_s": 13.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075910Z_volunteer_12eb676",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 50,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Restructure PR checks after rebasing on main d2491a32",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

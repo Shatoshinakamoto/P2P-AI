@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b5f4e619c36f03aa6ef5bd39b632715160bf161da06c582ba03d59c93cf46c7f",
+   "size": 1902
+  },
+  "command.txt": {
+   "sha256": "d77d6e55f58ea6d9f5b2712653df10e42b566d45b5e7d96106fe9137ae2098ce",
+   "size": 575
+  },
+  "environment.md": {
+   "sha256": "181b8c3bf4d7c57e4f046b3c866d8fe73799acc76c57d3a1f4b40ad19e23a9da",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "4cbaad0e529f5396b93d15c42018bc78edc7e9d91ba29edddb36ff146e3071bf",
+   "size": 9911
+  },
+  "results/summary.txt": {
+   "sha256": "7fcd9386cbaf474ac93f6ea3c1a0feb95b1dec0609621e88d0d438af2778dd31",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "85ae1e0b62d1b67f11e167400c651c888e9eb5ebb76d421999b4f2909ad6d0d5",
+  "run_id": "2026-11-15_174200Z_gateway_5a5fed7"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "",
+  "commit": "879bdc14334232ea6b196e950c7b60ebb385c4b5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T17:47:19Z",
+  "dirty": false,
+  "duration_s": 175.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_174719Z_volunteer_879bdc1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 85,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 493 after the rebase on main 83ba73f (with #495 and #496)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

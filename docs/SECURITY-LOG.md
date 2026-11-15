@@ -1,3 +1,57 @@
+## 2026-11-15 — Hardware profile: Ollama restart environment, embedding model loading, Windows listen warning
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-665 (the restarted Ollama started with an improperly initialized environment), NIST SC-7 (the all-addresses warning was silently skipped on Windows and macOS), NIST CM-7, CWE-400
+- **Severity:** not scored (setup and node behaviour; found on the PC run of 2026-11-15)
+- **Affected:** `deploy/volunteer/setup.sh` (`restart_host_ollama`, `host_ollama_listens_everywhere`), `P2P-AI-Nodes/Go/internal/node` (`AutoLoad`, `Ollama.keep`)
+- **What changed:** the Windows restart clears and rereads only the `OLLAMA_*` names (machine, then user) in its own process before starting Ollama; previously the volunteer's machine-wide values were lost until the next sign-in. The listening check reads `netstat` where `ss` is missing, so a LAN-exposed Ollama is reported on Windows and macOS too. The Go node loads every allowed, installed model up to the hard cap of 2 and falls back to `/api/embed` only on HTTP 400, so a timeout or server error never turns into a second load attempt.
+- **Why it is secure now:** fixed commands with no outside input (CWE-78); still only models the operator both allowed and installed, never a pull, never above the cap Reconcile enforces (NIST CM-7, CWE-400); the volunteer's own settings survive the restart (NIST CM-3). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `scripts/test_volunteer_hardware.py` 13 of 13 (new: restart rereads machine and user settings, Windows netstat warning, tagged names, large pool on unified profiles); Go `go vet ./...` and `go test ./...` all packages pass (new `TestAutoLoadLoadsAllowedEmbeddingModelToo`, `TestAutoLoadRespectsOneSlot`, `TestLoadFallsBackOnlyOn400`). PC runs [rs3 fail](../HistoryTest/runs/2026-11-15_152535Z_volunteer_64c3e02/RUN.md), [rs4 partial](../HistoryTest/runs/2026-11-15_153703Z_volunteer_7cb7e3c/RUN.md), [rs5 pass](../HistoryTest/runs/2026-11-15_154150Z_volunteer_ec2609c/RUN.md); cloud [154419Z](../HistoryTest/runs/2026-11-15_154419Z_volunteer_ec2609c/RUN.md). `govulncheck` is not installed in the cloud container; no dependency changed.
+
+## 2026-11-15 — Volunteer setup: hardware profile and changing the volunteer's own Ollama
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20 and CWE-78 (profile values come from a fixed table; hardware facts are reduced to digits; restored values match a fixed pattern), NIST CM-7 (the volunteer's Ollama changes only on an explicit option), NIST AC-6 (no Administrator or root)
+- **Severity:** not scored (setup behaviour)
+- **Affected:** `deploy/volunteer/setup.sh` (`--hardware`, `--apply-ollama-settings`), `deploy/ollama_guard.py` (`GUARD_NUM_CTX`), `deploy/volunteer/compose.yml`
+- **What changed:** the hardware profile sets model, context, slots, flash attention, KV cache type and an embedding model. `--apply-ollama-settings` is the first setup option that changes something outside the stack: three per-user Ollama settings, and a restart of Ollama. It is off by default, the app asks twice (`opens` is set), the old values are saved before the first change, restore writes only the three known names with checked values, and the restart is skipped while a model is loaded. On Linux, where the service runs as root, setup changes nothing. The guard's new `GUARD_NUM_CTX` is operator-set and only lowers what a node may ask for.
+- **Why it is secure now:** no outside input reaches PowerShell, `launchctl` or the environment (CWE-78); the change is opt-in and reversible (NIST CM-3, CM-7); the stack still reaches the host only through the guard. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_volunteer_hardware.py` 10 of 10 (one hand mutation, restarting while a model is loaded, was caught); `scripts/test_ollama_guard.py` 10 of 10; Compose hardening 98 of 98. Cloud [2026-11-15_151200Z_volunteer_64c3e02](../HistoryTest/runs/2026-11-15_151200Z_volunteer_64c3e02/RUN.md), PC [2026-11-15_151252Z_volunteer_64c3e02](../HistoryTest/runs/2026-11-15_151252Z_volunteer_64c3e02/RUN.md) (profile only; applying to a real Ollama not yet tried).
+
+## 2026-11-15 — Volunteer setup.ps1: token options refused, no WSL bash
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-214 and CWE-532 (token never on the command line or in output), CWE-427 (bash only from fixed install folders), CWE-78 and CWE-88 (options passed as an argument array)
+- **Severity:** not scored (new launcher)
+- **Affected:** `deploy/volunteer/setup.ps1` (new)
+- **What changed:** the new launcher refuses token options before starting bash and names only the option; the first PC run caught it echoing `--token=VALUE` whole, fixed before commit. It never searches PATH for bash and refuses the WSL launcher, including through `P2P_BASH`.
+- **Why it is secure now:** no token can reach the process list, history or the screen through the launcher; the bash that runs setup is the Git for Windows one the volunteer installed. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python -I scripts/test_volunteer_setup_ps1.py` 5 of 5 in PowerShell 5.1 and 7.7, [HistoryTest/runs/2026-11-15_075900Z_volunteer_79cd927](../HistoryTest/runs/2026-11-15_075900Z_volunteer_79cd927/RUN.md); the failing first run is kept, [2026-11-15_075800Z_volunteer_79cd927](../HistoryTest/runs/2026-11-15_075800Z_volunteer_79cd927/RUN.md).
+
+## 2026-11-15 — Volunteer setup: Windows curl hint skips only the revocation lookup
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none (CWE-295 considered)
+- **Severity:** low; no CVSS (configuration hint, not a vulnerability)
+- **Affected:** `deploy/volunteer/setup.sh` (the printed "Make an API key" hint on Windows), docs/commands/volunteer-setup.md
+- **What changed:** In Git Bash on Windows the hint now includes `--ssl-no-revoke`. Git Bash's curl uses Schannel, which fails closed when it cannot check revocation, and the stack's own local CA publishes no revocation list, so the call could never succeed.
+- **Why it is secure now:** Only the revocation lookup is skipped. The certificate must still chain to the stack's own `tls/ca/ca.pem` and match the host name, and the API listens on 127.0.0.1 only (NIST SC-8, SC-23). `-k`/`--insecure` stays forbidden in the docs. A leaked server key would be handled by `setup.sh --force` (new CA and certificate), not by revocation.
+- **Verification:** found and worked around in PC run [2026-11-15_073640Z_volunteer_3069a4a](../HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a/RUN.md); confirmed in [2026-11-15_142320Z_volunteer_2a90958](../HistoryTest/runs/2026-11-15_142320Z_volunteer_2a90958/RUN.md): the hint's call succeeds and the same call without `--ssl-no-revoke` fails with curl exit 60.
+
+## 2026-11-15 — Volunteer setup: gateway-only role publishes the node port with approval on
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-306 (nodes attach only with the token and after approval), CWE-532 (the token is never printed), NIST CM-7 (node-only options refused on a gateway-only machine)
+- **Severity:** not scored (setup behaviour, experimental stack)
+- **Affected:** `deploy/volunteer/setup.sh` (`--role gateway`), `deploy/volunteer/compose.yml` (`scale: ${P2P_NODE_SCALE:-1}` on `p2p-node`)
+- **What changed:** a gateway-only role. It publishes the node port 8090 on all addresses with TLS, approval of new nodes and a persisted approvals file (the same as `--serve-nodes`), keeps the API on 127.0.0.1, runs no node, Ollama or environments, and refuses node-only options instead of ignoring them. It requires `--public-host` so remote nodes can verify the certificate's name. After start it copies only the public key and prints the pin; the enrollment token stays in `secrets/` and the message says to send it privately.
+- **Why it is secure now:** the only new exposure is the node port that `--serve-nodes` already opened, with the same TLS and approval controls (NIST AC-3, SC-8); nothing else is published, and nothing runs that the role does not need (NIST CM-7). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_volunteer_roles.py` 10 of 10 (one hand mutation caught), [HistoryTest/runs/2026-11-15_072445Z_volunteer_fc67f4e](../HistoryTest/runs/2026-11-15_072445Z_volunteer_fc67f4e/RUN.md); Compose hardening 84 of 84, [HistoryTest/runs/2026-11-15_072447Z_volunteer_fc67f4e](../HistoryTest/runs/2026-11-15_072447Z_volunteer_fc67f4e/RUN.md). A started gateway-only stack and a remote node attaching to it are not tested yet. Update 2026-11-15: tried on the PC, the node stayed unrouted until approved, [HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a](../HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a/RUN.md).
+
+## 2026-11-15 — Volunteer setup: host Ollama first, with checked addresses and warnings
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20 and CWE-918 (only a private bridge address from the engine is probed), CWE-117 (the host Ollama's version is reduced to digits and dots before it is printed)
+- **Severity:** not scored (setup behaviour, experimental stack)
+- **Affected:** `deploy/volunteer/setup.sh` (`--ollama auto|host|bundled`, default `auto`)
+- **What changed:** setup now uses the host's Ollama through `ollama-guard` whenever it answers where containers reach it, not only when no GPU can be passed in. It probes only fixed addresses: `127.0.0.1` on Docker Desktop, or the engine's default bridge gateway on a native Linux engine, and only when that gateway is a private IPv4 address. On Linux an Ollama on loopback only is not used, and the hint names the bridge address, never `0.0.0.0`. Setup warns when the host Ollama listens on all addresses, is older than the tested 0.40, or lacks a chosen model. The guard's own controls (host-only upstream, inference routes only, no pull) are unchanged.
+- **Why it is secure now:** the stack still reaches the host only through the guard (NIST SC-7, AC-4); setup never asks anyone to open Ollama to the network, and says so when it already is. Warnings rather than stops, because the volunteer owns that Ollama; the guard limits what the node can ask of it either way. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_volunteer_ollama_pick.py` 14 of 14, including a public bridge address that must be ignored (one hand mutation caught), [HistoryTest/runs/2026-11-15_064108Z_volunteer_3d0526c](../HistoryTest/runs/2026-11-15_064108Z_volunteer_3d0526c/RUN.md); `scripts/test_shell_regex_bounds.py` pass, [HistoryTest/runs/2026-11-15_064110Z_volunteer_3d0526c](../HistoryTest/runs/2026-11-15_064110Z_volunteer_3d0526c/RUN.md). Not yet run against a real host Ollama on Linux or the PC.
+
 ## 2026-11-15 — Context pool size presets for large codebases
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 and CWE-770 (every limit stays finite), CWE-20 (allow-listed preset names)

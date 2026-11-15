@@ -156,6 +156,23 @@ class GuardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 og.Config(env)
 
+    def test_profile_context_per_task(self):
+        """GUARD_NUM_CTX (setup.sh --hardware) is written into chat and generate calls and caps num_ctx; embed keeps its own."""
+        port = self.guard(GUARD_NUM_CTX=16384)
+        SEEN.clear()
+        msg = [{"role": "user", "content": "x"}]
+        self.call(port, "POST", "/api/chat", {"model": "m", "messages": msg, "options": {"num_ctx": 131072, "temperature": 0}})
+        self.call(port, "POST", "/api/generate", {"model": "m", "prompt": "p"})
+        self.call(port, "POST", "/api/embed", {"model": "m", "input": "x", "options": {"num_ctx": 512}})
+        opts = [json.loads(b[3]).get("options") for b in SEEN]
+        self.assertEqual(opts[0], {"num_ctx": 16384, "temperature": 0, "num_predict": 8192})
+        self.assertEqual(opts[1], {"num_predict": 8192, "num_ctx": 16384})
+        self.assertEqual(opts[2], {"num_ctx": 512, "num_predict": 8192})  # embed keeps its own context
+        # Out-of-range or malformed values refuse start-up (fail closed).
+        for bad in ("2047", "262145", "16k", "-1"):
+            with self.assertRaises(ValueError):
+                og.Config({"GUARD_HOST_ONLY": "0", "GUARD_UPSTREAM": "http://127.0.0.1:1", "GUARD_NUM_CTX": bad})
+
     def test_size_and_rate_and_model_list(self):
         port = self.guard(GUARD_MAX_BODY=1024)
         self.assertEqual(self.call(port, "POST", "/api/chat", raw=b'{"model":"m","messages":[{"role":"user","content":"' + b"a" * 2000 + b'"}]}')[0], 413)

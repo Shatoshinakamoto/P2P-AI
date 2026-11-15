@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9d238dbcd73b938588c91ee1f49f6b1a67cfd450996c0f00475907db6ac89480",
+   "size": 2575
+  },
+  "artifacts/rs4-apply.sh": {
+   "sha256": "9e977b38044ae2fa2d9f9f4f09bf19a0e4b3fc4e2c1fb13deac6eff6209e2fa0",
+   "size": 3759
+  },
+  "command.txt": {
+   "sha256": "d7467219ef7344fd9065ee22df48e1ac76f5f4cebf87f69752bea067affbc598",
+   "size": 31
+  },
+  "environment.md": {
+   "sha256": "98048ed73725aa195a41c854c34b73f037ad572eb4429dbcd39ccee8c5b812ac",
+   "size": 130
+  },
+  "logs/rs4-apply.log": {
+   "sha256": "815ba8ee1724003b87ac348fb77ff79bbdb89f730193b8ae467afe8b9fcf3b7a",
+   "size": 4333
+  },
+  "results/summary.txt": {
+   "sha256": "94f517cb7aa6e299b0bba324ee32a8396483d4ae7aa217f4375dd29325ba9d23",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "901da15e8be3fa9d16b34e19c9fbfa99e80d01a51dd7fc7f235692ff687d8405",
+  "run_id": "2026-11-15_152535Z_volunteer_64c3e02"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "2026-11-15T15:43:54Z",
+  "commit": "7cb7e3c5",
+  "count_unit": "",
+  "date_utc": "2026-11-15T15:37:03Z",
+  "dirty": false,
+  "duration_s": 160.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_153703Z_volunteer_7cb7e3c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware profile on the PC's own Ollama after the rs3 fixes (rs4)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

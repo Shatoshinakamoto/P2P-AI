@@ -1,0 +1,183 @@
+test_apply_on_linux_changes_nothing_and_prints_the_drop_in (__main__.Hardware.test_apply_on_linux_changes_nothing_and_prints_the_drop_in) ... ok
+test_apply_on_windows_saves_sets_and_restores (__main__.Hardware.test_apply_on_windows_saves_sets_and_restores) ... ok
+test_apply_skips_restart_while_a_model_is_loaded (__main__.Hardware.test_apply_skips_restart_while_a_model_is_loaded) ... ok
+test_auto_cpu_with_bundled_ollama (__main__.Hardware.test_auto_cpu_with_bundled_ollama) ... ok
+test_auto_gpu_small_and_large_with_nvidia (__main__.Hardware.test_auto_gpu_small_and_large_with_nvidia) ... ok
+test_host_ollama_gets_context_through_the_guard_only (__main__.Hardware.test_host_ollama_gets_context_through_the_guard_only) ... ok
+test_models_option_wins (__main__.Hardware.test_models_option_wins) ... ok
+test_own_gateway_gets_embedding_model_and_context_pool (__main__.Hardware.test_own_gateway_gets_embedding_model_and_context_pool) ... ok
+test_refusals (__main__.Hardware.test_refusals) ... ok
+test_unified_128_falls_back_when_memory_is_short (__main__.Hardware.test_unified_128_falls_back_when_memory_is_short) ... ok
+test_unified_profile_sets_large_code_search_with_own_gateway (__main__.Hardware.test_unified_profile_sets_large_code_search_with_own_gateway) ... ok
+test_untagged_model_names_get_latest (__main__.Hardware.test_untagged_model_names_get_latest) ... ok
+test_windows_warns_when_the_host_ollama_listens_on_all_addresses (__main__.Hardware.test_windows_warns_when_the_host_ollama_listens_on_all_addresses) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 1.948s
+
+OK
+test_all_addresses_warns (__main__.OllamaPick.test_all_addresses_warns) ... ok
+test_bad_value_refused (__main__.OllamaPick.test_bad_value_refused) ... ok
+test_bundled_wins_over_host (__main__.OllamaPick.test_bundled_wins_over_host) ... ok
+test_desktop_loopback_ollama_is_used_even_with_nvidia (__main__.OllamaPick.test_desktop_loopback_ollama_is_used_even_with_nvidia) ... ok
+test_host_ollama_alias (__main__.OllamaPick.test_host_ollama_alias) ... ok
+test_host_without_answer_warns (__main__.OllamaPick.test_host_without_answer_warns) ... ok
+test_linux_bridge_ollama_is_used (__main__.OllamaPick.test_linux_bridge_ollama_is_used) ... ok
+test_linux_loopback_only_falls_back_with_hint (__main__.OllamaPick.test_linux_loopback_only_falls_back_with_hint) ... ok
+test_linux_public_bridge_answer_is_ignored (__main__.OllamaPick.test_linux_public_bridge_answer_is_ignored) ... ok
+test_loopback_listen_no_warning (__main__.OllamaPick.test_loopback_listen_no_warning) ... ok
+test_missing_model_warns (__main__.OllamaPick.test_missing_model_warns) ... ok
+test_mock_with_ollama_refused (__main__.OllamaPick.test_mock_with_ollama_refused) ... ok
+test_no_host_ollama_bundled_with_nvidia_overlay (__main__.OllamaPick.test_no_host_ollama_bundled_with_nvidia_overlay) ... ok
+test_old_version_warns (__main__.OllamaPick.test_old_version_warns) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.006s
+
+OK
+test_choice_drift (__main__.VolunteerOptions.test_choice_drift) ... ok
+test_default_not_a_choice (__main__.VolunteerOptions.test_default_not_a_choice) ... ok
+test_forgotten_setup_flag (__main__.VolunteerOptions.test_forgotten_setup_flag) ... ok
+test_markup_in_hint (__main__.VolunteerOptions.test_markup_in_hint) ... ok
+test_new_setup_flag_must_be_listed (__main__.VolunteerOptions.test_new_setup_flag_must_be_listed) ... ok
+test_pattern_drift (__main__.VolunteerOptions.test_pattern_drift) ... ok
+test_range_drift (__main__.VolunteerOptions.test_range_drift) ... ok
+test_real_file_passes (__main__.VolunteerOptions.test_real_file_passes) ... ok
+test_render_check_detects_stale_page (__main__.VolunteerOptions.test_render_check_detects_stale_page) ... ok
+test_render_marks_experimental_and_opens (__main__.VolunteerOptions.test_render_marks_experimental_and_opens) ... ok
+test_secret_default (__main__.VolunteerOptions.test_secret_default) ... ok
+test_unknown_flag (__main__.VolunteerOptions.test_unknown_flag) ... ok
+test_unknown_profile (__main__.VolunteerOptions.test_unknown_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.017s
+
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+test_both_is_default (__main__.Roles.test_both_is_default) ... ok
+test_gateway_accepts_linux_off (__main__.Roles.test_gateway_accepts_linux_off) ... ok
+test_gateway_needs_public_host (__main__.Roles.test_gateway_needs_public_host) ... ok
+test_gateway_only (__main__.Roles.test_gateway_only) ... ok
+test_gateway_only_dev_tools (__main__.Roles.test_gateway_only_dev_tools) ... ok
+test_gateway_refuses_node_options (__main__.Roles.test_gateway_refuses_node_options) ... ok
+test_gateway_url_needs_role_node (__main__.Roles.test_gateway_url_needs_role_node) ... ok
+test_node_is_default_with_gateway_url (__main__.Roles.test_node_is_default_with_gateway_url) ... ok
+test_node_needs_gateway_url (__main__.Roles.test_node_needs_gateway_url) ... ok
+test_unknown_role (__main__.Roles.test_unknown_role) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.456s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 5.504s
+
+OK
+ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/version ok 56 bytes
+.ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused DELETE 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused HEAD 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused GET 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused PUT 403
+ollama-guard: refused GET 403
+.ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 403
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+...ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/generate ok 56 bytes
+ollama-guard: POST /api/embed ok 56 bytes
+ollama-guard: POST /api/show ok 56 bytes
+ollama-guard: POST /api/chat ok 56 bytes
+.ollama-guard: POST /api/generate ok 56 bytes
+.ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/generate ok 56 bytes
+ollama-guard: POST /api/embed ok 56 bytes
+.ollama-guard: refused POST 413
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused POST 403
+ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/chat ok 56 bytes
+..
+----------------------------------------------------------------------
+Ran 10 tests in 6.063s
+
+OK
+28 options checked, 0 problem(s)
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.001s
+
+OK
+PASS node serves coder+embed
+PASS gateway embed model set
+PASS harness embed model set
+PASS default: coder only
+PASS default: no embed model
+PASS default: pool size standard
+PASS pool size large passed through
+PASS smoke_autopilot.py compiles
+compose-hardening-check: 90 passed, 0 failed
+gateway-go: 147 routes, 0 missing  (docs/api/gateway.md, docs/api/node-port.md)
+gateway-reference: 37 routes, 0 missing  (docs/api/gateway.md)
+nodebridge: 11 routes, 0 missing  (docs/api/node-port.md)
+web: 57 routes, 0 missing  (docs/api/web.md)
+decentralized: 84 routes, 0 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 380 routes, 0 missing
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.015s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.012s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.030s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.688s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	29.844s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.345s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	2.915s
+go: downloading go1.26.0 (linux/amd64)
+go: downloading github.com/redis/go-redis/v9 v9.23.0
+go: downloading go.yaml.in/yaml/v3 v3.0.6
+go: downloading github.com/alicebob/miniredis/v2 v2.40.0
+go: downloading github.com/yuin/gopher-lua v1.1.1
+go: downloading golang.org/x/sys v0.48.0
+go: downloading github.com/cespare/xxhash/v2 v2.3.0
+go: downloading go.uber.org/atomic v1.12.0
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.031s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.173s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	83.382s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.271s
+DOCUMENTATION.md is up to date

@@ -1,0 +1,48 @@
+== containers
+gateway Up About a minute (healthy)
+ollama-guard Up About a minute (healthy)
+p2p-node Up About a minute
+sandbox Up About a minute (healthy)
+== bundled ollama container present?
+no (host Ollama in use)
+== .env Ollama lines
+COMPOSE_PROFILES=gateway,host-ollama,linux
+P2P_NODE_SCALE=1
+P2P_NODE_OLLAMA_URL=http://ollama-guard:11434
+== stack check
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2615 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+== stack check exit 0
+== host Ollama saw the model loaded
+{"models":[{"name":"llama3.2:1b","model":"llama3.2:1b","size":29681380227,"digest":"baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878","details":{"parent_model":"","format":"gguf","family":"llama","families":["llama"],"parameter_size":"1.2B","quantization_level":"Q8_0"},"expires_at":"2319-02-25T02:23:07.664193907-05:00","size_vram":19603893780,"context_length":131072,"runner":"llamacpp"}]}
+== down
+ Container p2p-volunteer-p2p-node-1 Stopping 
+ Container p2p-volunteer-p2p-node-1 Stopped 
+ Container p2p-volunteer-p2p-node-1 Removing 
+ Container p2p-volunteer-p2p-node-1 Removed 
+ Container p2p-volunteer-sandbox-1 Stopping 
+ Container p2p-volunteer-ollama-guard-1 Stopping 
+ Container p2p-volunteer-sandbox-1 Stopped 
+ Container p2p-volunteer-sandbox-1 Removing 
+ Container p2p-volunteer-sandbox-1 Removed 
+ Container p2p-volunteer-gateway-1 Stopping 
+ Container p2p-volunteer-gateway-1 Stopped 
+ Container p2p-volunteer-gateway-1 Removing 
+ Container p2p-volunteer-gateway-1 Removed 
+ Container p2p-volunteer-ollama-guard-1 Stopped 
+ Container p2p-volunteer-ollama-guard-1 Removing 
+ Container p2p-volunteer-ollama-guard-1 Removed 
+ Network p2p-volunteer_backend Removing 
+ Network p2p-volunteer_gateway_public Removing 
+ Network p2p-volunteer_host_access Removing 
+ Network p2p-volunteer_gw_internal Removing 
+ Network p2p-volunteer_backend Removed 
+ Network p2p-volunteer_gateway_public Removed 
+ Network p2p-volunteer_gw_internal Removed 
+ Network p2p-volunteer_host_access Removed 
+== down exit 0
+bench-ollama-models
+done

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12ea49fe418d596a0312bed43e66e7f715ef0709e4c3751fb7488bee06e71e32",
+   "size": 2520
+  },
+  "artifacts/rs1-ps1-check.sh": {
+   "sha256": "f629e10e1a2742832162585408e698b87e0002fe5ce3eb1f929a6401a19bf642",
+   "size": 1373
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bcace05ab79ae2a00a2b16401ddb35c9040f6e2c5a5b82efa9202bbae81aa92c",
+   "size": 247
+  },
+  "logs/rs1-ps1-check.log": {
+   "sha256": "32bd794baec94b6957e27d316e35904dd4e78763894611c99c40f14c61d8651e",
+   "size": 624
+  },
+  "logs/rs1-ps1-e2e2.log": {
+   "sha256": "2b40c0c6f6909ea3a0d0d4b26e9b62989c6621ca9d8993ccfda39f49f75af282",
+   "size": 18420
+  },
+  "logs/rs1-ps1c.log": {
+   "sha256": "e7f5379c1b96ea0fbefe196ec55774d8be396e1e51f533bfe534b1a920ce4e29",
+   "size": 697
+  },
+  "results/summary.txt": {
+   "sha256": "536bb1bc3404802130b90e07bed1cb06afd64853e48d2e4ba38aaae032b70e25",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4295c9fc00bea76c28ee8e51b7aef93eb3f8b33f8fb46b21293cdd769eef1f0e",
+  "run_id": "2026-11-15_142205Z_volunteer_12eb676"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T14:25:06Z",
+  "commit": "2a90958dc6143f08f62586968dde56566a5532cc",
+  "count_unit": "",
+  "date_utc": "2026-11-15T14:23:20Z",
+  "dirty": false,
+  "duration_s": 120.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_142320Z_volunteer_2a90958",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {
+   "logs/rs1-ps1-e2e2.log": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup.ps1 real start on the PC after the stderr fix: tests 6 of 6, stack and chat pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

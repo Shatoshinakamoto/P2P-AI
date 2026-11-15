@@ -1,0 +1,1 @@
+bash D:/p2p-ai-ci/rs6-stack.sh

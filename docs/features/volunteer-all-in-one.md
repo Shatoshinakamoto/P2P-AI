@@ -23,8 +23,8 @@ The same folder runs two ways:
 | **Own gateway** (default) | node + a volunteer gateway on this machine; the API is on `https://127.0.0.1:8080` | a volunteer who runs a small network, a tester, the comparison runs |
 | **Remote gateway** (`--gateway-url`) | the node only; it works for a gateway on another machine | a volunteer lending a computer to someone's network |
 
-Parts that setup can turn on: the bundled Ollama (CPU, NVIDIA, or AMD ROCm on Linux) or the host's own Ollama
-through the Ollama guard; the Linux sandbox (a hardened container with no network for code jobs, in the base image
+Parts that setup can turn on: the host's own Ollama through the Ollama guard (picked first when one answers, since
+2026-11-15) or the bundled Ollama (CPU, NVIDIA, or AMD ROCm on Linux); the Linux sandbox (a hardened container with no network for code jobs, in the base image
 or a `dev-core` toolkit image); the web runner with its egress proxy (public pages only); and the isolation probes.
 
 **Two releases are planned** (decided by Pheonix on 2026-11-12):
@@ -136,8 +136,8 @@ cd deploy/volunteer
 ./setup.sh --models llama3.2:1b
 # With developer tools (code runs and workspace tools for admin keys) and web documentation pages:
 ./setup.sh --models qwen2.5-coder:7b --linux dev-core-debian12 --web docs --dev-tools
-# AMD GPU on Windows or a Mac: use the Ollama installed on the host (setup picks this by itself when it finds one):
-./setup.sh --host-ollama --models llama3.2:1b
+# The Ollama already on this machine is used first, with any GPU (since 2026-11-15); force the bundled one:
+./setup.sh --ollama bundled --models llama3.2:1b
 # Lend the node to a gateway on another machine:
 ./setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
     --pubkey-file ./gateway_public_key_hex --token-file ./enroll_token --models llama3.2:1b
@@ -218,12 +218,17 @@ scan was possible that day, so its CVE status and the scan command are in
 | Exit 5, `probe-...: NOT isolated` | Read the JSON lines above it; a `"ok": false` line names the address that answered. See [isolation-probe](../commands/isolation-probe.md) |
 | Exit 5, `internal network ... gives the host an address` | `compose.yml` was edited or the engine ignored `inhibit_ipv4`; restore the file and update Docker |
 | Exit 3, Compose too old | Install Compose 2.24 or newer (`docker compose version`) |
-| `--gpu amd works on Linux only` | On Windows and macOS use `--host-ollama` with the Ollama installed on the host |
+| `--gpu amd works on Linux only` | On Windows and macOS install Ollama on the host; setup then uses it (`--ollama auto`, the default) |
+| `an Ollama answers on 127.0.0.1 only` (Linux) | Containers on a native Linux engine reach the host on the bridge address. Start Ollama with `OLLAMA_HOST=<the printed address>:11434` (never `0.0.0.0`), or keep the bundled Ollama |
 | Python 3.13 says `Missing Authority Key Identifier` | The certificate predates the 2026-11-12 gencert fix: run `setup.sh --force` |
 | Chat answers 503 `no_capacity` right after start | The node is still warming the model; retry after a few seconds |
+| `curl: (60) schannel: the revocation status is unknown` (Git Bash on Windows) | Add `--ssl-no-revoke`: the stack's local CA has no revocation list. The chain and host name are still checked; never use `-k`. More in [volunteer-setup](../commands/volunteer-setup.md#troubleshooting-on-windows-git-bash) |
 | Node never attaches | `docker compose logs p2p-node gateway`; the node must reach `https://gateway:8090` and trust `gateway/ca.pem` |
 
 ## 8. Test evidence
+
+- 2026-11-15, real PC (Windows, Docker Desktop 29.9.2, host Ollama 0.40.16): host Ollama picked by default, no bundled Ollama container, probes isolated, chat 4 of 4: [2026-11-15_073312Z_volunteer_3069a4a](../../HistoryTest/runs/2026-11-15_073312Z_volunteer_3069a4a/RUN.md); gateway-only role with a node-only copy joining over the LAN, unrouted until approved, then chat 4 of 4: [2026-11-15_073640Z_volunteer_3069a4a](../../HistoryTest/runs/2026-11-15_073640Z_volunteer_3069a4a/RUN.md).
+- 2026-11-15, host Ollama first (`--ollama auto`): [2026-11-15_064108Z_volunteer_3d0526c](../../HistoryTest/runs/2026-11-15_064108Z_volunteer_3d0526c/RUN.md), 14 of 14 with stub programs.
 
 - `HistoryTest/runs/2026-11-12_101500Z_volunteer-stack_0c4d733`: probe and guard unit tests, pass.
 - `HistoryTest/runs/2026-11-12_101515Z_volunteer-stack_0c4d733`: end to end, **fail** (chat 503 while the node was

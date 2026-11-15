@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1da03348e3408bfe20e0f8862cc26f1681992d4180c8a492f8cc77676f61ab80",
+   "size": 3197
+  },
+  "artifacts/rs3-apply.sh": {
+   "sha256": "166b740aa8725dcd6661e1862cf3c22695f20e51fe628f0c7be04b69d9b71732",
+   "size": 3564
+  },
+  "artifacts/rs3_embed.py": {
+   "sha256": "25d7b8b4b44cbe1780ec2572c42c724f7969d8a9aee3562ea136c1921ec97f9e",
+   "size": 1982
+  },
+  "command.txt": {
+   "sha256": "9b904dba155c7e10ef93c8490997ee4ba4fc773b2a38e4691693023b95a52c64",
+   "size": 31
+  },
+  "environment.md": {
+   "sha256": "d1b517642e079da5b6f0b21a1c10a8709e8403dfae89930b1eae5f2e8ec5fa16",
+   "size": 130
+  },
+  "logs/rs3-apply.log": {
+   "sha256": "d92b782898924353b7a9bd67a436d0c673da1246fe3f0b1a9073da036ea0dcf5",
+   "size": 3764
+  },
+  "results/summary.txt": {
+   "sha256": "c6c94a43e1de1224f6d96ba812f61c9cbc2bd637135f89265e5d2e8e0e87bfe7",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d98efab5a4d5f084ab8c77a899895b77ae8d9507461d4ef764c93e312a6c3bf4",
+  "run_id": "2026-11-15_151252Z_volunteer_64c3e02"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "2026-11-15T15:43:45Z",
+  "commit": "64c3e02a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T15:25:35Z",
+  "dirty": false,
+  "duration_s": 180.0,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_152535Z_volunteer_64c3e02",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware profile on the PC's own Ollama: --apply-ollama-settings and the embedding model (rs3)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

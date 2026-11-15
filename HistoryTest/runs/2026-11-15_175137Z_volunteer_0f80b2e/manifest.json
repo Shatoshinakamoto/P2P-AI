@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "510adf1adb8f0ebfd2dd5afb574a4f858455d5b07a47c8f8410b1c2a6843f0cb",
+   "size": 2354
+  },
+  "artifacts/rs6-stack.sh": {
+   "sha256": "236373f0f2142d4d36700d2e83001521bdc1ea389496898cd21bc3cc246af0ae",
+   "size": 1983
+  },
+  "command.txt": {
+   "sha256": "982b82b8d0b34efac6f15fe6e00fab54b3574c7dcd53a3f008c5977184961c4e",
+   "size": 31
+  },
+  "environment.md": {
+   "sha256": "098b232177a4f1a3726a6ad80b209d53d68a0dec6ae18ec47cb4b31945ed327d",
+   "size": 130
+  },
+  "logs/rs6-cleanup.txt": {
+   "sha256": "06611551d7f40a60e7333c826db3e9c102af9cea694146e491c6bfc4c1a5e73e",
+   "size": 56
+  },
+  "logs/rs6-stack.log": {
+   "sha256": "4825841de5d7831368d17300268c60956a089299e8811920f5fb6d58b103e1b4",
+   "size": 1953
+  },
+  "results/summary.txt": {
+   "sha256": "d28ef6a7ff68063434c11e26710afa0381c22358f939af2de427845073dafcaa",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94e8bf3ac163f61160221b4c68d3a79859c9efeb0580ca50c5d29b6a7ee7985b",
+  "run_id": "2026-11-15_174719Z_volunteer_879bdc1"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "2026-11-15T17:56:01Z",
+  "commit": "0f80b2eb",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:51:37Z",
+  "dirty": false,
+  "duration_s": 150.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175137Z_volunteer_0f80b2e",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

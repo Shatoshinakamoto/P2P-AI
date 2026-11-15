@@ -504,3 +504,29 @@ The network can grow by adding hubs under hubs, and the site shows and manages i
 ### Security notes
 
 Least privilege for the site (monitor role, allow-listed writes, audit), data minimisation (project pseudonyms, counts only), fail-closed loop and depth checks (CWE-835, CWE-400), and trust that can only go down along a chain (NIST AC-4, CWE-807).
+
+## ADR-025 — Release Shape: One Volunteer Docker Setup With Host Ollama First, and One Universal Rust + TypeScript Desktop App
+
+* **Status:** Accepted 2026-11-15 by the maintainer's answers to four questions. Plan only; nothing is built yet.
+* **Deciders:** the maintainer; thread "Restructure around one volunteer Docker setup and desktop app".
+* **Sources:** [restructure/README.md](restructure/README.md), [restructure/docker-consolidation.md](restructure/docker-consolidation.md), [restructure/desktop-app.md](restructure/desktop-app.md); the all-in-one volunteer design ([features/volunteer-all-in-one.md](features/volunteer-all-in-one.md)); the load and chaos runs of 2026-11-14 ([commands/load-test.md](commands/load-test.md#results)).
+
+### Context
+
+The repository has 41 Compose files and four folders a volunteer or operator might run. The bundled Ollama container cannot use AMD GPUs on Windows or Apple GPUs, where the host's own Ollama can. The Python Node Manager cannot start the Docker setup we release, and operators have no desktop tool. The load and chaos runs showed Go nodes answering in about 18 ms against about 1 s for Python nodes, but mostly because only the Go node has instant job pickup.
+
+### Decision
+
+1. **One release Docker setup**, `deploy/volunteer`, in the roles node, gateway, or both, with the two releases already decided (standard, and with Windows). **The host's Ollama is used first** through `ollama-guard`; the bundled Ollama starts only when the host has none or the volunteer asks for it.
+2. **One universal desktop app**: a Tauri (Rust) shell with a TypeScript front end and a Node/Volunteer and Gateway/Network switch in the header.
+3. **Node languages:** all five stay selectable, **Go is the default**; the Go gateway is the default gateway.
+4. **Keys:** the app generates the admin key and enrollment tokens, makes or imports the gateway's TLS certificate (local CA first, import, Let's Encrypt later), and exports a join file that the Node view imports. The gateway's private signing key never leaves its machine.
+5. **Docker control:** the app manages only our own Compose project's containers, by label, and only pulls images by digest. It does not install or reconfigure Docker Desktop.
+
+### Consequences
+
+Volunteers get one app and one setup. Five node images still have to be built, scanned and tested every release, and the non-Go nodes need instant pickup and the served-models-only rule before they match Go and before the language comparison means anything. Host Ollama on a native Linux engine needs the Ollama bound to the Docker bridge address, to be tested before it becomes the Linux default. Per-node, expiring enrollment tokens need new gateway admin routes. Retiring `deploy/peer-node`, `deploy/everything` and `deploy/gateway` stays the maintainer's call after the PC comparison runs.
+
+### Security notes
+
+Isolation of the volunteer design is unchanged. The app uses typed, allow-listed IPC with no shell (CWE-20, CWE-78), keeps secrets in the OS keychain or owner-only files (NIST IA-5, CWE-522, CWE-532), checks certificates and pins (CWE-295, NIST SC-8, SC-12), and touches only labelled containers (NIST AC-6). Docker socket access is root-equivalent on Linux; the docs say so and point to rootless Docker or Podman.

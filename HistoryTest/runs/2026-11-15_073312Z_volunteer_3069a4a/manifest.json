@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8102a4b79a085b08932e586b7d7eef5fe00290109ec9b3d4062560ba9356930",
+   "size": 2933
+  },
+  "artifacts/rs1-a.sh": {
+   "sha256": "1f7f2afff0fe20eae4da699f37a17896e464af3eb71d5902d7ca5d307b3a1476",
+   "size": 744
+  },
+  "artifacts/rs1-a2.sh": {
+   "sha256": "6525c0c519d4dd4a5e2a933b9b98a4b59078236f9ba0e50dfc7770f09734f237",
+   "size": 1121
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5821aa5bcec123c0ed270ff1e0ba2cf2d2956c515c357ca3ca2622d6208e1048",
+   "size": 179
+  },
+  "logs/rs1-a.log": {
+   "sha256": "ea81444978b165e97e30acc268da4371e25014396998833be936540393e2fc59",
+   "size": 20839
+  },
+  "logs/rs1-a2.log": {
+   "sha256": "7a8631ee3b196525068faf3b391467ec67141b973663e68d46fc2038fc1cc119",
+   "size": 2214
+  },
+  "results/summary.txt": {
+   "sha256": "e00380822fb70c1a92459ebf7ccc10982312730c3644f017f0fb3b3fc307032b",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "384bc55fcf7c682ced2948551dffc0456e89b6604202eb09791bc1aac030823c",
+  "run_id": "2026-11-15_072507Z_docs_deafa84"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "2026-11-15T07:41:50Z",
+  "commit": "3069a4af",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:33:12Z",
+  "dirty": false,
+  "duration_s": 150.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_073312Z_volunteer_3069a4a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/rs1-a.log": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup on Windows Docker Desktop picks the host Ollama and serves a chat",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e67717681bf0008d24cf60f4caa0498c5ed5bd0b392c8a5548e2b2706d79cb72",
+   "size": 1772
+  },
+  "artifacts/hwchk.sh": {
+   "sha256": "8b3d134a868636f35857c7798dc946ce99fe63ad0d810ab953e353f0ce3e8824",
+   "size": 1152
+  },
+  "command.txt": {
+   "sha256": "11dc63e5eb72ff5d6d55e250667ed52699f740dcff27a16aa50c6750488ebefe",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "dc2de81779239f2cb36628110bdc4364839337abd3863de18dcab0f696689fa7",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "f4b8b81eefd0538b10adac21d4342f5bd396d8ca3639146b7ed6af90a0c2cc34",
+   "size": 2007
+  },
+  "results/summary.txt": {
+   "sha256": "1f06cc675d7469bf65b1904e2615eb189801c844da0f17dacb3c0b2ef9058943",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3fd457ae0bac0e6458434c98778dd6bd4e5dfcff3f402ae8a90a3f4d219b17ad",
+  "run_id": "2026-11-15_142320Z_volunteer_2a90958"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR #493",
+  "collected_utc": "",
+  "commit": "64c3e02a1bbc8fb9dd8b6da17d0b1d9d4f481b3f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T15:12:00Z",
+  "dirty": false,
+  "duration_s": 10.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_151200Z_volunteer_64c3e02",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 47,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware profile: setup tests, guard, options list, Compose hardening, docs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

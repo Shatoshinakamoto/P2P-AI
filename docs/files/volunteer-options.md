@@ -1,0 +1,119 @@
+# deploy/volunteer/options.json: the one list of volunteer setup choices
+
+**Added 2026-11-15** for the restructure ([restructure goals section 7](../restructure/README.md#7-the-app-is-the-front-door-options-live-in-one-list)),
+asked for by Pheonix: the desktop app should show every setup choice, experimental ones included, as a checkbox,
+picker or field with a hover hint, and run the right Compose command, so the project stops adding public Compose
+files and how-to pages for each new feature.
+
+## What it is and what reads it
+
+| Reader | What it does with the file |
+|---|---|
+| The desktop app (planned, [restructure/desktop-app.md](../restructure/desktop-app.md)) | Draws one control per entry, grouped by `group`, with `hint` as the hover text; validates input with `patterns`; asks for a second confirmation for entries with `opens`; passes the choices to `setup.sh` as an argument list (never a shell string) |
+| `scripts/volunteer_options.py check` | Fails when the list and `setup.sh` or the Compose files disagree ([commands/volunteer-options.md](../commands/volunteer-options.md)) |
+| `scripts/volunteer_options.py render` | Writes [run-without-the-app.md](../run-without-the-app.md), the one public reference page |
+
+`setup.sh` does not read the file at run time: it stays dependency-free (bash only). The checker holds them together
+instead, and CI runs it.
+
+## Format
+
+JSON (no comments, so this page documents it). Top-level keys, all required except `about`:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `schema` | string | Always `p2p-volunteer-options/1`. A new major format gets a new value |
+| `about` | string | One line pointing here |
+| `groups` | list of `{id, label}` | The sections the app shows, in order |
+| `patterns` | map name to regex | Copies of `setup.sh`'s `<name>_re` patterns; the checker requires them to be identical |
+| `options` | list | One entry per choice (below) |
+| `internal_flags` | list of `{flag, why}` | `setup.sh` flags the app never offers, with the reason |
+
+Each option:
+
+| Key | Required | Type | Allowed values | Meaning |
+|---|---|---|---|---|
+| `id` | yes | string | `[a-z][a-z0-9-]{0,39}`, unique | Stable id the app stores |
+| `flag` | yes | string | an option of `setup.sh` | The flag the app passes |
+| `alt_flags` | no | list | options of `setup.sh` | Other spellings of the same choice (for example `--token-file` for `--token-stdin`) |
+| `type` | yes | string | `bool`, `choice`, `text`, `list`, `number`, `file`, `secret` | The kind of control |
+| `group` | yes | string | a `groups` id | Where it shows |
+| `default` | yes | matches `type` | a choice value, a number in range, `true`/`false`, or `""` | The value with nothing chosen. A `secret` has `""` |
+| `label` | yes | string | 1 to 60 plain-text characters | The control's label |
+| `hint` | yes | string | 1 to 300 plain-text characters | The hover hint: what it does, in plain words |
+| `choices` | for `choice` | list of `{value, label, hint?}` | exactly `setup.sh`'s allowed values | The picker's entries |
+| `range` | for `number` | `{min, max}` | exactly `setup.sh`'s `in_range` bounds | Allowed numbers |
+| `pattern` | no | string | a `patterns` name | How the app validates text |
+| `roles` | yes | list | `both`, `node`, `gateway` (`setup.sh --role`) | Which roles offer it; the app hides it in the others |
+| `experimental` | yes | bool | | Shown under "Experimental" and off by default |
+| `opens` | yes | string or null | up to 200 plain-text characters | What turning it on opens; non-null means the app asks twice |
+| `profiles` | yes | list | profiles in `deploy/volunteer/compose*.yml` | The Compose profiles it can turn on |
+| `overlays` | no | list | files in `deploy/volunteer/` | The Compose files it can add |
+| `needs` | yes | list | `kvm`, `linux-engine`, `docker-26`, `nvidia`, `linux-host` | Host facts the app checks before offering it |
+| `requires` | no | list of `{option, is}` or `{option, not}` | another option's id | Shown only when that other option has, or has not, that value |
+| `cost` | no | string | | Disk or memory it takes |
+
+"Plain text" means letters, digits, spaces and `. , : ; ' ( ) / + % = _ - ? ! "`. No `<`, `>`, `&` or backticks, so a
+hint can never be read as markup (CWE-79).
+
+Example entry:
+
+```json
+{
+  "id": "web", "flag": "--web", "type": "choice", "group": "web", "default": "off",
+  "label": "Internet tools",
+  "hint": "Lets jobs fetch web pages through the egress proxy, which reaches public addresses only, never your network.",
+  "choices": [{"value": "off", "label": "Off"}, {"value": "docs", "label": "Documentation sites only (recommended)"},
+              {"value": "open", "label": "Any public site"}],
+  "roles": ["both", "node"], "experimental": false,
+  "opens": "Web requests leave from your internet address, through the egress proxy.",
+  "profiles": ["web"], "needs": []
+}
+```
+
+## Every entry: why it is there
+
+All entries were added on 2026-11-15 by the restructure thread at Pheonix's request, one per user-facing
+`setup.sh` option as of that day (28 after the hardware profile). Each one maps to the option of the same flag in
+[commands/volunteer-setup.md](../commands/volunteer-setup.md), which has the full behaviour and security notes.
+
+| Entry | Why | Experimental | Opens something |
+|---|---|---|---|
+| `role` | The app's Node and Gateway switch: `setup.sh --role` (restructure step 2, added the same day) | no | no |
+| `ollama` | Host Ollama first (restructure step 1) | no | no |
+| `hardware` | The hardware profile, specified by the GPU optimization thread and decided by Pheonix on 2026-11-15 (added the same day). Its `unified-*` values are marked experimental in their labels | no | no |
+| `apply-ollama-settings` | "Apply these settings to my Ollama", same request and date; shown only when `ollama` is not `bundled` | no | yes (changes the volunteer's own Ollama) |
+| `models`, `gpu`, `gpus`, `name` | What the node serves and how it describes itself | no | no |
+| `gateway-id`, `public-host` | The own gateway's identity and certificate names | no | no |
+| `dev-tools` | Code runs and workspace tools for admin keys | yes | yes |
+| `serve-nodes` | Other volunteers' nodes attach to this gateway | no | yes |
+| `gateway-url`, `pubkey`, `token`, `ca-file`, `pin` | Joining another gateway; the app fills them from a join file | no | no |
+| `gateway-on-lan` | A gateway on a private address | no | yes |
+| `linux` | The sandbox image | no | no |
+| `docker-tests` | Compose tests through the broker | yes | yes |
+| `web`, `browser` | Internet tools behind the egress proxy | `browser` yes | `web` yes |
+| `windows` and its five settings | The "with Windows" release | yes | `windows` yes |
+
+`internal_flags`: `--host-ollama` (alias), `--token` and `--enroll-token` (always refused), `--no-start`,
+`--no-build`, `--force` (app plumbing), `--no-probe` (never offered: probes always run), `--mock-ollama` (test only),
+`-h`/`--help`.
+
+## Adding, changing or removing an entry
+
+1. Change `setup.sh` first (the flag, its validation, its docs in `commands/volunteer-setup.md`).
+2. Add or change the entry here. A new experimental feature gets `"experimental": true` and an `opens` line when it
+   opens anything: a port, a socket, the internet, a device.
+3. Run `python3 -I scripts/volunteer_options.py check` and `render`, and commit the regenerated page.
+4. Review: Pheonix approves new entries with `opens` set, and any change that turns something on by default.
+
+## Risks of getting it wrong
+
+* A hint that understates what an option opens leads volunteers to turn on more than they meant. Keep `opens` honest
+  and specific; the checker cannot judge the wording.
+* A default of `true` or a non-`off` value on an option that opens something breaks deny-by-default (NIST CM-7).
+  Review catches this; keep such defaults off.
+* A pattern copied wrong would let the app accept a value `setup.sh` refuses; the checker fails when they differ.
+
+## Test evidence
+
+- 2026-11-15: [HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247](../../HistoryTest/runs/2026-11-15_064636Z_volunteer_9d49247/RUN.md), checker tests 13 of 13, `check` and `render --check` pass.

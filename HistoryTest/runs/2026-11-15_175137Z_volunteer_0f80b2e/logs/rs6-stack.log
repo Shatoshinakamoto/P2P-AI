@@ -1,0 +1,41 @@
+== date 2026-11-15T17:51:37Z
+== loaded before: 
+setup: an Ollama 0.40.16 answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)
+setup: hardware profile gpu-large (picked by setup; GPU memory 20 GB, memory 96 GB): model qwen2.5-coder:7b,embeddinggemma:latest, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)
+setup: WARNING: the host Ollama listens on all addresses (OLLAMA_HOST=0.0.0.0), so your network can reach it. Bind it to 127.0.0.1 (Docker Desktop) or the Docker bridge address (Linux).
+setup: role both; mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rs6/deploy/volunteer
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-gateway: isolated
+Done. Your volunteer gateway and node are running.
+setup exit 0
+P2P_NODE_MODELS=qwen2.5-coder:7b,embeddinggemma:latest
+P2P_HARDWARE_PROFILE=gpu-large
+GATEWAY_CONTEXT_POOL=true
+P2P_EMBED_MODEL=embeddinggemma:latest
+GATEWAY_CONTEXT_POOL_SIZE=standard
+gateway env: standard
+gateway running healthy
+ollama-guard running healthy
+p2p-node running 
+sandbox running healthy
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (3882 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+stack check exit 0
+node models: ['embeddinggemma:latest', 'qwen2.5-coder:7b']
+key made 201
+embeddings status 200 vectors 2 dims 768
+key deleted 200
+embed check exit 0
+== down and unload
+down exit 0
+unload coder 200
+unload embed 200
+loaded after: "name":"embeddinggemma:latest" 
+0
+done

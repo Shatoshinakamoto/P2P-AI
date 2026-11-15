@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba4cfec7bdeba5fbebfd33166a7803089e07f9417808678696ec5b023dff59d2",
+   "size": 1844
+  },
+  "artifacts/doccheck.sh": {
+   "sha256": "034d2e41ae5ad78e3bc6f7766369b2c3aee80ea42b72b144d9343a70919d78bd",
+   "size": 775
+  },
+  "command.txt": {
+   "sha256": "b93c7aa98f0711d82748ab46f9037ab35145b8e38e6a5c3da5a3886162d4baf6",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "8feb750debd34535f82f4b6de37b09f10d454dc01c01a45e1e6a9581597f5ff3",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "d63c720228c8d714be0819e9deb01878dc07db944aff654d5dae700fb767e44d",
+   "size": 585
+  },
+  "results/summary.txt": {
+   "sha256": "b37880ef4213117a9f8c798cdb50a931c84f8489697549de892540d66b50aadd",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f520c8adf6aaec3f862599deb96c08f4827ff31977a72cb198595328ab484052",
+  "run_id": "2026-11-15_054248Z_autopilot_411c6a9"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "1c2a877c1b52d5c480281a4a915e6ccc53aad1bd",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:11:28Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_061128Z_docs_1c2a877",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Restructure plan docs: bundle, API docs and link checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

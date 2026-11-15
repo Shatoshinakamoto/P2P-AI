@@ -596,7 +596,12 @@ similar variables, with or without this key. Empty => a direct connection.
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended
 model when the list is empty), in the background, at most one at a time. It never pulls, and it is skipped when
 `max_loaded_models` is 0. A non-boolean value is a config error. Use it on Docker/provider nodes so a node recovers by
-itself after its Ollama restarts.
+itself after its Ollama restarts. **Go node (2026-11-15):** with an `allowed_models` list it loads every allowed,
+installed model that is not loaded yet, in list order, until `min(max_loaded_models, 2)` are loaded, so a coding model
+and an embedding model listed together are both served (the volunteer setup's own gateway with its context pool). An
+embedding-only model refuses the empty `/api/generate` with 400; on exactly that status the Go node loads (and unloads)
+it through `/api/embed` with the same `keep_alive`. With an empty list it still loads only one model. The Python,
+TypeScript, Rust and C++ nodes keep the one-model rule for now.
 
 `serve_public_network` (bool, default `false`; **built in all five nodes**): when `false`, any command whose
 body has `origin: "public_network"` is refused with `permission_denied` / `origin_denied` before any handler runs

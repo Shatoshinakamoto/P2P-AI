@@ -1,0 +1,79 @@
+== date 2026-11-15T15:37:03Z
+== before
+OLLAMA_NUM_PARALLEL: user=[] machine=[6]
+OLLAMA_FLASH_ATTENTION: user=[] machine=[]
+OLLAMA_KV_CACHE_TYPE: user=[] machine=[]
+ollama serve started: 2026-11-15T15:28:40Z
+OLLAMA_FLASH_ATTENTION:false OLLAMA_KEEP_ALIVE:15m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_MAX_LOADED_MODELS:6 OLLAMA_NUM_PARALLEL:6
+saved file: none
+
+== embeddinggemma present: "embeddinggemma:latest"
+== setup --force --apply-ollama-settings (auto)
+setup: an Ollama 0.40.16 answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)
+setup: hardware profile gpu-large (picked by setup; GPU memory 20 GB, memory 96 GB): model qwen2.5-coder:7b,embeddinggemma, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: WARNING: the host Ollama listens on all addresses (OLLAMA_HOST=0.0.0.0), so your network can reach it. Bind it to 127.0.0.1 (Docker Desktop) or the Docker bridge address (Linux).
+setup: role both; mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rs4/deploy/volunteer
+setup: your Ollama's settings set for profile gpu-large; the old values are in /d/p2p-ai-ci/rs4/deploy/volunteer/host-ollama-settings.saved
+setup: your Ollama was restarted and read its settings again
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-gateway: isolated
+Done. Your volunteer gateway and node are running.
+setup exit 0
+== after apply
+OLLAMA_NUM_PARALLEL: user=[2] machine=[6]
+OLLAMA_FLASH_ATTENTION: user=[1] machine=[]
+OLLAMA_KV_CACHE_TYPE: user=[q8_0] machine=[]
+ollama serve started: 2026-11-15T15:37:21Z
+OLLAMA_FLASH_ATTENTION:true OLLAMA_KEEP_ALIVE:15m0s OLLAMA_KV_CACHE_TYPE:q8_0 OLLAMA_MAX_LOADED_MODELS:6 OLLAMA_NUM_PARALLEL:2
+saved file: OLLAMA_NUM_PARALLEL= OLLAMA_FLASH_ATTENTION= OLLAMA_KV_CACHE_TYPE= 
+P2P_NODE_MODELS=qwen2.5-coder:7b,embeddinggemma
+P2P_HARDWARE_PROFILE=gpu-large
+P2P_HOST_OLLAMA_NUM_CTX=16384
+GATEWAY_CONTEXT_POOL=true
+P2P_EMBED_MODEL=embeddinggemma
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2458 ms, attempt 1)
+PASS the throwaway key is deleted
+4/4 checks passed
+stack check exit 0
+node models: ['qwen2.5-coder:7b']
+key made 201
+attempt 1 status 503 no_capacity
+attempt 2 status 503 no_capacity
+attempt 3 status 503 no_capacity
+attempt 4 status 503 no_capacity
+attempt 5 status 503 no_capacity
+attempt 6 status 503 no_capacity
+embeddings status 503 vectors 0 dims 0
+key deleted 200
+embed check exit 1
+ps ['qwen2.5-coder:7b']
+loaded qwen2.5-coder:7b context_length 16384
+== down and unload
+down exit 0
+unload qwen2.5-coder:7b 200
+unload embeddinggemma 200
+unload embed 200
+
+== restore: setup --force --no-start without the option
+setup: an Ollama 0.40.16 answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)
+setup: hardware profile gpu-large (picked by setup; GPU memory 20 GB, memory 96 GB): model qwen2.5-coder:7b,embeddinggemma, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)
+setup: WARNING: the host Ollama listens on all addresses (OLLAMA_HOST=0.0.0.0), so your network can reach it. Bind it to 127.0.0.1 (Docker Desktop) or the Docker bridge address (Linux).
+setup: role both; mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rs4/deploy/volunteer
+setup: your Ollama's own settings were put back (--apply-ollama-settings was not given)
+setup: your Ollama was restarted and read its settings again
+setup: --no-start: run 'docker compose up -d --wait' in /d/p2p-ai-ci/rs4/deploy/volunteer when ready
+setup exit 0
+== after restore
+OLLAMA_NUM_PARALLEL: user=[] machine=[6]
+OLLAMA_FLASH_ATTENTION: user=[] machine=[]
+OLLAMA_KV_CACHE_TYPE: user=[] machine=[]
+ollama serve started: 2026-11-15T15:39:38Z
+OLLAMA_FLASH_ATTENTION:false OLLAMA_KEEP_ALIVE:15m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_MAX_LOADED_MODELS:6 OLLAMA_NUM_PARALLEL:6
+saved file: none
+bench-ollama-models
+done

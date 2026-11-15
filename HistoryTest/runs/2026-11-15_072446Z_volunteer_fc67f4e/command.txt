@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 -I scripts/test_volunteer_ollama_pick.py && python3 -I scripts/test_volunteer_options.py && python3 -I scripts/volunteer_options.py check && python3 -I scripts/volunteer_options.py render --check && python3 -I scripts/test_shell_regex_bounds.py

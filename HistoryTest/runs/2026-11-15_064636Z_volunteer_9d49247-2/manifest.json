@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b9b4ed099852ffba0aac5a92a250ba1fbf24a5eaf1490d5c477792727df4a6de",
+   "size": 1601
+  },
+  "command.txt": {
+   "sha256": "12c2144f7a99d336ff8ce4c87d0a3ad9606f040aa27df8e6e41110c102f46669",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "39e01b8339e5132266526deb6b3d59032c50a52c055708e3a55818f1266ca950",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "1f7d6dce1c784a5a04754cca06a0c6c870b17a59abb62deb00061772e2811012",
+   "size": 1534
+  },
+  "results/summary.txt": {
+   "sha256": "ffcfdc80982b53b70ba125654050967c1d1a84b2dc1ec5ea498c88b04af4b2be",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "137c4e3802fceedeefed54adbb7aacc7cf6ef93278df2087ba5366665b75860a",
+  "run_id": "2026-11-15_064636Z_volunteer_9d49247"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "9d492477f7908ff9b948c73c5463f9caf57bccb8",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:46:36Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_064636Z_volunteer_9d49247-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host Ollama pick tests rerun after the options-list comment in setup.sh",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

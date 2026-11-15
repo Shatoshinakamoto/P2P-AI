@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a03a7f7f0e8fcecbfa5e05950f0e1c519a911fe22505e6cb084f22b41c7f3ee3",
+   "size": 1955
+  },
+  "command.txt": {
+   "sha256": "a521c3f177147d225a27aec0e9335dbdbb6b827ce9df27ac6643e1d32a997a4a",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "cad2795fc88efc58b9099c1f1f23c358db1ec4d3b3deab5d5f4e7c3ad69f652b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "afcb06a2637876148df8109fb72e6aeffbe458ce1badf1512df2ccb20e6f288f",
+   "size": 1414
+  },
+  "results/summary.txt": {
+   "sha256": "9a46ff314f2e46c22f2dbfd5b25673828a24af3c9ecd85080e4b5061a8d6cbfc",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cacfc7b4ab1d975886b0d028d6daf3a4e3b27368c929d2646e3985fabe6dc6d7",
+  "run_id": "2026-11-15_064137Z_docs_f19586d"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "9d492477f7908ff9b948c73c5463f9caf57bccb8",
+  "count_unit": "",
+  "date_utc": "2026-11-15T06:46:36Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_064636Z_volunteer_9d49247",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restructure around one volunteer Docker setup and desktop app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer options list: checker tests, check, render --check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

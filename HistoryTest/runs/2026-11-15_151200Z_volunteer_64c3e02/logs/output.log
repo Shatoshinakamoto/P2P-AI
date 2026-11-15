@@ -1,0 +1,52 @@
+== bash -n deploy/volunteer/setup.sh
+== python3 -I scripts/test_volunteer_hardware.py
+----------------------------------------------------------------------
+Ran 10 tests in 1.559s
+
+OK
+== python3 -I scripts/test_volunteer_roles.py
+----------------------------------------------------------------------
+Ran 10 tests in 0.562s
+
+OK
+== python3 -I scripts/test_volunteer_ollama_pick.py
+----------------------------------------------------------------------
+Ran 14 tests in 1.210s
+
+OK
+== python3 -I scripts/test_volunteer_options.py
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+== python3 -I scripts/volunteer_options.py check
+28 options checked, 0 problem(s)
+== python3 -I scripts/volunteer_options.py render --check
+docs/run-without-the-app.md is up to date
+== python3 -I scripts/test_ollama_guard.py
+----------------------------------------------------------------------
+Ran 10 tests in 6.072s
+
+OK
+== python3 -I scripts/test_volunteer_setup_ps1.py
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK (skipped=6)
+== python3 -I scripts/test_shell_regex_bounds.py
+----------------------------------------------------------------------
+Ran 3 tests in 0.020s
+
+OK
+== python3 -I scripts/compose-hardening-check.py --placeholders --allow-public-ports -f deploy/volunteer/compose.yml --profile gateway --profile ollama --profile linux --profile web --profile host-ollama
+PASS web: read_only root filesystem
+PASS web: mem_limit set
+PASS web: pids_limit set
+compose-hardening-check: 98 passed, 0 failed
+== python3 scripts/build_docs_bundle.py --check
+DOCUMENTATION.md is up to date
+== bash /tmp/claude-0/-home-user/2d130e76-662f-5ce5-9530-5154c7202032/scratchpad/doccheck.sh
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 380 routes, 0 missing
+links checked, broken: 0

@@ -1,0 +1,85 @@
+PASS egress: cap_drop: [ALL]
+PASS egress: no cap_add outside the allow-list
+PASS egress: devices only from the allow-list
+PASS egress: no-new-privileges:true
+PASS egress: default seccomp/AppArmor/SELinux kept
+PASS egress: not privileged
+PASS egress: no host network_mode
+PASS egress: no host pid
+PASS egress: no host ipc
+PASS egress: no host uts
+PASS egress: no docker.sock mount
+PASS egress: read_only root filesystem
+PASS egress: mem_limit set
+PASS egress: pids_limit set
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: devices only from the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS ollama: cap_drop: [ALL]
+PASS ollama: no cap_add outside the allow-list
+PASS ollama: devices only from the allow-list
+PASS ollama: no-new-privileges:true
+PASS ollama: default seccomp/AppArmor/SELinux kept
+PASS ollama: not privileged
+PASS ollama: no host network_mode
+PASS ollama: no host pid
+PASS ollama: no host ipc
+PASS ollama: no host uts
+PASS ollama: no docker.sock mount
+PASS ollama: read_only root filesystem
+PASS ollama: mem_limit set
+PASS ollama: pids_limit set
+PASS p2p-node: cap_drop: [ALL]
+PASS p2p-node: no cap_add outside the allow-list
+PASS p2p-node: devices only from the allow-list
+PASS p2p-node: no-new-privileges:true
+PASS p2p-node: default seccomp/AppArmor/SELinux kept
+PASS p2p-node: not privileged
+PASS p2p-node: no host network_mode
+PASS p2p-node: no host pid
+PASS p2p-node: no host ipc
+PASS p2p-node: no host uts
+PASS p2p-node: no docker.sock mount
+PASS p2p-node: read_only root filesystem
+PASS p2p-node: mem_limit set
+PASS p2p-node: pids_limit set
+PASS sandbox: cap_drop: [ALL]
+PASS sandbox: no cap_add outside the allow-list
+PASS sandbox: devices only from the allow-list
+PASS sandbox: no-new-privileges:true
+PASS sandbox: default seccomp/AppArmor/SELinux kept
+PASS sandbox: not privileged
+PASS sandbox: no host network_mode
+PASS sandbox: no host pid
+PASS sandbox: no host ipc
+PASS sandbox: no host uts
+PASS sandbox: no docker.sock mount
+PASS sandbox: read_only root filesystem
+PASS sandbox: mem_limit set
+PASS sandbox: pids_limit set
+PASS web: cap_drop: [ALL]
+PASS web: no cap_add outside the allow-list
+PASS web: devices only from the allow-list
+PASS web: no-new-privileges:true
+PASS web: default seccomp/AppArmor/SELinux kept
+PASS web: not privileged
+PASS web: no host network_mode
+PASS web: no host pid
+PASS web: no host ipc
+PASS web: no host uts
+PASS web: no docker.sock mount
+PASS web: read_only root filesystem
+PASS web: mem_limit set
+PASS web: pids_limit set
+compose-hardening-check: 84 passed, 0 failed

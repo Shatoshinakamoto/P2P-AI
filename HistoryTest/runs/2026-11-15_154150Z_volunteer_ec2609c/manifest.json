@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "832862c36e8a0367810882b3328f13ed735a99287e300cd3dc3779542c61f3c8",
+   "size": 2606
+  },
+  "artifacts/rs5-apply.sh": {
+   "sha256": "eaf5942b69efc23c59277d552ee5988f57dbdeddf7a398824384ce6293244d0c",
+   "size": 3805
+  },
+  "artifacts/rs5_embed.py": {
+   "sha256": "2012a7db49d9e00728899d317fb22c8212916e32b46fe89569ae00175b017b5f",
+   "size": 2002
+  },
+  "command.txt": {
+   "sha256": "bff8a99a00aec85b7b88e4d044fb922241dbc1bfb80910b26bae22d0159c4bce",
+   "size": 31
+  },
+  "environment.md": {
+   "sha256": "b0ad1c8bd093c6234fc00ff1071cd9be6165c24f201f0c5881100580ba6cdf57",
+   "size": 130
+  },
+  "logs/rs5-apply.log": {
+   "sha256": "a07fb08799cf0c49d6a1330d968f3640083c122a4fe9bd0e559b367102d1f58a",
+   "size": 4294
+  },
+  "results/summary.txt": {
+   "sha256": "4604bcfc66a660ebc4b6f2f2b39a7a555df9b3fec28bcd495fda984dc9d557d7",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6cd896ea271e9091209198e87636743f67d20dcc105b3d072a260caea7310e3",
+  "run_id": "2026-11-15_153703Z_volunteer_7cb7e3c"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "493",
+  "collected_utc": "2026-11-15T15:44:19Z",
+  "commit": "ec2609ce",
+  "count_unit": "",
+  "date_utc": "2026-11-15T15:41:50Z",
+  "dirty": false,
+  "duration_s": 160.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_154150Z_volunteer_ec2609c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware profile on the PC's own Ollama: apply, embedding model, restore (rs5)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
