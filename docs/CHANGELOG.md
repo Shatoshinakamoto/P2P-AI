@@ -1,3 +1,30 @@
+## 2026-11-15 - Network-partition chaos test; a node that loses its network is given up on in about 6 s, not 30 s
+
+Covers the "network loss between gateway and node" gap of [commands/load-test.md](commands/load-test.md). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Added
+- `scripts/load-soak.sh --chaos partition`: node-b is disconnected from the stack's own network at a third of the run and connected again at two thirds (a pulled cable: its open connections get no answer and no reset). Plain `docker network` commands on the throwaway project's network only.
+- Go gateway: `GATEWAY_NODE_ACK_TIMEOUT_SEC` (default 5, 1-3600; also in the admin console's config schema).
+
+### Fixed
+- Go gateway: a node that asked to be held (instant pickup) and does not heartbeat again within `GATEWAY_NODE_ACK_TIMEOUT_SEC` plus the hold it asked for is taken out of routing until its next heartbeat, and the job waiting for it fails over. Also, a job a heartbeat answer carried to a node that does not acknowledge it within `GATEWAY_NODE_ACK_TIMEOUT_SEC` fails over the same way. Before, both waited the whole heartbeat timeout (30 s by default).
+- Go gateway: a race in the failover wait's re-plan (PR 500): a node freed between the two registry reads was in neither list, so the wait ended with a 502. Seen once in the full suite ([run](../HistoryTest/runs/2026-11-15_204830Z_gateway_1188958/RUN.md)); then 120 of 120 under load ([run](../HistoryTest/runs/2026-11-15_205202Z_gateway_e96a2d4/RUN.md)).
+
+### Results
+node-b disconnected at 60 s and connected again at 120 s; 4 clients at 1.5 req/s for 180 s.
+- First runs, Go and Python nodes: 252 of 252, 0 errors, but the two requests sent to node-b after the disconnect waited 30 s and the dip window served 22 requests instead of 44 ([run](../HistoryTest/runs/2026-11-15_203513Z_load_f8ad853/RUN.md), [run](../HistoryTest/runs/2026-11-15_203846Z_load_f8ad853/RUN.md)).
+- With the delivery-based timeout only, no change ([run](../HistoryTest/runs/2026-11-15_205604Z_load_e96a2d4/RUN.md), [run](../HistoryTest/runs/2026-11-15_205946Z_load_e96a2d4/RUN.md)): node-b's held heartbeat had ended just after the disconnect, so the job queued afterwards was never carried to it.
+- With the silent-after-answer rule: 270 of 270, 0 errors, those two requests waited 6 s, the dip window served 42 ([run](../HistoryTest/runs/2026-11-15_210745Z_load_a89ef66/RUN.md), [run](../HistoryTest/runs/2026-11-15_211127Z_load_a89ef66/RUN.md)).
+
+### Tests
+- `TestJobThatASilentNodeNeverAcknowledgesFailsOver`, `TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver`, `TestNodeThatComesBackAfterEachHoldStaysRouted`, `TestQueuedCommandIsNotTimedBeforeDelivery`, `TestNodeAckTimeoutConfig`. Go gateway suite [run](../HistoryTest/runs/2026-11-15_210536Z_gateway_a89ef66/RUN.md); the run that caught the missing config schema entry is kept ([run](../HistoryTest/runs/2026-11-15_204558Z_gateway_38a12d5/RUN.md)).
+
+### Not covered
+- Packet delay and partial loss (they need `tc netem` and a capability in the stack); a node without instant pickup still counts as gone only after `GATEWAY_HEARTBEAT_TIMEOUT_SEC`.
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - A dead backend costs the integration stack's nodes about 2 s, not 4 to 8 s
 
 Closes the TypeScript node's open finding of the entries below. Guide: [configuration/deploy-compose.md](configuration/deploy-compose.md) (`node`), [commands/load-test.md](commands/load-test.md) (Results).

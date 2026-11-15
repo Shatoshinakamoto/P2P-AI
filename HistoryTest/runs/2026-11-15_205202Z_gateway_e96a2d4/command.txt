@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+C:/Program Files/Git/bin/bash.exe C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/stress_failover.sh

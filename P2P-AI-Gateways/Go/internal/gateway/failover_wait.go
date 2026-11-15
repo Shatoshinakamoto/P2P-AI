@@ -81,7 +81,7 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 	pause := min(failoverPollMin, failoverPoll)
 	t := time.NewTimer(pause)
 	defer t.Stop()
-	for {
+	for confirm := false; ; {
 		ready, full := w.replan()
 		for _, n := range ready {
 			if l := w.take(n); l != nil {
@@ -90,8 +90,16 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 			}
 		}
 		if !w.untried(ready) && !w.untried(full) {
-			return nil, nil // nothing left to wait for: the answer the request would have had without the wait
+			// Nothing left to wait for: the answer the request would have had without the wait. One more sample
+			// first, so a node that changed state while the lists were read (taken by another request just as it
+			// was freed) is not missed.
+			if confirm {
+				return nil, nil
+			}
+			confirm = true
+			continue
 		}
+		confirm = false
 		if !time.Now().Before(w.until) {
 			w.gaveUp = true
 			w.logged("gave_up")
@@ -164,13 +172,16 @@ func errNoRoomAfterFault() *apiErr {
 // as full, so a distributed request waits only for its own plan).
 func (g *Gateway) replanner(c *Canon, mode, clusterHdr string, trust Trust) replanFunc {
 	return func() (ready, full []*Node) {
-		ready, _ = g.plan(c, mode, clusterHdr, trust)
 		// SECURITY: the same requirement and federation filters as plan(), so the wait never considers a node the
 		// request could not use (NIST AC-4).
 		full = meetsAll(g.Reg.Saturated(c.Model, trust), c.Requirements)
 		if !fedPlain(c) {
 			full = withoutMembers(full)
 		}
+		// The full list first: a node that frees its slot between the two registry reads then shows up as ready.
+		// Read the other way round it could be in neither list (full when the plan was read, free when the full
+		// list was), and the wait ended at once with a 502 (seen as a rare test failure under load, 2026-11-15).
+		ready, _ = g.plan(c, mode, clusterHdr, trust)
 		return ready, full
 	}
 }

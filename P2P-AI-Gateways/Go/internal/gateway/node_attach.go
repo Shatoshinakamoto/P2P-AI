@@ -277,10 +277,22 @@ type attachedPeer struct {
 	// the peer counts as offline and is out of routing until its next heartbeat clears it. Guarded by a.mu.
 	departed bool
 	results  map[string]chan Map
-	jobs     map[string]*attachJob
-	active   int
-	lastSeen time.Time
-	node     *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
+	// delivered records when a heartbeat answer carried each command that still waits for its result (command id ->
+	// time), so a job the node never acknowledges fails over after GATEWAY_NODE_ACK_TIMEOUT_SEC instead of the
+	// heartbeat timeout. Entries go with their result channel (finish); bounded like the queue. Guarded by a.mu.
+	delivered map[string]time.Time
+	// answeredAt / awaitNext: the gateway answered a heartbeat of a node that asked to be held (instant pickup),
+	// and no heartbeat came since. Such a node sends its next one at once, or after at most its heartbeat
+	// interval, so one that stays silent longer (silentGrace) lost its connection without a reset: the
+	// network-partition chaos runs of 2026-11-15 showed jobs queued for it waiting the whole heartbeat timeout.
+	// Guarded by a.mu.
+	answeredAt time.Time
+	awaitNext  bool
+	lastHold   time.Duration // the hold that answered heartbeat asked for (wait_ms, bounded by holdFor)
+	jobs       map[string]*attachJob
+	active     int
+	lastSeen   time.Time
+	node       *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
 	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
@@ -752,6 +764,7 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	a.mu.Lock()
 	p.lastSeen = a.now()
 	p.departed = false // back: syncNode below routes it again
+	p.awaitNext = false
 	if n, ok := st["active_jobs"].(float64); ok && n >= 0 && n < 1e6 {
 		p.active = int(n)
 	}
@@ -817,6 +830,20 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	n := min(len(p.queue), commandsPerHeartbeat)
 	cmds := append([]Map{}, p.queue[:n]...)
 	p.queue = p.queue[n:]
+	now := a.now()
+	if hold > 0 {
+		// The node asked to be held, so it heartbeats again right after this answer (silentAfterAnswer).
+		p.answeredAt, p.awaitNext, p.lastHold = now, true, hold
+	}
+	for _, c := range cmds {
+		// Only commands someone waits for (a result channel) are timed; the rest need no acknowledgement.
+		if id, _ := c["command_id"].(string); id != "" && p.results[id] != nil {
+			if p.delivered == nil {
+				p.delivered = map[string]time.Time{}
+			}
+			p.delivered[id] = now
+		}
+	}
 	a.mu.Unlock()
 	out := Map{"commands": cmds}
 	if hold > 0 {
@@ -1273,6 +1300,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	// instead of holding the user for the whole job timeout.
 	timer := time.NewTimer(min(timeout, offline))
 	defer timer.Stop()
+	ack := time.Duration(a.g.Cfg.NodeAckTimeoutSec * float64(time.Second))
 	// A node that departs (closes its held heartbeat) while the command waits is seen within a second, so
 	// the request fails over then instead of at the timer (added 2026-11-12, with instant pickup).
 	check := time.NewTicker(time.Second)
@@ -1302,8 +1330,16 @@ ack:
 		case <-timer.C:
 			return fail(503, "node timeout")
 		case <-check.C:
+			if a.silentAfterAnswer(peerID, ack) {
+				return fail(503, "node offline")
+			}
 			if !a.alive(peerID, offline) {
 				return fail(503, "node offline")
+			}
+			if a.unacknowledged(peerID, cid, ack) {
+				// A heartbeat answer carried the job and the node said nothing since: its connection is gone
+				// without a reset (a pulled cable, a dropped Wi-Fi link). Out of routing until it heartbeats again.
+				return fail(503, "node did not acknowledge the job")
 			}
 		}
 	}
@@ -1555,6 +1591,69 @@ func (a *nodeAttach) alive(peerID string, offline time.Duration) bool {
 	return p != nil && !p.departed && a.now().Sub(p.lastSeen) <= offline
 }
 
+// silentGrace is how long a node that asked to be held may take to send its next heartbeat after an answer: the
+// acknowledgement timeout plus the hold it asked for. A node derives wait_ms from its heartbeat interval and, after
+// an early empty answer, sleeps at most that long before the next heartbeat. The hold is already bounded by
+// holdFor (at most 10 s and a third of the heartbeat timeout), so a node cannot stretch the grace (CWE-20).
+func (a *nodeAttach) silentGrace(p *attachedPeer, ack time.Duration) time.Duration {
+	return ack + p.lastHold
+}
+
+// silentAfterAnswer reports whether the peer asked to be held, got an answer more than silentGrace ago and has not
+// heartbeated since. Then it is marked departed and taken out of routing until its next heartbeat, as when it
+// closes a held heartbeat, and the caller fails its job over.
+// SECURITY: fail closed for routing after a silent connection loss (NIST SC-5, CWE-400); the gateway's own clock
+// decides, a node's claim only lengthens the grace within its bound.
+func (a *nodeAttach) silentAfterAnswer(peerID string, ack time.Duration) bool {
+	a.mu.Lock()
+	p := a.peers[peerID]
+	if p == nil || !p.awaitNext || a.now().Sub(p.answeredAt) <= a.silentGrace(p, ack) {
+		a.mu.Unlock()
+		return false
+	}
+	if p.departed {
+		a.mu.Unlock()
+		return true
+	}
+	p.departed = true
+	name := p.nodeName
+	a.mu.Unlock()
+	a.unroute(peerID)
+	log.Printf("node attach: peer %s (%s) did not heartbeat again after its last answer; out of routing until it does",
+		peerID, registryName(name, peerID))
+	return true
+}
+
+// unacknowledged reports whether a heartbeat answer carried command cid more than ack ago and its result has not
+// arrived. Then the peer is marked departed and taken out of routing (as when it closes a held heartbeat), so new
+// work is not sent to it until its next heartbeat; the caller fails the job over.
+// SECURITY: fail closed for routing after a silent connection loss (NIST SC-5, CWE-400); only the gateway's own
+// timing decides, never a node claim.
+func (a *nodeAttach) unacknowledged(peerID, cid string, ack time.Duration) bool {
+	a.mu.Lock()
+	p := a.peers[peerID]
+	if p == nil {
+		a.mu.Unlock()
+		return false
+	}
+	at, sent := p.delivered[cid]
+	if !sent || a.now().Sub(at) <= ack {
+		a.mu.Unlock()
+		return false
+	}
+	if p.departed {
+		a.mu.Unlock()
+		return true
+	}
+	p.departed = true
+	name := p.nodeName
+	a.mu.Unlock()
+	a.unroute(peerID)
+	log.Printf("node attach: peer %s (%s) did not acknowledge a job within %s; out of routing until it heartbeats again",
+		peerID, registryName(name, peerID), ack)
+	return true
+}
+
 // finish removes a job; when it did not complete, the node is told to cancel it.
 func (a *nodeAttach) finish(peerID, jobID, cid string, completed bool) {
 	a.mu.Lock()
@@ -1566,6 +1665,7 @@ func (a *nodeAttach) finish(peerID, jobID, cid string, completed bool) {
 	delete(p.jobs, jobID)
 	if cid != "" {
 		delete(p.results, cid)
+		delete(p.delivered, cid)
 	}
 	if !completed {
 		// Best effort: if the queue is full the job ends by its own timeout on the node.

@@ -1,0 +1,11 @@
+id: 2026-11-15_204558Z_gateway_38a12d5
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 116.6
+commit: 38a12d5746304ae78609b8aac9ee9e6c0dab0031
+machine: pc
