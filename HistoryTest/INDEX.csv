@@ -654,5 +654,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_192427Z_load_fdf2ab9,2026-11-14T19:24:27Z,load,fdf2ab9,local/chaos-runs,user PC (Windows),pass,,,,"Chaos: gateway restarted at 90 s during load, Go nodes"
 2026-11-14_193553Z_selftrain_97df769,2026-11-14T19:35:53Z,selftrain,97df769,claude/project-thread-wray30,user PC (Windows),pass,9,0,,Self-training batch st5c on the Windows PC: docker-selftrain compose test
 2026-11-14_193934Z_node-go_22f5850,2026-11-14T19:39:34Z,node-go,22f5850,claude/project-thread-wray30,cloud container,pass,10,0,,Cloud checks of the chaos-runs bundle rebased on main f332621
+2026-11-15_025447Z_selftrain_8eac299,2026-11-15T02:54:47Z,selftrain,8eac299,claude/project-thread-wray30,user PC (Windows),partial,90,4,,Self-training batch st6 on the Windows PC: an eval stops when idle is lost (all five nodes)
 2026-11-15_030425Z_selftrain_774cbca,2026-11-15T03:04:25Z,selftrain,774cbca,claude/project-thread-wray30,cloud container,pass,13,0,,"Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix"
 2026-11-15_030425Z_selftrain_8eac299,2026-11-15T03:04:25Z,selftrain,8eac299,claude/project-thread-wray30,cloud container,partial,89,1,,"Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval"
