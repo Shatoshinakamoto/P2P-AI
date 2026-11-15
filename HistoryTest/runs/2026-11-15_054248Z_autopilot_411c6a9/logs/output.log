@@ -1,0 +1,6 @@
+--- PASS: TestAgentRunAutoTest (0.07s)
+--- PASS: TestAutopilotTersePrompts (0.00s)
+--- PASS: TestAutopilotPace (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.103s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	81.873s
+compose-hardening-check: 45 passed, 0 failed

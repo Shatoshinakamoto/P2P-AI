@@ -5,7 +5,7 @@
 
 ### Test evidence
 - Windows PC, quick round 2 (short prompts on, same model on CPU): [2026-11-15_045200Z_autopilot_bcb91d2](../HistoryTest/runs/2026-11-15_045200Z_autopilot_bcb91d2/RUN.md). 1 of 3 passed against 2 of 3 in round 1. There were 43% fewer generated tokens, and task time fell from 1,421 s to 795 s.
-- Cloud: see the run linked in the PR.
+- Cloud: [2026-11-15_054248Z_autopilot_411c6a9](../HistoryTest/runs/2026-11-15_054248Z_autopilot_411c6a9/RUN.md) (vet, TestAutopilotTersePrompts, full gateway package, compose hardening check).
 
 ## 2026-11-15 - Autopilot: Auto-approve missions look every 2 seconds
 
