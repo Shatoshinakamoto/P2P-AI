@@ -2,6 +2,7 @@
 import json
 
 from . import model_info, netpolicy
+from .breaker import Breaker
 from .httpx import AbortableStream, Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
@@ -44,14 +45,23 @@ class OllamaClient:
         """:param allow_remote: config ``ollama_allow_remote``; the NODE-SPEC 10.1 address policy is always on."""
         # SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
         netpolicy.check_url(base_url, allow_remote)
-        self.h = Http(base_url, timeout=timeout, addr_policy=allow_remote)
+        # One breaker for every client of this backend (breaker.py): after a failed connect they all fail at once
+        # until a probe through a breaker-less client with the same address policy reaches the backend again.
+        probe = Http(base_url, timeout=10, addr_policy=allow_remote)
+        self.breaker = Breaker(lambda: probe.json("GET", "/api/version"))
+        b = self.breaker
+        self.h = Http(base_url, timeout=timeout, addr_policy=allow_remote, breaker=b)
         # SECURITY: pulls get a longer socket idle limit (Ollama is silent while it checksums a large download); a
         # stalled pull still fails instead of holding the model lock forever (CWE-400; NODE-SPEC 4.1).
-        self.pc = Http(base_url, timeout=PULL_IDLE_S, addr_policy=allow_remote)
+        self.pc = Http(base_url, timeout=PULL_IDLE_S, addr_policy=allow_remote, breaker=b)
         # SECURITY: embed requests get a shorter idle limit, so a stalled backend frees the job slot (CWE-400).
-        self.ec = Http(base_url, timeout=EMBED_IDLE_S, addr_policy=allow_remote)
+        self.ec = Http(base_url, timeout=EMBED_IDLE_S, addr_policy=allow_remote, breaker=b)
         # SECURITY: model_info asks get a 10 s idle limit, so a stalled backend frees the slot (CWE-400).
-        self.sc = Http(base_url, timeout=model_info.TIMEOUT_S, addr_policy=allow_remote)
+        self.sc = Http(base_url, timeout=model_info.TIMEOUT_S, addr_policy=allow_remote, breaker=b)
+
+    def down(self):
+        """True while the backend is treated as unreachable (breaker.py)."""
+        return self.breaker.is_open()
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")

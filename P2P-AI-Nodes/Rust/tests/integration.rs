@@ -3802,3 +3802,17 @@ fn wait_ms_is_the_interval_capped() {
     assert_eq!(MAX_WAIT_MS, 10_000);
     assert_eq!(wait_ms(0.0004), 0);
 }
+
+/// NODE-SPEC 7: the node reports its own job limits in its capabilities, so the gateway sends no more work than it
+/// would accept.
+#[test]
+fn capabilities_report_the_job_limits() {
+    let (gw, _ol, mut n) = setup();
+    n.cfg.max_concurrent_jobs = 3;
+    n.cfg.rate_limit_per_min = 90;
+    n.cycle().unwrap();
+    assert_eq!(
+        gw.st.lock().unwrap().caps["limits"],
+        json!({"max_concurrent_jobs": 3, "rate_limit_per_min": 90})
+    );
+}

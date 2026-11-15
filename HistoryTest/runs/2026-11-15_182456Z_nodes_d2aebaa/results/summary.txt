@@ -1,0 +1,11 @@
+id: 2026-11-15_182456Z_nodes_d2aebaa
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 330
+failed: 0
+skipped: 6
+count_unit: packages
+exit_code: 0
+duration_s: 308.6
+commit: d2aebaaaed96784348bd19b567f4088aa920b968
+machine: cloud

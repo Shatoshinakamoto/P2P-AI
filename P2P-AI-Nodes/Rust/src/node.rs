@@ -358,7 +358,9 @@ impl Node {
         }
         let mut caps = json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
             "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "serve_public_network": self.cfg.serve_public_network, "loaded": self.loaded_wire(&self.loaded()), "mode": self.cfg.mode,
-            "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION});
+            "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION,
+            // NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
+            "limits": {"max_concurrent_jobs": self.cfg.max_concurrent_jobs, "rate_limit_per_min": self.cfg.rate_limit_per_min}});
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
         }

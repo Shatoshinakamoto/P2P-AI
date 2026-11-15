@@ -1,0 +1,11 @@
+id: 2026-11-15_175453Z_node-cpp_8c66a44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 75.8
+commit: 8c66a441c937595f97eff9db7765fb29710fed27
+machine: pc

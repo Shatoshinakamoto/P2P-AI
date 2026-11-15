@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "184057d5583617fe1a6ac6f9ddc0034b24958bcbcdd4c4d310d7d2fcc6014171",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "3dafadbe46e9f29386fcc3eaa1ca5c36d6eea59e3912d20ec50991d5cd916c67",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "db0fa64d43367330312a932438cebd00839b4ecbd16cac18edbcc514fdf4f45e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "e137685e29551e03a890522a4b6c5c6bd4f0c4bcfdb4a78e6be5f3252a7a0314",
+   "size": 19788
+  },
+  "results/summary.txt": {
+   "sha256": "425992f246501a21493bea5d987cc53093fd1e7eb361d163465fdd35f42ec066",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5255cd4bb2f51f6ddf61fed5ded2b4b0a78086b08d18316f004f250454ac5d6",
+  "run_id": "2026-11-15_175044Z_node-python_8c66a44"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "8c66a441c937595f97eff9db7765fb29710fed27",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:53:29Z",
+  "dirty": false,
+  "duration_s": 27.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175329Z_node-typescript_8c66a44",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node job limits in capabilities and the scheduler (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
