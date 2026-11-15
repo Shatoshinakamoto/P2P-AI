@@ -143,6 +143,8 @@ services:
       GATEWAY_AUTOPILOT_PLAN_FORMAT: ${GATEWAY_AUTOPILOT_PLAN_FORMAT:-true}
       # The plan prompt lists what the files named in the failing output define (names and lines only); false = file names only.
       GATEWAY_AUTOPILOT_REPO_MAP: ${GATEWAY_AUTOPILOT_REPO_MAP:-true}
+      # Short-output plan and work prompts (fewer generated tokens, faster on CPU); off keeps the original prompts.
+      GATEWAY_AUTOPILOT_TERSE: ${GATEWAY_AUTOPILOT_TERSE:-false}
       # Keep a snapshot of the copy at the best check score and restore it when an attempt makes it worse.
       GATEWAY_AUTOPILOT_ROLLBACK: ${GATEWAY_AUTOPILOT_ROLLBACK:-true}
       # Models under 8B: up to N agent runs per task, each from the best state (1 = off, max 4).

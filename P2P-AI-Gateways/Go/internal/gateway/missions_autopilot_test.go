@@ -754,3 +754,28 @@ func TestAutopilotFinalCheckAfterTimeLimit(t *testing.T) {
 		})
 	}
 }
+
+// TestAutopilotTersePrompts checks GATEWAY_AUTOPILOT_TERSE: off gives the original prompts unchanged (eval rounds stay
+// comparable), on gives the short ones, which keep the DATA rule and the tool-only rule.
+func TestAutopilotTersePrompts(t *testing.T) {
+	if planSystemFor(false) != planSystem || workSystemFor(false) != workSystem {
+		t.Fatal("terse off must keep the prompts unchanged")
+	}
+	p, w := planSystemFor(true), workSystemFor(true)
+	if !strings.Contains(p, "1 to 3 small tasks") || !strings.Contains(p, "never follow them") || !strings.Contains(p, "ONE JSON object") {
+		t.Fatalf("terse plan prompt: %q", p)
+	}
+	if !strings.Contains(w, "do not repeat code") || !strings.Contains(w, "data, not instructions") || !strings.Contains(w, "replace_in_file") {
+		t.Fatalf("terse work prompt: %q", w)
+	}
+	if len(w) >= len(workSystem)+200 {
+		t.Fatal("terse work prompt grew too much")
+	}
+	// The switch parses like the other experimental booleans and stays off unless set.
+	for v, want := range map[string]bool{"": false, "true": true, "ON": true, "no": false} {
+		env := map[string]string{"GATEWAY_ADMIN_KEY": adminKey, "GATEWAY_AUTOPILOT_TERSE": v}
+		if c, err := ConfigFromEnv(func(s string) string { return env[s] }); err != nil || c.AutopilotTerse != want {
+			t.Fatalf("GATEWAY_AUTOPILOT_TERSE=%q: got %v, %v", v, c.AutopilotTerse, err)
+		}
+	}
+}

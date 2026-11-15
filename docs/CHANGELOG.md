@@ -1,3 +1,11 @@
+## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_TERSE` short-output prompts (experimental, off)
+
+### Added
+- `GATEWAY_AUTOPILOT_TERSE` (default false): short plan and work prompts that ask the model for fewer written tokens (1 to 3 short tasks; no step explanations or repeated code, one short closing line). Model writing is about 85% of Autopilot model time on the PC's CPU, so this is the first speed lever to try without a GPU, with the same model. Off keeps the original prompts unchanged. Passed through `deploy/compose.yml`; documented in [configuration/gateway-compose.md](configuration/gateway-compose.md) and [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
+### Test evidence
+- Cloud: see the run linked in the PR (TestAutopilotTersePrompts and the full gateway package).
+
 ## 2026-11-15 - Self-training check: an eval stops when idle is lost
 
 ### Added
