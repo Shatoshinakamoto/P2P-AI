@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88ce1879996c226d79cd42577eadf0dbf41a5ecea6a63db65e566c6d0020f22c",
+   "size": 1413
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "b71d4d7553d443437bcc5a0403c71566caf9f62c38d5342bf8f3f4b731b0b167",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "c8f1d720bc7585f5cce0f4012a49bb0c0af9cddb5c5850946206691ff64a4bf6",
+   "size": 756
+  },
+  "results/summary.txt": {
+   "sha256": "802cd625a836d8dffe5583e110efb6b11fc864504abf9db6318a5d33abc86ea3",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f51d88146bb6e530779196b960accad72af456cd4039016101eefb4e9a7c32d8",
+  "run_id": "2026-11-15_173129Z_gateway_23c94fe"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "PR 495",
+  "collected_utc": "",
+  "commit": "23c94fe67b0a4353b512ba41564cbf0c3266883c",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T17:33:41Z",
+  "dirty": false,
+  "duration_s": 36.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173341Z_node-go_23c94fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge PR 495 (instant pickup) after a retest on latest main (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 495 retest: Go node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

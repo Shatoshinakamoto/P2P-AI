@@ -694,3 +694,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_080201Z_node-python_55cbe5b,2026-11-15T08:02:01Z,node-python,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,Python node suite with instant pickup
 2026-11-15_080443Z_node-cpp_55cbe5b,2026-11-15T08:04:43Z,node-cpp,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"C++ node suite with instant pickup, rerun 1 (MinGW g++ 16.2, Ninja)"
 2026-11-15_080557Z_node-cpp_55cbe5b,2026-11-15T08:05:57Z,node-cpp,55cbe5b,local/instant-pickup,user PC (Windows),pass,,,,"C++ node suite with instant pickup, rerun 2 (MinGW g++ 16.2, Ninja)"
+2026-11-15_173129Z_gateway_23c94fe,2026-11-15T17:31:29Z,gateway,23c94fe,PR 495,user PC (Windows),pass,4,0,1,PR 495 retest: Go gateway suite on main d2491a32
+2026-11-15_173341Z_node-go_23c94fe,2026-11-15T17:33:41Z,node-go,23c94fe,PR 495,user PC (Windows),pass,7,0,3,PR 495 retest: Go node suite
+2026-11-15_173417Z_node-python_23c94fe,2026-11-15T17:34:17Z,node-python,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Python node suite
+2026-11-15_173701Z_node-typescript_23c94fe,2026-11-15T17:37:01Z,node-typescript,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: TypeScript node suite
+2026-11-15_173728Z_node-rust_23c94fe,2026-11-15T17:37:28Z,node-rust,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Rust node suite
