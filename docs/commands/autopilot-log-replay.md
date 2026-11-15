@@ -49,4 +49,4 @@ cd HistoryTest/runs && python3 ../../scripts/autopilot_log_replay.py --stall-lim
 
 ## Test evidence
 
-- [2026-11-15 analysis run](../../HistoryTest/README.md) (see the HistoryTest index, area `autopilot`, kind `other`, commit after `fe4443c`).
+- [2026-11-15_042043Z_autopilot_4ec9b54](../../HistoryTest/runs/2026-11-15_042043Z_autopilot_4ec9b54/RUN.md): rounds 5 to 8. Round 8 had 388 model calls and 66,969 generated tokens (max 906 per call), and 29.7% were replies the finish guard sent back. A stall limit of 2 would have ended 12 of 19 passing tasks early, and a limit of 4 would have ended 4.

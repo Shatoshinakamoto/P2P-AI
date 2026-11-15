@@ -10,7 +10,8 @@
 - No tighter eval stall rule yet: replayed on the round 5 to 8 logs, "end after 2 verifications" would have ended 12 of 19 passing tasks too early, and "after 4" would have ended 4 of them.
 
 ### Test evidence
-- Cloud: see the run linked in the PR.
+- Cloud: [2026-11-15_041805Z_autopilot_fe4443c](../HistoryTest/runs/2026-11-15_041805Z_autopilot_fe4443c/RUN.md) (vet, TestAgentRunAutoTest and the full gateway package, compose hardening check).
+- Log replay: [2026-11-15_042043Z_autopilot_4ec9b54](../HistoryTest/runs/2026-11-15_042043Z_autopilot_4ec9b54/RUN.md). The first try, [2026-11-15_041929Z_autopilot_fe4443c](../HistoryTest/runs/2026-11-15_041929Z_autopilot_fe4443c/RUN.md), is marked invalid because it ran the script from a scratch folder.
 
 ## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_TERSE` short-output prompts (experimental, off)
 
