@@ -77,6 +77,66 @@ func TestJobThatASilentNodeNeverAcknowledgesFailsOver(t *testing.T) {
 	}
 }
 
+// The partition case: the node's held heartbeat ends normally, the node never sends the next one (its network is
+// gone, the answer went nowhere), and a job is queued for it. Before, the job waited the whole heartbeat timeout
+// (30 s); now it fails over once the acknowledgement timeout plus the requested hold have passed.
+func TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) { c.HeartbeatTimeoutSec = 30; c.NodeTimeoutSec = 30; c.NodeAckTimeoutSec = 1 })
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	p := peerOf(ae, f)
+	ae.gw.attach.mu.Lock()
+	n := p.node
+	ae.gw.attach.mu.Unlock()
+	if n == nil {
+		t.Fatal("no routing entry")
+	}
+	if r := <-heldHeartbeat(f, 200); r.status != 200 || r.body["held"] != true {
+		t.Fatalf("held heartbeat = %d %v", r.status, r.body)
+	}
+	// From here the node is silent. A job is sent to it.
+	start := time.Now()
+	resp, err := ae.gw.attach.dispatch(context.Background(), n, Map{"model": "m",
+		"messages": []any{Map{"role": "user", "content": "hi"}}})
+	took := time.Since(start)
+	if err != nil || resp == nil {
+		t.Fatalf("dispatch: %v", err)
+	}
+	resp.Body.Close()
+	eq(t, resp.StatusCode, 503, "a node error, so the next node is tried")
+	if took > 4*time.Second {
+		t.Fatalf("dispatch took %v; the grace is 1 s plus the 200 ms hold (checked every second)", took)
+	}
+	if routed(ae, f) {
+		t.Fatal("a node that did not come back after its hold is still routed")
+	}
+	if st, _ := f.post("/v1/node/heartbeat", f.token, Map{"status": Map{"active_jobs": 0}}); st != 200 {
+		t.Fatalf("heartbeat = %d", st)
+	}
+	if !routed(ae, f) {
+		t.Fatal("the node is not routed again after its next heartbeat")
+	}
+}
+
+// A node that keeps heartbeating after its held answers stays routed, however long it runs.
+func TestNodeThatComesBackAfterEachHoldStaysRouted(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) { c.NodeAckTimeoutSec = 1 })
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	end := time.Now().Add(2500 * time.Millisecond)
+	for time.Now().Before(end) {
+		if r := <-heldHeartbeat(f, 300); r.status != 200 {
+			t.Fatalf("held heartbeat = %d", r.status)
+		}
+		if ae.gw.attach.silentAfterAnswer(f.peer, time.Second) {
+			t.Fatal("a node that heartbeats right after each answer counted as silent")
+		}
+	}
+	if !routed(ae, f) {
+		t.Fatal("a node that keeps heartbeating left routing")
+	}
+}
+
 // A command still waiting in the queue (no heartbeat has carried it yet) is not timed by the acknowledgement
 // timeout: an old node without instant pickup may pick it up only at its next heartbeat.
 func TestQueuedCommandIsNotTimedBeforeDelivery(t *testing.T) {
