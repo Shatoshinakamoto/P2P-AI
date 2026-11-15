@@ -1,0 +1,9 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.041s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.207s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	95.118s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.103s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	6.829s
+DOCUMENTATION.md is up to date
+total: 380 routes, 0 missing
+ALL CHECKS PASSED

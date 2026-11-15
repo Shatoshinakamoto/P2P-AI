@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aae38a8795297f6cce2f5c38923527cf91f6840b81b301ecb63494d8cc93b8cc",
+   "size": 1734
+  },
+  "command.txt": {
+   "sha256": "4a7ba5038c4084e545a1bfff3a7b03def6f88368c846ccd9d9940fb738ead354",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "729faa15231b92a483c96c06123523a6514e2719bf8fa8e437a79b929c2744d6",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "053e944d77daf8a68696b4795c49ccbb427a2aeff251b88778d864419ace03e0",
+   "size": 515
+  },
+  "results/summary.txt": {
+   "sha256": "70f4b120a115d9f07942969280ac3a81a430b45978cc976396892a9106f922c7",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "34f365623ec9acabbfa24cfea651ee0d90f5d4614238262c268c2b4445aeae78",
+  "run_id": "2026-11-15_213020Z_load_ab99d2e"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "",
+  "commit": "3268c66829481f891a513e5807aa590a15cb2362",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T21:37:19Z",
+  "dirty": false,
+  "duration_s": 142.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_213719Z_gateway_3268c66",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Close enterprise-release gaps (pushed by GPU thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
