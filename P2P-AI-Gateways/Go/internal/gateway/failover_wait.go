@@ -1,0 +1,156 @@
+package gateway
+
+// failover_wait.go -- the walk over one chat request's plan: the scheduler's nodes in order, then, after a node
+// fault, one short wait for a node that is only full.
+//
+// Purpose: found by the backend-crash chaos runs of 2026-11-15 (docs/commands/load-test.md, "Backend crash, fixed").
+// When the one node with room failed (its backend had just died) and every other node for the model was at its own
+// job limit, the request was answered 502 upstream_error at once, although the other node freed a slot milliseconds
+// later. Now a request whose attempt faulted re-plans every failoverPoll, for at most failoverWait, while some node
+// that would serve it is only at a capacity limit (Registry.Saturated), and is sent to the first new node that takes
+// it. If none does in time it is answered 503 no_capacity with Retry-After (retryable) instead of 502. A request with
+// no such node keeps the old answer at once.
+//
+// Inputs: the plan from the scheduler, the caller's re-plan function (the same filters as the first plan: trust,
+// requirements, federation) and the registry's live reservations. Output: the next reserved node, or none.
+// Security: the wait is bounded by failoverWait and the request's own context; every candidate comes from the same
+// plan function, so the trust filter cannot be skipped (NIST AC-4); reservations go through the same acquire path,
+// so the wait can never over-allocate a node (CWE-770, NIST SC-5). Only a request that already met a node fault
+// waits, at most once, and a node is tried at most once per request, so a broken or busy node is never hammered and
+// a fault cannot multiply load (CWE-400).
+
+import (
+	"context"
+	"time"
+)
+
+// failoverWait bounds how long a request that met a node fault waits for a full node to free a slot;
+// failoverPoll is how often it re-plans meanwhile. Variables so tests can shorten them.
+var (
+	failoverWait = 2 * time.Second
+	failoverPoll = 50 * time.Millisecond
+)
+
+// replanFunc re-plans one request: ready are the nodes that can take it now, in routing order; full are those that
+// would but are at a capacity limit right now. Both come from the same filters as the request's first plan.
+type replanFunc func() (ready, full []*Node)
+
+// planWalk hands out the nodes of one request. Not safe for concurrent use: one request, one goroutine.
+type planWalk struct {
+	g      *Gateway
+	ctx    context.Context
+	body   Map
+	plan   []*Node
+	i      int
+	tried  map[*Node]bool
+	replan replanFunc // nil: no second pass (callers without a plan of their own)
+	fault  bool       // an attempt failed with a node fault, not a capacity refusal
+	wait   bool       // the second pass has started
+	until  time.Time  // end of the second pass
+	late   bool       // a node refused as busy in the second pass
+	gaveUp bool       // the second pass ended at failoverWait with nodes still full
+}
+
+func (g *Gateway) walkPlan(ctx context.Context, nodes []*Node, body Map, replan replanFunc) *planWalk {
+	return &planWalk{g: g, ctx: ctx, body: body, plan: nodes, tried: map[*Node]bool{}, replan: replan}
+}
+
+// next reserves the next node to try and returns it with its lease, or nil, nil when there is none left.
+func (w *planWalk) next() (*Node, *NodeLease) {
+	for w.i < len(w.plan) {
+		n := w.plan[w.i]
+		w.i++
+		if l := w.take(n); l != nil {
+			return n, l
+		}
+	}
+	if !w.fault || w.replan == nil || w.gaveUp {
+		return nil, nil
+	}
+	if !w.wait {
+		w.wait = true
+		w.until = time.Now().Add(failoverWait)
+	}
+	t := time.NewTicker(failoverPoll)
+	defer t.Stop()
+	for {
+		ready, full := w.replan()
+		for _, n := range ready {
+			if l := w.take(n); l != nil {
+				return n, l
+			}
+		}
+		if !w.untried(ready) && !w.untried(full) {
+			return nil, nil // nothing left to wait for: the answer the request would have had without the wait
+		}
+		if !time.Now().Before(w.until) {
+			w.gaveUp = true
+			return nil, nil
+		}
+		select {
+		case <-w.ctx.Done():
+			return nil, nil
+		case <-t.C:
+		}
+	}
+}
+
+// take reserves n unless this request already tried it. SECURITY: one attempt per node and request (CWE-400).
+func (w *planWalk) take(n *Node) *NodeLease {
+	if w.tried[n] {
+		return nil
+	}
+	l := w.g.acquire(n, w.body)
+	if l != nil {
+		w.tried[n] = true
+	}
+	return l
+}
+
+// untried reports whether ns holds a node this request has not tried yet.
+func (w *planWalk) untried(ns []*Node) bool {
+	for _, n := range ns {
+		if !w.tried[n] {
+			return true
+		}
+	}
+	return false
+}
+
+// failed notes a node fault (no answer, a 5xx, a broken answer): the second pass may run.
+func (w *planWalk) failed() { w.fault = true }
+
+// refused notes a capacity refusal. In the second pass it means the network is still full for this request.
+func (w *planWalk) refused() {
+	if w.wait {
+		w.late = true
+	}
+}
+
+// noRoom reports whether the walk ended after a node fault while nodes for the model stayed full: the request then
+// gets a retryable 503 (errNoRoomAfterFault), not a 502, because a retry shortly after is likely to be served.
+func (w *planWalk) noRoom() bool { return w.fault && (w.gaveUp || w.late) }
+
+// errNoRoomAfterFault is the answer when a node failed and every other node for the model stayed full for
+// failoverWait: 503 with a short Retry-After, like errAllBusy (NIST SC-5).
+func errNoRoomAfterFault() *apiErr {
+	e := newErr(503, "a node failed and every other node for this model is busy; retry shortly", "no_capacity")
+	e.retry = 1
+	return e
+}
+
+// replanner is the re-plan function of one chat request (see replanFunc): the plan with the same filters as plan(),
+// and the nodes that pass the same filters but are only full right now (distributed-cluster nodes are never listed
+// as full, so a distributed request waits only for its own plan).
+func (g *Gateway) replanner(c *Canon, mode, clusterHdr string, trust Trust) replanFunc {
+	return func() (ready, full []*Node) {
+		ready, _ = g.plan(c, mode, clusterHdr, trust)
+		// SECURITY: the same requirement and federation filters as plan(), so the wait never considers a node the
+		// request could not use (NIST AC-4).
+		full = meetsAll(g.Reg.Saturated(c.Model, trust), c.Requirements)
+		if !fedPlain(c) {
+			full = withoutMembers(full)
+		}
+		return ready, full
+	}
+}

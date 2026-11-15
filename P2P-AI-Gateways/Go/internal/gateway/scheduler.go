@@ -622,6 +622,33 @@ func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) 
 	return out
 }
 
+// Saturated lists the nodes that would take a request for model at minTrust but are at a capacity limit right now:
+// GATEWAY_NODE_MAX_INFLIGHT, or the node's own job or rate limit, while its state, trust and models all pass. Not
+// ranked. Used only by the bounded failover wait after a node fault (failover_wait.go), to tell "wait a moment" from
+// "no other node can serve this".
+// SECURITY: minTrust is required, as for Candidates (NIST AC-4); distributed-cluster nodes are left out, as there.
+func (r *Registry) Saturated(model string, minTrust Trust) []*Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	var out []*Node
+	for _, n := range r.Nodes {
+		if n.Cluster == "distributed" || !n.Trust().Meets(minTrust) || !n.hasModel(model) {
+			continue
+		}
+		switch r.stateLocked(n, now) {
+		case StateOffline, StateQuarantined, StateDraining:
+			continue
+		}
+		if (r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight) ||
+			(n.JobLimit > 0 && n.Inflight >= n.JobLimit) ||
+			(n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // Explain is the admin view of one scheduling decision for a request that needs minTrust:
 // every candidate with its score breakdown, in routing order, and every node that was left
 // out with the reason (a node below the level says so).
