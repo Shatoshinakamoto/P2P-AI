@@ -1,0 +1,11 @@
+id: 2026-11-15_184847Z_node-go_15458df
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 3
+count_unit: packages
+exit_code: 0
+duration_s: 34.1
+commit: 15458df62f8f661b27b8b9b9039cb2f3c1c797b4
+machine: pc

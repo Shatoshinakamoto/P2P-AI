@@ -33,6 +33,8 @@ pub struct Ollama {
     // The checked config URL and address policy, for the stoppable eval request (`generate_stream`).
     base: String,
     allow_remote: bool,
+    // One breaker for c, pc, ec and sc (`crate::breaker`): a backend that stops answering makes every call fail at once.
+    br: std::sync::Arc<crate::breaker::Breaker>,
 }
 
 fn name_of(m: &Value) -> String {
@@ -63,15 +65,30 @@ impl Ollama {
 
     /// Same as `with_policy` with another pull idle limit (tests use a short one).
     pub fn with_pull_idle(base: &str, allow_remote: bool, idle: Duration) -> Self {
+        // The probe goes through its own client without the breaker, with the same address policy (CWE-918) and a
+        // 10 s limit, so one probe of a silent backend cannot hang (CWE-400).
+        let probe = Client::new_with_policy(base, Duration::from_secs(10), allow_remote);
+        let br = crate::breaker::Breaker::new(move || {
+            probe.json("GET", "/api/version", None, None).is_ok()
+        });
         Ollama {
-            c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
+            c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote)
+                .with_breaker(br.clone()),
             // SECURITY: the same address policy; only the timeout differs.
-            pc: Client::new_with_policy_idle(base, idle, allow_remote),
-            ec: Client::new_with_policy(base, crate::embed::TIMEOUT, allow_remote),
-            sc: Client::new_with_policy(base, crate::model_info::TIMEOUT, allow_remote),
+            pc: Client::new_with_policy_idle(base, idle, allow_remote).with_breaker(br.clone()),
+            ec: Client::new_with_policy(base, crate::embed::TIMEOUT, allow_remote)
+                .with_breaker(br.clone()),
+            sc: Client::new_with_policy(base, crate::model_info::TIMEOUT, allow_remote)
+                .with_breaker(br.clone()),
             base: base.to_string(),
             allow_remote,
+            br,
         }
+    }
+
+    /// True while the breaker is open: the last backend request got no answer and no probe has reached it since.
+    pub fn down(&self) -> bool {
+        self.br.is_open()
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
         let r = self.c.json("GET", "/api/tags", None, None)?;

@@ -1,0 +1,13 @@
+load: 4 clients, 2 keys, 180s, stream=mixed, model=mock-model:1b
+requests 272  ok 271  expected refusals 0  errors 1  error rate 0.0037  1.49 req/s
+latency ok: p50 8.8 ms  p95 12.9 ms  p99 13.7 ms  max 3362.1 ms
+by status: 200=271, 502=1
+  window   0 +     0s      48 req     0 err  p95 13.2 ms
+  window   1 +    30s      44 req     0 err  p95 13.1 ms
+  window   2 +    60s      44 req     1 err  p95 12.4 ms
+  window   3 +    90s      44 req     0 err  p95 11.7 ms
+  window   4 +   120s      46 req     0 err  p95 11.4 ms
+  window   5 +   150s      46 req     0 err  p95 9.3 ms
+  window   6 +   180s       0 req     0 err  p95 None ms
+VERDICT pass
+results in C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/chaos/breaker-backend-cpp (report.json, stats.csv, load.log, metrics-end.txt, stack.log, chaos.log)

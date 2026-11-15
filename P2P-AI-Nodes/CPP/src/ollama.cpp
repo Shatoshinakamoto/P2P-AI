@@ -58,6 +58,17 @@ void Ollama::remove(const std::string& name) {
   json b = {{"model", name}};
   c_.call("DELETE", "/api/delete", &b);
 }
+// One breaker for every provider-Ollama client of this node (src/breaker.cpp). The probe is GET /api/version through
+// its own client with the same address policy (CWE-918) and a 10 s limit, so one probe of a silent backend cannot
+// hang (CWE-400); it never goes through the breaker it closes.
+void Ollama::wire_breaker(const std::string& base, bool allow_remote) {
+  auto probe = std::make_shared<HttpClient>(base, 10, TlsConfig{}, AddrPolicy{true, allow_remote});
+  br_ = std::make_shared<BackendBreaker>([probe] {
+    try { probe->call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
+  });
+  for (HttpClient* c : {&c_, &pc_, &ec_, &mc_, &sc_}) c->set_breaker(br_);
+}
+
 bool Ollama::alive() {
   try { c_.call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
 }

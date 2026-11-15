@@ -462,9 +462,13 @@ void Node::handle_command(const json& cmd) {
   ps.ram_util_pct = ram.first;
   ps.mem_free_bytes = mem_free_bytes(ram.second, (int64_t)(hw.ram_gb * GB), live);
   std::string verdict = authorize(pol, rq, ps);
+  // The backend is unreachable (src/breaker.cpp), so no model looks loaded: say why at once, with a code the gateway
+  // fails over on, instead of a misleading not_loaded.
+  if (verdict != "ok" && typ == "run_inference" && ollama->down()) verdict = BACKEND_DOWN;
   if (verdict != "ok") {
     std::string code = (verdict == "too_many_models" || verdict == "overloaded" || verdict == "insufficient_memory") ? "resource_exhausted"
-                       : (verdict == "bad_digest" || verdict == "unknown_op" || verdict == "context_too_large") ? "invalid_argument" : "permission_denied";
+                       : (verdict == "bad_digest" || verdict == "unknown_op" || verdict == "context_too_large") ? "invalid_argument"
+                       : verdict == BACKEND_DOWN ? "unavailable" : "permission_denied";
     if (typ == "run_inference") {
       exec->count("jobs_rejected");
       post_event(st(body, "job_id"), {{"type", "error"}, {"error", {{"code", code}, {"message", verdict}}}});

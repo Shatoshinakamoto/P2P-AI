@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e23685ed8ef774637604175210f16f070ba5e4829363803d46f4476aaa9627b",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "76f8ec3441fe88d30d4dd98d17a8f12487101a9f4021c204421c0a2528b1466f",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "8045f011cdef7c5c98f089e812714b337830d40d31c141871e857e4fae000cd8",
+   "size": 169
+  },
+  "logs/output.log": {
+   "sha256": "b9aa3f5b888c1e211337884519ec17946b3c882df328dfddeb7699b7c992374e",
+   "size": 8166
+  },
+  "results/summary.txt": {
+   "sha256": "e2a9d0a872bbca77ff8f35f26427c0d9c5b9880aab3c6e2e263af55422cc5bdc",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e04abb8fd6827ae8666421c072d1c1cbb55d9c5f747d0c77dc6e90d3bcfaef81",
+  "run_id": "2026-11-15_183950Z_node-rust_5e1e4cb"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "local/breaker-ts-rust-cpp",
+  "collected_utc": "",
+  "commit": "5e1e4cb199eb936c3252f63cf1eafdd7c816add7",
+  "count_unit": "",
+  "date_utc": "2026-11-15T18:40:34Z",
+  "dirty": true,
+  "duration_s": 71.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_184034Z_node-cpp_5e1e4cb",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Backend breaker in the TypeScript, Rust and C++ nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite (MinGW g++ 16.2, Ninja) with the backend breaker",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

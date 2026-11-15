@@ -241,7 +241,7 @@ std::string resolve_allowed(const std::string& host, int port, const std::string
   }
   freeaddrinfo(res);
   // SECURITY: fail closed when no resolved address passes the policy (CWE-918).
-  if (chosen.empty()) throw std::runtime_error("ollama_url resolved only to addresses the node policy does not allow");
+  if (chosen.empty()) throw std::runtime_error(POLICY_REFUSED);
   return chosen;
 }
 }  // namespace p2p

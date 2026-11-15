@@ -153,6 +153,11 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_075827Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_075827Z_load_55cbe5b/RUN.md) | two C++ nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 8.8 ms |
 | 2026-11-15 | [2026-11-15_080015Z_load_55cbe5b](../../HistoryTest/runs/2026-11-15_080015Z_load_55cbe5b/RUN.md) | two Go nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 7.6 ms |
 | 2026-11-15 | [2026-11-15_180114Z_load_0ffd56b](../../HistoryTest/runs/2026-11-15_180114Z_load_0ffd56b/RUN.md) | `--chaos backend`, Go nodes with the backend breaker | **pass**: 270 of 270, 0 errors; worst request 4.4 s (was 30 s) |
+| 2026-11-15 | [2026-11-15_185143Z_load_15458df](../../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md) | `--chaos backend`, TypeScript nodes with the backend breaker | **pass** (harness): 268 of 268, 0 errors; worst request 7.3 s (open finding below) |
+| 2026-11-15 | [2026-11-15_185513Z_load_15458df](../../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md) | `--chaos backend`, Rust nodes with the backend breaker | **pass**: 272 of 272, 0 errors; worst request 3.4 s |
+| 2026-11-15 | [2026-11-15_185913Z_load_15458df](../../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md) | `--chaos backend`, C++ nodes with the backend breaker | **pass** (harness): 271 of 272, 1 answered 502; worst request 3.4 s |
+| 2026-11-15 | [2026-11-15_190542Z_load_183eb73](../../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md) | `--chaos backend`, TypeScript nodes, rerun | **pass** (harness): 266 of 268, 2 answered 502 after 7.3 s |
+| 2026-11-15 | [2026-11-15_190910Z_load_183eb73](../../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md) | `--chaos backend`, Python nodes with the backend breaker | **pass** (harness): 271 of 272, 1 answered 502; worst request 3.4 s |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -163,6 +168,8 @@ Fixed in the Go gateway: a capacity refusal now fails over without a failure cou
 
 **What the chaos runs found (2026-11-14).** The first gateway-restart run served nothing after the restart: `deploy/compose.yml` keeps API keys in memory, so the clients' keys were gone and their 401s tripped the auth-failure lockout. `compose.load.yml` now keeps keys in `GATEWAY_STATE_FILE`, as the production gateway file does, and `--require-recovery` fails a run whose last full window is not served ([first run](../../HistoryTest/runs/2026-11-14_191031Z_load_22386c2/RUN.md)). A crashed backend still stalls the requests a node takes right after the crash for 10 to 30 s; a 5 s bound on the backend connect in the Go node did not change that, so the cause is open (probably several backend calls per job, each waiting while the stopped container's name no longer resolves).
 
+**Backend crash, fixed (2026-11-15).** The cause: on Docker Desktop each lookup of a stopped container's name takes about 4 s before it fails, and a node made several backend calls per job. Every node now has a backend circuit breaker (the first failed call opens it; calls then fail at once and jobs are refused with `unavailable`). The worst request after the crash is now about 3.4 s in the Rust, C++ and Python nodes and 4.4 s in the Go node: the one lookup that opens the breaker. Two findings are open. (1) The TypeScript node stops answering for about 9 s after the crash, so its worst request is 7.3 s; run natively it refuses a job 3 ms after its breaker opens, so the cause is elsewhere and not found yet. (2) When the only other node is at its own job limit, the gateway answers a node fault with 502 instead of a retryable 503 or a wait for room (three such answers across these runs, all `node_attempts=1`). The run notes in HistoryTest carry the details.
+
 **Latency.** Until 2026-11-14 every good answer from a non-Go node took about 1 s, because those nodes picked jobs up only
 on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language asks the gateway to hold its heartbeat
 (instant pickup, NODE-SPEC 4) and answers in 7 to 13 ms in these runs. The 1 s was the poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).
@@ -172,8 +179,9 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
 * The backend is the test-only mock: it measures the gateway, the nodes and the protocol, not model speed. A run with a
   real model measures the model and the machine.
 * Gateway and nodes share one Docker Desktop VM with the load tool, so the numbers are for that machine only.
-* Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
-  not know. Follow-up: nodes advertise them and the gateway plans with them.
+* Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`). Since 2026-11-15 the
+  nodes advertise them and the gateway skips a full node; when every other node is full, a node fault is answered 502
+  (open finding above).
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
 * The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash and a gateway restart; network loss and packet delay between gateway and node are not covered (they need a network fault tool in the stack).
 

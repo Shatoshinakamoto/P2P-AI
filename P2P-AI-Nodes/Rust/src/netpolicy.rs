@@ -277,11 +277,16 @@ pub fn filter_addrs(
     if ok.is_empty() {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "ollama_url resolved only to addresses the node policy does not allow",
+            POLICY_REFUSED,
         ));
     }
     Ok(ok)
 }
+
+/// The error text of a lookup whose every address the policy refused. `crate::http` matches it, so such a refusal
+/// (a configuration or DNS rebinding problem) is reported as itself and never counts as an unreachable backend.
+pub const POLICY_REFUSED: &str =
+    "ollama_url resolved only to addresses the node policy does not allow";
 
 /// ureq resolver that applies the policy to every lookup.
 /// SECURITY: ureq connects only to the addresses returned here (CWE-918, CWE-367).

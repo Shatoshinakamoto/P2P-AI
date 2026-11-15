@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "128a78d85be7c24e59df160d04cb333e6c89304ff373ed0cd62e09ff0a06a72c",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "3dafadbe46e9f29386fcc3eaa1ca5c36d6eea59e3912d20ec50991d5cd916c67",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "acd6921540dbb0b9e7f7730e21134b65c7abd54d72046e82fbbb969c3d9a5018",
+   "size": 176
+  },
+  "logs/output.log": {
+   "sha256": "b73b87fefb4ce55015c826647e7ff8cf1b3e23964178cd86ba830c32117450b9",
+   "size": 20266
+  },
+  "results/summary.txt": {
+   "sha256": "053c1fcfeb3fcc667d4b9857fbd38a1b5094af3f640d30a0465f9c7bf1f95577",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37c1cda5a65bfc5d3ce4f715771deb5978f1d1ca8f6979baef44372dedf4f370",
+  "run_id": "2026-11-15_184847Z_node-go_15458df"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "local/breaker-ts-rust-cpp",
+  "collected_utc": "",
+  "commit": "15458df62f8f661b27b8b9b9039cb2f3c1c797b4",
+  "count_unit": "",
+  "date_utc": "2026-11-15T18:49:21Z",
+  "dirty": false,
+  "duration_s": 25.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_184921Z_node-typescript_15458df",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Backend breaker in the TypeScript, Rust and C++ nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript node suite (Node v24.21.0) with the backend breaker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

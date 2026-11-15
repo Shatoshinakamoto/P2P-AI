@@ -1,5 +1,6 @@
 // Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
 import { Http, type AbortableLines } from "./http.js";
+import { Breaker } from "./breaker.js";
 import { checkUrl, policyLookup } from "./netpolicy.js";
 import { capSize } from "./pull_quota.js";
 import { EMBED_IDLE_MS, type EmbedRequest } from "./embed.js";
@@ -18,6 +19,8 @@ export interface OllamaLike {
   embed(name: string, req: EmbedRequest): Promise<any>;
   /** One /api/show call for a `model_info` command (model_info.ts); the answer is untrusted and reduced by the caller. */
   show(name: string): Promise<any>;
+  /** True while the backend is known to be unreachable (breaker.ts); a test double without it is never down. */
+  down?(): boolean;
 }
 
 /** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
@@ -28,16 +31,24 @@ export class OllamaClient implements OllamaLike {
   private pc: Http; // pulls: longer socket idle limit, Ollama is silent while it checksums a large download
   private sc: Http; // model_info: a 10 s idle limit
   private ec: Http; // embed: a shorter idle limit, one embed request must not hold an executor slot for long (CWE-400)
+  // One breaker for all four clients (breaker.ts): a backend that stops answering makes every call fail at once.
+  private br: Breaker;
   /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
   constructor(base: string, allowRemote = false) {
     // SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
     const p = checkUrl(base, allowRemote);
-    this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
-    this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote));
-    this.ec = new Http(base, undefined, EMBED_IDLE_MS, policyLookup(p.scheme, allowRemote));
+    // The probe goes through its own client without the breaker, with the same address policy (CWE-918) and a
+    // 10 s limit, so one probe of a silent backend cannot hang (CWE-400).
+    const probe = new Http(base, undefined, 10000, policyLookup(p.scheme, allowRemote));
+    this.br = new Breaker(() => probe.json("GET", "/api/version"));
+    this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote), this.br);
+    this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote), this.br);
+    this.ec = new Http(base, undefined, EMBED_IDLE_MS, policyLookup(p.scheme, allowRemote), this.br);
     // SECURITY: model_info asks get a 10 s idle limit, so a stalled backend frees the slot (CWE-400).
-    this.sc = new Http(base, undefined, MODEL_INFO_IDLE_MS, policyLookup(p.scheme, allowRemote));
+    this.sc = new Http(base, undefined, MODEL_INFO_IDLE_MS, policyLookup(p.scheme, allowRemote), this.br);
   }
+  /** True while the breaker is open: the last backend request got no answer and no probe has reached it since. */
+  down(): boolean { return this.br.isOpen(); }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
     return (r.models ?? []).map((m: any) => ({ name: m.name ?? m.model, digest: String(m.digest ?? "").toLowerCase(),

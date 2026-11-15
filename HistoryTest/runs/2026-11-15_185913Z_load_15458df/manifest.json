@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1973a73a4d0bb2001029690e3c586b7dd82f538295f4ca7c0229eb4b9dc2272e",
+   "size": 2429
+  },
+  "artifacts/breaker-backend-cpp/chaos.log": {
+   "sha256": "6c6c68380aa29218921635c3f605eb96a2edfcdcb37aa9a1d5977ddaa72a9453",
+   "size": 176
+  },
+  "artifacts/breaker-backend-cpp/load.log": {
+   "sha256": "37f0de466ca7adcacd6ce3bcfeed17a07c94f8effd97cc01f58c0245b65f1a68",
+   "size": 661
+  },
+  "artifacts/breaker-backend-cpp/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/breaker-backend-cpp/report.json": {
+   "sha256": "7afe707b5e32f40d5e3f01bb39291f141e98937db4c3004c497eec15057152fc",
+   "size": 2957
+  },
+  "artifacts/breaker-backend-cpp/stack.log": {
+   "sha256": "dae610653863c27d67c1eea7fdc759b2bf6d4f0aeedccc00ad3547bf3e185ebb",
+   "size": 86910
+  },
+  "artifacts/breaker-backend-cpp/stats.csv": {
+   "sha256": "113d2257f7f3aab533305d42445a3fb3c00a5ce2302baab795044db4f73c9234",
+   "size": 2107
+  },
+  "artifacts/breaker-backend-cpp/up.log": {
+   "sha256": "177dadbf60ab123d3fcbc49ada360f2bc92829c775f844d18ed0a2f36971acf7",
+   "size": 18061
+  },
+  "command.txt": {
+   "sha256": "e45bf5788db1203959e66818eebe0478dc7821096a31473c46a783c790b4c218",
+   "size": 418
+  },
+  "environment.md": {
+   "sha256": "fabaafde0938764385f40360f087e59bc59268ce0a61ea5a184c9d1f6fd83a53",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "4b64703cac148734a21640a0404446f01dc2e9c99ffd65165b98cba8a5aa5bde",
+   "size": 892
+  },
+  "results/summary.txt": {
+   "sha256": "109745f3b7ffc04d810203747d6c584b42e1c7b58280fe5a9c9e57d272dbeb3f",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac5d1fe45fb243592f5ce01b43a9f1afb9c8be9a91a0d28f96f889f7d9fc231c",
+  "run_id": "2026-11-15_185513Z_load_15458df"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/breaker-ts-rust-cpp",
+  "collected_utc": "",
+  "commit": "15458df62f8f661b27b8b9b9039cb2f3c1c797b4",
+  "count_unit": "",
+  "date_utc": "2026-11-15T18:59:13Z",
+  "dirty": false,
+  "duration_s": 235.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_185913Z_load_15458df",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/breaker-backend-cpp/stack.log": {
+    "private-ip": 278
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Backend breaker in the TypeScript, Rust and C++ nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b's backend killed at 60 s and back at 120 s, cpp nodes with the backend breaker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
