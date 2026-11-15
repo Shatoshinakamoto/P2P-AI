@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7b049c50c9a66c1637a568414de91e001e18889cdc0909cf121ba9b58fe7049c",
+   "size": 1811
+  },
+  "command.txt": {
+   "sha256": "9e72129d4b7fa1f2e3f1cd4c24a5825d6087ece8d41f2797c60937774ab74eb7",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "4caafc497bb76ff23dcfdbdbaea1d5147b74ccf55a6019f9972f86b7dddcef85",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "f3e2182164dfd15945fd21475f254b297e8cc36f1080c3f7ebf1d62e51fc7026",
+   "size": 54846
+  },
+  "results/summary.txt": {
+   "sha256": "263b557615d3d97a712b9373de73b1e3184681a68dca62fdbea4e98b30be9c59",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "814528b1e841f7f048af6a0816fcd429827dc99d3b6d60e4863ff1cb18ed810a",
+  "run_id": "2026-11-15_192225Z_nodes_cf7ef4d"
+ },
+ "run": {
+  "area": "nodes",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "",
+  "commit": "bf80878dcf1b82e95d0b0e080ae956c8192f2bd3",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T19:27:45Z",
+  "dirty": false,
+  "duration_s": 237.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_192745Z_nodes_bf80878",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 333,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Close enterprise-release gaps (pushed by GPU thread)",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Backend breaker in TypeScript, Rust, C++ nodes: rerun after the TypeScript test fix (Go, Python, TypeScript, Rust, docs)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
