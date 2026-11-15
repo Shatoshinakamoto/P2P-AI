@@ -1,3 +1,8 @@
+## 2026-11-15 - Autopilot quick eval round 1 recorded
+
+### Test evidence
+- Windows PC, quick tier, same 7B model on CPU: [2026-11-15_035700Z_autopilot_d543eb2](../HistoryTest/runs/2026-11-15_035700Z_autopilot_d543eb2/RUN.md). 2 of 3 passed (calc, inventory); two_files stopped at its 3-cycle cap. The round took 41 minutes instead of 4 to 8 hours; the three tasks took 24 of them. This is the baseline for quick round 2 (short-output prompts on).
+
 ## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_AUTO_TEST` (experimental, off) and two measured non-changes
 
 ### Added

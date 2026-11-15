@@ -1,0 +1,13 @@
+q1-d543eb2: model calls=31 generated tokens=2699 median=68 p90=167 p99=436 max=436 seconds in model calls=743
+  answer with a tool call: 1652 tokens (61.2%)
+  reply sent back by the finish guard: 686 tokens (25.4%)
+  final reply: 361 tokens (13.4%)
+  q1-calc.log: passed=True most_without_better=2
+  q1-inventory.log: passed=True most_without_better=1
+  q1-two_files.log: passed=False most_without_better=4
+stall replay: passing tasks=2
+  limit 2 (end at 2 verifications without a better score): 1 passes ended early
+  limit 3 (end at 3 verifications without a better score): 0 passes ended early
+  limit 4 (end at 4 verifications without a better score): 0 passes ended early
+  limit 5 (end at 5 verifications without a better score): 0 passes ended early
+  limit 7 (end at 7 verifications without a better score): 0 passes ended early
