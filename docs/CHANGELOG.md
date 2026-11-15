@@ -3,6 +3,8 @@
 ### Added
 - `GATEWAY_AUTOPILOT_AUTO_TEST` (default false): after an Autopilot work-run step that changed a file, the gateway runs `run_tests` with the mission's tests check and shows the result to the model with that step's tool results. New event `tool.auto_test`; `deploy/smoke_autopilot.py` counts it on its `INFO run` lines (`auto_test=`). Passed through `deploy/compose.yml`. In eval round 8, 30% of all generated tokens were "done" replies that the finish guard sent back for a test run or a change, so this cuts model calls without changing the model ([features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [configuration/gateway-compose.md](configuration/gateway-compose.md), [features/agent-runs.md](features/agent-runs.md)).
 
+- `scripts/autopilot_log_replay.py`: replay analysis of archived eval logs (token split per round, stall-limit replay), read only ([commands/autopilot-log-replay.md](commands/autopilot-log-replay.md)).
+
 ### Not changed, measured
 - No answer cap for tool steps: the longest single answer in round 8 was 906 tokens, so a safe cap saves nothing.
 - No tighter eval stall rule yet: replayed on the round 5 to 8 logs, "end after 2 verifications" would have ended 12 of 19 passing tasks too early, and "after 4" would have ended 4 of them.

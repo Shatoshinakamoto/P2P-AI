@@ -1,0 +1,59 @@
+round 8 model calls=388 tokens=66969 median=130 p90=414 p99=821 max=906
+  answer with a tool call: 32593 tokens (48.7%)
+  reply sent back by the finish guard: 19921 tokens (29.7%)
+  final reply: 14455 tokens (21.6%)
+
+stall replay: task, passed, largest no-better count before the end
+  ev8-calc-r0.log: passed=True max_no_better=1
+  ev8-config_merge-r1.log: passed=False max_no_better=5
+  ev8-config_merge-r2.log: passed=False max_no_better=5
+  ev8-csv_line-r1.log: passed=False max_no_better=4
+  ev8-csv_line-r2.log: passed=False max_no_better=6
+  ev8-intervals-r0.log: passed=True max_no_better=3
+  ev8-inventory-r1.log: passed=False max_no_better=6
+  ev8-inventory-r2.log: passed=False max_no_better=11
+  ev8-lru_cache-r0.log: passed=True max_no_better=2
+  ev8-off_by_one-r0.log: passed=True max_no_better=3
+  ev8-slugify-r1.log: passed=False max_no_better=5
+  ev8-slugify-r2.log: passed=True max_no_better=2
+  ev8-two_bugs-r0.log: passed=False max_no_better=9
+  ev8-two_files-r1.log: passed=False max_no_better=6
+  ev8-two_files-r2.log: passed=False max_no_better=4
+  ev7-calc-r1.log: passed=True max_no_better=1
+  ev7-config_merge-r1.log: passed=False max_no_better=4
+  ev7-config_merge-r2.log: passed=False max_no_better=5
+  ev7-csv_line-r1.log: passed=False max_no_better=12
+  ev7-csv_line-r2.log: passed=False max_no_better=12
+  ev7-inventory-r1.log: passed=False max_no_better=4
+  ev7-inventory-r2.log: passed=False max_no_better=5
+  ev7-slugify-r1.log: passed=False max_no_better=4
+  ev7-slugify-r2.log: passed=False max_no_better=7
+  ev7-two_files-r1.log: passed=True max_no_better=4
+  ev7-two_files-r2.log: passed=True max_no_better=7
+  ev6-calc.log: passed=True max_no_better=1
+  ev6-config_merge.log: passed=False max_no_better=6
+  ev6-csv_line.log: passed=False max_no_better=4
+  ev6-intervals.log: passed=True max_no_better=1
+  ev6-inventory.log: passed=True max_no_better=7
+  ev6-lru_cache.log: passed=True max_no_better=2
+  ev6-off_by_one.log: passed=True max_no_better=3
+  ev6-slugify.log: passed=False max_no_better=6
+  ev6-two_bugs.log: passed=True max_no_better=2
+  ev6-two_files.log: passed=False max_no_better=8
+  ev5-calc.log: passed=True max_no_better=1
+  ev5-config_merge.log: passed=False max_no_better=3
+  ev5-csv_line.log: passed=False max_no_better=5
+  ev5-intervals.log: passed=True max_no_better=1
+  ev5-inventory.log: passed=False max_no_better=4
+  ev5-lru_cache.log: passed=False max_no_better=11
+  ev5-off_by_one.log: passed=True max_no_better=1
+  ev5-slugify.log: passed=False max_no_better=10
+  ev5-two_bugs.log: passed=True max_no_better=2
+  ev5-two_files.log: passed=True max_no_better=11
+
+passing tasks=19
+  stall limit 2 (end at 2 verifications without a better score): 12 passes ended early
+  stall limit 3 (end at 3 verifications without a better score): 7 passes ended early
+  stall limit 4 (end at 4 verifications without a better score): 4 passes ended early
+  stall limit 5 (end at 5 verifications without a better score): 3 passes ended early
+  stall limit 7 (end at 7 verifications without a better score): 3 passes ended early
