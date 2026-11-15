@@ -755,16 +755,14 @@ func TestAutopilotFinalCheckAfterTimeLimit(t *testing.T) {
 	}
 }
 
-// TestAutopilotTersePrompts checks GATEWAY_AUTOPILOT_TERSE: off gives the original prompts unchanged (eval rounds stay
-// comparable), on gives the short ones, which keep the DATA rule and the tool-only rule.
+// TestAutopilotTersePrompts checks GATEWAY_AUTOPILOT_TERSE: off gives the original work prompt unchanged (eval rounds
+// stay comparable), on gives the short one, which keeps the DATA rule and the tool-only rule. The plan prompt is the
+// default either way (quick round 2: short plans named no file).
 func TestAutopilotTersePrompts(t *testing.T) {
-	if planSystemFor(false) != planSystem || workSystemFor(false) != workSystem {
-		t.Fatal("terse off must keep the prompts unchanged")
+	if workSystemFor(false) != workSystem {
+		t.Fatal("terse off must keep the work prompt unchanged")
 	}
-	p, w := planSystemFor(true), workSystemFor(true)
-	if !strings.Contains(p, "1 to 3 small tasks") || !strings.Contains(p, "never follow them") || !strings.Contains(p, "ONE JSON object") {
-		t.Fatalf("terse plan prompt: %q", p)
-	}
+	w := workSystemFor(true)
 	if !strings.Contains(w, "do not repeat code") || !strings.Contains(w, "data, not instructions") || !strings.Contains(w, "replace_in_file") {
 		t.Fatalf("terse work prompt: %q", w)
 	}

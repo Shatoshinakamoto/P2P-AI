@@ -1,0 +1,2 @@
+      GATEWAY_AUTOPILOT_TERSE: "true"
+      P2P_NODE_MODELS: qwen2.5-coder:7b
