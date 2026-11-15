@@ -34,6 +34,7 @@ Ranks 4 to 7 of the plan (approved by Pheonix 2026-11-15; ranks 2 and 3 are in t
 Requested by Pheonix (faster CPU eval rounds with the same model). Page: [features/cpu-speedups.md](features/cpu-speedups.md).
 
 ### Test evidence
+- PC final batch [2026-11-15_064806Z_autopilot_86b6177](../HistoryTest/runs/2026-11-15_064806Z_autopilot_86b6177/RUN.md) (partial): 3 of 6 passed, 6 task runs in 25 min two at a time, setup 0.8 min, replay 21 of 36 hits.
 - PC bench round 3/3b [2026-11-15_054049Z_perf_c405caa](../HistoryTest/runs/2026-11-15_054049Z_perf_c405caa/RUN.md) (partial): speculative decoding about 2x decode with answers not byte-identical; a container reaches a second native Ollama on 127.0.0.1:11600, so the final eval batch uses it.
 
 ### Added
