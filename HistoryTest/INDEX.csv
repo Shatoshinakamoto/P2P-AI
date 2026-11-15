@@ -657,3 +657,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_193934Z_node-go_22f5850,2026-11-14T19:39:34Z,node-go,22f5850,claude/project-thread-wray30,cloud container,pass,10,0,,Cloud checks of the chaos-runs bundle rebased on main f332621
 2026-11-15_024925Z_autopilot_2c780b5,2026-11-15T02:49:25Z,autopilot,2c780b5,,cloud container,pass,1,0,0,Go gateway tests with the final check after the time limit
 2026-11-15_030907Z_autopilot_4c329f7,2026-11-15T03:09:07Z,autopilot,4c329f7,,cloud container,pass,7,0,0,Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES
+2026-11-15_032019Z_perf_d543eb2,2026-11-15T03:20:19Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),partial,7,5,,"CPU inference benchmark round 1 on the PC: qwen2.5-coder:7b in the eval Ollama image (baseline, flash attention + q8 KV,"
+2026-11-15_033737Z_perf_d543eb2,2026-11-15T03:37:37Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),pass,12,0,,"CPU inference benchmark round 2 on the PC: thread and batch sweep in Docker, native Windows Ollama CPU-only"
+2026-11-15_035805Z_scripts_d543eb2,2026-11-15T03:58:05Z,scripts,d543eb2,claude/project-thread-bzpfed,cloud container,pass,6,0,0,Unit tests of scripts/cpu_bench.py (CPU inference benchmark)

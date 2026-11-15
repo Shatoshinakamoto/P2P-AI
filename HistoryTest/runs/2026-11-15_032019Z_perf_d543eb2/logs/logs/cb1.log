@@ -1,0 +1,81 @@
+2026-11-14T22:23:43.8551944-05:00 start
+docker 29.9.2
+ncpu=20 mem=50513911808
+6c4970b66f6f85c083e0a655aa8fc27fd352abd800ea4650f974f7e35a1dc9c0
+NAME                ID              SIZE      MODIFIED               
+qwen2.5-coder:7b    dae161e27b0e    4.7 GB    Less than a second ago    
+20
+20
+model name	: AMD Ryzen 9 5900X 12-Core Processor
+2026-11-14T22:23:46.7534443-05:00 == D0-default opts={}
+D0-default     warm       prompt=   33 prefill=53.34 tok/s  gen=   2 decode=11.1 tok/s  load=6.6s wall=7.404s
+D0-default     cold       prompt= 1864 prefill=59.6 tok/s  gen= 256 decode=5.4 tok/s  load=0.0s wall=78.747s
+D0-default     cold       prompt= 1864 prefill=60.29 tok/s  gen= 256 decode=4.69 tok/s  load=0.0s wall=85.598s
+D0-default     prefix     prompt= 2145 prefill=2953.02 tok/s  gen= 256 decode=3.8 tok/s  load=0.0s wall=68.105s
+2026-11-14T22:27:46.7943700-05:00 rc=0
+NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+qwen2.5-coder:7b    dae161e27b0e    5.1 GB    100% CPU     4096       llamacpp    29 minutes from now    
+2026-11-14T22:27:47.0824756-05:00 == D1-thr8 opts={"num_thread": 8}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-14T22:27:47.2647588-05:00 rc=2
+2026-11-14T22:27:47.2657578-05:00 == D1-thr12 opts={"num_thread": 12}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-14T22:27:47.3979515-05:00 rc=2
+2026-11-14T22:27:47.3989529-05:00 == D1-thr16 opts={"num_thread": 16}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-14T22:27:47.5375179-05:00 rc=2
+2026-11-14T22:27:47.5385229-05:00 == D1-thr20 opts={"num_thread": 20}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-14T22:27:47.6686157-05:00 rc=2
+2026-11-14T22:27:47.6696197-05:00 == D2-batch1024 opts={"num_batch": 1024}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-11-14T22:27:47.7996953-05:00 rc=2
+633d6349c643c209abdfb6d37e45160bc97f5c37958fc032673023df14c1d8fe
+2026-11-14T22:27:50.0927018-05:00 == D3-fa-q8kv opts={}
+D3-fa-q8kv     warm       prompt=   33 prefill=60.17 tok/s  gen=   2 decode=11.39 tok/s  load=4.8s wall=5.575s
+D3-fa-q8kv     cold       prompt= 1864 prefill=49.94 tok/s  gen= 256 decode=4.62 tok/s  load=0.0s wall=92.707s
+D3-fa-q8kv     prefix     prompt= 2145 prefill=2547.16 tok/s  gen= 256 decode=4.58 tok/s  load=0.0s wall=56.743s
+2026-11-14T22:30:25.2714163-05:00 rc=0
+a7131911e1d6a6d3d63165ebd9630787b37d1dcdfe2a623d59f9f987cfed9a76
+2026-11-14T22:30:27.3419896-05:00 == D4-par2 opts={}
+D4-par2        warm       prompt=   33 prefill=54.31 tok/s  gen=   2 decode=11.1 tok/s  load=6.1s wall=6.897s
+D4-par2        cold       prompt= 1864 prefill=60.55 tok/s  gen= 256 decode=5.08 tok/s  load=0.0s wall=81.186s
+D4-par2        prefix     prompt= 2145 prefill=2872.99 tok/s  gen= 256 decode=4.56 tok/s  load=0.0s wall=56.915s
+D4-par2        par2       prompt= 1866 prefill=54.63 tok/s  gen= 209 decode=2.73 tok/s  load=0.0s wall=110.879s
+D4-par2        par2       prompt= 1866 prefill=40.68 tok/s  gen= 209 decode=4.29 tok/s  load=0.0s wall=111.277s
+D4-par2        par2 aggregate: 418 tokens in 111.3s wall (2 calls)
+2026-11-14T22:34:43.7829007-05:00 rc=0
+bench-ollama
+2026-11-14T22:34:44.5084655-05:00 host ollama 0.40.16 loaded=1
+2026-11-14T22:34:44.5104658-05:00 host ollama busy, skipped
+2026-11-14T22:34:44.5114652-05:00 done

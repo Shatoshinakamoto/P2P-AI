@@ -1,0 +1,67 @@
+# CPU speed-ups for Autopilot eval rounds (measurements and plan)
+
+Requested by Pheonix on 2026-11-15: make CPU eval rounds much faster without losing quality and without changing the benchmark model (`qwen2.5-coder:7b`); GPU only as a fallback, and the same pass for GPU afterwards. This page records what was measured, the ranked plan and the tool used. It is development tooling and analysis: nothing here changes the gateway, nodes or images.
+
+## 1. Overview
+
+Autopilot eval rounds 7 and 8 took about 7 hours each on the PC's CPU. Before tuning, this work measured where the time goes and which settings move it.
+
+## 2. How it works (findings)
+
+**Where the time goes (round 8, [run](../../HistoryTest/runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md)).** From the `inference.started` / `inference.completed` events of all 388 model calls: 18,995 s of about 24,100 s (79%) is inside the model. A least-squares fit of call time against tokens gives about 0.25 s per generated token and 0.008 s per prompt token, so writing tokens is about 85% of model time. Prompts are 640 to 3,200 tokens (the default 4,096 context is enough).
+
+**PC benchmark** (`scripts/cpu_bench.py`, same model ID `dae161e27b0e`, rounds [1](../../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) and [2](../../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md)):
+
+| Configuration | Prefill tok/s | Decode tok/s |
+| --- | --- | --- |
+| Docker, eval defaults (Ollama 0.40.15) | 60 to 63 | 4.7 to 5.5 |
+| Docker, num_thread 6 to 20 | 50 to 83 | 4.7 to 5.7 |
+| Docker, num_batch 1024 | 61 | 5.6 |
+| Docker, flash attention + q8_0 KV cache | 50 | 4.6 |
+| Native Windows Ollama 0.40.16, CPU only, 8 to 24 threads | 88 to 117 | 5.4 to 5.8 |
+| Docker, 2 parallel slots, 2 calls at once | 41 to 55 each | 2.7 + 4.3 combined |
+| Follow-up turn (prefix cache reused) | 1,800 to 4,500 | as above |
+
+Decode does not move with any setting: it is bound by memory bandwidth (4.7 GB of weights read per token at about 5 tok/s is about 24 GB/s). Windows reports the four DIMMs (rated DDR4-3200 CL16) running at 2133 MT/s, which matches that bandwidth.
+
+## 3. How it is secure
+
+The benchmark tool only talks to a loopback Ollama (CWE-918, CWE-319), accepts an allow-list of four integer tuning options (CWE-20), caps answer size (CWE-400) and never stores model output. The PC batches ran one container with `--cap-drop ALL`, `no-new-privileges`, a read-only root and a 127.0.0.1-only port, and a second native Ollama bound to 127.0.0.1 that was stopped at the end; the user's own Ollama and stack were not touched. See [commands/cpu-bench.md](../commands/cpu-bench.md).
+
+## 4. Ranked plan (estimates for a 7-hour standard round)
+
+| Rank | Change | Est. saving | Owner |
+| --- | --- | --- | --- |
+| 1 | Enable the RAM profile in the BIOS (3200, or 2933 if four mixed DIMMs are unstable), then a memory test | 20 to 25% | PC owner |
+| 2 | Fewer generated tokens per call (patch edits, no explanations, lower answer cap on tool steps) | 20 to 30% | Autopilot engine |
+| 3 | Eval setting for the stall rule: end after 2 verifications with no fewer failures (today 4, `stallBase` 3) | 30 to 40% | Autopilot engine |
+| 4 | Two eval tasks at once on 2 Ollama slots | about 25% | Eval batch |
+| 5 | Speculative decoding with a 0.5B draft (llama.cpp server), lossless at temperature 0 | 20 to 35% (not measured) | Next experiment |
+| 6 | Record and replay model answers for engine-only rounds | hours to minutes | Autopilot engine |
+| 7 | Native Windows Ollama with all threads | about 6% | Eval batch |
+
+Not worth it on this PC (measured): thread count, prompt batch size, flash attention, KV cache quantization. A smaller quantization is a different model and would break comparison with earlier rounds.
+
+## 5. How to use it
+
+Measure a setting with `scripts/cpu_bench.py` (examples in [commands/cpu-bench.md](../commands/cpu-bench.md)); compare `decode_tps` and `prefill_tps` medians against the baseline rows above, on the same model ID.
+
+## 6. Dependencies
+
+None added: Python standard library only. Ollama images and model as already pinned by the eval stack (`deploy/Dockerfile.ollama-dev`, `ollama/ollama:0.40.15` by digest).
+
+## 7. Limitations and known risks
+
+- One sample per configuration (two for the baseline): differences under about 10% are noise.
+- Savings in section 4 are estimates multiplied from the round 8 split, not measured end to end; each change should be measured on the quick tier when it lands.
+- Changing RAM settings can make a PC unstable; test with a memory tester before long runs.
+
+## 8. Troubleshooting
+
+See [commands/cpu-bench.md](../commands/cpu-bench.md#troubleshooting).
+
+## 9. Test evidence
+
+- [2026-11-15_032019Z_perf_d543eb2](../../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) (partial: baseline, flash attention, parallel)
+- [2026-11-15_033737Z_perf_d543eb2](../../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md) (pass: threads, batch, native)
+- [2026-11-15_035805Z_scripts_d543eb2](../../HistoryTest/runs/2026-11-15_035805Z_scripts_d543eb2/RUN.md) (pass: unit tests of the tool, 6 of 6)

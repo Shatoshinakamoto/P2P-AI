@@ -1,0 +1,11 @@
+id: 2026-11-15_032019Z_perf_d543eb2
+verdict: partial
+verdict_reason: Baseline, flash attention and parallel slots measured; the thread and batch sweep did not run (redone in round 2).
+passed: 7
+failed: 5
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1460.0
+commit: d543eb2
+machine: pc

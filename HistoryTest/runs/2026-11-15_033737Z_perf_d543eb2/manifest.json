@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b09b073559f4adfcafc14c34a4c7a9052abe56442db0b602d709b0dc18ff69c7",
+   "size": 3091
+  },
+  "artifacts/cpu_bench.py": {
+   "sha256": "28c6bbb484ac16b7e90fe9af8ac4b3d7fab31fff71b9b1843cba419386490df7",
+   "size": 13375
+  },
+  "artifacts/run-cpu-bench2.ps1": {
+   "sha256": "3a00fb7cc8f264b08b909167ea13f9a83807f454fb2e39548e26d85d83617931",
+   "size": 3254
+  },
+  "command.txt": {
+   "sha256": "33a5e36f7a83c3ba3dbbea482431a7f9b332882978984ceb4d41a83158ef8aa3",
+   "size": 55
+  },
+  "environment.md": {
+   "sha256": "39414f027a4ec5f8e527318372b145916247068e40238f94bbd10f49b639e631",
+   "size": 240
+  },
+  "logs/logs/cb2.log": {
+   "sha256": "a8038ad6f8a605aa7464ad25b69476b501d07848c20f3457e0a1582092854897",
+   "size": 7150
+  },
+  "results/results/cb2-results.jsonl": {
+   "sha256": "e01a332bd60227873902cb80cff96760da08609072d27f700744fcad0957a059",
+   "size": 12992
+  },
+  "results/summary.txt": {
+   "sha256": "87a4a2d5e57ba6fff40b36ba56f52671d5e5da2cbb9cf000dfdaf7ef117733c9",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22bba45159446155335b0ab254faf07ed4f96880c024aa8429f02b1d8a72cbb3",
+  "run_id": "2026-11-15_032019Z_perf_d543eb2"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "claude/project-thread-bzpfed",
+  "collected_utc": "2026-11-15T03:56:23Z",
+  "commit": "d543eb2",
+  "count_unit": "",
+  "date_utc": "2026-11-15T03:37:37Z",
+  "dirty": false,
+  "duration_s": 1065.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "d543eb2",
+  "id": "2026-11-15_033737Z_perf_d543eb2",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-cpu-bench2.ps1": {
+    "username": 2
+   }
+  },
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\bench on the test PC",
+  "title": "CPU inference benchmark round 2 on the PC: thread and batch sweep in Docker, native Windows Ollama CPU-only",
+  "verdict": "pass",
+  "verdict_reason": "All 12 configurations ran and returned counters (exit 0 each)."
+ },
+ "schema": 1
+}

@@ -1,0 +1,91 @@
+﻿2026-11-14T22:20:19.8432625-05:00 start
+docker 29.9.2
+ncpu=20 mem=50513911808
+33f67f43c99af71fb1fec51da7c9d5227aa8d8c227a347aa2e372dcf6f915f11
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:38 char:1
++ docker exec bench-ollama ollama pull qwen2.5-coder:7b *>> $log
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (...ng manifest :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+pulling d9bb33f27869: 100% ΓûòΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûêΓûÅ  487 B                         
+verifying sha256 digest 
+writing manifest 
+success 
+NAME                ID              SIZE      MODIFIED               
+qwen2.5-coder:7b    dae161e27b0e    4.7 GB    Less than a second ago    
+20
+20
+model name	: AMD Ryzen 9 5900X 12-Core Processor
+2026-11-14T22:22:05.2162993-05:00 == D0-default opts={}
+D0-default     warm       prompt=   33 prefill=54.39 tok/s  gen=   2 decode=9.2 tok/s  load=7.1s wall=7.944s
+D0-default     cold       prompt= 1829 prefill=61.36 tok/s  gen=  17 decode=5.24 tok/s  load=0.0s wall=33.067s
+D0-default     cold       prompt= 1829 prefill=61.86 tok/s  gen=  17 decode=5.31 tok/s  load=0.0s wall=32.891s
+D0-default     prefix     prompt= 1870 prefill=2381.7 tok/s  gen=  23 decode=5.09 tok/s  load=0.0s wall=5.338s
+2026-11-14T22:23:24.6588445-05:00 rc=0
+NAME                ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+qwen2.5-coder:7b    dae161e27b0e    5.1 GB    100% CPU     4096       llamacpp    29 minutes from now    
+2026-11-14T22:23:24.9087762-05:00 == D1-thr8 opts={"num_thread": 8}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+2026-11-14T22:23:25.0446352-05:00 rc=2
+2026-11-14T22:23:25.0456359-05:00 == D1-thr12 opts={"num_thread": 12}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+2026-11-14T22:23:25.1849018-05:00 rc=2
+2026-11-14T22:23:25.1859016-05:00 == D1-thr16 opts={"num_thread": 16}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+2026-11-14T22:23:25.3171244-05:00 rc=2
+2026-11-14T22:23:25.3181244-05:00 == D1-thr20 opts={"num_thread": 20}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+2026-11-14T22:23:25.4546358-05:00 rc=2
+2026-11-14T22:23:25.4561372-05:00 == D2-batch1024 opts={"num_batch": 1024}
+python.exe : error: --options is not JSON
+At D:\p2p-ai-ci\bench\run-cpu-bench1.ps1:32 char:3
++   & $py @args2 *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (error: --options is not JSON:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+2026-11-14T22:23:25.6012243-05:00 rc=2
