@@ -109,6 +109,14 @@ const (
 	wQueue    = 30.0 // fewer requests in flight: wQueue / (1 + inflight)
 	wSpeed    = 25.0 // measured tokens per second, relative to the fastest online node
 	wHealth   = 10.0 // low recent failure rate
+	// wLatency rewards a node that starts answering soon after the job is sent: its measured start latency
+	// (minStart / its own, both EWMA), so a node that waits for its next heartbeat to pick a job up, or that
+	// is slow to load, ranks below one that starts at once (added 2026-11-15: in the PC load runs nodes
+	// without instant pickup took about 1 s per job, the Go node about 10 ms, and nothing in the score saw it).
+	wLatency = 20.0
+	// startFloor is the smallest start latency the score tells apart (seconds): below it network jitter
+	// would decide the order.
+	startFloor = 0.005
 	// ewmaAlpha is the weight of the newest observation in the speed and failure averages.
 	ewmaAlpha = 0.2
 )
@@ -134,6 +142,7 @@ type nodeSched struct {
 	quarantinedUntil float64
 	provisioning     int     // model loads in progress (set by provisioning code)
 	tps              float64 // EWMA of generated tokens per second; 0 = not measured yet
+	startS           float64 // EWMA of seconds from sending a job to its first answer; 0 = not measured yet
 	failRate         float64 // EWMA of request outcomes, 1 = failure
 	served           int     // requests completed (for the explain output)
 }
@@ -188,6 +197,9 @@ type Outcome struct {
 	Busy       bool
 	Tokens     int     // generated tokens (eval_count); 0 = unknown
 	GenSeconds float64 // generation time (eval_duration); 0 = use wall-clock time
+	// StartSeconds is how long the node took to start answering: a stream's time to its first chunk, measured by
+	// the gateway. 0 = derive it for a whole answer as the lease's wall time minus GenSeconds (when known).
+	StartSeconds float64
 }
 
 // devices returns the per-device memory sizes routing uses for n.
@@ -448,9 +460,11 @@ type scored struct {
 	why Map
 }
 
-// scoreLocked scores a node that fits. maxTPS is the fastest measured candidate speed.
+// scoreLocked scores a node that fits. maxTPS is the fastest measured candidate speed and minStart the
+// shortest measured start latency (0 = none measured). The score is a pure function of the registry state,
+// so the same state always gives the same order (ties keep the registry's stable order).
 // Caller holds r.mu.
-func (r *Registry) scoreLocked(n *Node, f fit, maxTPS float64, now float64) (float64, Map) {
+func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now float64) (float64, Map) {
 	affinity := 0.0
 	if f.resident != nil {
 		affinity = wAffinity
@@ -465,13 +479,18 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS float64, now float64) (flo
 		speed = wSpeed * n.sched.tps / maxTPS
 	}
 	health := wHealth * (1 - math.Min(1, n.sched.failRate))
-	total := affinity + headroom + queue + speed + health
+	latency := wLatency / 2 // not measured yet: neutral
+	if n.sched.startS > 0 && minStart > 0 {
+		latency = wLatency * math.Max(minStart, startFloor) / math.Max(n.sched.startS, startFloor)
+	}
+	total := affinity + headroom + queue + speed + health + latency
 	why := Map{
 		"node": n.Name, "cluster": n.Cluster, "state": r.stateLocked(n, now), "score": round2(total),
 		"components": Map{"affinity": round2(affinity), "headroom": round2(headroom), "queue": round2(queue),
-			"speed": round2(speed), "health": round2(health)},
+			"speed": round2(speed), "health": round2(health), "latency": round2(latency)},
 		"resident": f.resident != nil, "device": f.device, "device_gb": round2(f.total), "free_after_gb": round2(f.free),
 		"inflight": n.Inflight, "tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate),
+		"start_s": round3(n.sched.startS),
 	}
 	if len(f.evict) > 0 {
 		names := make([]string, 0, len(f.evict))
@@ -484,6 +503,21 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS float64, now float64) (flo
 }
 
 func round2(f float64) float64 { return math.Round(f*100) / 100 }
+
+func round3(f float64) float64 { return math.Round(f*1000) / 1000 }
+
+// minStartLocked is the shortest measured start latency of any online node: the reference the latency
+// score is relative to, the same for planning and for the explanation stored with a job. 0 = none measured.
+// Caller holds r.mu.
+func (r *Registry) minStartLocked() float64 {
+	m := 0.0
+	for _, n := range r.Nodes {
+		if r.online(n) && n.sched.startS > 0 && (m == 0 || n.sched.startS < m) {
+			m = n.sched.startS
+		}
+	}
+	return m
+}
 
 // maxTPSLocked is the fastest measured speed of any online node: the reference the speed
 // score is relative to, the same for planning and for the explanation stored with a job.
@@ -508,7 +542,7 @@ func (r *Registry) maxTPSLocked() float64 {
 func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
-	maxTPS := r.maxTPSLocked()
+	maxTPS, minStart := r.maxTPSLocked(), r.minStartLocked()
 	type pending struct {
 		n *Node
 		f fit
@@ -537,7 +571,7 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (r
 		ok = append(ok, pending{n, f})
 	}
 	for _, p := range ok {
-		s, why := r.scoreLocked(p.n, p.f, maxTPS, now)
+		s, why := r.scoreLocked(p.n, p.f, maxTPS, minStart, now)
 		why["trust"] = p.n.Trust().String()
 		why["_score"] = s
 		ranked = append(ranked, scored{p.n, p.f, why})
@@ -599,7 +633,7 @@ func (r *Registry) ExplainKV(model string, need, kv float64, minTrust Trust) Map
 		excluded = []Map{}
 	}
 	return Map{"model": model, "need_gb": round2(need), "context_gb": round2(kv), "trust": minTrust.String(), "candidates": cands, "excluded": excluded,
-		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth},
+		"weights": Map{"affinity": wAffinity, "headroom": wHeadroom, "queue": wQueue, "speed": wSpeed, "health": wHealth, "latency": wLatency},
 		"order":   "tier (smallest capable first), then score (highest first)"}
 }
 
@@ -701,7 +735,7 @@ func (r *Registry) AcquireKV(n *Node, model string, need, kv float64) (*NodeLeas
 		}
 		shared = l
 	}
-	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), now)
+	_, why := r.scoreLocked(n, f, r.maxTPSLocked(), r.minStartLocked(), now)
 	var evicted []resident
 	for _, x := range f.evict {
 		evicted = append(evicted, *x)
@@ -780,7 +814,24 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 			n.sched.tps = (1-ewmaAlpha)*n.sched.tps + ewmaAlpha*tps
 		}
 	}
+	start := o.StartSeconds
+	if start <= 0 && o.GenSeconds > 0 {
+		start = (now - l.start) - o.GenSeconds
+	}
+	// SECURITY: GenSeconds comes from the node; a start outside (0, maxStartSeconds] is not recorded, so a node
+	// cannot buy itself a better place with impossible timings (CWE-20). The gateway's own measurement of a
+	// stream's first chunk is used as it is.
+	if start > 0 && start <= maxStartSeconds {
+		if n.sched.startS == 0 {
+			n.sched.startS = start
+		} else {
+			n.sched.startS = (1-ewmaAlpha)*n.sched.startS + ewmaAlpha*start
+		}
+	}
 }
+
+// maxStartSeconds bounds a recorded start latency (a job's own timeout is far below it).
+const maxStartSeconds = 600.0
 
 // faultLocked records a node failure; failureThreshold in a row quarantine it. Caller holds r.mu.
 func (r *Registry) faultLocked(n *Node, now float64) {

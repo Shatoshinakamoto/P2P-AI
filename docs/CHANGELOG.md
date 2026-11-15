@@ -5,6 +5,22 @@
 
 ### Test evidence
 - Cloud: [2026-11-15_073237Z_autopilot_b864104](../HistoryTest/runs/2026-11-15_073237Z_autopilot_b864104/RUN.md) (vet, TestAgentRunProtectTests and the other new tests, full gateway package with the race detector, compose hardening check).
+## 2026-11-15 - Instant pickup in every node language; the scheduler ranks nodes by how soon they start
+
+Requested by Pheonix on 2026-11-15 (route traffic by what the chaos and load runs showed about node languages). Guides: NODE-SPEC section 4 "Instant pickup", [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.4.
+
+### Added
+- Python, TypeScript, Rust and C++ nodes: instant pickup. `run` sends `wait_ms` (the heartbeat interval, at most 10 s) with each heartbeat; a gateway that supports it hands a queued job over at once. Housekeeping runs at most once per interval; a held heartbeat ends at once when shutdown begins; a gateway that claims a hold but answers early with nothing cannot make the node spin. Before, these nodes picked a job up only at their next heartbeat (about 1 s in the test stacks, 5 s by default), while the Go node took about 10 ms.
+- Go gateway scheduler: a `latency` score component (weight 20): the node's measured start latency relative to the quickest online node. The explanation shows it and `start_s`.
+
+### Not done
+- Routing by the node's language: the measured start latency covers what the language changed, a node cannot claim it, and it also separates nodes of one language on different hardware. See the scheduler page.
+
+### Tests
+- Per node: hold asked and the sleep skipped, sleep without a hold, no spin on an early held answer, shutdown cuts a held heartbeat short, `cycle`/`--once` never ask, `wait_ms` capping (Python 6, TypeScript 6, Rust 6, C++ 6). Go gateway: `TestSchedulerPrefersTheNodeThatStartsSooner`, `TestSchedulerUnmeasuredStartIsNeutral`, `TestSchedulerStartFromAWholeAnswer`.
+
+### Dependencies
+- None.
 
 ## 2026-11-15 - Autopilot quick eval round 2; `GATEWAY_AUTOPILOT_TERSE` now shortens only the work prompt
 

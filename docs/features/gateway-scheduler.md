@@ -106,7 +106,7 @@ the same states ([gateway-api-routes.md](gateway-api-routes.md)). An `offline`, 
 
 Tier order comes first, as before: the smallest tier whose nodes can serve the model is tried first
 (`climb`), and `tiered` mode still puts the highest tier last for the final answer. Inside a tier the
-nodes are ordered by score (0-100, higher first; ties by name):
+nodes are ordered by score (0-120, higher first; ties by name). The score is a pure function of the gateway's own state, so the same state always gives the same order:
 
 | Component | Weight | Value |
 |---|---|---|
@@ -115,9 +115,10 @@ nodes are ordered by score (0-100, higher first; ties by name):
 | `queue` | 30 | `30 / (1 + requests in flight)` |
 | `speed` | 25 | measured tokens/s (EWMA of Ollama `eval_count / eval_duration`) relative to the fastest online node; 12.5 until measured. Without `eval_duration`, or when it implies more than 100,000 tokens/s, the gateway's own wall-clock time of the request is used instead. Attached nodes send `eval_duration` in their `completed` event since 2026-11-09 (NODE-SPEC 3.3) |
 | `health` | 10 | `10 × (1 − failure rate)`, failure rate an EWMA of request outcomes |
+| `latency` | 20 | how soon the node starts answering, relative to the quickest online node: `20 × min start / its start`, 10 until measured. The start is an EWMA of the time from sending the job to the first chunk of a stream (measured by the gateway), or for a whole answer the gateway's wall time minus the node's `eval_duration`; starts under 5 ms count as 5 ms, and a start outside (0, 600] s is not recorded. Added 2026-11-15: a node that waits for its next heartbeat to pick a job up (about 1 s in the PC load runs, against about 10 ms with instant pickup, NODE-SPEC 4) now ranks below one that starts at once. The node's language is not an input: the measurement covers it, cannot be claimed by the node, and also tells apart two nodes of the same language on different hardware. The explanation shows `start_s` per candidate. |
 
 Affinity is worth less than an empty queue: a warm node with four requests queued loses to an idle,
-faster node that still has to load the model.
+faster node that still has to load the model. Latency decides between nodes that are otherwise alike: between two idle nodes with the model loaded, the one that starts sooner gets the job.
 
 ### 2.5 Explanations
 

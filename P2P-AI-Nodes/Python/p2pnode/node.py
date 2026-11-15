@@ -7,6 +7,12 @@ Idle-time self-training (ADR-023, NODE-SPEC sections 3.2 and 10): when the opera
 block, the heartbeat reports whether the node is idle by its own readings, and ``eval_job`` commands run through
 ``selftrain_eval.EvalWorker``. ``eval_job`` and ``train_job`` are refused before any handler otherwise.
 
+Instant pickup (NODE-SPEC section 4, added to this node 2026-11-15): ``run`` sends ``wait_ms`` with each heartbeat, so
+a gateway that supports it hands a queued command over at once instead of at the next heartbeat. Without it a job
+waited up to one heartbeat interval (about 1 s in the test stacks against about 10 ms for the Go node, PC load runs
+2026-11-14). A held heartbeat ends at once when shutdown begins, and a gateway that claims a hold but answers early
+with nothing cannot make the node spin.
+
 Model commands (NODE-SPEC section 3.2): ``load_model`` and ``unload_model`` run on one background model worker, in the
 order received, so a long download never stops the heartbeat loop (the gateway would otherwise take the node out of
 routing until it ended). At most ``MAX_MODEL_QUEUE`` wait (CWE-770); the policy check runs when a command's turn comes.
@@ -23,7 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
-from .httpx import Http, HttpError
+from .httpx import AbortableStream, Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
 from .ollama import OllamaClient
 
@@ -31,6 +37,14 @@ log = logging.getLogger("p2pnode")
 GB = 2**30
 # Model commands waiting behind the running one (NODE-SPEC 3.2): room for an unload-then-load pair per model slot.
 MAX_MODEL_QUEUE = 8
+#: Longest hold a node asks for (NODE-SPEC 4); the Go gateway caps it at the same value and at a third of its
+#: heartbeat timeout, so a held node never looks offline.
+MAX_WAIT_MS = 10000
+
+
+def wait_ms(interval_s):
+    """The hold ``run`` asks the gateway for: the heartbeat interval in whole milliseconds, at most MAX_WAIT_MS."""
+    return int(min(round(float(interval_s) * 1000), MAX_WAIT_MS))
 # pull's verdict when shutdown began during the download (not a quota verdict).
 PULL_STOPPED = "shutting_down"
 
@@ -68,6 +82,9 @@ class Node:
         self._model_busy = threading.Event()
         self.registered = False
         self.backoff = 1.0
+        # Instant pickup: when model housekeeping (reconcile, auto_load, sandbox refresh) last ran. Held heartbeats come
+        # back to back, so housekeeping runs at most once per interval, as it did when cycles were one interval apart.
+        self._last_housekeeping = 0.0
         self.drained = True  # False after a shutdown that had to abandon jobs (the CLI then exits at once)
         # Set while a background auto-load is running, so each heartbeat starts at most one.
         self._autoload_busy = threading.Event()
@@ -722,23 +739,80 @@ class Node:
         threading.Thread(target=work, name="auto-load", daemon=True).start()
 
     # ---- loop ----
-    def cycle(self):
+    def cycle(self, wait=0):
+        """One round: housekeeping, a heartbeat, and the commands it brought.
+
+        :param wait: with ``wait`` > 0 the heartbeat carries ``wait_ms`` (instant pickup, NODE-SPEC 4): a gateway that
+            supports it answers as soon as a command is queued, or after ``wait`` ms, and says ``held: true``.
+            Housekeeping then runs at most once per heartbeat interval. 0 (tests, ``--once``) is the plain heartbeat.
+        :returns: ``(held, commands)``: whether the gateway held the request, and how many commands came back.
+
+        Security: a held request is cut short when shutdown begins (a watcher aborts it), so a gateway cannot keep the
+        node from stopping; the gateway client's own timeout still bounds it (CWE-400). The answer is size-capped and
+        every command is verified by ``handle_envelope`` as before (at most 32 per heartbeat).
+        """
         if not self.registered:
             self.register()
-        self.reconcile()
-        if self.cfg["auto_load"]:
-            self.auto_load()
-        self.refresh_sandbox()
-        resp = self._authed("/v1/node/heartbeat", {"status": self.worker_status()})
-        for env in (resp.get("commands") or [])[:32]:
+        if wait <= 0 or time.monotonic() - self._last_housekeeping >= float(self.cfg["heartbeat_interval_s"]):
+            self.reconcile()
+            if self.cfg["auto_load"]:
+                self.auto_load()
+            self.refresh_sandbox()
+            self._last_housekeeping = time.monotonic()
+        body = {"status": self.worker_status()}
+        if wait > 0:
+            body["wait_ms"] = int(wait)
+            resp = self._held_heartbeat(body, wait)
+            if resp is None:  # shutdown cut the held request short
+                return False, 0
+        else:
+            resp = self._authed("/v1/node/heartbeat", body)
+        held = resp.get("held") is True
+        cmds = (resp.get("commands") or [])[:32]
+        for env in cmds:
             self.handle_envelope(env)
+        return held, len(cmds)
+
+    def _held_heartbeat(self, body, wait):
+        """POST a heartbeat that the gateway may hold for ``wait`` ms; returns its answer, or None when shutdown
+        began while it was held.
+
+        Security: it uses the gateway client's connection settings (TLS verification, pin, client certificate) through
+        ``AbortableStream``, whose reader looks at the abort flag every ``ABORT_POLL_S``, so a held request ends within
+        that time on every platform once ``stop`` is set (Windows does not wake a blocked read on shutdown). A 401
+        drops the session as ``_authed`` does (CWE-613).
+        """
+        stream = AbortableStream(self.gw, "POST", "/v1/node/heartbeat", body, self._auth_headers())
+        finished = threading.Event()
+
+        def watch():
+            # Aborts the request when shutdown begins while it is held; ends with the request otherwise.
+            while not finished.is_set():
+                if self.stop.wait(0.05):
+                    stream.abort()
+                    return
+
+        threading.Thread(target=watch, name="held-heartbeat", daemon=True).start()
+        try:
+            for resp in stream:  # one JSON object; an aborted stream simply ends
+                return resp if isinstance(resp, dict) else {}
+            return None if self.stop.is_set() else {}
+        except HttpError as e:
+            if e.status == 401:
+                self.registered = False
+            raise
+        finally:
+            finished.set()
 
     def run(self, once=False):
         if self.cfg["status_listen"]:
             self.start_status_server()
+        interval = float(self.cfg["heartbeat_interval_s"])
+        wait = 0 if once else wait_ms(interval)  # --once is one quick round: no hold
         while not self.stop.is_set():
+            start = time.monotonic()
             try:
-                self.cycle()
+                held, got = self.cycle(wait)
                 self.backoff = 1.0
                 if once:
                     # as before the model worker existed, --once returns after the commands it received have ended
@@ -746,6 +820,8 @@ class Node:
                         pass
                     return 0
             except Exception as e:
+                if self.stop.is_set():
+                    break  # shutdown cut a held heartbeat short: not a failure to back off from
                 log.warning("cycle failed: %s", e)
                 if once:
                     return 1
@@ -753,7 +829,15 @@ class Node:
                 self.stop.wait(lifecycle.jittered(self.backoff))
                 self.backoff = lifecycle.next_backoff(self.backoff)
                 continue
-            self.stop.wait(self.cfg["heartbeat_interval_s"])
+            if self.stop.is_set():
+                break  # shutdown began during the cycle (a held heartbeat was cut short)
+            # The gateway held the heartbeat (it did the waiting), so the next one goes out at once. A gateway that
+            # claims a hold but answers early with no command is treated as not holding: the node sleeps the rest of
+            # the interval, so a faulty or hostile gateway cannot make it spin (CWE-400, CWE-835).
+            elapsed = time.monotonic() - start
+            if held and (got > 0 or elapsed >= interval / 2):
+                continue
+            self.stop.wait(max(0.0, interval - elapsed))
         self.drained = self._drain()
         return 0
 

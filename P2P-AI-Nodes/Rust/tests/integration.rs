@@ -365,6 +365,10 @@ struct GwState {
     cn: Vec<u8>,
     sn: Vec<u8>,
     npub: Vec<u8>,
+    // Instant pickup (NODE-SPEC 4): with hold set, a heartbeat that asks for wait_ms is answered with held: true after
+    // hold_delay, on its own thread so the mock keeps serving events and results meanwhile.
+    hold: bool,
+    hold_delay: Duration,
 }
 struct MockGateway {
     url: String,
@@ -445,6 +449,23 @@ impl MockGateway {
                 }
                 let b = body_of(&mut req);
                 let mut g = s2.lock().unwrap();
+                let wants_hold = b["wait_ms"].as_u64().is_some_and(|w| w > 0);
+                if path == "/v1/node/heartbeat"
+                    && g.hold
+                    && wants_hold
+                    && auth == format!("Bearer {}", g.token)
+                {
+                    g.heartbeats.push(b);
+                    let delay = g.hold_delay;
+                    drop(g);
+                    let s3 = s2.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(delay);
+                        let q = std::mem::take(&mut s3.lock().unwrap().queue);
+                        reply(req, 200, json!({"commands": q, "held": true}).to_string());
+                    });
+                    continue;
+                }
                 let (code, out) = match path.as_str() {
                     "/v1/node/hello" => {
                         g.sn = rand_bytes(32);
@@ -3663,4 +3684,121 @@ fn model_info_refusals() {
         r["error"],
         json!({"code": "unavailable", "message": "backend unavailable"})
     );
+}
+
+// ---- Instant pickup (node.rs cycle_wait and run, NODE-SPEC 4): the same cases as the Go node's run_hold_test.go.
+// Security: a gateway that claims a hold but answers at once with nothing cannot make the node spin, and a held
+// heartbeat does not delay shutdown (CWE-400, CWE-835).
+
+/// Runs n.run(false) until enough(heartbeats) holds, then shuts the node down; returns how long the run took.
+fn run_until(gw: &MockGateway, n: &Node, enough: impl Fn(usize) -> bool) -> Duration {
+    let t0 = Instant::now();
+    std::thread::scope(|sc| {
+        let h = sc.spawn(|| n.run(false));
+        let _guard = StopOnDrop(n);
+        let end = Instant::now() + Duration::from_secs(10);
+        while !enough(gw.st.lock().unwrap().heartbeats.len()) {
+            assert!(Instant::now() < end, "too few heartbeats in 10 s");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        n.shutdown();
+        assert_eq!(h.join().unwrap(), 0);
+    });
+    t0.elapsed()
+}
+
+#[test]
+fn run_asks_for_a_hold_and_skips_the_sleep() {
+    let (gw, _ol, mut n) = setup();
+    n.cfg.heartbeat_interval_s = 0.2;
+    {
+        let mut g = gw.st.lock().unwrap();
+        g.hold = true;
+        g.hold_delay = Duration::from_millis(150); // at least half the interval: a real hold
+    }
+    let took = run_until(&gw, &n, |hb| hb >= 6);
+    let g = gw.st.lock().unwrap();
+    assert!(
+        g.heartbeats.iter().all(|b| b["wait_ms"] == json!(200)),
+        "every heartbeat asks for wait_ms 200"
+    );
+    // Six held heartbeats of 150 ms each with no sleep between them: well under six intervals of 200 ms.
+    assert!(
+        took < Duration::from_millis(1150),
+        "took {took:?}: the node slept between held heartbeats"
+    );
+}
+
+#[test]
+fn run_sleeps_when_the_gateway_does_not_hold() {
+    let (gw, _ol, mut n) = setup();
+    n.cfg.heartbeat_interval_s = 0.2; // an old gateway: wait_ms is ignored and no held comes back
+    let took = run_until(&gw, &n, |hb| hb >= 4);
+    assert!(
+        took >= Duration::from_millis(550),
+        "took {took:?}: no sleep between heartbeats"
+    );
+}
+
+#[test]
+fn run_does_not_spin_on_an_early_held_answer() {
+    let (gw, _ol, mut n) = setup();
+    n.cfg.heartbeat_interval_s = 0.2;
+    gw.st.lock().unwrap().hold = true; // held: true at once, with no command: not a real hold
+    let took = run_until(&gw, &n, |hb| hb >= 4);
+    assert!(
+        took >= Duration::from_millis(550),
+        "took {took:?}: the node spun on early held answers"
+    );
+}
+
+#[test]
+fn shutdown_cuts_a_held_heartbeat_short() {
+    let (gw, _ol, mut n) = setup();
+    n.cfg.heartbeat_interval_s = 5.0;
+    {
+        let mut g = gw.st.lock().unwrap();
+        g.hold = true;
+        g.hold_delay = Duration::from_secs(5);
+    }
+    let n = &n;
+    std::thread::scope(|sc| {
+        let h = sc.spawn(|| n.run(false));
+        let _guard = StopOnDrop(n);
+        wait_for(|| !gw.st.lock().unwrap().heartbeats.is_empty());
+        std::thread::sleep(Duration::from_millis(200)); // the heartbeat is now held by the gateway
+        let t0 = Instant::now();
+        n.shutdown();
+        assert_eq!(h.join().unwrap(), 0);
+        assert!(
+            t0.elapsed() < Duration::from_secs(2),
+            "shutdown waited for the held heartbeat"
+        );
+    });
+}
+
+#[test]
+fn cycle_and_once_never_ask_for_a_hold() {
+    let (gw, _ol, n) = setup();
+    {
+        let mut g = gw.st.lock().unwrap();
+        g.hold = true;
+        g.hold_delay = Duration::from_secs(2);
+    }
+    n.cycle().unwrap();
+    assert_eq!(n.run(true), 0);
+    let g = gw.st.lock().unwrap();
+    assert!(g.heartbeats.len() >= 2);
+    assert!(g.heartbeats.iter().all(|b| b.get("wait_ms").is_none()));
+}
+
+#[test]
+fn wait_ms_is_the_interval_capped() {
+    use p2pnode::node::{wait_ms, MAX_WAIT_MS};
+    assert_eq!(wait_ms(0.2), 200);
+    assert_eq!(wait_ms(1.0), 1000);
+    assert_eq!(wait_ms(5.0), 5000);
+    assert_eq!(wait_ms(30.0), MAX_WAIT_MS);
+    assert_eq!(MAX_WAIT_MS, 10_000);
+    assert_eq!(wait_ms(0.0004), 0);
 }

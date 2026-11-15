@@ -348,7 +348,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, minTrust Trus
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	now := r.clock()
-	maxTPS := r.maxTPSLocked()
+	maxTPS, minStart := r.maxTPSLocked(), r.minStartLocked()
 	var best *Node
 	bestScore := math.Inf(-1)
 	for _, n := range r.Nodes {
@@ -359,7 +359,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, minTrust Trus
 		if !f.ok || f.resident != nil {
 			continue
 		}
-		if s, _ := r.scoreLocked(n, f, maxTPS, now); s > bestScore || (s == bestScore && best != nil && n.Name < best.Name) {
+		if s, _ := r.scoreLocked(n, f, maxTPS, minStart, now); s > bestScore || (s == bestScore && best != nil && n.Name < best.Name) {
 			best, bestScore = n, s
 		}
 	}
