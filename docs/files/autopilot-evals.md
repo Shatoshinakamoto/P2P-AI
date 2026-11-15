@@ -38,3 +38,7 @@ Changes are approved by the project owner in the pull request.
 - A task that is too easy or too hard says nothing. Keep a spread, and watch for one that every model passes or fails.
 - The tasks are public, so a model may have seen similar code. The suite compares engine versions and local models; it is not a capability claim.
 - The fixtures are never executed by the harness itself. The tests run in the sandbox, so a mistake in a fixture cannot reach the host.
+
+## Eval tiers (added 2026-11-15)
+
+`TIERS` names which tasks a batch runs: `quick` (calc, two_files, inventory; about 45 minutes on CPU with `SMOKE_MAX_CYCLES=3` and `SMOKE_AP_TIMEOUT_S=1200`) and `standard` (all ten). Requested by the project owner to shorten PC runs while keeping the same model. Changing a tier changes what later rounds compare against, so note it in the HistoryTest record. `scripts/check_autopilot_evals.py` refuses a tier with unknown or repeated tasks. See [commands/smoke-autopilot.md](../commands/smoke-autopilot.md), "Eval tiers".

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b23a1b2e9f555931593924f80aa986e25cf0551ef45bf7d0170355c899efd0cc",
+   "size": 1664
+  },
+  "command.txt": {
+   "sha256": "af6c942b312d7573ea6e0c39991c8f63f98a41ca804a50a845d29d1a2b1bb1c2",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "a7b2d3220d57a2e53d7527112ae1a4dc4cc83cb8fb7e845c054ffcb148ce436d",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "53efa3af37514714e35c71b6ab7c3a0eb6cd77c7f6e064aecf36addf967e62ee",
+   "size": 465
+  },
+  "results/summary.txt": {
+   "sha256": "724ccc4bc831f21dca3ecc77743e6f4a8c7c4197157cf5cb2bc01475822222a9",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4ccf3d79365901f2b0ca87775f19452986cd20baf05a794f04077f7137c3970",
+  "run_id": "2026-11-15_024925Z_autopilot_2c780b5"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c329f701b68a0790ccfc58dff8c4559f54ebbca",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T03:09:07Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_030907Z_autopilot_4c329f7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -23,7 +23,8 @@ use the kill switch), SMOKE_MODEL (a model the node serves; a real one for a rea
 ("own" or "public", default "public": the compose node is not "trusted"; use "own" with an approved node),
 SMOKE_REQUIRE_REAL ("1", default: fail early when the answering model is the test-only mock, which answers "hi there"),
 SMOKE_AUTO_APPROVE ("1": approve every waiting change without a person; TEST HARNESS ONLY, labelled in the
-log), SMOKE_AP_TIMEOUT_S (Autopilot wait, default 1800), SMOKE_IMPROVE_TIMEOUT_S (default 900),
+log), SMOKE_AP_TIMEOUT_S (Autopilot wait, default 1800), SMOKE_MAX_CYCLES (mission cycle cap, default 6),
+SMOKE_IMPROVE_TIMEOUT_S (default 900),
 SMOKE_OUT_DIR (default /tmp/autopilot-e2e). The evidence is also printed at the end of the log.
 
 Security: a test client. It talks only to SMOKE_GATEWAY, sends the admin key only as a bearer header, uses
@@ -51,6 +52,13 @@ IMPROVE_TIMEOUT = int(os.environ.get("SMOKE_IMPROVE_TIMEOUT_S", "900"))
 # itself with the reason "max_minutes" (the run is then recorded with a clear end) instead of the harness giving up
 # on a mission that is still running. Left out when it would not fit the gateway's default 12-hour cap.
 AP_MINUTES = max(1, AP_TIMEOUT // 60 - 5)
+# Cycle cap of the Autopilot mission (default 6, as in eval rounds 4 to 8). The quick eval tier uses 3: a failing task
+# then costs about half the PC time, and rounds 5 to 8 show that a 7B model that has not fixed a task by cycle 3 rarely
+# fixes it by cycle 6 (docs/commands/smoke-autopilot.md, "Eval tiers"). Clamped to 1..20 (the gateway's default cap).
+try:
+    AP_CYCLES = min(20, max(1, int(os.environ.get("SMOKE_MAX_CYCLES", "6"))))
+except ValueError:
+    raise SystemExit("SMOKE_MAX_CYCLES must be a whole number")
 OUT = os.environ.get("SMOKE_OUT_DIR", "/tmp/autopilot-e2e")
 results = []
 saved = []
@@ -215,7 +223,7 @@ def run(uk):
 
     # ---- Autopilot
     s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL,
-                                                "acceptance": acc, "max_cycles": 6,
+                                                "acceptance": acc, "max_cycles": AP_CYCLES,
                                                 **({"max_minutes": AP_MINUTES} if AP_MINUTES <= 720 else {}),
                                                 # EXPERIMENTAL Auto-approve (no web UI in the test stack); the gateway needs
                                                 # GATEWAY_AUTOPILOT_AUTO_APPROVE=true. The harness approvals below stay as a fallback.

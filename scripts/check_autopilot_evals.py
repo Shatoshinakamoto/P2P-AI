@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "deploy"))
-from autopilot_evals import EVALS  # noqa: E402
+from autopilot_evals import EVALS, TIERS  # noqa: E402
 
 NAME = re.compile(r"^[a-z_][a-z0-9_]*\.py$")  # SECURITY: plain file names only, no path parts (CWE-22)
 
@@ -65,6 +65,13 @@ def main():
             print(f"FAIL  {task}: " + "; ".join(problems))
         else:
             print(f"ok    {task}")
+    # Every eval tier must name known tasks, each once (a typo would silently shorten a batch).
+    for tier, tasks in sorted(TIERS.items()):
+        if not tasks or len(set(tasks)) != len(tasks) or any(x not in EVALS for x in tasks):
+            bad += 1
+            print(f"FAIL  tier {tier}: unknown, repeated or no tasks")
+        else:
+            print(f"ok    tier {tier}: {' '.join(tasks)}")
     print(f"{checked} task(s) checked, {bad} not sound")
     return 1 if bad else 0
 

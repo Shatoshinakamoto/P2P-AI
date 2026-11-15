@@ -25,6 +25,7 @@
 | `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` starts the mission with Auto-approve (needs `GATEWAY_AUTOPILOT_AUTO_APPROVE=true` on the gateway; the e2e cmd sets both) and also approves any change still waiting, as a fallback. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
+| `SMOKE_MAX_CYCLES` | `6` | Cycle cap of the Autopilot mission (1 to 20). The quick eval tier uses `3`. |
 | `SMOKE_FIXTURE` | `calc` | Eval suite task from `deploy/autopilot_evals.py` (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`); an unknown name stops the script. See [files/autopilot-evals.md](../files/autopilot-evals.md). |
 | `SMOKE_SKIP_IMPROVE` | `0` | `1` skips the Auto Improve part (and its kill-switch step), for eval loops that measure only Autopilot. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
@@ -60,3 +61,20 @@ Python standard library only. Test image `p2p-ai/node:dev` (copies the script). 
 ## Running on CPU with the bundled Ollama (`deploy/compose.ollama.yml`)
 
 CPU-only inference of a 7b model takes minutes per answer, so a full Autopilot run can take 1 to 3 hours. Set `SMOKE_AP_TIMEOUT_S=7200` (or more) and bound any model warm-up: call it with a timeout (the PC script `run-autopilot-e2e9.cmd` kills a warm-up after 900 s and goes on, since the node loads the model on the first agent call). An unbounded `ollama run` warm-up once hung for an hour. An agent run that hits its own time limit (15 minutes at level 0, doubled per escalation) counts as a failed attempt, so slow hardware also uses up attempts faster; prefer a GPU or a 3b model for quick checks.
+
+## Eval tiers (shorter PC runs)
+
+Requested 2026-11-15: full eval rounds took 4 to 8 hours of PC time and the last ones gave little new signal. Keep the **same model** as earlier rounds (`qwen2.5-coder:7b`) so results stay comparable, and pick a tier from `TIERS` in `deploy/autopilot_evals.py`:
+
+| Tier | Tasks | Settings | PC time (CPU, 7B) | Use for |
+|---|---|---|---|---|
+| `quick` | calc, two_files, inventory | `SMOKE_MAX_CYCLES=3`, `SMOKE_AP_TIMEOUT_S=1200` | about 45 min | every engine change; one sanity task plus the two tasks whose result flipped between rounds 5 and 8 |
+| `standard` | all ten | `SMOKE_MAX_CYCLES=6`, `SMOKE_AP_TIMEOUT_S=3600` | 4 to 5 h | a milestone comparison with rounds 4 to 6 |
+
+Why the quick settings: in rounds 5 to 8 a task the model had not fixed by cycle 3 was fixed later only a few times, and failing tasks used most of the PC time (25 to 55 minutes each at 6 cycles). With a 20-minute wait the mission stops itself after 15 minutes (`max_minutes`), and the gateway's final check (2026-11-15) still counts a fix the last run wrote.
+
+Other ways to save time, in order of effect:
+- **GPU instead of CPU, same model.** `deploy/compose.host-ollama.yml` points the node at the host's native Ollama (which uses the AMD GPU on Windows) through `ollama-guard`. Pull the same tag on the host (`ollama pull qwen2.5-coder:7b`). Answers are several times faster; note the change of hardware in the HistoryTest record, since timings are then not comparable with CPU rounds.
+- **Build once.** Build the stack and the `autopilot-e2e` image once before the task loop, then use `run --rm` without `--build` per task.
+- **One stack for all tasks**, as the batch scripts already do; never restart it between tasks.
+- **Repeat only on a change.** Run the quick tier per change; repeat a task (two samples) only when its result flips.

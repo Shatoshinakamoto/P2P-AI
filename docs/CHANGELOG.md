@@ -1,3 +1,9 @@
+## 2026-11-15 - Autopilot evals: quick tier and `SMOKE_MAX_CYCLES` (shorter PC runs, same model)
+
+### Added
+- `deploy/autopilot_evals.py`: `TIERS` (`quick`: calc, two_files, inventory; `standard`: all ten), checked by `scripts/check_autopilot_evals.py`.
+- `deploy/smoke_autopilot.py`: `SMOKE_MAX_CYCLES` (default 6, 1 to 20) sets the mission's cycle cap; the quick tier uses 3 with `SMOKE_AP_TIMEOUT_S=1200`, about 45 minutes per round on the PC's CPU instead of 4 to 8 hours. [commands/smoke-autopilot.md](commands/smoke-autopilot.md) section "Eval tiers" lists the settings and other time savers (GPU through host Ollama with the same model, build once).
+
 ## 2026-11-15 - Autopilot: final check after the time limit; eval round 8 (experience-hints A/B) recorded
 
 ### Fixed
