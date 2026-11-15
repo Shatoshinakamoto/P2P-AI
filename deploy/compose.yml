@@ -158,6 +158,10 @@ services:
       # Embedding model for the pool's dense search (same tag as the node's P2P_EMBED_MODEL). Needs
       # GATEWAY_CONTEXT_POOL=true, else the gateway refuses to start (fail closed, CM-6). Empty = keyword search only.
       GATEWAY_CONTEXT_POOL_EMBED_MODEL: ${P2P_EMBED_MODEL:-}
+      # Pool size preset: standard (default) or large (100 to 500 MB codebases; set only by the
+      # unified-memory hardware profiles). SECURITY: two fixed, finite presets; large needs
+      # GATEWAY_CONTEXT_POOL=true and an unknown value stops the gateway (CWE-20, CWE-400).
+      GATEWAY_CONTEXT_POOL_SIZE: ${GATEWAY_CONTEXT_POOL_SIZE:-standard}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
       # Experimental shell-session toolkit (docs/features/shell-session-tools.md): long-running processes in
       # a node's sandbox runner; also needs GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC. Off by default.

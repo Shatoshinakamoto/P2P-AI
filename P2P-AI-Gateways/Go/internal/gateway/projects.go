@@ -53,7 +53,7 @@ import (
 const (
 	maxProjectsPerKey      = 100
 	maxProjectMembers      = 50
-	maxProjectFiles        = 10000
+	maxProjectFiles        = 10000 // standard; the "large" context pool preset raises it (projectFileLimit)
 	maxProjectSnapshots    = 50
 	maxProjectSessions     = 1000
 	maxChangesPerCommit    = 1000
@@ -592,4 +592,19 @@ func checkManifestPaths(files map[string]*WorkspaceEntry) error {
 		}
 	}
 	return nil
+}
+
+// projectFileLimit is the most files one project may hold: maxProjectFiles, or the context pool
+// size preset's MaxProjectFiles when the pool is on (GATEWAY_CONTEXT_POOL_SIZE=large raises it to
+// 50,000 for 100 to 500 MB codebases on unified-memory machines; contextpool/sizes.go).
+//
+// SECURITY: the limit is always finite and comes from a reviewed preset, never from a request
+// (CWE-770, NIST SC-5).
+func (g *Gateway) projectFileLimit() int {
+	if g.pool != nil {
+		if n := g.pool.st.Sizes().MaxProjectFiles; n > 0 {
+			return n
+		}
+	}
+	return maxProjectFiles
 }

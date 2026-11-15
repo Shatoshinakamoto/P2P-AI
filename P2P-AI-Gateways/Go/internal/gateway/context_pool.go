@@ -24,7 +24,7 @@ package gateway
 //     skipped (NIST SI-3, CWE-636). A file's bytes must match the manifest digest before they
 //     are indexed or served (CWE-345).
 //   - Builds are bounded: one per project, at most poolMaxBuilds at once, a wall-time limit, the
-//     per-build caps of contextpool.DefaultLimits, and cancellation (CWE-400, NIST SC-5).
+//     per-build caps of the size preset (contextpool/sizes.go), and cancellation (CWE-400, NIST SC-5).
 //   - A hit for a file that was deleted since the build is dropped, and a hit for a file that
 //     changed is returned without text and marked changed, so derived data never serves old
 //     content as current (SI-12).
@@ -57,10 +57,10 @@ import (
 )
 
 const (
-	poolDirName      = "context-pool"
-	poolMaxBuilds    = 2
-	poolMaxCached    = 4
-	poolBuildTimeout = 30 * time.Minute
+	poolDirName   = "context-pool"
+	poolMaxBuilds = 2
+	// The cache size, build wall-time limit and build caps come from the size preset
+	// (contextpool/sizes.go, GATEWAY_CONTEXT_POOL_SIZE).
 	poolSnippetBytes = 400
 	poolMaxResults   = 20
 	poolMaxEntries   = 200
@@ -109,7 +109,13 @@ func (g *Gateway) initContextPool() error {
 	if !g.Cfg.ContextPool {
 		return nil
 	}
-	st, err := contextpool.Open(filepath.Join(g.Cfg.WorkspaceDir, poolDirName))
+	// SECURITY: the preset name was validated at start-up (config.go); an unknown name fails
+	// here too rather than falling back to the larger preset (CWE-20).
+	z, err := contextpool.SizesByName(g.Cfg.ContextPoolSize)
+	if err != nil {
+		return err
+	}
+	st, err := contextpool.OpenSized(filepath.Join(g.Cfg.WorkspaceDir, poolDirName), z)
 	if err != nil {
 		return err
 	}
@@ -401,7 +407,7 @@ func (g *Gateway) startContextBuild(k *APIKey, pr *Project, sum *poolSummaryOpts
 		// SECURITY: the number of builds at once is capped for the whole gateway (CWE-400).
 		return nil, newErr(429, "too many context builds are running; retry later", "busy")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), poolBuildTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), p.st.Sizes().BuildTimeout) // SECURITY: bounded wall time (CWE-400)
 	b := &poolBuild{State: poolBuildRunning, StartedAt: time.Now().Unix(), Total: len(pr.Files), cancel: cancel, done: make(chan struct{})}
 	p.builds[pr.ID] = b
 	p.running++
@@ -426,7 +432,7 @@ func (g *Gateway) runContextBuild(ctx context.Context, keyID string, pr *Project
 		files = append(files, contextpool.SourceFile{Path: path, SHA256: e.SHA256, Size: e.Size})
 	}
 	prev, _ := p.st.LoadIndex(pr.ID)
-	ixf, err := contextpool.Build(ctx, p.st, pr.ID, pr.Version, files, g.poolReader(pr), prev, contextpool.DefaultLimits,
+	ixf, err := contextpool.Build(ctx, p.st, pr.ID, pr.Version, files, g.poolReader(pr), prev, p.st.Sizes().Build,
 		func(done, total int) {
 			p.mu.Lock()
 			b.Done, b.Total = done, total
@@ -533,7 +539,7 @@ func (p *poolState) index(pid string) (*poolCached, *apiErr) {
 	p.clock++
 	c.used = p.clock
 	p.cache[pid] = c
-	for len(p.cache) > poolMaxCached {
+	for len(p.cache) > p.st.Sizes().MaxCached { // SECURITY: bounded memory (CWE-400)
 		var oldest string
 		least := ^uint64(0)
 		for id, x := range p.cache {
@@ -550,15 +556,20 @@ func (p *poolState) index(pid string) (*poolCached, *apiErr) {
 // nil otherwise (the file was deleted, changed or is not readable now).
 func (g *Gateway) poolBlob(pr *Project, path, sha string) []byte {
 	e := pr.Files[path]
-	if e == nil || e.SHA256 != sha || e.Size > contextpool.DefaultLimits.MaxFileBytes {
+	// The repo map (missions_repo_map.go) also reads blobs when the pool is off: standard caps then.
+	maxFile := contextpool.Standard.Build.MaxFileBytes
+	if g.pool != nil {
+		maxFile = g.pool.st.Sizes().Build.MaxFileBytes
+	}
+	if e == nil || e.SHA256 != sha || e.Size > maxFile {
 		return nil
 	}
 	p, _, err := g.AttachmentStore.ContentPath(pr.recordOwner(), e.FileID)
 	if err != nil {
 		return nil
 	}
-	b, err := readUpTo(p, contextpool.DefaultLimits.MaxFileBytes)
-	if err != nil || int64(len(b)) > contextpool.DefaultLimits.MaxFileBytes {
+	b, err := readUpTo(p, maxFile)
+	if err != nil || int64(len(b)) > maxFile {
 		return nil
 	}
 	sum := sha256.Sum256(b)

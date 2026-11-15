@@ -33,7 +33,8 @@ import (
 
 const (
 	maxVectorBytes = 96 << 20
-	// MaxVecDims bounds the length of a vector; MaxVecChunks the number of stored vectors.
+	// MaxVecDims bounds the length of a vector; MaxVecChunks the number of stored vectors in the
+	// standard preset (a Store uses its own preset, sizes.go).
 	MaxVecDims   = 4096
 	MaxVecChunks = 20000
 	rrfK         = 60.0
@@ -113,13 +114,13 @@ func (s *Store) LoadVectors(pid string) (*VecFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	b, err := readCapped(filepath.Join(d, "vectors.json"), maxVectorBytes)
+	b, err := readCapped(filepath.Join(d, "vectors.json"), s.sizes.MaxVectorBytes) // SECURITY: size-capped read (CWE-400)
 	if err != nil {
 		return nil, err
 	}
 	var vf VecFile
 	if json.Unmarshal(b, &vf) != nil || vf.Version != formatVersion || vf.Dims < 1 || vf.Dims > MaxVecDims ||
-		len(vf.Entries) > MaxVecChunks || vf.Model == "" || len(vf.Model) > 128 {
+		len(vf.Entries) > s.sizes.MaxVecChunks || vf.Model == "" || len(vf.Model) > 128 {
 		return nil, ErrCorrupt
 	}
 	return &vf, nil

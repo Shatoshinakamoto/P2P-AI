@@ -511,7 +511,7 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 			files[c.path] = &WorkspaceEntry{FileID: c.rec.ID, Size: c.rec.Size, SHA256: c.rec.SHA256,
 				MediaType: c.rec.ContentType, UpdatedAt: now, UpdatedBy: k.ID}
 		}
-		if len(files) > maxProjectFiles {
+		if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
 			return errProjectLimit
 		}
 		if err := checkManifestPaths(files); err != nil {
