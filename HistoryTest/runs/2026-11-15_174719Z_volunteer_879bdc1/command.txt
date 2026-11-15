@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; for f in hardware ollama_pick options roles compare; do python3 -I scripts/test_volunteer_$f.py; done; python3 -I scripts/test_ollama_guard.py; python3 -I scripts/volunteer_options.py check; python3 -I scripts/test_compose_hardening_check.py; bash scripts/check_embed_wiring.sh; python3 -I scripts/check_api_docs.py; (cd P2P-AI-Nodes/Go && go vet ./... && go test ./... -count=1); (cd P2P-AI-Gateways/Go && go vet ./... && go test ./... -count=1); python3 -I scripts/build_docs_bundle.py --check
