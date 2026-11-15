@@ -16,6 +16,7 @@ by `tauri-build`; change them and rebuild (`npm run tauri dev` or `build`).
 | `app.security.csp` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` | No remote scripts, styles, images or connections; only Tauri's IPC (ASVS V14.4, CWE-79) |
 | `app.security.freezePrototype` | `true` | Freezes `Object.prototype` against prototype pollution (CWE-1321) |
 | `bundle.active`, `bundle.targets` | `true`, `all` | Installers for the build platform |
+| `bundle.icon` | `icons/icon.png`, `icons/icon.ico` | Placeholder icons drawn by `tools/make_icon.py` (reproducible, no opaque binary); `tauri-build` needs `icon.ico` on Windows |
 
 Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-eval` or a remote host to the CSP.
 
