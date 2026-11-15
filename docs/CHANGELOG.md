@@ -1,7 +1,7 @@
 ## 2026-11-15 - Autopilot: final check after the time limit; eval round 8 (experience-hints A/B) recorded
 
 ### Fixed
-- Go gateway: when the wall-clock limit (`max_minutes` / `max_hours`) passes while an agent run is open, the mission cancels the run, verifies its work once and only then stops (completed if the checks pass). Bounded by a 25-minute grace period; event `final_check`. Test `TestAutopilotFinalCheckAfterTimeLimit`.
+- Go gateway: when the wall-clock limit (`max_minutes` / `max_hours`) passes while an agent run is open, the mission cancels the run, verifies its work once and only then stops (completed if the checks pass). Bounded by a 25-minute grace period; event `final_check`. Test `TestAutopilotFinalCheckAfterTimeLimit`; cloud run [2026-11-15_024925Z_autopilot_2c780b5](../HistoryTest/runs/2026-11-15_024925Z_autopilot_2c780b5/RUN.md) (pass).
 
 ### Added
 - PC record [2026-11-14_193900Z_autopilot_e0bb96f](../HistoryTest/runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md): experience hints on (B arm). Seed phase 4 of 5; weak tasks 1 of 10 (round 7, hints off: 2 of 10). No measurable gain from the hints at this sample size; `GATEWAY_EXPERIENCE_HINTS` stays off by default.
