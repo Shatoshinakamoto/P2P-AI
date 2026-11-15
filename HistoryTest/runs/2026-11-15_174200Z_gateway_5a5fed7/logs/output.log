@@ -1,0 +1,16 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.029s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.170s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	89.103s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.130s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.043s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.210s
+PASS node serves coder+embed
+PASS gateway embed model set
+PASS harness embed model set
+PASS default: coder only
+PASS default: no embed model
+PASS default: pool size standard
+PASS pool size large passed through
+PASS smoke_autopilot.py compiles
+compose-hardening-check: 90 passed, 0 failed
