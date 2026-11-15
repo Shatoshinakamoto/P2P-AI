@@ -117,6 +117,13 @@ const (
 	// startFloor is the smallest start latency the score tells apart (seconds): below it network jitter
 	// would decide the order.
 	startFloor = 0.005
+	// startHalfLife (seconds): while a node gets no new start sample, the part of its measured start latency
+	// above the quickest node's fades with this half-life. Without it a node that was slow for a while (a
+	// degraded link) stayed ranked last after it recovered, because it got no work and so no new sample: in
+	// the link-delay chaos runs of 2026-11-15 the recovered node got 1 of about 90 requests in the last
+	// minute. With it the node is tried again within about a minute and re-measured; if it is still slow, its
+	// next sample ranks it low again, so a slow node costs about one slow request a minute (CWE-400).
+	startHalfLife = 10.0
 	// ewmaAlpha is the weight of the newest observation in the speed and failure averages.
 	ewmaAlpha = 0.2
 )
@@ -143,11 +150,12 @@ type nodeSched struct {
 	provisioning     int     // model loads in progress (set by provisioning code)
 	tps              float64 // EWMA of generated tokens per second; 0 = not measured yet
 	startS           float64 // EWMA of seconds from sending a job to its first answer; 0 = not measured yet
+	startAt          float64 // registry clock of the newest start sample (startHalfLife)
 	// jobTokens mirrors the node's own token bucket for jobs (Node.RatePerMin; refilled at RatePerMin/60 a second
 	// up to RatePerMin, as NODE-SPEC 7 defines it). jobTokensAt is when it was last refilled; 0 = full, not used yet.
 	jobTokens, jobTokensAt float64
-	failRate         float64 // EWMA of request outcomes, 1 = failure
-	served           int     // requests completed (for the explain output)
+	failRate               float64 // EWMA of request outcomes, 1 = failure
+	served                 int     // requests completed (for the explain output)
 }
 
 // SchedulerConfig holds the scheduling knobs (GATEWAY_* env, see config.go).
@@ -495,8 +503,9 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 	}
 	health := wHealth * (1 - math.Min(1, n.sched.failRate))
 	latency := wLatency / 2 // not measured yet: neutral
-	if n.sched.startS > 0 && minStart > 0 {
-		latency = wLatency * math.Max(minStart, startFloor) / math.Max(n.sched.startS, startFloor)
+	start := effectiveStart(n.sched.startS, n.sched.startAt, minStart, now)
+	if start > 0 && minStart > 0 {
+		latency = wLatency * math.Max(minStart, startFloor) / math.Max(start, startFloor)
 	}
 	total := affinity + headroom + queue + speed + health + latency
 	why := Map{
@@ -505,7 +514,7 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 			"speed": round2(speed), "health": round2(health), "latency": round2(latency)},
 		"resident": f.resident != nil, "device": f.device, "device_gb": round2(f.total), "free_after_gb": round2(f.free),
 		"inflight": n.Inflight, "tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate),
-		"start_s": round3(n.sched.startS),
+		"start_s": round3(n.sched.startS), "start_s_effective": round3(start),
 	}
 	if len(f.evict) > 0 {
 		names := make([]string, 0, len(f.evict))
@@ -874,9 +883,22 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		if n.sched.startS == 0 {
 			n.sched.startS = start
 		} else {
-			n.sched.startS = (1-ewmaAlpha)*n.sched.startS + ewmaAlpha*start
+			// The average builds on the faded value, so a node probed again after a slow spell starts from
+			// where the score already put it.
+			n.sched.startS = (1-ewmaAlpha)*effectiveStart(n.sched.startS, n.sched.startAt, r.minStartLocked(), now) + ewmaAlpha*start
 		}
+		n.sched.startAt = now
 	}
+}
+
+// effectiveStart is a node's start latency for scoring: the measured average s, with the part above the quickest
+// node's (minStart) faded by the time since the newest sample (at), with half-life startHalfLife. s itself is
+// returned when nothing is measured, when the node is already the quickest, or when no time has passed.
+func effectiveStart(s, at, minStart, now float64) float64 {
+	if s <= 0 || minStart <= 0 || s <= minStart || at <= 0 || now <= at {
+		return s
+	}
+	return minStart + (s-minStart)*math.Exp2(-(now-at)/startHalfLife)
 }
 
 // jobTokensLocked refills and returns the mirror of n's job bucket (n.RatePerMin > 0). Caller holds r.mu.
