@@ -30,7 +30,7 @@ the mouse by zero pixels every few seconds to prove the real Windows input readi
 Idle-lost mode (added 2026-11-15, --expect-idle-lost window|user_input): the mock answers each prompt only after
 --hang seconds, so the eval is still running when an idle condition turns false, and the check is that the node
 stops it (`aborted` / `idle_lost`), the gateway counts it as aborted and stores no score. `window` gives the node one
-time window that closes about 90 s after the settling period ends, so it runs on any machine. `user_input` keeps the
+time window that closes about 150 s after the settling period ends, so it runs on any machine. `user_input` keeps the
 input rule at its default and, once the eval runs, this script makes a zero-pixel mouse move through the Windows
 API (mouse_event), so it runs on Windows only, on a machine nobody is using during the settling period.
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
@@ -472,10 +472,11 @@ def main() -> int:
                                  "require_no_user_input": args.expect_blocked == "user_input"}}
         window_end = None
         if lost == "window":
-            # One local-time window from a minute ago until about 90 s after the settling period ends, rounded up to
+            # One local-time window from a minute ago until about 150 s after the settling period ends (room for a node that
+            # starts slowly, such as the Go node on the PC), rounded up to
             # the next whole minute (the nodes read windows by the minute). Midnight wrap is allowed by every node.
             now = datetime.datetime.now().replace(second=0, microsecond=0)
-            window_end = now + datetime.timedelta(minutes=1 + (time.localtime().tm_sec + args.idle_after + 90) // 60)
+            window_end = now + datetime.timedelta(minutes=1 + (time.localtime().tm_sec + args.idle_after + 150) // 60)
             begin = now - datetime.timedelta(minutes=1)
             cfg["self_training"]["windows"] = [f"{begin:%H:%M}-{window_end:%H:%M}"]
         if lost == "user_input":
@@ -490,15 +491,16 @@ def main() -> int:
             _, s = http(node_status)
             return (s or {}).get("self_training") or {}
 
-        # Up to the settling period for the first status: against a real Ollama with many installed models the Go node
-        # answered its status only after about 30 s on the PC (batch st5, 2026-11-14), still inside the settling period.
+        # Up to 120 s for the first status: the Go node on the PC answered its status only after about 30 s against a
+        # real Ollama (batch st5, 2026-11-14) and after about a minute with the mock (batch st6, 2026-11-15). The settling
+        # period counts from the node's own start, so a late first reading still falls inside it.
         # Wait for the node's first idle reading, not only its first status: before it, a node's status page shows
         # "not idle" with no reason (the TypeScript node under load, cloud run 2026-11-15), which says nothing yet.
         def first_reading():
             s = node_st()
             return s if s.get("enabled") and (s.get("idle_blocked_by") or s.get("idle_ready")) else None
 
-        first = wait_for("node status", first_reading, max(30, args.idle_after - 5))
+        first = wait_for("node status", first_reading, 120)
         if not first:
             first = node_st() or None  # no reading in time: the check below shows what the node reported
         # Some nodes (TypeScript) list "settling" only when nothing else holds them, so in blocked mode the rule
@@ -553,8 +555,11 @@ def main() -> int:
             _, stats = http(ol_url + "/mock/stats")
             served = ((stats or {}).get("generations") or {}).get(MODEL, -1)
             c.check(0 <= served < 8, f"backend: the eval did not run all 8 generations ({served} started)")
-            st = node_st()
             token = "outside_windows" if lost == "window" else "user_input"
+            # The node may list only idle_work for a moment while the stopped eval winds down (Python node on the PC,
+            # batch st6), so poll briefly for the reason under test.
+            st = wait_for("node reason", lambda: (lambda s: s if token in (s.get("idle_blocked_by") or []) else None)(node_st()),
+                          20) or node_st()
             if lost == "window":
                 c.check(st.get("idle_ready") is False and token in (st.get("idle_blocked_by") or []),
                         f"node: not idle afterwards, held by {token} [node reports: {st.get('idle_blocked_by')}]")
