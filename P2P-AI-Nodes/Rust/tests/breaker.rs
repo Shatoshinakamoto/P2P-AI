@@ -122,3 +122,20 @@ fn a_free_port_that_never_answered_opens_the_breaker() {
     assert!(o.tags().is_err());
     assert!(o.down());
 }
+
+/// An address the NODE-SPEC 10.1 policy refused is a configuration (or DNS rebinding) problem, not an outage: the
+/// caller sees the policy error and the breaker stays closed. 192.0.2.1 (TEST-NET-1) is a remote address, refused
+/// for a plain-http local-only client before any connect.
+#[test]
+fn a_policy_refusal_does_not_open_the_breaker() {
+    fast_probe();
+    let o = Ollama::new("http://192.0.2.1:11434");
+    match o.tags() {
+        Err(HttpErr::Other(m)) => assert!(
+            m.contains(p2pnode::netpolicy::POLICY_REFUSED),
+            "want the policy error, got {m}"
+        ),
+        other => panic!("want the policy error, got {other:?}"),
+    }
+    assert!(!o.down(), "a policy refusal opened the breaker");
+}

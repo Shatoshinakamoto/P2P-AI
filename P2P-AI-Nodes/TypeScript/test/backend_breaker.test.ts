@@ -12,6 +12,8 @@ import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { BackendDown, Breaker } from "../src/breaker.js";
+import { Http } from "../src/http.js";
+import { PolicyError } from "../src/netpolicy.js";
 import { OllamaClient } from "../src/ollama.js";
 import { parse } from "../src/config.js";
 import { Node } from "../src/node.js";
@@ -70,6 +72,19 @@ test("a free port that never answered opens the breaker", async () => {
   const o = new OllamaClient(`http://127.0.0.1:${port}`);
   await assert.rejects(o.tags());
   assert.equal(o.down(), true);
+});
+
+test("an address the policy refused does not open the breaker", async () => {
+  // A lookup that answers like policyLookup for a name that resolved only to refused addresses (netpolicy.ts).
+  const refuse = (_h: string, _o: any, cb: any) => {
+    const e: any = new PolicyError("ollama_url resolved only to addresses the node policy does not allow");
+    e.code = "EPOLICY";
+    (typeof _o === "function" ? _o : cb)(e);
+  };
+  const br = new Breaker(async () => undefined);
+  const h = new Http("http://backend.test:11434", undefined, 5000, refuse, br);
+  await assert.rejects(h.json("GET", "/api/tags"), PolicyError);
+  assert.equal(br.isOpen(), false, "a policy refusal opened the breaker");
 });
 
 test("a stream the node stops itself does not open the breaker", async () => {

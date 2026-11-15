@@ -143,6 +143,8 @@ struct HttpClient::Impl {
     if (breaker && breaker->is_open()) throw HttpErr(0, BACKEND_DOWN);
   }
   void no_answer() const { if (breaker) breaker->trip(); }  // lookup, connect or header wait failed
+  // A failed acquire(): the name did not resolve (opens the breaker) or the policy refused every address (does not).
+  void lookup_failed(const HttpErr& e) const { if (std::string(e.what()) != POLICY_REFUSED) no_answer(); }
   void answered() const { if (breaker) breaker->ok(); }     // any status is an answer from a live backend
   Impl(const std::string& b, int t, const TlsConfig& tl, AddrPolicy p, int ct)
       : base(b), timeout(t), connect_timeout(ct > 0 ? ct : t), tls(tl), policy(p) {
@@ -241,8 +243,8 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   httplib::Client* cl = nullptr;
   try {
     cl = impl_->acquire(local);  // resolves the backend name with an address policy: a dead name fails here
-  } catch (const HttpErr&) {
-    impl_->no_answer();
+  } catch (const HttpErr& e) {
+    impl_->lookup_failed(e);
     throw;
   }
   if (method == "GET") r = cl->Get(path, h);
@@ -396,8 +398,8 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     // An abortable plain-http stream gets a client whose reads see ab->aborted() within 100 ms on every platform.
     if (ab) own = impl_->interruptible([ab] { return ab->aborted(); });
     if (!own) cl = impl_->acquire(local);
-  } catch (const HttpErr&) {
-    impl_->no_answer();  // the backend name did not resolve (or resolved to no allowed address)
+  } catch (const HttpErr& e) {
+    impl_->lookup_failed(e);
     throw;
   }
   if (ab) {

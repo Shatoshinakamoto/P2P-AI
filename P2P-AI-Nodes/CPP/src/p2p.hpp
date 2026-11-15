@@ -283,6 +283,9 @@ struct HttpErr : std::runtime_error {
 // SECURITY: bounded, fail-fast reaction to an unreachable backend (NIST SC-5, CWE-400); an HTTP error status from a
 // live backend never opens it; one prober thread at most (CWE-770). Thread-safe.
 constexpr const char* BACKEND_DOWN = "backend unreachable";
+// The error text of a lookup whose every address the NODE-SPEC 10.1 policy refused (src/netpolicy.cpp). Such a
+// refusal is a configuration or DNS rebinding problem, reported as itself; it never opens the breaker.
+constexpr const char* POLICY_REFUSED = "ollama_url resolved only to addresses the node policy does not allow";
 extern std::atomic<int> g_breaker_probe_ms;  // how often an open breaker probes (ms, default 1000); tests shorten it
 class BackendBreaker : public std::enable_shared_from_this<BackendBreaker> {
  public:

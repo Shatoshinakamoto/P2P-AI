@@ -129,9 +129,12 @@ impl Client {
             None => r.call(),
         };
         if let Some(b) = &self.breaker {
-            // A transport error means no answer at all (lookup, connect or header wait failed): open the breaker.
-            // Any status, an error status included, is an answer from a live backend.
+            // A transport error means no answer at all (lookup, connect or header wait failed): open the breaker,
+            // unless the NODE-SPEC 10.1 policy refused every address (a configuration or rebinding problem, reported
+            // as itself). Any status, an error status included, is an answer from a live backend.
             match &res {
+                Err(ureq::Error::Transport(t))
+                    if t.to_string().contains(crate::netpolicy::POLICY_REFUSED) => {}
                 Err(ureq::Error::Transport(_)) => b.trip(),
                 _ => b.ok(),
             }

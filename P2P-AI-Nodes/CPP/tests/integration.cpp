@@ -157,7 +157,10 @@ struct MockOllama : Srv {
           for (int i = 0; i < 200000; i++) {
             if (!sink.is_writable() || !sink.write(l.data(), l.size())) { endless_ended = true; return false; }
             endless_sent += l.size();
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            // A pause every 32 lines, not every line: on Windows a 1 ms sleep can last a full 15.6 ms timer tick, and
+            // 640 lines (the node's 8 x 400-byte read cap) with a tick each took 10 s, as long as the test waits
+            // (seen on the PC test machine 2026-11-15).
+            if (i % 32 == 31) std::this_thread::sleep_for(std::chrono::milliseconds(1));
           }
           endless_ended = true;
           sink.done();
@@ -2376,4 +2379,17 @@ TEST(run_inference_is_unavailable_while_the_backend_is_down) {
   CHECK_EQ(st(g.result("c1")["error"], "message"), std::string(BACKEND_DOWN));
   CHECK_EQ(event_code(last_event(g, "j1")), "unavailable");
   CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(3));
+}
+
+// An address the NODE-SPEC 10.1 policy refused is a configuration (or DNS rebinding) problem, not an outage: the
+// caller sees the policy error and the breaker stays closed. 192.0.2.1 (TEST-NET-1) is a remote address, refused for a
+// plain-http local-only client before any connect.
+TEST(backend_breaker_ignores_policy_refusals) {
+  auto br = std::make_shared<BackendBreaker>([] { return true; });
+  HttpClient c("http://192.0.2.1:11434", 5, {}, AddrPolicy{true, false});
+  c.set_breaker(br);
+  std::string msg;
+  try { c.call("GET", "/api/tags", nullptr); } catch (const HttpErr& e) { msg = e.what(); }
+  CHECK_EQ(msg, std::string(POLICY_REFUSED));
+  CHECK(!br->is_open());
 }

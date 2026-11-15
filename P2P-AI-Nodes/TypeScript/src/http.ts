@@ -6,6 +6,7 @@ import https from "node:https";
 import { readFileSync } from "node:fs";
 import { parsePins, pinMatches } from "./pins.js";
 import { BackendDown, type Breaker } from "./breaker.js";
+import { PolicyError } from "./netpolicy.js";
 import type { Config } from "./config.js";
 
 const MAX_RESPONSE = 64 * 1024 * 1024;
@@ -72,9 +73,10 @@ export class Http {
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
       req.on("error", (e) => {
-        // No answer at all (lookup, connect or header wait failed) opens the breaker; a request the node stopped
-        // itself, or an error after the answer began, says nothing about whether the backend is reachable.
-        if (br && !answered && !(e instanceof StoppedByNode)) br.trip();
+        // No answer at all (lookup, connect or header wait failed) opens the breaker. A request the node stopped
+        // itself, an address the NODE-SPEC 10.1 policy refused (a configuration or rebinding problem, reported as
+        // itself) and an error after the answer began say nothing about whether the backend is reachable.
+        if (br && !answered && !(e instanceof StoppedByNode) && !(e instanceof PolicyError)) br.trip();
         reject(e);
       });
       onReq?.(req);

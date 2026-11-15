@@ -4,6 +4,7 @@ package node
 // again (backend_breaker.go). Security: bounded waits on a dead backend (NIST SC-5, CWE-400).
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -78,5 +79,22 @@ func TestBackendBreakerIgnoresHTTPErrors(t *testing.T) {
 	}
 	if o.Down() {
 		t.Fatal("an HTTP 500 opened the breaker")
+	}
+}
+
+// An address the NODE-SPEC 10.1 policy refused is a configuration (or DNS rebinding) problem, not an outage: the
+// caller sees the policy error itself and the breaker stays closed (as in the Python, TypeScript, Rust and C++ nodes).
+func TestBackendBreakerIgnoresPolicyRefusals(t *testing.T) {
+	c := &Client{base: "http://backend.test:11434", hc: &http.Client{Transport: &http.Transport{
+		DialContext: func(context.Context, string, string) (net.Conn, error) {
+			return nil, policyErr("ollama_url resolved to an address the node policy does not allow")
+		},
+	}}}
+	withBreaker(c, &Client{})
+	if _, err := c.doCtx(context.Background(), "GET", "/api/tags", nil, nil); !errors.Is(err, ErrPolicy) {
+		t.Fatalf("err %v, want the policy error", err)
+	}
+	if c.breaker.open() {
+		t.Fatal("a policy refusal opened the breaker")
 	}
 }
