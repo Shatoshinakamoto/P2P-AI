@@ -68,8 +68,8 @@ The scripts are in the project's shared files (`gpu/`), recorded in the test run
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | cpu | no usable GPU | `qwen2.5-coder:7b` | 8K | 2 | auto / f16 | off | standard |
 | gpu-small | 8 to 15 GB GPU | `qwen2.5-coder:7b` | 16K | 2 | on / q8_0 | off | standard |
-| gpu-large | 16 GB+ GPU | `qwen2.5-coder:7b`; `qwen3-coder:30b` as an option (needs q8_0) | 16K | 2 (4 only for short prompts) | on / q8_0 | `embeddinggemma` | standard |
-| unified-64 | 64 to 127 GB unified memory | `qwen3-coder:30b` | 32K | 2 | on / q8_0 | `embeddinggemma` | large |
+| gpu-large | 16 GB+ GPU | `qwen2.5-coder:7b`; `qwen3-coder:30b` as an option (needs q8_0) | 16K | 2 (4 only for short prompts) | on / q8_0 | `embeddinggemma:latest` | standard |
+| unified-64 | 64 to 127 GB unified memory | `qwen3-coder:30b` | 32K | 2 | on / q8_0 | `embeddinggemma:latest` | large |
 | unified-128 | 128 GB+ unified memory | `qwen3-coder-next:q4_K_M` (52 GB), fallback `qwen3-coder:30b` | 32K | 2 | on / q8_0 | `qwen3-embedding:8b` | large |
 
 Owner decisions 2026-11-15: an "Apply these settings to my Ollama" checkbox is offered for host Ollama (off by default, confirmed twice, previous values saved so unticking restores them); the unified-128 model is Qwen3-Coder-Next with the 30B-A3B fallback (tags checked on ollama.com the same day); eval rounds stay on `qwen2.5-coder:7b`; the pool's `large` size preset is used only in the unified profiles. The option itself is added by the restructure work (PR 493).

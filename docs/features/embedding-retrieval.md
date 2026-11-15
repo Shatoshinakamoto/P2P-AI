@@ -47,11 +47,11 @@ flowchart LR
 ## 4. How to use it
 
 ```bash
-GATEWAY_CONTEXT_POOL=true P2P_EMBED_MODEL=embeddinggemma SMOKE_POOL_BUILD=1 \
+GATEWAY_CONTEXT_POOL=true P2P_EMBED_MODEL=embeddinggemma:latest SMOKE_POOL_BUILD=1 \
   docker compose -f deploy/compose.yml ... --profile autopilot run --rm autopilot-e2e
 ```
 
-On a host Ollama, also list the embedding model in `P2P_HOST_OLLAMA_MODELS` (ollama-guard's allow-list), for example `qwen2.5-coder:7b,embeddinggemma`.
+On a host Ollama, also list the embedding model in `P2P_HOST_OLLAMA_MODELS` (ollama-guard's allow-list), for example `qwen2.5-coder:7b,embeddinggemma:latest`. Use the tagged form: the node and gateway compare model names exactly.
 
 ## 5. Dependencies
 
