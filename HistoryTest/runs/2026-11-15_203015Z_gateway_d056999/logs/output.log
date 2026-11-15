@@ -1,0 +1,19 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.034s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.184s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	88.855s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.118s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.998s
+PASS node serves coder+embed
+PASS gateway embed model set
+PASS harness embed model set
+PASS default: coder only
+PASS default: no embed model
+PASS default: pool size standard
+PASS pool size large passed through
+PASS smoke_autopilot.py compiles
+compose-hardening-check: 90 passed, 0 failed
+PASS node dns_opt timeout:1 attempts:2 in compose config
+DOCUMENTATION.md is up to date
+total: 380 routes, 0 missing
+ALL CHECKS PASSED

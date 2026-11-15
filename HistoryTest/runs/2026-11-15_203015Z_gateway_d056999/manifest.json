@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b8bef79ed9ed160c3be432fe59412becb068476edc301eaacd13d672bae4c27",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "6cc89cc07d146f613719050e1eabe4a2c00538154b7f0d66ac0a2fdd248309d0",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "6c99b1556f19a74e270ad6987181be83001c6da7b7e12afc995bfa5a9a3334ef",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "794dd94d0ac568b6e698ccbf226b4a4b66b569dbd72eb8fb4f6facb36d226654",
+   "size": 860
+  },
+  "results/summary.txt": {
+   "sha256": "f1cc5fcb928afa578692dc28406a1ef948526b0d53660cb0e41dba6f35fc544d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c90fcd25c6085f19bc9f1c80d4ab139703b1f08c7d0f87ebe6b65adf651c039f",
+  "run_id": "2026-11-15_202308Z_load_23c9807"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "",
+  "commit": "d056999d2a73a0ee6ddfc5bc87018adadbc178df",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T20:30:15Z",
+  "dirty": false,
+  "duration_s": 133.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_203015Z_gateway_d056999",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Close enterprise-release gaps (pushed by GPU thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Backend-crash DNS bound (node dns_opt) + failover re-plan pause 5-50 ms on main 202df90: gateway suite, race, compose, d",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -771,3 +771,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_201455Z_load_4fc3c25,2026-11-15T20:14:55Z,load,4fc3c25,local/ts-crash-stall,user PC (Windows),pass,,,,"Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes with the node DNS bound (dns_opt)"
 2026-11-15_202112Z_gateway_23c9807,2026-11-15T20:21:12Z,gateway,23c9807,local/ts-crash-stall,user PC (Windows),pass,4,0,1,Go gateway suite (go1.27.3) with the 5-50 ms failover re-plan pause
 2026-11-15_202308Z_load_23c9807,2026-11-15T20:23:08Z,load,23c9807,local/ts-crash-stall,user PC (Windows),pass,,,,"Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes with the node DNS bound (dns_opt)"
+2026-11-15_203015Z_gateway_d056999,2026-11-15T20:30:15Z,gateway,d056999,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Backend-crash DNS bound (node dns_opt) + failover re-plan pause 5-50 ms on main 202df90: gateway suite, race, compose, d"
