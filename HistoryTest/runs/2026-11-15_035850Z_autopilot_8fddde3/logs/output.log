@@ -1,0 +1,9 @@
+--- PASS: TestAutopilotTersePrompts (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.022s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	82.328s
+usage: compose-hardening-check.py [-h] [-f FILE] [--profile PROFILE]
+                                  [--env-file ENV_FILE] [--running PROJECT]
+                                  [--placeholders] [--allow-public-ports]
+                                  [--helper-image HELPER_IMAGE]
+compose-hardening-check.py: error: unrecognized arguments: deploy/compose.yml

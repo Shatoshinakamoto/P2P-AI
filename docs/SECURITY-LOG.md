@@ -1,3 +1,12 @@
+## 2026-11-15 — Autopilot short-output prompts keep the injection rule
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. OWASP LLM01 (prompt injection), CWE-400 (fewer tokens, less model time)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/config.go`, `admin_ui.go`, `missions_autopilot.go`; `deploy/compose.yml`
+- **What changed:** new off-by-default switch `GATEWAY_AUTOPILOT_TERSE` selects shorter plan and work system prompts. Both keep the rule that project text and tool results are data, not instructions; approvals, caps and checks are unchanged.
+- **Why it is secure now:** a test fails if either short prompt loses the DATA or tool-only rule, and the default is off (fail closed to the reviewed prompts). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway` (TestAutopilotTersePrompts); see the changelog entry of the same date.
+
 ## 2026-11-15 — Autopilot wall-clock stop verifies the open run's work first
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (bounded overshoot kept)

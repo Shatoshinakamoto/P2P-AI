@@ -662,3 +662,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_030907Z_autopilot_4c329f7,2026-11-15T03:09:07Z,autopilot,4c329f7,,cloud container,pass,7,0,0,Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES
 2026-11-15_032329Z_selftrain_fc9727a,2026-11-15T03:23:29Z,selftrain,fc9727a,claude/project-thread-wray30,user PC (Windows),pass,68,0,,Self-training batch st6b on the Windows PC: rerun of the st6 idle-lost misses after the timing fixes
 2026-11-15_032350Z_selftrain_6af7f1f,2026-11-15T03:23:50Z,selftrain,6af7f1f,claude/project-thread-wray30,cloud container,pass,26,0,,"Idle-lost mode, cloud: Go and Python nodes after the timing fixes"
+2026-11-15_035850Z_autopilot_8fddde3,2026-11-15T03:58:50Z,autopilot,8fddde3,,cloud container,invalid,1,0,0,"INVALID (The compose hardening check was called with a wrong argument (path instead of -f), so the run exited 2. The Go part passed (vet, TestAutopilotTersePrompts, full package 82 s) but is re-run in"
+2026-11-15_040027Z_autopilot_8fddde3,2026-11-15T04:00:27Z,autopilot,8fddde3,,cloud container,pass,1,0,0,autopilot
