@@ -16344,7 +16344,7 @@ If no candidate could be reserved the client gets `503 no_capacity` with `Retry-
 | `quarantined` | 3 failures in a row (a success or a heartbeat resets the count; a capacity refusal neither resets nor adds to it), for `GATEWAY_NODE_QUARANTINE_SEC`; or set by an admin until cleared | no |
 | `draining` | set by an admin; running requests finish | no |
 | `provisioning` | a model load is in progress on the node (automatic provisioning, or an admin `POST /api/pull` to that peer); it still serves its loaded models | yes |
-| `busy` | requests in flight | yes, until `GATEWAY_NODE_MAX_INFLIGHT` |
+| `busy` | requests in flight | yes, until `GATEWAY_NODE_MAX_INFLIGHT` or the node's own limits (below) |
 | `ready` | online, idle | yes |
 
 **A full node is not a failing node** (2026-11-12, found by the load test,
@@ -16356,6 +16356,8 @@ that was asked is full, the client gets `503 no_capacity` with `Retry-After: 1`.
 two nodes at their limit were both quarantined and the model answered 503 for 30 s at a time. The count of busy
 refusals is `p2p_gateway_scheduler_busy_refusals_total` ([gateway-metrics.md](docs/features/gateway-metrics.md)). Federation members
 are unchanged: their `busy` answers still count toward quarantine ([federation-hub.md](docs/features/federation-hub.md)).
+
+**The node's own job limits** (2026-11-15). Every node reports `limits` `{max_concurrent_jobs, rate_limit_per_min}` in its capabilities (NODE-SPEC 7). The gateway then sends it no more jobs at once than `max_concurrent_jobs`, and keeps a mirror of its token bucket (full at `rate_limit_per_min`, refilled at that many a minute), so it skips a node that would refuse the job (`POST /v1/admin/scheduler/explain` lists it as "node is at its own job limit" or "... rate limit"). A busy refusal empties the mirror, which keeps it in step when another client uses the node. Values are whole numbers in 1-1024 and 1-100000; anything else means "not reported" and the node is routed as before. The limits only ever reduce the node's own share of work; the node still enforces them itself.
 
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
 count, so a node that answered heartbeats but failed every request kept getting work). Admin
@@ -42663,7 +42665,10 @@ The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
 
 **Capabilities** (`mode` ∈ PUBLIC|PRIVATE|TRUSTED|ADMIN_ONLY|DISABLED): `{peer_id, node_name, cpu_cores, system_ram_bytes,
 devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loaded_models, loaded:[{digest,name,vram_bytes}],
-mode, recommended_models:[name], compression:["gzip"]}`.
+mode, recommended_models:[name], compression:["gzip"], limits?:{max_concurrent_jobs, rate_limit_per_min}}`.
+`limits` (all five nodes since 2026-11-15) are the node's own section 7 limits as whole numbers. The Go gateway sends no
+more jobs than they allow (in flight, and a mirror of the token bucket), so a node is rarely handed work it must refuse;
+the node still enforces its own limits whatever the gateway does.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (all five nodes, when `sandbox_socket` is set and the runner answers): the runner's own
