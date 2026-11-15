@@ -40,6 +40,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [run-without-the-app.md](run-without-the-app.md) | Every volunteer setup choice with its hint, flag, default and what it opens (generated from `deploy/volunteer/options.json`) |
 | [files/volunteer-options.md](files/volunteer-options.md) | `deploy/volunteer/options.json`: the one list of setup choices the desktop app shows; format, every entry and how to add one |
 | [commands/volunteer-options.md](commands/volunteer-options.md) | `scripts/volunteer_options.py check` and `render`: keep the options list in step with `setup.sh` and generate the reference page |
+| [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
+| [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
+| [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
 | [restructure/desktop-app.md](restructure/desktop-app.md) | Plan: the desktop app's Node and Gateway views, Docker control limited to our containers, keys, TLS certificates and join files, security controls |
 | [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) | The all-in-one volunteer stack (`deploy/volunteer`, experimental): node, optional own gateway with local TLS, Ollama for the host's GPU or the host's Ollama, Linux sandbox, web tools, and isolation proven at every start; two releases (standard, and with a Windows 11 VM that needs KVM) |

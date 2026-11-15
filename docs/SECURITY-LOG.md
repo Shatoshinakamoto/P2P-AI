@@ -1,3 +1,12 @@
+## 2026-11-15 — Desktop app Node view; accepted advisories in Tauri's Linux stack
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2024-0429 / GHSA-wrw7-89jp-8q8g (glib 0.18.5, unsound `VariantStrIter`; no CVSS published), RUSTSEC-2024-0370 (proc-macro-error 1.0.4 unmaintained; informational). KEV: not listed. CWE-78, CWE-79, CWE-532, NIST AC-6
+- **Severity:** glib: unsoundness in an iterator the app never calls; proc-macro-error: build-time only, no known vulnerability
+- **Affected:** `P2P-AI-Desktop/app` (new); the two crates are in the Linux build only (Tauri, wry, tao, muda use GTK 3, whose Rust bindings stay on glib 0.18)
+- **What changed:** the Node view: no Tauri plugins and only `core:default`, six typed commands, strict CSP and `freezePrototype`, `textContent` only, every choice through `build_args`, Docker limited to `docker compose -p p2p-volunteer` with `up -d --wait` and `stop`, output cut and key-like text hidden, the join token in a 0600 file in a 0700 folder.
+- **Why it is secure now / why the risk is accepted:** the webview reaches nothing but the six commands (NIST AC-6, CWE-78); no remote content (CWE-79). The glib fix needs glib 0.20, which GTK 3 bindings cannot use; it goes away when Tauri moves its Linux backend. CI ignores exactly these two IDs and still fails on any other advisory. Review again at every Tauri update. This follows the project's standards; it is not a compliance claim.
+- **Verification:** OSV.dev check of all 420 locked crates (2026-11-15): only these two; `npm audit`: 0; view checks and tests: [2026-11-15_174208Z_desktop_852d893](../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md) (partial: the shell is not compiled in the cloud).
+
 ## 2026-11-15 — Desktop app core: allow-listed setup arguments
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-88, CWE-214, CWE-532, CWE-1333, NIST SI-10, NIST CM-7
