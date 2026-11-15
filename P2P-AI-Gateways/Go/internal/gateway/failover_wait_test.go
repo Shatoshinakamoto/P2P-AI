@@ -46,7 +46,7 @@ func fillNode(t *testing.T, gw *Gateway, name string) func() {
 func TestFailoverWaitsForAFullNodeAfterAFault(t *testing.T) {
 	shortFailoverWait(t, 2*time.Second)
 	for _, stream := range []bool{false, true} {
-		e := setup(t, nil)
+		e, buf := withLog(t, nil)
 		a := e.addNode("a", 24, nil)
 		b := e.addNode("b", 24, nil)
 		k := e.userKey(-1)
@@ -57,6 +57,13 @@ func TestFailoverWaitsForAFullNodeAfterAFault(t *testing.T) {
 		eq(t, r.status, 200, r.text)
 		eq(t, a.hits, 1, "the failing node was asked once")
 		eq(t, b.hits, 1, "the node that was full served the request")
+		// The access log says the request waited and found a node (NIST AU-2).
+		l := buf.lineFor(t, r.h.Get("X-Request-Id"))
+		eq(t, l["failover_wait"], "node_found", "failover_wait on the access log")
+		if ms, _ := l["failover_wait_ms"].(float64); ms < 50 || ms > 2000 {
+			t.Fatalf("failover_wait_ms = %v, want about 100", l["failover_wait_ms"])
+		}
+		eq(t, l["node_attempts"], 2.0, "node attempts")
 	}
 }
 
@@ -65,7 +72,7 @@ func TestFailoverWaitsForAFullNodeAfterAFault(t *testing.T) {
 func TestFailoverWaitEndsWithARetryable503(t *testing.T) {
 	shortFailoverWait(t, 200*time.Millisecond)
 	for _, stream := range []bool{false, true} {
-		e := setup(t, nil)
+		e, buf := withLog(t, nil)
 		a := e.addNode("a", 24, nil)
 		b := e.addNode("b", 24, nil)
 		k := e.userKey(-1)
@@ -85,13 +92,14 @@ func TestFailoverWaitEndsWithARetryable503(t *testing.T) {
 			t.Fatalf("the request took %s; the wait is 200 ms", took)
 		}
 		eq(t, b.hits, 0, "the full node was never asked")
+		eq(t, buf.lineFor(t, r.h.Get("X-Request-Id"))["failover_wait"], "gave_up", "failover_wait on the access log")
 	}
 }
 
 // No node is merely full: a node fault is answered 502 at once, as before; the request does not wait.
 func TestFailoverDoesNotWaitWithoutAFullNode(t *testing.T) {
 	shortFailoverWait(t, 5*time.Second)
-	e := setup(t, nil)
+	e, buf := withLog(t, nil)
 	a := e.addNode("a", 24, nil)
 	b := e.addNode("b", 24, nil)
 	k := e.userKey(-1)
@@ -104,6 +112,9 @@ func TestFailoverDoesNotWaitWithoutAFullNode(t *testing.T) {
 	}
 	eq(t, a.hits, 1, "a asked once")
 	eq(t, b.hits, 1, "b asked once")
+	if _, has := buf.lineFor(t, r.h.Get("X-Request-Id"))["failover_wait"]; has {
+		t.Fatal("a request that did not wait logged failover_wait")
+	}
 }
 
 // Saturated lists only nodes that would serve the model at the trust level and are at a capacity limit.

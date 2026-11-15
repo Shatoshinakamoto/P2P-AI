@@ -49,6 +49,7 @@ type planWalk struct {
 	until  time.Time  // end of the second pass
 	late   bool       // a node refused as busy in the second pass
 	gaveUp bool       // the second pass ended at failoverWait with nodes still full
+	began  time.Time  // start of the second pass (for the access log)
 }
 
 func (g *Gateway) walkPlan(ctx context.Context, nodes []*Node, body Map, replan replanFunc) *planWalk {
@@ -69,7 +70,8 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 	}
 	if !w.wait {
 		w.wait = true
-		w.until = time.Now().Add(failoverWait)
+		w.began = time.Now()
+		w.until = w.began.Add(failoverWait)
 	}
 	t := time.NewTicker(failoverPoll)
 	defer t.Stop()
@@ -77,6 +79,7 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 		ready, full := w.replan()
 		for _, n := range ready {
 			if l := w.take(n); l != nil {
+				w.logged("node_found")
 				return n, l
 			}
 		}
@@ -85,6 +88,7 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 		}
 		if !time.Now().Before(w.until) {
 			w.gaveUp = true
+			w.logged("gave_up")
 			return nil, nil
 		}
 		select {
@@ -93,6 +97,13 @@ func (w *planWalk) next() (*Node, *NodeLease) {
 		case <-t.C:
 		}
 	}
+}
+
+// logged records on the request's access log line how the wait ended ("node_found": a node not tried yet took the request;
+// "gave_up": failoverWait passed) and how long it took, so operators can see how often requests wait (NIST AU-2).
+func (w *planWalk) logged(how string) {
+	ms := time.Since(w.began).Milliseconds()
+	infoOf(w.ctx).update(func(x *reqInfo) { x.failoverWait, x.failoverWaitMs = how, ms })
 }
 
 // take reserves n unless this request already tried it. SECURITY: one attempt per node and request (CWE-400).
