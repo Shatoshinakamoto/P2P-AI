@@ -78,8 +78,9 @@ const (
 	missionAnswerMaxBytes = 32 << 10
 )
 
-// missionTick is how often the clock looks for due missions. A variable so tests can shorten it.
-var missionTick = 5 * time.Second
+// missionTick is how often the clock looks for due missions (1 s, so an Auto-approve mission's 2-second pace holds; a
+// look only compares NextAt under the lock). A variable so tests can shorten it.
+var missionTick = 1 * time.Second
 
 // missionEvent is one line of a mission's status log.
 type missionEvent struct {

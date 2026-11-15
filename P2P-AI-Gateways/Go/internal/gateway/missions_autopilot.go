@@ -66,6 +66,18 @@ const (
 	maxEscalations    = 3  // fail-safe retry: the allowance doubles up to this many times (3 -> 6 -> 12 -> 24 attempts)
 )
 
+// autopilotPace is how long a mission waits after a plan (gap) and between looks at its running agent run (poll), in
+// seconds. An Auto-approve mission has no person to wait for: each pending call is approved on the next look, so a
+// 10-second look cost up to 15 s per tool call and the 20-second gap ~20 s per cycle (eval quick round 1: about 270 of
+// 1,421 task seconds). It looks every 2 s instead. SECURITY: the extra looks read in-memory state only; the token,
+// time and cycle caps, the approval guard and the audit events are unchanged (NIST SC-5, AU-2).
+func autopilotPace(m *mission) (gap, poll int64) {
+	if m.AutoApprove {
+		return 2, 2
+	}
+	return autopilotGapS, autopilotPollS
+}
+
 // escalationFactor is 2^level, the multiplier of every per-mission allowance at an escalation level (0..maxEscalations).
 func escalationFactor(level int) int {
 	if level < 0 {
@@ -660,7 +672,8 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 					s.eventLocked(m, "approval_decided", "the run goes on")
 				}
 			}
-			m.NextAt = time.Now().Unix() + autopilotPollS
+			_, poll := autopilotPace(m)
+			m.NextAt = time.Now().Unix() + poll
 			s.mu.Unlock()
 			return
 		}
@@ -1019,7 +1032,8 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	if m.State != missionRunning {
 		return
 	}
-	m.NextAt = time.Now().Unix() + autopilotGapS
+	gap, _ := autopilotPace(m)
+	m.NextAt = time.Now().Unix() + gap
 	if planFell != "" {
 		// The constrained call failed and the plan was asked for again without the schema (missions_plan_format.go).
 		s.eventLocked(m, "plan_format_fallback", planFell)
@@ -1086,7 +1100,8 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 	}
 	s.eventLocked(m, "run_started", "cycle "+itoa(m.Cycle)+": "+title)
-	m.NextAt = time.Now().Unix() + autopilotPollS
+	_, poll := autopilotPace(m)
+	m.NextAt = time.Now().Unix() + poll
 }
 
 // relevantFiles returns up to n project paths (from files, already cleaned and sorted) that text names, by full path
