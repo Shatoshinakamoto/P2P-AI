@@ -1,0 +1,10 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.049s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.210s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	94.004s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.129s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	33.810s
+PASS load-soak.sh parses
+DOCUMENTATION.md is up to date
+total: 380 routes, 0 missing
+ALL CHECKS PASSED
