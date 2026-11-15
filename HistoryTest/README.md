@@ -157,6 +157,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-15 17:42:00 | gateway | `5a5fed7` | pass | [PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening](runs/2026-11-15_174200Z_gateway_5a5fed7/RUN.md) |
 | 2026-11-15 17:37:28 | node-rust | `23c94fe` | pass | [PR 495 retest: Rust node suite](runs/2026-11-15_173728Z_node-rust_23c94fe/RUN.md) |
 | 2026-11-15 17:37:01 | node-typescript | `23c94fe` | pass | [PR 495 retest: TypeScript node suite](runs/2026-11-15_173701Z_node-typescript_23c94fe/RUN.md) |
+| 2026-11-15 17:34:56 | desktop | `da77963` | pass | [Desktop app core: options list checks and setup argument list](runs/2026-11-15_173456Z_desktop_da77963/RUN.md) |
 | 2026-11-15 17:34:17 | node-python | `23c94fe` | pass | [PR 495 retest: Python node suite](runs/2026-11-15_173417Z_node-python_23c94fe/RUN.md) |
 | 2026-11-15 17:33:41 | node-go | `23c94fe` | pass | [PR 495 retest: Go node suite](runs/2026-11-15_173341Z_node-go_23c94fe/RUN.md) |
 | 2026-11-15 17:31:29 | gateway | `23c94fe` | pass | [PR 495 retest: Go gateway suite on main d2491a32](runs/2026-11-15_173129Z_gateway_23c94fe/RUN.md) |

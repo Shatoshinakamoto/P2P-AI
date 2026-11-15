@@ -98,5 +98,4 @@ this crate.
 
 ## 8. Test evidence
 
-* `P2P-AI-Desktop/core/tests/options_list.rs`, 9 tests: see the HistoryTest run linked from the
-  [changelog](../CHANGELOG.md) entry of 2026-11-15 "Desktop app core".
+* `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [{R}](../../HistoryTest/runs/{R}/RUN.md).

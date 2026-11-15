@@ -1,3 +1,12 @@
+## 2026-11-15 - Desktop app core
+
+### Added
+- `P2P-AI-Desktop/core`: the desktop app's Rust core (restructure step 6, phase 1). It reads `deploy/volunteer/options.json`, checks every choice against the list's allow-lists, `requires` rules, roles and second confirmations, and builds `setup.sh`'s argument list, never a shell string. The token is passed only as `--token-file PATH`, and values starting with `-` are refused ([features/desktop-app-core.md](features/desktop-app-core.md)).
+- CI: `cargo audit` also covers `P2P-AI-Desktop/core`; the Rust job finds the crate by itself.
+
+### Test evidence
+- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests).
+
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 
 ### Fixed
