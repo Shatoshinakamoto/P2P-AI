@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cbab5106bda9986d29a9d62b296545bc18a5a8403431b5e76c44f17f5ca03778",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "53b356411eac1bf215d83b2113c1fdd166cd4c066405ad252caa388848d54005",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "464be2fd6008dc2336890df5d530aa285bcc7a668c3cef610cd21f13ce9f43c3",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "90e4bb19b44578ff6afba92203a7e529ac3c97625a888d7bb9d9aa147c977327",
+   "size": 4338
+  },
+  "results/summary.txt": {
+   "sha256": "4e1c33369c1eb2d6c4a6247e2a73c8f9c6784868528feb38552ea1a75c357c77",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a9672068a943b0b548f05f41bdab3d41758bd4bfee7f6f34cd7bf9ce96590f7c",
+  "run_id": "2026-11-15_035805Z_scripts_d543eb2"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "487",
+  "collected_utc": "",
+  "commit": "6d9fdc196163560ae4f87eb877ecda97809432df",
+  "count_unit": "",
+  "date_utc": "2026-11-15T04:19:29Z",
+  "dirty": false,
+  "duration_s": 11.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_041929Z_scripts_6d9fdc1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Speed up CPU model and test runs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests: ollama_replay proxy, ollama_guard operator placement, cpu_bench llama.cpp mode",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -660,3 +660,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_032019Z_perf_d543eb2,2026-11-15T03:20:19Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),partial,7,5,,"CPU inference benchmark round 1 on the PC: qwen2.5-coder:7b in the eval Ollama image (baseline, flash attention + q8 KV,"
 2026-11-15_033737Z_perf_d543eb2,2026-11-15T03:37:37Z,perf,d543eb2,claude/project-thread-bzpfed,user PC (Windows),pass,12,0,,"CPU inference benchmark round 2 on the PC: thread and batch sweep in Docker, native Windows Ollama CPU-only"
 2026-11-15_035805Z_scripts_d543eb2,2026-11-15T03:58:05Z,scripts,d543eb2,claude/project-thread-bzpfed,cloud container,pass,6,0,0,Unit tests of scripts/cpu_bench.py (CPU inference benchmark)
+2026-11-15_041929Z_scripts_6d9fdc1,2026-11-15T04:19:29Z,scripts,6d9fdc1,487,cloud container,pass,23,0,0,"Unit tests: ollama_replay proxy, ollama_guard operator placement, cpu_bench llama.cpp mode"

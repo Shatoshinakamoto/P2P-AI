@@ -1,5 +1,14 @@
 ## 2026-11-15 - CPU speed-ups: where eval time goes, Ollama settings benchmark, ranked plan
 
+Ranks 4 to 7 of the plan (approved by Pheonix 2026-11-15; ranks 2 and 3 are in the Go gateway, Autopilot thread):
+
+### Added
+- `deploy/ollama_replay.py`, `deploy/Dockerfile.ollama-replay`, `deploy/compose.replay.yml` ([command page](commands/ollama-replay.md)): record, replay or hybrid proxy between node and Ollama, so engine-only eval rounds replay recorded answers. Test only.
+- `deploy/compose.ollama.yml`: `P2P_OLLAMA_NUM_PARALLEL` (empty by default, so existing stacks are unchanged).
+- `deploy/ollama_guard.py`: operator-only `GUARD_NUM_GPU` / `GUARD_NUM_THREAD` (from `P2P_HOST_OLLAMA_NUM_GPU` / `_NUM_THREAD` in `compose.host-ollama.yml`) for CPU-only eval rounds on the host Ollama; the node still cannot set them.
+- `scripts/cpu_bench.py --api llamacpp`: times a llama.cpp server (speculative decoding with a draft model), with draft acceptance counts and an answer digest to check answers are identical.
+- Cloud unit run [2026-11-15_041929Z_scripts_6d9fdc1](../HistoryTest/runs/2026-11-15_041929Z_scripts_6d9fdc1/RUN.md) (23 of 23 pass).
+
 Requested by Pheonix (faster CPU eval rounds with the same model). Page: [features/cpu-speedups.md](features/cpu-speedups.md).
 
 ### Added
