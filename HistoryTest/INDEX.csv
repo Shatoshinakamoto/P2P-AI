@@ -656,4 +656,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-14_193900Z_autopilot_e0bb96f,2026-11-14T19:39:00Z,autopilot,e0bb96f,,user PC (Windows),partial,251,49,0,"Autopilot eval round 8 on the PC: experience-hints A/B, B arm (hints on), qwen2.5-coder:7b (e0bb96f)"
 2026-11-14_193934Z_node-go_22f5850,2026-11-14T19:39:34Z,node-go,22f5850,claude/project-thread-wray30,cloud container,pass,10,0,,Cloud checks of the chaos-runs bundle rebased on main f332621
 2026-11-15_024925Z_autopilot_2c780b5,2026-11-15T02:49:25Z,autopilot,2c780b5,,cloud container,pass,1,0,0,Go gateway tests with the final check after the time limit
+2026-11-15_025447Z_selftrain_8eac299,2026-11-15T02:54:47Z,selftrain,8eac299,claude/project-thread-wray30,user PC (Windows),partial,90,4,,Self-training batch st6 on the Windows PC: an eval stops when idle is lost (all five nodes)
+2026-11-15_030425Z_selftrain_774cbca,2026-11-15T03:04:25Z,selftrain,774cbca,claude/project-thread-wray30,cloud container,pass,13,0,,"Idle-lost mode, cloud: TypeScript node under full CPU load after the first-reading fix"
+2026-11-15_030425Z_selftrain_8eac299,2026-11-15T03:04:25Z,selftrain,8eac299,claude/project-thread-wray30,cloud container,partial,89,1,,"Idle-lost mode, cloud: Go, Python, Rust and TypeScript nodes; the time window closes mid-eval"
 2026-11-15_030907Z_autopilot_4c329f7,2026-11-15T03:09:07Z,autopilot,4c329f7,,cloud container,pass,7,0,0,Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES
+2026-11-15_032329Z_selftrain_fc9727a,2026-11-15T03:23:29Z,selftrain,fc9727a,claude/project-thread-wray30,user PC (Windows),pass,68,0,,Self-training batch st6b on the Windows PC: rerun of the st6 idle-lost misses after the timing fixes
+2026-11-15_032350Z_selftrain_6af7f1f,2026-11-15T03:23:50Z,selftrain,6af7f1f,claude/project-thread-wray30,cloud container,pass,26,0,,"Idle-lost mode, cloud: Go and Python nodes after the timing fixes"

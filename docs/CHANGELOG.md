@@ -1,3 +1,27 @@
+## 2026-11-15 - Self-training check: an eval stops when idle is lost
+
+### Added
+- `scripts/selftrain_e2e.py --expect-idle-lost window|user_input` (and `--hang S`): the mock answers slowly, then the
+  node's time window closes (any OS) or a zero-pixel mouse move is made (Windows) while the eval runs; the check is
+  that the node stops it (`idle_lost`), the gateway counts it as aborted and stores no score
+  ([selftrain-e2e.md](commands/selftrain-e2e.md)).
+- `deploy/mock_ollama.py`: `MOCK_OLLAMA_HANG_S` (0-120, default 0), a wait before each `/api/generate` answer
+  ([configuration/deploy-compose.md](configuration/deploy-compose.md)).
+
+### Fixed
+- `selftrain_e2e.py`: the settling check waits up to 120 s for the node's first idle reading (a TypeScript node under
+  load answered before it, and the Go node on the PC took about a minute to answer); after an abort it polls up to
+  20 s for the reason under test; in `user_input` mode, input just before the run also counts as "not idle yet".
+
+### Test evidence
+- Cloud: [2026-11-15_030425Z_selftrain_8eac299](../HistoryTest/runs/2026-11-15_030425Z_selftrain_8eac299/RUN.md),
+  [2026-11-15_030425Z_selftrain_774cbca](../HistoryTest/runs/2026-11-15_030425Z_selftrain_774cbca/RUN.md),
+  [2026-11-15_032350Z_selftrain_6af7f1f](../HistoryTest/runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md).
+- Windows PC batch st6: [2026-11-15_025447Z_selftrain_8eac299](../HistoryTest/runs/2026-11-15_025447Z_selftrain_8eac299/RUN.md)
+  (every node stopped the eval with `idle_lost`; 90 passed, 4 check-timing misses).
+- Windows PC batch st6b: [2026-11-15_032329Z_selftrain_fc9727a](../HistoryTest/runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md)
+  (the four misses again with the fixed script, 68 of 68).
+
 ## 2026-11-15 - Autopilot evals: quick tier and `SMOKE_MAX_CYCLES` (shorter PC runs, same model)
 
 ### Added

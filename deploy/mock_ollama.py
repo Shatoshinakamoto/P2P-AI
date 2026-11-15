@@ -215,6 +215,16 @@ def main() -> int:
             {"status": "pulling " + "a" * 12, "digest": "sha256:" + "a" * 64, "total": total, "completed": total * i // lines}
             for i in range(lines)] + [{"status": "verifying sha256 digest"}, {"status": "success"}]
         srv.owner.pull_delay, srv.owner.pull_size = 0.5, total
+    # MOCK_OLLAMA_HANG_S (0-120, default 0 = answer at once, added 2026-11-15) makes every /api/generate wait that many
+    # seconds before its first chunk, like a slow model on a busy machine. scripts/selftrain_e2e.py --expect-idle-lost
+    # uses it so an eval is still running when an idle condition turns false. The handler thread waits the full time
+    # even when the caller hangs up; other requests are not blocked (one thread per request).
+    # SECURITY: whole seconds in a closed range (CWE-20); a hang cannot exceed 120 s per request (CWE-400).
+    hang_text = os.environ.get("MOCK_OLLAMA_HANG_S", "0")
+    if not hang_text.isdigit() or int(hang_text) > 120:
+        print("MOCK_OLLAMA_HANG_S must be 0-120", file=sys.stderr)
+        return 2
+    srv.owner.hang = float(int(hang_text))
     srv.serve_forever()
     return 0
 

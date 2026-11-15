@@ -1,0 +1,11 @@
+id: 2026-11-15_025447Z_selftrain_8eac299
+verdict: partial
+verdict_reason: not recorded
+passed: 90
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1176.0
+commit: 8eac299e
+machine: pc
