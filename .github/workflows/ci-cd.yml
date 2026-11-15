@@ -318,7 +318,7 @@ jobs:
       - name: govulncheck
         run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go P2P-AI-Clients/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit
-        run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust; do (cd "$d" && cargo audit); done
+        run: for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust P2P-AI-Desktop/core; do (cd "$d" && cargo audit); done
       - name: pip-audit
         run: |
           for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
