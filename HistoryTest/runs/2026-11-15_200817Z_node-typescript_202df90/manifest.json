@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1186329455862d078d4b3d9707655b22f0f4fd6450cd29661fd6b902a68726e4",
+   "size": 1781
+  },
+  "command.txt": {
+   "sha256": "d71bdf4c12cc1a460dbaa754d64940f846ad55c80047b197d110df371388b084",
+   "size": 237
+  },
+  "environment.md": {
+   "sha256": "e062ed3f81db7857b5d29a1ab375a78c0bc6545ba18af75fa2bef71fe0ff2e6d",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "e1c353e2f0a09b46dd486ca57d29a27704e5f4c4ec9767fd4e2fab046f240d43",
+   "size": 914
+  },
+  "results/summary.txt": {
+   "sha256": "a23eff7af18c99339fc49ca629bd393faa86284941f964cab011164e8b0e12a3",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a88f4697a5f911abbf1856bf964e1dfbb3ac2be0e9f4bdb21bafb5d126260fd8",
+  "run_id": "2026-11-15_200609Z_node-typescript_202df90"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "local/ts-crash-stall",
+  "collected_utc": "",
+  "commit": "202df90a59a540db973c977b6c7b4589908c6e8a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:08:17Z",
+  "dirty": false,
+  "duration_s": 45.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_200817Z_node-typescript_202df90",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "TypeScript node stall after a backend crash (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Diagnostic: the same lookups with resolver options timeout:1 attempts:2",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

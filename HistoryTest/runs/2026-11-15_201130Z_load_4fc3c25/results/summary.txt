@@ -1,0 +1,11 @@
+id: 2026-11-15_201130Z_load_4fc3c25
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 204.2
+commit: 4fc3c25c34c272c6be893c845fba41727edc52c4
+machine: pc

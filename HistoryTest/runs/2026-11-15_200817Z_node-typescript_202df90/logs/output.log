@@ -1,0 +1,26 @@
+== with --dns-opt timeout:1 --dns-opt attempts:2
+== alive:
+[REDACTED:private-ip]      STREAM diag-victim
+== killed diag-victim at 20:08:19
+== ubuntu:26.04 (glibc getaddrinfo, AF_UNSPEC):
+getent ahosts   exit=2 2006 ms
+getent ahosts   exit=2 2006 ms
+getent ahostsv4 exit=2 2006 ms
+getent ahostsv4 exit=2 2004 ms
+== node:22-trixie-slim (the TypeScript node image's base):
+lookup all:true            EAI_AGAIN 3007 ms
+lookup family 4            EAI_AGAIN 2003 ms
+lookup family 6            ENOTFOUND 2 ms
+lookup 4 and 6 in parallel ENOTFOUND 2003 ms
+resolve4 (c-ares)          ENOTFOUND 9969 ms
+lookup all:true            EAI_AGAIN 3005 ms
+lookup family 4            EAI_AGAIN 2003 ms
+lookup family 6            ENOTFOUND 2 ms
+lookup 4 and 6 in parallel ENOTFOUND 2003 ms
+resolve4 (c-ares)          ENOTFOUND 6962 ms
+== resolv.conf in the node image:
+
+nameserver 127.0.0.11
+options timeout:1 attempts:2 ndots:0
+
+DONE

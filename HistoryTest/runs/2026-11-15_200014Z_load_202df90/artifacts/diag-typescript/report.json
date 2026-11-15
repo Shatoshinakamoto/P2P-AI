@@ -1,0 +1,151 @@
+{
+  "config": {
+    "concurrency": 4,
+    "duration_s": 180,
+    "rate": 1.5,
+    "keys": 2,
+    "stream": "mixed",
+    "max_tokens": 32,
+    "model": "mock-model:1b",
+    "allow_status": [
+      429,
+      503
+    ],
+    "max_error_rate": 0.02,
+    "max_p95_ms": 0.0,
+    "min_ok_rps": 0.0,
+    "require_recovery": true,
+    "gateway": "http://127.0.0.1:18080"
+  },
+  "elapsed_s": 181.4,
+  "requests": 268,
+  "ok": 268,
+  "expected_refusals": 0,
+  "errors": 0,
+  "error_rate": 0.0,
+  "throughput_rps": 1.48,
+  "ok_rps": 1.48,
+  "by_status": {
+    "200": 268
+  },
+  "latency_ok_total": {
+    "count": 268,
+    "mean_ms": 66.1,
+    "p50_ms": 10.0,
+    "p95_ms": 17.0,
+    "p99_ms": 23.1,
+    "max_ms": 7329.2
+  },
+  "latency_ok_first_chunk": {
+    "count": 134,
+    "mean_ms": 65.5,
+    "p50_ms": 9.4,
+    "p95_ms": 16.3,
+    "p99_ms": 20.8,
+    "max_ms": 7328.3
+  },
+  "windows": [
+    {
+      "window": 0,
+      "start_s": 0,
+      "requests": 48,
+      "errors": 0,
+      "rps": 1.6,
+      "latency_ok": {
+        "count": 48,
+        "mean_ms": 14.4,
+        "p50_ms": 15.7,
+        "p95_ms": 19.0,
+        "p99_ms": 23.1,
+        "max_ms": 23.2
+      }
+    },
+    {
+      "window": 1,
+      "start_s": 30,
+      "requests": 44,
+      "errors": 0,
+      "rps": 1.47,
+      "latency_ok": {
+        "count": 44,
+        "mean_ms": 13.0,
+        "p50_ms": 12.8,
+        "p95_ms": 16.3,
+        "p99_ms": 17.0,
+        "max_ms": 17.5
+      }
+    },
+    {
+      "window": 2,
+      "start_s": 60,
+      "requests": 40,
+      "errors": 0,
+      "rps": 1.33,
+      "latency_ok": {
+        "count": 40,
+        "mean_ms": 377.3,
+        "p50_ms": 10.3,
+        "p95_ms": 381.8,
+        "p99_ms": 7327.1,
+        "max_ms": 7329.2
+      }
+    },
+    {
+      "window": 3,
+      "start_s": 90,
+      "requests": 46,
+      "errors": 0,
+      "rps": 1.53,
+      "latency_ok": {
+        "count": 46,
+        "mean_ms": 10.9,
+        "p50_ms": 9.7,
+        "p95_ms": 15.8,
+        "p99_ms": 15.9,
+        "max_ms": 15.9
+      }
+    },
+    {
+      "window": 4,
+      "start_s": 120,
+      "requests": 46,
+      "errors": 0,
+      "rps": 1.53,
+      "latency_ok": {
+        "count": 46,
+        "mean_ms": 9.7,
+        "p50_ms": 9.5,
+        "p95_ms": 13.7,
+        "p99_ms": 14.9,
+        "max_ms": 14.9
+      }
+    },
+    {
+      "window": 5,
+      "start_s": 150,
+      "requests": 44,
+      "errors": 0,
+      "rps": 1.47,
+      "latency_ok": {
+        "count": 44,
+        "mean_ms": 9.2,
+        "p50_ms": 9.1,
+        "p95_ms": 10.1,
+        "p99_ms": 10.4,
+        "max_ms": 10.5
+      }
+    },
+    {
+      "window": 6,
+      "start_s": 180,
+      "requests": 0,
+      "errors": 0,
+      "rps": 0.0,
+      "latency_ok": {
+        "count": 0
+      }
+    }
+  ],
+  "verdict": "pass",
+  "failed_checks": []
+}

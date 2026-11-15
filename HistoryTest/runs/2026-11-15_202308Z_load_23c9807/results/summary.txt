@@ -1,0 +1,11 @@
+id: 2026-11-15_202308Z_load_23c9807
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 220.1
+commit: 23c980730b0bc2a7d26850d44a9a0df9e116ca23
+machine: pc

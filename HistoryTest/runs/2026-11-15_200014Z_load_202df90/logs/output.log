@@ -1,0 +1,13 @@
+load: 4 clients, 2 keys, 180s, stream=mixed, model=mock-model:1b
+requests 268  ok 268  expected refusals 0  errors 0  error rate 0.0000  1.48 req/s
+latency ok: p50 10.0 ms  p95 17.0 ms  p99 23.1 ms  max 7329.2 ms
+by status: 200=268
+  window   0 +     0s      48 req     0 err  p95 19.0 ms
+  window   1 +    30s      44 req     0 err  p95 16.3 ms
+  window   2 +    60s      40 req     0 err  p95 381.8 ms
+  window   3 +    90s      46 req     0 err  p95 15.8 ms
+  window   4 +   120s      46 req     0 err  p95 13.7 ms
+  window   5 +   150s      44 req     0 err  p95 10.1 ms
+  window   6 +   180s       0 req     0 err  p95 None ms
+VERDICT pass
+results in C:/Users/[REDACTED:username]/AppData/Local/Temp/claude/6c4a321675c8b9d1/bedf38a0-b95d-4f8f-9a17-a24de7ddb2e3/scratchpad/chaos/diag-typescript (report.json, stats.csv, load.log, metrics-end.txt, stack.log, chaos.log)
