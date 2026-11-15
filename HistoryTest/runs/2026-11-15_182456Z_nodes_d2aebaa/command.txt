@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+timeout 590 bash /tmp/claude-0/-home-user/5ed9fb52-5dad-52fc-b4f9-01da322e81d1/scratchpad/jl-check.sh /home/user/P2P-AI
