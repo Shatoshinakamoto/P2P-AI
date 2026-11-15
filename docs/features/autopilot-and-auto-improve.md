@@ -327,6 +327,7 @@ only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the sli
 | 6 | 19f7c12 | 6 of 10 (find_definition, broken files rolled back; inventory passes, two_files fails) | [2026-11-12_005200Z_autopilot_19f7c12](../../HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) |
 | 7 | 13f8b01 | weak tasks repeated: 3 of 11 runs (A arm, hints off) | [2026-11-14_184812Z_autopilot_13f8b01](../../HistoryTest/runs/2026-11-14_184812Z_autopilot_13f8b01/RUN.md) |
 | 8 | e0bb96f | hints on (B arm): seed 4 of 5, weak 1 of 10 | [2026-11-14_193900Z_autopilot_e0bb96f](../../HistoryTest/runs/2026-11-14_193900Z_autopilot_e0bb96f/RUN.md) |
+| quick 1 | d543eb2 | quick tier baseline: 2 of 3 (calc, inventory; two_files stopped at 3 cycles), 41 min wall, 52% of task time in the model | [2026-11-15_035700Z_autopilot_d543eb2](../../HistoryTest/runs/2026-11-15_035700Z_autopilot_d543eb2/RUN.md) |
 
 Cloud unit runs of the 2026-11-12 changes: [minute limit](../../HistoryTest/runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md), [find_definition hint](../../HistoryTest/runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md), [broken tests rank worst](../../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md).
 

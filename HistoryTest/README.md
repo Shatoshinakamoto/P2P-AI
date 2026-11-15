@@ -157,6 +157,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-15 04:18:05 | autopilot | `fe4443c` | pass | [autopilot](runs/2026-11-15_041805Z_autopilot_fe4443c/RUN.md) |
 | 2026-11-15 04:00:27 | autopilot | `8fddde3` | pass | [autopilot](runs/2026-11-15_040027Z_autopilot_8fddde3/RUN.md) |
 | 2026-11-15 03:58:50 | autopilot | `8fddde3` | invalid | [INVALID (The compose hardening check was called with a wrong argument (path instead of -f), so the run exited 2. The Go part passed (vet, TestAutopilotTersePrompts, full package 82 s) but is re-run in](runs/2026-11-15_035850Z_autopilot_8fddde3/RUN.md) |
+| 2026-11-15 03:57:00 | autopilot | `d543eb2` | partial | [autopilot](runs/2026-11-15_035700Z_autopilot_d543eb2/RUN.md) |
 | 2026-11-15 03:23:50 | selftrain | `6af7f1f` | pass | [Idle-lost mode, cloud: Go and Python nodes after the timing fixes](runs/2026-11-15_032350Z_selftrain_6af7f1f/RUN.md) |
 | 2026-11-15 03:23:29 | selftrain | `fc9727a` | pass | [Self-training batch st6b on the Windows PC: rerun of the st6 idle-lost misses after the timing fixes](runs/2026-11-15_032329Z_selftrain_fc9727a/RUN.md) |
 | 2026-11-15 03:09:07 | autopilot | `4c329f7` | pass | [Eval task and tier check; smoke script compiles with SMOKE_MAX_CYCLES](runs/2026-11-15_030907Z_autopilot_4c329f7/RUN.md) |
