@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e695f3d93d5a3e3c6d7c2a8d0be335f9c8ab8b2785196d01d87423adc4f74865",
+   "size": 2124
+  },
+  "artifacts/dnsprobe-copy.py": {
+   "sha256": "6818ce4097cb236cdd2cf3cfc30c6662013eaa74bc6ffa890f8d5d631c99f3bf",
+   "size": 724
+  },
+  "command.txt": {
+   "sha256": "478962d006c7ab4b9f378ea3c2d73f5f6a11b87c244c3e94c1a85c73003272ab",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "5af45c6fed93709a674c19ac6bf110a1d65ff9909cce3edfc5f5ce1b6e71225f",
+   "size": 119
+  },
+  "logs/dns-diag.log": {
+   "sha256": "3def84caff733f2b00102eb4e045986fc69337756795405f9a0779bb8bc706f0",
+   "size": 653
+  },
+  "results/summary.txt": {
+   "sha256": "3406f538b32cbaca83ab36f2845de6e3a678190c6cb2bc599270d198551702ae",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21532ddd25594528265d41042c31e9fc7d11815dd97c9975c788c62fb11b0691",
+  "run_id": "2026-11-15_180114Z_load_0ffd56b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "2026-11-15T18:05:05Z",
+  "commit": "8c66a441",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:58:00Z",
+  "dirty": false,
+  "duration_s": 15.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175800Z_load_8c66a44",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dns-diag.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Backend-crash stall fix (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "Diagnosis: a killed backend container's name takes about 4 s to fail to resolve on Docker Desktop",
+  "verdict": "pass",
+  "verdict_reason": "the measurement answered the question"
+ },
+ "schema": 1
+}

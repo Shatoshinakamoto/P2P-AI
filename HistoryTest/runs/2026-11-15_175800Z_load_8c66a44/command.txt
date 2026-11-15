@@ -1,0 +1,1 @@
+python dnsprobe.py mock-ollama-b 11434 (in a container on p2p-load_p2p), docker kill -s SIGKILL p2p-load-mock-ollama-b-1, then the probe twice more

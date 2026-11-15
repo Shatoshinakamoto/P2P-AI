@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cdec22278739b4f2c33db4bf4f28877c1c7c7db5a06ac3e2ed9f7e041c173ca",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "76f8ec3441fe88d30d4dd98d17a8f12487101a9f4021c204421c0a2528b1466f",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "c0ce3e96595f9e02460b6b5a67b5d6c429af57e5432dfba0ac9b305f6c8de409",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "5bc1aed33d7e7c222c311d9b38cd6f0c4a87d81b35d405469a3e7638ee605f92",
+   "size": 7876
+  },
+  "results/summary.txt": {
+   "sha256": "72a96a0e1c0870b9b9019ad690737191384b818253926b890fb397b2d23b8ee1",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "382d34f1d33ce2f7aab0c78c617a3345465ca871e3d3a6802638c4ce685e1088",
+  "run_id": "2026-11-15_175357Z_node-rust_8c66a44"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "8c66a441c937595f97eff9db7765fb29710fed27",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:54:53Z",
+  "dirty": false,
+  "duration_s": 75.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175453Z_node-cpp_8c66a44",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node job limits in capabilities and the scheduler (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite (MinGW g++ 16.2, Ninja)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

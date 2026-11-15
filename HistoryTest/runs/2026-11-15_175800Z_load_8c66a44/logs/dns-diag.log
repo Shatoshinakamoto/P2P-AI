@@ -1,0 +1,10 @@
+Run from the host, Docker Desktop, network p2p-load_p2p (Compose stack deploy/compose.yml + compose.multi.yml + compose.load.yml, two Go nodes):
+
+$ docker run --rm --network p2p-load_p2p --read-only --cap-drop ALL -v <scratch>:/h:ro --entrypoint python p2p-ai/node:python /h/dnsprobe.py mock-ollama-b 11434
+== backend up
+lookup mock-ollama-b: 0.019 s (ok [REDACTED:private-ip])
+connect: 0.000 s (connected)
+17:58:08
+== backend killed 17:58:09 (docker kill -s SIGKILL p2p-load-mock-ollama-b-1)
+lookup mock-ollama-b: 4.023 s (error [Errno -5] No address associated with hostname)
+lookup mock-ollama-b: 3.977 s (error [Errno -2] Name or service not known)

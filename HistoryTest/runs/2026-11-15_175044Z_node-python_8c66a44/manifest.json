@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1d6e49bff1934a9ed77729fd773f4a81819587e008ca2bf9715bebc14f6d717",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "aa1feff3cdde0c62f20b33d2460b17eb88966d07baaca9ed5771ee48157f594d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "05b1124fa7891ecef77adc5655a48a33d95511da6042018786183697b030a79c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1d8936b4889cf993f2c1773f336c03ca3fc7a6b28400e98654747d8bb9b2604c",
+   "size": 1686
+  },
+  "results/summary.txt": {
+   "sha256": "a6cba41659004470529009cdc7e7f99bdef9f533e80322530b23669ed6af5705",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "afbd2ada91adb6f428a81cd6992d3ab0ff744a9ad4a13c72dcb0ae5f6bd14acc",
+  "run_id": "2026-11-15_175009Z_node-go_8c66a44"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "local/node-job-limits",
+  "collected_utc": "",
+  "commit": "8c66a441c937595f97eff9db7765fb29710fed27",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:50:44Z",
+  "dirty": false,
+  "duration_s": 164.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175044Z_node-python_8c66a44",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node job limits in capabilities and the scheduler (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
