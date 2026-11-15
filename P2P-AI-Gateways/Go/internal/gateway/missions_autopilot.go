@@ -1194,6 +1194,22 @@ func failureText(rs []checkResult, limit int) string {
 	return b.String()
 }
 
+// autoTestArgs is the run_tests arguments for GATEWAY_AUTOPILOT_AUTO_TEST: the framework and cwd of the mission's first
+// tests check, or nil when it has none (command checks are not run this way). SECURITY: owner-written, already validated
+// values (parseAcceptance: framework from the fixed list, cwd confined to the project); no model text (CWE-88).
+func autoTestArgs(checks []acceptCheck) Map {
+	for _, c := range checks {
+		if c.Kind == "tests" && c.Framework != "" {
+			a := Map{"framework": c.Framework}
+			if c.Cwd != "" {
+				a["cwd"] = c.Cwd
+			}
+			return a
+		}
+	}
+	return nil
+}
+
 // startWorkRun starts the agent run for one task as the delegate key: read tools plus write_file
 // and make_directory. Every write waits for the delegate's approval (agent_runs_approvals.go).
 func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
@@ -1229,6 +1245,9 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 	}
 	in := &agentInput{messages: []Map{{"role": "system", "content": workSystemFor(g.Cfg.AutopilotTerse)}, {"role": "user", "content": user}}, options: opts, tools: tools, poolAuto: g.pool != nil, finishGuard: true,
 		condenseBytes: 4 * g.promptBudgetFor(model).userBytes}
+	if g.Cfg.AutopilotAutoTest {
+		in.autoTest = autoTestArgs(m.Acceptance)
+	}
 	if err := g.startAgentRun(run, in); err != nil {
 		log.Printf("missions: %s could not start an agent run", m.ID)
 		return nil, "run_not_started"
