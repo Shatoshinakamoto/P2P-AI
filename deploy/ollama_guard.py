@@ -14,7 +14,8 @@ http://host.docker.internal:11434), GUARD_HOST_ONLY (1, the default: the upstrea
 0 lets the volunteer name another address on purpose), GUARD_LISTEN (0.0.0.0:11434), GUARD_MODELS (comma list of allowed model
 names; empty = any well-formed name), GUARD_ALLOW_CLOUD (1 lets *-cloud models through; prompts then leave the
 machine), GUARD_MAX_BODY (8 MiB), GUARD_MAX_RESPONSE (64 MiB), GUARD_RATE (20 requests/s), GUARD_BURST (40),
-GUARD_MAX_CONCURRENT (8), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600).
+GUARD_MAX_CONCURRENT (8), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600),
+GUARD_NUM_GPU and GUARD_NUM_THREAD (unset by default; operator-only placement options, see below).
 
 Security controls (CWE-441 confused deputy, CWE-918 SSRF, CWE-20, CWE-770, CWE-200; OWASP API4/API8; NIST SC-7, SI-10):
   * Method + path allow-list: GET /api/tags|/api/version|/api/ps and POST /api/chat|/api/generate|/api/embed|
@@ -31,6 +32,10 @@ Security controls (CWE-441 confused deputy, CWE-918 SSRF, CWE-20, CWE-770, CWE-2
   * Headers: only Content-Type and Accept are sent upstream; the client's other headers (cookies, auth,
     forwarded-for, host) are dropped. Upstream status text and headers are not relayed; errors are fixed JSON.
   * Limits: request rate (token bucket), concurrent requests, response size, wall-clock timeout.
+  * Operator placement (added 2026-11-15 for CPU eval rounds on the host Ollama, docs/features/cpu-speedups.md):
+    GUARD_NUM_GPU (0 to 999; 0 = CPU only) and GUARD_NUM_THREAD (1 to 256) are set by the operator at start-up and
+    written into every chat/generate/embed call. The client still cannot set them (they stay off OPTIONS), so a
+    container never chooses GPU or thread use on the host; the operator's value always wins.
   * Logs: method, route name, status, bytes; never prompts, responses or client-supplied strings (CWE-117, CWE-532).
 Dependencies: Python standard library only.
 """
@@ -109,6 +114,15 @@ class Config:
         self.max_predict = num("GUARD_MAX_NUM_PREDICT", 8192, 1, 1 << 20)
         self.max_ctx = num("GUARD_MAX_NUM_CTX", 131072, 256, 1 << 22)
         self.timeout = num("GUARD_TIMEOUT_S", 600, 5, 7200)
+        # Operator placement options (strict: a malformed value refuses start-up instead of being clamped,
+        # so a typo never silently puts a CPU eval round on the GPU). SECURITY: fail closed (CWE-20, NIST CM-6).
+        self.forced = {}
+        for key, opt, lo, hi in (("GUARD_NUM_GPU", "num_gpu", 0, 999), ("GUARD_NUM_THREAD", "num_thread", 1, 256)):
+            raw = env.get(key, "").strip()
+            if raw:
+                if not raw.isdigit() or not lo <= int(raw) <= hi:
+                    raise ValueError(f"{key} must be an integer from {lo} to {hi}")
+                self.forced[opt] = int(raw)
 
 
 def check_model(cfg, name):
@@ -182,6 +196,10 @@ def clean_body(cfg, route, raw):
         out["options"] = clean_options(cfg, body["options"])
     elif route[1] in ("/api/chat", "/api/generate"):
         out["options"] = {"num_predict": cfg.max_predict}
+    if cfg.forced and route[1] in ("/api/chat", "/api/generate", "/api/embed", "/api/embeddings"):
+        # SECURITY: operator-set placement (num_gpu/num_thread) overrides anything else; the client cannot
+        # send these keys (clean_options drops them), so only the operator chooses host resources.
+        out["options"] = {**out.get("options", {}), **cfg.forced}
     if "messages" in body:
         out["messages"] = clean_messages(body["messages"])
     elif route[1] == "/api/chat":

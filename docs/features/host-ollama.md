@@ -41,6 +41,8 @@ See [../tutorials/host-ollama-amd.md](../tutorials/host-ollama-amd.md). Settings
 in the dev stack), `GUARD_ALLOW_CLOUD`, `GUARD_MAX_BODY` (8 MiB), `GUARD_MAX_RESPONSE` (64 MiB), `GUARD_RATE` (20/s), `GUARD_BURST` (40),
 `GUARD_MAX_CONCURRENT` (8), `GUARD_MAX_NUM_PREDICT` (8192), `GUARD_MAX_NUM_CTX` (131072), `GUARD_TIMEOUT_S` (600).
 
+Operator placement (added 2026-11-15, [cpu-speedups.md](cpu-speedups.md)): `GUARD_NUM_GPU` (from `P2P_HOST_OLLAMA_NUM_GPU`, 0 to 999, empty = Ollama decides) and `GUARD_NUM_THREAD` (from `P2P_HOST_OLLAMA_NUM_THREAD`, 1 to 256, empty = Ollama decides) are written into every chat, generate and embed call. CPU eval rounds on the host set `P2P_HOST_OLLAMA_NUM_GPU=0` and `P2P_HOST_OLLAMA_NUM_THREAD=24` on the test PC. The node cannot send these options itself (the guard drops them), so only the operator chooses host resources; a malformed value stops the guard at start-up. Changing either value makes Ollama reload the model. Point `P2P_HOST_OLLAMA_URL` at a second Ollama (for example `http://host.docker.internal:11600`, started with `OLLAMA_HOST=127.0.0.1:11600`) to keep your everyday Ollama untouched.
+
 ## 5. Dependencies
 Python 3.13 slim base (digest-pinned, same as the test image), standard library only. The host needs Ollama installed (any recent version).
 

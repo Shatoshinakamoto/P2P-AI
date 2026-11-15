@@ -26,6 +26,16 @@ class FakeOllama(http.server.BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802 (http.server naming)
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         FakeOllama.seen.append(body)
+        if self.path == "/v1/chat/completions":
+            out = json.dumps({"choices": [{"message": {"content": "def f(): pass"}}],
+                              "timings": {"prompt_n": 1000, "prompt_ms": 5000.0, "predicted_n": 64,
+                                          "predicted_ms": 4000.0, "draft_n": 60, "draft_n_accepted": 45}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+            return
         out = json.dumps({"message": {"content": "def f(): pass"}, "prompt_eval_count": 1000,
                           "prompt_eval_duration": 10_000_000_000, "eval_count": 50,
                           "eval_duration": 5_000_000_000, "load_duration": 0,
@@ -97,6 +107,29 @@ class EndToEnd(unittest.TestCase):
         prefix = FakeOllama.seen[2]["messages"]
         self.assertEqual(prefix[0], FakeOllama.seen[1]["messages"][0])
         self.assertEqual([m["role"] for m in prefix], ["user", "assistant", "user"])
+
+    def test_llamacpp_api_maps_timings_and_draft_counts(self):
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        FakeOllama.seen = []
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                out = os.path.join(d, "r.jsonl")
+                rc = cpu_bench.main(["--url", f"http://127.0.0.1:{srv.server_port}", "--api", "llamacpp",
+                                     "--repeats", "1", "--out", out])
+                with open(out, encoding="utf-8") as f:
+                    recs = [json.loads(line) for line in f]
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertEqual(rc, 0)
+        cold = recs[1]
+        self.assertEqual((cold["prefill_tps"], cold["decode_tps"]), (200.0, 16.0))
+        self.assertEqual((cold["draft_n"], cold["draft_n_accepted"]), (60, 45))
+        self.assertEqual(len(cold["reply_sha256"]), 64)
+        self.assertTrue(all(b["temperature"] == 0 and b["seed"] == 1 for b in FakeOllama.seen))
+        # Ollama request options make no sense for llama-server and are refused.
+        self.assertEqual(cpu_bench.main(["--api", "llamacpp", "--options", "num_thread=4"]), 2)
 
     def test_failed_call_exits_1(self):
         rc = cpu_bench.main(["--url", "http://127.0.0.1:9", "--timeout", "2"])

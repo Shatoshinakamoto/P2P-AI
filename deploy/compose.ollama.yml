@@ -35,6 +35,11 @@ services:
       OLLAMA_KEEP_ALIVE: "-1"
       # SECURITY: no browser origins; only the node calls Ollama.
       OLLAMA_ORIGINS: ""
+      # Answer slots per loaded model (P2P_OLLAMA_NUM_PARALLEL, 1 to 4; empty = Ollama's own default). On a
+      # CPU, decode is memory-bound, so 2 slots let two eval tasks share one pass over the weights (about 1.4x
+      # combined writing speed on the test PC, docs/features/cpu-speedups.md). Each slot reserves its own KV
+      # cache, so more slots use more RAM. No security effect: the node is still the only caller.
+      OLLAMA_NUM_PARALLEL: ${P2P_OLLAMA_NUM_PARALLEL:-}
     volumes: [ollama_models:/root/.ollama]
     healthcheck:
       test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]

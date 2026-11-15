@@ -29,6 +29,12 @@ services:
       GUARD_MODELS: ${P2P_HOST_OLLAMA_MODELS:-}
       # SECURITY-WARNING: "1" lets *-cloud models through; their prompts then leave this machine.
       GUARD_ALLOW_CLOUD: ${P2P_HOST_OLLAMA_ALLOW_CLOUD:-0}
+      # Operator placement for every inference call (empty = Ollama decides, as before). CPU eval rounds on
+      # the host set P2P_HOST_OLLAMA_NUM_GPU=0 (no GPU layers) and P2P_HOST_OLLAMA_NUM_THREAD=24 (all threads
+      # of the test PC; reading prompts is up to 1.9x faster than the Docker Ollama, docs/features/cpu-speedups.md).
+      # SECURITY: set here by the operator only; the node cannot send these options (the guard drops them).
+      GUARD_NUM_GPU: ${P2P_HOST_OLLAMA_NUM_GPU:-}
+      GUARD_NUM_THREAD: ${P2P_HOST_OLLAMA_NUM_THREAD:-}
     # Linux hosts need the mapping; Docker Desktop already provides host.docker.internal.
     extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:

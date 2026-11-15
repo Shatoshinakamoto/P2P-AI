@@ -195,6 +195,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/fuzz-testing.md](features/fuzz-testing.md) | Fuzz tests: the Go gateway's JSON inputs (chat requests, plan requests, node-port messages, node results, Redis records) and a map to the C++ runtime's fuzz targets |
 | [commands/p2p-stage-head.md](commands/p2p-stage-head.md) | `p2p_stage_head`: run the head stage of a sharded model with a gateway-signed plan against a stage worker over mTLS |
 | [commands/cpu-bench.md](commands/cpu-bench.md) | `scripts/cpu_bench.py`: times a loopback Ollama on fixed agent-sized prompts (prefill and decode separately, prefix reuse, parallel slots) |
+| [commands/ollama-replay.md](commands/ollama-replay.md) | `deploy/ollama_replay.py` and `deploy/compose.replay.yml`: record and replay model answers between node and Ollama, so engine-only eval rounds take minutes (test only) |
 | [commands/latency-baseline.md](commands/latency-baseline.md) | `scripts/latency_baseline.py` and `docker-p2p --latency-baseline N`: latency stage 0 baseline; fixed requests, then count, mean, p50 and p95 of the gateway's latency histograms |
 | [commands/p2p-test-report.md](commands/p2p-test-report.md) | `--report` and `--logs` for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, `doctor` Docker checks |
 | [commands/p2p-docker-sharded.md](commands/p2p-docker-sharded.md) | `scripts/p2p.py docker-sharded`: gateway-signed plan, head and tail stages in two containers over mTLS, real pinned model |

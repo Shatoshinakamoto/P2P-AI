@@ -32,6 +32,7 @@ TEST AND DEVELOPMENT TOOL ONLY: not shipped in any image or package.
 """
 import argparse
 import concurrent.futures
+import hashlib
 import ipaddress
 import json
 import sys
@@ -177,8 +178,51 @@ def chat(url: str, model: str, messages: list, gen: int, opts: dict, timeout: fl
             "load_duration", "total_duration")
     out = {k: int(ans.get(k) or 0) for k in keep}
     out["wall_s"] = round(wall, 3)
-    out["_reply"] = str(ans.get("message", {}).get("content", ""))[:4000]  # used for turn 2 only
+    reply = str(ans.get("message", {}).get("content", ""))
+    return _finish(out, reply)
+
+
+def _finish(out: dict, reply: str) -> dict:
+    """Attach the answer's SHA-256 (to check that two servers gave identical answers) and the text for turn 2.
+
+    Privacy: only the digest is written to the output; the text itself is dropped by record().
+    """
+    out["reply_sha256"] = hashlib.sha256(reply.encode("utf-8")).hexdigest()
+    out["_reply"] = reply[:4000]  # used for the prefix turn only
     return out
+
+
+def chat_llamacpp(url: str, model: str, messages: list, gen: int, opts: dict, timeout: float) -> dict:
+    """Send one non-streamed /v1/chat/completions call to a llama.cpp server and map its timings.
+
+    llama-server reports ``timings`` (prompt_n, prompt_ms, predicted_n, predicted_ms and, with a draft
+    model, draft_n and draft_n_accepted). They are mapped onto Ollama's field names (nanoseconds) so both
+    servers print and compare the same way. ``model`` is sent for the record; the server uses the model
+    it was started with. Same sampling as chat(): temperature 0, seed 1.
+    """
+    body = json.dumps({"model": model, "messages": messages, "stream": False, "temperature": 0, "seed": 1,
+                       "max_tokens": gen, "cache_prompt": True}).encode()
+    req = urllib.request.Request(url + "/v1/chat/completions", data=body,
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    t0 = time.perf_counter()
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # SECURITY: loopback-only URL, timeout
+        raw = r.read(MAX_BODY + 1)
+    wall = time.perf_counter() - t0
+    if len(raw) > MAX_BODY:
+        raise ValueError("answer too large")
+    ans = json.loads(raw)
+    t = ans.get("timings") or {}
+    num = lambda k: float(t.get(k) or 0)  # noqa: E731  (numbers only, CWE-20)
+    out = {"prompt_eval_count": int(num("prompt_n")), "prompt_eval_duration": int(num("prompt_ms") * 1e6),
+           "eval_count": int(num("predicted_n")), "eval_duration": int(num("predicted_ms") * 1e6),
+           "load_duration": 0, "total_duration": int(wall * 1e9), "wall_s": round(wall, 3)}
+    if "draft_n" in t:
+        out["draft_n"], out["draft_n_accepted"] = int(num("draft_n")), int(num("draft_n_accepted"))
+    try:
+        reply = str(ans["choices"][0]["message"].get("content") or "")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        reply = ""
+    return _finish(out, reply)
 
 
 def rates(rec: dict) -> dict:
@@ -194,6 +238,8 @@ def main(argv=None) -> int:
     """Parse arguments, run the calls and print the summary. See the module docstring."""
     ap = argparse.ArgumentParser(description="Time an Ollama server on agent-sized prompts.")
     ap.add_argument("--url", default="http://127.0.0.1:11434")
+    ap.add_argument("--api", choices=("ollama", "llamacpp"), default="ollama",
+                    help="ollama (/api/chat) or llamacpp (llama-server /v1/chat/completions, e.g. speculative decoding)")
     ap.add_argument("--model", default="qwen2.5-coder:7b")
     ap.add_argument("--label", default="run", help="name of this configuration in the output")
     ap.add_argument("--prompt-chars", type=int, default=7000, help="about 2000 tokens (default)")
@@ -210,9 +256,12 @@ def main(argv=None) -> int:
         if not (200 <= a.prompt_chars <= 200000 and 1 <= a.gen <= 4096 and 0 <= a.parallel <= 8
                 and 1 <= a.repeats <= 10):
             raise ValueError("--prompt-chars 200..200000, --gen 1..4096, --parallel 0..8, --repeats 1..10")
+        if a.api == "llamacpp" and opts:
+            raise ValueError("--options are Ollama request options; set llama-server flags when starting it")
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    chat_fn = chat if a.api == "ollama" else chat_llamacpp
 
     records = []
 
@@ -224,25 +273,26 @@ def main(argv=None) -> int:
         print(f"{a.label:<14} {kind:<10} prompt={rec['prompt_eval_count']:>5} "
               f"prefill={rec['prefill_tps']} tok/s  gen={rec['eval_count']:>4} "
               f"decode={rec['decode_tps']} tok/s  load={rec['load_duration'] / 1e9:.1f}s "
-              f"wall={rec['wall_s']}s", flush=True)
+              f"wall={rec['wall_s']}s"
+              + (f" draft={rec['draft_n_accepted']}/{rec['draft_n']}" if "draft_n" in rec else ""), flush=True)
 
     try:
         # Warm call: loads the model with these options so later calls time inference only.
-        record("warm", chat(url, a.model, [{"role": "user", "content": "Reply with: ok"}], 4, opts, a.timeout))
+        record("warm", chat_fn(url, a.model, [{"role": "user", "content": "Reply with: ok"}], 4, opts, a.timeout))
         msgs, reply = [], ""
         for i in range(a.repeats):
             msgs = [{"role": "user", "content": build_prompt(a.prompt_chars, f"case {i}")}]
-            rec = chat(url, a.model, msgs, a.gen, opts, a.timeout)
+            rec = chat_fn(url, a.model, msgs, a.gen, opts, a.timeout)
             reply = rec["_reply"]  # kept before record() drops it from the record
             record("cold", rec)
         # Agent-loop turn: the same conversation plus one tool result, so the prefix can be reused.
         turn2 = msgs + [{"role": "assistant", "content": reply or "ok"},
                         {"role": "user", "content": "tests: 1 passed, 1 failed; failing: test_report_sorted"}]
-        record("prefix", chat(url, a.model, turn2, a.gen, opts, a.timeout))
+        record("prefix", chat_fn(url, a.model, turn2, a.gen, opts, a.timeout))
         if a.parallel:
             t0 = time.perf_counter()
             with concurrent.futures.ThreadPoolExecutor(a.parallel) as pool:
-                futs = [pool.submit(chat, url, a.model,
+                futs = [pool.submit(chat_fn, url, a.model,
                                     [{"role": "user", "content": build_prompt(a.prompt_chars, f"par {j}")}],
                                     a.gen, opts, a.timeout) for j in range(a.parallel)]
                 par = [f.result() for f in futs]
