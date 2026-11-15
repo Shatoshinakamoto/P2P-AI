@@ -6,7 +6,7 @@
 - CI: `cargo audit` also covers `P2P-AI-Desktop/core`; the Rust job finds the crate by itself.
 
 ### Test evidence
-- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [{R}](../HistoryTest/runs/{R}/RUN.md) (13 of 13).
+- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [2026-11-15_173719Z_desktop_23a43d9](../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) (13 of 13).
 
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 
