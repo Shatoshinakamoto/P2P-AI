@@ -2225,6 +2225,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		g.served(j, l)
 		started := false
+		firstChunk := 0.0 // seconds from sending the job to its first chunk (Outcome.StartSeconds)
 		var final Map
 		sc := bufio.NewScanner(resp.Body)
 		sc.Buffer(make([]byte, 64<<10), 8<<20)
@@ -2249,7 +2250,8 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 				break
 			}
 			if !started {
-				g.metrics.observeLatency(latNodeFirstChunk, n.Cluster, time.Since(sent).Seconds())
+				firstChunk = time.Since(sent).Seconds()
+				g.metrics.observeLatency(latNodeFirstChunk, n.Cluster, firstChunk)
 			}
 			started = true
 			if d, _ := chunk["done"].(bool); d {
@@ -2265,7 +2267,9 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		}
 		resp.Body.Close()
 		if serr == nil {
-			g.Reg.Release(l, genStats(final))
+			o := genStats(final)
+			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
+			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
 			return nil
 		}

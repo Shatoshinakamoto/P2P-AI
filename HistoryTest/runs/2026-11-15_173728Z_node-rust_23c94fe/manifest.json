@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0706357372431290cd47ea4844128eb38d495130b1463cb7efd4a62a771257a",
+   "size": 1430
+  },
+  "command.txt": {
+   "sha256": "256fa5ff1d3924d49150c9cf2db7a3ff61af6e47703ca93a277d06015188cffc",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "381fc290225cc3f696725b0b95ab550b8257493794fc4c8814015cec96e8bbb5",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "bdf46e2573307da448f59079944d2332faec4213303d61deebc6051b82d60310",
+   "size": 9804
+  },
+  "results/summary.txt": {
+   "sha256": "01f9eb44d429991168c07eeb87e815df2a6bacb6eeb32ea6c45b1c61b02b1f3e",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77459391e4f3ca35563190c0eb910f95746dc98a4d9896546894ac1053721ee9",
+  "run_id": "2026-11-15_173701Z_node-typescript_23c94fe"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "PR 495",
+  "collected_utc": "",
+  "commit": "23c94fe67b0a4353b512ba41564cbf0c3266883c",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:37:28Z",
+  "dirty": false,
+  "duration_s": 36.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173728Z_node-rust_23c94fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge PR 495 (instant pickup) after a retest on latest main (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 495 retest: Rust node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

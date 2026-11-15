@@ -236,8 +236,17 @@ class GatewayHandler(_H):
             return self.reply({})
         if p == "/v1/node/heartbeat":
             g.heartbeats.append(b)
+            # Instant pickup (NODE-SPEC 4, test_instant_pickup.py): with hold set, a heartbeat that asks for
+            # wait_ms is answered with held: true after hold_delay, as a gateway that holds heartbeats does. The wait
+            # ends at once when the mock closes (closing), so no request thread outlives a test.
+            held = g.hold and isinstance(b.get("wait_ms"), int) and b["wait_ms"] > 0
+            if held and g.hold_delay > 0:
+                g.closing.wait(g.hold_delay)
             cmds, g.queue = g.queue, []
-            return self.reply({"commands": cmds})
+            out = {"commands": cmds}
+            if held:
+                out["held"] = True
+            return self.reply(out)
         if p == "/v1/node/events":
             ev = b["event"]
             if ev.get("type") in ("completed", "error"):
@@ -270,6 +279,8 @@ class MockGateway(_Srv):
         self.auth_ok = None
         # NODE-SPEC 11 retry tests: answer the next N terminal events / command results with fail_status.
         self.fail_terminal, self.fail_results, self.fail_status = 0, 0, 503
+        # Instant pickup: hold heartbeats that carry wait_ms for hold_delay seconds and answer held: true.
+        self.hold, self.hold_delay = False, 0.0
         self.terminal_attempts, self.result_attempts = {}, {}
         # Run inputs by reference: file_id -> bytes served to the holder of file_grant; file_status = statuses to
         # answer first (retry tests); file_requests records (file_id, grant) of every download.

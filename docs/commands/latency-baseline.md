@@ -129,7 +129,7 @@ Python standard library only. No CVE check is needed for third-party code.
 * It measures one request at a time. It is a baseline, not a load test; concurrency and queueing need a separate test (latency roadmap stage 1).
 * The gateway's histograms are per replica. Point it at one replica.
 * With a real model on a CPU, the numbers depend on the machine; record the hardware with them (`docker-p2p --report` does).
-* The time to first token of attached nodes includes the wait for the node's next poll (`heartbeat_interval_s`), because commands are picked up on the heartbeat ([../../P2P-AI-Nodes/docs/FEATURES.md](../../P2P-AI-Nodes/docs/FEATURES.md), Latency).
+* With a gateway or node without instant pickup (NODE-SPEC 4; every node and the Go gateway have it since 2026-11-15), the time to first token of attached nodes includes the wait for the node's next poll (`heartbeat_interval_s`) ([../../P2P-AI-Nodes/docs/FEATURES.md](../../P2P-AI-Nodes/docs/FEATURES.md), Latency).
 
 ## Troubleshooting
 | Symptom | Cause and fix |

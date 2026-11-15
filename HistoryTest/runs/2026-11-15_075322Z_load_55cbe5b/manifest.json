@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5a4565a68ccd04db10c4eae80346bdd970d4922c46445dd9bf1886eb82fbf81e",
+   "size": 2262
+  },
+  "artifacts/python/load.log": {
+   "sha256": "0631d64c2153b1b4fd3fcf38b9b7ddd52e2e7cc8d1bed910c9c6d74bf6163926",
+   "size": 536
+  },
+  "artifacts/python/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/python/report.json": {
+   "sha256": "399f7a589406457830550bb28a25bf878813a2e0b8500bde0b19412f9f47c95c",
+   "size": 2337
+  },
+  "artifacts/python/stack.log": {
+   "sha256": "7343915dbdc2f85474c2442c407be41beadf98526a0ea92eea7435b1f43071e0",
+   "size": 58435
+  },
+  "artifacts/python/stats.csv": {
+   "sha256": "ad7d1caddc94880ba1faa309000c72157c716601cb902ece7a0d767a9ba081cc",
+   "size": 780
+  },
+  "artifacts/python/up.log": {
+   "sha256": "c307b10717cb0278d0462ee0bc299c2aab0ddee15062d38af5b5d7f8c4a2e569",
+   "size": 12498
+  },
+  "command.txt": {
+   "sha256": "e20d4864a572550e58de56b3827b4ee3f5be18a5803f899cc77f9cf9457756d0",
+   "size": 358
+  },
+  "environment.md": {
+   "sha256": "99c95e182fbafed8b25f0be333aa6a4cae8c2602fe80adc8e3611f9df7da9fa7",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "5ead8fbe5900101aa324555cd6c768497d4386512922bd9a0f5ec6ceed4c7a63",
+   "size": 744
+  },
+  "results/summary.txt": {
+   "sha256": "112e8a7b604a68282182d619e2bd2ec56fcd2efdf5b4fa111d59ce344b695d67",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba48f7783d92f3ebaa19969f607b16c245526b9cbbf98240875dca51ea2d755e",
+  "run_id": "2026-11-15_075053Z_gateway_55cbe5b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:53:22Z",
+  "dirty": false,
+  "duration_s": 100.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075322Z_load_55cbe5b",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/python/stack.log": {
+    "private-ip": 186
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test with two python nodes after instant pickup, 4 clients at 3 req/s, 60 s",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

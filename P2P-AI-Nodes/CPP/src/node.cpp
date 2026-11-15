@@ -5,6 +5,7 @@
 // can fail over at once instead of waiting for the heartbeat timeout.
 #include <algorithm>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <httplib.h>
 #include "p2p.hpp"
@@ -661,12 +662,22 @@ void Node::auto_load() {
   });
 }
 
-// One registration-if-needed + reconcile + heartbeat + command round.
-void Node::cycle() {
+// One registration-if-needed + reconcile + heartbeat + command round. With wait_ms > 0 the heartbeat carries wait_ms
+// (instant pickup, NODE-SPEC 4, added to this node 2026-11-15): a gateway that supports it answers as soon as a command
+// is queued, or after wait_ms, and says held: true. Housekeeping then runs at most once per heartbeat interval.
+// Security: a held request ends within 100 ms of shutdown (a watcher aborts it), so a gateway cannot keep the node from
+// stopping; the client's own timeout still bounds it (CWE-400). Every command is verified as before (at most 32).
+std::pair<bool, size_t> Node::cycle(int wait_ms) {
   if (!registered_) register_node();
-  reconcile();
-  auto_load();
-  refresh_sandbox();
+  auto now = std::chrono::steady_clock::now();
+  if (wait_ms <= 0 || !housekept_ ||
+      now - last_housekeeping_ >= std::chrono::duration<double>(cfg.heartbeat_interval_s)) {
+    reconcile();
+    auto_load();
+    refresh_sandbox();
+    last_housekeeping_ = now;
+    housekept_ = true;
+  }
   double u, t, fg;
   live_gpu(u, t, fg);
   json status = {{"cpu_util_pct", cpu_util_pct()}, {"gpu_util_pct", u}, {"temperature_c", t}, {"vram_free_bytes", (int64_t)(fg * GB)},
@@ -679,14 +690,62 @@ void Node::cycle() {
     status["idle_ready"] = r.first;
     status["idle_blocked_by"] = r.second;
   }
-  json resp = authed("/v1/node/heartbeat", {{"status", status}});
+  json resp;
+  if (wait_ms > 0) {
+    resp = held_heartbeat({{"status", status}, {"wait_ms", wait_ms}});
+    if (resp.is_null()) return {false, 0};  // shutdown cut the held request short
+  } else {
+    resp = authed("/v1/node/heartbeat", {{"status", status}});
+  }
+  size_t n = 0;
   if (resp.contains("commands") && resp["commands"].is_array()) {
-    size_t n = 0;
     for (auto& env : resp["commands"]) {
-      if (n++ >= 32) break;
+      if (n >= 32) break;
+      ++n;
       handle_envelope(env);
     }
   }
+  bool held = resp.contains("held") && resp["held"].is_boolean() && resp["held"].get<bool>();
+  return {held, n};
+}
+
+// POSTs a heartbeat the gateway may hold; returns null when shutdown began while it was held. A 401 drops the session
+// as authed() does (CWE-613).
+json Node::held_heartbeat(const json& body) {
+  std::string t;
+  { std::lock_guard<std::mutex> g(token_mu_); t = token_; }
+  StreamAbort ab;
+  // The watcher aborts the request when shutdown begins (stop_ is polled every 50 ms: setting it notifies nothing)
+  // and ends at once when the request ends (`done` is signalled), so a held heartbeat costs no extra wait.
+  std::mutex mu;
+  std::condition_variable cv;
+  bool done = false;
+  std::thread watch([&] {
+    std::unique_lock<std::mutex> lk(mu);
+    while (!done) {
+      if (stop_) { ab.abort(); return; }
+      cv.wait_for(lk, std::chrono::milliseconds(50));
+    }
+  });
+  auto finish = [&] {
+    { std::lock_guard<std::mutex> g(mu); done = true; }
+    cv.notify_all();
+    watch.join();
+  };
+  json out;
+  try {
+    out = gw_->call_abortable("/v1/node/heartbeat", body, t, ab);
+  } catch (const HttpErr& e) {
+    finish();
+    if (stop_) return json();
+    if (e.status == 401) registered_ = false;
+    throw;
+  } catch (...) {
+    finish();
+    throw;
+  }
+  finish();
+  return out;
 }
 
 bool Node::sleep_s(double s) {
@@ -711,10 +770,15 @@ int Node::run(bool once) {
     try { start_status(); } catch (...) { return 1; }
   }
   double backoff = 1;
+  const double interval = cfg.heartbeat_interval_s;
+  const int wait = once ? 0 : wait_ms_for(interval);  // --once is one quick round: no hold
   while (!stop_) {
+    auto start = std::chrono::steady_clock::now();
+    std::pair<bool, size_t> r{false, 0};
     try {
-      cycle();
+      r = cycle(wait);
     } catch (...) {
+      if (stop_) break;  // shutdown cut a held heartbeat short: not a failure to back off from
       if (once) return 1;
       // NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
       if (!sleep_s(jittered(backoff))) break;
@@ -728,7 +792,13 @@ int Node::run(bool once) {
       while (model_busy_) std::this_thread::sleep_for(std::chrono::milliseconds(20));
       return 0;
     }
-    if (!sleep_s(cfg.heartbeat_interval_s)) break;
+    if (stop_) break;
+    // The gateway held the heartbeat (it did the waiting), so the next one goes out at once. A gateway that claims a
+    // hold but answers early with no command is treated as not holding: the node sleeps the rest of the interval, so a
+    // faulty or hostile gateway cannot make it spin (CWE-400, CWE-835).
+    double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    if (r.first && (r.second > 0 || elapsed >= interval / 2)) continue;
+    if (!sleep_s(std::max(0.0, interval - elapsed))) break;
   }
   drained_ = drain();
   return 0;

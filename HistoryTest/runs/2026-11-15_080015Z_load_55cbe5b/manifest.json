@@ -1,0 +1,89 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16ddbc4ca1b39ba35d5fac4f998c0906880440626a92cb3053ca677cda183122",
+   "size": 2224
+  },
+  "artifacts/go/load.log": {
+   "sha256": "ec4e19bd9dd4e9c6e5f0592598ed0a45ff843ee7a829947f7e3e791b049a1339",
+   "size": 534
+  },
+  "artifacts/go/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/go/report.json": {
+   "sha256": "172dd72342f3df981498c324f6e66ea57425baf76e309c02208039cfb68254de",
+   "size": 2324
+  },
+  "artifacts/go/stack.log": {
+   "sha256": "2ead1d2c0e319706730ee7b10e0448ab66c3e0188c883f055de97d75cdf65f36",
+   "size": 58562
+  },
+  "artifacts/go/stats.csv": {
+   "sha256": "a25198cbdebd8fc316d51bf465c2c3e349c27ff7c69fcd2cba3ef4c4c2c41bdf",
+   "size": 786
+  },
+  "artifacts/go/up.log": {
+   "sha256": "4e64b8f083f4df9f7b33360cb4d45ffe44611d0b297edcaaaf6d8340c7f18e93",
+   "size": 11963
+  },
+  "command.txt": {
+   "sha256": "bad286050283c165506ca1970c8943887179a6e8024bc5913c00524125b5ab41",
+   "size": 350
+  },
+  "environment.md": {
+   "sha256": "c96d58ff49ff627dd1f5e1fe2e71eaade90ad4ffab35b3fa4667efdcb16d3151",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "1ba74e2125b951a4d67a1c24884078b024d56c12fe651899fb74baad380ad454",
+   "size": 738
+  },
+  "results/summary.txt": {
+   "sha256": "99a2edf4afc5044a68f628ab7e8ea0e567f7336f847dca3153a70901285423b3",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16805f5c33436a9c9592809045569b281ce7ab999cfe22e708a0a64dc6a7011f",
+  "run_id": "2026-11-15_075827Z_load_55cbe5b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T08:00:15Z",
+  "dirty": false,
+  "duration_s": 84.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_080015Z_load_55cbe5b",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/go/stack.log": {
+    "private-ip": 186
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test with two go nodes after instant pickup, 4 clients at 3 req/s, 60 s",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

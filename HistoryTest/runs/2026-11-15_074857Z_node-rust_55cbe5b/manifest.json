@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d8967095cd646bbbeda181f30cb7bf63995ae7d47de16cd7214581e08371ee7",
+   "size": 1511
+  },
+  "command.txt": {
+   "sha256": "60f57ae60634e656a197dfd0a73d89688e5cf10dcd9613e1758056366513a603",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "d7828c7cbfeb405ec992c86d90a57d58f4033073e4f4e9e675d4b2396f852ef4",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e400397704ae2ceb7f663003f5e8ebdd105823fc5b75d6c449c68e1355b20fb6",
+   "size": 4389
+  },
+  "results/summary.txt": {
+   "sha256": "64a895815b4932e700445b68efefb507c0fa8a269cbb55cde94d2af4a468a82e",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3cc0c603de84c28e2216c8b75e9db40c736835e939fc50efb03e4e1c908f27fc",
+  "run_id": "2026-11-15_074812Z_node-rust_55cbe5b"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:48:57Z",
+  "dirty": false,
+  "duration_s": 6.7,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_074857Z_node-rust_55cbe5b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node clippy with instant pickup",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

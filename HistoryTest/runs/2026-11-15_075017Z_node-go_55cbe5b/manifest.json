@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "174c97fbf9974ea151bf248cf900c5bdb5fe91c915584434b7fda5d2ce072d00",
+   "size": 1511
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "784f411f1bd6b7f3b83961ba98b081b7c4fb282218befe28d6bfe792d421a55c",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "9a1b7fee75f73e2a440acd15bf59710c1a3a0b45eae479054f0e9d0243b966ab",
+   "size": 756
+  },
+  "results/summary.txt": {
+   "sha256": "9f7ea5cfd9d596d326f7f181e34d652b5d0609705634b47d950bf71092cd3b5d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6833af243b29a6c5ddaf4bef470d929b76dc3b68ed52700a37023d623e7de624",
+  "run_id": "2026-11-15_074904Z_node-cpp_55cbe5b"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T07:50:17Z",
+  "dirty": false,
+  "duration_s": 35.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_075017Z_node-go_55cbe5b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite (unchanged code, protocol check)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -99,6 +99,8 @@ export class MockOllama extends Srv {
 
 export class MockGateway extends Srv {
   gatewayIdReply = "gw-1"; token: string | null = null; queue: any[] = []; heartbeats: any[] = []; events: Record<string, any[]> = {};
+  /** Instant pickup: hold heartbeats that carry wait_ms for holdDelayMs and answer held: true. */
+  hold = false; holdDelayMs = 0;
   results: Record<string, any> = {}; capabilities: any = null; authOk: boolean | null = null;
   // NODE-SPEC 11 retry tests: answer the next N terminal events / command results with failStatus.
   failTerminal = 0; failResults = 0; failStatus = 503; terminalAttempts: Record<string, number> = {}; resultAttempts: Record<string, number> = {};
@@ -127,7 +129,19 @@ export class MockGateway extends Srv {
         if (!(fid in this.files)) return reply(res, {}, 404);
         res.writeHead(200, { "Content-Type": "application/octet-stream" }); return res.end(this.files[fid]);
       }
-      if (p === "/v1/node/heartbeat") { this.heartbeats.push(b); const c = this.queue; this.queue = []; return reply(res, { commands: c }); }
+      if (p === "/v1/node/heartbeat") {
+        // Instant pickup (NODE-SPEC 4, test/instant_pickup.test.ts): with hold set, a heartbeat that asks for wait_ms
+        // is answered with held: true after holdDelayMs, as a gateway that holds heartbeats does.
+        this.heartbeats.push(b);
+        const held = this.hold && Number.isInteger(b.wait_ms) && b.wait_ms > 0;
+        const answer = () => {
+          if (res.destroyed) return; // the node gave up on the held request (shutdown)
+          const c = this.queue; this.queue = [];
+          reply(res, held ? { commands: c, held: true } : { commands: c });
+        };
+        if (held && this.holdDelayMs > 0) { setTimeout(answer, this.holdDelayMs).unref(); return; }
+        return answer();
+      }
       if (p === "/v1/node/events") {
         if (b.event?.type === "completed" || b.event?.type === "error") {
           this.terminalAttempts[b.job_id] = (this.terminalAttempts[b.job_id] ?? 0) + 1;

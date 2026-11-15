@@ -6,6 +6,36 @@
 ### Test evidence
 - Cloud: [2026-11-15_073237Z_autopilot_b864104](../HistoryTest/runs/2026-11-15_073237Z_autopilot_b864104/RUN.md) (vet, TestAgentRunProtectTests and the other new tests, full gateway package with the race detector, compose hardening check).
 
+## 2026-11-15 - Instant pickup in every node language; the scheduler ranks nodes by how soon they start
+
+Requested by Pheonix on 2026-11-15 (route traffic by what the chaos and load runs showed about node languages). Guides: NODE-SPEC section 4 "Instant pickup", [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.4.
+
+### Added
+- Python, TypeScript, Rust and C++ nodes: instant pickup. `run` sends `wait_ms` (the heartbeat interval, at most 10 s) with each heartbeat; a gateway that supports it hands a queued job over at once. Housekeeping runs at most once per interval; a held heartbeat ends at once when shutdown begins; a gateway that claims a hold but answers early with nothing cannot make the node spin. Before, these nodes picked a job up only at their next heartbeat (about 1 s in the test stacks, 5 s by default), while the Go node took about 10 ms.
+- Go gateway scheduler: a `latency` score component (weight 20): the node's measured start latency relative to the quickest online node. The explanation shows it and `start_s`.
+
+### Measured on the PC (Docker Desktop, two nodes per run against the Go gateway, 4 clients at 3 requests a second, 60 s, test-only mock Ollama)
+Every run answered 180 of 180. Before this change the Python node's answers took about 1 s (p50 1,021 ms, [2026-11-12](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md)).
+
+| Node language | p50 of answered requests | Run |
+|---|---|---|
+| Python | 12.3 ms | [2026-11-15_075322Z_load_55cbe5b](../HistoryTest/runs/2026-11-15_075322Z_load_55cbe5b/RUN.md) |
+| TypeScript | 12.8 ms | [2026-11-15_075503Z_load_55cbe5b](../HistoryTest/runs/2026-11-15_075503Z_load_55cbe5b/RUN.md) |
+| Rust | 7.3 ms | [2026-11-15_075630Z_load_55cbe5b](../HistoryTest/runs/2026-11-15_075630Z_load_55cbe5b/RUN.md) |
+| C++ | 8.8 ms | [2026-11-15_075827Z_load_55cbe5b](../HistoryTest/runs/2026-11-15_075827Z_load_55cbe5b/RUN.md) |
+| Go | 7.6 ms | [2026-11-15_080015Z_load_55cbe5b](../HistoryTest/runs/2026-11-15_080015Z_load_55cbe5b/RUN.md) |
+
+Suites on the same commit (Windows): Python 819 passed ([run](../HistoryTest/runs/2026-11-15_080201Z_node-python_55cbe5b/RUN.md)), TypeScript 299 passed and 0 failed ([run](../HistoryTest/runs/2026-11-15_074744Z_node-typescript_55cbe5b/RUN.md)), Rust 163 passed ([run](../HistoryTest/runs/2026-11-15_074812Z_node-rust_55cbe5b/RUN.md)), C++ 132 of 132 twice ([run](../HistoryTest/runs/2026-11-15_080443Z_node-cpp_55cbe5b/RUN.md)), Go node and Go gateway all packages ([node](../HistoryTest/runs/2026-11-15_075017Z_node-go_55cbe5b/RUN.md), [gateway](../HistoryTest/runs/2026-11-15_075053Z_gateway_55cbe5b/RUN.md)). Rust clippy with Rust 1.99 reports 3 lints in code this change does not touch ([run](../HistoryTest/runs/2026-11-15_074857Z_node-rust_55cbe5b/RUN.md)).
+
+### Not done
+- Routing by the node's language: the measured start latency covers what the language changed, a node cannot claim it, and it also separates nodes of one language on different hardware. See the scheduler page.
+
+### Tests
+- Per node: hold asked and the sleep skipped, sleep without a hold, no spin on an early held answer, shutdown cuts a held heartbeat short, `cycle`/`--once` never ask, `wait_ms` capping (Python 6, TypeScript 6, Rust 6, C++ 6). Go gateway: `TestSchedulerPrefersTheNodeThatStartsSooner`, `TestSchedulerUnmeasuredStartIsNeutral`, `TestSchedulerStartFromAWholeAnswer`.
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - Autopilot quick eval round 2; `GATEWAY_AUTOPILOT_TERSE` now shortens only the work prompt
 
 ### Changed

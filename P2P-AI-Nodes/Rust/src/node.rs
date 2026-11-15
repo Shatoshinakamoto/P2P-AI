@@ -36,6 +36,14 @@ const GB: f64 = (1u64 << 30) as f64;
 pub const MAX_MODEL_QUEUE: usize = 8;
 /// `pull`'s verdict when shutdown began during the download (not a quota verdict).
 const PULL_STOPPED: &str = "shutting_down";
+/// Longest hold a node asks for (instant pickup, NODE-SPEC 4); the Go gateway caps it at the same value and at a
+/// third of its heartbeat timeout, so a held node never looks offline.
+pub const MAX_WAIT_MS: u64 = 10_000;
+
+/// The hold `run` asks the gateway for: the heartbeat interval in whole milliseconds, at most [`MAX_WAIT_MS`].
+pub fn wait_ms(interval_s: f64) -> u64 {
+    (interval_s * 1000.0).round().clamp(0.0, MAX_WAIT_MS as f64) as u64
+}
 
 /// Gateway connection state shared with the executor's event sink.
 pub struct Gateway {
@@ -115,6 +123,9 @@ pub struct Node {
     drained: AtomicBool,
     // How long shutdown waits for jobs (lifecycle::SHUTDOWN_GRACE_S; tests shorten it).
     grace: Mutex<Duration>,
+    // Instant pickup: when housekeeping (reconcile, auto_load, sandbox refresh) last ran. Held heartbeats come back to
+    // back, so it runs at most once per heartbeat interval, as it did when cycles were one interval apart.
+    last_housekeeping: Mutex<Option<std::time::Instant>>,
     // The p2psandbox runner (config sandbox_socket), or None: every run_job is refused then (crate::sandbox).
     sandbox: Option<Arc<SandboxClient>>,
     // Set while a run_job is forwarded (one at a time, CWE-770).
@@ -253,6 +264,7 @@ impl Node {
             status_snap: Arc::new(Mutex::new(json!({}))),
             drained: AtomicBool::new(true),
             grace: Mutex::new(Duration::from_secs_f64(lifecycle::SHUTDOWN_GRACE_S)),
+            last_housekeeping: Mutex::new(None),
             sandbox: Some(cfg_sock)
                 .filter(|s| !s.is_empty())
                 .map(|s| Arc::new(SandboxClient::new(&s))),
@@ -1175,25 +1187,97 @@ impl Node {
         self.jobs.lock().unwrap().push(h);
     }
 
-    /// One registration-if-needed + reconcile + heartbeat + command round.
+    /// One registration-if-needed + reconcile + heartbeat + command round (no hold; tests and `--once`).
     pub fn cycle(&self) -> Result<(), String> {
+        self.cycle_wait(0).map(|_| ())
+    }
+
+    /// One round. With `wait` > 0 the heartbeat carries `wait_ms` (instant pickup, NODE-SPEC 4, added to this node
+    /// 2026-11-15): a gateway that supports it answers as soon as a command is queued, or after `wait` ms, and says
+    /// `held: true`. Housekeeping then runs at most once per heartbeat interval. Returns whether the gateway held the
+    /// request and how many commands came back.
+    ///
+    /// Security: a held request does not delay shutdown (see `held_heartbeat`; CWE-400). Every command is verified by
+    /// `handle_envelope` as before, at most 32 per heartbeat.
+    pub fn cycle_wait(&self, wait: u64) -> Result<(bool, usize), String> {
         if !self.registered() {
             self.register()?;
         }
-        self.reconcile();
-        self.auto_load();
-        self.refresh_sandbox();
-        let resp = self
-            .gw
-            .authed(
-                "/v1/node/heartbeat",
-                &json!({"status": self.worker_status()}),
-            )
-            .map_err(|e| format!("{e:?}"))?;
-        for env in resp["commands"].as_array().into_iter().flatten().take(32) {
+        let interval = Duration::from_secs_f64(self.cfg.heartbeat_interval_s.max(0.0));
+        let due = {
+            let mut last = self.last_housekeeping.lock().unwrap();
+            let due = wait == 0 || last.is_none_or(|t| t.elapsed() >= interval);
+            if due {
+                *last = Some(std::time::Instant::now());
+            }
+            due
+        };
+        if due {
+            self.reconcile();
+            self.auto_load();
+            self.refresh_sandbox();
+        }
+        let mut body = json!({"status": self.worker_status()});
+        let resp = if wait > 0 {
+            body["wait_ms"] = json!(wait);
+            match self.held_heartbeat(body) {
+                Some(r) => r.map_err(|e| format!("{e:?}"))?,
+                None => return Ok((false, 0)), // shutdown began while the gateway held the request
+            }
+        } else {
+            self.gw
+                .authed("/v1/node/heartbeat", &body)
+                .map_err(|e| format!("{e:?}"))?
+        };
+        let held = resp["held"].as_bool() == Some(true);
+        let cmds: Vec<Value> = resp["commands"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .take(32)
+            .cloned()
+            .collect();
+        for env in &cmds {
             self.handle_envelope(env);
         }
-        Ok(())
+        Ok((held, cmds.len()))
+    }
+
+    /// POSTs a heartbeat the gateway may hold, on its own thread, and waits for the answer while watching `stop`.
+    /// Returns `None` when shutdown began first: the request is then abandoned (it ends by itself within the hold,
+    /// at most [`MAX_WAIT_MS`], or the gateway client's timeout) and its answer, if any, is dropped unread, so no
+    /// command arrives after shutdown began.
+    ///
+    /// Security: the blocking gateway client (ureq, with the operator's TLS settings) cannot be interrupted from
+    /// another thread; running it apart is what keeps a gateway from holding the node's shutdown (CWE-400). A 401
+    /// still drops the session (`Gateway::authed`).
+    fn held_heartbeat(&self, body: Value) -> Option<Result<Value, HttpErr>> {
+        let gw = self.gw.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let spawned = std::thread::Builder::new()
+            .name("held-heartbeat".into())
+            .spawn(move || {
+                let _ = tx.send(gw.authed("/v1/node/heartbeat", &body));
+            });
+        if spawned.is_err() {
+            // No thread to spare: report a failed cycle; run backs off and tries again (NODE-SPEC 11).
+            return Some(Err(HttpErr::Other(
+                "cannot start the heartbeat thread".into(),
+            )));
+        }
+        loop {
+            match rx.recv_timeout(Duration::from_millis(50)) {
+                Ok(r) => return Some(r),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    if self.stop.load(Ordering::SeqCst) {
+                        return None;
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    return Some(Err(HttpErr::Other("heartbeat thread ended".into())));
+                }
+            }
+        }
     }
 
     fn sleep(&self, secs: f64) -> bool {
@@ -1216,9 +1300,16 @@ impl Node {
             return 1;
         }
         let mut backoff = 1.0f64;
+        let interval = self.cfg.heartbeat_interval_s.max(0.0);
+        let wait = if once { 0 } else { wait_ms(interval) }; // --once is one quick round: no hold
         while !self.stop.load(Ordering::SeqCst) {
-            let ok = self.cycle().is_ok();
+            let start = std::time::Instant::now();
+            let r = self.cycle_wait(wait);
             self.refresh_status();
+            if self.stop.load(Ordering::SeqCst) {
+                break; // shutdown began during the cycle (a held heartbeat was abandoned)
+            }
+            let ok = r.is_ok();
             if !ok {
                 if once {
                     return 1;
@@ -1244,7 +1335,15 @@ impl Node {
                 }
                 return 0;
             }
-            if !self.sleep(self.cfg.heartbeat_interval_s) {
+            // The gateway held the heartbeat (it did the waiting), so the next one goes out at once. A gateway that
+            // claims a hold but answers early with no command is treated as not holding: the node sleeps the rest of
+            // the interval, so a faulty or hostile gateway cannot make it spin (CWE-400, CWE-835).
+            let (held, got) = r.unwrap_or((false, 0));
+            let elapsed = start.elapsed().as_secs_f64();
+            if held && (got > 0 || elapsed >= interval / 2.0) {
+                continue;
+            }
+            if !self.sleep((interval - elapsed).max(0.0)) {
                 break;
             }
         }

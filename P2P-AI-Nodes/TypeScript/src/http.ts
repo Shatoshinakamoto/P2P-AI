@@ -64,9 +64,14 @@ export class Http {
     });
   }
 
-  /** Send a JSON request and decode the JSON answer. @param limit the largest answer read (default 64 MiB; CWE-400). */
-  async json(method: string, path: string, body?: any, headers: Record<string, string> = {}, limit = MAX_RESPONSE): Promise<any> {
-    const res = await this.open(method, path, body, headers);
+  /**
+   * Send a JSON request and decode the JSON answer. @param limit the largest answer read (default 64 MiB; CWE-400).
+   * @param onReq called with the request before it is sent, so a caller can destroy it later (the held heartbeat of
+   *   instant pickup, which shutdown cuts short); omitted by every other caller.
+   */
+  async json(method: string, path: string, body?: any, headers: Record<string, string> = {}, limit = MAX_RESPONSE,
+    onReq?: (req: http.ClientRequest) => void): Promise<any> {
+    const res = await this.open(method, path, body, headers, onReq);
     const chunks: Buffer[] = []; let n = 0;
     for await (const c of res) { n += c.length; if (n > limit) { res.destroy(); throw new HttpError(502, "response too large"); } chunks.push(c); }
     const text = Buffer.concat(chunks).toString("utf8");

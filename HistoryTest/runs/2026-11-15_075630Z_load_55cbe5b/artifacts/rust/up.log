@@ -1,0 +1,479 @@
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:rust Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:rust Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.23kB done
+#1 DONE 0.0s
+
+#2 [mock-ollama internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.54kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.05kB done
+#3 DONE 0.0s
+
+#4 [node internal] load build definition from Dockerfile.node.rust
+#4 transferring dockerfile: 2.51kB 0.0s done
+#4 DONE 0.0s
+
+#5 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 DONE 0.0s
+
+#7 [node internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 DONE 0.0s
+
+#8 [mock-ollama internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#9 [gateway internal] load build context
+#9 DONE 0.0s
+
+#10 [mock-ollama internal] load build context
+#10 transferring context: 541.21kB 0.0s done
+#10 transferring context: 541.21kB 0.0s done
+#10 DONE 0.0s
+
+#11 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#11 DONE 0.0s
+
+#12 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#12 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#12 DONE 0.1s
+
+#13 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#13 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#13 DONE 0.1s
+
+#14 [mock-ollama-b 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#14 CACHED
+
+#15 [mock-ollama-b 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#15 CACHED
+
+#16 [mock-ollama-b 3/8] WORKDIR /app
+#16 CACHED
+
+#17 [mock-ollama-b 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#17 CACHED
+
+#18 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#18 CACHED
+
+#19 [mock-ollama-b 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#19 CACHED
+
+#20 [mock-ollama-b 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+#20 CACHED
+
+#9 [gateway internal] load build context
+#9 transferring context: 20.50kB 0.0s done
+#9 DONE 0.0s
+
+#21 [gateway build 2/5] WORKDIR /src
+#21 CACHED
+
+#22 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#22 CACHED
+
+#23 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#23 CACHED
+
+#24 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#24 CACHED
+
+#25 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#25 CACHED
+
+#26 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#26 CACHED
+
+#27 [node internal] load metadata for docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#27 DONE 0.1s
+
+#28 [gateway] exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:8b9a35efa37fa5fd4e7d54519c3d43970716dba20c0ba625216f0fddf8417a24 done
+#28 exporting config sha256:cf4b02baa54a5b727a0d235f90911018c54cefb5eec6557fd3239500a98482d4 0.0s done
+#28 ...
+
+#29 [mock-ollama-b] exporting to image
+#29 exporting layers done
+#29 exporting manifest sha256:6610bccb747c0a696ea2c31d6fd84870ecedf5a0561258457dc8732dc0a67859 done
+#29 exporting config sha256:d1c070158b1b5310abf256930b3a829f3d40eb7112bb8468c137579a8b292861 done
+#29 exporting attestation manifest sha256:849e8609b8fae161ac29a868be789cfe7d73e835d6bb6bea06d6c90a6d3a853e 0.0s done
+#29 exporting manifest list sha256:bd4d262f539fcd4c4068937332da803f83b93aa8bda91afdcb2d86d7fda1e62e 0.0s done
+#29 naming to docker.io/p2p-ai/node:dev done
+#29 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#29 DONE 0.2s
+
+#28 [gateway] exporting to image
+#28 exporting attestation manifest sha256:a1b70c6cf8bac98ad1ccd6a12287ffe8f35895251f4ae8fed2c1e4951aebec3c 0.0s done
+#28 exporting manifest list sha256:66b4c24c7e29eb3814247ea4d31af5723248e0d74a2a2ec648300a3e55b54fbb 0.0s done
+#28 naming to docker.io/p2p-ai/gateway:dev done
+#28 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#28 DONE 0.2s
+
+#30 [mock-ollama] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:92054929eda0abb792ae67a3244cbcd4e9d8450a4af518c4064e1497add00a35 0.0s done
+#30 exporting config sha256:a861957612d44b8e4a5eb2a863f485fd49f4382909eb1ef5d1ba885bed9b9df7 0.0s done
+#30 exporting attestation manifest sha256:5b1ef909995cd00252556f2cc799fc6ec864482c9de191cf1f93f578d723a29b 0.0s done
+#30 exporting manifest list sha256:cc9bf003b00efcfb33d33c9b785752911824424eda89caeea61f2aa34e166682 0.0s done
+#30 naming to docker.io/p2p-ai/node:dev done
+#30 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#30 DONE 0.2s
+
+#31 [mock-ollama-b] resolving provenance for metadata file
+#31 DONE 0.1s
+
+#32 [gateway] resolving provenance for metadata file
+#32 DONE 0.0s
+
+#33 [mock-ollama] resolving provenance for metadata file
+#33 DONE 0.0s
+
+#34 [node-b internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#34 DONE 0.7s
+
+#8 [node internal] load .dockerignore
+#8 CACHED
+
+#12 [node] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#12 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#12 DONE 0.1s
+
+#35 [node stage-1 1/7] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#35 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.0s done
+#35 DONE 0.1s
+
+#36 [node-b build 1/4] FROM docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#36 resolve docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 0.0s done
+#36 DONE 0.1s
+
+#37 [node internal] load build context
+#37 transferring context: 704.05kB 0.0s done
+#37 DONE 0.2s
+
+#37 [node-b internal] load build context
+#37 DONE 0.2s
+
+#38 [node-b build 2/4] WORKDIR /src
+#38 CACHED
+
+#39 [node build 3/4] COPY P2P-AI-Nodes/Rust/ ./
+#39 DONE 0.1s
+
+#40 [node build 4/4] RUN cargo build --release
+#40 0.453     Updating crates.io index
+#40 2.084  Downloading crates ...
+#40 2.393   Downloaded generic-array v0.14.7
+#40 2.413   Downloaded quote v1.0.47
+#40 2.419   Downloaded stable_deref_trait v1.2.1
+#40 2.444   Downloaded zerofrom v0.1.8
+#40 2.447   Downloaded rustc_version v0.4.1
+#40 2.450   Downloaded version_check v0.9.5
+#40 2.454   Downloaded curve25519-dalek-derive v0.1.1
+#40 2.475   Downloaded hex v0.4.3
+#40 2.479   Downloaded percent-encoding v2.3.2
+#40 2.481   Downloaded cfg-if v1.0.5
+#40 2.491   Downloaded cpufeatures v0.2.17
+#40 2.494   Downloaded subtle v2.6.1
+#40 2.497   Downloaded block-buffer v0.10.4
+#40 2.500   Downloaded untrusted v0.9.0
+#40 2.504   Downloaded rand_chacha v0.3.1
+#40 2.507   Downloaded webpki-roots v0.26.11
+#40 2.511   Downloaded potential_utf v0.1.6
+#40 2.513   Downloaded zerofrom-derive v0.1.8
+#40 2.517   Downloaded utf8_iter v1.1.0
+#40 2.522   Downloaded itoa v1.0.18
+#40 2.528   Downloaded crypto-common v0.1.7
+#40 2.532   Downloaded idna_adapter v1.2.2
+#40 2.534   Downloaded adler2 v2.0.1
+#40 2.537   Downloaded signature v2.2.0
+#40 2.542   Downloaded yoke-derive v0.8.4
+#40 2.546   Downloaded ppv-lite86 v0.2.21
+#40 2.550   Downloaded digest v0.10.7
+#40 2.556   Downloaded zerovec-derive v0.11.7
+#40 2.561   Downloaded spki v0.7.3
+#40 2.565   Downloaded shlex v2.0.1
+#40 2.569   Downloaded form_urlencoded v1.2.2
+#40 2.572   Downloaded synstructure v0.14.0
+#40 2.574   Downloaded tinystr v0.8.5
+#40 2.579   Downloaded find-msvc-tools v0.1.15
+#40 2.582   Downloaded writeable v0.6.4
+#40 2.588   Downloaded zmij v1.0.23
+#40 2.593   Downloaded smallvec v1.16.4
+#40 2.595   Downloaded rand_core v0.6.4
+#40 2.598   Downloaded rustls-pki-types v1.15.1
+#40 2.603   Downloaded const-oid v0.9.6
+#40 2.611   Downloaded yoke v0.8.4
+#40 2.616   Downloaded displaydoc v0.2.7
+#40 2.621   Downloaded serde_derive v1.0.229
+#40 2.627   Downloaded proc-macro2 v1.0.107
+#40 2.633   Downloaded serde_core v1.0.229
+#40 2.639   Downloaded log v0.4.34
+#40 2.647   Downloaded miniz_oxide v0.9.1
+#40 2.652   Downloaded flate2 v1.1.10
+#40 2.663   Downloaded icu_provider v2.4.0
+#40 2.669   Downloaded icu_normalizer_data v2.4.0
+#40 2.674   Downloaded zerotrie v0.2.5
+#40 2.684   Downloaded url v2.5.8
+#40 2.689   Downloaded memchr v2.8.3
+#40 2.703   Downloaded ureq v2.12.1
+#40 2.714   Downloaded zerovec v0.11.9
+#40 2.725   Downloaded serde_json v1.0.154
+#40 2.739   Downloaded cc v1.10.0
+#40 2.746   Downloaded icu_properties v2.4.0
+#40 2.753   Downloaded webpki-roots v1.0.11
+#40 2.759   Downloaded zlib-rs v0.6.8
+#40 2.770   Downloaded icu_properties_data v2.4.0
+#40 2.788   Downloaded idna v1.1.0
+#40 2.794   Downloaded icu_collections v2.4.0
+#40 2.808   Downloaded base64 v0.22.1
+#40 2.817   Downloaded syn v3.0.9
+#40 2.834   Downloaded syn v2.0.119
+#40 2.852   Downloaded zerocopy v0.8.63
+#40 2.893   Downloaded rustls v0.23.46
+#40 2.914   Downloaded curve25519-dalek v4.1.3
+#40 2.930   Downloaded typenum v1.20.1
+#40 2.936   Downloaded serde v1.0.229
+#40 2.943   Downloaded ed25519-dalek v2.2.0
+#40 2.949   Downloaded der v0.7.10
+#40 2.959   Downloaded icu_normalizer v2.4.0
+#40 2.972   Downloaded unicode-ident v1.0.27
+#40 2.979   Downloaded rustls-webpki v0.103.16
+#40 2.986   Downloaded rand v0.8.8
+#40 2.993   Downloaded icu_locale_core v2.4.0
+#40 3.008   Downloaded crc32fast v1.5.3
+#40 3.013   Downloaded ed25519 v2.2.3
+#40 3.017   Downloaded utf_types v1.0.0
+#40 3.019   Downloaded pkcs8 v0.10.2
+#40 3.024   Downloaded getrandom v0.2.17
+#40 3.029   Downloaded semver v1.0.28
+#40 3.034   Downloaded once_cell v1.21.4
+#40 3.039   Downloaded litemap v0.8.3
+#40 3.044   Downloaded sha2 v0.10.9
+#40 3.049   Downloaded base64ct v1.8.3
+#40 3.054   Downloaded zeroize v1.9.1
+#40 3.057   Downloaded simd-adler32 v0.3.10
+#40 3.061   Downloaded libc v0.2.191
+#40 3.193   Downloaded ring v0.17.14
+#40 3.343    Compiling proc-macro2 v1.0.107
+#40 3.343    Compiling unicode-ident v1.0.27
+#40 3.343    Compiling quote v1.0.47
+#40 3.344    Compiling stable_deref_trait v1.2.1
+#40 3.345    Compiling cfg-if v1.0.5
+#40 3.345    Compiling libc v0.2.191
+#40 3.346    Compiling version_check v0.9.5
+#40 3.348    Compiling zeroize v1.9.1
+#40 3.348    Compiling litemap v0.8.3
+#40 3.348    Compiling shlex v2.0.1
+#40 3.349    Compiling writeable v0.6.4
+#40 3.349    Compiling find-msvc-tools v0.1.15
+#40 3.352    Compiling utf_types v1.0.0
+#40 3.354    Compiling icu_properties_data v2.4.0
+#40 3.356    Compiling typenum v1.20.1
+#40 3.357    Compiling icu_normalizer_data v2.4.0
+#40 3.359    Compiling zerocopy v0.8.63
+#40 3.360    Compiling semver v1.0.28
+#40 3.362    Compiling serde_core v1.0.229
+#40 3.362    Compiling smallvec v1.16.4
+#40 3.440    Compiling zmij v1.0.23
+#40 3.445    Compiling subtle v2.6.1
+#40 3.481    Compiling crc32fast v1.5.3
+#40 3.525    Compiling untrusted v0.9.0
+#40 3.561    Compiling cc v1.10.0
+#40 3.569    Compiling rustls-pki-types v1.15.1
+#40 3.582    Compiling rustls v0.23.46
+#40 3.596    Compiling simd-adler32 v0.3.10
+#40 3.625    Compiling utf8_iter v1.1.0
+#40 3.625    Compiling rustc_version v0.4.1
+#40 3.642    Compiling serde v1.0.229
+#40 3.668    Compiling serde_json v1.0.154
+#40 3.681    Compiling generic-array v0.14.7
+#40 3.690    Compiling cpufeatures v0.2.17
+#40 3.705    Compiling adler2 v2.0.1
+#40 3.717    Compiling percent-encoding v2.3.2
+#40 3.738    Compiling itoa v1.0.18
+#40 3.773    Compiling miniz_oxide v0.9.1
+#40 3.786    Compiling once_cell v1.21.4
+#40 3.797    Compiling signature v2.2.0
+#40 3.807    Compiling log v0.4.34
+#40 3.846    Compiling form_urlencoded v1.2.2
+#40 3.878    Compiling memchr v2.8.3
+#40 3.897    Compiling ed25519 v2.2.3
+#40 3.913    Compiling base64 v0.22.1
+#40 3.929    Compiling curve25519-dalek v4.1.3
+#40 3.941    Compiling hex v0.4.3
+#40 3.992    Compiling webpki-roots v1.0.11
+#40 4.060    Compiling webpki-roots v0.26.11
+#40 4.230    Compiling flate2 v1.1.10
+#40 4.417    Compiling syn v3.0.9
+#40 4.417    Compiling syn v2.0.119
+#40 4.568    Compiling ring v0.17.14
+#40 4.626    Compiling block-buffer v0.10.4
+#40 4.626    Compiling crypto-common v0.1.7
+#40 4.682    Compiling digest v0.10.7
+#40 4.750    Compiling getrandom v0.2.17
+#40 4.779    Compiling sha2 v0.10.9
+#40 4.831    Compiling rand_core v0.6.4
+#40 6.113    Compiling curve25519-dalek-derive v0.1.1
+#40 6.268    Compiling synstructure v0.14.0
+#40 6.450    Compiling zerovec-derive v0.11.7
+#40 6.450    Compiling displaydoc v0.2.7
+#40 6.505    Compiling zerofrom-derive v0.1.8
+#40 6.505    Compiling yoke-derive v0.8.4
+#40 6.930    Compiling zerofrom v0.1.8
+#40 6.973    Compiling yoke v0.8.4
+#40 7.057    Compiling zerovec v0.11.9
+#40 7.057    Compiling zerotrie v0.2.5
+#40 7.181    Compiling ed25519-dalek v2.2.0
+#40 7.278    Compiling ppv-lite86 v0.2.21
+#40 7.438    Compiling tinystr v0.8.5
+#40 7.438    Compiling potential_utf v0.1.6
+#40 7.482    Compiling icu_collections v2.4.0
+#40 7.494    Compiling rand_chacha v0.3.1
+#40 7.522    Compiling icu_locale_core v2.4.0
+#40 7.622    Compiling rand v0.8.8
+#40 8.109    Compiling icu_provider v2.4.0
+#40 8.255    Compiling icu_properties v2.4.0
+#40 8.255    Compiling icu_normalizer v2.4.0
+#40 8.944    Compiling idna_adapter v1.2.2
+#40 8.979    Compiling idna v1.1.0
+#40 9.170    Compiling url v2.5.8
+#40 10.34    Compiling rustls-webpki v0.103.16
+#40 12.84    Compiling ureq v2.12.1
+#40 13.36    Compiling p2pnode v0.1.0 (/src)
+#40 31.72     Finished `release` profile [optimized] target(s) in 31.42s
+#40 DONE 32.1s
+
+#40 [node build 4/4] RUN cargo build --release
+#40 DONE 32.1s
+
+#41 [node-b stage-1 3/7] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#41 CACHED
+
+#42 [node-b stage-1 2/7] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh ca-certificates
+#42 CACHED
+
+#43 [node-b stage-1 4/7] WORKDIR /app
+#43 CACHED
+
+#44 [node stage-1 5/7] COPY --from=build /src/target/release/p2pnode /usr/local/bin/p2pnode
+#44 DONE 0.0s
+
+#45 [node-b stage-1 6/7] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#45 DONE 0.0s
+
+#45 [node stage-1 6/7] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#45 DONE 0.0s
+
+#46 [node-b stage-1 7/7] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#46 DONE 0.0s
+
+#47 [node-b] exporting to image
+#47 exporting layers
+#47 exporting layers 0.2s done
+#47 exporting manifest sha256:28e207992a9472219bf4aa58b12b75137bf4914aaa0af58dae990b6d1bd2b629 0.0s done
+#47 exporting config sha256:554abd29d4052a39f8b097debe9f62822777aae7b4761839e8a056a2cc721159 0.0s done
+#47 exporting attestation manifest sha256:0bf95b5a0655001677c57d0eeaf5352c17a2cbab0c71bb1f36c536af446d5486 0.0s done
+#47 exporting manifest list sha256:cc222c6bd1466ca1503330905f8664025f008f4b33a877527bb7c4527637fe87
+#47 exporting manifest list sha256:cc222c6bd1466ca1503330905f8664025f008f4b33a877527bb7c4527637fe87 0.0s done
+#47 naming to docker.io/p2p-ai/node:rust done
+#47 unpacking to docker.io/p2p-ai/node:rust 0.1s done
+#47 DONE 0.4s
+
+#48 [node] exporting to image
+#48 exporting layers 0.2s done
+#48 exporting manifest sha256:b52880b6bf3770e1dfbf5466953a565c0bfb9f4795872ee1a2aa9d26ae10223a 0.0s done
+#48 exporting config sha256:6a7fe6a5443c0544d19b5761bee201c31477d3e5a7533be14275c224d9108a37 0.0s done
+#48 exporting attestation manifest sha256:8b1878b83c88d7e0d7fd3eb6433d703dc48937de62e79a0efdd1c6fe725540e5 0.0s done
+#48 exporting manifest list sha256:777c9c9366f29a66ce41ecb4848e9e46d79e3edaeb852ee0e237c2ae1efb679f 0.0s done
+#48 naming to docker.io/p2p-ai/node:rust done
+#48 unpacking to docker.io/p2p-ai/node:rust 0.1s done
+#48 DONE 0.5s
+
+#49 [node-b] resolving provenance for metadata file
+#49 DONE 0.1s
+
+#50 [node] resolving provenance for metadata file
+#50 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:rust Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:rust Built 
+ Network p2p-load_p2p Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_web_sock Created 
+ Network p2p-load_p2p Created 
+ Network p2p-load_p2p Created 
+ Container p2p-load-gateway-1 Creating 
+ Container p2p-load-mock-ollama-b-1 Creating 
+ Container p2p-load-mock-ollama-1 Creating 
+ Container p2p-load-gateway-1 Created 
+ Container p2p-load-mock-ollama-1 Created 
+ Container p2p-load-node-1 Creating 
+ Container p2p-load-mock-ollama-b-1 Created 
+ Container p2p-load-node-b-1 Creating 
+ Container p2p-load-node-1 Created 
+ Container p2p-load-node-b-1 Created 
+ Container p2p-load-gateway-1 Starting 
+ Container p2p-load-mock-ollama-1 Starting 
+ Container p2p-load-mock-ollama-b-1 Starting 
+ Container p2p-load-gateway-1 Started 
+ Container p2p-load-mock-ollama-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Started 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-node-1 Starting 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-node-b-1 Starting 
+ Container p2p-load-node-1 Started 
+ Container p2p-load-node-b-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-node-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-node-b-1 Waiting 
+ Container p2p-load-node-1 Healthy 
+ Container p2p-load-node-b-1 Healthy 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 

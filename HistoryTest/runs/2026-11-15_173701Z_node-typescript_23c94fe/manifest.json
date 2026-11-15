@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d8911e3b2202915753043d3e3ab144a9a4192ce2fd73828e5f9606ba8611ef2",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "3dafadbe46e9f29386fcc3eaa1ca5c36d6eea59e3912d20ec50991d5cd916c67",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "d653e4863d09eea70eb9c7e1325c50275926f0a41f81bf0cbf2d8f912dc201b0",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "dd5b9ab45ce51145883748d2300ab4399a4303cc59fc2ca8eb85beffd61c6a67",
+   "size": 19719
+  },
+  "results/summary.txt": {
+   "sha256": "0b0bbe004319c708cb0582d86f30405d6f9c1e8a8d3c582ae4d92229ef6e9706",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd166fbff23c4c3dcf952de7778631a0222c2cbf9e244db90af0715c1ebf0456",
+  "run_id": "2026-11-15_173417Z_node-python_23c94fe"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "PR 495",
+  "collected_utc": "",
+  "commit": "23c94fe67b0a4353b512ba41564cbf0c3266883c",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:37:01Z",
+  "dirty": false,
+  "duration_s": 26.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173701Z_node-typescript_23c94fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Merge PR 495 (instant pickup) after a retest on latest main (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 495 retest: TypeScript node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

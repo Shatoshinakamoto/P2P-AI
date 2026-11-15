@@ -46,7 +46,7 @@ The seed is the node's signing secret, so every node handles the file the same w
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
 (1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
 
-**Instant pickup** (optional; added 2026-11-12; the Go node and the Go gateway). Without it a command waits for the node's
+**Instant pickup** (optional; added 2026-11-12 for the Go node and the Go gateway; the Python, TypeScript, Rust and C++ nodes since 2026-11-15, so every node language sends `wait_ms`). Without it a command waits for the node's
 next heartbeat, up to one interval. A node may send `wait_ms`, a whole number of milliseconds (the Go node sends its
 interval, at most 10000). A gateway that supports it answers at once when a command is waiting, and otherwise holds the
 request until one is queued or `wait_ms` has passed (the Go gateway also caps the hold at 10 s and at a third of its

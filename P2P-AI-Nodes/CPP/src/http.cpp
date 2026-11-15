@@ -188,6 +188,32 @@ struct HttpClient::Impl {
     x->set_hostname_addr_map({{url.host, ip}});
     return x;
   }
+  // One abortable request's own client, never the shared one, so an abort stops only that request. With an address
+  // policy it is interruptible() above. Without one (the gateway link) a plain-http base gets an InterruptibleClient,
+  // whose reads see the abort within 100 ms on every platform; https, or a base the strict URL grammar does not take,
+  // gets a fresh configured() client in `local`, whose stop() wakes the read on Linux and macOS.
+  std::unique_ptr<InterruptibleClient> own_client(std::function<bool()> interrupted, std::unique_ptr<httplib::Client>& local) const {
+    if (policy.enabled) {
+      auto x = interruptible(interrupted);
+      if (!x) acquire(local);
+      return x;
+    }
+    OllamaUrl u;
+    bool parsed = true;
+    try { u = parse_ollama_url(base); } catch (...) { parsed = false; }
+    if (!parsed || u.scheme != "http") {
+      local = configured();
+      return nullptr;
+    }
+    auto x = std::make_unique<InterruptibleClient>(u.host, u.port, std::move(interrupted));
+    x->set_connection_timeout(connect_timeout, 0);
+    x->set_read_timeout(timeout, 0);
+    x->set_write_timeout(timeout, 0);
+    x->set_keep_alive(false);
+    // SECURITY: never follow redirects (CWE-601).
+    x->set_follow_location(false);
+    return x;
+  }
 };
 
 HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy, int connect_timeout_s)
@@ -259,6 +285,57 @@ void StreamAbort::abort() {
 bool StreamAbort::aborted() const {
   std::lock_guard<std::mutex> g(mu_);
   return aborted_;
+}
+
+// Security: the answer is size-capped (CWE-400); TLS verification and the pin are those of every gateway request
+// (CWE-295); the token goes only in the Authorization header. An abort registered before the request starts ends it
+// before anything is sent, one during it stops this request's own client (never a shared one).
+json HttpClient::call_abortable(const std::string& path, const json& body, const std::string& bearer, StreamAbort& ab,
+                                size_t limit) {
+  if (limit == 0 || limit > MAX_RESPONSE) limit = MAX_RESPONSE;
+  httplib::Request req;
+  req.method = "POST";
+  req.path = path;
+  req.set_header("Content-Type", "application/json");
+  if (!bearer.empty()) req.set_header("Authorization", "Bearer " + bearer);
+  req.body = dumps(body);
+  int status = 0;
+  std::string buf;
+  bool big = false;
+  req.response_handler = [&](const httplib::Response& r) { status = r.status; return true; };
+  req.content_receiver = [&](const char* d, size_t n, uint64_t, uint64_t) {
+    if (ab.aborted()) return false;
+    if (buf.size() + n > limit) { big = true; return false; }
+    buf.append(d, n);
+    return true;
+  };
+  std::unique_ptr<httplib::Client> local;
+  std::unique_ptr<InterruptibleClient> own = impl_->own_client([&ab] { return ab.aborted(); }, local);
+  httplib::Client* cl = own ? nullptr : local.get();
+  {
+    std::lock_guard<std::mutex> g(ab.mu_);
+    if (ab.aborted_) throw HttpErr(0, "aborted");
+    if (own) {
+      InterruptibleClient* o = own.get();
+      ab.stop_ = [o] { o->stop(); };
+    } else {
+      ab.stop_ = [cl] { cl->stop(); };
+    }
+  }
+  auto r = own ? own->send(req) : cl->send(req);
+  {
+    // Unregistered before the client is destroyed, so a late abort() never calls a dead client.
+    std::lock_guard<std::mutex> g(ab.mu_);
+    ab.stop_ = nullptr;
+    if (ab.aborted_) throw HttpErr(0, "aborted");
+  }
+  if (big) throw HttpErr(0, "response too large");
+  if (!r) throw HttpErr(0, err_text(r.error()));
+  if (status < 200 || status >= 300) throw HttpErr(status, "http status");
+  if (buf.find_first_not_of(" \t\r\n") == std::string::npos) return json::object();
+  json j = json::parse(buf, nullptr, false);
+  if (j.is_discarded()) throw HttpErr(0, "bad json");
+  return j;
 }
 
 void HttpClient::stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab) {

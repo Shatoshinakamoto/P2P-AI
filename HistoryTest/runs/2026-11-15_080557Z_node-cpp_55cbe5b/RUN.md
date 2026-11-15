@@ -1,0 +1,45 @@
+# 2026-11-15_080557Z_node-cpp_55cbe5b — C++ node suite with instant pickup, rerun 2 (MinGW g++ 16.2, Ninja)
+
+- **Date (UTC) / duration:** 2026-11-15T08:05:57Z / 73.6 s
+- **Requested by / task or thread:** Node routing: instant pickup and measured start latency (enterprise-release thread)
+- **Commit / branch / PR:** 55cbe5b2189dfa6744a8aa47b2e53cc0618dc517 / local/instant-pickup
+- **Area / components under test:** node-cpp (unit test)
+- **Machine:** user PC (Windows)
+
+## What was tested and why
+
+p2pnode_tests from this commit, run alone, to check the one failure of 2026-11-15_074904Z_node-cpp_55cbe5b.
+
+## How it was run
+
+The recorder ran the command itself and saved its full output.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+passed not counted, failed not counted, skipped not counted; exit code 0; duration 73.6 s.
+
+## Failures and analysis
+
+None recorded.
+
+## Verdict: pass
+
+The command ended with exit code 0.
+
+## How to reproduce
+
+Check out commit `55cbe5b2189d` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+
+## Files in this snapshot
+
+- `RUN.md`: this description
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `logs/output.log`: log of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/summary.txt`: verdict, counts, exit code and duration
+- Secrets or personal details were blanked in 1 file(s) before storing.
+
+Check this folder: `python3 scripts/history_test.py verify 2026-11-15_080557Z_node-cpp_55cbe5b`

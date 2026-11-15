@@ -1,0 +1,11 @@
+id: 2026-11-15_075827Z_load_55cbe5b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 107.8
+commit: 55cbe5b2189dfa6744a8aa47b2e53cc0618dc517
+machine: pc

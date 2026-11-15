@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a609ec1d7fd77ffa41399e44978a69bb2a6b1c9c895da7c269c415f30027d493",
+   "size": 1532
+  },
+  "command.txt": {
+   "sha256": "aa1feff3cdde0c62f20b33d2460b17eb88966d07baaca9ed5771ee48157f594d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "4ffdb86b37eb696a00012bfdd5dc0120c5e0443773d87546f176adf47d2f4a9b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "5bf88d031e28a9916a389c8a128262251994554935014de9c4e1273045056e1f",
+   "size": 58
+  },
+  "results/summary.txt": {
+   "sha256": "ef0168eaec8cc6d35235eeed551eeb8b067c0f402ec006e452d2b42caab2fed0",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f520c8adf6aaec3f862599deb96c08f4827ff31977a72cb198595328ab484052",
+  "run_id": "2026-11-15_054248Z_autopilot_411c6a9"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "local/instant-pickup",
+  "collected_utc": "",
+  "commit": "55cbe5b2189dfa6744a8aa47b2e53cc0618dc517",
+  "count_unit": "",
+  "date_utc": "2026-11-15T07:47:41Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_074741Z_node-python_55cbe5b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Node routing: instant pickup and measured start latency (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite with instant pickup",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
