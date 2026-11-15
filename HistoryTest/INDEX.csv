@@ -757,3 +757,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_190515Z_node-typescript_183eb73,2026-11-15T19:05:15Z,node-typescript,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,TypeScript node suite (Node v24.21.0) with the in-flight lookup fix
 2026-11-15_190542Z_load_183eb73,2026-11-15T19:05:42Z,load,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, typescript nodes with the backend breaker"
 2026-11-15_190910Z_load_183eb73,2026-11-15T19:09:10Z,load,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, python nodes with the backend breaker"
+2026-11-15_192225Z_nodes_cf7ef4d,2026-11-15T19:22:25Z,nodes,cf7ef4d,claude/project-thread-ljozz5,cloud container,fail,329,0,5,"Backend breaker in TypeScript, Rust, C++ nodes on main a8fa5b2: Go, Python, TypeScript, Rust suites and docs checks"

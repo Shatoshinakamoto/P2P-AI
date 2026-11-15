@@ -99,12 +99,18 @@ test("requests still resolving the name fail at once when the breaker opens", as
   const br = new Breaker(async () => { throw new Error("still down"); });
   const slow = new Http("http://backend.test:11434", undefined, 5000, failingLookup(3000), br);
   const fast = new Http("http://backend.test:11434", undefined, 5000, failingLookup(50), br);
-  const t0 = Date.now();
-  const waiting = slow.json("GET", "/api/ps");
-  await assert.rejects(fast.json("GET", "/api/tags")); // its failed lookup opens the breaker
-  await assert.rejects(waiting, BackendDown);
-  assert.ok(Date.now() - t0 < 1000, `the waiting request took ${Date.now() - t0} ms`);
-  assert.equal(br.isOpen(), true);
+  // A socket still resolving its name holds no event-loop handle, and the fake lookups' timers are unref'd, so on
+  // Linux (Node 22.23, cloud retest 2026-11-15) the loop drained and the test was cancelled before the 50 ms lookup
+  // fired. A running node always has its heartbeat loop; this timer stands in for it while the test waits.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    const t0 = Date.now();
+    const waiting = slow.json("GET", "/api/ps");
+    await assert.rejects(fast.json("GET", "/api/tags")); // its failed lookup opens the breaker
+    await assert.rejects(waiting, BackendDown);
+    assert.ok(Date.now() - t0 < 1000, `the waiting request took ${Date.now() - t0} ms`);
+    assert.equal(br.isOpen(), true);
+  } finally { clearInterval(keepAlive); }
 });
 
 test("a connected request is not cut short when the breaker opens", async () => {
