@@ -2,10 +2,11 @@
 
 ### Added
 - `P2P-AI-Desktop/core`: the desktop app's Rust core (restructure step 6, phase 1). It reads `deploy/volunteer/options.json`, checks every choice against the list's allow-lists, `requires` rules, roles and second confirmations, and builds `setup.sh`'s argument list, never a shell string. The token is passed only as `--token-file PATH`, and values starting with `-` are refused ([features/desktop-app-core.md](features/desktop-app-core.md)).
+- Join file import (`p2p-join/1`): exact fields with fixed shapes, `https://` only, expiry, one CA certificate and never a key. The token goes into a new owner-only file, and the fields become `node`-role setup choices.
 - CI: `cargo audit` also covers `P2P-AI-Desktop/core`; the Rust job finds the crate by itself.
 
 ### Test evidence
-- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests).
+- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [{R}](../HistoryTest/runs/{R}/RUN.md) (13 of 13).
 
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 

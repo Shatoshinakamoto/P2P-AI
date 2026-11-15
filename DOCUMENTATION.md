@@ -12419,6 +12419,32 @@ flowchart LR
     `NeedsConfirmation`.
   * The enrollment token (`secret`) is passed only through its file flag, `--token-file PATH`.
 
+#### Join files (`p2p-join/1`)
+
+`JoinFile::parse(text, now)` reads the file a gateway operator sends a volunteer
+([plan section 6](docs/restructure/desktop-app.md#6-keys-and-the-join-file-decided-2026-11-15-with-tls-certificates)).
+It is JSON with exactly these fields; any other field is refused:
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `p2p-join/1` |
+| `gateway_id` | string | 1 to 64 of `A-Z a-z 0-9 . _ -`, not starting with `-` (setup's `name` pattern) |
+| `gateway_url` | string | `https://host[:port][/]`, port 1 to 65535 (setup's `https` pattern) |
+| `gateway_pubkey_hex` | string | the gateway's Ed25519 public key, 64 lowercase hex |
+| `tls_pins` | list | 1 to 4 SHA-256 pins, 64 lowercase hex each |
+| `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
+| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
+| `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
+
+`write_and_choices(dir)` writes the token to `dir/enroll_token` and the CA to `dir/gateway-ca.pem` (new file, mode
+0600 on Unix, then renamed into place) and returns the `node`-role choices `gateway-url`, `gateway-id`, `pubkey`, `pin`,
+`token` (the file path) and `ca-file`, ready for `build_args`. The token is never returned, printed (also not in
+`Debug`) or put in an error. Checking the pin and key against the live gateway before saving needs the network and is
+done by the Tauri shell.
+
+Not built yet: the gateway side that writes join files (the gateway role of `setup.sh` prints the values today), and
+per-node single-use tokens, which need new gateway admin routes.
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
@@ -12431,6 +12457,8 @@ flowchart LR
 | A damaged or edited options list | Size cap (1 MiB), exact schema, full validation, fail closed | NIST SI-10, CWE-400 |
 | Slow regex | The `regex` crate runs in linear time | CWE-1333 |
 | Opening something by accident | Every `opens` option needs a second confirmation | NIST CM-7 |
+| A join file from another person | Exact fields only, fixed shapes and sizes, `https://` only, expiry checked, CA must be one certificate and never a key | CWE-20, NIST SC-8, SC-12 |
+| The token from a join file on disk | Written new (no link following) with mode 0600 and renamed into place; never shown or logged | CWE-522, CWE-59, CWE-367, CWE-532 |
 | A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
 
 This follows the project's standards; it is not a compliance claim.
@@ -12479,6 +12507,8 @@ this crate.
 | `<id>: not offered for this role` | Switch the role, or leave the option out |
 | `<id>: another choice rules this out` | A `requires` rule failed, for example `apply-ollama-settings` with the bundled Ollama |
 | `<id>: confirm this choice first` | The option opens something; the app must ask twice |
+| `the join file has expired` | Ask the gateway operator for a new one (default validity 24 hours) |
+| `the join file's <field> is not valid` | The file was damaged or edited; ask for a new one |
 
 ### 8. Test evidence
 

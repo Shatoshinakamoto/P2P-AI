@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "acab3e8bfd193cc4d6a6585bd8500621757b7d185098632c8e3f284e485d4d50",
+   "size": 1728
+  },
+  "command.txt": {
+   "sha256": "36eb1a6ff093dd6277deb84264e80b468b31ee37b5f77fa38deb64889fd76421",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "0b330126bad4f52e78fd3b3de4300107e67b2f1f6aa6465649fa6d0300d34abc",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7b37697af56d014042f49c6a516ad2155f0c04976b19c3d8b7b1b2d3193883a2",
+   "size": 1530
+  },
+  "results/summary.txt": {
+   "sha256": "a218f13180267a5c2c48813d47bb7f4db670570f54bd857d147df79af0160f1a",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "737b0351e513d1cbf229a968c3b9e5e0dd6df8c1f0f3c91b7e9451d34b7001c4",
+  "run_id": "2026-11-15_173456Z_desktop_da77963"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "",
+  "commit": "23a43d9090c4ab153c5f0fd4cc21da357620b9dd",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:37:19Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173719Z_desktop_23a43d9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app core: options list and join file import",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -2,10 +2,10 @@
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-88, CWE-214, CWE-532, CWE-1333, NIST SI-10, NIST CM-7
 - **Severity:** not scored (new component)
-- **Affected:** `P2P-AI-Desktop/core` (new)
+- **Affected:** `P2P-AI-Desktop/core` (new), including the join file import (`join.rs`: exact fields, expiry, token only in a 0600 file created new and renamed into place, CWE-522, CWE-59)
 - **What changed:** the app's core turns choices into `setup.sh` arguments only through the options list's allow-lists, as an argument array, with the token only as a file path and a second confirmation for every `opens` option. Writing the tests showed that the `name` pattern (shared with `setup.sh`) accepts `--force` as a value; `setup.sh` reads it as a value, not an option, but the core refuses every text or list value starting with `-` as defense in depth.
 - **Why it is secure now:** no value reaches a shell or becomes an option (CWE-78, CWE-88); every value is allow-listed (CWE-20); a damaged list fails closed (NIST SI-10). This follows the project's standards; it is not a compliance claim.
-- **Verification:** `cargo test` 9 of 9, clippy clean with `-D warnings`; OSV.dev check of the 15 locked crates on 2026-11-15, none known vulnerable. Run [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
+- **Verification:** `cargo test` 9 of 9, clippy clean with `-D warnings`; OSV.dev check of the 15 locked crates on 2026-11-15, none known vulnerable. Runs [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) and [{R}](../HistoryTest/runs/{R}/RUN.md) (13 of 13 with the join file).
 
 ## 2026-11-15 — Hardware profile: Ollama restart environment, embedding model loading, Windows listen warning
 - **Type:** patch
