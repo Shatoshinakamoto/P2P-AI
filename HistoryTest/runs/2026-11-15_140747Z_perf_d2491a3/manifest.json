@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3523a7d9611f3de89258f26976ca56eb225a763548d4df1b27593c9018221499",
+   "size": 3316
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a7028b2d9bfc440d7bda081693d5f3f1de9726d94f2a25e774f07a301159b5b8",
+   "size": 125
+  },
+  "logs/step4/owner-ollama-ps-at-start.json": {
+   "sha256": "a6fe9ec6e26a38d99fca418b69826e0238b7a2bb319ff05eb153a6fcfd1fa28d",
+   "size": 13
+  },
+  "logs/step4/ps.jsonl": {
+   "sha256": "15563f586fd8b9afb89a52e4a369ce9725e2fa4b636cf60d70aad64d19cf1719",
+   "size": 1272
+  },
+  "logs/step4/result-embeddinggemma_2_latest.json": {
+   "sha256": "a262ffe6366fe17cd86f3498d5b5048f830a9cf91de69d9c08aa6b2d9d022e0f",
+   "size": 3024
+  },
+  "logs/step4/result-qwen3_embedding_8b.json": {
+   "sha256": "ec87de781d1ed84fea824ce00608355fd3fea2759fa00cde913231c6d9ffc603",
+   "size": 3019
+  },
+  "logs/step4/retrieval-run.ps1": {
+   "sha256": "afb2a12cc6f3926284b56e304adb61e5606ceb6dd1f4b93d20b80503d88f2acc",
+   "size": 3153
+  },
+  "logs/step4/retrieval_bench.py": {
+   "sha256": "5b101c271abfac4c8e61d1361fb3256a39bad162d8333a96e493f59e0e99ea55",
+   "size": 7153
+  },
+  "logs/step4/retrieval_queries.json": {
+   "sha256": "668b94eb838f2af6614047ae8ca01019ce3bee2c3b03e9b42670fe3804134b07",
+   "size": 2768
+  },
+  "logs/step4/run.log": {
+   "sha256": "85daaf97a6f97d547f9b8c098e42559b53fcdc16b3d174ce291a19a96bc661ec",
+   "size": 6206
+  },
+  "results/summary.txt": {
+   "sha256": "a9dc8bfbc0ce79e138e404363a414a8e51dee1fd38ed54fee129b1eff6019ebd",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ebb4e2feeebb3e66e280efa871dc0649b4c4e1bf3a175ef2df008f2ccfd6791b",
+  "run_id": "2026-11-15_083046Z_deploy_0288398"
+ },
+ "run": {
+  "area": "perf",
+  "branch_or_pr": "496",
+  "collected_utc": "2026-11-15T14:19:17Z",
+  "commit": "d2491a3",
+  "count_unit": "",
+  "date_utc": "2026-11-15T14:07:47Z",
+  "dirty": false,
+  "duration_s": 647.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_140747Z_perf_d2491a3",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/step4/retrieval_bench.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Optimize GPU model and test runs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\gpu\\out\\20261115_140747-retrieval",
+  "title": "Embedding retrieval check on this repo, embedding model beside the coding model (step 4)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

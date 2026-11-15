@@ -1,0 +1,146 @@
+{
+ "model": "embeddinggemma-2:latest",
+ "chunks": 2119,
+ "bytes": 5308257,
+ "include": "P2P-AI-Gateways,deploy,scripts",
+ "embed_s": 65.8,
+ "embed_tokens": 1713153,
+ "chunks_per_s": 32.2,
+ "mb_per_min": 4.84,
+ "bm25": {
+  "hit1": 13,
+  "hit5": 18
+ },
+ "dense": {
+  "hit1": 11,
+  "hit5": 17
+ },
+ "hybrid": {
+  "hit1": 13,
+  "hit5": 18
+ },
+ "queries": 20,
+ "query_ms_avg": 137.2,
+ "per_query": [
+  {
+   "q": "where does the gateway reload its TLS certificate when the c",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "check python source for syntax problems without running an i",
+   "bm25": 1,
+   "dense": 0,
+   "hybrid": 0
+  },
+  {
+   "q": "apply a unified diff that touches several files, all or noth",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "try several attempts with a small model and keep the best on",
+   "bm25": 2,
+   "dense": 2,
+   "hybrid": 1
+  },
+  {
+   "q": "operator allow-list of models identified by their sha256 dig",
+   "bm25": 4,
+   "dense": 1,
+   "hybrid": 2
+  },
+  {
+   "q": "resumable upload sessions exposed on the public api",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "hubs of hubs: gateways that federate other gateways",
+   "bm25": 1,
+   "dense": 2,
+   "hybrid": 1
+  },
+  {
+   "q": "fix up malformed tool call arguments from a model and give a",
+   "bm25": 1,
+   "dense": 0,
+   "hybrid": 1
+  },
+  {
+   "q": "only show a small model the few tools that fit the current s",
+   "bm25": 1,
+   "dense": 4,
+   "hybrid": 4
+  },
+  {
+   "q": "operator must approve a newly attached node before it gets w",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "scheduler state shared between gateway replicas stored in re",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "fetch a web page for the model, the first network access too",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "small eval projects with failing tests used to score autopil",
+   "bm25": 5,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "safety check in front of automatic approval of autopilot pla",
+   "bm25": 0,
+   "dense": 0,
+   "hybrid": 0
+  },
+  {
+   "q": "go back to the best earlier state of the project copy when a",
+   "bm25": 2,
+   "dense": 4,
+   "hybrid": 2
+  },
+  {
+   "q": "bounds and validation of generation options like temperature",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "run a linter after a file edit and refuse the edit if it bre",
+   "bm25": 4,
+   "dense": 5,
+   "hybrid": 3
+  },
+  {
+   "q": "bring changes a node made in its workspace copy back as a ne",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  },
+  {
+   "q": "throwaway certificate authority for the federation test stac",
+   "bm25": 0,
+   "dense": 2,
+   "hybrid": 3
+  },
+  {
+   "q": "restart the stack and rotate keys, then check everything sti",
+   "bm25": 1,
+   "dense": 1,
+   "hybrid": 1
+  }
+ ]
+}

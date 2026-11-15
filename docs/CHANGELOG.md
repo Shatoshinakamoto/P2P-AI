@@ -8,6 +8,7 @@
 
 ### Test evidence
 - Windows PC, RX 7900 XT, same model: [2026-11-15_080219Z_perf_d2491a3](../HistoryTest/runs/2026-11-15_080219Z_perf_d2491a3/RUN.md) (settings bench: 106 tok/s at 3.7K tokens, q8_0 -4%), [2026-11-15_081050Z_autopilot_d2491a3](../HistoryTest/runs/2026-11-15_081050Z_autopilot_d2491a3/RUN.md) (quick round on the GPU: 4 of 6 passed, 6 task runs in 4.7 min against 25.2 min on CPU), [2026-11-15_082232Z_perf_d2491a3](../HistoryTest/runs/2026-11-15_082232Z_perf_d2491a3/RUN.md) (MoE qwen3-coder:30b, labeled experiment, partial).
+- Windows PC, embedding retrieval: [2026-11-15_140747Z_perf_d2491a3](../HistoryTest/runs/2026-11-15_140747Z_perf_d2491a3/RUN.md) (right file in the top 5 for 18 to 19 of 20 questions; embeddinggemma indexes 4.8 MB/min beside the coding model).
 - Cloud: [2026-11-15_083046Z_deploy_0288398](../HistoryTest/runs/2026-11-15_083046Z_deploy_0288398/RUN.md) (compose interpolation with and without the embedding model, compose hardening 90 of 90).
 
 ## 2026-11-15 - Autopilot: `GATEWAY_AUTOPILOT_PROTECT_TESTS` (experimental, off)

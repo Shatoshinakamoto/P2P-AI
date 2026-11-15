@@ -94,3 +94,4 @@ No new dependencies. Ollama 0.40.16 (already installed on the PC), Python standa
 - [2026-11-15_080219Z_perf_d2491a3](../../HistoryTest/runs/2026-11-15_080219Z_perf_d2491a3/RUN.md): settings bench, pass
 - [2026-11-15_081050Z_autopilot_d2491a3](../../HistoryTest/runs/2026-11-15_081050Z_autopilot_d2491a3/RUN.md): GPU quick eval round, partial (4 of 6)
 - [2026-11-15_082232Z_perf_d2491a3](../../HistoryTest/runs/2026-11-15_082232Z_perf_d2491a3/RUN.md): MoE experiment, partial (f16 set invalid)
+- [2026-11-15_140747Z_perf_d2491a3](../../HistoryTest/runs/2026-11-15_140747Z_perf_d2491a3/RUN.md): embedding retrieval with the coder loaded alongside, pass ([embedding-retrieval.md](embedding-retrieval.md))

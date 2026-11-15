@@ -22,6 +22,20 @@ flowchart LR
 - `deploy/smoke_autopilot.py`: `SMOKE_POOL_BUILD=1` builds the project's pool before the mission (with embeddings when `P2P_EMBED_MODEL` is set), waits up to 5 minutes, saves `context-pool.json` and checks the build. Each run's `INFO` line now counts `context.injected` events.
 - Ollama keeps both models loaded when `OLLAMA_MAX_LOADED_MODELS` is 2 or more (the owner's PC has 6).
 
+## 2a. Measured on the owner's PC (2026-11-15)
+
+20 questions about this repo, each with a known right file, over 5.3 MB of code (2,119 chunks), with `qwen2.5-coder:7b` loaded on the same RX 7900 XT. Standalone mirror of the pool's method (BM25, cosine, reciprocal rank fusion), not the gateway code.
+
+| Embedding model | VRAM | Index speed | Right file in top 5: keyword / embeddings / hybrid | Top 1: keyword / embeddings / hybrid | Per question |
+| --- | --- | --- | --- | --- | --- |
+| embeddinggemma (300M) | 0.49 GB | 4.84 MB/min (5.3 MB in 66 s) | 18 / 17 / 18 | 13 / 11 / 13 | 137 ms |
+| qwen3-embedding:8b | 7.8 GB | 0.58 MB/min (8.4x slower) | 18 / 16 / 19 | 13 / 12 / 12 | 496 ms |
+
+- Keyword search is already strong on this repo, because file names and comments are descriptive. Embeddings find different files: each method finds questions the other misses, so hybrid is never worse than keyword alone and the 8B model adds one more.
+- For a default, the small model is the better trade: almost the same results at 8 times the speed and 1/16 of the memory. The 8B model fits the unified-memory profiles, where memory is plentiful and indexing runs once.
+- At the small model's speed, indexing 100 MB takes about 21 minutes and 500 MB about 1.7 hours, once; later builds only embed changed files.
+- Both models stayed loaded beside the coding model, the pattern the Halo notes describe.
+
 ## 3. How it is secure
 
 - Off by default; earlier rounds stay comparable.
@@ -56,5 +70,5 @@ No new dependencies.
 
 ## 8. Test evidence
 
-- Retrieval check on this repo: see [gpu-speedups.md](gpu-speedups.md) test evidence (added when the run finishes).
+- [2026-11-15_140747Z_perf_d2491a3](../../HistoryTest/runs/2026-11-15_140747Z_perf_d2491a3/RUN.md): retrieval check on the PC, pass.
 - [2026-11-15_083046Z_deploy_0288398](../../HistoryTest/runs/2026-11-15_083046Z_deploy_0288398/RUN.md): compose interpolation with and without `P2P_EMBED_MODEL`, compose hardening 90 of 90, harness compile.
