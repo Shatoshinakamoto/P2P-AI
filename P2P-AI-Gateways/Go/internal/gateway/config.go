@@ -195,6 +195,11 @@ type Config struct {
 	// to the model with that step's tool results. This saves the model's own run_tests call and the "done" reply the
 	// finish guard sends back. The call is budgeted and approved like a model call. Needs a tests check and run_tests.
 	AutopilotAutoTest bool
+	// AutopilotProtectTests (GATEWAY_AUTOPILOT_PROTECT_TESTS, default false): Autopilot work runs may not write test
+	// files (test_*.py, *_test.go, *.test.js and the like; testFileName). For goals of the kind "make the tests pass"
+	// the tests are the judge: a write to them is refused at once (test_file_protected) instead of costing a cycle.
+	// Leave it off when the goal is to write or fix tests.
+	AutopilotProtectTests bool
 	// AutopilotRollback (GATEWAY_AUTOPILOT_ROLLBACK, default true): Autopilot saves a snapshot of the project copy at each
 	// new best check score and restores it when an attempt makes the score worse (missions_rollback.go). Needs a node with
 	// the workspace snapshot tools; elsewhere it is skipped.
@@ -742,6 +747,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("AUTOPILOT_AUTO_TEST", "false")) {
 	case "1", "true", "yes", "on":
 		c.AutopilotAutoTest = true
+	}
+	switch strings.ToLower(g("AUTOPILOT_PROTECT_TESTS", "false")) {
+	case "1", "true", "yes", "on":
+		c.AutopilotProtectTests = true
 	}
 	switch strings.ToLower(g("AUTOPILOT_REPO_MAP", "true")) {
 	case "0", "false", "no", "off":
