@@ -1,3 +1,14 @@
+## 2026-11-15 — An attached node with nothing loaded no longer counts as serving every model
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-636 (an empty list read as "allow everything" for attached nodes), CWE-400.
+- **Severity:** not scored. Availability only: no request reached a node that could not serve it (dispatch refused it), but each counted as a node fault and could end in a 502.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (`Node.hasModel`).
+- **What changed:** for an attached node an empty model list now means "no model"; HTTP nodes keep "any model".
+- **Why it is secure now:** deny by default for attached nodes (NIST AC-3); the list is the node's own loaded report, which can only make it serve less.
+- **Dependency check:** none changed.
+- **Verification:** the two new tests, and their intended failure with the old rule ([run](../HistoryTest/runs/2026-11-15_212741Z_gateway_ab99d2e/RUN.md)); Go gateway suite [run](../HistoryTest/runs/2026-11-15_212802Z_gateway_ab99d2e/RUN.md); chaos run [run](../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md).
+- **Accepted risk:** none new.
+
 ## 2026-11-15 — The gateway gives up on a node that lost its network in about 6 s, not 30 s
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (requests held by a node that is gone), CWE-20 (the grace uses only bounded values).

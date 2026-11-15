@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b3b1f83910af4fe1389f48f68e7a600932e033a499e70699ddf72f34dd3aba2",
+   "size": 2508
+  },
+  "artifacts/unloaded-cpp/chaos.log": {
+   "sha256": "9c21dad0784c0557967ddc3b46044db3e4f94c90ca1639d5e5b84f5f37695f45",
+   "size": 176
+  },
+  "artifacts/unloaded-cpp/load.log": {
+   "sha256": "2c68736f56e4b6d37cefbf9ad584e5e1478b97501ab4bd447efd9bd5e62cb7f5",
+   "size": 661
+  },
+  "artifacts/unloaded-cpp/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/unloaded-cpp/report.json": {
+   "sha256": "890e7e7ccba31f1f7d6a917d5f133bebacd7e6eab980cb615afa6a1e32096812",
+   "size": 2957
+  },
+  "artifacts/unloaded-cpp/stack.log": {
+   "sha256": "9271b41630969d52ae409b8c126d253c99ef42c9cdf015bfab57668bd5bec9fe",
+   "size": 87488
+  },
+  "artifacts/unloaded-cpp/stats.csv": {
+   "sha256": "d977e2f18391ec7c23a3462dcc41bfdb9877c3ac483f48c97865e03338eccf14",
+   "size": 2104
+  },
+  "artifacts/unloaded-cpp/up.log": {
+   "sha256": "deb1e547286bdbd243e0e069e4d6472955e034e1690c71819bb6e9dcd689ea58",
+   "size": 12795
+  },
+  "command.txt": {
+   "sha256": "c25e55fe840b5e1f452d77043d3be0387c0e273870456fdccafa66111d401dc0",
+   "size": 411
+  },
+  "environment.md": {
+   "sha256": "b029304887f943945fce51e5a457ae3dd4d2c861540886352770f96fe312878e",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "5078355dadbbc3214d403128a6676643966466355f2773b6766992dd7004732e",
+   "size": 885
+  },
+  "results/summary.txt": {
+   "sha256": "45a4e47935b6293ae09edbf7788cc631d99151fc0b34b3fee9405f4f6873e673",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c41ac0735c7ee0729c335d7762dea803abef49b00ea3576ae8e54ad7e4c5e1f",
+  "run_id": "2026-11-15_212802Z_gateway_ab99d2e"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/attached-empty-models",
+  "collected_utc": "",
+  "commit": "ab99d2e52ec754aaba8a547d1be0693a79499230",
+  "count_unit": "",
+  "date_utc": "2026-11-15T21:30:20Z",
+  "dirty": false,
+  "duration_s": 230.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_213020Z_load_ab99d2e",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/unloaded-cpp/stack.log": {
+    "private-ip": 280
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Attached nodes with nothing loaded (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, an attached node with nothing loaded serves nothing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

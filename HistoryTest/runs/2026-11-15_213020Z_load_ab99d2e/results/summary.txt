@@ -1,0 +1,11 @@
+id: 2026-11-15_213020Z_load_ab99d2e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 230.5
+commit: ab99d2e52ec754aaba8a547d1be0693a79499230
+machine: pc
