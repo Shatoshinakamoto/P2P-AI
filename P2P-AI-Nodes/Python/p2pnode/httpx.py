@@ -21,6 +21,7 @@ import threading
 import time
 import urllib.parse
 
+from . import breaker as _breaker
 from . import netpolicy
 
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
@@ -83,9 +84,11 @@ def make_ssl_context(tls):
 
 
 class Http:
-    def __init__(self, base_url, tls=None, timeout=30, addr_policy=None):
+    def __init__(self, base_url, tls=None, timeout=30, addr_policy=None, breaker=None):
         """:param addr_policy: ``None`` (no address filter, e.g. the remote gateway) or the config
-        ``ollama_allow_remote`` bool, which turns on the NODE-SPEC 10.1 connect-time address check."""
+        ``ollama_allow_remote`` bool, which turns on the NODE-SPEC 10.1 connect-time address check.
+        :param breaker: a ``breaker.Breaker`` shared by the provider-Ollama clients: connects fail at once while it is
+            open, and a failed connect opens it (only used together with ``addr_policy``)."""
         u = urllib.parse.urlparse(base_url)
         if u.scheme not in ("http", "https") or not u.hostname:
             raise ValueError("invalid url")
@@ -96,14 +99,27 @@ class Http:
         self.pins = parse_pins(self.tls.get("pin_sha256"))  # SECURITY: validated once, before any connection
         self.ctx = make_ssl_context(self.tls) if u.scheme == "https" else None
         self.addr_policy = addr_policy
+        self.breaker = breaker
 
     def _socket(self, timeout):
         """Return a pre-connected socket that passed the address policy, or None when no policy applies."""
         if self.addr_policy is None:
             return None
+        if self.breaker is not None and self.breaker.is_open():
+            raise _breaker.BackendDown()  # SECURITY: fail fast while the backend is unreachable (CWE-400)
         # SECURITY: resolve + check + connect to the same address (CWE-918, CWE-367).
-        return netpolicy.connect_checked(self.host, self.port or (443 if self.scheme == "https" else 80),
-                                         self.scheme, self.addr_policy, timeout)
+        try:
+            s = netpolicy.connect_checked(self.host, self.port or (443 if self.scheme == "https" else 80),
+                                          self.scheme, self.addr_policy, timeout)
+        except netpolicy.PolicyError:
+            raise  # a refused address is a configuration fault, not an outage
+        except OSError:
+            if self.breaker is not None:
+                self.breaker.trip()
+            raise
+        if self.breaker is not None:
+            self.breaker.ok()
+        return s
 
     def _conn(self, connect_timeout=None):
         """Open a connection. ``connect_timeout`` (seconds) bounds only the connection set-up; the returned

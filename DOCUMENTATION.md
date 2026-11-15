@@ -31705,6 +31705,7 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_075630Z_load_55cbe5b](HistoryTest/runs/2026-11-15_075630Z_load_55cbe5b/RUN.md) | two Rust nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 7.3 ms |
 | 2026-11-15 | [2026-11-15_075827Z_load_55cbe5b](HistoryTest/runs/2026-11-15_075827Z_load_55cbe5b/RUN.md) | two C++ nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 8.8 ms |
 | 2026-11-15 | [2026-11-15_080015Z_load_55cbe5b](HistoryTest/runs/2026-11-15_080015Z_load_55cbe5b/RUN.md) | two Go nodes after instant pickup, 4 clients at 3 req/s, 60 s | **pass**: 180 of 180, p50 7.6 ms |
+| 2026-11-15 | [2026-11-15_180114Z_load_0ffd56b](HistoryTest/runs/2026-11-15_180114Z_load_0ffd56b/RUN.md) | `--chaos backend`, Go nodes with the backend breaker | **pass**: 270 of 270, 0 errors; worst request 4.4 s (was 30 s) |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for

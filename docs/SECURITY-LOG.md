@@ -1,3 +1,14 @@
+## 2026-11-15 — Go and Python nodes fail fast while their model backend is unreachable
+- **Type:** hardening (closes the open risk of 2026-11-14 "Availability under faults" for these two nodes)
+- **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/backend_breaker.go`, `httpc.go`, `ollama.go`, `node.go`; `P2P-AI-Nodes/Python/p2pnode/breaker.py`, `httpx.py`, `ollama.py`, `node.py`.
+- **What changed:** a circuit breaker shared by a node's backend clients: the first connection failure opens it, calls then fail at once, jobs are refused with `unavailable`, and one background probe closes it. Only connection failures count; a refused address (the NODE-SPEC 10.1 policy) and HTTP error statuses do not.
+- **Why it is secure now:** bounded, fail-fast handling of an unreachable dependency (NIST SC-5); the probe goes through the same address policy as every backend call (CWE-918).
+- **Dependency check:** none changed.
+- **Verification:** [chaos run, worst request 4.4 s instead of 30 s](../HistoryTest/runs/2026-11-15_180114Z_load_0ffd56b/RUN.md); unit tests in both nodes; full Go node and Python node suites.
+- **Accepted risk:** the TypeScript, Rust and C++ nodes keep the old behaviour until they get the same breaker.
+
 ## 2026-11-15 — Hardware profile: Ollama restart environment, embedding model loading, Windows listen warning
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-665 (the restarted Ollama started with an improperly initialized environment), NIST SC-7 (the all-addresses warning was silently skipped on Windows and macOS), NIST CM-7, CWE-400
