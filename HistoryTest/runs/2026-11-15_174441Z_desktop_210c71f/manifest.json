@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a08971a260cc63f91caf2796aa3c6fdb47e6bacf160e67d1a7935910216427f",
+   "size": 2322
+  },
+  "artifacts/dk2-build.cmd": {
+   "sha256": "7ec4dcc4d4cf8509e255a3900fdc8fd20d2efe9fff4eec78809ea093dff9c3dd",
+   "size": 1358
+  },
+  "command.txt": {
+   "sha256": "4c4d7e5740bceb3d74d0847a87cbf67e1ee2b698f68f40690db816fb95315a4b",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "254b07fd22ed67ce1d7f66e88c838cdf2bfaadf17a3957773047095f3342d06f",
+   "size": 128
+  },
+  "logs/dk1-prep.txt": {
+   "sha256": "24222b0638d31b2e1f9cf3a7790ec839a092adeebcaf5e21a67f621c6884a33b",
+   "size": 470
+  },
+  "logs/dk2.txt": {
+   "sha256": "0983ba67faaca8e38de3f2a3f24a4ede7aae671507ab5df607f98c019bfa3d3e",
+   "size": 26664
+  },
+  "results/summary.txt": {
+   "sha256": "df5c37503a52ab55a27001bf58c1c18cfe2e4066e6de2f0d2bba87ceeffa8b66",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3a37c5f1b1c6f8161658b4f1f6b08ef643c3573bfdc0362e4d4def850d3afb7",
+  "run_id": "2026-11-15_175137Z_volunteer_0f80b2e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "2026-11-15T18:00:12Z",
+  "commit": "210c71fc",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:44:41Z",
+  "dirty": false,
+  "duration_s": 300.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_174441Z_desktop_210c71f",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/dk1-prep.txt": {
+    "username": 1
+   }
+  },
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app first Windows build (dk2)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

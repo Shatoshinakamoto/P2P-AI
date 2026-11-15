@@ -1,0 +1,11 @@
+id: 2026-11-15_175419Z_desktop_cd8828d
+verdict: partial
+verdict_reason: not recorded
+passed: 6
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 240.0
+commit: cd8828d5
+machine: pc

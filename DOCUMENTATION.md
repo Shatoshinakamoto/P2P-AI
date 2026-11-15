@@ -12615,7 +12615,8 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
 * `run_setup` waits for setup to finish and then shows its output (no live log yet).
 * The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
-* The Tauri shell was not compiled in the cloud (no webkit2gtk); the first build is on Pheonix's Windows PC.
+* The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The window has not yet been opened and tried by a person.
+* No installer yet: `npm run tauri build` makes one, unsigned until step 8.
 
 ### 7. Troubleshooting
 
@@ -12630,6 +12631,11 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 
 * [2026-11-15_174208Z_desktop_852d893](HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
   all passed. The Tauri shell was not compiled.
+* Windows PC builds (Rust 1.99.1 MSVC, Visual Studio 2026, WebView2 157):
+  [2026-11-15_174441Z_desktop_210c71f](HistoryTest/runs/2026-11-15_174441Z_desktop_210c71f/RUN.md) **fail** (no
+  `icon.ico`), [2026-11-15_175419Z_desktop_cd8828d](HistoryTest/runs/2026-11-15_175419Z_desktop_cd8828d/RUN.md)
+  partial (one clippy finding), [2026-11-15_175837Z_desktop_200686a](HistoryTest/runs/2026-11-15_175837Z_desktop_200686a/RUN.md) **pass**: view checks, clippy with
+  warnings as errors, shell tests 2 of 2, release build `p2p-desktop.exe` (10.7 MB), core 13 of 13.
 
 
 <!-- source: docs/features/desktop-commander-upstream.md -->
@@ -50408,7 +50414,7 @@ need none of the open decisions in section 6.
    generated reference page.
 5. **Comparison runs on the PC** (layouts A, B and C from the design doc) with a real model, then Pheonix decides
    whether `deploy/peer-node`, `deploy/everything` and `deploy/gateway` are retired.
-6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](docs/features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](docs/features/desktop-app.md) is the window, not yet built on a real machine). Detect Docker and Ollama, import a join file, start, stop, update, show
+6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](docs/features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](docs/features/desktop-app.md) is the window; it builds and passes its tests on Windows, and has not yet been tried by a person). Detect Docker and Ollama, import a join file, start, stop, update, show
    status and logs. Replaces the Python Node Manager for Docker volunteers.
 7. **Desktop app, phase 2**: the Gateway view. Generate keys, TLS certificates and join files, approve nodes, the admin pages.
 8. **Release**: signed installers for Windows, macOS and Linux through the existing release process
