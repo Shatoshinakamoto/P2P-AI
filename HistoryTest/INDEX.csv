@@ -733,5 +733,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_173719Z_desktop_23a43d9,2026-11-15T17:37:19Z,desktop,23a43d9,desktop-core,cloud container,pass,,,,Desktop app core: options list and join file import
 2026-11-15_173728Z_node-rust_23c94fe,2026-11-15T17:37:28Z,node-rust,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Rust node suite
 2026-11-15_174200Z_gateway_5a5fed7,2026-11-15T17:42:00Z,gateway,5a5fed7,496,cloud container,pass,6,0,1,"PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening"
+2026-11-15_174208Z_desktop_852d893,2026-11-15T17:42:08Z,desktop,852d893,desktop-core,cloud container,partial,6,0,0,Desktop app Node view: TypeScript view checks and the Rust core
 2026-11-15_174719Z_volunteer_879bdc1,2026-11-15T17:47:19Z,volunteer,879bdc1,493,cloud container,pass,85,0,0,PR 493 after the rebase on main 83ba73f (with #495 and #496)
 2026-11-15_175137Z_volunteer_0f80b2e,2026-11-15T17:51:37Z,volunteer,0f80b2e,493,user PC (Windows),pass,6,0,,PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)

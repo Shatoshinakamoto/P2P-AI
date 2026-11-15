@@ -1,0 +1,286 @@
+//! P2P-AI desktop app -- Tauri shell (restructure step 6, phase 1: the Node view; docs/features/desktop-app.md).
+//!
+//! Purpose: give volunteers a window instead of setup commands. The webview shows one control per entry of
+//! `deploy/volunteer/options.json`; this file exposes a handful of typed commands that call `p2p-desktop-core` and
+//! start `setup.sh` or `docker compose` with fixed argument lists.
+//!
+//! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
+//! from other people, and the Docker engine (root-equivalent on Linux).
+//! Security controls:
+//!   * Only these commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
+//!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
+//!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
+//!   * Docker is only asked about our own Compose project, `p2p-volunteer` (NIST AC-6; plan section 3).
+//!   * Output shown to the person is cut to a size and has secrets' known shapes masked (CWE-532, CWE-400).
+//!   * The setup folder must be absolute and contain both setup.sh and options.json (CWE-73).
+//! Dependencies: tauri (window, IPC), serde/serde_json (command arguments), p2p-desktop-core (all checks).
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use p2p_desktop_core::{build_args, Catalog, JoinFile, Request};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// The Compose project of deploy/volunteer (its `name:`); the app never touches other containers.
+const PROJECT: &str = "p2p-volunteer";
+/// Most output bytes returned to the webview per run. SECURITY: bounds memory and the UI (CWE-400).
+const MAX_OUTPUT: usize = 64 << 10;
+
+/// The choices as the webview sends them.
+#[derive(Deserialize)]
+struct RequestDto {
+    role: String,
+    values: BTreeMap<String, Value>,
+    confirmed: BTreeSet<String>,
+    force: bool,
+}
+
+impl From<RequestDto> for Request {
+    fn from(d: RequestDto) -> Request {
+        Request {
+            role: d.role,
+            values: d.values,
+            confirmed: d.confirmed,
+            force: d.force,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct RunResult {
+    code: Option<i32>,
+    output: String,
+}
+
+/// Checks the setup folder the person picked: absolute, a folder, with setup.sh and options.json in it.
+fn setup_dir(dir: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(dir);
+    // SECURITY: an absolute, existing folder with our two files, so a relative or odd path cannot change what runs
+    // (CWE-73). canonicalize resolves links once, before use.
+    if !p.is_absolute() || !p.join("setup.sh").is_file() || !p.join("options.json").is_file() {
+        return Err("choose the deploy/volunteer folder of a P2P-AI release (it has setup.sh and options.json)".into());
+    }
+    p.canonicalize()
+        .map_err(|_| "the setup folder cannot be opened".to_string())
+}
+
+fn catalog(dir: &Path) -> Result<Catalog, String> {
+    let text = std::fs::read_to_string(dir.join("options.json"))
+        .map_err(|_| "options.json cannot be read".to_string())?;
+    Catalog::from_json(&text).map_err(|e| e.to_string())
+}
+
+/// Masks long hex and base64-like runs (keys, tokens) and cuts the text to MAX_OUTPUT.
+/// SECURITY: setup never prints the token, but a key or token shape is masked anyway before display (CWE-532).
+fn safe_output(raw: &[u8]) -> String {
+    let start = raw.len().saturating_sub(MAX_OUTPUT);
+    let text = String::from_utf8_lossy(&raw[start..]);
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_inclusive(|c: char| c.is_whitespace() || c == '=' || c == '"') {
+        let core = word.trim_end_matches(|c: char| c.is_whitespace() || c == '=' || c == '"');
+        let secretish = core.len() >= 32
+            && core
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+        if secretish {
+            out.push_str("[hidden]");
+            out.push_str(&word[core.len()..]);
+        } else {
+            out.push_str(word);
+        }
+    }
+    out
+}
+
+/// Returns the options list of the chosen setup folder, after it passed every check.
+#[tauri::command]
+fn load_options(dir: String) -> Result<String, String> {
+    let d = setup_dir(&dir)?;
+    catalog(&d)?;
+    std::fs::read_to_string(d.join("options.json"))
+        .map_err(|_| "options.json cannot be read".into())
+}
+
+/// Shows the exact setup command the choices make, without running it.
+#[tauri::command]
+fn preview_command(dir: String, request: RequestDto) -> Result<Vec<String>, String> {
+    let d = setup_dir(&dir)?;
+    build_args(&catalog(&d)?, &request.into()).map_err(|e| e.to_string())
+}
+
+/// Imports a join file: checks it, writes the token and CA into the app's private folder, returns the choices.
+#[tauri::command]
+fn import_join(app: tauri::AppHandle, path: String) -> Result<BTreeMap<String, Value>, String> {
+    use tauri::Manager;
+    let p = PathBuf::from(&path);
+    if !p.is_absolute() || !p.is_file() {
+        return Err("choose a join file".into());
+    }
+    // SECURITY: size checked before reading the whole file (CWE-400).
+    let len = std::fs::metadata(&p)
+        .map_err(|_| "the join file cannot be read".to_string())?
+        .len();
+    if len > p2p_desktop_core::join::MAX_BYTES as u64 {
+        return Err("the file is too large to be a join file".into());
+    }
+    let text =
+        std::fs::read_to_string(&p).map_err(|_| "the join file cannot be read".to_string())?;
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| "the clock is wrong".to_string())?
+        .as_secs() as i64;
+    let join = JoinFile::parse(&text, now).map_err(|e| e.to_string())?;
+    // The app's own data folder (per user): ~/.local/share, ~/Library/Application Support or %APPDATA%.
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|_| "no folder for the app's data".to_string())?
+        .join("join");
+    std::fs::create_dir_all(&dir)
+        .map_err(|_| "the app's data folder cannot be made".to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // SECURITY: owner-only folder for the token (CWE-522).
+        let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+    }
+    join.write_and_choices(&dir).map_err(|e| e.to_string())
+}
+
+/// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
+#[tauri::command]
+async fn run_setup(dir: String, request: RequestDto) -> Result<RunResult, String> {
+    let d = setup_dir(&dir)?;
+    let args = build_args(&catalog(&d)?, &request.into()).map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        // SECURITY: a fixed program and an argument list; no shell, no value joined into a string (CWE-78, CWE-88).
+        let mut cmd = if cfg!(windows) {
+            let mut c = Command::new("powershell.exe");
+            c.args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
+            .arg(d.join("setup.ps1"));
+            c
+        } else {
+            let mut c = Command::new("bash");
+            c.arg(d.join("setup.sh"));
+            c
+        };
+        let out = cmd
+            .args(&args)
+            .current_dir(&d)
+            .output()
+            .map_err(|_| "setup could not be started".to_string())?;
+        let mut all = out.stdout;
+        all.extend_from_slice(&out.stderr);
+        Ok(RunResult {
+            code: out.status.code(),
+            output: safe_output(&all),
+        })
+    })
+    .await
+    .map_err(|_| "setup stopped unexpectedly".to_string())?
+}
+
+/// Lists this setup's containers and their state (`docker compose ps`), only for our project.
+#[tauri::command]
+async fn status(dir: String) -> Result<RunResult, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new("docker")
+            .args([
+                "compose",
+                "-p",
+                PROJECT,
+                "ps",
+                "--all",
+                "--format",
+                "{{.Service}}\t{{.State}}\t{{.Status}}",
+            ])
+            .current_dir(&d)
+            .output()
+            .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+        let mut all = out.stdout;
+        all.extend_from_slice(&out.stderr);
+        Ok(RunResult {
+            code: out.status.code(),
+            output: safe_output(&all),
+        })
+    })
+    .await
+    .map_err(|_| "the status check stopped unexpectedly".to_string())?
+}
+
+/// Starts or stops this setup's containers (`docker compose up -d --wait` / `stop`), only our project.
+#[tauri::command]
+async fn compose(dir: String, action: String) -> Result<RunResult, String> {
+    let d = setup_dir(&dir)?;
+    // SECURITY: an allow-list of two actions mapped to fixed arguments (CWE-20, CWE-78); never down -v.
+    let verb: &[&str] = match action.as_str() {
+        "start" => &["up", "-d", "--wait"],
+        "stop" => &["stop"],
+        _ => return Err("unknown action".into()),
+    };
+    let verb: Vec<String> = verb.iter().map(|s| s.to_string()).collect();
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = Command::new("docker")
+            .args(["compose", "-p", PROJECT])
+            .args(&verb)
+            .current_dir(&d)
+            .output()
+            .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+        let mut all = out.stdout;
+        all.extend_from_slice(&out.stderr);
+        Ok(RunResult {
+            code: out.status.code(),
+            output: safe_output(&all),
+        })
+    })
+    .await
+    .map_err(|_| "Docker stopped unexpectedly".to_string())?
+}
+
+fn main() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            load_options,
+            preview_command,
+            import_join,
+            run_setup,
+            status,
+            compose
+        ])
+        .run(tauri::generate_context!())
+        .expect("the P2P-AI window could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn output_masks_secret_shapes_and_is_bounded() {
+        let s = safe_output(b"token=0123456789abcdef0123456789abcdef0123 done\nkey \"AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHH\"");
+        assert!(!s.contains("0123456789abcdef0123456789abcdef0123"));
+        assert!(!s.contains("AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHH"));
+        assert!(s.contains("token=[hidden] done"));
+        assert!(safe_output(&vec![b'a'; MAX_OUTPUT * 2]).len() <= MAX_OUTPUT + 16);
+    }
+
+    #[test]
+    fn setup_dir_must_hold_our_files() {
+        assert!(setup_dir("relative/deploy/volunteer").is_err());
+        assert!(setup_dir("/").is_err());
+        let real = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../deploy/volunteer");
+        assert!(setup_dir(real).is_ok());
+    }
+}

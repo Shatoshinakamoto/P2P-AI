@@ -1,0 +1,11 @@
+id: 2026-11-15_174208Z_desktop_852d893
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 3.5
+commit: 852d893f4d9ffbe9a24da37627b05ad6c4f7d42e
+machine: cloud

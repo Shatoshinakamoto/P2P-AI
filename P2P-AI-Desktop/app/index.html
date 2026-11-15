@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- index.html -- the desktop app's only page. No remote content; scripts and styles come from this app only
+     (the CSP in src-tauri/tauri.conf.json enforces it, ASVS V14.4). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>P2P-AI</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>P2P-AI</h1>
+      <div class="switch" role="radiogroup" aria-label="What this computer does">
+        <button type="button" data-role="node" role="radio">Node</button>
+        <button type="button" data-role="both" role="radio">Node and gateway</button>
+        <button type="button" data-role="gateway" role="radio">Gateway</button>
+      </div>
+    </header>
+    <main>
+      <section class="folder">
+        <label>Setup folder <input id="dir" type="text" placeholder="the deploy/volunteer folder of a release" spellcheck="false" /></label>
+        <button type="button" id="load">Open</button>
+      </section>
+      <section class="join" hidden>
+        <label>Join file <input id="join" type="text" placeholder="full path of the join file from your gateway" spellcheck="false" /></label>
+        <button type="button" id="import">Import</button>
+      </section>
+      <form id="options" autocomplete="off"></form>
+      <section class="actions">
+        <label class="force"><input id="force" type="checkbox" /> Replace the existing setup files</label>
+        <button type="button" id="preview">Show command</button>
+        <button type="button" id="run">Set up</button>
+        <button type="button" id="start">Start</button>
+        <button type="button" id="stop">Stop</button>
+        <button type="button" id="status">Status</button>
+      </section>
+      <pre id="out" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c npm ci --no-fund --no-audit && npm run check && npm test && npm run build && npm audit && (cd ../core && cargo test) && rustfmt --edition 2021 --check src-tauri/src/main.rs src-tauri/build.rs

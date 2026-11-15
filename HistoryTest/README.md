@@ -154,6 +154,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-15 17:51:37 | volunteer | `0f80b2e` | pass | [PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)](runs/2026-11-15_175137Z_volunteer_0f80b2e/RUN.md) |
 | 2026-11-15 17:47:19 | volunteer | `879bdc1` | pass | [PR 493 after the rebase on main 83ba73f (with #495 and #496)](runs/2026-11-15_174719Z_volunteer_879bdc1/RUN.md) |
+| 2026-11-15 17:42:08 | desktop | `852d893` | partial | [Desktop app Node view: TypeScript view checks and the Rust core](runs/2026-11-15_174208Z_desktop_852d893/RUN.md) |
 | 2026-11-15 17:42:00 | gateway | `5a5fed7` | pass | [PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening](runs/2026-11-15_174200Z_gateway_5a5fed7/RUN.md) |
 | 2026-11-15 17:37:28 | node-rust | `23c94fe` | pass | [PR 495 retest: Rust node suite](runs/2026-11-15_173728Z_node-rust_23c94fe/RUN.md) |
 | 2026-11-15 17:37:19 | desktop | `23a43d9` | pass | [Desktop app core: options list and join file import](runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) |
