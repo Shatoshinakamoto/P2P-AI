@@ -28,6 +28,8 @@ export class Breaker {
   static probeEveryMs = 1000;
   private down = false;
   private probing = false;
+  // Requests still resolving the backend name or connecting (see `connecting`), each with the function that fails it.
+  private connecting = new Set<(e: Error) => void>();
   constructor(private probe: () => Promise<unknown>) {}
 
   /** True while backend requests must fail at once. */
@@ -36,9 +38,28 @@ export class Breaker {
   /** A request got an answer (any status): the backend is reachable. */
   ok(): void { this.down = false; }
 
-  /** A request got no answer: mark the backend unreachable and start the prober unless it runs already. */
+  /**
+   * Register a request that is resolving the backend name or connecting; `fail` ends it with an error. Returns the
+   * function that unregisters it, which the caller runs once the socket connected or the request ended.
+   * Why: Node.js resolves names on a pool of 4 threads, and a lookup of a dead container's name holds a thread for
+   * about 4 s, so requests that started before the breaker opened queue behind each other: in the chaos run of
+   * 2026-11-15 two requests waited 7.3 s, not 3.6 s. trip() fails them at once instead (CWE-400). A request that has
+   * connected reached the backend and is left alone, so a false trip cannot cut a live generation short.
+   */
+  watch(fail: (e: Error) => void): () => void {
+    this.connecting.add(fail);
+    return () => { this.connecting.delete(fail); };
+  }
+
+  /**
+   * A request got no answer: mark the backend unreachable, fail every request still resolving or connecting, and
+   * start the prober unless it runs already.
+   */
   trip(): void {
     this.down = true;
+    const waiting = [...this.connecting];
+    this.connecting.clear();
+    for (const fail of waiting) fail(new BackendDown());
     if (this.probing) return;
     this.probing = true;
     this.schedule();

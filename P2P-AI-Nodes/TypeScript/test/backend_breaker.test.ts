@@ -87,6 +87,40 @@ test("an address the policy refused does not open the breaker", async () => {
   assert.equal(br.isOpen(), false, "a policy refusal opened the breaker");
 });
 
+/** A lookup that fails after `ms` with a DNS error, like a lookup of a stopped container's name. */
+const failingLookup = (ms: number) => (_h: string, o: any, cb: any) => {
+  const done = typeof o === "function" ? o : cb;
+  const t = setTimeout(() => done(Object.assign(new Error("getaddrinfo EAI_AGAIN backend.test"), { code: "EAI_AGAIN" })), ms);
+  t.unref();
+};
+
+test("requests still resolving the name fail at once when the breaker opens", async () => {
+  // Node.js resolves names on 4 threads; requests queued behind slow lookups of a dead name must not wait them out.
+  const br = new Breaker(async () => { throw new Error("still down"); });
+  const slow = new Http("http://backend.test:11434", undefined, 5000, failingLookup(3000), br);
+  const fast = new Http("http://backend.test:11434", undefined, 5000, failingLookup(50), br);
+  const t0 = Date.now();
+  const waiting = slow.json("GET", "/api/ps");
+  await assert.rejects(fast.json("GET", "/api/tags")); // its failed lookup opens the breaker
+  await assert.rejects(waiting, BackendDown);
+  assert.ok(Date.now() - t0 < 1000, `the waiting request took ${Date.now() - t0} ms`);
+  assert.equal(br.isOpen(), true);
+});
+
+test("a connected request is not cut short when the breaker opens", async () => {
+  const s = http.createServer(() => { /* reached the backend, which is still working on it */ });
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", () => r()));
+  try {
+    const br = new Breaker(async () => undefined);
+    const h = new Http(`http://127.0.0.1:${portOf(s)}`, undefined, 5000, undefined, br);
+    const p = h.json("GET", "/api/generate").then(() => "answered", (e) => `failed: ${e.message}`);
+    await new Promise((r) => setTimeout(r, 100)); // connected and waiting for the answer
+    br.trip(); // another request found the backend unreachable
+    const state = await Promise.race([p, new Promise((r) => setTimeout(() => r("pending"), 200))]);
+    assert.equal(state, "pending", "the open breaker failed a request that had already reached the backend");
+  } finally { s.closeAllConnections(); await new Promise((r) => s.close(r)); }
+});
+
 test("a stream the node stops itself does not open the breaker", async () => {
   // The backend accepts the request and stays silent; the eval worker's abort ends it (http.ts abortableLines).
   const s = http.createServer(() => { /* never answers */ });

@@ -56,8 +56,13 @@ export class Http {
         timeout: this.timeoutMs, ...this.agentOpts,
         // SECURITY: the socket connects only to addresses returned by the policy lookup (CWE-918, CWE-367).
         ...(this.lookup ? { lookup: this.lookup, agent: false } : {}),
-      }, (res) => { answered = true; br?.ok(); resolve(res); }); // any status is an answer: the backend is up
+      }, (res) => { answered = true; unwatch?.(); br?.ok(); resolve(res); }); // any status is an answer: the backend is up
+      // SECURITY: while this request resolves the backend name or connects, a breaker opened by another request fails
+      // it at once instead of leaving it queued behind seconds-long lookups of a dead name (breaker.ts watch; CWE-400).
+      const unwatch = br?.watch((e) => req.destroy(e));
       req.on("socket", (s: any) => {
+        // Connected: the request reached the backend, so the breaker no longer cuts it short.
+        if (unwatch) { if (s.connecting) s.once("connect", unwatch); else unwatch(); }
         // SECURITY: after Node verified chain and host name, the leaf must match one of the pins (current or backup),
         // on EVERY request (CWE-295). A keep-alive socket from the shared agent is already connected and never emits
         // secureConnect again, so its certificate is checked at once; a new socket is checked when its handshake ends.
@@ -73,10 +78,12 @@ export class Http {
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
       req.on("error", (e) => {
+        unwatch?.();
         // No answer at all (lookup, connect or header wait failed) opens the breaker. A request the node stopped
         // itself, an address the NODE-SPEC 10.1 policy refused (a configuration or rebinding problem, reported as
-        // itself) and an error after the answer began say nothing about whether the backend is reachable.
-        if (br && !answered && !(e instanceof StoppedByNode) && !(e instanceof PolicyError)) br.trip();
+        // itself), a request the open breaker failed, and an error after the answer began say nothing new about
+        // whether the backend is reachable.
+        if (br && !answered && !(e instanceof StoppedByNode) && !(e instanceof PolicyError) && !(e instanceof BackendDown)) br.trip();
         reject(e);
       });
       onReq?.(req);
