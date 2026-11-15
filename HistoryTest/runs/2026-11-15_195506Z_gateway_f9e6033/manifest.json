@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e02e5d3c12bbe7acd49b60f95824a601a64a08489e16f47f35e45762dfe404fb",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "52ffd37699d62dbadd7548e42859115ab3967d810c04cd2ca599604c60a57713",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "6f9238068b99ab1805d7159b08f1636c41b24318031a9d8e5d6f8dce5eaa6b73",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "15a5f9621cf2dee9d45a1af4ef18068809401e3fbfdc90bd090969900d92e0f7",
+   "size": 515
+  },
+  "results/summary.txt": {
+   "sha256": "989f2daa4c513b860972dbfbd98ba4d794fcea159008a0ed8d7de73424b1781b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "621743075557058f4a4b2389fa01a6c0c39f9dc6171005ac06a3e71ae2e8837a",
+  "run_id": "2026-11-15_195134Z_gateway_f416dd3"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "",
+  "commit": "f9e603330edf9efedc0c548c1eb8fb31fed4dcc8",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T19:55:06Z",
+  "dirty": false,
+  "duration_s": 132.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_195506Z_gateway_f9e6033",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Close enterprise-release gaps (pushed by GPU thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway failover wait (503 + Retry-After instead of 502 when the other node is full) on main 4de3d53: vet, full suite, r",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
