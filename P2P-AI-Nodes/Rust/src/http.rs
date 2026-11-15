@@ -16,6 +16,8 @@ pub enum HttpErr {
 pub struct Client {
     base: String,
     agent: ureq::Agent,
+    /// Set on the provider-Ollama clients only (`crate::breaker`): while it is open every request fails at once.
+    breaker: Option<std::sync::Arc<crate::breaker::Breaker>>,
 }
 
 impl Client {
@@ -26,7 +28,14 @@ impl Client {
                 .timeout(timeout)
                 .redirects(0)
                 .build(),
+            breaker: None,
         }
+    }
+
+    /// The same client, failing fast through `b` while the backend is unreachable (provider Ollama only).
+    pub fn with_breaker(mut self, b: std::sync::Arc<crate::breaker::Breaker>) -> Self {
+        self.breaker = Some(b);
+        self
     }
 
     /// Gateway client with the `tls{...}` settings. With none set it behaves like `new` (built-in roots).
@@ -47,6 +56,7 @@ impl Client {
                 .redirects(0)
                 .tls_config(cfg)
                 .build(),
+            breaker: None,
         })
     }
 
@@ -68,6 +78,7 @@ impl Client {
                     allow_remote,
                 })
                 .build(),
+            breaker: None,
         }
     }
 
@@ -91,6 +102,7 @@ impl Client {
                     allow_remote,
                 })
                 .build(),
+            breaker: None,
         }
     }
 
@@ -107,10 +119,23 @@ impl Client {
         if let Some(t) = bearer {
             r = r.set("Authorization", &format!("Bearer {t}"));
         }
+        // SECURITY: while the backend is known to be unreachable, fail at once instead of waiting seconds for a name
+        // lookup or a connect that cannot succeed (`crate::breaker`; NIST SC-5, CWE-400).
+        if self.breaker.as_ref().is_some_and(|b| b.is_open()) {
+            return Err(HttpErr::Other(crate::breaker::DOWN.into()));
+        }
         let res = match body {
             Some(b) => r.send_json(b),
             None => r.call(),
         };
+        if let Some(b) = &self.breaker {
+            // A transport error means no answer at all (lookup, connect or header wait failed): open the breaker.
+            // Any status, an error status included, is an answer from a live backend.
+            match &res {
+                Err(ureq::Error::Transport(_)) => b.trip(),
+                _ => b.ok(),
+            }
+        }
         let res = res.map_err(|e| match e {
             ureq::Error::Status(c, _) => HttpErr::Status(c),
             ureq::Error::Transport(t) => HttpErr::Other(t.to_string()),

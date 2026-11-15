@@ -5,18 +5,26 @@ import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
 import { parsePins, pinMatches } from "./pins.js";
+import { BackendDown, type Breaker } from "./breaker.js";
 import type { Config } from "./config.js";
 
 const MAX_RESPONSE = 64 * 1024 * 1024;
 
 export class HttpError extends Error { constructor(public status: number, public body = "") { super(`http ${status}`); } }
 
+/** A request the node stopped itself (abortableLines): says nothing about the backend, so it never trips a breaker. */
+class StoppedByNode extends Error { constructor() { super("aborted"); } }
+
 export class Http {
   private u: URL;
   private agentOpts: https.RequestOptions = {};
   private pins: string[];
-  /** @param lookup optional `net` lookup function (see netpolicy.policyLookup); undefined = system resolver. */
-  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any) {
+  /**
+   * @param lookup optional `net` lookup function (see netpolicy.policyLookup); undefined = system resolver.
+   * @param breaker optional backend circuit breaker (breaker.ts), set on the provider-Ollama clients only: while it
+   *   is open every request fails at once with BackendDown.
+   */
+  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any, private breaker?: Breaker) {
     this.u = new URL(base);
     if (this.u.protocol !== "http:" && this.u.protocol !== "https:") throw new Error("invalid url");
     this.pins = parsePins(tls?.pin_sha256); // SECURITY: validated once, before any connection (CWE-295)
@@ -34,6 +42,11 @@ export class Http {
    */
   private open(method: string, path: string, body: any, headers: Record<string, string>, onReq?: (req: http.ClientRequest) => void): Promise<http.IncomingMessage> {
     return new Promise((resolve, reject) => {
+      const br = this.breaker;
+      // SECURITY: while the backend is known to be unreachable, fail at once instead of waiting seconds for a name
+      // lookup or a connect that cannot succeed (breaker.ts; NIST SC-5, CWE-400).
+      if (br?.isOpen()) { reject(new BackendDown()); return; }
+      let answered = false;
       const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
       const mod = this.u.protocol === "https:" ? https : http;
       const req = mod.request({
@@ -42,7 +55,7 @@ export class Http {
         timeout: this.timeoutMs, ...this.agentOpts,
         // SECURITY: the socket connects only to addresses returned by the policy lookup (CWE-918, CWE-367).
         ...(this.lookup ? { lookup: this.lookup, agent: false } : {}),
-      }, resolve);
+      }, (res) => { answered = true; br?.ok(); resolve(res); }); // any status is an answer: the backend is up
       req.on("socket", (s: any) => {
         // SECURITY: after Node verified chain and host name, the leaf must match one of the pins (current or backup),
         // on EVERY request (CWE-295). A keep-alive socket from the shared agent is already connected and never emits
@@ -58,7 +71,12 @@ export class Http {
         }
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
-      req.on("error", reject);
+      req.on("error", (e) => {
+        // No answer at all (lookup, connect or header wait failed) opens the breaker; a request the node stopped
+        // itself, or an error after the answer began, says nothing about whether the backend is reachable.
+        if (br && !answered && !(e instanceof StoppedByNode)) br.trip();
+        reject(e);
+      });
       onReq?.(req);
       req.end(data);
     });
@@ -157,7 +175,7 @@ export class Http {
       if (aborted) return; // stopped before it started: nothing is sent
       yield* read(await open());
     }
-    return { lines: lines(), abort: () => { aborted = true; req?.destroy(new Error("aborted")); } };
+    return { lines: lines(), abort: () => { aborted = true; req?.destroy(new StoppedByNode()); } };
   }
 }
 

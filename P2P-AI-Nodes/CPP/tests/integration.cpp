@@ -2298,3 +2298,82 @@ TEST(capabilities_report_the_job_limits) {
   CHECK_EQ(g.caps.back()["limits"]["max_concurrent_jobs"].get<int>(), 3);
   CHECK_EQ(g.caps.back()["limits"]["rate_limit_per_min"].get<int>(), 90);
 }
+
+// ---- backend circuit breaker (src/breaker.cpp) ----
+// After a backend request that got no answer, every backend call fails at once until a probe reaches the backend
+// again, and run_inference is refused with "unavailable" so the gateway fails over at once. The same cases as the Go
+// node's backend_breaker_test.go. Security: bounded waits on a dead backend (NIST SC-5, CWE-400).
+
+// A minimal backend: every GET answers `status` with {"models":[],"version":"x"}. start() returns false when the
+// wanted port cannot be bound.
+struct TinyBackend {
+  httplib::Server s;
+  std::thread th;
+  int port = 0;
+  bool start(int status, int want_port = 0) {
+    s.Get(R"(/.*)", [status](const httplib::Request&, httplib::Response& r) {
+      r.status = status;
+      r.set_content(R"({"models":[],"version":"x"})", "application/json");
+    });
+    if (want_port) port = s.bind_to_port("127.0.0.1", want_port) ? want_port : -1;
+    else port = s.bind_to_any_port("127.0.0.1");
+    if (port <= 0) return false;
+    th = std::thread([this] { s.listen_after_bind(); });
+    s.wait_until_ready();
+    return true;
+  }
+  void stop() { s.stop(); if (th.joinable()) th.join(); }
+  ~TinyBackend() { stop(); }
+};
+
+TEST(backend_breaker_fails_fast_and_recovers) {
+  g_breaker_probe_ms = 50;  // probe fast, so recovery is seen within the test
+  TinyBackend b;
+  CHECK(b.start(200));
+  int port = b.port;
+  Ollama o("http://127.0.0.1:" + std::to_string(port));
+  CHECK(o.tags().empty());
+  CHECK(!o.down());
+  b.stop();  // the backend is gone
+  bool threw = false;
+  try { o.tags(); } catch (const HttpErr&) { threw = true; }
+  CHECK(threw);
+  CHECK(o.down());
+  auto t0 = std::chrono::steady_clock::now();
+  std::string msg;
+  try { o.ps(); } catch (const HttpErr& e) { msg = e.what(); }
+  CHECK_EQ(msg, std::string(BACKEND_DOWN));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(50));  // no lookup or connect was tried
+  CHECK(!o.alive());
+  TinyBackend back;  // the backend comes back on the same address: the probe closes the breaker
+  if (!back.start(200, port)) return;  // the port was taken meanwhile: recovery cannot be shown here
+  CHECK(wait_until([&] { return !o.down(); }, 10));
+  CHECK(o.tags().empty());
+}
+
+// An HTTP error from a live backend is an answer, not an outage: the breaker stays closed.
+TEST(backend_breaker_ignores_http_errors) {
+  TinyBackend b;
+  CHECK(b.start(500));
+  Ollama o("http://127.0.0.1:" + std::to_string(b.port));
+  int status = -1;
+  try { o.tags(); } catch (const HttpErr& e) { status = e.status; }
+  CHECK_EQ(status, 500);
+  CHECK(!o.down());
+}
+
+TEST(run_inference_is_unavailable_while_the_backend_is_down) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.ollama_url = "http://127.0.0.1:" + std::to_string(free_port());  // nothing listens: like a backend that died
+  Node n(c);
+  n.cycle();  // registers; its backend calls get no answer and open the breaker
+  CHECK(n.ollama->down());
+  g.push(run_cmd("c1", "j1", D1, {{"prompt", "x"}}));
+  auto t0 = std::chrono::steady_clock::now();
+  n.cycle();
+  CHECK_EQ(error_code(g.result("c1")), "unavailable");
+  CHECK_EQ(st(g.result("c1")["error"], "message"), std::string(BACKEND_DOWN));
+  CHECK_EQ(event_code(last_event(g, "j1")), "unavailable");
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(3));
+}

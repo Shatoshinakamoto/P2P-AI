@@ -274,6 +274,29 @@ struct HttpErr : std::runtime_error {
   int status;  // 0 = transport error
   HttpErr(int s, const std::string& m) : std::runtime_error(m), status(s) {}
 };
+
+// ---- backend circuit breaker (src/breaker.cpp) ----
+// When the backend container dies its Compose name stops resolving, and on Docker Desktop each lookup then takes
+// about 4 s before it fails, so jobs sent right after a backend crash waited 10-30 s before the gateway could fail
+// over. The first provider-Ollama request that gets no answer opens the breaker: every backend request then fails at
+// once with HttpErr(0, BACKEND_DOWN) until a background probe reaches the backend again.
+// SECURITY: bounded, fail-fast reaction to an unreachable backend (NIST SC-5, CWE-400); an HTTP error status from a
+// live backend never opens it; one prober thread at most (CWE-770). Thread-safe.
+constexpr const char* BACKEND_DOWN = "backend unreachable";
+extern std::atomic<int> g_breaker_probe_ms;  // how often an open breaker probes (ms, default 1000); tests shorten it
+class BackendBreaker : public std::enable_shared_from_this<BackendBreaker> {
+ public:
+  // probe: one request that bypasses the breaker; true when the backend answered. Create with std::make_shared.
+  explicit BackendBreaker(std::function<bool()> probe) : probe_(std::move(probe)) {}
+  bool is_open() const;  // true while backend requests must fail at once
+  void ok();             // a request got an answer (any status)
+  void trip();           // a request got no answer: open, and start the prober unless it runs already
+
+ private:
+  mutable std::mutex mu_;
+  bool down_ = false, probing_ = false;
+  std::function<bool()> probe_;
+};
 // Lets another thread end one streamed request at once (the idle eval worker, src/selftrain_eval.cpp). abort() sets a
 // flag the stream checks on every chunk and stops the request's own httplib client, which shuts its socket down, so a
 // read that waits for the backend's next token ends without waiting for it. Calling abort() again is harmless; the
@@ -319,6 +342,8 @@ class HttpClient {
   // (CWE-601); same TLS and pin as every gateway request. Throws HttpErr(0, ...) on a transport error.
   Download download(const std::string& path, const std::vector<std::pair<std::string, std::string>>& headers, size_t limit,
                     double timeout_s);
+  // Provider-Ollama clients only: call() and stream() fail at once while `b` is open, and report each outcome to it.
+  void set_breaker(std::shared_ptr<BackendBreaker> b);
 
  private:
   struct Impl;
@@ -379,7 +404,12 @@ class Ollama {
         ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS),
         // SECURITY: the same connect-time address policy (CWE-918); only the timeout differs.
         mc_(base, kEmbedTimeoutS, {}, AddrPolicy{true, allow_remote}),
-        sc_(base, kModelInfoTimeoutS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
+        sc_(base, kModelInfoTimeoutS, {}, AddrPolicy{true, allow_remote}) {
+    check_ollama_url(base, allow_remote);
+    wire_breaker(base, allow_remote);
+  }
+  // True while the backend breaker is open: the last backend request got no answer and no probe reached it since.
+  bool down() const { return br_ && br_->is_open(); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
@@ -405,6 +435,9 @@ class Ollama {
 
  private:
   void keep(const std::string& name, int ka);
+  // One breaker for all five clients, probing GET /api/version through its own client (src/ollama.cpp).
+  void wire_breaker(const std::string& base, bool allow_remote);
+  std::shared_ptr<BackendBreaker> br_;
   HttpClient c_, pc_, ec_;
   // mc_: embeds only, a 120 s timeout so one embed cannot hold an executor slot for long (CWE-400).
   HttpClient mc_;  // sc_: model_info only, a 10 s timeout so a stalled backend frees the slot (CWE-400)

@@ -136,6 +136,14 @@ struct HttpClient::Impl {
   AddrPolicy policy;
   OllamaUrl url;                     // parsed base, only when policy.enabled
   std::unique_ptr<httplib::Client> c;  // shared client when no address policy applies
+  std::shared_ptr<BackendBreaker> breaker;  // provider-Ollama clients only (src/breaker.cpp); set before first use
+  // SECURITY: while the backend is known to be unreachable, fail at once instead of waiting seconds for a name lookup
+  // or a connect that cannot succeed (NIST SC-5, CWE-400).
+  void fail_if_down() const {
+    if (breaker && breaker->is_open()) throw HttpErr(0, BACKEND_DOWN);
+  }
+  void no_answer() const { if (breaker) breaker->trip(); }  // lookup, connect or header wait failed
+  void answered() const { if (breaker) breaker->ok(); }     // any status is an answer from a live backend
   Impl(const std::string& b, int t, const TlsConfig& tl, AddrPolicy p, int ct)
       : base(b), timeout(t), connect_timeout(ct > 0 ? ct : t), tls(tl), policy(p) {
     if (policy.enabled) url = parse_ollama_url(base);
@@ -219,6 +227,7 @@ struct HttpClient::Impl {
 HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy, int connect_timeout_s)
     : impl_(new Impl(base, t, tls, policy, connect_timeout_s)) {}
 HttpClient::~HttpClient() = default;
+void HttpClient::set_breaker(std::shared_ptr<BackendBreaker> b) { impl_->breaker = std::move(b); }
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
 
@@ -228,11 +237,22 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   if (!bearer.empty()) h.emplace("Authorization", "Bearer " + bearer);
   httplib::Result r(nullptr, httplib::Error::Unknown);
   std::unique_ptr<httplib::Client> local;
-  httplib::Client* cl = impl_->acquire(local);
+  impl_->fail_if_down();
+  httplib::Client* cl = nullptr;
+  try {
+    cl = impl_->acquire(local);  // resolves the backend name with an address policy: a dead name fails here
+  } catch (const HttpErr&) {
+    impl_->no_answer();
+    throw;
+  }
   if (method == "GET") r = cl->Get(path, h);
   else if (method == "DELETE") r = cl->Delete(path, h, body ? dumps(*body) : "{}", "application/json");
   else r = cl->Post(path, h, body ? dumps(*body) : "{}", "application/json");
-  if (!r) throw HttpErr(0, err_text(r.error()));
+  if (!r) {
+    impl_->no_answer();
+    throw HttpErr(0, err_text(r.error()));
+  }
+  impl_->answered();
   if (r->status < 200 || r->status >= 300) throw HttpErr(r->status, "http status");
   if (r->body.size() > limit) throw HttpErr(0, "response too large");
   if (r->body.find_first_not_of(" \t\r\n") == std::string::npos) return json::object();
@@ -371,9 +391,15 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
   std::unique_ptr<httplib::Client> local;
   std::unique_ptr<InterruptibleClient> own;
   httplib::Client* cl = nullptr;
-  // An abortable plain-http stream gets a client whose reads see ab->aborted() within 100 ms on every platform.
-  if (ab) own = impl_->interruptible([ab] { return ab->aborted(); });
-  if (!own) cl = impl_->acquire(local);
+  impl_->fail_if_down();
+  try {
+    // An abortable plain-http stream gets a client whose reads see ab->aborted() within 100 ms on every platform.
+    if (ab) own = impl_->interruptible([ab] { return ab->aborted(); });
+    if (!own) cl = impl_->acquire(local);
+  } catch (const HttpErr&) {
+    impl_->no_answer();  // the backend name did not resolve (or resolved to no allowed address)
+    throw;
+  }
   if (ab) {
     // Registers this request's client with the abort handle. With an address policy (every Ollama client) the client
     // is this request's own, so stopping it touches no other request. stop() also shuts the socket down, which
@@ -392,8 +418,11 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     // Unregistered before `local` (the client) is destroyed, so a late abort() never calls a dead client.
     std::lock_guard<std::mutex> g(ab->mu_);
     ab->stop_ = nullptr;
-    if (ab->aborted_) throw HttpErr(0, "aborted");
+    if (ab->aborted_) throw HttpErr(0, "aborted");  // stopped by the node itself: says nothing about the backend
   }
+  // status is set once the response headers arrived: an answer, whatever came after. None at all opens the breaker.
+  if (status != 0) impl_->answered();
+  else if (!r) impl_->no_answer();
   if (stopped) return;
   if (bad) throw HttpErr(0, "bad stream");
   if (!r) throw HttpErr(0, err_text(r.error()));
