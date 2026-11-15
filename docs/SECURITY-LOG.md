@@ -1,3 +1,14 @@
+## 2026-11-15 — TypeScript, Rust and C++ nodes fail fast while their model backend is unreachable
+- **Type:** hardening (closes the accepted risk of the entry below for these three nodes)
+- **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend), CWE-918 (the probe follows the address policy), CWE-770 (one prober per node).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/breaker.ts`, `http.ts`, `ollama.ts`, `node.ts`; `P2P-AI-Nodes/Rust/src/breaker.rs`, `http.rs`, `ollama.rs`, `node.rs`, `netpolicy.rs`; `P2P-AI-Nodes/CPP/src/breaker.cpp`, `http.cpp`, `ollama.cpp`, `node.cpp`, `netpolicy.cpp`, `p2p.hpp`; `P2P-AI-Nodes/Go/internal/node/httpc.go`.
+- **What changed:** the same breaker as the Go and Python nodes: the first backend request with no answer opens it, calls then fail at once, jobs are refused with `unavailable`, and one background probe closes it. A lookup the NODE-SPEC 10.1 policy refused no longer opens it in any node (the Go node did trip on it), so a misconfiguration or a DNS rebinding attempt is reported as itself. The prober thread ends once the backend answers or the client is gone.
+- **Why it is secure now:** bounded, fail-fast handling of an unreachable dependency (NIST SC-5); the probe goes through the same address policy as every backend call (CWE-918).
+- **Dependency check:** none changed.
+- **Verification:** chaos runs: Rust [run](../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md), Python [run](../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md) and [run](../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md). Suites: Go [run](../HistoryTest/runs/2026-11-15_184847Z_node-go_15458df/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_190515Z_node-typescript_183eb73/RUN.md), Rust [run](../HistoryTest/runs/2026-11-15_184947Z_node-rust_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185020Z_node-cpp_15458df/RUN.md).
+- **Accepted risk:** the TypeScript node's worst request after a backend crash is 7.3 s (the other nodes about 3.4 s); the cause is open. In every node, a request that waits longer than its client's limit for the backend's first answer (for example a `model_info` ask with its 10 s limit) also opens the breaker, for about a second until the probe closes it.
+
 ## 2026-11-15 — Go and Python nodes fail fast while their model backend is unreachable
 - **Type:** hardening (closes the open risk of 2026-11-14 "Availability under faults" for these two nodes)
 - **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend).

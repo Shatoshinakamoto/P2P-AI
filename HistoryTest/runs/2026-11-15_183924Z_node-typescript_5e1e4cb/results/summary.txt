@@ -1,0 +1,11 @@
+id: 2026-11-15_183924Z_node-typescript_5e1e4cb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 25.4
+commit: 5e1e4cb199eb936c3252f63cf1eafdd7c816add7
+machine: pc

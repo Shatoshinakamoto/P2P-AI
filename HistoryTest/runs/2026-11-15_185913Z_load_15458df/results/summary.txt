@@ -1,0 +1,11 @@
+id: 2026-11-15_185913Z_load_15458df
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 235.9
+commit: 15458df62f8f661b27b8b9b9039cb2f3c1c797b4
+machine: pc

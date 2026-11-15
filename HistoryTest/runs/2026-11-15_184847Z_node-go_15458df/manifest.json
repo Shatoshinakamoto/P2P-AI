@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e333cad6b4ad12439617a43aecebd4bfe802ffc2bf8bec8f42c3dc3748799f6f",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "f2617c48720c3fd403131d1eb0364a56b80c55e528a6368f4c4cbb9831070e5a",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "304693a3ea91c45f5386fef3cbdceae1d6a892888a2fbacb49055d9571561b2b",
+   "size": 756
+  },
+  "results/summary.txt": {
+   "sha256": "00e59d01f5a31e0db32dc880e07223c16dd27785482e49bb676412212df7f15d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58731c893c7626705336d85f634f4b7c99aa4fbed4d02a398996de5285161c5e",
+  "run_id": "2026-11-15_184034Z_node-cpp_5e1e4cb"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/breaker-ts-rust-cpp",
+  "collected_utc": "",
+  "commit": "15458df62f8f661b27b8b9b9039cb2f3c1c797b4",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T18:48:47Z",
+  "dirty": false,
+  "duration_s": 34.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_184847Z_node-go_15458df",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Backend breaker in the TypeScript, Rust and C++ nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite (go1.27.3) with the policy-refusal change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

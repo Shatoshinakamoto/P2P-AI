@@ -1,3 +1,32 @@
+## 2026-11-15 - The backend-crash fix reaches the TypeScript, Rust and C++ nodes
+
+Closes the "Not done" item of the entry below. Guide: [commands/load-test.md](commands/load-test.md), Results.
+
+### Fixed
+- TypeScript, Rust and C++ nodes: the circuit breaker on the provider-Ollama connection that the Go and Python nodes got earlier today. The first backend request that gets no answer at all opens it; every backend call then fails at once with "backend unreachable", the heartbeat reports no loaded model, `run_inference` is refused with `unavailable`, and a probe (`GET /api/version` every second, through its own client with the same address policy) closes it. HTTP error statuses and requests the node stopped itself do not trip it.
+- Go, TypeScript, Rust and C++ nodes: a lookup whose every address the NODE-SPEC 10.1 policy refused no longer opens the breaker, so the caller sees the policy error instead of "backend unreachable" (the Python node already worked this way).
+- TypeScript node: when the breaker opens, requests still resolving the backend name or connecting fail at once too (Node.js resolves names on 4 threads, so such requests could queue behind each other's slow lookups). A request that has connected is left alone.
+- C++ tests: `self_training_stops_reading_a_backend_that_ignores_the_token_cap` failed on the PC ([run](../HistoryTest/runs/2026-11-15_184034Z_node-cpp_5e1e4cb/RUN.md)). Its mock slept 1 ms per streamed line, and on Windows a 1 ms sleep lasted a 15.5 ms timer tick, so the 640 lines the node reads took 9.9 s, the test's whole wait. The mock now pauses every 32 lines.
+
+### Results
+Backend of node-b killed at 60 s and back at 120 s; 4 clients at 1.5 req/s for 180 s; test-only mock backend.
+- Rust: 272 of 272, 0 errors, worst request 3.4 s ([run](../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md)).
+- C++: 271 of 272, worst 3.4 s; 1 request answered 502 ([run](../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md)).
+- Python (the first chaos run of its breaker): 271 of 272, worst 3.4 s; 1 request answered 502 ([run](../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md)).
+- TypeScript: 268 of 268, worst 7.3 s ([run](../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md)); rerun 266 of 268, 2 answered 502 after 7.3 s ([run](../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md)).
+- Go (earlier today): 270 of 270, worst 4.4 s. Before the breaker the worst request was 30 s.
+
+### Open
+- TypeScript node: right after its backend dies, node-b stops answering for about 9 s, so two requests waited 7.3 s until the gateway gave up on it. Run natively, the node refuses a job 3 ms after its breaker opens, so the stall is somewhere else, and the node logs nothing there. Cause not found yet.
+- Gateway: when the only other node is at its own job limit, a node fault is answered 502 (`upstream_error`) instead of a retryable 503 or a wait for room. All three 502s above had `node_attempts=1`.
+
+### Tests
+- TypeScript: `test/backend_breaker.test.ts` (8). Rust: `tests/breaker.rs` (4) and `run_inference_is_unavailable_while_the_backend_is_down`. C++: `backend_breaker_fails_fast_and_recovers`, `backend_breaker_ignores_http_errors`, `backend_breaker_ignores_policy_refusals`, `run_inference_is_unavailable_while_the_backend_is_down`. Go: `TestBackendBreakerIgnoresPolicyRefusals`.
+- Suites on the PC: Go node ([run](../HistoryTest/runs/2026-11-15_184847Z_node-go_15458df/RUN.md)), TypeScript 308 passed and 17 skipped ([run](../HistoryTest/runs/2026-11-15_190515Z_node-typescript_183eb73/RUN.md)), Rust 169 passed ([run](../HistoryTest/runs/2026-11-15_184947Z_node-rust_15458df/RUN.md)), C++ 137 of 137 ([run](../HistoryTest/runs/2026-11-15_185020Z_node-cpp_15458df/RUN.md)).
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - A crashed model backend no longer stalls jobs for 10-30 s (Go and Python nodes)
 
 Found by the chaos runs of 2026-11-14 (an open finding until now). Guide: [commands/load-test.md](commands/load-test.md), Results.

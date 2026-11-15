@@ -1,0 +1,365 @@
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:cpp Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:cpp Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.23kB done
+#1 DONE 0.0s
+
+#2 [mock-ollama internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.54kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.05kB done
+#3 DONE 0.0s
+
+#4 [node internal] load build definition from Dockerfile.node.cpp
+#4 transferring dockerfile: 3.37kB 0.0s done
+#4 DONE 0.0s
+
+#5 [mock-ollama-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 DONE 0.0s
+
+#6 [node-b internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#6 DONE 0.0s
+
+#7 [node-b internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#7 DONE 0.0s
+
+#8 [node internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#9 [node internal] load build context
+#9 transferring context: 515.42kB 0.0s done
+#9 transferring context: 515.42kB 0.0s done
+#9 DONE 0.1s
+
+#8 [gateway internal] load .dockerignore
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#10 [node-b build 1/5] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#10 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.0s done
+#10 DONE 0.1s
+
+#11 [gateway] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#11 DONE 0.1s
+
+#12 [node build 2/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh cmake ninja-build g++ ca-certificates libssl-dev
+#12 CACHED
+
+#13 [node build 3/5] WORKDIR /src
+#13 CACHED
+
+#14 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#14 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#14 DONE 0.1s
+
+#15 [mock-ollama internal] load build context
+#15 transferring context: 548.17kB 0.1s done
+#15 DONE 0.1s
+
+#16 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#16 CACHED
+
+#17 [mock-ollama 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#17 CACHED
+
+#18 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#18 CACHED
+
+#19 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#19 CACHED
+
+#20 [mock-ollama 3/8] WORKDIR /app
+#20 CACHED
+
+#21 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#21 CACHED
+
+#22 [mock-ollama-b 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+#22 CACHED
+
+#23 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#23 DONE 0.1s
+
+#24 [gateway internal] load build context
+#24 DONE 0.0s
+
+#25 [node-b build 4/5] COPY P2P-AI-Nodes/CPP/ ./
+#25 DONE 0.1s
+
+#26 [mock-ollama-b] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:8a24d2a207a2b4a713b0cefd3d60da617896d063a8afc8408a8448827a90d669 done
+#26 exporting config sha256:973be6d15dd2ee01406cbb746148a598d1faa7ffec9f2b9f9465c268ae069bfd done
+#26 exporting attestation manifest sha256:e0ded2dce6e8dc54f266bdf32f2f29756011d980c9388e5716b6f0bf399732c3
+#26 exporting attestation manifest sha256:e0ded2dce6e8dc54f266bdf32f2f29756011d980c9388e5716b6f0bf399732c3 0.0s done
+#26 exporting manifest list sha256:250fba63d7cc1e06391727b841bb3960a63894da01741b095a080da4607c98dc 0.0s done
+#26 naming to docker.io/p2p-ai/node:dev done
+#26 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#26 DONE 0.2s
+
+#27 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#27 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#27 DONE 0.1s
+
+#24 [gateway internal] load build context
+#24 transferring context: 20.71kB 0.0s done
+#24 DONE 0.0s
+
+#28 [gateway build 2/5] WORKDIR /src
+#28 CACHED
+
+#29 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#29 CACHED
+
+#30 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#30 CACHED
+
+#31 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#31 CACHED
+
+#32 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#32 CACHED
+
+#33 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#33 CACHED
+
+#34 [gateway] exporting to image
+#34 exporting layers done
+#34 exporting manifest sha256:37d4b3dcd1ca7c88f066489523db26fc6e8b7cc5e84f110769636d04cf0855a4 done
+#34 exporting config sha256:48595bc92e4d7bb7f2553c22f3d16b5ef928be7fe5f7a3ced20f67f6714eb47c 0.0s done
+#34 ...
+
+#35 [mock-ollama] exporting to image
+#35 exporting layers done
+#35 exporting manifest sha256:ecd1efccf75bffe14d8833e59ddd8521cca5162e870bc1275d5223b7cd30b2ff 0.0s done
+#35 exporting config sha256:fa5b53854b849a7b19b8dc9a2d535447b3895c89f008d68e758747233e797da9 0.0s done
+#35 exporting attestation manifest sha256:40e0e1645e773d252f106efd73492e8e7d59627bd89139ff5468d6aa506cae75 0.0s done
+#35 exporting manifest list sha256:21cbeed35d1e088da9f8e3471c56cc1fd712ed537719bdbaeb54e4ea9b0d00d4 0.0s done
+#35 naming to docker.io/p2p-ai/node:dev done
+#35 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#35 DONE 0.3s
+
+#34 [gateway] exporting to image
+#34 exporting attestation manifest sha256:c41d1ec8bdf9bc57e7d82d1f0e6ed5e727d4ac0a11d7f8c4af2960b393c65a51 0.0s done
+#34 exporting manifest list sha256:56ac6af648ed121ef5218ba2c21c005f2da1cceae5a3497cff6d721c32a14cfe 0.0s done
+#34 naming to docker.io/p2p-ai/gateway:dev done
+#34 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#34 DONE 0.2s
+
+#36 [mock-ollama-b] resolving provenance for metadata file
+#36 DONE 0.1s
+
+#37 [mock-ollama] resolving provenance for metadata file
+#37 DONE 0.0s
+
+#38 [gateway] resolving provenance for metadata file
+#38 DONE 0.0s
+
+#39 [node-b build 5/5] RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target p2pnode
+#39 0.536 -- The C compiler identification is GNU 15.2.0
+#39 0.641 -- The CXX compiler identification is GNU 15.2.0
+#39 0.655 -- Detecting C compiler ABI info
+#39 0.715 -- Detecting C compiler ABI info - done
+#39 0.733 -- Check for working C compiler: /usr/bin/cc - skipped
+#39 0.734 -- Detecting C compile features
+#39 0.735 -- Detecting C compile features - done
+#39 0.758 -- Detecting CXX compiler ABI info
+#39 0.840 -- Detecting CXX compiler ABI info - done
+#39 0.859 -- Check for working CXX compiler: /usr/bin/c++ - skipped
+#39 0.860 -- Detecting CXX compile features
+#39 0.862 -- Detecting CXX compile features - done
+#39 2.369 -- Using the multi-header code from /src/build/_deps/json-src/include/
+#39 3.651 -- Looking for sys/types.h
+#39 3.705 -- Looking for sys/types.h - found
+#39 3.705 -- Looking for stdint.h
+#39 3.755 -- Looking for stdint.h - found
+#39 3.755 -- Looking for stddef.h
+#39 3.801 -- Looking for stddef.h - found
+#39 3.801 -- Check size of off64_t
+#39 3.853 -- Check size of off64_t - done
+#39 3.853 -- Looking for fseeko
+#39 3.900 -- Looking for fseeko - found
+#39 3.900 -- Looking for unistd.h
+#39 3.950 -- Looking for unistd.h - found
+#39 3.950 -- Renaming
+#39 3.950 --     /src/build/_deps/zlib-src/zconf.h
+#39 3.950 -- to 'zconf.h.included' because this file is included with zlib
+#39 3.950 -- but CMake generates it automatically in the build directory.
+#39 9.863 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+#39 9.920 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+#39 9.922 -- Found Threads: TRUE
+#39 9.931 -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found suitable version "3.5.5", minimum required is "3.0")
+#39 9.931 -- p2pnode: TLS enabled (OpenSSL 3.5.5)
+#39 9.931 -- Configuring done (9.5s)
+#39 9.948 -- Generating done (0.0s)
+#39 9.949 -- Build files have been written to: /src/build
+#39 10.02 [1/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.o
+#39 10.02 [2/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.o
+#39 10.02 [3/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.o
+#39 10.02 [4/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.o
+#39 10.10 [5/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.o
+#39 10.12 [6/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.o
+#39 10.13 [7/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.o
+#39 10.14 [8/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.o
+#39 10.14 [9/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.o
+#39 10.21 [10/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.o
+#39 10.24 [11/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.o
+#39 10.26 [12/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.o
+#39 10.37 [13/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.o
+#39 10.62 [14/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.o
+#39 10.65 [15/42] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.o
+#39 11.40 [16/42] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.o
+#39 11.48 [17/42] Linking C static library _deps/zlib-build/libz.a
+#39 12.52 [18/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.o
+#39 12.61 [19/42] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.o
+#39 12.64 [20/42] Linking C static library libmonocypher.a
+#39 12.69 [21/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.o
+#39 12.70 [22/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.o
+#39 12.82 [23/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.o
+#39 12.84 [24/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.o
+#39 12.94 [25/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/breaker.cpp.o
+#39 13.49 [26/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.o
+#39 14.28 [27/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/embed.cpp.o
+#39 14.33 [28/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.o
+#39 14.41 [29/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.o
+#39 14.77 [30/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/model_info.cpp.o
+#39 14.79 [31/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.o
+#39 14.94 [32/42] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.o
+#39 15.16 [33/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.o
+#39 15.26 [34/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.o
+#39 15.27 [35/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.o
+#39 16.42 [36/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.o
+#39 26.21 [37/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.o
+#39 26.60 [38/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.o
+#39 27.58 [39/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.o
+#39 29.10 [40/42] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.o
+#39 29.18 [41/42] Linking CXX static library libp2pnode_lib.a
+#39 29.34 [42/42] Linking CXX executable p2pnode
+#39 DONE 29.4s
+
+#40 [node-b stage-1 2/7] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh libstdc++6 libgcc-s1 zlib1g libssl3 ca-certificates
+#40 CACHED
+
+#41 [node-b stage-1 3/7] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#41 CACHED
+
+#42 [node-b stage-1 4/7] WORKDIR /app
+#42 CACHED
+
+#43 [node stage-1 5/7] COPY --from=build /src/build/p2pnode /usr/local/bin/p2pnode
+#43 DONE 0.0s
+
+#43 [node-b stage-1 5/7] COPY --from=build /src/build/p2pnode /usr/local/bin/p2pnode
+#43 DONE 0.0s
+
+#44 [node stage-1 6/7] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#44 DONE 0.0s
+
+#45 [node-b stage-1 7/7] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#45 DONE 0.0s
+
+#46 [node-b] exporting to image
+#46 exporting layers
+#46 exporting layers 0.2s done
+#46 exporting manifest sha256:25e80ce44e541aae87b650b47a27199d7c4ef8b9d8e7511cbc49e2878ad36b41 0.0s done
+#46 exporting config sha256:49fe7e6eb760588ad5f40d9117a310945cbf2ca9282784f83c7325cd5a990dc9 0.0s done
+#46 exporting attestation manifest sha256:ca9b1e76ed66ee8916dcaee91aa32ecad24b02c69e1936c3816d8bf2cb1efb3c 0.0s done
+#46 exporting manifest list sha256:fc7802ad4cec9e19a9cc91c231498af976457d8f9d91edf39f916d877ad38d17
+#46 exporting manifest list sha256:fc7802ad4cec9e19a9cc91c231498af976457d8f9d91edf39f916d877ad38d17 0.0s done
+#46 naming to docker.io/p2p-ai/node:cpp done
+#46 unpacking to docker.io/p2p-ai/node:cpp 0.1s done
+#46 DONE 0.4s
+
+#47 [node] exporting to image
+#47 exporting layers 0.2s done
+#47 exporting manifest sha256:0bc4b4c21fd0d9431ef6323d43644519eccd359c87d177d647d26e139e6afd79 0.0s done
+#47 exporting config sha256:578185871dc9d97547adf1a0c6fe9cf4cf452ddfe02bf6b734668df085c0a9c5 0.0s done
+#47 exporting attestation manifest sha256:00f264395d7780849fc538b719a9a9977a9ccfb01c16110615834facd650da02 0.0s done
+#47 exporting manifest list sha256:716c16f52ec26fe718ccb1b036397fbf0a4c4bb978983f140920fa0888e65b31 0.0s done
+#47 naming to docker.io/p2p-ai/node:cpp done
+#47 unpacking to docker.io/p2p-ai/node:cpp 0.1s done
+#47 DONE 0.4s
+
+#48 [node-b] resolving provenance for metadata file
+#48 DONE 0.1s
+
+#49 [node] resolving provenance for metadata file
+#49 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:cpp Built 
+ Image p2p-ai/node:cpp Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/gateway:dev Built 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_node_b_data Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_gateway_data Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_node_data Created 
+ Network p2p-load_p2p Created 
+ Network p2p-load_p2p Created 
+ Container p2p-load-mock-ollama-1 Creating 
+ Container p2p-load-mock-ollama-b-1 Creating 
+ Container p2p-load-gateway-1 Creating 
+ Container p2p-load-gateway-1 Created 
+ Container p2p-load-mock-ollama-b-1 Created 
+ Container p2p-load-node-b-1 Creating 
+ Container p2p-load-mock-ollama-1 Created 
+ Container p2p-load-node-1 Creating 
+ Container p2p-load-node-b-1 Created 
+ Container p2p-load-node-1 Created 
+ Container p2p-load-mock-ollama-1 Starting 
+ Container p2p-load-gateway-1 Starting 
+ Container p2p-load-mock-ollama-b-1 Starting 
+ Container p2p-load-mock-ollama-1 Started 
+ Container p2p-load-gateway-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-node-1 Starting 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-node-b-1 Starting 
+ Container p2p-load-node-1 Started 
+ Container p2p-load-node-b-1 Started 
+ Container p2p-load-node-1 Waiting 
+ Container p2p-load-node-b-1 Waiting 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Waiting 
+ Container p2p-load-mock-ollama-1 Waiting 
+ Container p2p-load-mock-ollama-b-1 Healthy 
+ Container p2p-load-node-1 Healthy 
+ Container p2p-load-mock-ollama-1 Healthy 
+ Container p2p-load-node-b-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
