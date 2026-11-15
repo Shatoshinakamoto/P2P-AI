@@ -1,0 +1,97 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca3142717cd872277d16eb8cc632e56613d25746a5ceb78fca498bcb5d92bd2e",
+   "size": 2478
+  },
+  "artifacts/delay-go/chaos.log": {
+   "sha256": "ea5dd0c2a701c07ab72209a9b836be6fb4bd850e37e98c3cce76d298e920e3eb",
+   "size": 165
+  },
+  "artifacts/delay-go/load.log": {
+   "sha256": "d582fa65de1a2cd40feb6cc378d5cdc0b270df9f8f0c8053056fd615a6de2474",
+   "size": 655
+  },
+  "artifacts/delay-go/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/delay-go/netem-build.log": {
+   "sha256": "de1522b3d2e2925558c8cba0921c3e74a466bff1def8f7ac69b6d312705a2e84",
+   "size": 12365
+  },
+  "artifacts/delay-go/report.json": {
+   "sha256": "12f3e6d76911fd9da739d7dbb54d48fa475ad3b66b224b181a83863e7c9585f8",
+   "size": 2941
+  },
+  "artifacts/delay-go/stack.log": {
+   "sha256": "ef8084b0d13a38d777b64d4e50842e01d16428cf0e12ec9157f5dd389f12ab68",
+   "size": 86971
+  },
+  "artifacts/delay-go/stats.csv": {
+   "sha256": "79d05339b90fbe9f58088b2bc80f8a2f294de60611e5fd1984ed33d99e1a2861",
+   "size": 2266
+  },
+  "artifacts/delay-go/up.log": {
+   "sha256": "65c46b56125ed7118e6f75be636f4bf3aeef91faed2b2a8e88869b3b7e6b7033",
+   "size": 11699
+  },
+  "command.txt": {
+   "sha256": "ec0178f626bca98c07cc5f82f5b17739fb1f24ed089cb797fe7eb30292f428d1",
+   "size": 404
+  },
+  "environment.md": {
+   "sha256": "bbd4cd745d2167a8f74a485576561e77d42db50f92bb0e6081a3f8aa98ff9fe5",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "fdef97232dbcf47d2b662454385bc857d8c892f8bcc96bff3a76db2bf91eb1d6",
+   "size": 875
+  },
+  "results/summary.txt": {
+   "sha256": "3adce14131452b80e77a0eff1e8f41a3e46ed8eb00ee8572384d874094cf2484",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50bb869b6aca75e3ef855773cc42e9d69e9adebcc2a80276fd6eb3faa757b081",
+  "run_id": "2026-11-15_213719Z_gateway_3268c66"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-delay",
+  "collected_utc": "",
+  "commit": "97e3ba603232534fc20a1228d4a589f33b175dde",
+  "count_unit": "",
+  "date_utc": "2026-11-15T22:20:42Z",
+  "dirty": false,
+  "duration_s": 215.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_222042Z_load_97e3ba6",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/delay-go/stack.log": {
+    "private-ip": 277
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Link delay and loss chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, go nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

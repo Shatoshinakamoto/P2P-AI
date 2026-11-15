@@ -1,0 +1,11 @@
+id: 2026-11-15_223627Z_load_967e637
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 206.7
+commit: 967e637acb58a02ec9e881a9aa32eeff52404070
+machine: pc

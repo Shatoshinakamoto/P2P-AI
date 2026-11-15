@@ -1,0 +1,164 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.08kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#2 DONE 0.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#4 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.0s done
+#4 CACHED
+
+#5 [2/2] RUN apt-get update     && apt-get install -y --no-install-recommends iproute2     && rm -rf /var/lib/apt/lists/*
+#5 0.572 Get:1 http://security.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+#5 0.603 Get:2 http://archive.ubuntu.com/ubuntu resolute InRelease [136 kB]
+#5 0.793 Get:3 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages [882 kB]
+#5 0.974 Get:4 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages [723 kB]
+#5 1.003 Get:5 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages [24.6 kB]
+#5 1.003 Get:6 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages [276 kB]
+#5 1.060 Get:7 http://archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+#5 1.232 Get:8 http://archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+#5 1.388 Get:9 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages [20.1 MB]
+#5 2.371 Get:10 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages [352 kB]
+#5 2.378 Get:11 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages [1874 kB]
+#5 2.443 Get:12 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages [189 kB]
+#5 2.448 Get:13 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages [743 kB]
+#5 2.684 Get:14 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages [1072 kB]
+#5 3.443 Get:15 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages [26.1 kB]
+#5 3.544 Get:16 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages [491 kB]
+#5 3.680 Get:17 http://archive.ubuntu.com/ubuntu resolute-backports/universe amd64 Packages [3308 B]
+#5 3.694 Fetched 27.3 MB in 3s (8025 kB/s)
+#5 3.694 Reading package lists...
+#5 4.242 Reading package lists...
+#5 4.770 Building dependency tree...
+#5 4.904 Reading state information...
+#5 4.934 Solving dependencies...
+#5 5.040 The following additional packages will be installed:
+#5 5.040   libbpf1 libcap2 libcap2-bin libelf1t64 libgssapi-krb5-2 libk5crypto3
+#5 5.040   libkeyutils1 libkrb5-3 libkrb5support0 libmnl0 libtirpc-common libtirpc3t64
+#5 5.040   libxtables12
+#5 5.041 Suggested packages:
+#5 5.041   python3:any krb5-doc krb5-user
+#5 5.041 Recommended packages:
+#5 5.041   libpam-cap krb5-locales
+#5 5.066 The following NEW packages will be installed:
+#5 5.066   iproute2 libbpf1 libcap2 libcap2-bin libelf1t64 libgssapi-krb5-2
+#5 5.066   libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 libmnl0 libtirpc-common
+#5 5.066   libtirpc3t64 libxtables12
+#5 5.291 0 upgraded, 14 newly installed, 0 to remove and 8 not upgraded.
+#5 5.291 Need to get 2274 kB of archives.
+#5 5.291 After this operation, 6628 kB of additional disk space will be used.
+#5 5.291 Get:1 http://archive.ubuntu.com/ubuntu resolute/main amd64 libelf1t64 amd64 0.194-4 [57.1 kB]
+#5 5.614 Get:2 http://archive.ubuntu.com/ubuntu resolute/main amd64 libbpf1 amd64 1:1.6.3-1ubuntu1 [185 kB]
+#5 5.821 Get:3 http://archive.ubuntu.com/ubuntu resolute/main amd64 libcap2 amd64 1:2.75-10ubuntu2 [29.3 kB]
+#5 5.837 Get:4 http://archive.ubuntu.com/ubuntu resolute/main amd64 libmnl0 amd64 1.0.5-3build1 [12.6 kB]
+#5 5.843 Get:5 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 libkrb5support0 amd64 1.22.1-2ubuntu4.1 [33.5 kB]
+#5 5.864 Get:6 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 libk5crypto3 amd64 1.22.1-2ubuntu4.1 [82.0 kB]
+#5 5.903 Get:7 http://archive.ubuntu.com/ubuntu resolute/main amd64 libkeyutils1 amd64 1.6.3-6ubuntu3 [10.6 kB]
+#5 5.906 Get:8 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 libkrb5-3 amd64 1.22.1-2ubuntu4.1 [361 kB]
+#5 5.997 Get:9 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 libgssapi-krb5-2 amd64 1.22.1-2ubuntu4.1 [147 kB]
+#5 6.024 Get:10 http://archive.ubuntu.com/ubuntu resolute/main amd64 libtirpc-common all 1.3.7-0.1 [7114 B]
+#5 6.025 Get:11 http://archive.ubuntu.com/ubuntu resolute/main amd64 libtirpc3t64 amd64 1.3.7-0.1 [80.9 kB]
+#5 6.037 Get:12 http://archive.ubuntu.com/ubuntu resolute/main amd64 libxtables12 amd64 1.8.11-2ubuntu3 [36.6 kB]
+#5 6.042 Get:13 http://archive.ubuntu.com/ubuntu resolute/main amd64 libcap2-bin amd64 1:2.75-10ubuntu2 [33.5 kB]
+#5 6.047 Get:14 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 iproute2 amd64 6.19.0-1ubuntu1.1 [1198 kB]
+#5 6.305 debconf: unable to initialize frontend: Dialog
+#5 6.305 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#5 6.305 debconf: falling back to frontend: Readline
+#5 6.306 debconf: unable to initialize frontend: Readline
+#5 6.306 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8, <STDIN> line 14.)
+#5 6.306 debconf: falling back to frontend: Teletype
+#5 6.314 debconf: unable to initialize frontend: Teletype
+#5 6.314 debconf: (This frontend requires a controlling tty.)
+#5 6.314 debconf: falling back to frontend: Noninteractive
+#5 6.856 Preconfiguring packages ...
+#5 6.907 Fetched 2274 kB in 1s (2112 kB/s)
+#5 6.935 Selecting previously unselected package libelf1t64:amd64.
+#5 6.935 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 7789 files and directories currently installed.)
+#5 6.962 Preparing to unpack .../00-libelf1t64_0.194-4_amd64.deb ...
+#5 6.971 Unpacking libelf1t64:amd64 (0.194-4) ...
+#5 7.006 Selecting previously unselected package libbpf1:amd64.
+#5 7.007 Preparing to unpack .../01-libbpf1_1%3a1.6.3-1ubuntu1_amd64.deb ...
+#5 7.012 Unpacking libbpf1:amd64 (1:1.6.3-1ubuntu1) ...
+#5 7.047 Selecting previously unselected package libcap2:amd64.
+#5 7.048 Preparing to unpack .../02-libcap2_1%3a2.75-10ubuntu2_amd64.deb ...
+#5 7.053 Unpacking libcap2:amd64 (1:2.75-10ubuntu2) ...
+#5 7.089 Selecting previously unselected package libmnl0:amd64.
+#5 7.090 Preparing to unpack .../03-libmnl0_1.0.5-3build1_amd64.deb ...
+#5 7.094 Unpacking libmnl0:amd64 (1.0.5-3build1) ...
+#5 7.127 Selecting previously unselected package libkrb5support0:amd64.
+#5 7.128 Preparing to unpack .../04-libkrb5support0_1.22.1-2ubuntu4.1_amd64.deb ...
+#5 7.132 Unpacking libkrb5support0:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.167 Selecting previously unselected package libk5crypto3:amd64.
+#5 7.168 Preparing to unpack .../05-libk5crypto3_1.22.1-2ubuntu4.1_amd64.deb ...
+#5 7.172 Unpacking libk5crypto3:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.207 Selecting previously unselected package libkeyutils1:amd64.
+#5 7.208 Preparing to unpack .../06-libkeyutils1_1.6.3-6ubuntu3_amd64.deb ...
+#5 7.212 Unpacking libkeyutils1:amd64 (1.6.3-6ubuntu3) ...
+#5 7.245 Selecting previously unselected package libkrb5-3:amd64.
+#5 7.246 Preparing to unpack .../07-libkrb5-3_1.22.1-2ubuntu4.1_amd64.deb ...
+#5 7.251 Unpacking libkrb5-3:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.294 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#5 7.295 Preparing to unpack .../08-libgssapi-krb5-2_1.22.1-2ubuntu4.1_amd64.deb ...
+#5 7.300 Unpacking libgssapi-krb5-2:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.332 Selecting previously unselected package libtirpc-common.
+#5 7.332 Preparing to unpack .../09-libtirpc-common_1.3.7-0.1_all.deb ...
+#5 7.337 Unpacking libtirpc-common (1.3.7-0.1) ...
+#5 7.374 Selecting previously unselected package libtirpc3t64:amd64.
+#5 7.375 Preparing to unpack .../10-libtirpc3t64_1.3.7-0.1_amd64.deb ...
+#5 7.383 Adding 'diversion of /lib/x86_64-linux-gnu/libtirpc.so.3 to /lib/x86_64-linux-gnu/libtirpc.so.3.usr-is-merged by libtirpc3t64'
+#5 7.390 Adding 'diversion of /lib/x86_64-linux-gnu/libtirpc.so.3.0.0 to /lib/x86_64-linux-gnu/libtirpc.so.3.0.0.usr-is-merged by libtirpc3t64'
+#5 7.394 Unpacking libtirpc3t64:amd64 (1.3.7-0.1) ...
+#5 7.427 Selecting previously unselected package libxtables12:amd64.
+#5 7.428 Preparing to unpack .../11-libxtables12_1.8.11-2ubuntu3_amd64.deb ...
+#5 7.433 Unpacking libxtables12:amd64 (1.8.11-2ubuntu3) ...
+#5 7.459 Selecting previously unselected package libcap2-bin.
+#5 7.460 Preparing to unpack .../12-libcap2-bin_1%3a2.75-10ubuntu2_amd64.deb ...
+#5 7.465 Unpacking libcap2-bin (1:2.75-10ubuntu2) ...
+#5 7.505 Selecting previously unselected package iproute2.
+#5 7.506 Preparing to unpack .../13-iproute2_6.19.0-1ubuntu1.1_amd64.deb ...
+#5 7.567 Unpacking iproute2 (6.19.0-1ubuntu1.1) ...
+#5 7.624 Setting up libkeyutils1:amd64 (1.6.3-6ubuntu3) ...
+#5 7.637 Setting up libtirpc-common (1.3.7-0.1) ...
+#5 7.651 Setting up libcap2:amd64 (1:2.75-10ubuntu2) ...
+#5 7.663 Setting up libelf1t64:amd64 (0.194-4) ...
+#5 7.675 Setting up libkrb5support0:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.686 Setting up libcap2-bin (1:2.75-10ubuntu2) ...
+#5 7.698 Setting up libmnl0:amd64 (1.0.5-3build1) ...
+#5 7.710 Setting up libk5crypto3:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.723 Setting up libxtables12:amd64 (1.8.11-2ubuntu3) ...
+#5 7.735 Setting up libkrb5-3:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.747 Setting up libbpf1:amd64 (1:1.6.3-1ubuntu1) ...
+#5 7.759 Setting up libgssapi-krb5-2:amd64 (1.22.1-2ubuntu4.1) ...
+#5 7.773 Setting up libtirpc3t64:amd64 (1.3.7-0.1) ...
+#5 7.785 Setting up iproute2 (6.19.0-1ubuntu1.1) ...
+#5 7.843 debconf: unable to initialize frontend: Dialog
+#5 7.843 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#5 7.843 debconf: falling back to frontend: Readline
+#5 7.843 debconf: unable to initialize frontend: Readline
+#5 7.843 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC entries checked: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.40.1 /usr/local/share/perl/5.40.1 /usr/lib/x86_64-linux-gnu/perl5/5.40 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.40 /usr/share/perl/5.40 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 8.)
+#5 7.843 debconf: falling back to frontend: Teletype
+#5 7.851 debconf: unable to initialize frontend: Teletype
+#5 7.851 debconf: (This frontend requires a controlling tty.)
+#5 7.851 debconf: falling back to frontend: Noninteractive
+#5 7.927 Processing triggers for libc-bin (2.43-2ubuntu2.4) ...
+#5 DONE 8.0s
+
+#6 exporting to image
+#6 exporting layers
+#6 exporting layers 0.3s done
+#6 exporting manifest sha256:47c0b72ef6f3f48e858412521548fd70e95503667b1af446c78e7fec56b4c9ca 0.0s done
+#6 exporting config sha256:fc9552e1b2b9692f64b999a6802513459b3c5a83309ebe30747f26cef984bb54 0.0s done
+#6 exporting attestation manifest sha256:c0dc6a6fbbc6b1d946b7fce95f77c676d4105a898b2d870c4bab50b59f772da6 0.0s done
+#6 exporting manifest list sha256:082962ab4443dc0ec8394060f973b3f7d3a0dfcd5099e9cb2db3157b07957aff 0.0s done
+#6 naming to docker.io/p2p-load/netem:local done
+#6 unpacking to docker.io/p2p-load/netem:local 0.1s done
+#6 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/fpendox6zyhislpwshndr4e9p

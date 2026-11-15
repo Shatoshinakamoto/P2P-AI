@@ -1,3 +1,14 @@
+## 2026-11-15 — Link-delay chaos test (TEST ONLY NET_ADMIN sidecar); slow-start penalty fades
+- **Type:** accepted risk (test tooling) and hardening (availability)
+- **CVE / CWE / advisory:** none. CWE-250 / CIS Docker 5.3 (a capability added to a test container), CWE-400.
+- **Severity:** not scored.
+- **Affected:** `scripts/load-soak.sh` (`--chaos delay`), `deploy/Dockerfile.netem` (new, test only); `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (`effectiveStart`).
+- **What changed:** a short-lived sidecar with NET_ADMIN (every other capability dropped) sets and removes a netem qdisc in node-b's network namespace of the throwaway `p2p-load` stack; its image is built from stdin (no build context) on the pinned Ubuntu base and removed after the run. The scheduler fades a node's slow-start penalty while it gets no new sample.
+- **Why it is secure now:** the capability exists only in a test run, only in one container's namespace of a throwaway project, with fixed `tc` arguments (CWE-78); no deployed image or stack gains it (SECURITY-WARNING: TEST ONLY in both files). The fade only changes ranking order, uses the gateway's own clock, and keeps the bounds on recorded start latencies (CWE-20).
+- **Dependency check:** `iproute2` from the Ubuntu 26.04 archive in the test image only; no deployed dependency changed.
+- **Verification:** delay chaos runs [run](../HistoryTest/runs/2026-11-15_222042Z_load_97e3ba6/RUN.md), [run](../HistoryTest/runs/2026-11-15_222418Z_load_97e3ba6/RUN.md), [run](../HistoryTest/runs/2026-11-15_223242Z_load_967e637/RUN.md), [run](../HistoryTest/runs/2026-11-15_223627Z_load_967e637/RUN.md); Go gateway suite [run](../HistoryTest/runs/2026-11-15_223026Z_gateway_967e637/RUN.md).
+- **Accepted risk:** a node that is still slow is tried again about once a minute (about one slow request a minute per such node).
+
 ## 2026-11-15 — An attached node with nothing loaded no longer counts as serving every model
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-636 (an empty list read as "allow everything" for attached nodes), CWE-400.

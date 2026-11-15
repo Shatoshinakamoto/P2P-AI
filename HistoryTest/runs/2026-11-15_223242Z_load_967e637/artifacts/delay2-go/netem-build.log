@@ -1,0 +1,31 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.08kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#4 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.0s done
+#4 DONE 0.0s
+
+#5 [2/2] RUN apt-get update     && apt-get install -y --no-install-recommends iproute2     && rm -rf /var/lib/apt/lists/*
+#5 CACHED
+
+#6 exporting to image
+#6 exporting layers done
+#6 exporting manifest sha256:47c0b72ef6f3f48e858412521548fd70e95503667b1af446c78e7fec56b4c9ca done
+#6 exporting config sha256:fc9552e1b2b9692f64b999a6802513459b3c5a83309ebe30747f26cef984bb54 done
+#6 exporting attestation manifest sha256:898c0092bdf6704a3f5e2d144849bab12621301c25762379e6cafc3226145052 0.0s done
+#6 exporting manifest list sha256:1c154f0623695750ff42572104874ef0ca4f2339342e9a914f336bc738c8df9b 0.0s done
+#6 naming to docker.io/p2p-load/netem:local done
+#6 unpacking to docker.io/p2p-load/netem:local 0.1s done
+#6 DONE 0.2s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/ghernj0fxrbyi5f73yne9p0x5

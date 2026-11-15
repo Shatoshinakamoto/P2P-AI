@@ -1,3 +1,27 @@
+## 2026-11-15 - Link-delay chaos test; a node that was slow for a while gets work again
+
+Covers the "packet delay and partial loss" gap of [commands/load-test.md](commands/load-test.md). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.4.
+
+### Added
+- `scripts/load-soak.sh --chaos delay`: node-b's link gets 200 ms ±50 ms of delay and 5 % packet loss for the middle third of the run, set with `tc netem` from a short-lived TEST ONLY sidecar in node-b's network namespace (every capability dropped except NET_ADMIN). `deploy/Dockerfile.netem` is the Ubuntu base the node images already pin, plus `iproute2`; it is built for the run and removed after it.
+
+### Fixed
+- Go gateway: the part of a node's start latency above the quickest node's fades with a 10 s half-life while the node gets no new sample. Before, a node that was slow for a while stayed ranked last after it recovered, because it got no work and so no new measurement. The explanation shows `start_s_effective` next to `start_s`.
+
+### Results
+node-b's link delayed and lossy from 60 s to 120 s; 4 clients at 1.5 req/s for 180 s.
+- First runs, Go and Python nodes ([run](../HistoryTest/runs/2026-11-15_222042Z_load_97e3ba6/RUN.md), [run](../HistoryTest/runs/2026-11-15_222418Z_load_97e3ba6/RUN.md)): 271 of 271 and 268 of 268, 0 errors, p95 unchanged. The two requests node-b took right after the delay began needed 3 to 8 s; then the scheduler moved the work to node-a (89 to 2). After the link recovered, node-b got 1 and 0 of about 90 requests in the last minute.
+- With the fading penalty ([run](../HistoryTest/runs/2026-11-15_223242Z_load_967e637/RUN.md), [run](../HistoryTest/runs/2026-11-15_223627Z_load_967e637/RUN.md)): 271 of 271 and 269 of 269, 0 errors; node-b got 21 and 35 of about 88 requests in the last minute, rising over about 30 s.
+
+### Tests
+- `TestSchedulerSlowStartFadesWithoutNewSamples`, `TestEffectiveStart`. Go gateway suite [run](../HistoryTest/runs/2026-11-15_223026Z_gateway_967e637/RUN.md).
+
+### Open
+- The first requests sent over a link that just became slow still take seconds (TCP retransmissions under loss) before the scheduler has measured it; hedging (asking a second node) is not done.
+
+### Dependencies
+- `iproute2` from the pinned Ubuntu 26.04 base, in the test-only netem image only (not in any deployed image).
+
 ## 2026-11-15 - An attached node that reports nothing loaded is no longer sent jobs
 
 Closes the "Open" item of the DNS-bound entry below, whose explanation was wrong: the gateway does plan attached nodes by the models they report loaded on every heartbeat. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
