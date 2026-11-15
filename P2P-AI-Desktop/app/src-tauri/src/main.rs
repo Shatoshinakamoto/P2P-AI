@@ -7,6 +7,7 @@
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
+//!
 //!   * Only these commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
@@ -14,6 +15,7 @@
 //!   * Docker is only asked about our own Compose project, `p2p-volunteer` (NIST AC-6; plan section 3).
 //!   * Output shown to the person is cut to a size and has secrets' known shapes masked (CWE-532, CWE-400).
 //!   * The setup folder must be absolute and contain both setup.sh and options.json (CWE-73).
+//!
 //! Dependencies: tauri (window, IPC), serde/serde_json (command arguments), p2p-desktop-core (all checks).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
