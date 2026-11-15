@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4de67cb8ac6229f38c241ec1109ce2ee4ba3a71145fbe9c2d76c2656c0b1827",
+   "size": 1691
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "16aee5fd68cc2226f4214cc47f6dd32c01029e4cb1ea409cf1772fa299179bdb",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "949c2aae78820a835203d22151fac1c664d4b42e0a3cf559fe2f23997e4853c2",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "c77705f88b52d885d74f4ead88ce0935bdf5d2313c133414f538fc1d0c4f0f00",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ebe76d4f4ccf7b03b5da50d41bed801bae04fab2bf39f9ef6c646dc2e3c5511",
+  "run_id": "2026-11-15_192745Z_nodes_bf80878"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/failover-when-full",
+  "collected_utc": "",
+  "commit": "e991c2c6e04983b68aee99236fdae750961205c0",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T19:40:48Z",
+  "dirty": false,
+  "duration_s": 99.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_194048Z_gateway_e991c2c",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Gateway failover wait after a node fault (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite (go1.27.3) with the failover wait",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

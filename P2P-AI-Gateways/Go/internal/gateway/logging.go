@@ -76,6 +76,8 @@ type reqInfo struct {
 	jobID, model   string
 	node, tier     string
 	nodeAttempts   int
+	failoverWait   string        // "node_found" or "gave_up" when the request waited after a node fault (failover_wait.go)
+	failoverWaitMs int64
 	start          time.Time     // when the request reached the gateway (latency metrics)
 	ttft           time.Duration // streamed requests: time to the first token; 0 = none
 }
@@ -178,6 +180,10 @@ func (g *Gateway) logAccess(r *http.Request, ri *reqInfo, route string, status i
 	}
 	if ri.ttft > 0 {
 		attrs = append(attrs, slog.Int64("ttft_ms", ri.ttft.Milliseconds()))
+	}
+	if ri.failoverWait != "" {
+		// Fixed words and a number only (CWE-117): which way the failover wait ended, and how long it took.
+		attrs = append(attrs, slog.String("failover_wait", ri.failoverWait), slog.Int64("failover_wait_ms", ri.failoverWaitMs))
 	}
 	ri.mu.Unlock()
 	level := slog.LevelInfo

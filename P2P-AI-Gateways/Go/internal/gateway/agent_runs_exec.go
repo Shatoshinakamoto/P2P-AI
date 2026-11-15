@@ -695,7 +695,7 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now(),
 		Trust: need.String(), Origin: origin}
 	g.addJob(j)
-	res, e := g.callNonStream(ctx, finals, c.nodeBody(msgs, false, tools, o), j)
+	res, e := g.callNonStream(ctx, finals, c.nodeBody(msgs, false, tools, o), j, nil)
 	if e != nil {
 		g.setJobState(j, "failed")
 		return nil, j.ID, 0, 0, e
