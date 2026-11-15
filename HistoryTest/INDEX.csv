@@ -674,4 +674,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_042043Z_autopilot_4ec9b54,2026-11-15T04:20:43Z,autopilot,4ec9b54,,cloud container,pass,,,,autopilot
 2026-11-15_045200Z_autopilot_bcb91d2,2026-11-15T04:52:00Z,autopilot,bcb91d2,,user PC (Windows),partial,1,2,,autopilot
 2026-11-15_045628Z_autopilot_197e7ce,2026-11-15T04:56:28Z,autopilot,197e7ce,,cloud container,pass,1,0,0,autopilot
+2026-11-15_054049Z_perf_c405caa,2026-11-15T05:40:49Z,perf,c405caa,487,user PC (Windows),partial,3,0,,"CPU bench round 3/3b: speculative decoding (llama.cpp, 0.5b draft) and host Ollama reachability"
 2026-11-15_054248Z_autopilot_411c6a9,2026-11-15T05:42:48Z,autopilot,411c6a9,,cloud container,pass,3,0,0,autopilot

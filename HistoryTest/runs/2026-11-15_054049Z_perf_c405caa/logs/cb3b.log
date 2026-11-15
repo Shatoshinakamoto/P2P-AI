@@ -1,0 +1,72 @@
+ÿþ2026-11-15T01:12:54.8196138-05:00 start
+19373d0f5e4358d8cbbf59d9ce11f03b37ebe3f8fa2daf912e41fb68ff4409ad
+2026-11-15T01:13:03.3111737-05:00 == L1-spec-d16 extra=-md /models/models/blobs/sha256-20693aeb02c63304e263a72453b6ab89e1c700a87c6948cac523ac1e6f7cade0 --spec-type draft-simple --spec-draft-n-max 16 --spec-draft-n-min 1
+L1-spec-d16    warm       prompt=   33 prefill=60.41 tok/s  gen=   2 decode=7.84 tok/s  load=0.0s wall=0.825s draft=0/2
+L1-spec-d16    cold       prompt= 1840 prefill=63.5 tok/s  gen= 256 decode=11.43 tok/s  load=0.0s wall=51.389s draft=230/393
+L1-spec-d16    cold       prompt= 1838 prefill=60.8 tok/s  gen= 256 decode=10.57 tok/s  load=0.0s wall=54.63s draft=228/426
+L1-spec-d16    prefix     prompt=   26 prefill=32.25 tok/s  gen= 256 decode=17.51 tok/s  load=0.0s wall=15.437s draft=239/255
+2026-11-15T01:15:05.7481955-05:00 rc=0
+docker : 1.55.099.958 I slot print_timing: id  0 | task 30 |   graph reallocs =          0    /     0        (same 
+size) / (changed size)
+At D:\p2p-ai-ci\bench\run-cpu-bench3b.ps1:36 char:3
++   docker logs --tail 15 bench-llama *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (1.55.099.958 I ... (changed size):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1.55.099.966 I slot print_timing: id  0 | task 30 | draft acceptance = 0.53521 (  228 accepted /   426 generated), 
+mean len =  9.44
+1.55.100.082 I slot      release: id  0 | task 30 | stop processing: n_tokens = 2119, truncated = 0
+1.55.107.357 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.988 (> 0.100 
+thold), f_keep = 1.000
+1.55.107.430 I slot launch_slot_: id  0 | task 59 | processing task, is_child = 0
+2.02.316.578 I slot print_timing: id  0 | task 59 | n_gen =    104, tg =  16.09 t/s, tg_3s =  16.24 t/s
+2.06.018.703 I slot print_timing: id  0 | task 59 | n_gen =    172, tg =  16.92 t/s, tg_3s =  18.37 t/s
+2.09.696.187 I slot print_timing: id  0 | task 59 | n_gen =    240, tg =  17.34 t/s, tg_3s =  18.48 t/s
+2.10.536.688 I slot print_timing: id  0 | task 59 | prompt eval time =     806.12 ms /    26 tokens (   31.00 ms per 
+token,    32.25 tokens per second)
+2.10.536.715 I slot print_timing: id  0 | task 59 |        eval time =   14624.33 ms /   256 tokens (   57.35 ms per 
+token,    17.44 tokens per second)
+2.10.536.716 I slot print_timing: id  0 | task 59 |       total time =   15430.45 ms /   282 tokens
+2.10.536.717 I slot print_timing: id  0 | task 59 |    graphs reused =         60
+2.10.536.718 I slot print_timing: id  0 | task 59 |   graph reallocs =          0    /     0        (same size) / 
+(changed size)
+2.10.536.724 I slot print_timing: id  0 | task 59 | draft acceptance = 0.93725 (  239 accepted /   255 generated), 
+mean len = 15.94
+2.10.536.845 I slot      release: id  0 | task 59 | stop processing: n_tokens = 2400, truncated = 0
+bench-llama
+9e6aa7184693d22b390c7ce234cd2074e95f47b476325763800ccabfe2c8a496
+2026-11-15T01:15:11.9086905-05:00 == L2-spec-d8 extra=-md /models/models/blobs/sha256-20693aeb02c63304e263a72453b6ab89e1c700a87c6948cac523ac1e6f7cade0 --spec-type draft-simple --spec-draft-n-max 8 --spec-draft-n-min 1
+L2-spec-d8     warm       prompt=   33 prefill=56.04 tok/s  gen=   2 decode=7.19 tok/s  load=0.0s wall=0.891s draft=0/2
+L2-spec-d8     cold       prompt= 1840 prefill=60.27 tok/s  gen= 256 decode=10.44 tok/s  load=0.0s wall=55.065s draft=215/312
+L2-spec-d8     cold       prompt= 1838 prefill=59.38 tok/s  gen= 256 decode=11.36 tok/s  load=0.0s wall=53.655s draft=217/304
+L2-spec-d8     prefix     prompt=   26 prefill=31.07 tok/s  gen= 256 decode=12.8 tok/s  load=0.0s wall=20.839s draft=225/233
+2026-11-15T01:17:22.5083042-05:00 rc=0
+docker : 1.54.793.798 I slot      release: id  0 | task 45 | stop processing: n_tokens = 2119, truncated = 0
+At D:\p2p-ai-ci\bench\run-cpu-bench3b.ps1:36 char:3
++   docker logs --tail 15 bench-llama *>> $log
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (1.54.793.798 I ..., truncated = 0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+1.54.801.191 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 0.988 (> 0.100 
+thold), f_keep = 1.000
+1.54.801.271 I slot launch_slot_: id  0 | task 85 | processing task, is_child = 0
+2.02.830.582 I slot print_timing: id  0 | task 85 | n_gen =    101, tg =  13.90 t/s, tg_3s =  14.04 t/s
+2.06.011.250 I slot print_timing: id  0 | task 85 | n_gen =    146, tg =  13.98 t/s, tg_3s =  14.15 t/s
+2.09.086.017 I slot print_timing: id  0 | task 85 | n_gen =    182, tg =  13.46 t/s, tg_3s =  11.71 t/s
+2.12.134.744 I slot print_timing: id  0 | task 85 | n_gen =    218, tg =  13.15 t/s, tg_3s =  11.81 t/s
+2.15.331.588 I slot print_timing: id  0 | task 85 | n_gen =    254, tg =  12.85 t/s, tg_3s =  11.26 t/s
+2.15.633.206 I slot print_timing: id  0 | task 85 | prompt eval time =     836.80 ms /    26 tokens (   32.18 ms per 
+token,    31.07 tokens per second)
+2.15.633.233 I slot print_timing: id  0 | task 85 |        eval time =   19996.46 ms /   256 tokens (   78.42 ms per 
+token,    12.75 tokens per second)
+2.15.633.233 I slot print_timing: id  0 | task 85 |       total time =   20833.26 ms /   282 tokens
+2.15.633.235 I slot print_timing: id  0 | task 85 |    graphs reused =        101
+2.15.633.235 I slot print_timing: id  0 | task 85 |   graph reallocs =          0    /     0        (same size) / 
+(changed size)
+2.15.633.241 I slot print_timing: id  0 | task 85 | draft acceptance = 0.96567 (  225 accepted /   233 generated), 
+mean len =  8.50
+2.15.633.359 I slot      release: id  0 | task 85 | stop processing: n_tokens = 2400, truncated = 0
+bench-llama
+2026-11-15T01:17:23.2895122-05:00 done

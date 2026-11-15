@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-15 05:42:48 | autopilot | `411c6a9` | pass | [autopilot](runs/2026-11-15_054248Z_autopilot_411c6a9/RUN.md) |
+| 2026-11-15 05:40:49 | perf | `c405caa` | partial | [CPU bench round 3/3b: speculative decoding (llama.cpp, 0.5b draft) and host Ollama reachability](runs/2026-11-15_054049Z_perf_c405caa/RUN.md) |
 | 2026-11-15 04:56:28 | autopilot | `197e7ce` | pass | [autopilot](runs/2026-11-15_045628Z_autopilot_197e7ce/RUN.md) |
 | 2026-11-15 04:52:00 | autopilot | `bcb91d2` | partial | [autopilot](runs/2026-11-15_045200Z_autopilot_bcb91d2/RUN.md) |
 | 2026-11-15 04:20:43 | autopilot | `4ec9b54` | pass | [autopilot](runs/2026-11-15_042043Z_autopilot_4ec9b54/RUN.md) |

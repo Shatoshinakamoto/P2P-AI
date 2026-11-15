@@ -33,6 +33,9 @@ Ranks 4 to 7 of the plan (approved by Pheonix 2026-11-15; ranks 2 and 3 are in t
 
 Requested by Pheonix (faster CPU eval rounds with the same model). Page: [features/cpu-speedups.md](features/cpu-speedups.md).
 
+### Test evidence
+- PC bench round 3/3b [2026-11-15_054049Z_perf_c405caa](../HistoryTest/runs/2026-11-15_054049Z_perf_c405caa/RUN.md) (partial): speculative decoding about 2x decode with answers not byte-identical; a container reaches a second native Ollama on 127.0.0.1:11600, so the final eval batch uses it.
+
 ### Added
 - `scripts/cpu_bench.py` ([command page](commands/cpu-bench.md)) and `scripts/test_cpu_bench.py`: times a loopback Ollama on fixed, agent-sized prompts; prefill and decode separately, prefix reuse and parallel slots. Test only, standard library only. Cloud unit run [2026-11-15_035805Z_scripts_d543eb2](../HistoryTest/runs/2026-11-15_035805Z_scripts_d543eb2/RUN.md) (6 of 6 pass).
 - PC records [2026-11-15_032019Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) (partial) and [2026-11-15_033737Z_perf_d543eb2](../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md) (pass): `qwen2.5-coder:7b` decodes at 4.6 to 5.8 tok/s with any thread count, batch size, flash attention, KV cache type, or native Windows instead of Docker; native Windows reads prompts up to 1.9 times faster. Round 8 spent 79% of its time in the model and about 85% of that writing tokens.

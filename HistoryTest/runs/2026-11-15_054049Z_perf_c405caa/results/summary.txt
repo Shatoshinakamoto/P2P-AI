@@ -1,0 +1,11 @@
+id: 2026-11-15_054049Z_perf_c405caa
+verdict: partial
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2200.0
+commit: c405caa4
+machine: pc

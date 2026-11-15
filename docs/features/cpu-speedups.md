@@ -36,11 +36,15 @@ The benchmark tool only talks to a loopback Ollama (CWE-918, CWE-319), accepts a
 | 2 | Fewer generated tokens per call (patch edits, no explanations, lower answer cap on tool steps) | 20 to 30% | Autopilot engine |
 | 3 | Eval setting for the stall rule: end after 2 verifications with no fewer failures (today 4, `stallBase` 3) | 30 to 40% | Autopilot engine |
 | 4 | Two eval tasks at once on 2 Ollama slots | about 25% | Eval batch |
-| 5 | Speculative decoding with a 0.5B draft (llama.cpp server), lossless at temperature 0 | 20 to 35% (not measured) | Next experiment |
+| 5 | Speculative decoding with a 0.5B draft (llama.cpp server) | measured: decode about 2x (5.5 to 11 tok/s), 3.2x on repeated text; answers not byte-identical | Needs a node adapter (the node speaks only the Ollama API); not in the final run |
 | 6 | Record and replay model answers for engine-only rounds | hours to minutes | Autopilot engine |
 | 7 | Native Windows Ollama with all threads | about 6% | Eval batch |
 
 Not worth it on this PC (measured): thread count, prompt batch size, flash attention, KV cache quantization. A smaller quantization is a different model and would break comparison with earlier rounds.
+
+### Bench round 3 (speculative decoding, host reachability)
+
+llama.cpp server b11977 on the same 7B GGUF, 12 threads, RAM still at 2133 MT/s. With qwen2.5-coder:0.5b as draft, decode went from 5.5 to 10.4-11.4 tok/s (draft acceptance 54 to 59%), and to 17.5 tok/s on a repeated-turn call (94% acceptance). Prefill is 10 to 15% slower, so a 256-token answer on a 1,840-token prompt went from 72 s to 51-55 s. The answer digests differ from the no-draft run, so on this build it is not lossless in practice (batched verification changes some greedy choices); answer quality was not measured. Build b11977 removed `--draft-max` / `--draft-min`: use `--spec-type draft-simple --spec-draft-n-max N --spec-draft-n-min 1`. Using it in evals needs an Ollama-API adapter in front of llama-server, because the node only speaks the Ollama API.
 
 ## 5. How to use it
 
@@ -65,3 +69,4 @@ See [commands/cpu-bench.md](../commands/cpu-bench.md#troubleshooting).
 - [2026-11-15_032019Z_perf_d543eb2](../../HistoryTest/runs/2026-11-15_032019Z_perf_d543eb2/RUN.md) (partial: baseline, flash attention, parallel)
 - [2026-11-15_033737Z_perf_d543eb2](../../HistoryTest/runs/2026-11-15_033737Z_perf_d543eb2/RUN.md) (pass: threads, batch, native)
 - [2026-11-15_035805Z_scripts_d543eb2](../../HistoryTest/runs/2026-11-15_035805Z_scripts_d543eb2/RUN.md) (pass: unit tests of the tool, 6 of 6)
+- [2026-11-15_054049Z_perf_c405caa](../../HistoryTest/runs/2026-11-15_054049Z_perf_c405caa/RUN.md) (partial: speculative decoding about 2x decode, answers differ; a container reaches a second native Ollama on 127.0.0.1:11600)
