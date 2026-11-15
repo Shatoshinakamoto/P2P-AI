@@ -1253,6 +1253,7 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 	if g.Cfg.AutopilotAutoTest {
 		in.autoTest = autoTestArgs(m.Acceptance)
 	}
+	in.protectTests = g.Cfg.AutopilotProtectTests
 	if err := g.startAgentRun(run, in); err != nil {
 		log.Printf("missions: %s could not start an agent run", m.ID)
 		return nil, "run_not_started"

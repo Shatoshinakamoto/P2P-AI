@@ -143,6 +143,10 @@ type agentInput struct {
 	// the finish guard would send back (in eval round 8 those were about a third of all generated tokens). The call goes
 	// through agentBudgetedCall like a model call: same policy checks, approval, tool budget and events.
 	autoTest Map
+	// protectTests (Autopilot runs with GATEWAY_AUTOPILOT_PROTECT_TESTS): a write to a test file (testFileName) is
+	// refused at once with test_file_protected, before any approval, so the model changes the code under test instead
+	// of the checks that judge it (eval round "final 1": a whole inventory cycle went into editing test_shop.py).
+	protectTests bool
 }
 
 // agentKeepResults is how many of the newest tool results a condensed run keeps whole.
@@ -399,7 +403,19 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				shortlist.noteCall(c) // a called tool stays in the shortlist (nil-safe)
 			}
 			g.agents.emit(id, "", "", nil, func(r *agentRun) { r.ToolCalls = calls })
-			content, stop := g.agentBudgetedCall(ctx, run, step, i+1, c, allowed, cache, &executed)
+			var content string
+			var stop *apiErr
+			refused := false
+			if t, isTool := allowed[c.name]; isTool && in.protectTests && t.Write && writesTestFile(t, c.args) {
+				// SECURITY: the acceptance tests are the mission's judge; a run may not rewrite them (integrity of the
+				// outcome, CWE-345). Refused before approval and execution; recorded like any refused call (AU-2).
+				refused = true
+				g.agents.emit(id, "tool.proposed", "", Map{"step": step, "call": i + 1, "tool": c.name}, nil)
+				g.agents.emit(id, "tool.failed", "", Map{"step": step, "call": i + 1, "tool": c.name, "code": "test_file_protected"}, nil)
+				content = agentToolError(c.name, "test_file_protected", "test files are fixed in this mission: they check the work. Change the code the failing test calls instead.")
+			} else {
+				content, stop = g.agentBudgetedCall(ctx, run, step, i+1, c, allowed, cache, &executed)
+			}
 			if ctx.Err() != nil {
 				g.agentStop(ctx, id, "")
 				return
@@ -414,7 +430,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				repairs++
 				repair = &t
 			}
-			if t, isTool := allowed[c.name]; isTool && t.Write {
+			if t, isTool := allowed[c.name]; isTool && t.Write && !refused {
 				wrote, untested = true, true
 				lastWrite, stepTested = len(msgs)-1, false
 			} else if c.name == "run_tests" || c.name == "test_matrix" {
@@ -1033,6 +1049,48 @@ func agentToolContent(name string, res Map) (string, int, bool) {
 			"the result is too large; ask for less, for example with a smaller length, max_chars, max_entries or max_results"), len(b), true
 	}
 	return string(b), len(b), false
+}
+
+// testFileName reports whether a project path names a test file by the usual conventions: test_*.py, *_test.py,
+// conftest.py, *_test.go, *.test.* and *.spec.* (JavaScript/TypeScript). Names only; folders such as tests/ may hold
+// fixtures and are not matched.
+func testFileName(p string) bool {
+	base := strings.ToLower(p[strings.LastIndex(p, "/")+1:])
+	switch {
+	case strings.HasPrefix(base, "test_") && strings.HasSuffix(base, ".py"), strings.HasSuffix(base, "_test.py"),
+		base == "conftest.py", strings.HasSuffix(base, "_test.go"):
+		return true
+	}
+	for _, mid := range []string{".test.", ".spec."} {
+		if i := strings.Index(base, mid); i > 0 {
+			switch base[i+len(mid):] {
+			case "js", "jsx", "ts", "tsx", "mjs", "cjs":
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// writesTestFile reports whether a write call names a test file in a path argument or, for apply_patch, in its patch.
+// A patch that cannot be read is left to the tool, which refuses it.
+func writesTestFile(t workspaceTool, args Map) bool {
+	for _, k := range t.PathArgs {
+		if v, _ := args[k].(string); v != "" && testFileName(v) {
+			return true
+		}
+	}
+	if t.Name == "apply_patch" {
+		patch, _ := args["patch"].(string)
+		if files, problem := parsePatch(patch); problem == "" {
+			for _, f := range files {
+				if testFileName(f.path()) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // agentToolError is the tool message content for a call that did not run or failed.

@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c set -euo pipefail; test -z "$(gofmt -l internal/gateway)"; go vet ./internal/gateway; go test ./internal/gateway -run "TestAgentRunProtectTests|TestAgentRunAutoTest|TestAgentRunFinishGuard|TestAgentEventTypesCoverEveryEmit|TestAutopilotTersePrompts|TestAutopilotPace" -count=1 -v 2>&1 | grep -E "^(--- |ok)"; go test ./internal/gateway -race -count=1; cd ../.. && python3 scripts/compose-hardening-check.py -f deploy/compose.yml --placeholders | tail -1

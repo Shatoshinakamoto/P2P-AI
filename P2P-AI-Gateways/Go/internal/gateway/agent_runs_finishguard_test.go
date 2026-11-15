@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -115,5 +116,46 @@ func TestAgentRunAutoTest(t *testing.T) {
 	}
 	if autoTestArgs(checks[:1]) != nil {
 		t.Fatal("command checks only: no auto test")
+	}
+}
+
+// TestAgentRunProtectTests checks GATEWAY_AUTOPILOT_PROTECT_TESTS in the executor. A write to a test file is refused
+// with test_file_protected before any approval and does not count as a change, so the finish guard still asks for one.
+// A write to the code is approved and runs as usual. testFileName covers the usual names and leaves other files alone.
+func TestAgentRunProtectTests(t *testing.T) {
+	ae, f, _, owner, _, pid := sandboxToolsSetup(t, "all", workspaceRecord())
+	var refusal map[string]any
+	newScript(f, callTools(toolCallOf("write_file", Map{"path": "test_b.py", "text": "x"})), func(b Map) []Map {
+		refusal = toolMessage(t, b)
+		return callTools(toolCallOf("write_file", Map{"path": "b.py", "text": "b"}))(b)
+	}, func(Map) []Map { return answer("done") })
+	key := ae.gw.Keys.Authenticate(owner)
+	tools, names, e := ae.gw.parseRunTools([]any{"read_file", "write_file"})
+	if e != nil {
+		t.Fatal(e.msg)
+	}
+	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: pid, Model: "m", Tools: names, State: agentQueued,
+		MaxSteps: 8, MaxToolCalls: 8, TimeoutS: 60, Trust: "trusted", CreatedAt: time.Now().Unix(), ApprovalTimeoutS: 30}
+	in := &agentInput{messages: []Map{{"role": "user", "content": "fix it"}}, options: Map{}, tools: tools, protectTests: true}
+	if err := ae.gw.startAgentRun(run, in); err != nil {
+		t.Fatal(err)
+	}
+	// SECURITY: the only approval asked for is the write to the code; the test-file write never reached it.
+	a := pendingOf(t, ae, owner, run.ID)
+	if a["tool"] != "write_file" || !strings.Contains(fmt.Sprint(a["arguments"]), "b.py") || strings.Contains(fmt.Sprint(a["arguments"]), "test_b.py") {
+		t.Fatalf("approval: %v", a)
+	}
+	mustStatus(t, decide(ae, owner, run.ID, Map{"approval_id": a["id"], "decision": "approve", "arguments_sha256": a["arguments_sha256"]}), 200, "approve")
+	if got := waitRun(t, ae, owner, run.ID); got["state"] != agentCompleted {
+		t.Fatalf("run: %v", got)
+	}
+	if toolErrCode(refusal) != "test_file_protected" {
+		t.Fatalf("refusal: %v", refusal)
+	}
+	for p, want := range map[string]bool{"test_shop.py": true, "pkg/x_test.go": true, "a/conftest.py": true, "web/App.test.tsx": true,
+		"src/b.spec.js": true, "lib_test.py": true, "shop.py": false, "testing.go": false, "tests/data.json": false, "contest.py": false, "x.test.json": false} {
+		if testFileName(p) != want {
+			t.Errorf("testFileName(%q) = %v", p, !want)
+		}
 	}
 }
