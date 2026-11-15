@@ -21,9 +21,12 @@
 #   --keep            leave the stack running afterwards
 #   --chaos WHAT      fault injection during the load (added 2026-11-14): "node" kills node-b (SIGKILL, a
 #                     crash) at a third of --duration and starts it again at two thirds; "backend" does the
-#                     same to node-b's mock Ollama; "gateway" restarts the gateway at half time. Each step
-#                     is written with its time to chaos.log. The per-window report shows the dip and the
-#                     recovery; pass the error budget with --max-error-rate after --.
+#                     same to node-b's mock Ollama; "gateway" restarts the gateway at half time;
+#                     "partition" (added 2026-11-15) disconnects node-b from the stack's network at a third
+#                     and connects it again at two thirds (a pulled cable: its open connections get no
+#                     answer and no reset). Each step is written with its time to chaos.log. The per-window
+#                     report shows the dip and the recovery; pass the error budget with --max-error-rate
+#                     after --.
 #   -- ARGS           passed on to load_test.py (for example --allow-status 429,503 --min-ok-rps 1.8)
 # Needs: Docker with Compose v2, Python 3.9+, bash (Git Bash on Windows works). Runs as a user that
 # may use Docker; no root.
@@ -67,7 +70,7 @@ done
 # SECURITY: allow-list every value before it reaches a command line (CWE-20, CWE-78).
 case "$mode" in capacity | shedding) ;; *) echo "--mode: capacity or shedding" >&2; exit 2 ;; esac
 case "$lang" in python | go | rust | typescript | cpp) ;; *) echo "--lang: python, go, rust, typescript or cpp" >&2; exit 2 ;; esac
-case "$chaos" in "" | node | backend | gateway) ;; *) echo "--chaos: node, backend or gateway" >&2; exit 2 ;; esac
+case "$chaos" in "" | node | backend | gateway | partition) ;; *) echo "--chaos: node, backend, gateway or partition" >&2; exit 2 ;; esac
 for v in "$duration" "$concurrency" "$keys" "$window" "$sample"; do
     [[ "$v" =~ ^[0-9]{1,6}$ ]] || { echo "durations and counts must be whole numbers" >&2; exit 2; }
 done
@@ -153,6 +156,20 @@ if [ -n "$chaos" ]; then
                 sleep $((duration / 2))
                 note "restart gateway"
                 "${compose[@]}" restart gateway >/dev/null 2>&1 && note "gateway restarted" || note "gateway restart failed"
+                ;;
+            partition)
+                # node-b loses its network for the middle third: disconnected from this project's own network
+                # (the one its container is on whose name ends in _p2p), then connected again. The container id
+                # and the network name come from Docker itself, never from outside input (CWE-78).
+                cid="$("${compose[@]}" ps -q node-b)"
+                net="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$cid" |
+                    tr ' ' '\n' | grep '_p2p$' | head -1)"
+                sleep $((duration / 3))
+                note "disconnect node-b from $net"
+                docker network disconnect "$net" "$cid" >/dev/null 2>&1 && note "disconnected node-b" || note "disconnect node-b failed"
+                sleep $((duration / 3))
+                note "connect node-b to $net"
+                docker network connect "$net" "$cid" >/dev/null 2>&1 && note "connected node-b" || note "connect node-b failed"
                 ;;
         esac
     ) </dev/null >/dev/null 2>&1 &
