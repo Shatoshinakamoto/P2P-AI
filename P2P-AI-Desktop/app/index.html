@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- index.html -- the desktop app's only page. No remote content; scripts and styles come from this app only
+     (the CSP in src-tauri/tauri.conf.json enforces it, ASVS V14.4). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>P2P-AI</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>P2P-AI</h1>
+      <div class="switch" role="radiogroup" aria-label="What this computer does">
+        <button type="button" data-role="node" role="radio">Node</button>
+        <button type="button" data-role="both" role="radio">Node and gateway</button>
+        <button type="button" data-role="gateway" role="radio">Gateway</button>
+      </div>
+    </header>
+    <main>
+      <section class="folder">
+        <label>Setup folder <input id="dir" type="text" placeholder="the deploy/volunteer folder of a release" spellcheck="false" /></label>
+        <button type="button" id="load">Open</button>
+      </section>
+      <section class="join" hidden>
+        <label>Join file <input id="join" type="text" placeholder="full path of the join file from your gateway" spellcheck="false" /></label>
+        <button type="button" id="import">Import</button>
+      </section>
+      <form id="options" autocomplete="off"></form>
+      <!-- Gateway view: one join file per volunteer. The file holds the enrollment token, so it is written owner-only
+           and the page never sees the token (docs/features/desktop-app.md). -->
+      <section class="issue" hidden>
+        <h2>Join files for volunteers</h2>
+        <p class="note">After Set up and Start, write one file per volunteer and send it over a private channel. It holds
+          your gateway's enrollment token. New nodes still wait for your approval.</p>
+        <label title="Where to save the new file, for example C:\Users\you\Documents\alice.p2pjoin. It must not exist yet.">
+          Save as <input id="issue-path" type="text" placeholder="full path of the new join file" spellcheck="false" /></label>
+        <label title="How long the file can be used to join, 1 to 720 hours. After that the volunteer needs a new file.">
+          Valid for <input id="issue-hours" type="number" min="1" max="720" value="24" /> hours</label>
+        <button type="button" id="issue">Write join file</button>
+      </section>
+      <!-- Gateway view: nodes attached to this gateway. Names and models are other people's claims, shown as text. -->
+      <section class="approve" hidden>
+        <h2>Nodes</h2>
+        <p class="note">A new node gets no work until you approve it. Approving lets it receive your users' prompts, with
+          the hardware it claims now as its limits. Revoke stops it at once.</p>
+        <label title="private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.">
+          Trust level for approvals
+          <select id="trust"><option value="">gateway default</option><option value="private">private</option>
+            <option value="trusted">trusted</option><option value="public">public</option></select></label>
+        <button type="button" id="refresh-nodes">Refresh</button>
+        <table id="node-list"></table>
+      </section>
+      <section class="actions">
+        <label class="force"><input id="force" type="checkbox" /> Replace the existing setup files</label>
+        <button type="button" id="preview">Show command</button>
+        <button type="button" id="run">Set up</button>
+        <button type="button" id="start">Start</button>
+        <button type="button" id="stop">Stop</button>
+        <button type="button" id="status">Status</button>
+      </section>
+      <pre id="out" aria-live="polite"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

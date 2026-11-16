@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11dbfbc6fa401a09502dc3ffe0da1d0a566af80d6d0750c586db8a8616056a5a",
+   "size": 1940
+  },
+  "artifacts/dk8-build.cmd": {
+   "sha256": "8eb896e35932a15f0840c94ed12dc278d5e509c91b8ce198bd875d8c62fff0a6",
+   "size": 1342
+  },
+  "artifacts/dk8-gateway-view.jpg": {
+   "sha256": "a2664e6eff3e594a82ddd8e42f38a6e616ce4b4c915814b2411bbaa96f8a0d7b",
+   "size": 19742
+  },
+  "artifacts/dk8-node-view.jpg": {
+   "sha256": "fe5b56b5ea76773c6af407843253de3dde0f0f4d46c7cd364ef2a733cfa6d515",
+   "size": 13396
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d80cc61499279682335301bdd0a64b91e1dc00b52e26576481c0d01bf43d7cd5",
+   "size": 128
+  },
+  "logs/dk8.txt": {
+   "sha256": "0e5d769fcea82257cd0c714c1438bd1aed52d86762fb1d21aa0db8263a9cfd9d",
+   "size": 3900
+  },
+  "results/summary.txt": {
+   "sha256": "60039afb605314c8c6ede2b2f1ce78949f450ab1f031817dae054d5d592086a5",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37d1b59781f6dc5dc3ae4a30e32ce503a6e6af226babd579561404e5a6437c7b",
+  "run_id": "2026-11-16_024900Z_desktop_5a1cb4b"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T02:52:52Z",
+  "commit": "a5008bea",
+  "count_unit": "",
+  "date_utc": "2026-11-16T02:57:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_025700Z_desktop_a5008be",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {
+   "logs/dk8.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: hidden sections stay hidden (dk8)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,102 @@
+== date Sun 11/15/2026 21:28:13.67
+SHA256 hash of dk5-src-1180e96a.tar.gz:
+fd04d2081429594a238d107a2015060a98c8d0413ea89f659774dcafeac6ddac
+CertUtil: -hashfile command completed successfully.
+extracted
+== npm ci
+
+added 22 packages in 4s
+npm-ci-exit 0
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+check-exit 0
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts
+
+✔ another schema is refused (0.8613ms)
+✔ layout shows only the role's options, without the role switch (0.4278ms)
+✔ requires switches options off and toRequest drops them (0.7426ms)
+✔ hidden, default and unknown values never reach the request (0.1527ms)
+✔ opens options must be confirmed (0.1962ms)
+✔ form input becomes the option's type (0.1721ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100.7084
+test-exit 0
+== clippy
+    Checking p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\core)
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\app\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.14s
+clippy-exit 0
+== cargo test
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\core)
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\app\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.02s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop-a33ab5fc702fce57.exe)
+
+running 2 tests
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+== plain cargo build --release must now fail
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\core)
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\app\src-tauri)
+error: release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server
+  --> src\main.rs:30:1
+   |
+30 | compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `p2p-desktop` (bin "p2p-desktop") due to 1 previous error
+plain-release-exit 101
+== npm run release
+
+> p2p-ai-desktop@0.1.0 release
+> tauri build --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                 1.99 kB │ gzip: 0.79 kB
+dist/assets/index-BfwmWNDV.css  1.01 kB │ gzip: 0.48 kB
+dist/assets/index-DHdRTBYa.js   4.71 kB │ gzip: 2.04 kB
+
+[32m✓ built in 53ms[39m
+   Compiling tauri v2.12.5
+   Compiling tauri-macros v2.7.4
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk5\P2P-AI-Desktop\app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 32.21s
+       Built application at: D:\p2p-ai-ci\dk4\target\release\p2p-desktop.exe
+release-exit 0
+ Volume in drive D is [REDACTED:hostname]
+ Volume Serial Number is 8A33-0DDB
+
+ Directory of D:\p2p-ai-ci\dk4\target\release
+
+11/15/2026  09:29 PM        10,752,000 p2p-desktop.exe
+               1 File(s)     10,752,000 bytes
+               0 Dir(s)  1,060,117,880,832 bytes free
+        1 file(s) copied.
+SHA256 hash of D:\p2p-ai-ci\dk5\p2p-desktop.exe:
+0fe6ea7392fbf2736e4bdcf94b6051ad21fcc607f769df83b0119f90a6d1ece7
+CertUtil: -hashfile command completed successfully.
+dk5-done

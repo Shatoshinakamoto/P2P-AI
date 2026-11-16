@@ -1,3 +1,33 @@
+## 2026-11-16 - Desktop app, Gateway view: approve nodes
+
+Restructure step 7 (phase 2), second part. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `admin` module. It lists the nodes attached to a gateway and approves or revokes one through the gateway's admin API on 127.0.0.1. It uses TLS to the stack's own CA only, with no proxy, no redirects and a 10 s limit. The peer id and trust level are allow-listed, and answers are typed and capped.
+- Desktop app: a **Nodes** box in the Gateway and Node-and-gateway views (Refresh, Approve with a confirmation, Revoke, and a trust level), backed by two new commands, `nodes` and `set_approval`.
+
+### Test evidence
+- Cloud: [2026-11-16_030212Z_desktop_805747e](../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md). PC: [2026-11-16_025900Z_desktop_805747e](../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), pass: a real node was listed, approved and revoked in the window.
+
+### Dependencies
+- Core: ureq 3.5.2 (default features off) with rustls 0.23.46 and ring 0.17.14. That is 32 more crates in the core and 22 more in the app. OSV.dev, 2026-11-16: none of the core's 59 crates has a known advisory. For the app's 444, only the two accepted GTK 3 advisories remain.
+
+## 2026-11-16 - Desktop app, Gateway view: write join files
+
+Restructure step 7 (phase 2), first part. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `issue` module. It builds a `p2p-join/1` file from a gateway's setup folder: gateway id, `https://<public host>:8090`, public key, the SHA-256 pin of the TLS certificate, the CA certificate, the enrollment token and an expiry of 1 to 720 hours. The file is parsed back with the importer's own rules and written new, owner-only.
+- Desktop app: a **Join files for volunteers** box in the Gateway and Node-and-gateway views, and a seventh command, `issue_join`. The page gets the gateway id, URL and expiry, never the token.
+- Fixed: sections the view hides (join file import in the Gateway view, the join file box in the Node view) no longer show, because `[hidden]` now wins over `section { display: flex }`.
+- `deploy/volunteer/setup.sh`: `.env` now records `P2P_PUBLIC_HOST`, which no container reads; the app uses it for join files.
+
+### Test evidence
+- Cloud: [2026-11-16_024533Z_desktop_2a0acf7](../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md), 17 of 17 core tests. PC: [2026-11-16_024900Z_desktop_5a1cb4b](../HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md), partial: a real gateway's join file was written and imported back, and the hidden-section bug was found. [2026-11-16_025700Z_desktop_a5008be](../HistoryTest/runs/2026-11-16_025700Z_desktop_a5008be/RUN.md), pass, after the fix.
+
+### Dependencies
+- Core: sha2 0.10.9 and base64 0.23.1. The Tauri shell already locked these versions, so the app has no new crates. OSV.dev, 2026-11-16: none of the core's 27 locked crates has a known advisory.
+
 ## 2026-11-15 - Link-delay chaos test; a node that was slow for a while gets work again
 
 Covers the "packet delay and partial loss" gap of [commands/load-test.md](commands/load-test.md). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.4.
@@ -145,6 +175,18 @@ Backend of node-b killed at 60 s and back at 120 s; 4 clients at 1.5 req/s for 1
 ### Dependencies
 - None.
 
+## 2026-11-15 - Desktop app: first use of the window on the PC
+
+Pheonix asked for the window to be opened once before PR 497 merges. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Fixed
+- The release `p2p-desktop.exe` showed "can't reach this page": it was built with plain `cargo build --release`, which leaves Tauri in dev mode, so the window loaded `127.0.0.1:5173`. New `npm run release` (`tauri build --no-bundle`) embeds the view, and the shell now refuses to compile a release build in dev mode (`compile_error!`).
+- Node view: the gateway id now sits under "Join someone else's gateway" instead of a "Your own gateway" group a node-only computer does not have.
+- Status says "Nothing of this setup is running yet." instead of only an exit code when nothing exists.
+
+### Test evidence
+- [2026-11-15_212700Z_desktop_200686a](../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) **fail** (the dev-server window), [2026-11-15_212900Z_desktop_1180e96](../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial (window works, two small findings), [2026-11-15_213500Z_desktop_5f06881](../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md) **pass**.
+
 ## 2026-11-15 - A crashed model backend no longer stalls jobs for 10-30 s (Go and Python nodes)
 
 Found by the chaos runs of 2026-11-14 (an open finding until now). Guide: [commands/load-test.md](commands/load-test.md), Results.
@@ -175,6 +217,17 @@ Requested by Pheonix on 2026-11-15 (load balancing for heavy traffic, step 3 of 
 
 ### Dependencies
 - None.
+
+## 2026-11-15 - Desktop app core
+
+### Added
+- `P2P-AI-Desktop/core`: the desktop app's Rust core (restructure step 6, phase 1). It reads `deploy/volunteer/options.json`, checks every choice against the list's allow-lists, `requires` rules, roles and second confirmations, and builds `setup.sh`'s argument list, never a shell string. The token is passed only as `--token-file PATH`, and values starting with `-` are refused ([features/desktop-app-core.md](features/desktop-app-core.md)).
+- Join file import (`p2p-join/1`): exact fields with fixed shapes, `https://` only, expiry, one CA certificate and never a key. The token goes into a new owner-only file, and the fields become `node`-role setup choices.
+- `P2P-AI-Desktop/app`: the Node view (phase 1). A Tauri window with a Node / Node and gateway / Gateway switch draws one control per options-list entry with its hover hint, imports a join file, previews and runs setup, and starts, stops and checks the `p2p-volunteer` containers. No Tauri plugins; strict CSP ([features/desktop-app.md](features/desktop-app.md)).
+- CI: `cargo audit` also covers `P2P-AI-Desktop/core` and, with two accepted advisories ignored, the Tauri shell; a new `desktop` job type-checks, tests, builds and audits the view and lints and tests the shell; the generic Rust loop skips the shell (it needs webkit2gtk).
+
+### Test evidence
+- Cloud: [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) (fmt, clippy with warnings as errors, 9 of 9 tests); with the join file: [2026-11-15_173719Z_desktop_23a43d9](../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) (13 of 13); Node view: [2026-11-15_174208Z_desktop_852d893](../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md) (partial: view checks pass, the Tauri shell is not compiled in the cloud). Windows PC build: [2026-11-15_175837Z_desktop_200686a](../HistoryTest/runs/2026-11-15_175837Z_desktop_200686a/RUN.md) (pass: clippy clean, 2 shell tests, release exe, core 13 of 13; the first two tries are archived as fail and partial).
 
 ## 2026-11-15 - Hardware profile: fixes from the first run on a real Ollama
 

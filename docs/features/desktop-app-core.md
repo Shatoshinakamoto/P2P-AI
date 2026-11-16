@@ -1,0 +1,186 @@
+# Desktop app core: options list to setup command
+
+**Added 2026-11-15** (restructure step 6, desktop app phase 1; [plan](../restructure/desktop-app.md),
+[ADR-025](../DECISIONS.md)). Code: [`P2P-AI-Desktop/core`](../../P2P-AI-Desktop/core).
+
+## 1. Overview
+
+The desktop app is the front door to `deploy/volunteer` ([restructure section 7](../restructure/README.md#7-the-app-is-the-front-door-options-live-in-one-list)).
+Every choice a person can make lives in one list, [`deploy/volunteer/options.json`](../files/volunteer-options.md).
+This Rust crate is the part of the app that reads that list and turns the person's choices into the argument list
+for [`setup.sh`](../commands/volunteer-setup.md). It has no window of its own. The Tauri shell, which comes next, draws
+one control per entry and calls this crate, so every rule is in one tested place and not in the UI.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  JSON[options.json] -->|Catalog::from_json: size cap, schema, anchored patterns| Cat[Catalog]
+  UI[Webview choices] -->|Request: role, values, confirmed, force| B[build_args]
+  Cat --> B
+  B -->|Vec of separate arguments| Spawn[spawn setup.sh, no shell]
+```
+
+* `Catalog::from_json(text)` parses the list and checks it: schema `p2p-volunteer-options/1`, ids and flags of a fixed
+  shape and unique, every pattern anchored (`^...$`) and compiling, choices, ranges and `requires` references present,
+  every default valid under its own rules, and no default for a secret. Any problem refuses the whole list.
+* `build_args(&catalog, &request)` returns `--role ROLE` followed by one flag (and value) for each option that differs
+  from its default, in the list's order, plus `--force` when the app asked the person first.
+  * Options the role does not offer are refused (`NotForRole`), as are unknown ids, including internal flags such as
+    `force` or `no-probe` given as options (`UnknownOption`).
+  * `choice` values must be one of the list's values, `number` values integers in `range`, `text` and `list` values must
+    match their pattern and must not start with `-`, `file` and `secret` values must be absolute paths.
+  * `requires` rules must hold (for example `apply-ollama-settings` is refused with `ollama: bundled`).
+  * Every option with `opens` needs the person's second confirmation (`Request.confirmed`), or the result is
+    `NeedsConfirmation`.
+  * The enrollment token (`secret`) is passed only through its file flag, `--token-file PATH`.
+
+### Join files (`p2p-join/1`)
+
+`JoinFile::parse(text, now)` reads the file a gateway operator sends a volunteer
+([plan section 6](../restructure/desktop-app.md#6-keys-and-the-join-file-decided-2026-11-15-with-tls-certificates)).
+It is JSON with exactly these fields; any other field is refused:
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `p2p-join/1` |
+| `gateway_id` | string | 1 to 64 of `A-Z a-z 0-9 . _ -`, not starting with `-` (setup's `name` pattern) |
+| `gateway_url` | string | `https://host[:port][/]`, port 1 to 65535 (setup's `https` pattern) |
+| `gateway_pubkey_hex` | string | the gateway's Ed25519 public key, 64 lowercase hex |
+| `tls_pins` | list | 1 to 4 SHA-256 pins, 64 lowercase hex each |
+| `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
+| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
+| `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
+
+`write_and_choices(dir)` writes the token to `dir/enroll_token` and the CA to `dir/gateway-ca.pem` (new file, mode
+0600 on Unix, then renamed into place) and returns the `node`-role choices `gateway-url`, `gateway-id`, `pubkey`, `pin`,
+`token` (the file path) and `ca-file`, ready for `build_args`. The token is never returned, printed (also not in
+`Debug`) or put in an error. Checking the pin and key against the live gateway before saving needs the network and is
+done by the Tauri shell.
+
+### Writing join files (Gateway view, added 2026-11-16)
+
+`issue::issue(dir, now, hours)` builds a join file from a gateway's setup folder, as `setup.sh --role gateway` leaves
+it. It reads only public material plus the enrollment token, never the gateway's signing key or the CA key:
+
+| Field | Read from |
+|---|---|
+| `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
+| `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090` |
+| `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
+| `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
+| `ca_pem` | `gateway/ca.pem` |
+| `enroll_token` | `secrets/enroll_token` |
+| `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
+
+Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with
+`JoinFile::parse`, so the operator gets the error and not the volunteer. `issue::write_new(path, &issued)` creates the
+file new (it never replaces a file or follows a link someone placed there), mode 0600 on Unix. `Issued`'s `Debug` and
+every error leave the token out.
+
+Not built yet: per-node single-use tokens, which need new gateway admin routes; until then every join file carries
+the gateway's shared token and node approval stays on.
+
+### Node approval (Gateway view, added 2026-11-16)
+
+`admin::Admin::from_setup(dir)` builds a client for the gateway's admin API on this machine,
+`https://127.0.0.1:<GATEWAY_API_PORT>` (8080 by default), from the setup folder: `secrets/admin_key` and
+`tls/ca/ca.pem`. TLS trusts only that CA (no system roots), no proxy from the environment is used, redirects are
+refused and every call has a 10 s limit. It offers three calls ([node approval](node-approval.md)):
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `attached()` | `GET /v1/admin/nodes/attached` | Typed answer, at most 1 MiB. Entries with a malformed peer id are dropped; node names (80 characters) and models (32 entries) are cut, and control characters are removed |
+| `approve(peer_id, trust)` | `POST /v1/admin/nodes/approve` | `peer_id` must be 40 lowercase hex; `trust` is `private`, `trusted`, `public` or none (the gateway's default). Limits default to what the node claims now |
+| `revoke(peer_id)` | `DELETE /v1/admin/nodes/approved/{peer_id}` | The peer id is checked before any request |
+
+Errors explain the usual statuses (401/403: key refused; 409: approval is off; 503: not saved) and never carry the
+key or the answer's body. `Admin`'s `Debug` leaves the key out.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A value becomes a shell command | The result is an argument list for a direct process spawn, never a shell string | CWE-78 |
+| A value becomes a second option | Each value is its own argument; values starting with `-` are refused, even where the list's pattern allows them (the `name` pattern allows `--force`) | CWE-88 |
+| Unchecked input from the webview | Allow-lists only: choice values, integer ranges, anchored regex patterns; a text option without a pattern is never accepted | CWE-20, ASVS V5.1 |
+| The token in the process list or history | Only `--token-file PATH`; the secret's own flag is never produced | CWE-214 |
+| A value in logs or error text | Errors name the option id, never its value | CWE-532, CWE-117 |
+| A damaged or edited options list | Size cap (1 MiB), exact schema, full validation, fail closed | NIST SI-10, CWE-400 |
+| Slow regex | The `regex` crate runs in linear time | CWE-1333 |
+| Opening something by accident | Every `opens` option needs a second confirmation | NIST CM-7 |
+| A join file from another person | Exact fields only, fixed shapes and sizes, `https://` only, expiry checked, CA must be one certificate and never a key | CWE-20, NIST SC-8, SC-12 |
+| The token from a join file on disk | Written new (no link following) with mode 0600 and renamed into place; never shown or logged | CWE-522, CWE-59, CWE-367, CWE-532 |
+| A join file written over another file, or through a link | `write_new` uses `create_new`, mode 0600 on Unix; inputs must be regular files of at most 64 KB | CWE-59, CWE-522, CWE-400 |
+| A gateway hands out a file nodes cannot use | The written file is parsed back by the importer's own rules before it is saved | CWE-20 |
+| The admin key sent to the wrong place | Requests go only to 127.0.0.1 over TLS checked against the stack's own CA; no system roots, no proxy, no redirects | CWE-295, CWE-522, NIST SC-8 |
+| A forged peer id or trust level from the webview | 40 lowercase hex and three fixed words, checked before any request | CWE-20 |
+| Hostile text in node names or models | Typed parsing, size caps, control characters removed; the view shows them as text | CWE-79, CWE-400 |
+| A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
+
+This follows the project's standards; it is not a compliance claim.
+
+## 4. How to use it
+
+```rust
+use p2p_desktop_core::{build_args, Catalog, Request};
+use serde_json::json;
+
+let catalog = Catalog::from_json(&std::fs::read_to_string("deploy/volunteer/options.json")?)?;
+let mut req = Request { role: "both".into(), ..Default::default() };
+req.values.insert("hardware".into(), json!("gpu-large"));
+req.values.insert("apply-ollama-settings".into(), json!(true));
+req.confirmed.insert("apply-ollama-settings".into()); // the person said yes twice
+let args = build_args(&catalog, &req)?;
+// ["--role", "both", "--hardware", "gpu-large", "--apply-ollama-settings"]
+// Spawn deploy/volunteer/setup.sh (or setup.ps1 on Windows) with these arguments, without a shell.
+```
+
+Run the tests: `cd P2P-AI-Desktop/core && cargo test` (they read the real `deploy/volunteer/options.json`).
+
+## 5. Dependencies
+
+| Crate | Version (Cargo.lock) | Purpose | CVE check |
+|---|---|---|---|
+| serde, serde_derive | 1.0.229 | parse the list into typed structs | OSV.dev, 2026-11-15: none known |
+| serde_json | 1.0.154 | JSON | OSV.dev, 2026-11-15: none known |
+| regex (regex-automata, regex-syntax, aho-corasick, memchr) | 1.13.1 | the list's patterns, linear time | OSV.dev, 2026-11-15: none known |
+| sha2 (digest, block-buffer, crypto-common, cpufeatures, generic-array, typenum) | 0.10.9 | SHA-256 of the gateway certificate (the pin) | OSV.dev, 2026-11-16: none known |
+| base64 | 0.23.1 | PEM body to DER | OSV.dev, 2026-11-16: none known |
+| ureq (ureq-proto, http, percent-encoding, log, utf8-zero) | 3.5.2 | HTTPS client for the admin API (default features off: no gzip) | OSV.dev, 2026-11-16: none known |
+| rustls (rustls-webpki, rustls-pki-types, ring, untrusted, subtle, zeroize, getrandom, webpki-roots) | 0.23.46, ring 0.17.14 | TLS 1.2/1.3 with the ring provider; roots are set to the stack's CA in code | OSV.dev, 2026-11-16: none known |
+
+All 59 locked crates were checked on OSV.dev on 2026-11-16 with no known vulnerabilities (27 before the admin client). sha2 and base64 are the
+versions the Tauri shell already locked, so the app gains no new crates. CI runs `cargo audit` on
+this crate.
+
+## 6. Limitations and known risks
+
+* The crate checks values; it does not check host facts (`needs`, such as `kvm`), which the app reads separately.
+* The patterns are copies of `setup.sh`'s; `scripts/volunteer_options.py check` keeps them identical. `setup.sh` checks
+  every value again, so a gap in one layer is caught by the other.
+* No Tauri window yet: the Node view is the next part of phase 1.
+
+## 7. Troubleshooting
+
+| Error | Meaning |
+|---|---|
+| `the options list has another schema` | The app is older than the list; update the app |
+| `<id>: not offered for this role` | Switch the role, or leave the option out |
+| `<id>: another choice rules this out` | A `requires` rule failed, for example `apply-ollama-settings` with the bundled Ollama |
+| `<id>: confirm this choice first` | The option opens something; the app must ask twice |
+| `the join file has expired` | Ask the gateway operator for a new one (default validity 24 hours) |
+| `the join file's <field> is not valid` | The file was damaged or edited; ask for a new one |
+| `the gateway's public key is not here yet` (writing) | Start the gateway, then set up again, or copy it with `docker compose cp gateway:/pub/gateway_public_key_hex gateway/` |
+| `this setup has no public host name` (writing) | Set up again with the Gateway role and a public host name (setups from before 2026-11-16 lack `P2P_PUBLIC_HOST`) |
+| `the gateway does not answer on this computer` | Press Start and wait until the gateway is healthy; the API listens on 127.0.0.1 only |
+| `the gateway refused this setup's admin key` | The folder's `secrets/admin_key` is not the running gateway's; set up again with Replace |
+| `node approval is off on this gateway` | The setup does not serve other machines' nodes; set up with the Gateway role (or `--serve-nodes`) |
+| `a file with that name exists already` (writing) | Choose a new file name; join files are never overwritten |
+
+## 8. Test evidence
+
+* `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
+* With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
+* With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
+* With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

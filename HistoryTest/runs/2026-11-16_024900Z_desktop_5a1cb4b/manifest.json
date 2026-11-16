@@ -1,0 +1,85 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2a9905501d01835ff62e03dacc802b75323301f4f816ade0c2af01986976030",
+   "size": 3583
+  },
+  "artifacts/dk7-build.cmd": {
+   "sha256": "f37f3367083254557eba479b9e45c00f1bc9b3ae1396b8f037e393c5e9e03f4c",
+   "size": 1369
+  },
+  "artifacts/dk7-gateway.sh": {
+   "sha256": "de870a00ab1163149cb862a8cdc9396b5b782d0330a8b78b62a204d67f546bc6",
+   "size": 868
+  },
+  "artifacts/dk7-join-file-written.jpg": {
+   "sha256": "bc3d2dbd7c4cba71369f810e71eadd06019f38a2c357572f9f62a29b824c2382",
+   "size": 24964
+  },
+  "artifacts/dk7-no-overwrite.jpg": {
+   "sha256": "a34d1c1fd7db042f94989610860b308c57b9d36dffeb9abff92e9dedc578ca8f",
+   "size": 3734
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0c21dde81d5eaa7ea3248a74a0ec0f9e2b6aa56c44917399a3ad3ef0576b70ec",
+   "size": 128
+  },
+  "logs/dk7-gateway.log": {
+   "sha256": "cdb1d96edec05c8210c63bdeb7e123af76b13f1fa186f2fcaf8ba1254eef8191",
+   "size": 3508
+  },
+  "logs/dk7.txt": {
+   "sha256": "5ff53b90de3b3850ba8b41c0c327e8ba84094c1e39a21c6d4ba1d58c646f65d7",
+   "size": 4747
+  },
+  "results/summary.txt": {
+   "sha256": "d48c6f34dcee1f41bb0ec8ae08f7bf7d8a235caa022f978bfa68f13184dc885e",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9eac2de22d0cb4bdcaea4ff20498b7751ab9c01b2115942e1459780c925bbff6",
+  "run_id": "2026-11-16_024533Z_desktop_2a0acf7"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T02:52:06Z",
+  "commit": "5a1cb4bd",
+  "count_unit": "",
+  "date_utc": "2026-11-16T02:49:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_024900Z_desktop_5a1cb4b",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/dk7-gateway.log": {
+    "private-ip": 6
+   },
+   "logs/dk7.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway view: write a join file from a real gateway and import it back (dk7)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

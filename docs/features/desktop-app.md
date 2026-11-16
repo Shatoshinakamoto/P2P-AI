@@ -1,0 +1,140 @@
+# Desktop app: the Node view (phase 1) and the Gateway view (phase 2, started)
+
+**Added 2026-11-15** (restructure step 6; [plan](../restructure/desktop-app.md), [ADR-025](../DECISIONS.md)).
+Code: [`P2P-AI-Desktop/app`](../../P2P-AI-Desktop/app). Its rules live in the [core](desktop-app-core.md).
+
+## 1. Overview
+
+One window instead of setup commands. A volunteer picks the `deploy/volunteer` folder of a release, chooses Node,
+Node and gateway, or Gateway in the header switch, fills in the settings (every setting has a hover hint), optionally
+imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. A gateway operator then writes one
+**join file** per volunteer (Gateway view, added 2026-11-16). Every setting comes from
+`deploy/volunteer/options.json`, so a new setup option shows up in the app with no app change.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant V as Webview (TypeScript)
+  participant R as Rust shell (Tauri commands)
+  participant C as p2p-desktop-core
+  participant S as setup.sh / setup.ps1
+  participant D as docker compose -p p2p-volunteer
+  participant G as Gateway admin API
+  V->>R: load_options(dir)
+  R->>C: Catalog::from_json
+  R-->>V: the checked list
+  V->>R: import_join(path)
+  R->>C: JoinFile::parse, write token 0600
+  R-->>V: node choices (token as a file path)
+  V->>R: run_setup(dir, request)
+  R->>C: build_args (allow-lists, requires, confirmations)
+  R->>S: spawn with the argument list (no shell)
+  V->>R: compose(start|stop), status
+  V->>R: issue_join(dir, hours, path)
+  R->>C: issue (read the setup folder, parse back), write_new 0600
+  R-->>V: gateway id, URL, expiry (never the token)
+  V->>R: nodes(dir), set_approval(dir, peer id, approve, trust)
+  R->>G: HTTPS 127.0.0.1:8080, stack CA only, admin key from secrets/
+  R->>D: fixed arguments, our project only
+```
+
+| Part | File | Job |
+|---|---|---|
+| View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
+| View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
+| Shell | `src-tauri/src/main.rs` | Nine commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `run_setup`, `status`, `compose` |
+| Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
+
+On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only nine typed commands exist | CWE-78, NIST AC-6 |
+| Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
+| A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
+| Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
+| The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
+| A written join file leaks the token | Built in Rust from the setup folder; written new and owner-only, never over an existing file; the page gets the id, URL and expiry only; the view tells the operator to send it privately | CWE-522, CWE-532, CWE-59 |
+| A node gets users' prompts by mistake | Approve asks first, naming the node and its claimed hardware, which become its limits; Revoke stops it at once. The admin key stays in Rust and goes only to 127.0.0.1 over TLS to the stack's CA | NIST AC-3, CWE-522 |
+| Hostile node names | Node names and models are other people's claims: bounded in Rust, shown with `textContent` | CWE-79 |
+| Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
+| Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
+| A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
+| The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
+
+This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
+
+## 4. How to use it
+
+```bash
+cd P2P-AI-Desktop/app
+npm ci                 # from the lockfile
+npm test               # view logic tests
+npm run tauri dev      # opens the window (needs Rust; on Linux also webkit2gtk 4.1)
+npm run tauri build    # an installer for this platform
+```
+
+In the window: type the full path of `deploy/volunteer` and press **Open**; pick the role; for **Node**, type the join
+file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
+command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](../commands/desktop-app.md).
+
+**Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
+volunteers** box writes one file per volunteer: type where to save it (a new name, for example
+`C:\Users\you\Documents\alice.p2pjoin`), how many hours it stays valid (1 to 720, default 24), and press **Write
+join file**. Send it over a private channel; the volunteer imports it in the Node view. New nodes still wait for your
+approval ([node approval](node-approval.md)).
+
+**Gateway view: nodes.** Press **Refresh** in the **Nodes** box to list the nodes attached to your gateway: name
+(hover for the peer id), claimed hardware, loaded models and state. **Approve** asks once, then lets the node receive
+work with its current claims as limits and the trust level picked above the list; **Revoke** stops it at once.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check (2026-11-15) |
+|---|---|---|---|
+| tauri / tauri-build (Rust) | 2.12.5 / 2.7.4 | window and IPC | OSV.dev: none for tauri; 420 locked crates checked, see below |
+| @tauri-apps/api, @tauri-apps/cli (npm) | 2.12.4 | IPC from the view; build tool | `npm audit`: 0 vulnerabilities |
+| typescript | 7.0.2 | type check (dev) | `npm audit`: 0 |
+| vite | 8.3.8 | builds the view (dev) | `npm audit`: 0 |
+| @types/node | 22.20.5 | types for the tests (dev) | `npm audit`: 0 |
+
+**Known advisories (accepted risk, Linux builds only):** Tauri's Linux GTK 3 stack locks `glib` 0.18.5
+(RUSTSEC-2024-0429, an unsound `VariantStrIter` iterator, fixed in glib 0.20, which the GTK 3 bindings cannot use) and
+`proc-macro-error` 1.0.4 (RUSTSEC-2024-0370, unmaintained, used at build time). The app never calls
+`VariantStrIter`. CI's `cargo audit` ignores exactly these two, and [SECURITY-LOG](../SECURITY-LOG.md) records it.
+
+## 6. Limitations and known risks
+
+* Gateway view, phase 2: join files and node approval are in the window; the other admin pages (users, keys, limits, usage, audit log) are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
+* Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
+* Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
+* `run_setup` waits for setup to finish and then shows its output (no live log yet).
+* The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
+* The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The window has not yet been opened and tried by a person.
+* No installer yet: `npm run tauri build` makes one, unsigned until step 8.
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `choose the deploy/volunteer folder of a P2P-AI release` | Type the full path of the folder that has `setup.sh` and `options.json` |
+| `Docker was not found` | Install and start Docker Desktop |
+| `<id>: confirm this choice first` | Press the button again and answer both questions |
+| `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
+
+## 8. Test evidence
+
+* Gateway view, node approval: [2026-11-16_025900Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), **pass**. On the PC, a node with a mock Ollama joined a real gateway over the LAN. In the window it was listed as waiting, approved after the confirmation (then routed), and revoked. Core tests: [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
+* Gateway view, join files: [2026-11-16_024900Z_desktop_5a1cb4b](../../HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md) partial. A real gateway on the PC; the file written in the window matched the gateway's own pin, key, token and CA, and importing it in the Node view filled every join setting. One view bug: hidden sections still showed. Fixed and checked in [2026-11-16_025700Z_desktop_a5008be](../../HistoryTest/runs/2026-11-16_025700Z_desktop_a5008be/RUN.md), **pass**.
+* [2026-11-15_213500Z_desktop_5f06881](../../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](../../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](../../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).
+* [2026-11-15_174208Z_desktop_852d893](../../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
+  all passed. The Tauri shell was not compiled.
+* Windows PC builds (Rust 1.99.1 MSVC, Visual Studio 2026, WebView2 157):
+  [2026-11-15_174441Z_desktop_210c71f](../../HistoryTest/runs/2026-11-15_174441Z_desktop_210c71f/RUN.md) **fail** (no
+  `icon.ico`), [2026-11-15_175419Z_desktop_cd8828d](../../HistoryTest/runs/2026-11-15_175419Z_desktop_cd8828d/RUN.md)
+  partial (one clippy finding), [2026-11-15_175837Z_desktop_200686a](../../HistoryTest/runs/2026-11-15_175837Z_desktop_200686a/RUN.md) **pass**: view checks, clippy with
+  warnings as errors, shell tests 2 of 2, release build `p2p-desktop.exe` (10.7 MB), core 13 of 13.

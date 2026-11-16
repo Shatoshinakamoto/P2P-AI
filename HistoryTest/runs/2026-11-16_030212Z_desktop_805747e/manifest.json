@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09a24bc86152f541c09ef5b52e9e5e86d2e10927fc86028c23fc7112aa329cd5",
+   "size": 1556
+  },
+  "command.txt": {
+   "sha256": "94afae5f9c60eb8652edf3abce28cbc424eb1aba380ec67a852bbb2e069ccd21",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "8fccaca6caadaf3b529d736f21d064e84d7261523b174718221e71ba65181843",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e7240a9fb8825f057c22f02498f88f23f74a54d103713d58cd9756e6028ae1b8",
+   "size": 1088
+  },
+  "results/summary.txt": {
+   "sha256": "d04af78df82c2219eba91ef662e55a98a7f177639eda84eacebb7241a4e22170",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "73c626a9994717b87aa82797569a6e00c6ffe2ab5e49589001ccce5cd5467ad8",
+  "run_id": "2026-11-16_025900Z_desktop_805747e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "805747ecc8b50c0912ad11ae136bcef4c0046d25",
+  "count_unit": "",
+  "date_utc": "2026-11-16T03:02:12Z",
+  "dirty": true,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_030212Z_desktop_805747e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core with the node approval client",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9bd014357a085c557767ff3f7242088a03a46da7b9817dc830d5c6abb7949aef",
+   "size": 1440
+  },
+  "command.txt": {
+   "sha256": "34fd118421bc8e77b6c29d7216114fe05badece4eab774f1db292acde1308844",
+   "size": 277
+  },
+  "environment.md": {
+   "sha256": "a0dd8d254bb482a4ce5b53f740aab8ac9a0242ce65cdc29d39604de5b2c299d3",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f3f27b6ecc0619bc84d4dec3a069f116a7d71e2e933fb4ed69c320721e26266b",
+   "size": 468
+  },
+  "results/summary.txt": {
+   "sha256": "86825e1ceb063fc4e410616a0eb15f215fa0610df11e9dc859013053897139ce",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50bb869b6aca75e3ef855773cc42e9d69e9adebcc2a80276fd6eb3faa757b081",
+  "run_id": "2026-11-15_213719Z_gateway_3268c66"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#497",
+  "collected_utc": "",
+  "commit": "42cff5ad600166258a847ce1abf0da6cbb9b5028",
+  "count_unit": "packages",
+  "date_utc": "2026-11-16T02:39:17Z",
+  "dirty": false,
+  "duration_s": 49.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_023917Z_desktop_42cff5a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Retest after merging main (#499-#503) into PR 497",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

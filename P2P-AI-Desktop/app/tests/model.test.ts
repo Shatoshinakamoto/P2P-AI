@@ -1,0 +1,67 @@
+/**
+ * model.test.ts -- tests for src/model.ts against the real deploy/volunteer/options.json.
+ * Run: node --test tests/ (Node 22.18 or newer strips the types itself).
+ * Security exercised: hidden or switched-off options never reach the request (CWE-20 defense in depth; the Rust
+ * core checks again), `opens` options need confirming, and the confirmed list only holds sent options.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { effective, enabled, fromInput, layout, needsConfirmation, parseList, toRequest } from "../src/model.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
+const opt = (id: string) => list.options.find((o) => o.id === id)!;
+
+test("another schema is refused", () => {
+  assert.throws(() => parseList(JSON.stringify({ ...list, schema: "p2p-volunteer-options/2" })));
+});
+
+test("layout shows only the role's options, without the role switch", () => {
+  for (const role of ["both", "node", "gateway"]) {
+    const ids = layout(list, role).flatMap((g) => g.options.map((o) => o.id));
+    assert.ok(!ids.includes("role"));
+    for (const id of ids) assert.ok(opt(id).roles.includes(role), `${id} in ${role}`);
+  }
+  const gw = layout(list, "gateway").flatMap((g) => g.options.map((o) => o.id));
+  assert.ok(gw.includes("public-host") && !gw.includes("models") && !gw.includes("gateway-url"));
+});
+
+test("a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings", () => {
+  const node = layout(list, "node");
+  assert.ok(!node.some((g) => g.id === "gateway"));
+  assert.ok(node.find((g) => g.id === "join")!.options.some((o) => o.id === "gateway-id"));
+  assert.ok(layout(list, "both").find((g) => g.id === "gateway")!.options.some((o) => o.id === "gateway-id"));
+});
+
+test("requires switches options off and toRequest drops them", () => {
+  const apply = opt("apply-ollama-settings");
+  assert.equal(enabled(list, apply, {}), true);
+  assert.equal(enabled(list, apply, { ollama: "bundled" }), false);
+  const r = toRequest(list, "both", { ollama: "bundled", "apply-ollama-settings": true }, new Set(["apply-ollama-settings"]), false);
+  assert.deepEqual(r.values, { ollama: "bundled" });
+  assert.deepEqual(r.confirmed, []);
+  assert.equal(enabled(list, opt("windows-ram"), {}), false);
+  assert.equal(enabled(list, opt("windows-ram"), { windows: true }), true);
+});
+
+test("hidden, default and unknown values never reach the request", () => {
+  const r = toRequest(list, "gateway", { models: "qwen2.5-coder:7b", name: "volunteer-node", "public-host": "gw.example.org", nope: "x" }, new Set(), true);
+  assert.deepEqual(r, { role: "gateway", values: { "public-host": "gw.example.org" }, confirmed: [], force: true });
+});
+
+test("opens options must be confirmed", () => {
+  const v = { "serve-nodes": true, hardware: "gpu-large" };
+  assert.deepEqual(needsConfirmation(list, v, new Set()).map((o) => o.id), ["serve-nodes"]);
+  assert.deepEqual(needsConfirmation(list, v, new Set(["serve-nodes"])), []);
+  assert.equal(effective(opt("hardware"), {}), "auto");
+});
+
+test("form input becomes the option's type", () => {
+  assert.equal(fromInput(opt("windows-ram"), "16"), 16);
+  assert.equal(fromInput(opt("windows-ram"), "16.5"), "16.5");
+  assert.equal(fromInput(opt("serve-nodes"), true), true);
+  assert.equal(fromInput(opt("name"), "  my-node "), "my-node");
+});

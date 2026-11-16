@@ -1,3 +1,32 @@
+## 2026-11-16 — Desktop app approves nodes through the gateway admin API
+- **Type:** hardening (new code that uses the admin key)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-79, CWE-295, CWE-400, CWE-522, CWE-532; NIST SC-8, AC-3.
+- **Severity:** not scored (new feature).
+- **Affected:** `P2P-AI-Desktop/core/src/admin.rs` (new), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`nodes`, `set_approval`), the view.
+- **What changed:** the window lists attached nodes and approves or revokes them.
+  - The admin key is read in Rust from `secrets/admin_key` and sent only to `https://127.0.0.1:<port>`.
+  - TLS trusts only `tls/ca/ca.pem`; there is no proxy, no redirect and a 10 s timeout.
+  - The peer id and trust level are allow-listed before any request.
+  - Answers are typed, capped at 1 MiB, and node names are cut and stripped of control characters.
+  - Approving asks first.
+- **Why it is secure now:** the key never reaches the webview, a log or an error (CWE-522, CWE-532). A different server or certificate is refused (CWE-295). Other people's node names are bounded text (CWE-79, CWE-400).
+- **Dependency check:** ureq 3.5.2, rustls 0.23.46 and ring 0.17.14 were checked on OSV.dev on 2026-11-16 with no known advisories.
+- **Verification:** `tests/gateway_admin.rs` (4 tests) in [2026-11-16_030212Z_desktop_805747e](../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md). PC end to end, a real node listed, approved and revoked: [2026-11-16_025900Z_desktop_805747e](../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md).
+
+## 2026-11-16 — Desktop app writes join files (enrollment token handling)
+- **Type:** hardening (new code that handles a secret)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-400, CWE-522, CWE-532; NIST SC-12, IA-5.
+- **Severity:** not scored (new feature).
+- **Affected:** `P2P-AI-Desktop/core/src/issue.rs` (new), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`issue_join`), `deploy/volunteer/setup.sh` (`P2P_PUBLIC_HOST` in `.env`).
+- **What changed:** a gateway operator can write a join file per volunteer from the window.
+  - It reads only public material and `secrets/enroll_token`; regular files only, at most 64 KB each.
+  - It never reads the signing key or the CA key.
+  - The output is parsed back with the importer's rules, then created new with `create_new` and mode 0600 on Unix. It never replaces a file.
+  - The token never reaches the webview, an error or debug output.
+- **Why it is secure now:** the secret stays in Rust and in owner-only files (CWE-522, CWE-532). Link and overwrite tricks fail (CWE-59). A bad gateway folder fails for the operator, not for the volunteer (CWE-20).
+- **Accepted risk:** every join file carries the gateway's one shared token until the gateway has per-node, single-use tokens. Node approval stays on, so a leaked file cannot add a working node without the operator. On Windows the file inherits its folder's access list, so the view tells the operator to send it privately.
+- **Verification:** `tests/join_issue.rs`, 4 tests (pin equal to openssl's; the importer accepts the file; refusals; 0600 and no overwrite): [2026-11-16_024533Z_desktop_2a0acf7](../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md). On the PC, a join file from a real gateway matched the setup folder's pin, key, token and CA, and was refused when the name already existed: [2026-11-16_024900Z_desktop_5a1cb4b](../HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md).
+
 ## 2026-11-15 — Link-delay chaos test (TEST ONLY NET_ADMIN sidecar); slow-start penalty fades
 - **Type:** accepted risk (test tooling) and hardening (availability)
 - **CVE / CWE / advisory:** none. CWE-250 / CIS Docker 5.3 (a capability added to a test container), CWE-400.
@@ -64,6 +93,15 @@
 - **Verification:** chaos runs: Rust [run](../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md), Python [run](../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md) and [run](../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md). Suites: Go [run](../HistoryTest/runs/2026-11-15_184847Z_node-go_15458df/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_190515Z_node-typescript_183eb73/RUN.md), Rust [run](../HistoryTest/runs/2026-11-15_184947Z_node-rust_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185020Z_node-cpp_15458df/RUN.md).
 - **Accepted risk:** the TypeScript node's worst request after a backend crash is 7.3 s (the other nodes about 3.4 s); the cause is open. In every node, a request that waits longer than its client's limit for the backend's first answer (for example a `model_info` ask with its 10 s limit) also opens the breaker, for about a second until the probe closes it.
 
+## 2026-11-15 — Desktop app: release builds only show the embedded view
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-829 (content from outside the binary), NIST CM-14.
+- **Severity:** not scored. A plain `cargo build --release` made the shipped window load `http://127.0.0.1:5173`, so whatever program listened on that local port would have been shown with the app's six commands available to it. Found before any release.
+- **Affected:** `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `package.json`.
+- **What changed:** `npm run release` (`tauri build --no-bundle`) builds with the view embedded; `compile_error!` refuses any release build in Tauri dev mode (`cfg(all(dev, not(debug_assertions)))`).
+- **Why it is secure now:** a release binary can only show the view compiled into it; the dev server exists only for debug builds.
+- **Verification:** plain `cargo build --release` exits 101 with the new error and `npm run release` exits 0 on the PC: [2026-11-15_213500Z_desktop_5f06881](../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md).
+
 ## 2026-11-15 — Go and Python nodes fail fast while their model backend is unreachable
 - **Type:** hardening (closes the open risk of 2026-11-14 "Availability under faults" for these two nodes)
 - **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend).
@@ -74,6 +112,24 @@
 - **Dependency check:** none changed.
 - **Verification:** [chaos run, worst request 4.4 s instead of 30 s](../HistoryTest/runs/2026-11-15_180114Z_load_0ffd56b/RUN.md); unit tests in both nodes; full Go node and Python node suites.
 - **Accepted risk:** the TypeScript, Rust and C++ nodes keep the old behaviour until they get the same breaker.
+
+## 2026-11-15 — Desktop app Node view; accepted advisories in Tauri's Linux stack
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2024-0429 / GHSA-wrw7-89jp-8q8g (glib 0.18.5, unsound `VariantStrIter`; no CVSS published), RUSTSEC-2024-0370 (proc-macro-error 1.0.4 unmaintained; informational). KEV: not listed. CWE-78, CWE-79, CWE-532, NIST AC-6
+- **Severity:** glib: unsoundness in an iterator the app never calls; proc-macro-error: build-time only, no known vulnerability
+- **Affected:** `P2P-AI-Desktop/app` (new); the two crates are in the Linux build only (Tauri, wry, tao, muda use GTK 3, whose Rust bindings stay on glib 0.18)
+- **What changed:** the Node view: no Tauri plugins and only `core:default`, six typed commands, strict CSP and `freezePrototype`, `textContent` only, every choice through `build_args`, Docker limited to `docker compose -p p2p-volunteer` with `up -d --wait` and `stop`, output cut and key-like text hidden, the join token in a 0600 file in a 0700 folder.
+- **Why it is secure now / why the risk is accepted:** the webview reaches nothing but the six commands (NIST AC-6, CWE-78); no remote content (CWE-79). The glib fix needs glib 0.20, which GTK 3 bindings cannot use; it goes away when Tauri moves its Linux backend. CI ignores exactly these two IDs and still fails on any other advisory. Review again at every Tauri update. This follows the project's standards; it is not a compliance claim.
+- **Verification:** OSV.dev check of all 420 locked crates (2026-11-15): only these two; `npm audit`: 0; view checks and tests: [2026-11-15_174208Z_desktop_852d893](../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md) (partial: the shell is not compiled in the cloud).
+
+## 2026-11-15 — Desktop app core: allow-listed setup arguments
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-88, CWE-214, CWE-532, CWE-1333, NIST SI-10, NIST CM-7
+- **Severity:** not scored (new component)
+- **Affected:** `P2P-AI-Desktop/core` (new), including the join file import (`join.rs`: exact fields, expiry, token only in a 0600 file created new and renamed into place, CWE-522, CWE-59)
+- **What changed:** the app's core turns choices into `setup.sh` arguments only through the options list's allow-lists, as an argument array, with the token only as a file path and a second confirmation for every `opens` option. Writing the tests showed that the `name` pattern (shared with `setup.sh`) accepts `--force` as a value; `setup.sh` reads it as a value, not an option, but the core refuses every text or list value starting with `-` as defense in depth.
+- **Why it is secure now:** no value reaches a shell or becomes an option (CWE-78, CWE-88); every value is allow-listed (CWE-20); a damaged list fails closed (NIST SI-10). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `cargo test` 9 of 9, clippy clean with `-D warnings`; OSV.dev check of the 15 locked crates on 2026-11-15, none known vulnerable. Runs [2026-11-15_173456Z_desktop_da77963](../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md) and [2026-11-15_173719Z_desktop_23a43d9](../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md) (13 of 13 with the join file).
 
 ## 2026-11-15 — Hardware profile: Ollama restart environment, embedding model loading, Windows listen warning
 - **Type:** patch

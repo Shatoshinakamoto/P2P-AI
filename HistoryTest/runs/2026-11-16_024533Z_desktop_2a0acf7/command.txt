@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cd P2P-AI-Desktop/core && cargo fmt -- --check && cargo clippy --all-targets -- -D warnings && cargo test 2>&1 | grep -E "test result|Running"; cd ../app && npm run check >/dev/null && npm test 2>&1 | grep -E "^# (pass|fail)" && npm run build >/dev/null && echo view-build-ok; cd ../.. && python3 scripts/test_volunteer_roles.py 2>&1 | tail -1

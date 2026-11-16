@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51b246768f0835825c78e019bb03c121e9f93eec81e03aef21b1c3e38253ddf0",
+   "size": 1865
+  },
+  "artifacts/dk4-build.cmd": {
+   "sha256": "7c78819fbba37aeee7ca129e4f3beb63cb59f392e2a7e442c567ded9632380e3",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "30131382bac11b32f75c158f4964c440a948e8c8a543b99c354c4be6a70d03bd",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "bc80d6d9d7e063d59e61c3f537b395d1799fd8e6e817a9fff96131f1147dfe1b",
+   "size": 128
+  },
+  "logs/dk4.txt": {
+   "sha256": "d1022b25e31d485d6c19821b63d437ec143657fdda097ef74d4d97c77d372da2",
+   "size": 23979
+  },
+  "results/summary.txt": {
+   "sha256": "bd4882aeb287d10a99fa7ecee9068f11708600e91357df3242eaaa33cf03c328",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a04ef3f5b3142b90834222526c1b0805e60bbc7e4f47e58996a139bfcf9d8610",
+  "run_id": "2026-11-15_175419Z_desktop_cd8828d"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "2026-11-15T18:02:13Z",
+  "commit": "200686a0",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:58:37Z",
+  "dirty": false,
+  "duration_s": 200.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175837Z_desktop_200686a",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app Windows build: every check passes (dk4)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
