@@ -421,6 +421,8 @@ var configSchema = []configSetting{
 	{"DISCOVERY_REGION", "discovery", "string", "", nil, nil, nil, "Optional coarse region label (32 characters), shown to nodes."},
 	{"DISCOVERY_TERMS_URL", "discovery", "string", "", nil, nil, nil, "Optional https URL of your contributor terms."},
 	{"DISCOVERY_CONTACT", "discovery", "string", "", nil, nil, nil, "Optional public abuse contact (128 characters)."},
+	{"DISCOVERY_REACH_RELAYS", "discovery", "string", "", nil, nil, nil, "ADR-026: 1-4 public https relays that hold this gateway's tunnel (comma separated) when it has no open port; then DISCOVERY_PUBLIC_URL and _ATTACH_URL may be empty. Nodes older than 2026-11-16 refuse such adverts."},
+	{"DISCOVERY_REACH_RENDEZVOUS", "discovery", "string", "", nil, nil, nil, "ADR-026: 0-4 public https rendezvous services for hole punching (comma separated); needs DISCOVERY_REACH_RELAYS."},
 	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
 	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
 	{"FEDERATION_OPEN", "federation", "bool", "false", nil, nil, nil, "Join an open hub without a token (public network offer). Work runs only on nodes that opted in (serve_public_network). No token file."},

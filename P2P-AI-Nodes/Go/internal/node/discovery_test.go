@@ -453,3 +453,36 @@ func TestSwitchCandidatesUseHistory(t *testing.T) {
 		t.Fatalf("history not bounded: %d", len(h3.out))
 	}
 }
+
+// TestAdvertReachVectors: ADR-026 (2026-11-16). The relayed advert verifies with its relays and rendezvous, and
+// every refusal case of the shared vectors fails with the same code as in the TypeScript reference.
+func TestAdvertReachVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Reach   string                               `json:"advert_reach"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_reach_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	a, code := verifyAdvert(v.Reach, v.Now, false)
+	if a == nil {
+		t.Fatalf("reach vector refused: %s", code)
+	}
+	if len(a.Relays) != 1 || a.Relays[0] != "https://relay.example.org/" || len(a.Rendezvous) != 1 ||
+		!strings.HasSuffix(a.Attach, ".reach.p2p-ai.invalid:8090/") {
+		t.Fatalf("reach fields: %+v", a)
+	}
+	if len(v.Refused) != 11 {
+		t.Fatalf("%d refusal cases", len(v.Refused))
+	}
+	for _, c := range v.Refused {
+		if _, code := verifyAdvert(c.Text, v.Now, false); code != c.Error {
+			t.Errorf("%s: got %q, want %q", c.Name, code, c.Error)
+		}
+	}
+}

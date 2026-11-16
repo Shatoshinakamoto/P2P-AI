@@ -25,6 +25,7 @@ The Go code builds the same bytes as the TypeScript library; a test compares the
 | Advertisement carries counts and model names only | NIST AC-4, CWE-200 |
 | Probe signs only a 32-hex nonce plus time and id (no signing oracle); one signature per request; behind the pre-auth IP limit; 404 when off | CWE-347, NIST SC-5 |
 | Settings are checked at start-up and an invalid one stops the gateway | CWE-20, CWE-636 |
+| `reach` relays and rendezvous: 1 to 4 https URLs each, same URL rules as above, no relay names; relay-name endpoints only for this gateway's own id and only with relays listed; `reach` is sent only when configured, so parsers without it are unaffected | CWE-918, CWE-345 |
 
 ## 4. How to use it
 Settings are in [P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) section 1 and the config wizard group `discovery`.
@@ -35,6 +36,9 @@ GATEWAY_DISCOVERY_KEY_FILE=/data/discovery-key
 GATEWAY_DISCOVERY_PUBLIC_URL=https://gateway.example.org
 GATEWAY_DISCOVERY_ATTACH_URL=https://gateway.example.org:8090
 GATEWAY_DISCOVERY_ENROLLMENT=closed   # or approval, or open (see open-enrollment.md)
+# Behind NAT with no port forwarding (ADR-026): leave the two public URLs empty and list relays instead.
+# GATEWAY_DISCOVERY_REACH_RELAYS=https://relay.example.org/
+# GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/
 ```
 Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 16)"` and `GET /v1/admin/discovery` with the admin key.
 
@@ -42,6 +46,7 @@ Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 
 Go standard library only. No new module.
 
 ## 6. Limitations and known risks
+* A relayed gateway (relay names as endpoints) is listed by directories, but nodes can reach it only through the connectivity agent (`p2preach`, ADR-026 phase 1). Until a node runs it, the node's probe of such a gateway fails and the gateway is not chosen.
 * A hostname that resolves to a private address is not caught by the start-up check; clients must check at connect time (TODO(security), same as the protocol library).
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).

@@ -91,3 +91,24 @@ test("shared vectors verify (other languages must reproduce these bytes)", () =>
   assert.ok(verifyProbe(v.probe, "00112233445566778899aabbccddeeff", Buffer.from(a.public_key, "base64"), a.gateway_id, v.now));
   assert.equal(canonicalize(JSON.parse(v.advert)), v.advert); // wire text is canonical
 });
+
+// ADR-026 (2026-11-16): the optional reach object and relay-name endpoints.
+test("reach vectors: the relayed advert verifies and every refusal case fails with its code", () => {
+  const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
+  const r = verifyAdvert(v.advert_reach, v.now);
+  assert.ok(r.ok);
+  assert.deepEqual((r as any).advert.reach, { relays: ["https://relay.example.org/"], rendezvous: ["https://hub.example.org/"] });
+  assert.equal(canonicalize(JSON.parse(v.advert_reach)), v.advert_reach);
+  assert.equal(v.advert_reach_refused.length, 11);
+  for (const c of v.advert_reach_refused) {
+    const got = verifyAdvert(c.text, v.now);
+    assert.equal(got.ok, false, c.name);
+    assert.equal((got as any).error, c.error, c.name);
+  }
+});
+
+test("signAdvert refuses a relay name for another gateway and accepts plain adverts without reach", () => {
+  const other = "0".repeat(40) + ".reach.p2p-ai.invalid";
+  assert.throws(() => signAdvert(key, { ...body(), endpoints: { ...body().endpoints, api: `https://${other}/` }, reach: { relays: ["https://relay.example.org/"], rendezvous: [] } }));
+  assert.ok(verifyAdvert(signAdvert(key, body()), NOW).ok);
+});
