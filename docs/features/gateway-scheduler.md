@@ -318,10 +318,10 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
 - **Failover wait.** Fixed at 2 s, re-planning after 5 ms first and then at most every 50 ms (not configurable), so a
   waiting request re-plans up to about 45 times. Chat completions only: agent runs, embeddings and the tiered pre-stage
   fail over without waiting.
-- **No admission queue.** When every node for the model is only full and nothing failed, the request gets `503
-  no_capacity` with `Retry-After` at once; the short wait above runs only after a node fault. Seen at the moment a
-  node's backend died in the chaos runs of 2026-11-15 (2 of 274 requests); whether to queue briefly instead is a
-  policy decision.
+- **No admission queue, by decision (2026-11-16).** When every node for the model is only full and nothing failed, the
+  request gets `503 no_capacity` with `Retry-After` at once; the short wait above runs only after a node fault. This
+  keeps the gateway's backpressure immediate and holds no extra connections under overload. Seen at the moment a
+  node's backend died in the chaos runs of 2026-11-15 (2 of 274 requests).
 
 ## 7. Troubleshooting
 

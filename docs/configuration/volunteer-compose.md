@@ -63,6 +63,8 @@ node (added 2026-11-15). A `.env` from an older setup has no `P2P_NODE_SCALE` an
 | `win_prep` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows-prepare`, `windows-egress`, `probe-windows-prep` | the one-time download goes only to the Microsoft-only proxy |
 | `win_out` | bridge (Windows VM overlay) | `windows-egress` | Microsoft's public download hosts on port 443 |
 
+**Resolver bound (2026-11-16).** `p2p-node` and `p2p-node-windows` set `dns_opt: ["timeout:1", "attempts:2"]`: every name they resolve is a service of this stack (the gateway, Ollama or its guard, the gateway relay, which resolves a remote gateway itself), so a lookup of a stopped container's name fails in about 2 s instead of 4 to 8 s on Docker Desktop, and the node's backend breaker opens sooner after the Ollama container dies. Never copy it to a container that resolves public names. `scripts/test_node_dns_opt.py` checks it.
+
 **Security:** `inhibit_ipv4` leaves an internal bridge without a host address, so containers on it reach each other
 and nothing else, not even services on the host (NIST SC-7). Never remove it; setup refuses a stack whose internal
 network has a host address. The sandbox and the compose broker use `network_mode: none`. Test stacks the broker

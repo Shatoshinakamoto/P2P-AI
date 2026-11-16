@@ -1,3 +1,21 @@
+## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
+
+Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guides: [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/gateway-scheduler.md](features/gateway-scheduler.md).
+
+### Changed
+- `deploy/peer-node/compose.yml`: the node sets `dns_opt: ["timeout:1", "attempts:2"]` in the default layout (the Go node behind the gateway relay resolves only `ollama` and `gateway-relay`), so a dead `ollama` container costs about 2 s instead of 4 to 8 s before the node fails jobs over. `compose.direct-gateway.yml` and its three per-OS twins reset it (`dns_opt: !reset []`): there the node resolves the public gateway name itself.
+- `deploy/volunteer/compose.yml` and `compose.windows.yml`: the same bound on `p2p-node` and `p2p-node-windows`, which are always the Go node on internal networks.
+- Admission: no change on purpose. When every node for a model is only full and nothing failed, the gateway keeps answering `503 no_capacity` with `Retry-After` at once; it does not queue requests (decided 2026-11-16).
+
+### Added
+- `scripts/test_node_dns_opt.py`: renders the integration, peer-node and volunteer layouts with `docker compose config` and checks where the bound applies; CI runs it.
+
+### Tests
+- `scripts/test_node_dns_opt.py`, 5 tests ([run](../HistoryTest/runs/2026-11-16_064501Z_peer-node_62a9b7e/RUN.md)). The setup.sh tests (`test_peer_node_relay.py`, `test_volunteer_roles.py`) cannot run on the Windows PC, where a plain `bash` starts WSL's; that run is kept as invalid ([run](../HistoryTest/runs/2026-11-16_064114Z_peer-node_3453c84/RUN.md)), and the Linux retest runs them.
+
+### Dependencies
+- None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
+
 ## 2026-11-16 - Desktop app, Gateway view: API keys for people
 
 Restructure step 7 (phase 2), third part. Guide: [features/desktop-app.md](features/desktop-app.md)
