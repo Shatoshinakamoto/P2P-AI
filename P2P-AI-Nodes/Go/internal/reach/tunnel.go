@@ -1,0 +1,273 @@
+package reach
+
+// tunnel.go: the gateway side of the relay (`p2preach serve`). The agent holds one outbound TLS control channel to a
+// relay and, for every dialer the relay announces, opens a data connection to the relay and splices it to a local
+// port the operator allowed. The gateway itself is unchanged: it sees an ordinary TCP connection from the agent and
+// runs its own TLS with the node (design R2). Protocol: relayproto.go.
+//
+// Inputs / trust boundaries: the relay is semi-trusted. Its certificate is verified (system roots or the operator's
+// CA), but a relay may still send any connect message, so the port in each message is checked against the
+// operator's forward map and nothing else can be reached (CWE-441, CWE-918). Bytes spliced from the relay are the
+// node's TLS, checked by the gateway.
+// Outputs: TCP connections to the allowed local targets; one log line per session and per forwarded connection
+// (port, outcome, bytes, never addresses or content, CWE-532).
+//
+// Security controls:
+//   - CWE-295, NIST SC-8: TLS 1.2 minimum to the relay with full certificate and host name verification. There is no
+//     option to skip verification.
+//   - CWE-290, CWE-294: the registration signs the relay's nonce and the host name this agent verified, so a
+//     relay cannot replay it at another relay.
+//   - CWE-400, CWE-770: a cap on forwarded connections at once, dial timeouts, and capped reconnect backoff with
+//     jitter (no reconnect storm against a relay that is down).
+//
+// Dependencies: Go standard library only.
+
+import (
+	"bufio"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math/big"
+	"net"
+	"time"
+)
+
+// TunnelConfig sets up the gateway side of a relay.
+type TunnelConfig struct {
+	RelayAddr string         // relay host:port to dial
+	RelayName string         // the relay's TLS host name; also the name the registration signs
+	RootCAs   *x509.CertPool // nil = system roots
+	Key       ed25519.PrivateKey
+	// Forward maps each port that dialers may ask for to the local host:port it reaches. Any other port is refused.
+	Forward     map[int]string
+	MaxConns    int           // forwarded connections at once (default 64)
+	DialTimeout time.Duration // to the relay and to local targets (default 10 s)
+	IdleTimeout time.Duration // a forwarded stream silent this long is closed (default 5 min)
+	Logf        func(format string, args ...any)
+	// OnRegistered, when set, is called after each successful registration (tests, status view).
+	OnRegistered func()
+}
+
+// tunnelDefaults checks cfg and fills in defaults.
+func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
+	if cfg.RelayAddr == "" || cfg.RelayName == "" {
+		return cfg, errors.New("reach: tunnel needs the relay address and host name")
+	}
+	if len(cfg.Key) != ed25519.PrivateKeySize {
+		return cfg, errors.New("reach: tunnel needs the gateway's Ed25519 key")
+	}
+	if len(cfg.Forward) == 0 {
+		return cfg, errors.New("reach: tunnel needs at least one forwarded port")
+	}
+	for p, t := range cfg.Forward {
+		if p < 1 || p > 65535 {
+			return cfg, fmt.Errorf("reach: forwarded port %d out of range", p)
+		}
+		if _, _, err := net.SplitHostPort(t); err != nil {
+			return cfg, fmt.Errorf("reach: forward target for port %d: %v", p, err)
+		}
+	}
+	if cfg.MaxConns <= 0 {
+		cfg.MaxConns = 64
+	}
+	if cfg.DialTimeout <= 0 {
+		cfg.DialTimeout = 10 * time.Second
+	}
+	if cfg.IdleTimeout <= 0 {
+		cfg.IdleTimeout = 5 * time.Minute
+	}
+	if cfg.Logf == nil {
+		cfg.Logf = log.Printf
+	}
+	return cfg, nil
+}
+
+// relayTLS is the client TLS configuration for a relay.
+//
+// Security: verification is always on (CWE-295); TLS 1.2 minimum (NIST SP 800-52r2).
+func relayTLS(name string, roots *x509.CertPool) *tls.Config {
+	return &tls.Config{ServerName: name, RootCAs: roots, MinVersion: tls.VersionTLS12}
+}
+
+// dialRelay opens a verified TLS connection to the relay.
+func dialRelay(ctx context.Context, addr, name string, roots *x509.CertPool, timeout time.Duration) (*tls.Conn, error) {
+	d := tls.Dialer{NetDialer: &net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}, Config: relayTLS(name, roots)}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	c, err := d.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	return c.(*tls.Conn), nil
+}
+
+// RunTunnel keeps a tunnel to the relay until ctx ends, reconnecting with capped exponential backoff and jitter.
+// It returns nil when ctx ends, or an error for a configuration problem.
+func RunTunnel(ctx context.Context, cfg TunnelConfig) error {
+	cfg, err := tunnelDefaults(cfg)
+	if err != nil {
+		return err
+	}
+	sem := make(chan struct{}, cfg.MaxConns)
+	backoff := time.Second
+	for ctx.Err() == nil {
+		start := time.Now()
+		err := tunnelOnce(ctx, cfg, sem)
+		if ctx.Err() != nil {
+			return nil
+		}
+		var refused *refusedError
+		if errors.As(err, &refused) && refused.code == "not_allowed" {
+			backoff = time.Minute // an allow-list refusal does not change quickly
+		} else if time.Since(start) > time.Minute {
+			backoff = time.Second // a session that held is not a failure streak
+		}
+		cfg.Logf("reach tunnel kind=session outcome=ended err=%q retry_s=%d", errText(err), int(backoff/time.Second))
+		// SECURITY: jitter of up to a quarter keeps many gateways from reconnecting in step (CWE-400).
+		j, _ := rand.Int(rand.Reader, big.NewInt(int64(backoff/4)+1))
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(backoff + time.Duration(j.Int64())):
+		}
+		backoff = min(backoff*2, time.Minute)
+	}
+	return nil
+}
+
+type refusedError struct{ code string }
+
+func (e *refusedError) Error() string { return "reach: relay refused registration: " + e.code }
+
+func errText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+// tunnelOnce runs one control session: register, then serve connect messages until the channel fails.
+func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}) error {
+	c, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RootCAs, cfg.DialTimeout)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() { <-ctx.Done(); _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(cfg.DialTimeout))
+	if _, err := io.WriteString(c, "TUNNEL\n"); err != nil {
+		return err
+	}
+	br := bufio.NewReaderSize(c, 4096)
+	ch, err := readMsg(br)
+	if err != nil {
+		return err
+	}
+	// SECURITY: the relay must name itself as the host this agent verified; the signature covers that name
+	// (CWE-290, CWE-294).
+	if ch.T != "challenge" || !nonceRe.MatchString(ch.Nonce) || ch.Relay != cfg.RelayName {
+		return errors.New("reach: bad challenge from relay")
+	}
+	if err := writeMsg(c, signRegistration(cfg.Key, ch.Nonce, cfg.RelayName)); err != nil {
+		return err
+	}
+	ok, err := readMsg(br)
+	if err != nil {
+		return err
+	}
+	if ok.T == "error" {
+		return &refusedError{code: ok.Code}
+	}
+	if ok.T != "ok" {
+		return errors.New("reach: unexpected relay answer")
+	}
+	_ = c.SetDeadline(time.Time{})
+	cfg.Logf("reach tunnel kind=register outcome=ok gateway=%s", GatewayIDOf(cfg.Key.Public().(ed25519.PublicKey)))
+	if cfg.OnRegistered != nil {
+		cfg.OnRegistered()
+	}
+	// Pings keep NAT mappings and the relay's silence timer alive; writes are serialised by this goroutine alone.
+	pingErr := make(chan error, 1)
+	go func() {
+		t := time.NewTicker(pingEvery * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				_ = c.SetWriteDeadline(time.Now().Add(10 * time.Second))
+				if err := writeMsg(c, controlMsg{T: "ping"}); err != nil {
+					pingErr <- err
+					return
+				}
+			}
+		}
+	}()
+	for {
+		// SECURITY: a relay that stops answering pings is dropped and redialled (CWE-400).
+		_ = c.SetReadDeadline(time.Now().Add(controlSilenceS * time.Second))
+		m, err := readMsg(br)
+		if err != nil {
+			select {
+			case perr := <-pingErr:
+				return perr
+			default:
+			}
+			return err
+		}
+		switch m.T {
+		case "pong":
+		case "connect":
+			target, allowed := cfg.Forward[m.Port]
+			// SECURITY: only an id of the right shape and a port the operator allowed (CWE-441, CWE-20).
+			if !connIDRe.MatchString(m.ID) || !allowed {
+				cfg.Logf("reach tunnel kind=connect port=%d outcome=refused:port", m.Port)
+				continue
+			}
+			select {
+			case sem <- struct{}{}:
+			default:
+				cfg.Logf("reach tunnel kind=connect port=%d outcome=refused:busy", m.Port)
+				continue
+			}
+			go func(id string, port int) {
+				defer func() { <-sem }()
+				forwardOne(ctx, cfg, id, port, target)
+			}(m.ID, m.Port)
+		default:
+			return errors.New("reach: unexpected control message")
+		}
+	}
+}
+
+// forwardOne opens the data connection for connection id and splices it to the local target.
+func forwardOne(ctx context.Context, cfg TunnelConfig, id string, port int, target string) {
+	start := time.Now()
+	local, err := (&net.Dialer{Timeout: cfg.DialTimeout}).DialContext(ctx, "tcp", target)
+	if err != nil {
+		cfg.Logf("reach tunnel kind=connect port=%d outcome=failed:local", port)
+		return
+	}
+	defer local.Close()
+	data, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RootCAs, cfg.DialTimeout)
+	if err != nil {
+		cfg.Logf("reach tunnel kind=connect port=%d outcome=failed:relay", port)
+		return
+	}
+	defer data.Close()
+	if _, err := io.WriteString(data, "DATA "+id+"\n"); err != nil {
+		return
+	}
+	up, down := splice(data, data, local, cfg.IdleTimeout)
+	cfg.Logf("reach tunnel kind=connect port=%d outcome=ok bytes_in=%d bytes_out=%d ms=%d", port, up, down,
+		time.Since(start).Milliseconds())
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9d6fec6fbad00d8d2489bc2094d60fa5f6f454ee4f779bfa8caf4ee1d54a59b3",
+   "size": 1643
+  },
+  "command.txt": {
+   "sha256": "b1a064b806e52ed4867079a859eabac57209836a1cd4b1090113460334380e33",
+   "size": 317
+  },
+  "environment.md": {
+   "sha256": "7fdcb8bee1052ac2ae66f26c7560c84e81f27c13cfb30ec61e46b8270504afa1",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "8dcfc4ed93f7fe5c9246ac8acb61e20ca33343f5086b9c64220173570b2d50a7",
+   "size": 18453
+  },
+  "results/summary.txt": {
+   "sha256": "d8fcbec71e430df6670ed37218401406bc3ca60af06e99b6a534ba56b1f320c0",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b4a0ca15a85c773bc611ab4d6e815bd537f858e0ce2c5d8fadfa1e30eb575295",
+  "run_id": "2026-11-16_164130Z_reach_a211f5d"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a211f5d4e2c593cf5c3e9511c934b4790d95ef20",
+  "count_unit": "tests",
+  "date_utc": "2026-11-16T16:41:36Z",
+  "dirty": false,
+  "duration_s": 57.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_164136Z_reach_a211f5d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 9
+   }
+  },
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

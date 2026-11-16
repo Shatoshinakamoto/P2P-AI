@@ -54,6 +54,10 @@ services:
       P2P_EGRESS_RATE_PER_MIN: ${P2P_RELAY_RATE_PER_MIN:-120}
       P2P_EGRESS_MAX_CONNS: ${P2P_RELAY_MAX_CONNS:-16}
       P2P_EGRESS_IDLE_S: ${P2P_RELAY_IDLE_S:-300}
+      # A gateway behind NAT with no port forwarding (ADR-026 phase 1): P2P_RELAY_TARGETS names it as
+      # <gateway id>.reach.p2p-ai.invalid:<port> and these are its relays (https URLs from its signed advert).
+      # Empty (default) = off. The relay hop is verified TLS; the node's own TLS and pin run inside it.
+      P2P_EGRESS_REACH_RELAYS: ${P2P_RELAY_REACH_RELAYS:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27b94298635922bb18a1bd60b7924d233a6541076c6155e66034fec6e98d4cc8",
+   "size": 2389
+  },
+  "artifacts/reach-ct-run.ps1": {
+   "sha256": "15b16e74be90ea36f410922dbc36c05f626f4c0a24993b9cef5656b59d84edab",
+   "size": 1691
+  },
+  "command.txt": {
+   "sha256": "46083e29af00b80fb90cb604d62edaba99904b1fad3f8ce5809a714ef18f75e9",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "0d63dfd1de3e29b688b128c6cd1e38362d31254828bde24c26cc9bb601a7208e",
+   "size": 126
+  },
+  "logs/reach-ct-out.txt": {
+   "sha256": "35a080dfef14de6b9a1582d6cabacbd5e209a7f0b88903c0a460fcb2c23cfcf6",
+   "size": 5408
+  },
+  "results/summary.txt": {
+   "sha256": "063cbf41c591c441b707cf83bb908a4b01529d4536e081fb6616859416a7ccd1",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f634b261300a0f2c958a17c68d3debbd34152843fd86b407fb16406819fc6d5",
+  "run_id": "2026-11-16_162323Z_reach_130cf66"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-16T16:41:30Z",
+  "commit": "a211f5d",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:41:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_164130Z_reach_a211f5d",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
