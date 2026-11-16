@@ -823,3 +823,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_144948Z_desktop_e7d43f8,2026-11-16T14:49:48Z,desktop,e7d43f8,claude/project-thread-ewve7w,user PC (Windows),pass,,,,Desktop app on Windows: Check this computer shows Docker and Ollama (dk13)
 2026-11-16_144953Z_desktop_e7d43f8,2026-11-16T14:49:53Z,desktop,e7d43f8,claude/project-thread-ewve7w,cloud container,pass,,,,Desktop core and view checks for the host check (cloud)
 2026-11-16_151549Z_docs_86dc692,2026-11-16T15:15:49Z,docs,86dc692,claude/project-thread-1y6zcp,cloud container,pass,,,,Link check of the desktop visibility and redesign plan
+2026-11-16_154408Z_docs_013145c,2026-11-16T15:44:08Z,docs,013145c,PR 512,cloud container,pass,,,,Link check after recording ADR-026
