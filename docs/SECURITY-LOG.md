@@ -1,3 +1,13 @@
+## 2026-11-16 — Desktop app read-only views of containers and the gateway admin API (redesign R2)
+- **Type:** hardening (new read paths)
+- **CVE / CWE / advisory:** none. CWE-88, CWE-20, CWE-79, CWE-117, CWE-400, CWE-1333, CWE-522; NIST AC-6, AU-9.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/observe.rs` (new), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (five new commands, `compose` streams), `P2P-AI-Desktop/app/src/` (new pages).
+- **What changed:** the app reads `docker compose -p p2p-volunteer ps/logs` and the gateway's `/v1/status`, `/v1/admin/usage/history`, `/v1/admin/jobs` and `/v1/admin/audit`. A container name must pass an allow-list that can never start with `-`, and the log line count is clamped. Every string from Docker or the gateway is cut and stripped of control characters in Rust, and lists are capped. The admin key stays in Rust (TLS to 127.0.0.1 with the stack's own CA, as before). The log filter is a substring test, not a regex. Automatic refresh is opt-in.
+- **Why it is secure now:** no typed or clicked value can add a Docker option (CWE-88) or reach another Compose project (NIST AC-6); hostile text renders as text (CWE-79) and cannot forge log lines (CWE-117); memory and polling are bounded (CWE-400); typed text cannot cause catastrophic backtracking (CWE-1333).
+- **Dependency check:** no new dependency; `npm audit` 2026-11-16: 0 vulnerabilities.
+- **Verification:** [run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md) (core tests incl. the allow-list and parsers, view tests, build, audit); [run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md) (UI smoke test with hostile text in a node name, a log line and an audit path, 26 of 26). PC build pending.
+
 ## 2026-11-16 — Desktop app view moved to React; new UI dependencies
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-79, CWE-20, CWE-1104 (third-party components).

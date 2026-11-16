@@ -15,7 +15,7 @@
 
 **Status:** plan, 2026-11-16. Asked by Pheonix on 2026-11-16 ("what other things can we include in the
 desktop application ... then restructure it to a modern React TypeScript UI"). Pheonix answered the four decisions in
-[section 6](#6-decisions-for-pheonix) on 2026-11-16 (ADR-027); the R0 mockup was approved the same day and R1 (the port) was finished and checked on the PC the same day; R2 is next.
+[section 6](#6-decisions-for-pheonix) on 2026-11-16 (ADR-027); the R0 mockup was approved the same day and R1 (the port) was finished and checked on the PC the same day; R2 started the same evening.
 Back to the [restructure goals](README.md) and the [desktop app plan](desktop-app.md).
 
 STUN / NAT traversal and TandemForge interoperability are planned in their own threads; this page only leaves room for
@@ -177,7 +177,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 |---|---|---|
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](../features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](../../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
-| R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC |
+| R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), live Start log and the Home fix are built and pass in the cloud ([run](../../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Next: key limit edits (needs a gateway route), then G-4, G-5, G-6, G-8, G-9, G-13, G-14, G-16 |
 | R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |

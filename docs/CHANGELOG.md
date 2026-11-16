@@ -1,3 +1,22 @@
+## 2026-11-16 - Desktop app: Containers and logs, Gateway overview, Live jobs and Audit log (redesign R2)
+
+Phase R2 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md), started after Pheonix said "Yes start it and continue on". Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Pages **Containers and logs** (state, health, image; newest log lines of one container with a text filter), **Gateway overview** (version, nodes online, 24 h tokens and requests with an hourly chart, nodes, heaviest keys), **Live jobs** and **Audit log** (filter by kind). All read-only, with opt-in 5 s refresh.
+- Rust commands `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`; core module `observe.rs` that parses and bounds the answers.
+- `tests/view.test.ts` (pages per role, container tone, durations, compact numbers, log filter).
+
+### Changed
+- Start and Stop stream Docker's output into the live log line by line, like Set up.
+- The page grows with long content, so the sidebar runs to the bottom.
+
+### Fixed
+- Home's "Running now" showed the shared Setup log (after Show command, the command); it now shows its own container table.
+
+### Tests
+- Cloud: core 33 tests, view 15 tests, build, audit 0 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)).
+
 ## 2026-11-16 - Desktop app: React + TypeScript view with the approved look (redesign R1)
 
 Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (ADR-027), after Pheonix approved the mockup. Guide: [features/desktop-app.md](features/desktop-app.md).
