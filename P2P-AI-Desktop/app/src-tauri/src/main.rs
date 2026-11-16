@@ -3,13 +3,14 @@
 //! Purpose: give volunteers a window instead of setup commands. The webview shows one control per entry of
 //! `deploy/volunteer/options.json`; this file exposes a handful of typed commands that call `p2p-desktop-core` and
 //! start `setup.sh` or `docker compose` with fixed argument lists. The Gateway view (phase 2) adds `issue_join`,
-//! which writes a join file for a volunteer.
+//! which writes a join file for a volunteer, and `nodes` and `set_approval`, which list, approve and revoke the
+//! nodes attached to this gateway through its admin API on 127.0.0.1.
 //!
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these seven commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -30,7 +31,7 @@
 #[cfg(all(dev, not(debug_assertions)))]
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
-use p2p_desktop_core::{build_args, issue, Catalog, JoinFile, Request};
+use p2p_desktop_core::{build_args, issue, Admin, Attached, Catalog, JoinFile, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -204,6 +205,48 @@ fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String
     })
 }
 
+/// Lists the nodes attached to this gateway (Gateway view, node approval).
+///
+/// Security: the admin key and the CA are read in Rust from the setup folder; the call goes to 127.0.0.1 over TLS to
+/// the stack's own CA only. The webview gets the typed list, never the key (CWE-522, NIST SC-8).
+#[tauri::command]
+async fn nodes(dir: String) -> Result<Attached, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.attached())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the node list stopped unexpectedly".to_string())?
+}
+
+/// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
+///
+/// Security: the peer id and trust level are allow-listed in the core before any request (CWE-20); the view asks
+/// before approving, because an approved node receives users' prompts (NIST AC-3).
+#[tauri::command]
+async fn set_approval(
+    dir: String,
+    peer_id: String,
+    approve: bool,
+    trust: String,
+) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let r = if approve {
+            let t = (!trust.is_empty()).then_some(trust.as_str());
+            a.approve(&peer_id, t)
+        } else {
+            a.revoke(&peer_id)
+        };
+        r.map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the approval stopped unexpectedly".to_string())?
+}
+
 /// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
 #[tauri::command]
 async fn run_setup(dir: String, request: RequestDto) -> Result<RunResult, String> {
@@ -308,6 +351,8 @@ fn main() {
             preview_command,
             import_join,
             issue_join,
+            nodes,
+            set_approval,
             run_setup,
             status,
             compose
