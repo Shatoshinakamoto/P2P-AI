@@ -11,7 +11,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these twelve commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirteen commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -33,7 +33,7 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, issue, keys, Admin, Attached, Catalog, JoinFile, KeyRow, Request,
+    build_args, current, issue, keys, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -177,6 +177,22 @@ fn load_options(dir: String) -> Result<String, String> {
     catalog(&d)?;
     std::fs::read_to_string(d.join("options.json"))
         .map_err(|_| "options.json cannot be read".into())
+}
+
+/// The choices of the setup already in this folder, read back from its `.env`, or None when there is none yet.
+///
+/// Security: `.env` holds no secrets (setup.sh keeps them in secrets/); it is read only when it is a regular file of
+/// at most 64 KB (CWE-59, CWE-400), and every value must pass the options list's allow-list or is dropped (CWE-20).
+#[tauri::command]
+fn current_setup(dir: String) -> Result<Option<Current>, String> {
+    let d = setup_dir(&dir)?;
+    let env = d.join(".env");
+    match std::fs::symlink_metadata(&env) {
+        Ok(m) if m.is_file() && m.len() <= 64 << 10 => {}
+        _ => return Ok(None),
+    }
+    let text = std::fs::read_to_string(&env).map_err(|_| ".env cannot be read".to_string())?;
+    Ok(current::from_env(&catalog(&d)?, &text))
 }
 
 /// Shows the exact setup command the choices make, without running it.
@@ -495,6 +511,7 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             load_options,
+            current_setup,
             preview_command,
             import_join,
             issue_join,

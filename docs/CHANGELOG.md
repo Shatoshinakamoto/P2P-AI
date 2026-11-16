@@ -17,6 +17,17 @@ Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guide
 
 ### Dependencies
 - None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
+## 2026-11-16 - Desktop app: Open shows an existing setup's choices
+
+Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `current` module. It reads an existing setup's role and seven choices back from its `.env` (node name, gateway id, public host, models, hardware profile, gateway address, pin). Each value must pass the options list's allow-list or it is dropped.
+- Desktop app: **Open** on a folder that already has a setup fills the form with those choices and switches to its role, through a thirteenth command, `current_setup`.
+
+### Test evidence
+- EVIDENCE
+
 ## 2026-11-16 - Desktop app: live setup log
 
 Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)

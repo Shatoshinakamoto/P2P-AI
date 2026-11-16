@@ -118,7 +118,18 @@ $("load").addEventListener("click", async () => {
   const text = await call<string>("load_options", { dir: dir() });
   if (text === null) return;
   list = parseList(text);
-  out("Options loaded. Hover over a setting to see what it does.");
+  // An existing setup in this folder: show its choices instead of the defaults (read back from .env in Rust, each
+  // value already checked against the options list). The person changes what they need and sets up with Replace.
+  const now = await call<{ role: string; values: Record<string, Value> } | null>("current_setup", { dir: dir() });
+  for (const k of Object.keys(values)) delete values[k];
+  if (now) {
+    role = now.role;
+    Object.assign(values, now.values);
+    out("This folder already has a setup; the form shows its current choices. Change what you need, tick Replace " +
+      "the existing setup files and press Set up." + (role === "node" ? " For a node, import the join file again first." : ""));
+  } else {
+    out("Options loaded. Hover over a setting to see what it does.");
+  }
   draw();
 });
 document.querySelectorAll<HTMLButtonElement>(".switch button").forEach((b) =>

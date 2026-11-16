@@ -110,6 +110,16 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
 
+### Reading an existing setup back (added 2026-11-16)
+
+`current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
+when the text is not a setup's `.env`. The role comes from `COMPOSE_PROFILES` and `P2P_NODE_SCALE` (gateway profile
+and scale 0: `gateway`; gateway profile: `both`; none: `node`). These keys fill options when the role offers them and
+the options list allows the value: `P2P_NODE_NAME` (name), `P2P_GATEWAY_ID` (gateway-id), `P2P_PUBLIC_HOST`
+(public-host), `P2P_NODE_MODELS` (models), `P2P_HARDWARE_PROFILE` (hardware), `P2P_GATEWAY_NODE_URL` (gateway-url) and
+`P2P_NODE_TLS_PIN_SHA256` (pin). Everything else keeps its default: the other keys are derived by setup or lossy (the
+web mode). Hardware and models are the values setup resolved (for example `gpu-large`, not `auto`).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
