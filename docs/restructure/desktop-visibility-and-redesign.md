@@ -175,8 +175,8 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 
 | Phase | What | Done when |
 |---|---|---|
-| R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look |
-| R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green |
+| R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
+| R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](../features/desktop-app.md)): cloud checks and the UI smoke test pass; the PC window check is next |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC |
 | R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |

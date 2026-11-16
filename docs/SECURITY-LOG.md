@@ -1,3 +1,13 @@
+## 2026-11-16 — Desktop app view moved to React; new UI dependencies
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-79, CWE-20, CWE-1104 (third-party components).
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/app` (`src/`, `index.html`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `src-tauri/tauri.conf.json` window size only).
+- **What changed:** the view is rendered by React (text only, no `dangerouslySetInnerHTML`) instead of hand-written DOM code with `textContent`. Confirmations use the native `<dialog>` with Cancel as the default instead of `window.confirm`. Eight npm packages were added, pinned exactly with lockfile integrity hashes. The CSP is unchanged.
+- **Why it is secure now:** React escapes every value it renders (ASVS V5.3.3); Tailwind builds one CSS file and lucide icons are inline SVG, so the CSP `style-src 'self'` and `script-src 'self'` still hold with no `unsafe-inline` (ASVS V14.4); Radix's dialog was not used because its scroll lock injects a `<style>` element the CSP refuses. Approve and delete still need an explicit click (NIST AC-2, AC-3). Versions were chosen at least 14 days old where a newer one was very recent (lucide-react, tailwindcss), to lower the risk of a compromised fresh release (NIST SP 800-161, SLSA).
+- **Dependency check:** `npm audit` 2026-11-16: 0 vulnerabilities in the whole tree (and with `--omit=dev --audit-level=high` as CI runs it).
+- **Verification:** [run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md) (check, tests, build, audit); [run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md) (UI smoke test 20/20 under the real CSP: no violations, no remote requests, a node named `<img src=x onerror=alert(1)>` rendered as text, Cancel approves and deletes nothing).
+
 ## 2026-11-16 — Connectivity agent `p2preach` 0.1.0 (STUN client and responder)
 - **Type:** hardening (new network-facing component)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-130, CWE-345, CWE-406, CWE-770, CWE-918, CWE-250, CWE-359, CWE-532; NIST SC-5, SC-7, SI-10, AU-9.

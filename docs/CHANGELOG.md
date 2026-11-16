@@ -1,3 +1,25 @@
+## 2026-11-16 - Desktop app: React + TypeScript view with the approved look (redesign R1)
+
+Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (ADR-027), after Pheonix approved the mockup. Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Changed
+- `P2P-AI-Desktop/app`: the view is now React 19 + TypeScript with Tailwind CSS 4: a sidebar with the Node/Both/Gateway switch and the pages, light and dark themes (follow the system by default), a message bar for results and errors. Every control of the first page moved without changing what it does: Setup (folder, Docker and Ollama line, join file import, all choices with hover hints, Replace, Show command, Set up, Start, Stop, Status, live log), Nodes and join files, API keys for people. Start and Stop are also in the header.
+- Confirmations (approve a node, delete a key, the double question for options that open something) use an in-app dialog whose default answer is Cancel, instead of `window.confirm`.
+- Window 1200 x 820 (was 1000 x 760), at least 900 x 600.
+
+### Added
+- Pages for Home (Docker and Ollama check, container status) and Settings (theme); the planned pages are in the sidebar marked "soon".
+- `tests/ui-smoke.mjs` (`npm run ui-smoke`): the built view under the app's CSP in headless Chromium with a mocked IPC layer, 10 checks in light and dark, screenshots.
+
+### Removed
+- `src/main.ts` (replaced by `src/main.tsx`, `src/App.tsx` and `src/pages/`).
+
+### Dependencies
+- react 19.3.1, react-dom 19.3.1, @radix-ui/react-tooltip 1.4.1, lucide-react 1.66.0; dev: tailwindcss 4.3.4, @tailwindcss/vite 4.3.4, @types/react 19.3.0, @types/react-dom 19.3.0. All pinned exactly; `npm audit` 0 vulnerabilities on 2026-11-16.
+
+### Tests
+- Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). The Tauri window on the PC is still to check.
+
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 
 The first step of ADR-026, which Pheonix accepted on 2026-11-16 ("Go with recommendations"). Guide: [commands/p2preach.md](commands/p2preach.md).
