@@ -1,3 +1,19 @@
+## 2026-11-16 - Python node: `gateway_dial` for gateways behind NAT (ADR-026, ADR-028 phase 3)
+
+For TandemForge phase 3 (Pheonix's "Continue", 2026-11-16), and usable by any Python node outside the volunteer stack.
+
+### Added
+- Python node setting `gateway_dial` (NODE-SPEC section 10): a loopback `host:port` that the gateway connection's TCP
+  goes to, for `p2preach dial` in front of a gateway reached as `https://<id>.reach.p2p-ai.invalid:PORT`. TLS still
+  checks the gateway URL's host name, the CA and the pins end to end. Only `127.0.0.1`, `[::1]` and `localhost`; needs
+  an https gateway URL; refused with `discovery: "auto"`.
+- Python node discovery entries carry `relays` (the advert's relay URLs, else an empty list)
+  ([features/node-discovery.md](features/node-discovery.md)).
+
+### Tests
+- Python node suite: 869 passed, 7 skipped, including 15 new `gateway_dial` tests through a real TLS server and a plain
+  TCP forwarder ([run](../HistoryTest/runs/2026-11-16_234940Z_node-python_d26ae89/RUN.md)).
+
 ## 2026-11-16 - TandemForge can join a gateway as an inference-only node (ADR-028 phase 2)
 
 Continues Pheonix's go of 2026-11-16. The code is in the TandemForge repository: the Python node `p2pnode` is copied
