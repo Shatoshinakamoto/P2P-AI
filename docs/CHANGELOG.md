@@ -26,7 +26,7 @@ Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/de
 - Desktop app: **Open** on a folder that already has a setup fills the form with those choices and switches to its role, through a thirteenth command, `current_setup`.
 
 ### Test evidence
-- EVIDENCE
+- PC: [2026-11-16_075154Z_desktop_29da40f](../HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), pass: Open on a gateway test setup switched the form to Gateway with its public host, and Show command gave `setup.sh --role gateway --public-host 127.0.0.1`. Cloud: [2026-11-16_075155Z_desktop_29da40f](../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md), core 26 of 26, view 9 of 9.
 
 ## 2026-11-16 - Desktop app: live setup log
 

@@ -16,7 +16,7 @@
 - **What changed:** Open fills the form from the folder's `.env`. The file is read only when it is a regular file of at most 64 KB; lines over 4 KB are skipped. Only seven fixed keys are read, and each value must pass the options list's allow-list for its option and role (a value starting with `-` is refused, as before). No secret is read; the token stays a file and a node imports its join file again.
 - **Why it is secure now:** an edited `.env` can at most leave a default in place; it cannot add an option, a flag or a value the list refuses (CWE-20). The values still reach `setup.sh` only through `build_args` (CWE-78, CWE-88).
 - **Dependency check:** no new dependency.
-- **Verification:** EVIDENCE
+- **Verification:** `tests/current_setup.rs` (2 tests, incl. an edited `.env` whose every value is refused). PC: [2026-11-16_075154Z_desktop_29da40f](../HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), pass: Open on a gateway test setup switched the form to Gateway with its public host, and Show command gave `setup.sh --role gateway --public-host 127.0.0.1`. Cloud: [2026-11-16_075155Z_desktop_29da40f](../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md), core 26 of 26, view 9 of 9.
 
 ## 2026-11-16 — Desktop app streams setup output (live log)
 - **Type:** hardening (changed output path)

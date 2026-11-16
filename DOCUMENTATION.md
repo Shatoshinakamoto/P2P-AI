@@ -12497,6 +12497,16 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
 
+#### Reading an existing setup back (added 2026-11-16)
+
+`current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
+when the text is not a setup's `.env`. The role comes from `COMPOSE_PROFILES` and `P2P_NODE_SCALE` (gateway profile
+and scale 0: `gateway`; gateway profile: `both`; none: `node`). These keys fill options when the role offers them and
+the options list allows the value: `P2P_NODE_NAME` (name), `P2P_GATEWAY_ID` (gateway-id), `P2P_PUBLIC_HOST`
+(public-host), `P2P_NODE_MODELS` (models), `P2P_HARDWARE_PROFILE` (hardware), `P2P_GATEWAY_NODE_URL` (gateway-url) and
+`P2P_NODE_TLS_PIN_SHA256` (pin). Everything else keeps its default: the other keys are derived by setup or lossy (the
+web mode). Hardware and models are the values setup resolved (for example `gpu-large`, not `auto`).
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
@@ -12587,6 +12597,7 @@ this crate.
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
+* With `tests/current_setup.rs` (reading `.env` back, 2 more): 26 of 26, [2026-11-16_075155Z_desktop_29da40f](HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * With `tests/gateway_keys.rs` (API keys, 3 more): 24 of 24, [2026-11-16_062728Z_desktop_a6fbd52](HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md); also 24 of 24 on Windows in [2026-11-16_062723Z_desktop_91738de](HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), after `tests/data/test-ca.pem` was committed (it had been ignored by `*.pem`, so a fresh checkout could not build the tests).
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).
 
@@ -12638,7 +12649,7 @@ sequenceDiagram
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
 | View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
-| Shell | `src-tauri/src/main.rs` | Twelve commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
+| Shell | `src-tauri/src/main.rs` | Thirteen commands: `load_options`, `current_setup`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](docs/configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
@@ -12649,7 +12660,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twelve typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirteen typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
@@ -12657,6 +12668,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A written join file leaks the token | Built in Rust from the setup folder; written new and owner-only, never over an existing file; the page gets the id, URL and expiry only; the view tells the operator to send it privately | CWE-522, CWE-532, CWE-59 |
 | A node gets users' prompts by mistake | Approve asks first, naming the node and its claimed hardware, which become its limits; Revoke stops it at once. The admin key stays in Rust and goes only to 127.0.0.1 over TLS to the stack's CA | NIST AC-3, CWE-522 |
 | An API key leaks | A new key goes from the gateway's answer into a new owner-only file in Rust; the page gets its id and name only; only user keys are made, the root key cannot be deleted | CWE-522, CWE-532, NIST AC-6 |
+| An edited `.env` steers the form | Only seven fixed keys are read; each value must pass the options list's allow-list for that option and role or it is dropped; no secret is read | CWE-20, NIST SI-10 |
 | Hostile node names | Node names and models are other people's claims: bounded in Rust, shown with `textContent` | CWE-79 |
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]`; the live log masks every line in Rust before it is sent, cuts lines at 4 KB and keeps 400 lines in the view | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
@@ -12678,6 +12690,11 @@ npm run tauri build    # an installer for this platform
 In the window: type the full path of `deploy/volunteer` and press **Open**; pick the role; for **Node**, type the join
 file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
 command; **Set up** runs it and shows its log as it goes; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](docs/commands/desktop-app.md).
+
+**Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
+role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read
+back from `.env`. Change what you need, tick **Replace the existing setup files** and press **Set up**. A node must
+import its join file again (the token is never read back). Other settings show their defaults.
 
 **Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
 volunteers** box writes one file per volunteer: type where to save it (a new name, for example
@@ -12733,6 +12750,7 @@ work with its current claims as limits and the trust level picked above the list
 
 ### 8. Test evidence
 
+* Open an existing setup: [2026-11-16_075154Z_desktop_29da40f](HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), **pass**: the form switched to the setup's role (Gateway) and showed its public host; Show command matched. Cloud: [2026-11-16_075155Z_desktop_29da40f](HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * Live setup log: [2026-11-16_070951Z_desktop_fdc4338](HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), **pass**. Set up was pressed in the window on Windows for the first time: it failed at once (a `\\?\` path for setup.ps1), was fixed, then ran with its log streaming in and following the newest line, without a console window, exit 0. Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md).
 * Gateway view, API keys: [2026-11-16_062723Z_desktop_91738de](HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), **pass**. On the PC, against a real gateway: a key made in the window worked (HTTP 200), was listed with its cap and trust level, and after Delete was refused (401); an existing file name was refused without making a key. Core and view: [2026-11-16_062728Z_desktop_a6fbd52](HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md).
 * Gateway view, node approval: [2026-11-16_025900Z_desktop_805747e](HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), **pass**. On the PC, a node with a mock Ollama joined a real gateway over the LAN. In the window it was listed as waiting, approved after the confirmation (then routed), and revoked. Core tests: [2026-11-16_030212Z_desktop_805747e](HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).

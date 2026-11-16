@@ -1,0 +1,183 @@
+== date Mon 11/16/2026  2:48:53.86
+SHA256 hash of dk12-src-29da40f4.tar.gz:
+54aec898da01134e4ea3498bfbe84780e4a15ab5cfbb0ac70f2660ff75e608c4
+CertUtil: -hashfile command completed successfully.
+extracted
+== npm ci
+
+added 22 packages in 2s
+npm-ci-exit 0
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+check-exit 0
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts
+
+✔ another schema is refused (0.9427ms)
+✔ layout shows only the role's options, without the role switch (1.0325ms)
+✔ a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings (0.1682ms)
+✔ requires switches options off and toRequest drops them (0.8435ms)
+✔ hidden, default and unknown values never reach the request (0.1405ms)
+✔ opens options must be confirmed (0.2031ms)
+✔ form input becomes the option's type (0.1821ms)
+✔ API key cap box: empty is the default, only whole numbers pass (0.1869ms)
+✔ live setup log keeps only the newest lines (0.1701ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.1648
+test-exit 0
+== clippy
+    Checking p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\core)
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\app\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 10.30s
+clippy-exit 0
+== cargo test
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\core)
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\app\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.29s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop-94cfe4d9d4b17c44.exe)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+== core tests
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.41s
+     Running unittests src\lib.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop_core-e689bc275211b824.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\current_setup.rs (D:\p2p-ai-ci\dk4\target\debug\deps\current_setup-d40a0fd49d2a8a40.exe)
+
+running 2 tests
+test roles_and_values_come_back ... ok
+test edited_or_foreign_files_fail_closed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\gateway_admin.rs (D:\p2p-ai-ci\dk4\target\debug\deps\gateway_admin-f277705e514fc422.exe)
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running tests\gateway_keys.rs (D:\p2p-ai-ci\dk4\target\debug\deps\gateway_keys-fc195db08e80d050.exe)
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\join_file.rs (D:\p2p-ai-ci\dk4\target\debug\deps\join_file-e09227e983011a02.exe)
+
+running 4 tests
+test utc_times ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\join_issue.rs (D:\p2p-ai-ci\dk4\target\debug\deps\join_issue-4c9dc3ecc89fafa7.exe)
+
+running 4 tests
+test utc_round_trip ... ok
+test pin_matches_openssl ... ok
+test issues_a_file_the_importer_accepts ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\options_list.rs (D:\p2p-ai-ci\dk4\target\debug\deps\options_list-0a1d1fff15cab147.exe)
+
+running 9 tests
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test force_is_added_only_when_asked ... ok
+test bools_numbers_and_requires ... ok
+test every_opens_option_needs_a_second_confirmation ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test every_choice_value_becomes_its_flag ... ok
+test options_are_limited_to_their_roles ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+core-test-exit 0
+== plain cargo build --release must now fail
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\app\src-tauri)
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\core)
+error: release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server
+  --> src\main.rs:33:1
+   |
+33 | compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `p2p-desktop` (bin "p2p-desktop") due to 1 previous error
+plain-release-exit 101
+== npm run release
+
+> p2p-ai-desktop@0.1.0 release
+> tauri build --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  5.65 kB │ gzip: 1.88 kB
+dist/assets/index-B5MSi63n.css   1.53 kB │ gzip: 0.66 kB
+dist/assets/index-DrlzGMS0.js   10.91 kB │ gzip: 4.32 kB
+
+[32m✓ built in 54ms[39m
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk12\P2P-AI-Desktop\app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 20.76s
+       Built application at: D:\p2p-ai-ci\dk4\target\release\p2p-desktop.exe
+release-exit 0
+ Volume in drive D is [REDACTED:hostname]
+ Volume Serial Number is 8A33-0DDB
+
+ Directory of D:\p2p-ai-ci\dk4\target\release
+
+11/16/2026  02:50 AM        13,184,000 p2p-desktop.exe
+               1 File(s)     13,184,000 bytes
+               0 Dir(s)  1,058,108,026,880 bytes free
+        1 file(s) copied.
+SHA256 hash of D:\p2p-ai-ci\dk12\p2p-desktop.exe:
+04a4228fe6516c90c001a246fdf47a6d3430512d596bb55f18446eb5948986a6
+CertUtil: -hashfile command completed successfully.
+dk12-done
