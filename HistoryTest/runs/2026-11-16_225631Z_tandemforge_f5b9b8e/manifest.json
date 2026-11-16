@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1d61f4b63a7729e6420f01d5162a11a0e1e6425942e6866f2e19db779e47e13",
+   "size": 2227
+  },
+  "artifacts/tf_p2pai_e2e.py": {
+   "sha256": "0fef6cdd443019cdf1ec5717a5281d76e6dd6d0ff6b8355c73aa1d031746c8bc",
+   "size": 3099
+  },
+  "command.txt": {
+   "sha256": "0e77e15079a87936034fc7bdf7f4fd267ffd9b7eb900c17b03dbba1adf641159",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "06f07e431f45dca3cd2e65fa5b91d111d1edf511daf9fa1fd278aa2b8c672e32",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f463c0fcaaaa8d9ac56e2e1e96151a87eebd2a30448064680bdf59e27b8006ea",
+   "size": 303
+  },
+  "results/summary.txt": {
+   "sha256": "735be8a5576520af352d9b45dd040390381313e86f7609542dc5b37ddc8259ed",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1e9680931a59f06448fc8703a611f715717c4aeec2d887d838284fbb58415f0",
+  "run_id": "2026-11-16_225523Z_tandemforge_f5b9b8e"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "f5b9b8e",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:56:31Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "589fdb6",
+  "id": "2026-11-16_225631Z_tandemforge_f5b9b8e",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_p2pai_e2e.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread: Plan TandemForge interop with P2P-AI networks",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge chats through a real P2P-AI Go gateway (phase 1 e2e)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,12 @@
+## 2026-11-16 - TandemForge can use a P2P-AI gateway as a model provider (ADR-028 phase 1)
+
+Pheonix's go on 2026-11-16 ("merge them and continue on"). The code is in the TandemForge repository (provider `p2pai`);
+this repository holds the test evidence and the design page update ([features/tandemforge-interop.md](features/tandemforge-interop.md)).
+
+### Tests
+- TandemForge Python suite at `f5b9b8e`: 493 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md)).
+- End to end against a real Go gateway built from this repository's main, with the test-only mock Ollama: 7 of 7 checks, including egress refusal and a refused wrong key ([run](../HistoryTest/runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md)).
+
 ## 2026-11-16 - Design: TandemForge as a P2P-AI node (phase 0)
 
 Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the same day (ADR-028). Design: [features/tandemforge-interop.md](features/tandemforge-interop.md). The TandemForge side is ADR-0006 in that repository.

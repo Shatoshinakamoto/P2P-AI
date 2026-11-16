@@ -1,0 +1,7 @@
+PASS egress off refuses chat
+PASS health ok with key file (59 ms)
+PASS gateway lists the mock model (tiny:1b)
+PASS chat answered through the gateway ('hi')
+PASS auto-pick model from the gateway (tiny:1b)
+PASS wrong key refused, key not echoed (the gateway refused the API key)
+PASS status hides the key

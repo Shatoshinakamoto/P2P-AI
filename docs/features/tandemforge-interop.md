@@ -14,7 +14,7 @@
 
 **Status:** design, 2026-11-16. Asked by Pheonix on 2026-11-16 ("tandemforge would be able to do all the things our
 volunteers do"). Pheonix answered the eight design questions the same day (ADR-028, section 8). Phase 0 (this page, the
-NODE-SPEC field and the ADRs in both repositories) is the first step; nothing runs yet.
+NODE-SPEC field and the ADRs in both repositories) is merged; phase 1 (a gateway as a TandemForge model provider) is built.
 TandemForge side: `docs/p2p-ai-interop.md` and `docs/decisions/ADR-0006-p2p-ai-networks.md` in the TandemForge
 repository.
 
@@ -107,7 +107,7 @@ Not usable yet. Phases:
 | Phase | Repository | What |
 |---|---|---|
 | 0 | both | This page, NODE-SPEC `isolation`, ADR-028, TandemForge ADR-0006 |
-| 1 | TandemForge | A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent |
+| 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
 | 2 | TandemForge | Inference-only node: embedded `p2pnode`, own key, join file import, approval |
 | 3 | TandemForge | Discovery and auto-connect; `p2preach` next to the app; later the native Python dial side |
 | 4 | both | Host runner, execution policy, OS adapters (Linux first), container auto-detect; gateway rules of section 2.2 |
@@ -149,6 +149,10 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
 | D8 | Connectivity | Ship `p2preach` first, then a native Python dial side |
 
 ## 9. Test evidence
+
+* Phase 1 (TandemForge commit `f5b9b8e`): TandemForge's Python suite, 493 passed and 1 skipped, including 22 new provider
+  tests ([run](../../HistoryTest/runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md)); end to end against a real Go
+  gateway with the mock Ollama, 7 of 7 checks ([run](../../HistoryTest/runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md)).
 
 Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).
