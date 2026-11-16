@@ -1,0 +1,149 @@
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+check-exit 0
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts
+
+TAP version 13
+# Subtest: another schema is refused
+ok 1 - another schema is refused
+  ---
+  duration_ms: 1.184579
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 2 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 0.589335
+  type: 'test'
+  ...
+# Subtest: a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+ok 3 - a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+  ---
+  duration_ms: 0.173991
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 4 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 0.880414
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 5 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.152936
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 6 - opens options must be confirmed
+  ---
+  duration_ms: 0.243464
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 7 - form input becomes the option's type
+  ---
+  duration_ms: 1.069533
+  type: 'test'
+  ...
+# Subtest: API key cap box: empty is the default, only whole numbers pass
+ok 8 - API key cap box: empty is the default, only whole numbers pass
+  ---
+  duration_ms: 0.254259
+  type: 'test'
+  ...
+# Subtest: live setup log keeps only the newest lines
+ok 9 - live setup log keeps only the newest lines
+  ---
+  duration_ms: 0.307618
+  type: 'test'
+  ...
+# Subtest: host line says what is missing
+ok 10 - host line says what is missing
+  ---
+  duration_ms: 0.499106
+  type: 'test'
+  ...
+# Subtest: a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+ok 11 - a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+  ---
+  duration_ms: 0.983367
+  type: 'test'
+  ...
+# Subtest: theme preference is allow-listed
+ok 12 - theme preference is allow-listed
+  ---
+  duration_ms: 0.141507
+  type: 'test'
+  ...
+# Subtest: container tone follows state and health
+ok 13 - container tone follows state and health
+  ---
+  duration_ms: 0.161988
+  type: 'test'
+  ...
+# Subtest: durations and compact numbers read well
+ok 14 - durations and compact numbers read well
+  ---
+  duration_ms: 0.173244
+  type: 'test'
+  ...
+# Subtest: the log filter is a plain, case-insensitive substring test with a line cap
+ok 15 - the log filter is a plain, case-insensitive substring test with a line cap
+  ---
+  duration_ms: 0.68952
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.009235
+test-exit 0
+found 0 vulnerabilities
+audit-exit 0
+
+✓ built in 257ms
+
+> p2p-ai-desktop@0.1.0 ui-smoke
+> node tests/ui-smoke.mjs
+
+pass  light: opens on Setup with the host line
+pass  light: Open loads the options list and draws the groups
+pass  light: an option that opens something asks twice; Cancel stops Show command
+pass  light: Set up streams the live log and shows the result
+pass  light: Start streams Docker's lines into the live log (R2)
+pass  light: Status with nothing running says so
+pass  light: role Node shows Join and hides the gateway pages
+pass  light: Gateway: join file, nodes with confirm, hostile name as text
+pass  light: API keys: bad cap refused, make, delete with confirm
+pass  light: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  light: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  light: Containers and logs: table, log filter, script text stays text (R2)
+pass  light: Home, planned pages and Settings render
+pass  light: no CSP violations, page errors or remote requests
+pass  dark: opens on Setup with the host line
+pass  dark: Open loads the options list and draws the groups
+pass  dark: an option that opens something asks twice; Cancel stops Show command
+pass  dark: Set up streams the live log and shows the result
+pass  dark: Start streams Docker's lines into the live log (R2)
+pass  dark: Status with nothing running says so
+pass  dark: role Node shows Join and hides the gateway pages
+pass  dark: Gateway: join file, nodes with confirm, hostile name as text
+pass  dark: API keys: bad cap refused, make, delete with confirm
+pass  dark: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  dark: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  dark: Containers and logs: table, log filter, script text stays text (R2)
+pass  dark: Home, planned pages and Settings render
+pass  dark: no CSP violations, page errors or remote requests
+
+28 passed, 0 failed
+smoke-exit 0

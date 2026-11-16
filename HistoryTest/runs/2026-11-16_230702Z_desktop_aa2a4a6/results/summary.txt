@@ -1,0 +1,11 @@
+id: 2026-11-16_230702Z_desktop_aa2a4a6
+verdict: pass
+verdict_reason: every step exited 0
+passed: 78
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: aa2a4a67
+machine: cloud
