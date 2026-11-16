@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6503dac550fa87da0463c3815e27486d94f408a9b07b4e3ce6b933030362fca",
+   "size": 1885
+  },
+  "command.txt": {
+   "sha256": "a94fa29e1561d54c8c2720d88dbf1eb672ea0bc3cd427a4fd960ffe4c182a063",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "aa2f58043ed02767c77761077624a6956256ba8443b56a183253ac03a1fdd36b",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "77d1d337f14d0e90ea1d3ac9f909aea1271e1c64ecbd471bf7ce8538b4e922d3",
+   "size": 3281
+  },
+  "results/summary.txt": {
+   "sha256": "960b6250d3ba793620bfdd9d6ea1fe710607c0e8c8cff507f01a13cfaeebdaab",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bfd633cc08d97f8bfd5ab8b19daee68a3ba3c2e1055a492f0072e71cf9c77d1",
+  "run_id": "2026-11-16_151904Z_reach-design_66e7b44"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9f4b823e603d548ca737e558a29638d987e37bb9",
+  "count_unit": "tests",
+  "date_utc": "2026-11-16T16:01:24Z",
+  "dirty": false,
+  "duration_s": 68.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_160124Z_reach_9f4b823",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

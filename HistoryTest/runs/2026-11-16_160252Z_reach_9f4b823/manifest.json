@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1fda14b47358839b9dea56f9fec6bd3d07e1fbc175c08d7cddb0afffb54bb772",
+   "size": 2077
+  },
+  "command.txt": {
+   "sha256": "f96e9349bcd96aabde23b4166c21cb93ae64a9cb7e6736a7292b1d1534882a36",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "b3929abe8776c3a9eb57be66de1a9ffdb8a03e270e1cb747bbb6c8676a20b451",
+   "size": 126
+  },
+  "logs/pc-natcheck.log": {
+   "sha256": "02f17a577ed7fc5ee02fc663f613371464926f54a4fa22dd94fd20779417ce69",
+   "size": 1528
+  },
+  "results/summary.txt": {
+   "sha256": "b7f32efb3daf25ddcbf204835a3daa4666f1f899fae0265a4cac6e52355cff24",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64c4759d1d382922430a73c0fd6642f590599fa4c5d601c7db852b1a6d306c89",
+  "run_id": "2026-11-16_160124Z_reach_9f4b823"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-16T16:02:52Z",
+  "commit": "9f4b823",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:02:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_160252Z_reach_9f4b823",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\reach (PC folder)",
+  "title": "p2preach natcheck on the Windows PC against public STUN servers",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

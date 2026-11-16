@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -c set -euo pipefail; go vet ./cmd/p2preach ./internal/reach; go test -count=1 -v ./cmd/p2preach ./internal/reach; go test -run='^$' -fuzz=FuzzParse -fuzztime=60s ./internal/reach

@@ -1,6 +1,7 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
-Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Pheonix answered the questions in section 10 with
+Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
+check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
@@ -270,6 +271,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **3** Federation | member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so | via agent | - | - | via agent | via agent |
 | **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
+| **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
 | **7** Optional TURN, LAN mDNS | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
 | **8** TandemForge interop | TandemForge embeds the Python node and uses the agent from phase 1; a native Python `dial` side right after phase 2 if wanted (section 9) | | | | | |
