@@ -343,3 +343,47 @@ func TestRelayHealthz(t *testing.T) {
 		t.Fatalf("healthz = %d", resp.StatusCode)
 	}
 }
+
+// TestRelayReachesRelayNamesThroughTheAgent: a target named <gateway id>.reach.p2p-ai.invalid never goes to DNS;
+// with ReachDial it is carried by the connectivity agent (ADR-026 phase 1), without it it fails closed.
+func TestRelayReachesRelayNamesThroughTheAgent(t *testing.T) {
+	const id = "0123456789abcdef0123456789abcdef01234567"
+	target := id + ".reach.p2p-ai.invalid:8090"
+	up := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "relayed gateway")
+	}))
+	defer up.Close()
+	var asked []string
+	e := newRelayEnv(t, target, false, func(c *RelayConfig) {
+		c.ReachDial = func(ctx context.Context, address string) (net.Conn, error) {
+			asked = append(asked, address)
+			return (&net.Dialer{}).DialContext(ctx, "tcp", up.Listener.Addr().String())
+		}
+	})
+	pool := x509.NewCertPool()
+	pool.AddCert(up.Certificate())
+	u, _ := url.Parse(e.srv.URL)
+	c := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{Proxy: http.ProxyURL(u),
+		TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "example.com"}}}
+	resp, err := c.Get("https://" + target + "/")
+	if err != nil {
+		t.Fatalf("GET through the agent: %v", err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if string(body) != "relayed gateway" || len(asked) != 1 || asked[0] != target {
+		t.Fatalf("body %q, agent asked %v", body, asked)
+	}
+	if len(e.net.dialed()) != 0 {
+		t.Fatalf("a relay name went to the ordinary dialer: %v", e.net.dialed())
+	}
+	// SECURITY: exact targets still apply to relay names (NIST AC-4).
+	if code, _ := e.connect("fedcba9876543210fedcba9876543210fedcba98.reach.p2p-ai.invalid:8090"); code == 200 {
+		t.Fatal("another relay name was tunnelled")
+	}
+	// Without the agent a relay name fails closed and is never resolved.
+	e2 := newRelayEnv(t, target, false, nil)
+	if code, ref := e2.connect(target); code == 200 || ref != CodeResolve {
+		t.Fatalf("without ReachDial: %d %s", code, ref)
+	}
+}
