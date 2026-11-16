@@ -1,0 +1,11 @@
+id: 2026-11-16_075154Z_desktop_29da40f
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 29da40f4
+machine: pc

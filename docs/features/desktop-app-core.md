@@ -110,6 +110,16 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
 
+### Reading an existing setup back (added 2026-11-16)
+
+`current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
+when the text is not a setup's `.env`. The role comes from `COMPOSE_PROFILES` and `P2P_NODE_SCALE` (gateway profile
+and scale 0: `gateway`; gateway profile: `both`; none: `node`). These keys fill options when the role offers them and
+the options list allows the value: `P2P_NODE_NAME` (name), `P2P_GATEWAY_ID` (gateway-id), `P2P_PUBLIC_HOST`
+(public-host), `P2P_NODE_MODELS` (models), `P2P_HARDWARE_PROFILE` (hardware), `P2P_GATEWAY_NODE_URL` (gateway-url) and
+`P2P_NODE_TLS_PIN_SHA256` (pin). Everything else keeps its default: the other keys are derived by setup or lossy (the
+web mode). Hardware and models are the values setup resolved (for example `gpu-large`, not `auto`).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -200,5 +210,6 @@ this crate.
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
+* With `tests/current_setup.rs` (reading `.env` back, 2 more): 26 of 26, [2026-11-16_075155Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * With `tests/gateway_keys.rs` (API keys, 3 more): 24 of 24, [2026-11-16_062728Z_desktop_a6fbd52](../../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md); also 24 of 24 on Windows in [2026-11-16_062723Z_desktop_91738de](../../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), after `tests/data/test-ca.pem` was committed (it had been ignored by `*.pem`, so a fresh checkout could not build the tests).
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

@@ -818,3 +818,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_070124Z_peer-node_d194c90,2026-11-16T07:01:24Z,peer-node,d194c90,claude/project-thread-oh8gfg,cloud container,pass,25,0,2,"Linux retest: node DNS bound, peer-node relay and volunteer roles"
 2026-11-16_070951Z_desktop_fdc4338,2026-11-16T07:09:51Z,desktop,fdc4338,claude/project-thread-ewve7w,user PC (Windows),pass,5,0,,Live setup log: Set up a gateway from the window on Windows (dk11)
 2026-11-16_070951Z_desktop_fdc4338-2,2026-11-16T07:09:51Z,desktop,fdc4338,,cloud container,pass,,,,"Desktop view tests (9 incl. LiveLog), tsc, build; shell fmt; pump and plain_path unit tests compiled standalone"
+2026-11-16_075154Z_desktop_29da40f,2026-11-16T07:51:54Z,desktop,29da40f,claude/project-thread-ewve7w,user PC (Windows),pass,3,0,,Open shows an existing setup's choices (dk12)
+2026-11-16_075155Z_desktop_29da40f,2026-11-16T07:51:55Z,desktop,29da40f,,cloud container,pass,,,,"Desktop core 26 tests (current_setup new), clippy, fmt; view 9 tests and build"

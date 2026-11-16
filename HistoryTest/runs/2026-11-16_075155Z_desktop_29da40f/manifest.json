@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aea91c71580669ba1b0118ef84dbeb430a643db1c2c460561a8a51faff106f30",
+   "size": 1415
+  },
+  "command.txt": {
+   "sha256": "c7d4838d3b032bbcd951a1d6ae884a502f63a81e4f2f109ea26a25b52f16d3c7",
+   "size": 369
+  },
+  "environment.md": {
+   "sha256": "d2127f9a0c46c4a64aee26d841cc24367b46c8f2664d3a85cb0fa0233858fad7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7e4ba009600f20b6cf5bb215c32b2f8540acfcf8b6659ecf7561aab4038b86db",
+   "size": 1444
+  },
+  "results/summary.txt": {
+   "sha256": "31ed6d3735563d21d52ff7ce254d6274b3ed54ec47d68eaf157bdc486ca54679",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5375201f52dd2e4ed2254e65a1c7ef70c94fd336d8682d4995291c5ad56fffa9",
+  "run_id": "2026-11-16_075154Z_desktop_29da40f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "29da40f496b4f9cceb8810a379d918d968120119",
+  "count_unit": "",
+  "date_utc": "2026-11-16T07:51:55Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_075155Z_desktop_29da40f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread: open an existing setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core 26 tests (current_setup new), clippy, fmt; view 9 tests and build",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
