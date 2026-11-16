@@ -1,0 +1,232 @@
+# Plan: what the desktop app shows, and a React + TypeScript redesign
+
+<!--
+  Purpose: the plan for (1) everything a volunteer and a gateway operator should be able to see happening in the
+  background, mapped to the data the gateways and nodes already expose and the gaps, and (2) moving the desktop app's
+  front end (P2P-AI-Desktop/app) to React + TypeScript with a modern design. Part of the restructure
+  (docs/restructure/README.md); extends desktop-app.md. Nothing here is built yet.
+  Trust boundaries it plans for: the webview and the Rust core (typed IPC); the core and the gateway admin API (admin
+  key over HTTPS); the core and the node's loopback status server; the core and the Docker Engine (label-filtered);
+  data written by other people (prompts, file contents, tool output, node-reported text) shown on screen.
+  Controls planned: metadata-first activity feeds (no prompts or file contents by default, CWE-200, CWE-532), text-only
+  rendering of anything a node or user wrote (CWE-79, ASVS V5.3), read-only views unless a typed command exists (NIST
+  AC-6), bounded streams and rings (CWE-400, CWE-770), strict CSP with no remote content (ASVS V14.4).
+-->
+
+**Status:** plan for review, 2026-11-16. Asked by Pheonix on 2026-11-16 ("what other things can we include in the
+desktop application ... then restructure it to a modern React TypeScript UI"). Nothing is built until Pheonix answers
+the decisions in [section 6](#6-decisions-for-pheonix).
+Back to the [restructure goals](README.md) and the [desktop app plan](desktop-app.md).
+
+STUN / NAT traversal and TandemForge interoperability are planned in their own threads; this page only leaves room for
+them (the **Network** page in section 3).
+
+## 1. Overview
+
+Today the app is one long page: role switch, folder, join file, options, Set up / Start / Stop / Status, a live setup
+log, and for gateways the join files, node approvals and API keys (PRs #497, #505 to #511). It tells a volunteer
+whether things are **running**, but not **what is happening**: which jobs ran, which tools a model called on this
+computer, which files changed, what the gateway asked the node to do, what the network looks like.
+
+Two goals:
+
+1. **Visibility.** A catalog of everything volunteers and operators would want to watch (section 2), each item tagged
+   with where the data already comes from and what is missing (section 4).
+2. **Redesign.** Move the front end from hand-written DOM code (`main.ts`, 302 lines, 27 lines of CSS) to React +
+   TypeScript with a component library, a sidebar, light and dark themes and real charts (section 5), in phases that
+   never break the working app.
+
+## 2. The visibility catalog
+
+Legend for **Data**: **Have** = an existing route or file gives it today; **Part** = some of it exists; **New** = a
+route, field or log must be added first. Section 4 lists the gaps.
+
+### 2.1 What a volunteer (Node view) wants to see
+
+| # | Item | What it shows | Data |
+|---|---|---|---|
+| V1 | **Now** card | Online / offline, gateway connected to, approved or waiting for approval, trust level, uptime | Part: node `/status` (`registered`, `mode`, `version`); approval and trust are only on the gateway |
+| V2 | **Jobs on this computer** | Each job: time, kind (chat, embed, sandbox run, tool call), model, tokens in and out, ms, outcome. Never the prompt | Part: `/status` `counters`, `active_jobs`; no per-job list |
+| V3 | **What the gateway asked** | Every signed command the node received (`run_inference`, `load_model`, `workspace_materialize`, `workspace_tool`, `run_job`, ...) with outcome and the refusal reason when the node said no (policy, overload, digest) | **New**: node activity ring (gap G1) |
+| V4 | **Tool calls (MCP toolkit)** | Each `fs-workspace` tool call on this machine: tool, path, read or write, bytes, ms, outcome; filter by project | **New**: G1 (the node runs the toolkit but keeps no list) |
+| V5 | **File changes** | A git-style list of files created, changed, moved and deleted in each workspace copy on this machine, with + and - line counts and a diff on click | Part: `workspace_diff` and snapshots exist per project; nothing per node, nothing live (G2) |
+| V6 | **Sandbox and process sessions** | Runs and long-lived sessions in the sandbox runner: image, command name, exit code, CPU and memory used, time; "no network" badge | Part: sandbox runner logs; `/v1/sandbox/info`; no list (G1) |
+| V7 | **Network traffic out** | The egress and web-tool log lines (kind, host, outcome, bytes, ms) as a table, and the refused ones highlighted | Have: egress proxy log lines (one per request), read through Docker logs |
+| V8 | **Models** | Models loaded, size on disk against the disk quota, last used, pulls in progress, digest check results | Part: `/status` `loaded`; `/api/ps`; quota in config |
+| V9 | **This computer** | CPU, RAM, GPU, VRAM, temperature against the limits the volunteer set (`max_gpu_util_pct`, `max_ram_util_pct`, ...), as small live charts, plus "paused because hot / busy" events | Part: `/status` `hardware`; current readings are measured at command time but not exposed (G3) |
+| V10 | **Isolation checks** | The last isolation probe at start (sandbox has no network, VM has no way out), with pass or fail and the time | Have: start-up probe output in container logs (`deploy/volunteer`) |
+| V11 | **Contribution** | Jobs and tokens served per day and per week, time lent, a simple history chart | **New**: the node's counters reset on restart (G4) |
+| V12 | **Containers** | Every container of our Compose project: state, health, image digest, restarts, CPU and memory; logs per container, searchable | Have: Docker Engine API, label-filtered (desktop-app.md section 5) |
+| V13 | **Updates** | Running version against the newest release, what changed, one Update button | **New**: release manifest read by the app (restructure step 8) |
+| V14 | **Notifications** | Tray or OS notification for: approved, revoked, a container crashed, a refused command, an update | Built from the items above |
+
+### 2.2 What a gateway operator (Gateway view) wants to see
+
+| # | Item | What it shows | Data |
+|---|---|---|---|
+| G-1 | **Overview** | Nodes online, jobs running, tokens per hour, error rate, p50 and p95 latency, top models | Have: `GET /v1/status`, `/v1/admin/usage/history`, `/metrics` (with `GATEWAY_METRICS_TOKEN`) |
+| G-2 | **Live jobs** | Newest 100 jobs: state, stage, model, tier, progress, ETA, key id; a timeline per job | Have: `GET /v1/admin/jobs` |
+| G-3 | **Nodes** | Approve, revoke, limits, trust, drain, quarantine; hardware, models, speed, failure rate | Have: `/v1/admin/nodes/*`, `/v1/status`; approve and revoke already in the app |
+| G-4 | **Why this node?** | The scheduler's explanation for a model: every candidate's score and every excluded node with its reason | Have: `POST /v1/admin/scheduler/explain` |
+| G-5 | **Agent runs** | Each run: steps, the model's tool calls with arguments (shortened), results (marked untrusted), approvals waiting; replay of the event log | Have: `/v1/agents/runs`, `/v1/agents/runs/{id}/events` (SSE) |
+| G-6 | **Toolkit calls** | Per tool: calls, ok, errors, refusals, approvals, time; the last 100 calls | Have: `GET /v1/toolkits/stats` |
+| G-7 | **Projects: history** | A git-style log of each project's versions: who committed (key id), when, from where (editor, agent run, node sync), files added, changed and deleted, with diffs; snapshots and restores in the same timeline | Part: `/workspace/commit`, `/snapshots`, `/restore`, `workspace_diff`; no list of versions (G5) |
+| G-8 | **Missions and task board** | Autopilot missions with their acceptance checks, and the task board per project | Have: `/v1/missions`, `/v1/missions/stats`; task board through the context pool tools |
+| G-9 | **Models** | The live catalog, which nodes hold which model, pulls in progress, digest results | Have: `/v1/admin/models/catalog`, `/api/ps`, `/api/pull` results |
+| G-10 | **Users and keys** | Keys, limits, quotas, usage per key; edit limits (open follow-up) | Have: `/v1/admin/keys`, `/v1/admin/usage`, `/v1/admin/plans` |
+| G-11 | **Audit log** | Every admin change and every refused admin request: time, method, path, key id, address, status (open follow-up) | Have: `GET /v1/admin/audit` |
+| G-12 | **Security events** | Failed sign-ins and refused keys (rate), refused node envelopes, digest mismatches, quarantined nodes, enrollment attempts | Part: `/metrics` auth failures, audit refusals; node refusals are not reported upstream (G6) |
+| G-13 | **Network and federation** | Map of hubs, clusters, member gateways and nodes; discovery adverts; later the STUN / relay path each node uses | Have: `/v1/admin/federation*`, `/v1/admin/discovery`, the network map data; STUN path from its own thread |
+| G-14 | **Settings** | The gateway's settings with help text, validated before saving; presets | Have: `/v1/admin/config/schema`, `/v1/admin/config/validate` |
+| G-15 | **Request log** | The access log (request id, key id, route, status, ms) searchable, to answer "what happened to request X" | Have: structured access log (`GATEWAY_LOG_FORMAT=json`) read from the gateway container's log |
+| G-16 | **Experimental** | Self-training paused or running, experience shared, other opt-in features and their switches | Have: `/v1/experimental*`, `/v1/admin/experimental/*`, `/v1/admin/self-training/*` |
+
+### 2.3 For both roles
+
+* **Developer panel** (already planned): the exact Compose command, resolved settings with secrets masked, image
+  digests, versions, and a redacted diagnostics file.
+* **Global search** (Ctrl+K): jump to a page, a job id, a request id, a node, a project or a file.
+* **Timeline**: one merged, filterable stream of everything above for the last hour or day ("what happened while I was
+  away"), each row linking to its page.
+* **Plain-language explanations**: every refusal or error code shown with one sentence on what it means and what to do,
+  from the troubleshooting tables in the feature docs.
+
+## 3. Pages and navigation
+
+A left sidebar with the role switch at the top. Pages depend on the role (`node`, `gateway`, `both`):
+
+| Page | Node | Gateway | Items |
+|---|---|---|---|
+| Home | yes | yes | V1, V9, V11 or G-1, recent timeline |
+| Activity | yes | yes | V2 to V7 or G-2, G-5, G-6, G-15; one table with tabs and filters |
+| Files and history | yes | yes | V5 or G-7 |
+| Models | yes | yes | V8 or G-9 |
+| Nodes | | yes | G-3, G-4 |
+| Users and keys | | yes | G-10 |
+| Network | yes | yes | G-13; the node's own gateway link and, later, its STUN / relay path |
+| Security | yes | yes | V10, V7 refusals, G-11, G-12 |
+| Containers and logs | yes | yes | V12, developer panel |
+| Setup | yes | yes | today's page: folder, join file, options, Set up, Start, Stop, Update, live log |
+| Settings | yes | yes | app theme, notifications; G-14 for gateways |
+
+## 4. Gaps: what must be added outside the app
+
+| Gap | What | Where | Why it is needed |
+|---|---|---|---|
+| G1 | **Node activity ring**: `GET /activity` on the node's loopback status server: the last N (default 500) commands and tool calls, each `{time, command, tool?, path?, project?, outcome, code?, ms, bytes?}`. No prompts, no file contents, no tokens or keys | NODE-SPEC section 9 and the five nodes (Go first, as the only node with workspace tools today) | V2 to V6; the volunteer cannot see what the gateway asks of their machine today |
+| G2 | **Live file changes per workspace copy**: the node adds `changed` events to the activity ring after each write tool, and the app calls `workspace_diff` through the gateway for details | Go node; uses existing `workspace_diff` | V5 |
+| G3 | **Current readings in `/status`**: `cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c` and the limits, as the node already measures them for admission | NODE-SPEC section 8 and 9, five nodes | V9 charts and "paused because hot" |
+| G4 | **Persistent contribution counters**: daily totals in an owner-only file next to `node.json` | Five nodes, or the app keeps them by sampling `/status` | V11 survives restarts |
+| G5 | **Project version history**: `GET /v1/projects/{id}/workspace/versions` listing each version with key id, time, source (editor, agent run id, node sync), counts of added, changed and deleted files; and a version-to-version diff | Go gateway first | G-7, the git-style history Pheonix asked for |
+| G6 | **Node refusals upstream**: count refused envelopes and policy refusals in the heartbeat so the gateway can show them | NODE-SPEC heartbeat, five nodes, gateways | G-12 |
+| G7 | **Push instead of poll**: an admin SSE stream of jobs and audit events | Go gateway | Cuts polling of `/v1/admin/jobs` every 2 s; optional, polling works first |
+
+The app works without any of these: each page shows what exists today and says "needs node 0.x or newer" where a gap is
+not filled yet. Gaps G1, G3 and G5 give the most value; G4, G6 and G7 can wait.
+
+## 5. The redesign: React + TypeScript
+
+### 5.1 Stack (proposed; see decision D1)
+
+| Part | Proposal | Why |
+|---|---|---|
+| UI framework | React 19 + TypeScript (strict) | Same as the web app (`P2P-AI-Web`, React 19.2), so admin components can be shared later |
+| Build | Vite (already used) | No change to the Tauri setup |
+| Styling | Tailwind CSS 4 (the web app uses 4.1.17) with design tokens as CSS variables | One look across the web app and the desktop app; light and dark through the same tokens |
+| Components | Radix UI primitives with our own styled copies (the "shadcn/ui" pattern: the source lives in our repo) | Accessible menus, dialogs, tabs and tooltips without a heavy theme; we own and review the code |
+| Icons | lucide-react (already in the web app) | One icon set |
+| Routing | A small client router (TanStack Router or React Router in memory mode) | No server; pages from section 3 |
+| Data | TanStack Query over typed Tauri commands and Tauri events | Caching, polling intervals, retries and loading states without hand-written code |
+| Tables | TanStack Table with row virtualisation | Logs and activity can hold thousands of rows |
+| Charts | A small chart library (uPlot or Recharts), chosen in phase 2 | Live CPU, GPU and token charts |
+| Tests | Vitest + Testing Library, Playwright against a mocked IPC layer | As planned in desktop-app.md section 8 |
+
+Each library is added in the pull request that needs it, pinned exactly, with lockfile integrity hashes and an
+`npm audit` / `osv-scanner` result archived in HistoryTest. None is added by this plan.
+
+### 5.2 Look and feel
+
+* Left sidebar with icons and labels, collapsible; role switch and connection state at the top; version at the bottom.
+* Cards with one number and a sparkline on Home; tables everywhere else, with sticky headers, filters and search.
+* Light, dark and "follow the system" themes; one accent colour; status colours (ok, warning, error, info) checked for
+  contrast (WCAG 2.2 AA) in both themes.
+* System font stack, bundled (no remote fonts, the CSP forbids them).
+* Empty states that explain what will appear and why it is empty now; every error explained in one sentence.
+* Keyboard first: Ctrl+K search, arrow keys in tables, visible focus.
+* Responsive down to a small laptop window (1024 × 640).
+
+### 5.3 How the code is arranged
+
+```
+P2P-AI-Desktop/app/src/
+  main.tsx            app entry, theme provider, query client, router
+  ipc/                one typed wrapper per Tauri command; zod (or valibot) checks every answer from the core
+  pages/              one folder per page in section 3
+  components/ui/      the styled Radix copies (button, dialog, table, tabs, tooltip, ...)
+  components/         shared pieces: StatusPill, Sparkline, LogView, DiffView, Timeline
+  model.ts            today's pure logic, kept and tested as it is
+  styles/             Tailwind entry and design tokens
+```
+
+The Rust core keeps every rule: React only calls typed commands. New read commands (activity, metrics, history) are
+added to `p2p-desktop-core` with the same allow-list checks as today.
+
+### 5.4 Phases
+
+| Phase | What | Done when |
+|---|---|---|
+| R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look |
+| R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green |
+| R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC |
+| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields |
+| R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
+| R5 | Timeline, notifications, global search, G4, G6, G7 | |
+| R6 | Network page with the STUN / relay path once that thread lands | |
+
+Installers and signing (restructure step 8) can go before or after R1; they do not depend on the redesign.
+
+## 6. Decisions for Pheonix
+
+| # | Question | Options | Recommended |
+|---|---|---|---|
+| D1 | Component approach | (a) Tailwind 4 + Radix primitives we own (shadcn pattern) **(b)** a full kit such as Mantine or Fluent UI (c) keep plain CSS | **(a)**: matches the web app, light, every line reviewable |
+| D2 | Where the volunteer's activity comes from | (a) new loopback `/activity` ring on the node (G1) (b) parse container log lines | **(a)**: a spec'd, bounded, secret-free source that works for all five languages; logs change wording |
+| D3 | Order of work | (a) R1 port first, then new pages (b) build new pages straight away in the new shell | **(a)**: keeps the working app working and makes each step reviewable |
+| D4 | How much content the activity shows | (a) metadata only (tool, path, outcome, size), diff on click for the volunteer's own workspace copies (b) also prompt snippets | **(a)**: prompts belong to the users who sent them; the gateway never stores them either |
+
+Smaller choices (router, chart library, table library) are made in the pull request that needs them, with the reason
+written there.
+
+## 7. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Prompts, file contents or secrets end up on screen, in screenshots or diagnostics files | Activity feeds carry metadata only (D4); the node ring never holds prompts, file contents, tokens or keys; diagnostics redacted | CWE-200, CWE-532, NIST AU-9 |
+| Text written by a node, model or user runs as script in the webview | React renders text only; no `dangerouslySetInnerHTML`; diffs and logs rendered as text; strict CSP, no remote content | CWE-79, ASVS V5.3, ASVS V14.4 |
+| A malicious or broken node floods the app | The node ring is bounded (500 rows), each field length-capped; the core caps every answer it reads (as the Node Manager does: 2 s, 256 KiB) and checks it against a schema | CWE-400, CWE-770, CWE-20 |
+| The new `/activity` route leaks to the network | Loopback only, like the rest of the status server (NODE-SPEC section 9 refuses non-loopback); read only | NIST AC-6, SC-7 |
+| A page triggers an admin action by mistake | Read pages are read only; every action is a typed core command with confirmation for anything that removes or revokes | NIST AC-6, CWE-352 (no web forms reach the gateway directly) |
+| Version history shows who did what but can be faked | Version source and key id are written by the gateway, never taken from the client | NIST AU-3, AU-10 |
+| New UI libraries bring vulnerable code | Exact pins, lockfile hashes, `npm audit` and `osv-scanner` in CI, a small set of maintained libraries | NIST SSDF PW.4, SP 800-161, SLSA |
+
+Following these controls does not by itself make the app compliant with any framework; that needs an assessment.
+
+## 8. Dependencies
+
+None added by this plan. Section 5.1 lists the candidates; each will be pinned and checked (npm audit, osv-scanner,
+GitHub Advisory Database) in the pull request that adds it, and listed in `docs/features/desktop-app.md` with its
+version and check date.
+
+## 9. Limitations and known risks
+
+* Node-side items (V2 to V6, V9) need node changes in five languages; until each language has G1 and G3, its volunteers
+  see less. The app says so on the page.
+* Docker log reading on Linux needs Docker socket access, which is root-equivalent (desktop-app.md section 5).
+* Gateway history and audit are per replica and in memory on the Python, TypeScript and Rust gateways
+  (gateway-admin-gui.md section 14); the app shows "this replica only" where that is the case.
+* The packaged Linux app still cannot be built in the cloud (no webkit2gtk); window checks stay on the PC.
+
+## 10. Test evidence
+
+Plan only; no code changed. The documentation checks run for this change are archived in
+[HistoryTest](../../HistoryTest/README.md) and linked from the changelog entry of 2026-11-16.

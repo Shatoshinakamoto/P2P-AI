@@ -1,3 +1,16 @@
+## 2026-11-16 - Plan: what the desktop app shows, and a React + TypeScript redesign
+
+Asked by Pheonix on 2026-11-16. Plan only; nothing is built until the four decisions in section 6 are answered.
+Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md).
+
+### Added
+- A catalog of what volunteers (14 items) and gateway operators (16 items) should be able to see beyond container logs: jobs, signed commands, MCP toolkit calls, file changes, a git-style project history, sandbox sessions, egress, models, hardware, contribution, audit, security events, network; each tagged with the route that already gives it or the gap.
+- Seven gaps outside the app (node activity ring, live file changes, current readings in `/status`, persistent counters, project version history, node refusals upstream, admin event stream).
+- The redesign: React 19 + TypeScript, Tailwind 4 and Radix primitives, sidebar pages per role, light and dark themes, phases R0 to R6 starting with a port that changes no behaviour.
+
+### Tests
+- Documentation link check of the changed pages (see the HistoryTest run linked from the pull request).
+
 ## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
 
 Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guides: [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/gateway-scheduler.md](features/gateway-scheduler.md).

@@ -9,7 +9,8 @@
 -->
 
 **Status:** plan, written 2026-11-15. Nothing here is built yet. Pheonix made the four big choices on 2026-11-15 (section 6, ADR-025).
-Plans: [docker-consolidation.md](docker-consolidation.md) and [desktop-app.md](desktop-app.md).
+Plans: [docker-consolidation.md](docker-consolidation.md), [desktop-app.md](desktop-app.md) and
+[desktop-visibility-and-redesign.md](desktop-visibility-and-redesign.md) (what the app shows, and the React redesign; for review).
 
 ## 1. The goal in one paragraph
 
