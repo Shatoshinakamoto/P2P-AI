@@ -1,0 +1,254 @@
+/**
+ * pages/Gateway.tsx -- the gateway pages of redesign R2 that need no new gateway code: Gateway overview (G-1), Live
+ * jobs (G-2) and Audit log (G-11) of docs/restructure/desktop-visibility-and-redesign.md.
+ *
+ * Trust boundary: everything comes from this gateway's admin API through Rust, which holds the admin key, cuts every
+ * string and caps every list. Node names, models and refused request paths are other people's text; they are rendered
+ * as React text only (CWE-79). The audit log shows the addresses of admin callers, which the operator needs to judge
+ * refused requests; it is read on demand and never stored by the app (NIST AU-6, AU-9).
+ * Security: read-only pages; the admin key never reaches the webview (CWE-522). Automatic refresh is opt-in, 5 s
+ * apart, and stops when the page closes (CWE-400).
+ * Dependencies: react 19.3.1, the app's ui components, ipc.ts and view.ts.
+ */
+import { useCallback, useEffect, useState } from "react";
+import * as ipc from "../ipc.ts";
+import { useApp } from "../state.tsx";
+import { compact, duration, localTime } from "../view.ts";
+import { Badge, Button, Checkbox, Panel } from "../components/ui/index.tsx";
+
+/**
+ * Loads one read with an opt-in 5 s refresh. Returns the value (null until the first answer), a reload function, and
+ * the auto-refresh switch.
+ */
+function useRead<T>(read: (dir: string) => Promise<ipc.Outcome<T>>) {
+  const app = useApp();
+  const dir = app.dir.trim();
+  const [value, setValue] = useState<T | null>(null);
+  const [auto, setAuto] = useState(false);
+  const load = useCallback(async () => {
+    if (!dir) return;
+    const r = await read(dir);
+    if (!r.ok) { app.fail(r.error); setAuto(false); return; } // stop polling a gateway that does not answer
+    setValue(r.value);
+  }, [dir]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => void load(), 5000);
+    return () => clearInterval(t);
+  }, [auto, load]);
+  return { dir, value, load, auto, setAuto };
+}
+
+/** Refresh controls shared by the three pages. */
+function Controls({ auto, setAuto, load }: { auto: boolean; setAuto: (v: boolean) => void; load: () => Promise<void> }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Checkbox label="Refresh every 5 s" hint="Reads the gateway again every 5 seconds while this page is open." checked={auto} onChange={setAuto} />
+      <Button onClick={() => void load()}>Refresh</Button>
+    </div>
+  );
+}
+
+const NO_DIR = "Open a gateway's setup folder on the Setup page first; this page reads that gateway's admin API on this computer.";
+
+/** One number with its label. */
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="flex min-w-[150px] flex-1 flex-col gap-1 rounded-xl border border-line bg-panel p-4">
+      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className="text-2xl font-bold tracking-tight">{value}</span>
+      {sub && <span className="text-xs text-muted">{sub}</span>}
+    </div>
+  );
+}
+
+/**
+ * Tokens per hour as bars, oldest left. One series in the accent colour, so no legend; each bar has a hover title and
+ * the numbers are in a table for screen readers. SVG attributes only, no inline style (the CSP has no 'unsafe-inline').
+ */
+function HourBars({ hours }: { hours: ipc.UsageHour[] }) {
+  const W = 720, H = 140, gap = 2;
+  const max = Math.max(1, ...hours.map((h) => h.tokens));
+  const bw = hours.length ? (W - gap * (hours.length - 1)) / hours.length : W;
+  return (
+    <figure className="relative m-0 flex flex-col gap-2">
+      <svg viewBox={`0 0 ${W} ${H + 18}`} className="h-auto w-full" role="img" aria-label="Tokens per hour, last 24 hours">
+        <line x1="0" x2={W} y1={H} y2={H} className="stroke-line" strokeWidth="1" />
+        {hours.map((h, i) => {
+          const bh = h.tokens > 0 ? Math.max(3, (h.tokens / max) * (H - 6)) : 0;
+          const x = i * (bw + gap);
+          return (
+            <g key={h.start}>
+              {/* A full-height hit target, so a hover works on short bars too. */}
+              <rect x={x} y={0} width={bw} height={H} className="fill-transparent hover:fill-hover">
+                <title>{`${localTime(h.start)}: ${h.tokens} tokens, ${h.requests} requests`}</title>
+              </rect>
+              {bh > 0 && <rect x={x} y={H - bh} width={bw} height={bh} rx={Math.min(4, bw / 2)} className="pointer-events-none fill-accent" />}
+            </g>
+          );
+        })}
+        {hours.length > 0 && <text x="0" y={H + 14} className="fill-muted text-[11px]">{localTime(hours[0].start).slice(11, 16)}</text>}
+        {hours.length > 0 && <text x={W} y={H + 14} textAnchor="end" className="fill-muted text-[11px]">now</text>}
+      </svg>
+      {/* sr-only on a wrapper: a <table> ignores the 1 px height and would still make the page taller. */}
+      <div className="sr-only"><table>
+        <caption>Tokens per hour</caption>
+        <thead><tr><th>Hour</th><th>Tokens</th><th>Requests</th></tr></thead>
+        <tbody>{hours.map((h) => <tr key={h.start}><td>{localTime(h.start)}</td><td>{h.tokens}</td><td>{h.requests}</td></tr>)}</tbody>
+      </table></div>
+    </figure>
+  );
+}
+
+export function OverviewPage() {
+  const { dir, value: o, load, auto, setAuto } = useRead(ipc.gatewayOverview);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  const online = o ? o.nodes.filter((n) => n.online).length : 0;
+  const tokens = o ? o.hours.reduce((a, h) => a + h.tokens, 0) : 0;
+  const requests = o ? o.hours.reduce((a, h) => a + h.requests, 0) : 0;
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {o && (
+        <>
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Gateway" value={o.version || "-"} sub={`up ${duration(o.uptime_s)}, routing ${o.routing_mode || "-"}`} />
+            <Stat label="Nodes online" value={`${online} of ${o.nodes.length}`} sub={`${o.nodes.reduce((a, n) => a + n.inflight, 0)} request(s) in flight`} />
+            <Stat label="Tokens, 24 h" value={compact(tokens)} sub={o.replica_only ? "this gateway replica only" : "all replicas"} />
+            <Stat label="Requests, 24 h" value={compact(requests)} />
+          </div>
+          <Panel title="Tokens per hour" note="The last 24 hours, oldest on the left. Hover a bar for its numbers.">
+            <HourBars hours={o.hours} />
+          </Panel>
+          <div className="flex flex-wrap gap-5">
+            <Panel title="Nodes" className="min-w-[320px] flex-[2_1_420px]">
+              {o.nodes.length === 0 ? <p className="m-0 text-[13px] text-muted">No node is registered.</p> : (
+                <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+                  <table className="w-full min-w-[520px] border-collapse text-[13px]">
+                    <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
+                      <th className="px-4 py-2.5">Node</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5">Trust</th><th className="px-4 py-2.5">Models</th>
+                    </tr></thead>
+                    <tbody>
+                      {o.nodes.map((n, i) => (
+                        <tr key={`${n.name}-${i}`} className="border-t border-line">
+                          <td className="px-4 py-2.5 font-medium" title={`${n.kind}, last seen ${duration(n.last_seen_s)} ago`}>{n.name || "(no name)"}</td>
+                          <td className="px-4 py-2.5"><Badge round tone={n.online ? "ok" : "muted"}>{n.online ? `online, ${n.inflight} busy` : "offline"}</Badge></td>
+                          <td className="px-4 py-2.5 text-muted">{n.trust}</td>
+                          <td className="px-4 py-2.5 font-mono text-xs">{n.models.join(", ") || "none"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Panel>
+            <Panel title="Heaviest keys, 24 h" className="min-w-[240px] flex-[1_1_240px]">
+              {o.top_keys.length === 0 ? <p className="m-0 text-[13px] text-muted">No use yet.</p> : (
+                <ol className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+                  {o.top_keys.map((k) => (
+                    <li key={k.key_id} className="flex justify-between gap-3"><span className="font-mono text-xs">{k.key_id}</span><span>{compact(k.tokens)}</span></li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Badge tone for a job state. */
+function jobTone(state: string): "ok" | "warn" | "err" | "info" | "muted" {
+  if (state === "running") return "info";
+  if (state === "done" || state === "completed") return "ok";
+  if (state === "failed" || state === "error") return "err";
+  if (state === "queued" || state === "cancelled") return "warn";
+  return "muted";
+}
+
+export function JobsPage() {
+  const { dir, value: j, load, auto, setAuto } = useRead(ipc.gatewayJobs);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  return (
+    <Panel
+      title="Jobs"
+      note={j ? `${j.running} running · newest ${j.jobs.length} shown${j.replica_only ? " · this gateway replica only" : ""}` : "Reading the gateway."}
+      actions={<Controls auto={auto} setAuto={setAuto} load={load} />}
+    >
+      {j && j.jobs.length === 0 && <p className="m-0 text-[13px] text-muted">No job yet.</p>}
+      {j && j.jobs.length > 0 && (
+        <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+          <table className="w-full min-w-[760px] border-collapse text-[13px]">
+            <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
+              <th className="px-4 py-2.5">Job</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5">Stage</th><th className="px-4 py-2.5">Model</th>
+              <th className="px-4 py-2.5">Progress</th><th className="px-4 py-2.5">Key</th><th className="px-4 py-2.5">Age</th>
+            </tr></thead>
+            <tbody>
+              {j.jobs.map((x) => (
+                <tr key={x.id} className="border-t border-line">
+                  <td className="px-4 py-2.5 font-mono text-xs" title={`tier ${x.tier}, trust ${x.trust}`}>{x.id}</td>
+                  <td className="px-4 py-2.5"><Badge round tone={jobTone(x.state)}>{x.state || "-"}</Badge></td>
+                  <td className="px-4 py-2.5 text-muted">{x.stage}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs">{x.model}</td>
+                  <td className="px-4 py-2.5">
+                    <progress className="h-1.5 w-24 align-middle accent-accent" max={1} value={x.progress} aria-label={`job ${x.id} progress`} />
+                    <span className="ml-2 text-xs text-muted">{Math.round(x.progress * 100)}%{x.state === "running" && x.eta_s > 0 ? `, ${duration(x.eta_s)} left` : ""}</span>
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-xs">{x.owner_key_id}</td>
+                  <td className="px-4 py-2.5 text-muted">{duration(x.age_s)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+export function AuditPage() {
+  const { dir, value: a, load, auto, setAuto } = useRead(ipc.gatewayAudit);
+  const [only, setOnly] = useState<"all" | "change" | "denied" | "federation">("all");
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  const events = a ? a.events.filter((e) => only === "all" || e.kind === only) : [];
+  return (
+    <Panel
+      title="Audit log"
+      note={a ? `${a.events.length} event(s) kept by the gateway${a.replica_only ? ", this replica only" : ""}. Refused requests show the path the caller sent, as plain text.` : "Reading the gateway."}
+      actions={<Controls auto={auto} setAuto={setAuto} load={load} />}
+    >
+      <div role="radiogroup" aria-label="Show" className="flex flex-wrap gap-2">
+        {(["all", "change", "denied", "federation"] as const).map((k) => (
+          <Button key={k} role="radio" aria-checked={only === k} variant={only === k ? "primary" : "default"} onClick={() => setOnly(k)}>
+            {k === "all" ? "All" : k === "change" ? "Changes" : k === "denied" ? "Refused" : "Federation"}
+          </Button>
+        ))}
+      </div>
+      {a && events.length === 0 && <p className="m-0 text-[13px] text-muted">No event of this kind.</p>}
+      {events.length > 0 && (
+        <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+          <table className="w-full min-w-[760px] border-collapse text-[13px]">
+            <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
+              <th className="px-4 py-2.5">When</th><th className="px-4 py-2.5">Kind</th><th className="px-4 py-2.5">Request</th>
+              <th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Key</th><th className="px-4 py-2.5">From</th>
+            </tr></thead>
+            <tbody>
+              {events.map((e, i) => (
+                <tr key={`${e.at}-${i}`} className="border-t border-line">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-muted">{localTime(e.at)}</td>
+                  <td className="px-4 py-2.5"><Badge round tone={e.kind === "denied" ? "warn" : e.kind === "change" ? "info" : "muted"}>{e.kind === "denied" ? "refused" : e.kind}</Badge></td>
+                  <td className="max-w-[340px] break-all px-4 py-2.5 font-mono text-xs">{e.method} {e.path}{e.subject ? ` (${e.subject})` : ""}</td>
+                  <td className="px-4 py-2.5">{e.status || "-"}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs">{e.key_id || "-"}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs" title={e.replica ? `recorded by ${e.replica}` : undefined}>{e.ip || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}

@@ -62,7 +62,45 @@ export const deleteKey = (dir: string, id: string) => call<null>("delete_key", {
 /** Container status of this setup. */
 export const status = (dir: string) => call<RunResult>("status", { dir });
 /** Starts or stops this setup's containers. */
-export const compose = (dir: string, action: "start" | "stop") => call<RunResult>("compose", { dir, action });
+/**
+ * Starts or stops this setup's containers; `onLine` gets each output line as Docker prints it (masked in Rust).
+ * Security: lines are shown as React text only (CWE-79); the caller keeps a bounded number (CWE-400).
+ */
+export function compose(dir: string, action: "start" | "stop", onLine: (line: string) => void): Promise<Outcome<RunResult>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<RunResult>("compose", { dir, action, onLine: lines });
+}
+
+/** One container of this setup (`docker compose ps`), names allow-listed in Rust. */
+export interface ContainerRow { service: string; state: string; status: string; health: string; image: string }
+/** This setup's containers. Read-only. */
+export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
+/** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */
+export const containerLogs = (dir: string, service: string, lines: number) =>
+  call<string>("container_logs", { dir, service, lines });
+
+export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number }
+export interface UsageHour { start: number; tokens: number; requests: number }
+export interface Overview {
+  version: string; routing_mode: string; uptime_s: number; nodes: StatusNode[];
+  hours: UsageHour[]; top_keys: { key_id: string; tokens: number }[]; replica_only: boolean;
+}
+export interface JobRow {
+  id: string; state: string; stage: string; progress: number; eta_s: number; tier: string; model: string;
+  trust: string; owner_key_id: string; age_s: number;
+}
+export interface Jobs { jobs: JobRow[]; running: number; replica_only: boolean }
+export interface AuditRow {
+  at: number; kind: string; method: string; path: string; key_id: string; ip: string; status: number; subject: string; replica: string;
+}
+export interface Audit { events: AuditRow[]; replica_only: boolean }
+/** The gateway at a glance (status, nodes, 24 hours of tokens). Read-only; the admin key stays in Rust. */
+export const gatewayOverview = (dir: string) => call<Overview>("gateway_overview", { dir });
+/** The gateway's newest jobs. Read-only. */
+export const gatewayJobs = (dir: string) => call<Jobs>("gateway_jobs", { dir });
+/** The gateway's admin audit log. Read-only. */
+export const gatewayAudit = (dir: string) => call<Audit>("gateway_audit", { dir });
 
 /**
  * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).

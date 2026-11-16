@@ -1,0 +1,57 @@
+/**
+ * view.test.ts -- unit tests for view.ts, the React shell's pure logic (redesign R1 and R2).
+ *
+ * Purpose: pins which pages each role sees, the theme allow-list, and the R2 helpers (container badge tone, durations,
+ * compact numbers, the log filter). Runs under `node --test` with no browser.
+ * Security exercised: the theme value is allow-listed (CWE-20); the log filter treats typed text as plain text, never
+ * as a regex, so a pattern like "(a+)+$" is harmless (CWE-1333).
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { compact, containerTone, duration, filterLines, pagesFor, readThemePref, resolvePage } from "../src/view.ts";
+
+test("a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway", () => {
+  const node = pagesFor("node").map((p) => p.id);
+  for (const id of ["overview", "jobs", "audit", "nodes", "keys"]) assert.ok(!node.includes(id as never), id);
+  assert.ok(node.includes("containers"));
+  const gw = pagesFor("gateway").map((p) => p.id);
+  for (const id of ["overview", "jobs", "audit", "containers"]) assert.ok(gw.includes(id as never), id);
+  assert.equal(resolvePage("node", "audit"), "home");
+  assert.equal(resolvePage("both", "audit"), "audit");
+  assert.ok(pagesFor("both").filter((p) => ["overview", "jobs", "audit", "containers"].includes(p.id)).every((p) => p.built));
+});
+
+test("theme preference is allow-listed", () => {
+  assert.equal(readThemePref("dark"), "dark");
+  assert.equal(readThemePref("<script>"), "system");
+  assert.equal(readThemePref(null), "system");
+});
+
+test("container tone follows state and health", () => {
+  assert.equal(containerTone("running", "healthy"), "ok");
+  assert.equal(containerTone("running", ""), "ok");
+  assert.equal(containerTone("running", "starting"), "warn");
+  assert.equal(containerTone("running", "unhealthy"), "err");
+  assert.equal(containerTone("exited", ""), "warn");
+  assert.equal(containerTone("created", ""), "muted");
+});
+
+test("durations and compact numbers read well", () => {
+  assert.equal(duration(42), "42 s");
+  assert.equal(duration(600), "10 min");
+  assert.equal(duration(7260), "2 h 1 min");
+  assert.equal(duration(3 * 86400 + 7200), "3 d 2 h");
+  assert.equal(duration(-1), "-");
+  assert.equal(duration(Number.NaN), "-");
+  assert.equal(compact(950), "950");
+  assert.equal(compact(1234), "1.2k");
+  assert.equal(compact(52000), "52k");
+  assert.equal(compact(4_500_000), "4.5M");
+});
+
+test("the log filter is a plain, case-insensitive substring test with a line cap", () => {
+  const text = "a INFO up\nb error 429\nc Error again\nd (a+)+$ literal";
+  assert.deepEqual(filterLines(text, "error", 10), ["b error 429", "c Error again"]);
+  assert.deepEqual(filterLines(text, "(a+)+$", 10), ["d (a+)+$ literal"]);
+  assert.deepEqual(filterLines(text, "", 2), ["c Error again", "d (a+)+$ literal"], "newest lines kept");
+});

@@ -3,7 +3,7 @@
  * the app's real Content-Security-Policy, and saves light and dark screenshots.
  *
  * Purpose: the cloud container cannot build the Tauri window (no webkit2gtk), so this checks the view itself: every
- * page renders, the R1 flows call the right Rust commands with the right arguments, confirmations default to Cancel,
+ * page renders, the R1 and R2 flows call the right Rust commands with the right arguments, confirmations default to Cancel,
  * the live log streams, and nothing breaks the CSP (no inline style or script elements, no remote requests).
  * Run: npm run build && node tests/ui-smoke.mjs [screenshot folder]   (needs Playwright with Chromium installed)
  * Trust boundary: test only; the mock answers with fixed sample data. Nothing here ships in the app.
@@ -75,7 +75,31 @@ function mock(optionsText) {
           return { code: 0, output: "Setup finished. Press Start." };
         }
         case "status": return { code: 0, output: "" };
-        case "compose": return { code: 0, output: `${args.action} done` };
+        case "compose": {
+          const cb = callbacks.get(args.onLine.id);
+          ["Pulling gateway", "Container p2p-volunteer-gateway-1 Healthy"].forEach((message, index) => cb({ index, message }));
+          return { code: 0, output: `${args.action} done` };
+        }
+        case "containers": return [
+          { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
+          { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
+        ];
+        case "container_logs": return `2026-11-16T22:00:01Z ${args.service} listening on :8080\n2026-11-16T22:00:05Z error: upstream answered 429\n2026-11-16T22:00:09Z <script>alert(1)</script> ok`;
+        case "gateway_overview": return {
+          version: "1.9.0", routing_mode: "auto", uptime_s: 7260, replica_only: true,
+          nodes: [{ name: "blue-falcon", kind: "gpu", trust: "trusted", online: true, inflight: 1, models: ["qwen2.5:7b"], last_seen_s: 2 },
+                  { name: "<b>bold</b>", kind: "cpu", trust: "public", online: false, inflight: 0, models: [], last_seen_s: 900 }],
+          hours: Array.from({ length: 24 }, (_, i) => ({ start: 1794800000 + i * 3600, tokens: i % 5 === 0 ? 0 : (i * 731) % 9000, requests: i % 7 })),
+          top_keys: [{ key_id: "k0123456789", tokens: 52000 }],
+        };
+        case "gateway_jobs": return { running: 1, replica_only: true, jobs: [
+          { id: "job-01", state: "running", stage: "generating", progress: 0.42, eta_s: 12, tier: "gpu", model: "qwen2.5:7b", trust: "trusted", owner_key_id: "k0123456789", age_s: 8 },
+          { id: "job-00", state: "done", stage: "done", progress: 1, eta_s: 0, tier: "cpu", model: "qwen2.5:3b", trust: "public", owner_key_id: "k0123456789", age_s: 300 },
+        ] };
+        case "gateway_audit": return { replica_only: true, events: [
+          { at: 1794850000, kind: "change", method: "POST", path: "/v1/admin/nodes/approve", key_id: "admin-root", ip: "127.0.0.1", status: 200, subject: "", replica: "" },
+          { at: 1794850100, kind: "denied", method: "GET", path: "/v1/admin/keys<img src=x>", key_id: "", ip: "203.0.113.9", status: 401, subject: "", replica: "" },
+        ] };
         case "issue_join": return { gateway_id: "volunteer-gw", gateway_url: "https://gw.example.org:8090", expires: "2026-11-17T16:00:00Z", path: args.path };
         case "nodes": return { approval_required: true, nodes: state.nodes };
         case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
@@ -142,6 +166,13 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Set up" }).click();
     await page.getByText("Setup finished. Press Start.").waitFor();
   });
+  await check(`${scheme}: Start streams Docker's lines into the live log (R2)`, async () => {
+    await page.getByRole("main").getByRole("button", { name: "Start" }).last().click();
+    await page.getByText("start done").waitFor();
+    const c = (await calls()).filter((x) => x.cmd === "compose").at(-1);
+    assert.equal(c.args.action, "start");
+    assert.equal(c.args.onLine, "channel", "Start uses the streaming channel");
+  });
   await check(`${scheme}: Status with nothing running says so`, async () => {
     await page.getByRole("button", { name: "Status", exact: true }).click();
     await page.getByText("Nothing of this setup is running yet.").waitFor();
@@ -189,9 +220,42 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("The key for carol is deleted.").waitFor();
   });
   if (scheme === "dark") await page.screenshot({ path: join(shots, "keys-dark.png"), fullPage: true });
+  await check(`${scheme}: Gateway overview, live jobs and audit log render; hostile text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Gateway overview" }).click();
+    await page.getByText("1 of 2").waitFor();
+    await page.screenshot({ path: join(shots, `overview-${scheme}.png`), fullPage: true });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), true, "the hidden table adds no height");
+    await page.getByText("<b>bold</b>").waitFor();
+    assert.equal(await page.locator("main b").count(), 0);
+    assert.equal(await page.locator("svg[aria-label='Tokens per hour, last 24 hours'] rect.fill-accent").count() > 10, true);
+    await page.getByRole("button", { name: "Live jobs" }).click();
+    await page.getByText("job-01").waitFor();
+    await page.getByText("42%, 12 s left").waitFor();
+    await page.getByRole("button", { name: "Audit log" }).click();
+    await page.getByText("GET /v1/admin/keys<img src=x>").waitFor();
+    assert.equal(await page.locator("img").count(), 0);
+    await page.getByRole("radio", { name: "Refused" }).click();
+    assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
+  });
+  if (scheme === "dark") await page.screenshot({ path: join(shots, "audit-dark.png"), fullPage: true });
+  await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Containers and logs" }).click();
+    await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
+    await page.getByText("listening on :8080").waitFor();
+    await page.getByLabel("Filter").fill("429");
+    await page.getByText("1 line(s) match").waitFor();
+    await page.getByLabel("Filter").fill("");
+    await page.getByText("<script>alert(1)</script> ok").waitFor();
+    await page.getByRole("row", { name: /node-go/ }).getByRole("button", { name: "Logs" }).click();
+    await page.getByText("node-go listening on :8080").waitFor();
+    const lc = (await calls()).filter((x) => x.cmd === "container_logs").at(-1);
+    assert.deepEqual(lc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", service: "node-go", lines: 200 });
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
   await check(`${scheme}: Home, planned pages and Settings render`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();
+    await page.getByText("1 of 2 container(s) running").waitFor(); // its own list, not the Setup log (R2 fix)
     await page.getByRole("button", { name: /Activity/ }).click();
     await page.getByRole("heading", { name: "Coming in a later phase" }).waitFor();
     await page.getByRole("button", { name: "Settings" }).click();

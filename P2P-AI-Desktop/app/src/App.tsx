@@ -1,8 +1,8 @@
 /**
  * App.tsx -- the window: a sidebar (role switch, pages) and the page area with its header and message bar.
  *
- * Purpose: phase R1 of docs/restructure/desktop-visibility-and-redesign.md: the first page's features in the approved
- * look (mockup of 2026-11-16), with no change in what they do.
+ * Purpose: phase R1 of docs/restructure/desktop-visibility-and-redesign.md (the first page's features in the approved
+ * look, mockup of 2026-11-16) and R2 (Containers and logs, Gateway overview, Live jobs, Audit log; live Start log).
  * Trust boundary: none of its own; pages talk to Rust through ipc.ts. All text is rendered as React text (CWE-79).
  * Security: the header's Start and Stop run the same allow-listed `compose` command as the Setup page; nothing here
  * reaches the network or the file system directly (Tauri capabilities allow only the app's own commands).
@@ -10,22 +10,25 @@
  */
 import { useEffect, useState } from "react";
 import {
-  Activity, Boxes, GitBranch, Globe, House, KeyRound, Moon, Server, Settings, ShieldCheck, SlidersHorizontal,
-  SquareTerminal, Sun, type LucideIcon,
+  Activity, Boxes, ClipboardList, GitBranch, Globe, House, KeyRound, LayoutDashboard, ListChecks, Moon, Server, Settings,
+  ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, type LucideIcon,
 } from "lucide-react";
 import * as ipc from "./ipc.ts";
 import { useApp } from "./state.tsx";
 import { useTheme } from "./theme.tsx";
-import { pageDef, pagesFor, resolvePage, runText, ROLES, type PageId, type Role } from "./view.ts";
+import { pageDef, pagesFor, resolvePage, ROLES, type PageId, type Role } from "./view.ts";
+import { liveCompose } from "./live.ts";
 import { Button, HintProvider, Notice, cx } from "./components/ui/index.tsx";
 import { ConfirmProvider } from "./components/ui/confirm.tsx";
 import { SetupPage } from "./pages/Setup.tsx";
 import { NodesPage } from "./pages/Nodes.tsx";
 import { KeysPage } from "./pages/Keys.tsx";
 import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
+import { ContainersPage } from "./pages/Containers.tsx";
+import { AuditPage, JobsPage, OverviewPage } from "./pages/Gateway.tsx";
 
 const ICONS: Record<PageId, LucideIcon> = {
-  home: House, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
+  home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
   security: ShieldCheck, containers: SquareTerminal, setup: SlidersHorizontal, settings: Settings,
 };
 const ROLE_LABEL: Record<Role, [string, string]> = {
@@ -58,11 +61,12 @@ function Shell() {
     void ipc.checkHost().then((h) => { if (h.ok) app.setHost(h.value); });
   }, []);
 
+  // Start and Stop stream Docker's lines into the shared live log (redesign R2); the message bar says where to look.
   const compose = async (action: "start" | "stop") => {
-    const r = await ipc.compose(app.dir.trim(), action);
-    if (!r.ok) return app.fail(r.error);
-    app.setLog(runText(r.value));
-    app.say(`${action === "start" ? "Started" : "Stopped"}. The output is in the live log on Setup.`);
+    app.say(`${action === "start" ? "Starting" : "Stopping"}. Docker's output is in the live log on Setup.`);
+    const ok = await liveCompose(app, action);
+    if (ok) app.say(`${action === "start" ? "Started" : "Stopped"}. The output is in the live log on Setup.`);
+    else if (app.dir.trim()) app.say("Docker finished with an error; the live log on Setup shows what it said.");
   };
 
   const pages = pagesFor(app.role);
@@ -86,7 +90,7 @@ function Shell() {
   };
 
   return (
-    <div className="flex min-h-full flex-wrap bg-bg text-fg">
+    <div className="flex min-h-screen flex-wrap bg-bg text-fg">
       <aside className="box-border flex max-w-full flex-[1_1_236px] flex-col gap-4 border-r border-line bg-side px-3 py-4">
         <div className="flex items-center gap-2.5 px-2 py-1">
           <Logo />
@@ -146,6 +150,10 @@ function Shell() {
         {shown === "keys" && <KeysPage />}
         {shown === "home" && <HomePage go={go} />}
         {shown === "settings" && <SettingsPage pref={pref} setPref={setPref} />}
+        {shown === "containers" && <ContainersPage />}
+        {shown === "overview" && <OverviewPage />}
+        {shown === "jobs" && <JobsPage />}
+        {shown === "audit" && <AuditPage />}
         {!def.built && <PlannedPage id={shown} go={go} />}
       </main>
     </div>

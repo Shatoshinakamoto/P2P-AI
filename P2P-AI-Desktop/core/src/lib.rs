@@ -6,7 +6,8 @@
 //! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]) and approves
 //! attached nodes through the gateway's admin API ([`admin`]), and lists, makes and deletes API keys ([`keys`]).
 //! It also reads an existing setup's choices back from its `.env` ([`current`]) and checks this computer for Docker and
-//! Ollama ([`host`]).
+//! Ollama ([`host`]). For the R2 pages it reads this setup's containers and a gateway's overview, live jobs and audit log
+//! ([`observe`]), read-only.
 //! It has no GUI, so it builds and is tested on every platform; the Tauri shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
@@ -33,6 +34,7 @@ pub mod host;
 pub mod issue;
 pub mod join;
 pub mod keys;
+pub mod observe;
 pub mod options;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};

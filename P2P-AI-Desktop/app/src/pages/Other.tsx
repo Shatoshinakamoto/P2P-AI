@@ -1,37 +1,45 @@
 /**
  * pages/Other.tsx -- Home, Settings and the planned pages.
  *
- * Purpose: Home shows what the first page already knew (the Docker and Ollama check and the setup's container
- * status); the summary cards and activity of the mockup need new data and come in phase R2 and later. Settings holds
+ * Purpose: Home shows the Docker and Ollama check and this setup's containers as a table (its own list since R2, not
+ * the shared Setup log); the node's jobs, tokens and activity need new node data and come in phase R3. Settings holds
  * the theme. Planned pages say what they will show, with no sample data presented as real.
- * Trust boundary: Docker output comes from Rust, masked and bounded, and is rendered as React text (CWE-79).
+ * Trust boundary: container rows come from Rust (names allow-listed, text bounded) and are rendered as React text (CWE-79).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
+import { useCallback, useEffect, useState } from "react";
 import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
-import { pageDef, runText, type PageId, type ThemePref } from "../view.ts";
+import { pageDef, type PageId, type ThemePref } from "../view.ts";
 import { Button, Panel } from "../components/ui/index.tsx";
 import { HostLine } from "./Setup.tsx";
+import { ContainerTable } from "./Containers.tsx";
 
 export function HomePage({ go }: { go: (p: PageId) => void }) {
   const app = useApp();
   const dir = app.dir.trim();
-  const refresh = async () => {
-    const r = await ipc.status(dir);
+  // Home keeps its own container list. It used to show the shared Setup log, so after Show command it showed the
+  // command instead of what runs (found on the PC, 2026-11-16; fixed in redesign R2).
+  const [rows, setRows] = useState<ipc.ContainerRow[] | null>(null);
+  const refresh = useCallback(async () => {
+    if (!dir) return;
+    const r = await ipc.containers(dir);
     if (!r.ok) return app.fail(r.error);
-    app.setLog(runText(r.value));
-  };
+    setRows(r.value);
+  }, [dir]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  const running = rows ? rows.filter((c) => c.state === "running").length : 0;
   return (
     <>
       <Panel title="This computer"><HostLine /></Panel>
       <Panel
         title="Running now"
-        note={dir ? `Setup folder: ${dir}` : "Open a setup folder on the Setup page first."}
-        actions={<div className="flex gap-2"><Button onClick={() => void refresh()} disabled={!dir}>Status</Button><Button onClick={() => go("setup")}>Open Setup</Button></div>}
+        note={dir ? `Setup folder: ${dir}${rows ? ` · ${running} of ${rows.length} container(s) running` : ""}` : "Open a setup folder on the Setup page first."}
+        actions={<div className="flex gap-2"><Button onClick={() => void refresh()} disabled={!dir}>Refresh</Button><Button onClick={() => go("containers")} disabled={!dir}>Logs</Button><Button onClick={() => go("setup")}>Open Setup</Button></div>}
       >
-        <pre className="m-0 max-h-[280px] min-h-[100px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{app.log || "Press Status to see this setup's containers."}</pre>
+        {rows && <ContainerTable rows={rows} />}
       </Panel>
-      <Panel title="Coming next" note="Jobs, tokens, time lent, live CPU, GPU and memory against your limits, and the recent activity list come in the next phases, once the node reports them (plan, section 4)." />
+      <Panel title="Coming next" note="Jobs, tokens, time lent, live CPU, GPU and memory against your limits, and the recent activity list of this computer's node come once the node reports them (plan, phase R3)." />
     </>
   );
 }

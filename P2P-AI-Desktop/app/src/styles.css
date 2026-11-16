@@ -84,7 +84,8 @@
   --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
 }
 
-html, body, #root { height: 100%; }
+html, body { height: 100%; }
+#root { min-height: 100%; } /* grows with a long page, so the sidebar runs to the bottom */
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7). */

@@ -13,9 +13,10 @@
 export type Role = "node" | "both" | "gateway";
 export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 
-/** Every page in the sidebar. `built` is false for pages the plan adds in phase R2 and later. */
+/** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
-  | "home" | "activity" | "files" | "models" | "nodes" | "keys" | "network" | "security" | "containers" | "setup" | "settings";
+  | "home" | "overview" | "jobs" | "activity" | "files" | "models" | "nodes" | "keys" | "audit" | "network" | "security"
+  | "containers" | "setup" | "settings";
 
 export interface PageDef {
   id: PageId;
@@ -32,14 +33,17 @@ export interface PageDef {
 
 export const PAGES: readonly PageDef[] = [
   { id: "home", label: "Home", gatewayOnly: false, bottom: false, built: true, sub: "This computer, Docker and Ollama, and what is running now." },
+  { id: "overview", label: "Gateway overview", gatewayOnly: true, bottom: false, built: true, sub: "Version, nodes online, and the tokens and requests of the last 24 hours." },
+  { id: "jobs", label: "Live jobs", gatewayOnly: true, bottom: false, built: true, sub: "The newest jobs: state, stage, model, progress and which key sent them." },
   { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: false, sub: "Everything the gateway asked of this computer, or every job and admin event, newest first." },
   { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
   { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: false, sub: "Models loaded, size against your disk limit, pulls in progress and digest checks." },
   { id: "nodes", label: "Nodes and join files", gatewayOnly: true, bottom: false, built: true, sub: "Invite volunteers, then approve or revoke the nodes that attach." },
   { id: "keys", label: "API keys for people", gatewayOnly: true, bottom: false, built: true, sub: "Keys for the people who send prompts to your gateway." },
+  { id: "audit", label: "Audit log", gatewayOnly: true, bottom: false, built: true, sub: "Every admin change and every refused admin request: when, what, which key, from where." },
   { id: "network", label: "Network", gatewayOnly: false, bottom: false, built: false, sub: "The gateway this computer is joined to, the federation map, and later the direct or relay path of each node." },
   { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: false, sub: "Isolation checks, refused outgoing requests, the audit log and security events." },
-  { id: "containers", label: "Containers and logs", gatewayOnly: false, bottom: false, built: false, sub: "Every container of this setup with its state, health and image digest, and searchable logs." },
+  { id: "containers", label: "Containers and logs", gatewayOnly: false, bottom: false, built: true, sub: "Every container of this setup with its state, health and image, and each one's newest log lines." },
   { id: "setup", label: "Setup", gatewayOnly: false, bottom: true, built: true, sub: "Folder, join file, choices, Set up, Start, Stop, Status and the live log." },
   { id: "settings", label: "Settings", gatewayOnly: false, bottom: true, built: true, sub: "How the app looks." },
 ];
@@ -95,4 +99,51 @@ export function nodeState(approved: boolean | null, routed: boolean): string {
   if (approved === null) return "approval off";
   if (!approved) return "waiting for you";
   return routed ? "approved, working" : "approved";
+}
+
+/** Badge tone for a container's state and health: running and healthy is ok, unhealthy or exited is a warning. */
+export function containerTone(state: string, health: string): "ok" | "warn" | "err" | "muted" {
+  if (health === "unhealthy") return "err";
+  if (state === "running") return health === "starting" ? "warn" : "ok";
+  if (state === "exited" || state === "dead" || state === "restarting") return "warn";
+  return "muted";
+}
+
+/** A short "3 h 4 min" for seconds (uptime, ages); negative or unknown is "-". */
+export function duration(s: number): string {
+  if (!Number.isFinite(s) || s < 0) return "-";
+  if (s < 60) return `${Math.round(s)} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h} h ${m % 60} min`;
+  return `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+/** Compact counts for tokens: 950, 12.3k, 4.5M. */
+export function compact(n: number): string {
+  if (!Number.isFinite(n)) return "-";
+  const a = Math.abs(n);
+  if (a < 1000) return String(Math.round(n));
+  if (a < 1e6) return `${(n / 1e3).toFixed(a < 1e4 ? 1 : 0)}k`;
+  return `${(n / 1e6).toFixed(1)}M`;
+}
+
+/** Unix seconds as local "YYYY-MM-DD HH:MM:SS", or "-" for 0. */
+export function localTime(unix: number): string {
+  if (!unix) return "-";
+  const d = new Date(unix * 1000);
+  const p = (x: number) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/**
+ * Keeps the log lines that contain `q` (case-insensitive), at most `max` of them, newest last.
+ * Security: a plain substring test, never a regex built from what the person typed (CWE-1333).
+ */
+export function filterLines(text: string, q: string, max: number): string[] {
+  const all = text.split("\n");
+  const needle = q.trim().toLowerCase();
+  const hit = needle ? all.filter((l) => l.toLowerCase().includes(needle)) : all;
+  return hit.slice(-max);
 }

@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
 import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, toRequest, type OptionDef } from "../model.ts";
+import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
 import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "../components/ui/index.tsx";
@@ -151,24 +152,30 @@ export function SetupPage() {
     app.setLog(["setup.sh", ...args.value].join(" "));
   };
 
+  /** Keeps the log box on the newest line unless the person scrolled up to read (within 40 px counts as following). */
+  const follow = () => {
+    const box = logBox.current;
+    const at = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (at) requestAnimationFrame(() => { if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; });
+  };
+
   const run = async () => {
     const done = await confirmOpens();
     if (!done || !app.list) return;
     app.setLog("Setting up. This can take several minutes the first time.");
     const live = new LiveLog(LIVE_LINES);
     const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, app.force), (line) => {
-      const box = logBox.current;
-      // Follow the newest line unless the person scrolled up to read (within 40 px of the bottom counts as following).
-      const follow = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
       app.setLog(live.push(line));
-      if (follow) requestAnimationFrame(() => { if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; });
+      follow();
     });
     if (!r.ok) return app.fail(r.error);
     app.setLog(runText(r.value));
   };
 
   const docker = async (what: "start" | "stop" | "status") => {
-    const r = what === "status" ? await ipc.status(dir) : await ipc.compose(dir, what);
+    // Start and Stop stream Docker's lines into the live log (redesign R2); Status is quick and returns at once.
+    if (what !== "status") { await liveCompose(app, what, follow); return; }
+    const r = await ipc.status(dir);
     if (!r.ok) return app.fail(r.error);
     app.setLog(runText(r.value));
   };
