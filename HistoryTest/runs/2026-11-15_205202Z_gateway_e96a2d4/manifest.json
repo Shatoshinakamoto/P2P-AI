@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6d0f542b679de06c625c466b56934b6b47ed7ff3a6bfed3aa217df7ca06448b8",
+   "size": 1684
+  },
+  "command.txt": {
+   "sha256": "c7374b068773d2ca0125c6c5c1f03e7cd50793a715e11663266bfd3d4470b94d",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "b9d833f79881a5cf5a5f2789a118f84ac760dc4b1489e2a81bd2bc6914e417d8",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "51eb3a3a70d690d85f5e144ba3753f5841cb360dc59f8dcf4a727f09af591da6",
+   "size": 108
+  },
+  "results/summary.txt": {
+   "sha256": "41cb328fbb581e1c4a18cce161c7f541cb1d5aec9ed06f94956f1eb1e4c50580",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d822744d6bbab678e27aeddef692fc7c31528e304cc087c18f097c6128f19f98",
+  "run_id": "2026-11-15_204830Z_gateway_1188958"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/chaos-partition",
+  "collected_utc": "",
+  "commit": "e96a2d4901abec188780717c02c5d5ec8a2b2eee",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T20:52:02Z",
+  "dirty": false,
+  "duration_s": 100.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_205202Z_gateway_e96a2d4",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Network partition chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Stress: the failover-wait tests 40 times while the gateway suite loads the PC",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

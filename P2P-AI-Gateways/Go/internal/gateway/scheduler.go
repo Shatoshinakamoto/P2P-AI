@@ -263,11 +263,17 @@ func (r *Registry) routableLocked(n *Node) bool {
 	return r.inServiceLocked(n, r.clock()) && (r.sched.MaxInflight == 0 || n.Inflight < r.sched.MaxInflight)
 }
 
-// hasModel reports whether n lists model (an empty list means "any model": HTTP nodes that
-// did not report their models).
+// hasModel reports whether n lists model. An empty list means "any model" for an HTTP node that
+// did not report its models, but "none" for an attached node: its list is what it reports loaded
+// on every heartbeat (syncNode), and dispatch refuses any other model ("model not loaded on
+// node"). Until 2026-11-15 an attached node whose backend had died (nothing loaded) counted as
+// serving every model, so the scheduler kept planning it and each such job came back as a node
+// fault (backend-crash chaos runs, docs/commands/load-test.md).
+// SECURITY: deny by default for attached nodes (NIST AC-3); the list comes from the node's own
+// report, and only makes it serve less.
 func (n *Node) hasModel(model string) bool {
 	if len(n.Models) == 0 {
-		return true
+		return !n.Attached
 	}
 	k := modelKey(model)
 	for _, m := range n.Models {
@@ -618,6 +624,33 @@ func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) 
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
+	}
+	return out
+}
+
+// Saturated lists the nodes that would take a request for model at minTrust but are at a capacity limit right now:
+// GATEWAY_NODE_MAX_INFLIGHT, or the node's own job or rate limit, while its state, trust and models all pass. Not
+// ranked. Used only by the bounded failover wait after a node fault (failover_wait.go), to tell "wait a moment" from
+// "no other node can serve this".
+// SECURITY: minTrust is required, as for Candidates (NIST AC-4); distributed-cluster nodes are left out, as there.
+func (r *Registry) Saturated(model string, minTrust Trust) []*Node {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.clock()
+	var out []*Node
+	for _, n := range r.Nodes {
+		if n.Cluster == "distributed" || !n.Trust().Meets(minTrust) || !n.hasModel(model) {
+			continue
+		}
+		switch r.stateLocked(n, now) {
+		case StateOffline, StateQuarantined, StateDraining:
+			continue
+		}
+		if (r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight) ||
+			(n.JobLimit > 0 && n.Inflight >= n.JobLimit) ||
+			(n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1) {
+			out = append(out, n)
+		}
 	}
 	return out
 }

@@ -1,0 +1,11 @@
+id: 2026-11-15_202112Z_gateway_23c9807
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 102.4
+commit: 23c980730b0bc2a7d26850d44a9a0df9e116ca23
+machine: pc

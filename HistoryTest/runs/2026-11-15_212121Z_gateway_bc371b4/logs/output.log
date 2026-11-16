@@ -1,0 +1,162 @@
+=== RUN   TestFailoverWaitsForAFullNodeAfterAFault
+--- PASS: TestFailoverWaitsForAFullNodeAfterAFault (0.23s)
+=== RUN   TestFailoverWaitFindsAShortlyFullNodeQuickly
+--- PASS: TestFailoverWaitFindsAShortlyFullNodeQuickly (0.03s)
+=== RUN   TestFailoverWaitEndsWithARetryable503
+--- PASS: TestFailoverWaitEndsWithARetryable503 (0.43s)
+=== RUN   TestFailoverDoesNotWaitWithoutAFullNode
+--- PASS: TestFailoverDoesNotWaitWithoutAFullNode (0.01s)
+=== RUN   TestRegistrySaturated
+--- PASS: TestRegistrySaturated (0.00s)
+=== RUN   TestJobThatASilentNodeNeverAcknowledgesFailsOver
+2026/11/15 21:21:23 node attach: peer af986b22a62ad6682e89b76ce012d0d2d09a5199 authenticated from 127.0.0.1
+2026/11/15 21:21:23 node attach: peer af986b22a62ad6682e89b76ce012d0d2d09a5199 routed as docker-live-node-af986b (cluster edge)
+2026/11/15 21:21:25 node attach: peer af986b22a62ad6682e89b76ce012d0d2d09a5199 (docker-live-node-af986b) did not acknowledge a job within 1s; out of routing until it heartbeats again
+2026/11/15 21:21:25 node attach: peer af986b22a62ad6682e89b76ce012d0d2d09a5199 routed as docker-live-node-af986b (cluster edge)
+--- PASS: TestJobThatASilentNodeNeverAcknowledgesFailsOver (2.01s)
+=== RUN   TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver
+2026/11/15 21:21:25 node attach: peer 234f69664cd137a0090f8fd1ce29cc0e7c57412f authenticated from 127.0.0.1
+2026/11/15 21:21:25 node attach: peer 234f69664cd137a0090f8fd1ce29cc0e7c57412f routed as docker-live-node-234f69 (cluster edge)
+2026/11/15 21:21:27 node attach: peer 234f69664cd137a0090f8fd1ce29cc0e7c57412f (docker-live-node-234f69) did not heartbeat again after its last answer; out of routing until it does
+2026/11/15 21:21:27 node attach: peer 234f69664cd137a0090f8fd1ce29cc0e7c57412f routed as docker-live-node-234f69 (cluster edge)
+--- PASS: TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver (2.22s)
+=== RUN   TestNodeThatComesBackAfterEachHoldStaysRouted
+2026/11/15 21:21:27 node attach: peer 703505bccdbbc2951366d3bfaf7c22bcb9333c70 authenticated from 127.0.0.1
+2026/11/15 21:21:27 node attach: peer 703505bccdbbc2951366d3bfaf7c22bcb9333c70 routed as docker-live-node-703505 (cluster edge)
+--- PASS: TestNodeThatComesBackAfterEachHoldStaysRouted (2.73s)
+=== RUN   TestQueuedCommandIsNotTimedBeforeDelivery
+2026/11/15 21:21:30 node attach: peer e5b914a4e0b7a2aa62949b316d7cf92f7171571d authenticated from 127.0.0.1
+2026/11/15 21:21:30 node attach: peer e5b914a4e0b7a2aa62949b316d7cf92f7171571d routed as docker-live-node-e5b914 (cluster edge)
+--- PASS: TestQueuedCommandIsNotTimedBeforeDelivery (0.01s)
+=== RUN   TestNodeAckTimeoutConfig
+--- PASS: TestNodeAckTimeoutConfig (0.00s)
+=== RUN   TestFailoverWaitsForAFullNodeAfterAFault
+--- PASS: TestFailoverWaitsForAFullNodeAfterAFault (0.22s)
+=== RUN   TestFailoverWaitFindsAShortlyFullNodeQuickly
+--- PASS: TestFailoverWaitFindsAShortlyFullNodeQuickly (0.03s)
+=== RUN   TestFailoverWaitEndsWithARetryable503
+--- PASS: TestFailoverWaitEndsWithARetryable503 (0.43s)
+=== RUN   TestFailoverDoesNotWaitWithoutAFullNode
+--- PASS: TestFailoverDoesNotWaitWithoutAFullNode (0.01s)
+=== RUN   TestRegistrySaturated
+--- PASS: TestRegistrySaturated (0.00s)
+=== RUN   TestJobThatASilentNodeNeverAcknowledgesFailsOver
+2026/11/15 21:21:31 node attach: peer 5ab01147b7a91186554bafb99244a6120bfda905 authenticated from 127.0.0.1
+2026/11/15 21:21:31 node attach: peer 5ab01147b7a91186554bafb99244a6120bfda905 routed as docker-live-node-5ab011 (cluster edge)
+2026/11/15 21:21:33 node attach: peer 5ab01147b7a91186554bafb99244a6120bfda905 (docker-live-node-5ab011) did not acknowledge a job within 1s; out of routing until it heartbeats again
+2026/11/15 21:21:33 node attach: peer 5ab01147b7a91186554bafb99244a6120bfda905 routed as docker-live-node-5ab011 (cluster edge)
+--- PASS: TestJobThatASilentNodeNeverAcknowledgesFailsOver (2.01s)
+=== RUN   TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver
+2026/11/15 21:21:33 node attach: peer 4e6d3b1106b8cc746dfa2ff41911a796d72c971a authenticated from 127.0.0.1
+2026/11/15 21:21:33 node attach: peer 4e6d3b1106b8cc746dfa2ff41911a796d72c971a routed as docker-live-node-4e6d3b (cluster edge)
+2026/11/15 21:21:35 node attach: peer 4e6d3b1106b8cc746dfa2ff41911a796d72c971a (docker-live-node-4e6d3b) did not heartbeat again after its last answer; out of routing until it does
+2026/11/15 21:21:35 node attach: peer 4e6d3b1106b8cc746dfa2ff41911a796d72c971a routed as docker-live-node-4e6d3b (cluster edge)
+--- PASS: TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver (2.21s)
+=== RUN   TestNodeThatComesBackAfterEachHoldStaysRouted
+2026/11/15 21:21:35 node attach: peer 9470500b339c51a973a33e3b07a5790902970bca authenticated from 127.0.0.1
+2026/11/15 21:21:35 node attach: peer 9470500b339c51a973a33e3b07a5790902970bca routed as docker-live-node-947050 (cluster edge)
+--- PASS: TestNodeThatComesBackAfterEachHoldStaysRouted (2.73s)
+=== RUN   TestQueuedCommandIsNotTimedBeforeDelivery
+2026/11/15 21:21:38 node attach: peer af40d8ff233a796bcddd505b4b96a771c1a8e9e8 authenticated from 127.0.0.1
+2026/11/15 21:21:38 node attach: peer af40d8ff233a796bcddd505b4b96a771c1a8e9e8 routed as docker-live-node-af40d8 (cluster edge)
+--- PASS: TestQueuedCommandIsNotTimedBeforeDelivery (0.01s)
+=== RUN   TestNodeAckTimeoutConfig
+--- PASS: TestNodeAckTimeoutConfig (0.00s)
+=== RUN   TestFailoverWaitsForAFullNodeAfterAFault
+--- PASS: TestFailoverWaitsForAFullNodeAfterAFault (0.23s)
+=== RUN   TestFailoverWaitFindsAShortlyFullNodeQuickly
+--- PASS: TestFailoverWaitFindsAShortlyFullNodeQuickly (0.03s)
+=== RUN   TestFailoverWaitEndsWithARetryable503
+--- PASS: TestFailoverWaitEndsWithARetryable503 (0.42s)
+=== RUN   TestFailoverDoesNotWaitWithoutAFullNode
+--- PASS: TestFailoverDoesNotWaitWithoutAFullNode (0.01s)
+=== RUN   TestRegistrySaturated
+--- PASS: TestRegistrySaturated (0.00s)
+=== RUN   TestJobThatASilentNodeNeverAcknowledgesFailsOver
+2026/11/15 21:21:38 node attach: peer ee17e5ae8ef33c43dcdc4386e6f7ba4166b96669 authenticated from 127.0.0.1
+2026/11/15 21:21:38 node attach: peer ee17e5ae8ef33c43dcdc4386e6f7ba4166b96669 routed as docker-live-node-ee17e5 (cluster edge)
+2026/11/15 21:21:40 node attach: peer ee17e5ae8ef33c43dcdc4386e6f7ba4166b96669 (docker-live-node-ee17e5) did not acknowledge a job within 1s; out of routing until it heartbeats again
+2026/11/15 21:21:40 node attach: peer ee17e5ae8ef33c43dcdc4386e6f7ba4166b96669 routed as docker-live-node-ee17e5 (cluster edge)
+--- PASS: TestJobThatASilentNodeNeverAcknowledgesFailsOver (2.01s)
+=== RUN   TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver
+2026/11/15 21:21:40 node attach: peer 91f6ac0b3de1eb5127015b1b2e43fd824c3fd665 authenticated from 127.0.0.1
+2026/11/15 21:21:40 node attach: peer 91f6ac0b3de1eb5127015b1b2e43fd824c3fd665 routed as docker-live-node-91f6ac (cluster edge)
+2026/11/15 21:21:43 node attach: peer 91f6ac0b3de1eb5127015b1b2e43fd824c3fd665 (docker-live-node-91f6ac) did not heartbeat again after its last answer; out of routing until it does
+2026/11/15 21:21:43 node attach: peer 91f6ac0b3de1eb5127015b1b2e43fd824c3fd665 routed as docker-live-node-91f6ac (cluster edge)
+--- PASS: TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver (2.21s)
+=== RUN   TestNodeThatComesBackAfterEachHoldStaysRouted
+2026/11/15 21:21:43 node attach: peer 9f488b9aa491c772e7b167da1ee9b13ed85bcc42 authenticated from 127.0.0.1
+2026/11/15 21:21:43 node attach: peer 9f488b9aa491c772e7b167da1ee9b13ed85bcc42 routed as docker-live-node-9f488b (cluster edge)
+--- PASS: TestNodeThatComesBackAfterEachHoldStaysRouted (2.72s)
+=== RUN   TestQueuedCommandIsNotTimedBeforeDelivery
+2026/11/15 21:21:45 node attach: peer 52e768fc0545fc03ec413e98efb37615881b1fb7 authenticated from 127.0.0.1
+2026/11/15 21:21:45 node attach: peer 52e768fc0545fc03ec413e98efb37615881b1fb7 routed as docker-live-node-52e768 (cluster edge)
+--- PASS: TestQueuedCommandIsNotTimedBeforeDelivery (0.01s)
+=== RUN   TestNodeAckTimeoutConfig
+--- PASS: TestNodeAckTimeoutConfig (0.00s)
+=== RUN   TestFailoverWaitsForAFullNodeAfterAFault
+--- PASS: TestFailoverWaitsForAFullNodeAfterAFault (0.24s)
+=== RUN   TestFailoverWaitFindsAShortlyFullNodeQuickly
+--- PASS: TestFailoverWaitFindsAShortlyFullNodeQuickly (0.03s)
+=== RUN   TestFailoverWaitEndsWithARetryable503
+--- PASS: TestFailoverWaitEndsWithARetryable503 (0.42s)
+=== RUN   TestFailoverDoesNotWaitWithoutAFullNode
+--- PASS: TestFailoverDoesNotWaitWithoutAFullNode (0.01s)
+=== RUN   TestRegistrySaturated
+--- PASS: TestRegistrySaturated (0.00s)
+=== RUN   TestJobThatASilentNodeNeverAcknowledgesFailsOver
+2026/11/15 21:21:46 node attach: peer 7e3d67e33dbf7bc133f00595ac0408421f10ea68 authenticated from 127.0.0.1
+2026/11/15 21:21:46 node attach: peer 7e3d67e33dbf7bc133f00595ac0408421f10ea68 routed as docker-live-node-7e3d67 (cluster edge)
+2026/11/15 21:21:48 node attach: peer 7e3d67e33dbf7bc133f00595ac0408421f10ea68 (docker-live-node-7e3d67) did not acknowledge a job within 1s; out of routing until it heartbeats again
+2026/11/15 21:21:48 node attach: peer 7e3d67e33dbf7bc133f00595ac0408421f10ea68 routed as docker-live-node-7e3d67 (cluster edge)
+--- PASS: TestJobThatASilentNodeNeverAcknowledgesFailsOver (2.01s)
+=== RUN   TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver
+2026/11/15 21:21:48 node attach: peer 37b7f7d535e4b398d4c9b74d448878739b09e12d authenticated from 127.0.0.1
+2026/11/15 21:21:48 node attach: peer 37b7f7d535e4b398d4c9b74d448878739b09e12d routed as docker-live-node-37b7f7 (cluster edge)
+2026/11/15 21:21:50 node attach: peer 37b7f7d535e4b398d4c9b74d448878739b09e12d (docker-live-node-37b7f7) did not heartbeat again after its last answer; out of routing until it does
+2026/11/15 21:21:50 node attach: peer 37b7f7d535e4b398d4c9b74d448878739b09e12d routed as docker-live-node-37b7f7 (cluster edge)
+--- PASS: TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver (2.21s)
+=== RUN   TestNodeThatComesBackAfterEachHoldStaysRouted
+2026/11/15 21:21:50 node attach: peer 0dbeacababab4611bb580f191daf3e40255e092e authenticated from 127.0.0.1
+2026/11/15 21:21:50 node attach: peer 0dbeacababab4611bb580f191daf3e40255e092e routed as docker-live-node-0dbeac (cluster edge)
+--- PASS: TestNodeThatComesBackAfterEachHoldStaysRouted (2.73s)
+=== RUN   TestQueuedCommandIsNotTimedBeforeDelivery
+2026/11/15 21:21:53 node attach: peer a5b9a94972312045d7b6d99e43233e251543d468 authenticated from 127.0.0.1
+2026/11/15 21:21:53 node attach: peer a5b9a94972312045d7b6d99e43233e251543d468 routed as docker-live-node-a5b9a9 (cluster edge)
+--- PASS: TestQueuedCommandIsNotTimedBeforeDelivery (0.01s)
+=== RUN   TestNodeAckTimeoutConfig
+--- PASS: TestNodeAckTimeoutConfig (0.00s)
+=== RUN   TestFailoverWaitsForAFullNodeAfterAFault
+--- PASS: TestFailoverWaitsForAFullNodeAfterAFault (0.23s)
+=== RUN   TestFailoverWaitFindsAShortlyFullNodeQuickly
+--- PASS: TestFailoverWaitFindsAShortlyFullNodeQuickly (0.03s)
+=== RUN   TestFailoverWaitEndsWithARetryable503
+--- PASS: TestFailoverWaitEndsWithARetryable503 (0.42s)
+=== RUN   TestFailoverDoesNotWaitWithoutAFullNode
+--- PASS: TestFailoverDoesNotWaitWithoutAFullNode (0.01s)
+=== RUN   TestRegistrySaturated
+--- PASS: TestRegistrySaturated (0.00s)
+=== RUN   TestJobThatASilentNodeNeverAcknowledgesFailsOver
+2026/11/15 21:21:54 node attach: peer ff26650789fea9e05577c33585e4855f184bba75 authenticated from 127.0.0.1
+2026/11/15 21:21:54 node attach: peer ff26650789fea9e05577c33585e4855f184bba75 routed as docker-live-node-ff2665 (cluster edge)
+2026/11/15 21:21:56 node attach: peer ff26650789fea9e05577c33585e4855f184bba75 (docker-live-node-ff2665) did not acknowledge a job within 1s; out of routing until it heartbeats again
+2026/11/15 21:21:56 node attach: peer ff26650789fea9e05577c33585e4855f184bba75 routed as docker-live-node-ff2665 (cluster edge)
+--- PASS: TestJobThatASilentNodeNeverAcknowledgesFailsOver (2.01s)
+=== RUN   TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver
+2026/11/15 21:21:56 node attach: peer 63cc9faad29c4867f1c1897fc1f633ec4791a878 authenticated from 127.0.0.1
+2026/11/15 21:21:56 node attach: peer 63cc9faad29c4867f1c1897fc1f633ec4791a878 routed as docker-live-node-63cc9f (cluster edge)
+2026/11/15 21:21:58 node attach: peer 63cc9faad29c4867f1c1897fc1f633ec4791a878 (docker-live-node-63cc9f) did not heartbeat again after its last answer; out of routing until it does
+2026/11/15 21:21:58 node attach: peer 63cc9faad29c4867f1c1897fc1f633ec4791a878 routed as docker-live-node-63cc9f (cluster edge)
+--- PASS: TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver (2.21s)
+=== RUN   TestNodeThatComesBackAfterEachHoldStaysRouted
+2026/11/15 21:21:58 node attach: peer e810cbc8fc7e2d4c48b405122135877613bccb7e authenticated from 127.0.0.1
+2026/11/15 21:21:58 node attach: peer e810cbc8fc7e2d4c48b405122135877613bccb7e routed as docker-live-node-e810cb (cluster edge)
+--- PASS: TestNodeThatComesBackAfterEachHoldStaysRouted (2.72s)
+=== RUN   TestQueuedCommandIsNotTimedBeforeDelivery
+2026/11/15 21:22:01 node attach: peer f35969cd15f518cece23c8b40ada2c3cdab5690d authenticated from 127.0.0.1
+2026/11/15 21:22:01 node attach: peer f35969cd15f518cece23c8b40ada2c3cdab5690d routed as docker-live-node-f35969 (cluster edge)
+--- PASS: TestQueuedCommandIsNotTimedBeforeDelivery (0.01s)
+=== RUN   TestNodeAckTimeoutConfig
+--- PASS: TestNodeAckTimeoutConfig (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	39.376s

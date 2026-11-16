@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "78912f8dc6728d1af7ddc1b10f89f0599c22ea41d3c8f1697e6b9c12f800722d",
+   "size": 2472
+  },
+  "artifacts/partition-python/chaos.log": {
+   "sha256": "778d84b48adc7285ba8a4e50d36859a7b62070a59b5e5af2372c4c58178380e6",
+   "size": 188
+  },
+  "artifacts/partition-python/load.log": {
+   "sha256": "9bd15d8854bed5160e2d136bbc7819053430d3b2f4bdc64aff18622af36d14a3",
+   "size": 656
+  },
+  "artifacts/partition-python/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/partition-python/report.json": {
+   "sha256": "0d2c650cfde6954b87d37e5e9b62772fed42455b2ea746d496d3b9a3c8c8cef3",
+   "size": 2952
+  },
+  "artifacts/partition-python/stack.log": {
+   "sha256": "535fad0cd6826de3cb01b96b423c9827ae48b68073577b0cf332bc2c49a70751",
+   "size": 81624
+  },
+  "artifacts/partition-python/stats.csv": {
+   "sha256": "9e473d544660ec0d4fb81bd1f53314b1fecee8d0cf68a67eef5047c59fd6c46f",
+   "size": 2248
+  },
+  "artifacts/partition-python/up.log": {
+   "sha256": "0d5298852cc431c9f359ede1fb8d1579fe3dd8ea2e12e87ada3771db8dbc8f4a",
+   "size": 11472
+  },
+  "command.txt": {
+   "sha256": "930592d5e6042dc0cca8e06f5e2c46942993b1a0abc39c2f8b2fa789a8c51183",
+   "size": 420
+  },
+  "environment.md": {
+   "sha256": "d2c70e4fa6bde1a1cf05d85c27cc04ac6b390a512fc62141948ac68a9c0e2436",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "f4a6dff494c218101107b0c69c6cdc48aab7de4d4021ab49dac965626b285edc",
+   "size": 884
+  },
+  "results/summary.txt": {
+   "sha256": "bfee90797e59c0043996bea7ca476b7519ad1c51a89109e5e247161120faae23",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2f95d793e8bb4dff257d5a777eff266d62855936692e3311b99958d503fee06",
+  "run_id": "2026-11-15_203513Z_load_f8ad853"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-partition",
+  "collected_utc": "",
+  "commit": "f8ad8530ef8bd79a0f45e5458279358312e184de",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:38:46Z",
+  "dirty": false,
+  "duration_s": 205.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_203846Z_load_f8ad853",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/partition-python/stack.log": {
+    "private-ip": 258
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Network partition chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b disconnected from the network at 60 s and reconnected at 120 s, python nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

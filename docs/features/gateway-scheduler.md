@@ -95,6 +95,12 @@ are unchanged: their `busy` answers still count toward quarantine ([federation-h
 
 **The node's own job limits** (2026-11-15). Every node reports `limits` `{max_concurrent_jobs, rate_limit_per_min}` in its capabilities (NODE-SPEC 7). The gateway then sends it no more jobs at once than `max_concurrent_jobs`, and keeps a mirror of its token bucket (full at `rate_limit_per_min`, refilled at that many a minute), so it skips a node that would refuse the job (`POST /v1/admin/scheduler/explain` lists it as "node is at its own job limit" or "... rate limit"). A busy refusal empties the mirror, which keeps it in step when another client uses the node. Values are whole numbers in 1-1024 and 1-100000; anything else means "not reported" and the node is routed as before. The limits only ever reduce the node's own share of work; the node still enforces them itself.
 
+**After a node fault, a short wait for a node that is only full** (2026-11-15, found by the backend-crash chaos runs, [commands/load-test.md](../commands/load-test.md)). The plan leaves out a node at a capacity limit, so when the one node with room failed, a chat request used to get `502 upstream_error` although another node freed a slot milliseconds later. Now a chat request (streaming or not) whose attempt faulted re-plans (first after 5 ms, then with the pause doubling up to 50 ms), for at most 2 s, while some node that would serve it is only full (`GATEWAY_NODE_MAX_INFLIGHT`, or its own job or rate limit; `Registry.Saturated`), and goes to the first node it has not tried that takes it. If none does in time it gets `503 no_capacity` with `Retry-After: 1`; a request with no such node gets the old answer at once. Each node is tried at most once per request, the re-plan applies the same trust, requirement and federation filters as the first plan, and the access log line shows `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms`. Agent runs, embeddings and the tiered pre-stage do not wait (`failover_wait.go`).
+
+**An attached node with nothing loaded serves no model** (2026-11-15). An attached node's model list is what it reports loaded on every heartbeat, and an empty list means "none" (for an HTTP node that reports no models it still means "any"). Before, a node whose backend had died counted as serving every model, so it stayed in the plan and each job sent to it was refused by the gateway and counted as a fault.
+
+**A node that lost its network** (2026-11-15, found by the network-partition chaos runs, [commands/load-test.md](../commands/load-test.md)). An attached node that uses instant pickup sends its next heartbeat right after each answer, or after at most the hold it asked for. When its network is gone without a reset (a pulled cable, a dropped link), its held heartbeat still ends normally on the gateway's side and the answer goes nowhere, so the gateway used to keep routing to it and jobs waited the whole heartbeat timeout (30 s) before failing over. Now such a node that stays silent for `GATEWAY_NODE_ACK_TIMEOUT_SEC` (default 5) plus its hold, or does not acknowledge a job a heartbeat carried within `GATEWAY_NODE_ACK_TIMEOUT_SEC`, is taken out of routing until its next heartbeat, and the job fails over: about 6 s in the chaos runs. The gateway logs "did not heartbeat again after its last answer" or "did not acknowledge a job".
+
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
 count, so a node that answered heartbeats but failed every request kept getting work). Admin
 overrides are kept by node name, so a drained node stays drained if it re-registers.
@@ -227,6 +233,7 @@ attacker can send many at once).
 | A node lies about its GPUs or model sizes | values are clamped (`clampNum`), capped by the operator approval (`max_vram_gb`), at most 16 devices and 16 residents per node; used only for comparisons, never as allocation sizes or unchecked indexes | CWE-20, CWE-345, CWE-129, CWE-400 |
 | Capacity of several peers or GPUs is added up to place a model that fits none of them | a model must fit one device; peers are never summed | CWE-770 |
 | A failing node keeps receiving work | quarantine after 3 failures in a row for a fixed time; heartbeats do not lift it; admin quarantine | NIST SI-17 (fail-safe) |
+| A node fault holds requests, sends them to a node they may not use, or makes the gateway ask a busy node again and again | the failover wait is bounded (2 s and the request's own context), re-plans with the same filters as the first plan, reserves through `Registry.Acquire`, and tries each node at most once per request | CWE-400, CWE-770, NIST AC-4, SC-5 |
 | Unauthorised drain/quarantine or topology disclosure | admin key required for the explain and state routes; job explanations shown to admins only | NIST AC-3, AC-6, CWE-200 |
 | Injection through admin input | closed set of states; node names and model names are allow-listed (`nameRe`, `modelNameRe`) | CWE-20, CWE-117 |
 | Forged unload commands | unloads use the existing Ed25519-signed, short-lived, nonce-protected command envelopes; the node's own policy still decides | CWE-345, CWE-294 |
@@ -245,6 +252,7 @@ standard. Formal compliance requires an assessment.
    |---|---|---|---|---|
    | `GATEWAY_MODEL_IDLE_TTL_SEC` | seconds | `900` | 0-604800 | release (and on attached nodes unload) a model idle this long; `0` = never |
    | `GATEWAY_NODE_QUARANTINE_SEC` | seconds | `30` | 1-86400 | how long a node with 3 failures in a row is skipped |
+   | `GATEWAY_NODE_ACK_TIMEOUT_SEC` | seconds | `5` | 1-3600 | an attached node that does not acknowledge a job a heartbeat carried within this time, or that asked to be held and does not heartbeat again within this time plus its hold, is out of routing until its next heartbeat; the job fails over (section 2.3) |
    | `GATEWAY_NODE_MAX_INFLIGHT` | integer | `0` | 0-100000 | per-node cap on concurrent requests; `0` = no cap (the node's own limits still apply) |
    | `GATEWAY_KV_CACHE_RATIO` | number | `0.025` | 0-1 | GB of context memory reserved per 1,000 tokens above the default context, per GB of model estimate; `0` = off (section 2.7) |
    | `GATEWAY_DEFAULT_CONTEXT_TOKENS` | integer | `4096` | 256-131072 | the context the model estimates already cover; requests asking for more reserve extra memory |
@@ -307,12 +315,21 @@ it yourself with `cd P2P-AI-Gateways/Go && go run golang.org/x/vuln/cmd/govulnch
   Both send a signed `load_model` through the same helper (`nodeAttach.loadModel`) and mark the node
   `provisioning` through `Registry.SetProvisioning`.
 - The scoring weights are fixed constants; tune them only with measurements from a real fleet.
+- **Failover wait.** Fixed at 2 s, re-planning after 5 ms first and then at most every 50 ms (not configurable), so a
+  waiting request re-plans up to about 45 times. Chat completions only: agent runs, embeddings and the tiered pre-stage
+  fail over without waiting.
+- **No admission queue.** When every node for the model is only full and nothing failed, the request gets `503
+  no_capacity` with `Retry-After` at once; the short wait above runs only after a node fault. Seen at the moment a
+  node's backend died in the chaos runs of 2026-11-15 (2 of 274 requests); whether to queue briefly instead is a
+  policy decision.
 
 ## 7. Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
 | `503 no capacity for this model` although nodes are online | Run the explain route. Common reasons: every node is `draining`/`quarantined`; the model is larger than any single GPU; running requests hold the memory (wait and retry, `Retry-After: 2`); the node does not list the model. |
+| `503` "a node failed and every other node for this model is busy; retry shortly" | One node failed (check its logs) while every other node for the model stayed at a capacity limit for 2 s; the access log shows `failover_wait=gave_up`. Retry after `Retry-After`; if it happens often, add capacity or raise the nodes' `max_concurrent_jobs`. |
+| The log says a peer "did not heartbeat again after its last answer" or "did not acknowledge a job" | The node lost its connection without a reset, or was stuck longer than `GATEWAY_NODE_ACK_TIMEOUT_SEC` (plus its hold). It is routed again with its next heartbeat. Check the node's network and logs; raise `GATEWAY_NODE_ACK_TIMEOUT_SEC` only if a healthy node is often slow to answer. |
 | A node is skipped with `node is quarantined` | It failed 3 requests in a row. Check its logs; it comes back after `GATEWAY_NODE_QUARANTINE_SEC`, or clear it with state `ready`. |
 | A node shows `unloading: true` for long | The node did not apply the `unload_model` (its policy refused it, or it is offline). After the grace period the model is treated as loaded again. |
 | Start-up fails with `GATEWAY_NODE_QUARANTINE_SEC must be 1..86400` (or the other two) | Fix the value; out-of-range scheduler settings are refused on purpose. |

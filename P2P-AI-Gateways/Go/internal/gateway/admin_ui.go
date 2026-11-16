@@ -313,6 +313,7 @@ var configSchema = []configSetting{
 	// Scheduler (scheduler.go); the ranges match Config.Validate.
 	{"MODEL_IDLE_TTL_SEC", "scheduler", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
 	{"NODE_QUARANTINE_SEC", "scheduler", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
+	{"NODE_ACK_TIMEOUT_SEC", "scheduler", "number", "5", fp(1), fp(3600), nil, "How long an attached node may take to acknowledge a job a heartbeat carried to it; a node that does not is taken out of routing until its next heartbeat and the job fails over."},
 	{"NODE_MAX_INFLIGHT", "scheduler", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
 	{"KV_CACHE_RATIO", "scheduler", "number", "0.025", fp(0), fp(1), nil, "GB of context memory reserved per 1,000 tokens above the default context, per GB of model; 0 = off."},
 	{"DEFAULT_CONTEXT_TOKENS", "scheduler", "integer", "4096", fp(256), fp(131072), nil, "Context the model memory estimates already cover; longer requests reserve more."},

@@ -103,6 +103,10 @@ on (`required: false`, so it is skipped otherwise). Volumes: `gateway_pub` read-
 (its identity key), `sandbox_sock` **read-only** at `/run/p2p-sandbox` (it can connect to the socket but cannot create
 or remove files there).
 
+| Key | Value | Why | Security impact |
+|---|---|---|---|
+| `dns_opt` | `["timeout:1", "attempts:2"]` | On Docker Desktop a lookup of a stopped container's name takes 4 to 8 s before it fails ([measured](../../HistoryTest/runs/2026-11-15_200609Z_node-typescript_202df90/RUN.md)); with these options about 2 s (3 s in Node.js, [measured](../../HistoryTest/runs/2026-11-15_200817Z_node-typescript_202df90/RUN.md)). A node whose backend died then opens its backend breaker sooner, and the jobs it was just sent fail over sooner. Every name the node resolves here is a compose service, which answers in milliseconds. | Availability only (NIST SC-5). Do not copy it to a node that resolves public names (the peer-node stack's gateway): a slow public resolver could then fail lookups ([peer-node-compose.md](peer-node-compose.md)). |
+
 ### `mock-ollama`
 
 A test-only Ollama stand-in (`deploy/mock_ollama.py`) that serves `P2P_MODEL`.

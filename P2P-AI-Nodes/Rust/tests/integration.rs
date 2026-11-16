@@ -3816,3 +3816,42 @@ fn capabilities_report_the_job_limits() {
         json!({"max_concurrent_jobs": 3, "rate_limit_per_min": 90})
     );
 }
+
+/// A dead backend (the breaker in src/breaker.rs is open) makes run_inference fail at once with "unavailable", so
+/// the gateway fails over at once instead of reading a misleading not_loaded. Security: bounded waits (CWE-400).
+#[test]
+fn run_inference_is_unavailable_while_the_backend_is_down() {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    let mut c = cfg_json(&gw, &ol);
+    // A loopback port nothing listens on: every backend connect is refused, like a backend that died.
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    c["ollama_url"] = json!(format!("http://127.0.0.1:{port}"));
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    let _ = n.cycle(); // registers; its backend calls get no answer and open the breaker
+    assert!(n.ollama.down(), "the breaker did not open");
+    let env = gw.envelope(
+        &cmd(
+            "c1",
+            "run_inference",
+            json!({"job_id": "j1", "model_digest": d('1'), "prompt": "x"}),
+        ),
+        EnvOpts::default(),
+    );
+    let t0 = Instant::now();
+    n.handle_envelope(&env);
+    assert_eq!(
+        gw.result("c1")["error"],
+        json!({"code": "unavailable", "message": "backend unreachable"})
+    );
+    assert_eq!(last(&gw, "j1")["error"]["code"], "unavailable");
+    assert!(
+        t0.elapsed() < Duration::from_secs(2),
+        "the refusal took {:?}",
+        t0.elapsed()
+    );
+}

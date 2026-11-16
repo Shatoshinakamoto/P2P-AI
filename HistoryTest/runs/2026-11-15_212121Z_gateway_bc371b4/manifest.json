@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d45facfb6e8717de359097dcdeacf668e4ac3937a1c238a22a2c9dce38eeb3d",
+   "size": 1820
+  },
+  "command.txt": {
+   "sha256": "27ef5d70f9654de356fa5238017c927cff17ab67799221f3b650219f77a6e4bf",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "fe0d2809cda7d747adc87e5d5f95e4eec3b168fb2517437b7810b0b02df7419a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6923ab4ef0c72517686315dfdf7cbff14748b2284a251c36c55234eeb8ff9fad",
+   "size": 13327
+  },
+  "results/summary.txt": {
+   "sha256": "c84548a2ceda14abff40567931566a7bc2bd4112bd4913b2af40c1d40c711183",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b83e5f5492709f3d43c9192216647f06ee6e6275f5a3e4138300675c41ae9666",
+  "run_id": "2026-11-15_211817Z_gateway_bc371b4"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-ljozz5",
+  "collected_utc": "",
+  "commit": "bc371b41873b718e5ec59b55c9249583d066e59d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T21:21:21Z",
+  "dirty": false,
+  "duration_s": 40.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_212121Z_gateway_bc371b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 50,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Close enterprise-release gaps (pushed by GPU thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Race detector x5 on every new ack/hold/failover test (filter in 211817Z missed three of them)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

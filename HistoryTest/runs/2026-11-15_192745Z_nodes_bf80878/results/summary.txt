@@ -1,0 +1,11 @@
+id: 2026-11-15_192745Z_nodes_bf80878
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 333
+failed: 0
+skipped: 5
+count_unit: packages
+exit_code: 0
+duration_s: 237.5
+commit: bf80878dcf1b82e95d0b0e080ae956c8192f2bd3
+machine: cloud

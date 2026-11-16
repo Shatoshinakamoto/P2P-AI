@@ -181,8 +181,10 @@ func (c *Client) doCtx(ctx context.Context, method, path string, body any, heade
 		return nil, errBackendDown
 	}
 	res, err := c.hc.Do(req)
-	// A request the caller cancelled says nothing about the backend; any other transport error opens the breaker.
-	if err == nil || ctx.Err() == nil {
+	// A request the caller cancelled says nothing about the backend, and neither does an address the NODE-SPEC 10.1
+	// policy refused (a configuration or rebinding problem, reported as itself); any other transport error opens
+	// the breaker.
+	if err == nil || (ctx.Err() == nil && !errors.Is(err, ErrPolicy)) {
 		c.breaker.report(err)
 	}
 	return res, err

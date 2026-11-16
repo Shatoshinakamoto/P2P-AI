@@ -1,0 +1,11 @@
+id: 2026-11-15_203846Z_load_f8ad853
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 205.0
+commit: f8ad8530ef8bd79a0f45e5458279358312e184de
+machine: pc

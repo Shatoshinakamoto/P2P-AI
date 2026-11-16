@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6aed7366d63c0880e80066668badcc46a6053bebab1c4125a9c5f952e861e5cc",
+   "size": 2387
+  },
+  "artifacts/partition2-go/chaos.log": {
+   "sha256": "7f060b27cdbd2892c837d415e360c60cad7a11da4588bc338627d6be6b18b4b6",
+   "size": 188
+  },
+  "artifacts/partition2-go/load.log": {
+   "sha256": "e48448b60dad74cca229c59e2a8b9734274cc5e1d9cd330653dea37089002452",
+   "size": 654
+  },
+  "artifacts/partition2-go/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/partition2-go/report.json": {
+   "sha256": "61284fcf9df880d657e596c07bfd555afba119ae4f841d67f5320bcd5f1c0fa8",
+   "size": 2941
+  },
+  "artifacts/partition2-go/stack.log": {
+   "sha256": "c0db6cbdd326adcd02445bf6141b9154e6fff8a11a837250abbefd1d0302a074",
+   "size": 81068
+  },
+  "artifacts/partition2-go/stats.csv": {
+   "sha256": "71a766b8c7387d235c13d3452cc6e31ada8c0ef57ea64de2d689eb0ed04684ac",
+   "size": 2262
+  },
+  "artifacts/partition2-go/up.log": {
+   "sha256": "3c30e266b327ff456b61a327376b70fd2e0311a6df9b02de3931847708d8b67d",
+   "size": 12397
+  },
+  "command.txt": {
+   "sha256": "212d45137829669a425b81a69a78d72173eb4780ecfdf7cb40c03c5b86713a6e",
+   "size": 413
+  },
+  "environment.md": {
+   "sha256": "5767f9f689cc76e6a2fc080575f5f568bb746effe12d137d127624e50c3fd6f3",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "e7193ac3bca03e7d57f07b475301dfdd544b1c32d8d9a048baef906d6f01d9d8",
+   "size": 879
+  },
+  "results/summary.txt": {
+   "sha256": "67c4c35b9525745d06a00b57086b1da46deb9181c4db2f2b3b2746bb2e6fb2da",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4f5f795dcb676e4c9c2a0007153e438709db9e5a54f1dead0600e0ff0764fc9",
+  "run_id": "2026-11-15_205356Z_gateway_e96a2d4"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-partition",
+  "collected_utc": "",
+  "commit": "e96a2d4901abec188780717c02c5d5ec8a2b2eee",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:56:04Z",
+  "dirty": false,
+  "duration_s": 220.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_205604Z_load_e96a2d4",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/partition2-go/stack.log": {
+    "private-ip": 258
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Network partition chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b disconnected at 60 s and reconnected at 120 s, go nodes, gateway with the acknowledgement timeout",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

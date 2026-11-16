@@ -360,13 +360,18 @@ export class Node implements EvalHost {
     // SECURITY: resource readings and the model size are the node's own, never the gateway's (NODE-SPEC section 4).
     const [ramPct, ramAvail] = ramStatus(this.hw.ram_gb * GB);
     const size = type === "load_model" ? Number(tags.find((t) => t.digest === digest)?.size ?? 0) : 0;
-    const verdict = authorize(pol, { gateway_id: this.cfg.gateway_id, op, model_digest: typeof digest === "string" ? digest : "",
+    let verdict = authorize(pol, { gateway_id: this.cfg.gateway_id, op, model_digest: typeof digest === "string" ? digest : "",
       context_tokens: Number.isFinite(ctx) ? ctx : 0, origin: body.origin ?? "public",
       model_size_bytes: Number.isSafeInteger(size) && size > 0 ? size : 0 },
       { loaded: loaded.map((m) => m.digest), gpu_util_pct: g.util, cpu_util_pct: cpuUtilPct(), temp_c: g.temp,
         ram_util_pct: ramPct, mem_free_bytes: memFreeBytes(ramAvail, this.hw.ram_gb * GB, g.gpus) });
+    // The backend is unreachable (breaker.ts), so no model looks loaded: say why at once, with a code the gateway
+    // fails over on, instead of a misleading not_loaded.
+    if (verdict !== "ok" && type === "run_inference" && this.ollama.down?.()) verdict = "backend unreachable";
     if (verdict !== "ok") {
-      const code = ["too_many_models", "overloaded", "insufficient_memory"].includes(verdict) ? "resource_exhausted" : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument" : "permission_denied";
+      const code = ["too_many_models", "overloaded", "insufficient_memory"].includes(verdict) ? "resource_exhausted"
+        : ["bad_digest", "unknown_op", "context_too_large"].includes(verdict) ? "invalid_argument"
+        : verdict === "backend unreachable" ? "unavailable" : "permission_denied";
       if (type === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(body.job_id ?? ""), { type: "error", error: { code, message: verdict } }); }
       return this.result(cid, false, code, verdict);
     }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ba3c23cfb20bb569129f76d824eca9f37a0fe3d8a88bb8ec5c78e98ea15a8e7",
+   "size": 1565
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "22cb474010b3a39c7020f8d4972b9919f5b6edf8770d67ddbe68e536dc870496",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "b0e00224d5ffaf5d9c3ed5159f7663c0b38415caeac1a0987a229537fbb1a24e",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "81b500d3e129c256a9b77ae518298902684ab09d5147f29c01aca31f54142ac3",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec8c28241fcecd990b20d4037ac4387242a7428dbf3c333962285204a315775b",
+  "run_id": "2026-11-15_201455Z_load_4fc3c25"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/ts-crash-stall",
+  "collected_utc": "",
+  "commit": "23c980730b0bc2a7d26850d44a9a0df9e116ca23",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T20:21:12Z",
+  "dirty": false,
+  "duration_s": 102.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_202112Z_gateway_23c9807",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TypeScript node stall after a backend crash (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite (go1.27.3) with the 5-50 ms failover re-plan pause",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

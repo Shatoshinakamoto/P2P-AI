@@ -2123,14 +2123,17 @@ func (g *Gateway) observeNodeStats(n *Node, m Map) {
 	}
 }
 
-func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job) (Map, *apiErr) {
+// replan (may be nil) lets a request that met a node fault wait briefly for a full node (failover_wait.go).
+func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job, replan replanFunc) (Map, *apiErr) {
 	last, tried, busy := "no capacity", 0, 0
-	for _, n := range nodes {
+	w := g.walkPlan(ctx, nodes, body, replan)
+	for {
 		// SECURITY: reserve before sending, so concurrent requests cannot over-allocate the
-		// node's memory (CWE-770); a node that filled up since planning is skipped.
-		l := g.acquire(n, body)
+		// node's memory (CWE-770); a node that filled up since planning is skipped, and after a
+		// node fault waited for once, for a bounded time (failover_wait.go).
+		n, l := w.next()
 		if l == nil {
-			continue
+			break
 		}
 		tried++
 		resp, err := g.postNode(ctx, n, body, j)
@@ -2140,6 +2143,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 				return nil, newErr(499, "client closed request", "client_closed")
 			}
 			g.Reg.Release(l, Outcome{Fault: true})
+			w.failed()
 			last = "node unreachable"
 			continue
 		}
@@ -2147,6 +2151,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 			resp.Body.Close()
 			g.Reg.Release(l, Outcome{Busy: true})
+			w.refused()
 			busy++
 			continue
 		}
@@ -2154,6 +2159,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			g.Reg.Release(l, Outcome{Fault: true})
+			w.failed()
 			last = fmt.Sprintf("node error %d", resp.StatusCode)
 			continue
 		}
@@ -2168,6 +2174,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		resp.Body.Close()
 		if err != nil {
 			g.Reg.Release(l, Outcome{Fault: true})
+			w.failed()
 			last = "node returned invalid response"
 			continue
 		}
@@ -2182,16 +2189,20 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 	if busy == tried {
 		return nil, errAllBusy()
 	}
+	if w.noRoom() {
+		return nil, errNoRoomAfterFault()
+	}
 	return nil, failErr(nodes, last)
 }
 
-// callStream fails over only until the first chunk has been emitted.
-func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error) *apiErr {
+// callStream fails over only until the first chunk has been emitted. replan: see callNonStream.
+func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error, replan replanFunc) *apiErr {
 	last, tried, busy := "no capacity", 0, 0
-	for _, n := range nodes {
-		l := g.acquire(n, body) // SECURITY: reservation first (CWE-770), see callNonStream
+	w := g.walkPlan(ctx, nodes, body, replan)
+	for {
+		n, l := w.next() // SECURITY: reservation first (CWE-770), see callNonStream
 		if l == nil {
-			continue
+			break
 		}
 		tried++
 		sent := time.Now() // latency: this attempt's time to its first chunk
@@ -2202,6 +2213,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 				return newErr(499, "client closed request", "client_closed")
 			}
 			g.Reg.Release(l, Outcome{Fault: true})
+			w.failed()
 			last = "node unreachable"
 			continue
 		}
@@ -2209,6 +2221,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 			resp.Body.Close()
 			g.Reg.Release(l, Outcome{Busy: true})
+			w.refused()
 			busy++
 			continue
 		}
@@ -2217,6 +2230,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			resp.Body.Close()
 			if resp.StatusCode >= 500 {
 				g.Reg.Release(l, Outcome{Fault: true})
+				w.failed()
 				last = fmt.Sprintf("node error %d", resp.StatusCode)
 				continue
 			}
@@ -2281,6 +2295,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 		if started {
 			return serr
 		}
+		w.failed() // before the first chunk: a node fault, the next node is tried
 		last = "node unreachable"
 	}
 	if tried == 0 {
@@ -2288,6 +2303,9 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 	}
 	if busy == tried {
 		return errAllBusy()
+	}
+	if w.noRoom() {
+		return errNoRoomAfterFault()
 	}
 	return failErr(nodes, last)
 }
@@ -2352,7 +2370,7 @@ func (g *Gateway) preStages(ctx context.Context, c *Canon, pre []*Node, j *job) 
 	for i, n := range pre {
 		g.noteStage(j, "tier:"+n.Cluster, len(pre)-i)
 		t0 := time.Now()
-		r, err := g.callNonStream(ctx, []*Node{n}, c.nodeBody(prompt, false, nil, Map{"num_predict": 128, "temperature": 0.2}), j)
+		r, err := g.callNonStream(ctx, []*Node{n}, c.nodeBody(prompt, false, nil, Map{"num_predict": 128, "temperature": 0.2}), j, nil)
 		if err != nil {
 			continue // failed lower tier is skipped
 		}
@@ -2490,6 +2508,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		mode = g.Cfg.RoutingMode
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"), trust)
+	// After a node fault the request may wait briefly for a node that is only full (failover_wait.go); the re-plan
+	// uses the same mode, cluster header and trust level as this plan.
+	replan := g.replanner(c, mode, r.Header.Get("X-P2P-Cluster"), trust)
 	if g.hub != nil {
 		// SECURITY: on a Federation Hub, X-P2P-Project is validated before use (CWE-20); it only
 		// reorders federation members (federation_hub_place.go) and is never logged or forwarded.
@@ -2606,7 +2627,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	g.metrics.observeLatency(latDispatch, "", time.Since(accepted).Seconds())
 
 	if !c.Stream {
-		res, e := g.callNonStream(ctx, finals, body, j)
+		res, e := g.callNonStream(ctx, finals, body, j, replan)
 		if e != nil {
 			return fail(e)
 		}
@@ -2642,7 +2663,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		budget = f
 	}
 	so.budget = budget
-	e := g.callStream(ctx, finals, body, j, so.chunk)
+	e := g.callStream(ctx, finals, body, j, so.chunk, replan)
 	if e != nil && !so.started {
 		return fail(e) // nothing sent yet: proper HTTP status
 	}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d088a54b2266fa5541beb65dc8e3cb17d8a40262af250a97a3180010431c160",
+   "size": 1670
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "d0af8a806465a08250874ad6e4e637a96951b43602aa2a3258e66362f1edbaed",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "5ef2ee5b87a8c6d7310a9adfcbb00ebffd074029025981080152ec3791ae6044",
+   "size": 2137530
+  },
+  "results/summary.txt": {
+   "sha256": "00445b2904b2ed7914597e27cc99a9126771a68980db46adbcc4b652894a8879",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f74c642a6f0ee6c2e1a63617145e4733b81a495e3664439d95f0fba63c97684",
+  "run_id": "2026-11-15_204558Z_gateway_38a12d5"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/chaos-partition",
+  "collected_utc": "",
+  "commit": "1188958c13acce7e757751dc3de5c33b3b8abe35",
+  "count_unit": "tests",
+  "date_utc": "2026-11-15T20:48:30Z",
+  "dirty": false,
+  "duration_s": 105.4,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_204830Z_gateway_1188958",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "Network partition chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite (go1.27.3) with the node acknowledgement timeout, rerun",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1937818da1e99d9dccbf6c9c2713a2bb926aa90ad6e9e3ebdfee1721338ca1aa",
+   "size": 2406
+  },
+  "artifacts/dns-opt-cpp/chaos.log": {
+   "sha256": "5c3d89f8d61811ffb4599362ae77a4a6e9ac0909c8117b53342720be8cd317e6",
+   "size": 176
+  },
+  "artifacts/dns-opt-cpp/load.log": {
+   "sha256": "81568b9280b39fb7ed89989ec6383e901abfe637ff9792103491cbe0d7e7a345",
+   "size": 655
+  },
+  "artifacts/dns-opt-cpp/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/dns-opt-cpp/report.json": {
+   "sha256": "44f1dca864e49db31eaee0ccd5755cd2d4e7c6d1cbb4ad3f7bbff0c7c0554fb9",
+   "size": 2948
+  },
+  "artifacts/dns-opt-cpp/stack.log": {
+   "sha256": "b45ba40de4c86b27ff1dfc57852e073329e1aad1f3ddf77b2eb0ff64c43c104b",
+   "size": 89152
+  },
+  "artifacts/dns-opt-cpp/stats.csv": {
+   "sha256": "2f0b4045381b97516958698364898d14e6c0fd91875a3e98d5a8f383764a82b7",
+   "size": 2106
+  },
+  "artifacts/dns-opt-cpp/up.log": {
+   "sha256": "ee35528132be972c96f49cc6efe1c2987633fdf71415a5267819ac5d18a5b008",
+   "size": 12434
+  },
+  "command.txt": {
+   "sha256": "eb06d3c10fc6590385866e039abadb904adefe04651150fb1aabb1c9cd411b46",
+   "size": 410
+  },
+  "environment.md": {
+   "sha256": "d012e8cc5eb881a229d36f3674005a998d28a6597dc4ba9dca76b496deaab190",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "f1cfef08f96cba6142456377cb1699ab050a8df3eb05cf34f950f9d5dec61efa",
+   "size": 878
+  },
+  "results/summary.txt": {
+   "sha256": "f46b4e929e6e30c81903063f0766a2dbf57e9025274b7b73bddd3dafdb25a776",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd86f4e07c4f6ab6acaab381874d2e5d6990a8326db4398710d4e761cb74ec7b",
+  "run_id": "2026-11-15_201130Z_load_4fc3c25"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/ts-crash-stall",
+  "collected_utc": "",
+  "commit": "4fc3c25c34c272c6be893c845fba41727edc52c4",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:14:55Z",
+  "dirty": false,
+  "duration_s": 205.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_201455Z_load_4fc3c25",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/dns-opt-cpp/stack.log": {
+    "private-ip": 278
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "TypeScript node stall after a backend crash (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes with the node DNS bound (dns_opt)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

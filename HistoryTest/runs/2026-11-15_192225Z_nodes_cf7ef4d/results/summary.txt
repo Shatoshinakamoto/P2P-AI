@@ -1,0 +1,11 @@
+id: 2026-11-15_192225Z_nodes_cf7ef4d
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 329
+failed: 0
+skipped: 5
+count_unit: packages
+exit_code: 1
+duration_s: 228.9
+commit: cf7ef4dd8ca22661d78a634b9a58a49ecf21ee5b
+machine: cloud

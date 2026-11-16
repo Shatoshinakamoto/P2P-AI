@@ -1,3 +1,58 @@
+## 2026-11-15 — An attached node with nothing loaded no longer counts as serving every model
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-636 (an empty list read as "allow everything" for attached nodes), CWE-400.
+- **Severity:** not scored. Availability only: no request reached a node that could not serve it (dispatch refused it), but each counted as a node fault and could end in a 502.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/scheduler.go` (`Node.hasModel`).
+- **What changed:** for an attached node an empty model list now means "no model"; HTTP nodes keep "any model".
+- **Why it is secure now:** deny by default for attached nodes (NIST AC-3); the list is the node's own loaded report, which can only make it serve less.
+- **Dependency check:** none changed.
+- **Verification:** the two new tests, and their intended failure with the old rule ([run](../HistoryTest/runs/2026-11-15_212741Z_gateway_ab99d2e/RUN.md)); Go gateway suite [run](../HistoryTest/runs/2026-11-15_212802Z_gateway_ab99d2e/RUN.md); chaos run [run](../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md).
+- **Accepted risk:** none new.
+
+## 2026-11-15 — The gateway gives up on a node that lost its network in about 6 s, not 30 s
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (requests held by a node that is gone), CWE-20 (the grace uses only bounded values).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` (`silentAfterAnswer`, `unacknowledged`, heartbeat, dispatch), `config.go`, `admin_ui.go`; `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go` (re-plan race); `scripts/load-soak.sh` (`--chaos partition`).
+- **What changed:** a node that asked to be held and stays silent after an answer for `GATEWAY_NODE_ACK_TIMEOUT_SEC` plus its hold, or does not acknowledge a job a heartbeat carried within `GATEWAY_NODE_ACK_TIMEOUT_SEC`, is marked departed and taken out of routing until its next heartbeat; its job fails over. The failover re-plan reads the full list before the plan and confirms "nothing to wait for" once.
+- **Why it is secure now:** fail closed for routing after a silent connection loss (NIST SC-5); only the gateway's own clock decides, and the node-supplied hold is already bounded by `holdFor` (at most 10 s), so a node cannot stretch the grace; the setting is range-checked (1-3600, NaN refused).
+- **Dependency check:** none changed.
+- **Verification:** partition chaos runs [run](../HistoryTest/runs/2026-11-15_210745Z_load_a89ef66/RUN.md) and [run](../HistoryTest/runs/2026-11-15_211127Z_load_a89ef66/RUN.md) (6 s instead of 30 s, 0 errors); Go gateway suite [run](../HistoryTest/runs/2026-11-15_210536Z_gateway_a89ef66/RUN.md); stress [run](../HistoryTest/runs/2026-11-15_205202Z_gateway_e96a2d4/RUN.md).
+- **Accepted risk:** a node that is alive but takes longer than the grace to send its next heartbeat (for example one stuck in a slow backend call) is briefly taken out of routing and its job fails over; it is routed again with its next heartbeat. A node without instant pickup is still detected only after `GATEWAY_HEARTBEAT_TIMEOUT_SEC`.
+
+## 2026-11-15 — Integration nodes wait about 2 s, not 4 to 8 s, on a dead backend's name
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400.
+- **Severity:** not scored. Availability only.
+- **Affected:** `deploy/compose.yml` (`node` service); `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go`.
+- **What changed:** `dns_opt: ["timeout:1", "attempts:2"]` on the integration stack's node, so a lookup of a stopped container's name fails in about 2 s (3 s in Node.js) instead of 4 to 8 s; the failover wait's re-plan pause starts at 5 ms and doubles up to 50 ms.
+- **Why it is secure now:** bounded resolver waits (NIST SC-5); the address policy still checks every resolved address (CWE-918); the number of re-plans per wait stays bounded, about 45 in 2 s (CWE-400).
+- **Dependency check:** none changed.
+- **Verification:** measurements [run](../HistoryTest/runs/2026-11-15_200609Z_node-typescript_202df90/RUN.md) and [run](../HistoryTest/runs/2026-11-15_200817Z_node-typescript_202df90/RUN.md); chaos runs TypeScript [run](../HistoryTest/runs/2026-11-15_201130Z_load_4fc3c25/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_201455Z_load_4fc3c25/RUN.md) and [run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md); Go gateway suite [run](../HistoryTest/runs/2026-11-15_202112Z_gateway_23c9807/RUN.md).
+- **Accepted risk:** the production peer-node stack is unchanged, so a node there still waits 4 to 8 s on Docker Desktop after its `ollama` container dies (decision pending, [configuration/peer-node-compose.md](configuration/peer-node-compose.md)).
+
+## 2026-11-15 — Gateway answers a node fault retryably when the other nodes are only full
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770 (bounded wait, reservations), CWE-117 (new log fields).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/failover_wait.go` (new), `server.go` (`callNonStream`, `callStream`, the chat handler), `scheduler.go` (`Registry.Saturated`), `logging.go`, `agent_runs_exec.go` (signature only).
+- **What changed:** after a node fault a chat request re-plans for at most 2 s while some node that would serve it is only at a capacity limit, and is sent to the first new node that takes it; otherwise it gets `503 no_capacity` with `Retry-After` instead of `502`. The access log records how the wait ended.
+- **Why it is secure now:** the wait is bounded (2 s and the request's own context, NIST SC-5); the re-plan applies the same trust, requirement and federation filters as the first plan (NIST AC-4); every reservation goes through `Registry.Acquire` (CWE-770); a node is tried at most once per request, so a fault cannot multiply load (CWE-400); the log fields are fixed words and a number (CWE-117).
+- **Dependency check:** none changed.
+- **Verification:** the four failover tests; Go gateway suite [run](../HistoryTest/runs/2026-11-15_195134Z_gateway_f416dd3/RUN.md); chaos runs C++ [run](../HistoryTest/runs/2026-11-15_194241Z_load_e991c2c/RUN.md) and TypeScript [run](../HistoryTest/runs/2026-11-15_194624Z_load_e991c2c/RUN.md) (0 errors each, before 1 and 2).
+- **Accepted risk:** a request that met a fault can be held up to 2 s longer, re-planning up to 40 times (the registry lock, once per 50 ms); the number of waiting requests is bounded by the requests in flight. The wait is fixed, not configurable.
+
+## 2026-11-15 — TypeScript, Rust and C++ nodes fail fast while their model backend is unreachable
+- **Type:** hardening (closes the accepted risk of the entry below for these three nodes)
+- **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend), CWE-918 (the probe follows the address policy), CWE-770 (one prober per node).
+- **Severity:** not scored. Availability only.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/breaker.ts`, `http.ts`, `ollama.ts`, `node.ts`; `P2P-AI-Nodes/Rust/src/breaker.rs`, `http.rs`, `ollama.rs`, `node.rs`, `netpolicy.rs`; `P2P-AI-Nodes/CPP/src/breaker.cpp`, `http.cpp`, `ollama.cpp`, `node.cpp`, `netpolicy.cpp`, `p2p.hpp`; `P2P-AI-Nodes/Go/internal/node/httpc.go`.
+- **What changed:** the same breaker as the Go and Python nodes: the first backend request with no answer opens it, calls then fail at once, jobs are refused with `unavailable`, and one background probe closes it. A lookup the NODE-SPEC 10.1 policy refused no longer opens it in any node (the Go node did trip on it), so a misconfiguration or a DNS rebinding attempt is reported as itself. The prober thread ends once the backend answers or the client is gone.
+- **Why it is secure now:** bounded, fail-fast handling of an unreachable dependency (NIST SC-5); the probe goes through the same address policy as every backend call (CWE-918).
+- **Dependency check:** none changed.
+- **Verification:** chaos runs: Rust [run](../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md), Python [run](../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md) and [run](../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md). Suites: Go [run](../HistoryTest/runs/2026-11-15_184847Z_node-go_15458df/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-15_190515Z_node-typescript_183eb73/RUN.md), Rust [run](../HistoryTest/runs/2026-11-15_184947Z_node-rust_15458df/RUN.md), C++ [run](../HistoryTest/runs/2026-11-15_185020Z_node-cpp_15458df/RUN.md).
+- **Accepted risk:** the TypeScript node's worst request after a backend crash is 7.3 s (the other nodes about 3.4 s); the cause is open. In every node, a request that waits longer than its client's limit for the backend's first answer (for example a `model_info` ask with its 10 s limit) also opens the breaker, for about a second until the probe closes it.
+
 ## 2026-11-15 — Desktop app: release builds only show the embedded view
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-829 (content from outside the binary), NIST CM-14.

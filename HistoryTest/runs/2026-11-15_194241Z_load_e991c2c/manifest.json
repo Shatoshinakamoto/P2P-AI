@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94bddb0d7f31aaabb1c168c69d136b821ed31fdf5359bfaad803eec19217f01c",
+   "size": 2490
+  },
+  "artifacts/failover-wait-cpp/chaos.log": {
+   "sha256": "fe0f860dc6d2c1441288e96ae0515085d8c00235b1e31be2f67511d226d677e3",
+   "size": 176
+  },
+  "artifacts/failover-wait-cpp/load.log": {
+   "sha256": "6d8aa073390581796f33c92eb8c5de4ac9ff6e8b7827290670a2e42af12bf8b7",
+   "size": 654
+  },
+  "artifacts/failover-wait-cpp/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/failover-wait-cpp/report.json": {
+   "sha256": "6226e00c3cef182728efee6adf07bcec271cab23c1da8cbbdf854def628824c8",
+   "size": 2939
+  },
+  "artifacts/failover-wait-cpp/stack.log": {
+   "sha256": "fa654aa659efe1511da5c67374ea24cfd2193f531b4ed7bef483e5be2df21617",
+   "size": 86889
+  },
+  "artifacts/failover-wait-cpp/stats.csv": {
+   "sha256": "ddeca7c1c5489eff433b3384e23db027f371d1b5d24723e5ee20ffb82d9c0986",
+   "size": 2102
+  },
+  "artifacts/failover-wait-cpp/up.log": {
+   "sha256": "68f7a43a18f6bbc59c804a8875c91b5a23a01c62e0ebb15f99d61c24eebc8dac",
+   "size": 12823
+  },
+  "command.txt": {
+   "sha256": "21ccd67e8aa31827e149cff41562a195136dad90434f18965562ee416b1947b3",
+   "size": 416
+  },
+  "environment.md": {
+   "sha256": "941c92a5b4581ad9b128a636e4ebe103c961c49f3d7b8f6d0d0183336bca5417",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "73b94cdcf50bcc2631041bac81d65f482f86298b339efb924cafd4879f749ff9",
+   "size": 883
+  },
+  "results/summary.txt": {
+   "sha256": "d50b6f164a0f2cc7a12f404f67208c1e95eab19c741ccac908679d8960c1eed3",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "69dda762cb4b3169b96b86d4c5e46f8c5f7076b302d2fa3ac8570bac012b6070",
+  "run_id": "2026-11-15_194048Z_gateway_e991c2c"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/failover-when-full",
+  "collected_utc": "",
+  "commit": "e991c2c6e04983b68aee99236fdae750961205c0",
+  "count_unit": "",
+  "date_utc": "2026-11-15T19:42:41Z",
+  "dirty": false,
+  "duration_s": 221.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_194241Z_load_e991c2c",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/failover-wait-cpp/stack.log": {
+    "private-ip": 278
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Gateway failover wait after a node fault (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, gateway with the failover wait",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,126 @@
+## 2026-11-15 - An attached node that reports nothing loaded is no longer sent jobs
+
+Closes the "Open" item of the DNS-bound entry below, whose explanation was wrong: the gateway does plan attached nodes by the models they report loaded on every heartbeat. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Fixed
+- Go gateway: `hasModel` read an empty model list as "any model", a convention for HTTP nodes that do not report their models. An attached node whose backend had died reports nothing loaded, so it counted as serving every model: the scheduler kept planning it, and the gateway refused each such job itself ("model not loaded on node") and counted a node fault toward quarantine. An attached node with an empty list now serves nothing. With no other node the request gets `503 no_capacity` (or `model_provisioning` when the catalog allows), not `502`. HTTP nodes are unchanged.
+
+### Results
+- The backend-crash chaos run with C++ nodes ([run](../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md)): 0 errors, failover waits during the outage 1 instead of 45, p95 in the outage windows 14 ms instead of 28 ms ([run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md)). 2 of 274 requests got a retryable `503 no_capacity` at the crash moment, when node-b was correctly out of the plan and node-a was at its job limit for an instant; before, such requests were rescued by the failover wait after the fault the bug caused.
+
+### Open
+- Whether a request should wait briefly for a node that is only full when there was no fault (an admission queue) instead of getting `503` with `Retry-After` at once: a policy decision.
+
+### Tests
+- `TestHasModelEmptyListMeansNoneForAnAttachedNode`, `TestAttachedNodeWithNothingLoadedIsNotPlanned`; both fail with the old rule restored ([run](../HistoryTest/runs/2026-11-15_212741Z_gateway_ab99d2e/RUN.md), an intended failure). Go gateway suite [run](../HistoryTest/runs/2026-11-15_212802Z_gateway_ab99d2e/RUN.md).
+
+### Dependencies
+- None.
+
+## 2026-11-15 - Network-partition chaos test; a node that loses its network is given up on in about 6 s, not 30 s
+
+Covers the "network loss between gateway and node" gap of [commands/load-test.md](commands/load-test.md). Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Added
+- `scripts/load-soak.sh --chaos partition`: node-b is disconnected from the stack's own network at a third of the run and connected again at two thirds (a pulled cable: its open connections get no answer and no reset). Plain `docker network` commands on the throwaway project's network only.
+- Go gateway: `GATEWAY_NODE_ACK_TIMEOUT_SEC` (default 5, 1-3600; also in the admin console's config schema).
+
+### Fixed
+- Go gateway: a node that asked to be held (instant pickup) and does not heartbeat again within `GATEWAY_NODE_ACK_TIMEOUT_SEC` plus the hold it asked for is taken out of routing until its next heartbeat, and the job waiting for it fails over. Also, a job a heartbeat answer carried to a node that does not acknowledge it within `GATEWAY_NODE_ACK_TIMEOUT_SEC` fails over the same way. Before, both waited the whole heartbeat timeout (30 s by default).
+- Go gateway: a race in the failover wait's re-plan (PR 500): a node freed between the two registry reads was in neither list, so the wait ended with a 502. Seen once in the full suite ([run](../HistoryTest/runs/2026-11-15_204830Z_gateway_1188958/RUN.md)); then 120 of 120 under load ([run](../HistoryTest/runs/2026-11-15_205202Z_gateway_e96a2d4/RUN.md)).
+
+### Results
+node-b disconnected at 60 s and connected again at 120 s; 4 clients at 1.5 req/s for 180 s.
+- First runs, Go and Python nodes: 252 of 252, 0 errors, but the two requests sent to node-b after the disconnect waited 30 s and the dip window served 22 requests instead of 44 ([run](../HistoryTest/runs/2026-11-15_203513Z_load_f8ad853/RUN.md), [run](../HistoryTest/runs/2026-11-15_203846Z_load_f8ad853/RUN.md)).
+- With the delivery-based timeout only, no change ([run](../HistoryTest/runs/2026-11-15_205604Z_load_e96a2d4/RUN.md), [run](../HistoryTest/runs/2026-11-15_205946Z_load_e96a2d4/RUN.md)): node-b's held heartbeat had ended just after the disconnect, so the job queued afterwards was never carried to it.
+- With the silent-after-answer rule: 270 of 270, 0 errors, those two requests waited 6 s, the dip window served 42 ([run](../HistoryTest/runs/2026-11-15_210745Z_load_a89ef66/RUN.md), [run](../HistoryTest/runs/2026-11-15_211127Z_load_a89ef66/RUN.md)).
+
+### Tests
+- `TestJobThatASilentNodeNeverAcknowledgesFailsOver`, `TestJobForANodeThatDidNotComeBackAfterItsHoldFailsOver`, `TestNodeThatComesBackAfterEachHoldStaysRouted`, `TestQueuedCommandIsNotTimedBeforeDelivery`, `TestNodeAckTimeoutConfig`. Go gateway suite [run](../HistoryTest/runs/2026-11-15_210536Z_gateway_a89ef66/RUN.md); the run that caught the missing config schema entry is kept ([run](../HistoryTest/runs/2026-11-15_204558Z_gateway_38a12d5/RUN.md)).
+
+### Not covered
+- Packet delay and partial loss (they need `tc netem` and a capability in the stack); a node without instant pickup still counts as gone only after `GATEWAY_HEARTBEAT_TIMEOUT_SEC`.
+
+### Dependencies
+- None.
+
+## 2026-11-15 - A dead backend costs the integration stack's nodes about 2 s, not 4 to 8 s
+
+Closes the TypeScript node's open finding of the entries below. Guide: [configuration/deploy-compose.md](configuration/deploy-compose.md) (`node`), [commands/load-test.md](commands/load-test.md) (Results).
+
+### Found
+- A diagnostic run with temporary timing logs in the TypeScript node ([run](../HistoryTest/runs/2026-11-15_200014Z_load_202df90/RUN.md)) showed the cause of its 7.3 s: the first lookup of the stopped backend's name took 7.95 s to fail, inside the heartbeat cycle, so the jobs just sent to the node waited with it.
+- Measured on Docker Desktop ([run](../HistoryTest/runs/2026-11-15_200609Z_node-typescript_202df90/RUN.md)): a lookup of a stopped container's name fails after about 4 s or about 8 s, varying per query, with glibc and Node.js alike (Node's c-ares resolver: 9 s). Every node language can hit the 8 s; the TypeScript runs kept hitting it. With the resolver options `timeout:1 attempts:2` it fails in a steady 2.0 s with glibc and 3.0 s with Node.js ([run](../HistoryTest/runs/2026-11-15_200817Z_node-typescript_202df90/RUN.md)).
+
+### Changed
+- `deploy/compose.yml`: the node service sets `dns_opt: ["timeout:1", "attempts:2"]`; the load, chaos and multi-node stacks inherit it. Every name a node resolves there is a compose service. The production peer-node stack is unchanged, because there the node may resolve a public gateway name (open decision, [configuration/peer-node-compose.md](configuration/peer-node-compose.md)).
+- Go gateway: the failover wait re-plans after 5 ms first and doubles the pause up to 50 ms (it was a flat 50 ms). The access log showed that every waiting request waited exactly 50 ms, although the full node freed its slot after one short job.
+
+### Results
+Backend of node-b killed at 60 s and back at 120 s, 4 clients at 1.5 req/s for 180 s.
+- TypeScript: 272 of 272, worst request 1.4 s (was 7.3 s) ([run](../HistoryTest/runs/2026-11-15_201130Z_load_4fc3c25/RUN.md)).
+- C++: 272 of 272, worst 2.4 s (was 3.4 s) ([run](../HistoryTest/runs/2026-11-15_201455Z_load_4fc3c25/RUN.md)); with the shorter first pause the p95 during the outage is 28 ms instead of 63 ms ([run](../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md)).
+
+### Open
+- During the outage the gateway still tries node-b first for some requests. It plans attached nodes by the models they reported at attach, while dispatch checks the models they report loaded now, so it refuses the job itself ("model not loaded on node") and counts a fault. Planning by the loaded list touches auto-provisioning, so it is left for a separate change.
+
+### Tests
+- `TestFailoverWaitFindsAShortlyFullNodeQuickly`; Go gateway suite ([run](../HistoryTest/runs/2026-11-15_202112Z_gateway_23c9807/RUN.md)).
+
+### Dependencies
+- None.
+
+## 2026-11-15 - A node fault no longer answers 502 when the other nodes are only full
+
+Fixes the second open finding of the entry below. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.
+
+### Fixed
+- Go gateway: after a node fault, a chat request (streaming or not) re-plans every 50 ms, for at most 2 s, while some node that would serve it is only at a capacity limit (`GATEWAY_NODE_MAX_INFLIGHT`, or the node's own job or rate limit), and goes to the first node it has not tried that takes it. If none does in time, the answer is `503 no_capacity` with `Retry-After: 1` instead of `502 upstream_error`. A request with no such node gets the old answer at once.
+
+### Added
+- Access log: `failover_wait` (`node_found` or `gave_up`) and `failover_wait_ms` on a request that waited ([features/gateway-structured-logs.md](features/gateway-structured-logs.md)).
+
+### Results
+- The backend-crash chaos runs again: C++ 272 of 272 ([run](../HistoryTest/runs/2026-11-15_194241Z_load_e991c2c/RUN.md)) and TypeScript 268 of 268 ([run](../HistoryTest/runs/2026-11-15_194624Z_load_e991c2c/RUN.md)), 0 errors; before, 1 and 2 requests were answered 502. The TypeScript node's 7.3 s worst request is unchanged (the other open finding).
+
+### Tests
+- `TestFailoverWaitsForAFullNodeAfterAFault`, `TestFailoverWaitEndsWithARetryable503`, `TestFailoverDoesNotWaitWithoutAFullNode` (streaming and not; the access log fields too) and `TestRegistrySaturated`. Go gateway suite: [run](../HistoryTest/runs/2026-11-15_195134Z_gateway_f416dd3/RUN.md).
+
+### Not changed
+- Agent runs, embeddings and the tiered pre-stage keep the old failover (no wait).
+
+### Dependencies
+- None.
+
+## 2026-11-15 - The backend-crash fix reaches the TypeScript, Rust and C++ nodes
+
+Closes the "Not done" item of the entry below. Guide: [commands/load-test.md](commands/load-test.md), Results.
+
+### Fixed
+- TypeScript, Rust and C++ nodes: the circuit breaker on the provider-Ollama connection that the Go and Python nodes got earlier today. The first backend request that gets no answer at all opens it; every backend call then fails at once with "backend unreachable", the heartbeat reports no loaded model, `run_inference` is refused with `unavailable`, and a probe (`GET /api/version` every second, through its own client with the same address policy) closes it. HTTP error statuses and requests the node stopped itself do not trip it.
+- Go, TypeScript, Rust and C++ nodes: a lookup whose every address the NODE-SPEC 10.1 policy refused no longer opens the breaker, so the caller sees the policy error instead of "backend unreachable" (the Python node already worked this way).
+- TypeScript node: when the breaker opens, requests still resolving the backend name or connecting fail at once too (Node.js resolves names on 4 threads, so such requests could queue behind each other's slow lookups). A request that has connected is left alone.
+- C++ tests: `self_training_stops_reading_a_backend_that_ignores_the_token_cap` failed on the PC ([run](../HistoryTest/runs/2026-11-15_184034Z_node-cpp_5e1e4cb/RUN.md)). Its mock slept 1 ms per streamed line, and on Windows a 1 ms sleep lasted a 15.5 ms timer tick, so the 640 lines the node reads took 9.9 s, the test's whole wait. The mock now pauses every 32 lines.
+
+### Results
+Backend of node-b killed at 60 s and back at 120 s; 4 clients at 1.5 req/s for 180 s; test-only mock backend.
+- Rust: 272 of 272, 0 errors, worst request 3.4 s ([run](../HistoryTest/runs/2026-11-15_185513Z_load_15458df/RUN.md)).
+- C++: 271 of 272, worst 3.4 s; 1 request answered 502 ([run](../HistoryTest/runs/2026-11-15_185913Z_load_15458df/RUN.md)).
+- Python (the first chaos run of its breaker): 271 of 272, worst 3.4 s; 1 request answered 502 ([run](../HistoryTest/runs/2026-11-15_190910Z_load_183eb73/RUN.md)).
+- TypeScript: 268 of 268, worst 7.3 s ([run](../HistoryTest/runs/2026-11-15_185143Z_load_15458df/RUN.md)); rerun 266 of 268, 2 answered 502 after 7.3 s ([run](../HistoryTest/runs/2026-11-15_190542Z_load_183eb73/RUN.md)).
+- Go (earlier today): 270 of 270, worst 4.4 s. Before the breaker the worst request was 30 s.
+
+### Open
+- TypeScript node: right after its backend dies, node-b stops answering for about 9 s, so two requests waited 7.3 s until the gateway gave up on it. Run natively, the node refuses a job 3 ms after its breaker opens, so the stall is somewhere else, and the node logs nothing there. Cause not found yet.
+- Gateway: when the only other node is at its own job limit, a node fault is answered 502 (`upstream_error`) instead of a retryable 503 or a wait for room. All three 502s above had `node_attempts=1`.
+
+### Tests
+- TypeScript: `test/backend_breaker.test.ts` (8). Rust: `tests/breaker.rs` (4) and `run_inference_is_unavailable_while_the_backend_is_down`. C++: `backend_breaker_fails_fast_and_recovers`, `backend_breaker_ignores_http_errors`, `backend_breaker_ignores_policy_refusals`, `run_inference_is_unavailable_while_the_backend_is_down`. Go: `TestBackendBreakerIgnoresPolicyRefusals`.
+- Suites on the PC: Go node ([run](../HistoryTest/runs/2026-11-15_184847Z_node-go_15458df/RUN.md)), TypeScript 308 passed and 17 skipped ([run](../HistoryTest/runs/2026-11-15_190515Z_node-typescript_183eb73/RUN.md)), Rust 169 passed ([run](../HistoryTest/runs/2026-11-15_184947Z_node-rust_15458df/RUN.md)), C++ 137 of 137 ([run](../HistoryTest/runs/2026-11-15_185020Z_node-cpp_15458df/RUN.md)).
+
+### Dependencies
+- None.
+
 ## 2026-11-15 - Desktop app: first use of the window on the PC
 
 Pheonix asked for the window to be opened once before PR 497 merges. Guide: [features/desktop-app.md](features/desktop-app.md)

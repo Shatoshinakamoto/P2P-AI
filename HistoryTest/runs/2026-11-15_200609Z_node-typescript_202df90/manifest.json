@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95e99a9799d9b87c3ec6247debb3c812e22ad5eed31c3687fca16854c13f2c8b",
+   "size": 1887
+  },
+  "command.txt": {
+   "sha256": "aa6750ffb42c61657d2e82f75c2347f80ec03c96c7f4fa6f185abd9a4b961fb7",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "dfce5587e7ae99273828a70da1a89b72f037f60bc903ad882e0f6936ef317f7d",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "1c84186a5a3036912213305f4ce932dfac632986dffbfdbc7985ba69bc0d4f9d",
+   "size": 2012
+  },
+  "results/summary.txt": {
+   "sha256": "c2c98e58903acb337ac4eb58146b317b9394bac0ab9a84f7036e72608f7704e6",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33a5f3510fc8c1012fd43f70357175ddeda0aa23c26972ae8d146b56ad08e0cc",
+  "run_id": "2026-11-15_200014Z_load_202df90"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "local/ts-crash-stall",
+  "collected_utc": "",
+  "commit": "202df90a59a540db973c977b6c7b4589908c6e8a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T20:06:09Z",
+  "dirty": false,
+  "duration_s": 78.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_200609Z_node-typescript_202df90",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "TypeScript node stall after a backend crash (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Diagnostic: lookup time of a stopped container's name per resolver (Docker Desktop)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

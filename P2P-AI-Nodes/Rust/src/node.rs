@@ -850,10 +850,18 @@ impl Node {
                 ),
             },
         );
+        // The backend is unreachable (`crate::breaker`), so no model looks loaded: say why at once, with a code the
+        // gateway fails over on, instead of a misleading not_loaded.
+        let verdict = if verdict != "ok" && typ == "run_inference" && self.ollama.down() {
+            crate::breaker::DOWN
+        } else {
+            verdict
+        };
         if verdict != "ok" {
             let code = match verdict {
                 "too_many_models" | "overloaded" | "insufficient_memory" => "resource_exhausted",
                 "bad_digest" | "unknown_op" | "context_too_large" => "invalid_argument",
+                crate::breaker::DOWN => "unavailable",
                 _ => "permission_denied",
             };
             if typ == "run_inference" {
