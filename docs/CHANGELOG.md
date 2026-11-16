@@ -15,7 +15,7 @@ Phase R2 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop
 - Home's "Running now" showed the shared Setup log (after Show command, the command); it now shows its own container table.
 
 ### Tests
-- Cloud: core 33 tests, view 15 tests, build, audit 0 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)).
+- Cloud: core 33 tests, view 15 tests, build, audit 0 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). PC: full build, clippy, tests and release exe ([run](../HistoryTest/runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md)).
 
 ## 2026-11-16 - Desktop app: React + TypeScript view with the approved look (redesign R1)
 

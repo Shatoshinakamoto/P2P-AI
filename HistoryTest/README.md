@@ -154,6 +154,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: UI smoke test, 26 of 26 (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md) |
 | 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: core and view checks (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md) |
+| 2026-11-16 22:56:03 | desktop | `cfaf0c2` | pass | [Desktop app R2: full PC build, checks and release exe](runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md) |
 | 2026-11-16 16:40:00 | desktop | `93ba9bd` | pass | [Desktop app R1: real window checked on the PC](runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md) |
 | 2026-11-16 16:24:14 | desktop | `93ba9bd` | pass | [Desktop app R1 (React view): full PC build, checks and release exe](runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md) |
 | 2026-11-16 16:22:18 | desktop | `80a7335` | pass | [Desktop app R1: UI smoke test under the app CSP (light and dark)](runs/2026-11-16_162218Z_desktop_80a7335/RUN.md) |
