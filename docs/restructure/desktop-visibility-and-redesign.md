@@ -228,5 +228,5 @@ version and check date.
 
 ## 10. Test evidence
 
-Plan only; no code changed. The documentation checks run for this change are archived in
-[HistoryTest](../../HistoryTest/README.md) and linked from the changelog entry of 2026-11-16.
+Plan only; no code changed. Link check of this page and the restructure goals page, 2026-11-16, pass
+([run](../../HistoryTest/runs/2026-11-16_151549Z_docs_86dc692/RUN.md)).

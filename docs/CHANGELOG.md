@@ -9,7 +9,7 @@ Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visib
 - The redesign: React 19 + TypeScript, Tailwind 4 and Radix primitives, sidebar pages per role, light and dark themes, phases R0 to R6 starting with a port that changes no behaviour.
 
 ### Tests
-- Documentation link check of the changed pages (see the HistoryTest run linked from the pull request).
+- Link check of the plan and the restructure goals page, 37 links, 0 broken, after fixing one old anchor ([run](../HistoryTest/runs/2026-11-16_151549Z_docs_86dc692/RUN.md)).
 
 ## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
 
