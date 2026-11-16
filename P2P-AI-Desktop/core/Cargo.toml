@@ -23,3 +23,6 @@ regex = "1"
 # sha2 and base64 are the versions the Tauri shell already locks, so the app gains no new crates.
 sha2 = "0.10.9"
 base64 = "0.23.1"
+# Node approval (src/admin.rs): a small blocking HTTPS client to the gateway's admin API on 127.0.0.1. rustls with
+# its ring provider; the default features are off so no gzip; roots are set to the stack's own CA in code.
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }

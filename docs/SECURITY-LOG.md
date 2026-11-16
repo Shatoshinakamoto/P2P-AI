@@ -1,3 +1,18 @@
+## 2026-11-16 — Desktop app approves nodes through the gateway admin API
+- **Type:** hardening (new code that uses the admin key)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-79, CWE-295, CWE-400, CWE-522, CWE-532; NIST SC-8, AC-3.
+- **Severity:** not scored (new feature).
+- **Affected:** `P2P-AI-Desktop/core/src/admin.rs` (new), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`nodes`, `set_approval`), the view.
+- **What changed:** the window lists attached nodes and approves or revokes them.
+  - The admin key is read in Rust from `secrets/admin_key` and sent only to `https://127.0.0.1:<port>`.
+  - TLS trusts only `tls/ca/ca.pem`; there is no proxy, no redirect and a 10 s timeout.
+  - The peer id and trust level are allow-listed before any request.
+  - Answers are typed, capped at 1 MiB, and node names are cut and stripped of control characters.
+  - Approving asks first.
+- **Why it is secure now:** the key never reaches the webview, a log or an error (CWE-522, CWE-532). A different server or certificate is refused (CWE-295). Other people's node names are bounded text (CWE-79, CWE-400).
+- **Dependency check:** ureq 3.5.2, rustls 0.23.46 and ring 0.17.14 were checked on OSV.dev on 2026-11-16 with no known advisories.
+- **Verification:** `tests/gateway_admin.rs` (4 tests) in [2026-11-16_030212Z_desktop_805747e](../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md). PC end to end, a real node listed, approved and revoked: [2026-11-16_025900Z_desktop_805747e](../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md).
+
 ## 2026-11-16 — Desktop app writes join files (enrollment token handling)
 - **Type:** hardening (new code that handles a secret)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-400, CWE-522, CWE-532; NIST SC-12, IA-5.

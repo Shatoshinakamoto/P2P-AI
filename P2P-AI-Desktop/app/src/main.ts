@@ -1,6 +1,6 @@
 /**
  * main.ts -- the Node and Gateway views: one control per options-list entry, join file import (node) and join file
- * writing (gateway), all through the app's Rust commands.
+ * writing and node approval (gateway), all through the app's Rust commands.
  *
  * Trust boundaries: text from the options list, from join files and from setup/Docker output is shown with
  * textContent only, never as HTML (CWE-79, ASVS V5.3.3). Every choice is checked again in Rust before anything runs.
@@ -71,6 +71,7 @@ function draw(): void {
   ($("join").parentElement!.parentElement as HTMLElement).hidden = role !== "node";
   // Join files are written by a computer that runs a gateway for other machines' nodes.
   (document.querySelector(".issue") as HTMLElement).hidden = role === "node";
+  (document.querySelector(".approve") as HTMLElement).hidden = role === "node";
   if (!list) return;
   for (const g of layout(list, role)) {
     const fs = el("fieldset");
@@ -146,6 +147,63 @@ $("issue").addEventListener("click", async () => {
   out(`Join file written: ${got.path}\nGateway ${got.gateway_id} at ${got.gateway_url}, valid until ${got.expires} (UTC).\n` +
     "It holds your enrollment token: send it privately (not in a public chat), and delete your copy once it is sent.");
 });
+type Node = {
+  peer_id: string; node_name: string; routed: boolean; approved: boolean | null;
+  claimed: { vram_gb: number; ram_gb: number; cpu_cores: number }; models: string[]; last_seen_s: number;
+};
+type NodeList = { approval_required: boolean; nodes: Node[] };
+
+/** One table row per attached node; every value is set with textContent (names are other people's claims, CWE-79). */
+function drawNodes(list: NodeList): void {
+  const table = $("node-list");
+  table.replaceChildren();
+  if (list.nodes.length === 0) { out("No node is attached yet. Send a join file, then press Refresh."); return; }
+  const head = el("tr");
+  for (const h of ["Node", "Claims", "Models", "State", ""]) head.append(el("th", h));
+  table.append(head);
+  for (const n of list.nodes) {
+    const tr = el("tr");
+    const name = el("td", n.node_name || "(no name)");
+    name.title = `peer id ${n.peer_id}, last seen ${n.last_seen_s} s ago`;
+    const c = n.claimed;
+    tr.append(name, el("td", `${c.vram_gb} GB GPU, ${c.ram_gb} GB RAM, ${c.cpu_cores} cores`),
+      el("td", n.models.join(", ") || "none loaded"),
+      el("td", n.approved === null ? "approval off" : n.approved ? (n.routed ? "approved, working" : "approved") : "waiting for you"));
+    const act = el("td");
+    if (n.approved !== null) {
+      const b = el("button", n.approved ? "Revoke" : "Approve");
+      b.type = "button";
+      b.addEventListener("click", () => void setApproval(n, !n.approved));
+      act.append(b);
+    }
+    tr.append(act);
+    table.append(tr);
+  }
+  const waiting = list.nodes.filter((n) => n.approved === false).length;
+  out(`${list.nodes.length} node(s) attached, ${waiting} waiting for approval.`);
+}
+
+async function refreshNodes(): Promise<void> {
+  const got = await call<NodeList>("nodes", { dir: dir() });
+  if (got) drawNodes(got);
+}
+
+async function setApproval(n: Node, approve: boolean): Promise<void> {
+  const c = n.claimed;
+  // SECURITY: an approved node receives users' prompts, so the operator confirms who and what (NIST AC-3).
+  if (approve && !window.confirm(`Approve ${n.node_name || n.peer_id}? It will receive your users' prompts, ` +
+    `limited to what it claims now: ${c.vram_gb} GB GPU, ${c.ram_gb} GB RAM, ${c.cpu_cores} cores.`)) return;
+  const trust = $<HTMLSelectElement>("trust").value;
+  try {
+    await invoke("set_approval", { dir: dir(), peerId: n.peer_id, approve, trust });
+  } catch (e) {
+    out(String(e)); // the error names the problem, never the admin key
+    return;
+  }
+  await refreshNodes();
+  out(`${n.node_name || n.peer_id} ${approve ? "approved" : "revoked"}.`);
+}
+$("refresh-nodes").addEventListener("click", () => void refreshNodes());
 $("start").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "start" })));
 $("stop").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "stop" })));
 $("status").addEventListener("click", async () => show(await call<RunResult>("status", { dir: dir() })));

@@ -81,6 +81,22 @@ every error leave the token out.
 Not built yet: per-node single-use tokens, which need new gateway admin routes; until then every join file carries
 the gateway's shared token and node approval stays on.
 
+### Node approval (Gateway view, added 2026-11-16)
+
+`admin::Admin::from_setup(dir)` builds a client for the gateway's admin API on this machine,
+`https://127.0.0.1:<GATEWAY_API_PORT>` (8080 by default), from the setup folder: `secrets/admin_key` and
+`tls/ca/ca.pem`. TLS trusts only that CA (no system roots), no proxy from the environment is used, redirects are
+refused and every call has a 10 s limit. It offers three calls ([node approval](node-approval.md)):
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `attached()` | `GET /v1/admin/nodes/attached` | Typed answer, at most 1 MiB. Entries with a malformed peer id are dropped; node names (80 characters) and models (32 entries) are cut, and control characters are removed |
+| `approve(peer_id, trust)` | `POST /v1/admin/nodes/approve` | `peer_id` must be 40 lowercase hex; `trust` is `private`, `trusted`, `public` or none (the gateway's default). Limits default to what the node claims now |
+| `revoke(peer_id)` | `DELETE /v1/admin/nodes/approved/{peer_id}` | The peer id is checked before any request |
+
+Errors explain the usual statuses (401/403: key refused; 409: approval is off; 503: not saved) and never carry the
+key or the answer's body. `Admin`'s `Debug` leaves the key out.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -97,6 +113,9 @@ the gateway's shared token and node approval stays on.
 | The token from a join file on disk | Written new (no link following) with mode 0600 and renamed into place; never shown or logged | CWE-522, CWE-59, CWE-367, CWE-532 |
 | A join file written over another file, or through a link | `write_new` uses `create_new`, mode 0600 on Unix; inputs must be regular files of at most 64 KB | CWE-59, CWE-522, CWE-400 |
 | A gateway hands out a file nodes cannot use | The written file is parsed back by the importer's own rules before it is saved | CWE-20 |
+| The admin key sent to the wrong place | Requests go only to 127.0.0.1 over TLS checked against the stack's own CA; no system roots, no proxy, no redirects | CWE-295, CWE-522, NIST SC-8 |
+| A forged peer id or trust level from the webview | 40 lowercase hex and three fixed words, checked before any request | CWE-20 |
+| Hostile text in node names or models | Typed parsing, size caps, control characters removed; the view shows them as text | CWE-79, CWE-400 |
 | A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
 
 This follows the project's standards; it is not a compliance claim.
@@ -128,8 +147,10 @@ Run the tests: `cd P2P-AI-Desktop/core && cargo test` (they read the real `deplo
 | regex (regex-automata, regex-syntax, aho-corasick, memchr) | 1.13.1 | the list's patterns, linear time | OSV.dev, 2026-11-15: none known |
 | sha2 (digest, block-buffer, crypto-common, cpufeatures, generic-array, typenum) | 0.10.9 | SHA-256 of the gateway certificate (the pin) | OSV.dev, 2026-11-16: none known |
 | base64 | 0.23.1 | PEM body to DER | OSV.dev, 2026-11-16: none known |
+| ureq (ureq-proto, http, percent-encoding, log, utf8-zero) | 3.5.2 | HTTPS client for the admin API (default features off: no gzip) | OSV.dev, 2026-11-16: none known |
+| rustls (rustls-webpki, rustls-pki-types, ring, untrusted, subtle, zeroize, getrandom, webpki-roots) | 0.23.46, ring 0.17.14 | TLS 1.2/1.3 with the ring provider; roots are set to the stack's CA in code | OSV.dev, 2026-11-16: none known |
 
-All 27 locked crates were checked on OSV.dev on 2026-11-16 with no known vulnerabilities. sha2 and base64 are the
+All 59 locked crates were checked on OSV.dev on 2026-11-16 with no known vulnerabilities (27 before the admin client). sha2 and base64 are the
 versions the Tauri shell already locked, so the app gains no new crates. CI runs `cargo audit` on
 this crate.
 
@@ -152,10 +173,14 @@ this crate.
 | `the join file's <field> is not valid` | The file was damaged or edited; ask for a new one |
 | `the gateway's public key is not here yet` (writing) | Start the gateway, then set up again, or copy it with `docker compose cp gateway:/pub/gateway_public_key_hex gateway/` |
 | `this setup has no public host name` (writing) | Set up again with the Gateway role and a public host name (setups from before 2026-11-16 lack `P2P_PUBLIC_HOST`) |
+| `the gateway does not answer on this computer` | Press Start and wait until the gateway is healthy; the API listens on 127.0.0.1 only |
+| `the gateway refused this setup's admin key` | The folder's `secrets/admin_key` is not the running gateway's; set up again with Replace |
+| `node approval is off on this gateway` | The setup does not serve other machines' nodes; set up with the Gateway role (or `--serve-nodes`) |
 | `a file with that name exists already` (writing) | Choose a new file name; join files are never overwritten |
 
 ## 8. Test evidence
 
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
+* With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

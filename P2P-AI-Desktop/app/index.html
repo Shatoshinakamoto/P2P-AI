@@ -39,6 +39,18 @@
           Valid for <input id="issue-hours" type="number" min="1" max="720" value="24" /> hours</label>
         <button type="button" id="issue">Write join file</button>
       </section>
+      <!-- Gateway view: nodes attached to this gateway. Names and models are other people's claims, shown as text. -->
+      <section class="approve" hidden>
+        <h2>Nodes</h2>
+        <p class="note">A new node gets no work until you approve it. Approving lets it receive your users' prompts, with
+          the hardware it claims now as its limits. Revoke stops it at once.</p>
+        <label title="private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.">
+          Trust level for approvals
+          <select id="trust"><option value="">gateway default</option><option value="private">private</option>
+            <option value="trusted">trusted</option><option value="public">public</option></select></label>
+        <button type="button" id="refresh-nodes">Refresh</button>
+        <table id="node-list"></table>
+      </section>
       <section class="actions">
         <label class="force"><input id="force" type="checkbox" /> Replace the existing setup files</label>
         <button type="button" id="preview">Show command</button>

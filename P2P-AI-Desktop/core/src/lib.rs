@@ -3,7 +3,8 @@
 //! Purpose: the app is the front door to `deploy/volunteer` (ADR-025, docs/restructure/README.md section 7). Every
 //! choice a person can make comes from one list, `deploy/volunteer/options.json`. This crate reads that list
 //! ([`options`]), checks the choices someone made in the app, and turns them into the argument list for
-//! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]). It has no GUI, so it builds and is tested on every platform; the Tauri
+//! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]) and approves
+//! attached nodes through the gateway's admin API ([`admin`]). It has no GUI, so it builds and is tested on every platform; the Tauri
 //! shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
@@ -23,11 +24,13 @@
 //!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
+pub mod admin;
 pub mod args;
 pub mod issue;
 pub mod join;
 pub mod options;
 
+pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};
 pub use issue::{issue, IssueError, Issued};
 pub use join::{JoinError, JoinFile};

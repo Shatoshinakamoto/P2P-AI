@@ -17,8 +17,10 @@ fieldset { border: 1px solid #8884; border-radius: 6px; margin: 0 0 8px; }
 .row label { display: flex; gap: 8px; align-items: center; cursor: help; }
 .row input[type="text"], .row input[type="number"], .row select { min-width: 220px; }
 pre { white-space: pre-wrap; max-height: 260px; overflow: auto; background: #8881; padding: 8px; border-radius: 6px; }
-/* Gateway view: join files for volunteers. */
-.issue { border: 1px solid #8884; border-radius: 6px; padding: 4px 8px 8px; margin: 0 0 8px; }
-.issue h2 { font-size: 1em; margin: 4px 0; flex-basis: 100%; }
-.issue .note { margin: 0 0 6px; opacity: 0.8; flex-basis: 100%; }
+/* Gateway view: join files for volunteers, and the node list. */
+.issue, .approve { border: 1px solid #8884; border-radius: 6px; padding: 4px 8px 8px; margin: 0 0 8px; }
+.issue h2, .approve h2 { font-size: 1em; margin: 4px 0; flex-basis: 100%; }
+.issue .note, .approve .note { margin: 0 0 6px; opacity: 0.8; flex-basis: 100%; }
 .issue input[type="number"] { width: 5em; }
+#node-list { border-collapse: collapse; flex-basis: 100%; }
+#node-list th, #node-list td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #8884; }

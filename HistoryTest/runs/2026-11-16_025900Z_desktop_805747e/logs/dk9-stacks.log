@@ -1,0 +1,20 @@
+== date 2026-11-16T02:59:02Z
+LAN address class: 192.168.x.x
+setup: role gateway; mode local; Ollama none; profiles gateway; files written in /d/p2p-ai-ci/dk9/deploy/volunteer
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-gateway: isolated
+Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
+== gateway setup exit 0
+setup: role node; mode remote; Ollama mock; profiles linux; files written in /d/p2p-ai-ci/dk9nd/deploy/volunteer
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-relay: isolated
+setup: done. The node works for volunteer-gw; it needs the gateway operator's approval if they require it.
+== node setup exit 0
+gateway-relay running
+ollama-mock running
+p2p-node running
+sandbox running
+gateway running healthy
+done
