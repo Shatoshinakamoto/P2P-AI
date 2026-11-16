@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+env PYTHONPATH=/home/user/tandemforge/packages/python/src /tmp/claude-0/-home-user/7297304c-2bc3-5632-87fd-05ab92061700/scratchpad/tfvenv/bin/python -I e2e/tf_node_e2e.py /tmp/claude-0/-home-user/7297304c-2bc3-5632-87fd-05ab92061700/scratchpad/gw

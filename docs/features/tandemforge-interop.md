@@ -14,7 +14,8 @@
 
 **Status:** design, 2026-11-16. Asked by Pheonix on 2026-11-16 ("tandemforge would be able to do all the things our
 volunteers do"). Pheonix answered the eight design questions the same day (ADR-028, section 8). Phase 0 (this page, the
-NODE-SPEC field and the ADRs in both repositories) is merged; phase 1 (a gateway as a TandemForge model provider) is built.
+NODE-SPEC field and the ADRs in both repositories) is merged; phase 1 (a gateway as a TandemForge model provider) and
+phase 2 (TandemForge as an inference-only node) are built.
 TandemForge side: `docs/p2p-ai-interop.md` and `docs/decisions/ADR-0006-p2p-ai-networks.md` in the TandemForge
 repository.
 
@@ -102,13 +103,13 @@ assessment.
 
 ## 4. How to use it
 
-Not usable yet. Phases:
+Phases 1 and 2 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.md`. Phases:
 
 | Phase | Repository | What |
 |---|---|---|
 | 0 | both | This page, NODE-SPEC `isolation`, ADR-028, TandemForge ADR-0006 |
 | 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
-| 2 | TandemForge | Inference-only node: embedded `p2pnode`, own key, join file import, approval |
+| 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | Discovery and auto-connect; `p2preach` next to the app; later the native Python dial side |
 | 4 | both | Host runner, execution policy, OS adapters (Linux first), container auto-detect; gateway rules of section 2.2 |
 | 5 | TandemForge | Workspace tools and sessions under the runner |
@@ -128,10 +129,14 @@ Objects, `aioquic` for the native Python dial side.
 * `sandbox-exec` on macOS is deprecated but still shipped.
 * `policy-only` hosts can be escaped by any allowed interpreter; that is the accepted risk above.
 * The TypeScript gateway has no `run_job` support; TandemForge peers get inference only there.
+* Gateways send chat jobs with origin `public` (or `public_network`), never `owner` or `trusted`, so a node in mode
+  `PRIVATE` or `TRUSTED` gets no chat work (`peerServesOrigin` in the Go gateway). TandemForge therefore offers only
+  `PUBLIC` and `ADMIN_ONLY`; found while building phase 2.
+* Join files with `reach_relays` (gateways behind NAT) are refused by TandemForge until phase 3 ships `p2preach`.
 
 ## 7. Troubleshooting
 
-Nothing to troubleshoot until phase 2 ships.
+See the troubleshooting tables in TandemForge's `docs/p2p-ai-interop.md` (phase 1 and phase 2 sections).
 
 ## 8. Decisions
 
@@ -153,6 +158,10 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
 * Phase 1 (TandemForge commit `f5b9b8e`): TandemForge's Python suite, 493 passed and 1 skipped, including 22 new provider
   tests ([run](../../HistoryTest/runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md)); end to end against a real Go
   gateway with the mock Ollama, 7 of 7 checks ([run](../../HistoryTest/runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md)).
+* Phase 2 (TandemForge commit `db3d82b`): TandemForge's Python suite, 535 passed and 1 skipped, including 42 new node
+  tests ([run](../../HistoryTest/runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md)); end to end against a real Go
+  gateway with TLS from a private CA, a pin and node approval on, 12 of 12 checks: attached, no work before approval,
+  approved by peer id, chat answered by the TandemForge node ([run](../../HistoryTest/runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md)).
 
 Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).
