@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07cf85d7bd0e9e6cca78d68a244f33ab08e10c3216723ecca5810b3faab581bf",
+   "size": 1631
+  },
+  "command.txt": {
+   "sha256": "d4585462ac39e3d31594c61d5b00055d343ed35112fffa6724e053e5d9703d09",
+   "size": 434
+  },
+  "environment.md": {
+   "sha256": "59f59282b91e926f59488ac295ed6f558aa91d19b99f05873e5824fe7b387a0a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e80534d8a5ee4149054e0c74d0fc2b96e39b286014049d32ffe380605ceae841",
+   "size": 910
+  },
+  "results/summary.txt": {
+   "sha256": "939012c1a57c39891133adddf5febca1a5e1b1d4d00bc094a3a31b77c5b6f2d2",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f429d5118ad215277d765cbb86ef192da026b7b2467acae48e6a05ab973a2cf6",
+  "run_id": "2026-11-16_023917Z_desktop_42cff5a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2a0acf7dd4f884ef64b13904889a90334ea369e5",
+  "count_unit": "",
+  "date_utc": "2026-11-16T02:45:33Z",
+  "dirty": true,
+  "duration_s": 2.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_024533Z_desktop_2a0acf7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core: writing join files (Gateway view, part 1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

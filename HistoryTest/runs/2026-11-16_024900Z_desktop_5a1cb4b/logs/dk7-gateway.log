@@ -1,0 +1,44 @@
+== date 2026-11-16T02:48:13Z
+{"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "gw_internal", "summary": true, "checks": 20, "failed": 0, "verdict": "isolated"}
+setup: probe-gateway: isolated
+
+Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
+  Give each node operator: the gateway id (volunteer-gw), the address https://gw7.example.test:8090, the public key in
+  /d/p2p-ai-ci/dk7/deploy/volunteer/gateway/gateway_public_key_hex, the CA certificate /d/p2p-ai-ci/dk7/deploy/volunteer/gateway/ca.pem, and the pin ecf648cb7c847445fad3ce97e1217ea59aca3dd3efba00b65bfa1b73453929f7.
+  They run: ./setup.sh --gateway-url https://gw7.example.test:8090 --gateway-id volunteer-gw --pubkey-file gateway_public_key_hex \
+            (plus --gateway-on-lan when gw7.example.test is a private address)
+  Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in /d/p2p-ai-ci/dk7/deploy/volunteer)
+setup exit 0
+P2P_NODE_SCALE=0
+P2P_GATEWAY_ID=volunteer-gw
+P2P_PUBLIC_HOST=gw7.example.test
+-rw-r--r-- 1319 tls/server/tls.crt
+  
+gateway/:  gateway/:
+total  2
+-rw-r--r-- 627 ca.pem
+-rw-r--r-- 65 gateway_public_key_hex
+  
+secrets/:  secrets/:
+total  3
+-rw-r--r-- 43 admin_key
+-rw-r--r-- 43 enroll_token
+-rw-r--r-- 43 signing_key
+gateway running healthy
+done

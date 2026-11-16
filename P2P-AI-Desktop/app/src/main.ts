@@ -1,5 +1,6 @@
 /**
- * main.ts -- the Node view: draws one control per options-list entry and calls the app's Rust commands.
+ * main.ts -- the Node and Gateway views: one control per options-list entry, join file import (node) and join file
+ * writing (gateway), all through the app's Rust commands.
  *
  * Trust boundaries: text from the options list, from join files and from setup/Docker output is shown with
  * textContent only, never as HTML (CWE-79, ASVS V5.3.3). Every choice is checked again in Rust before anything runs.
@@ -68,6 +69,8 @@ function draw(): void {
   form.replaceChildren();
   document.querySelectorAll<HTMLButtonElement>(".switch button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.role === role)));
   ($("join").parentElement!.parentElement as HTMLElement).hidden = role !== "node";
+  // Join files are written by a computer that runs a gateway for other machines' nodes.
+  (document.querySelector(".issue") as HTMLElement).hidden = role === "node";
   if (!list) return;
   for (const g of layout(list, role)) {
     const fs = el("fieldset");
@@ -134,6 +137,14 @@ $("run").addEventListener("click", async () => {
   if (!list || !confirmOpens()) return;
   out("Setting up. This can take several minutes the first time.");
   show(await call<RunResult>("run_setup", { dir: dir(), request: request() }));
+});
+type IssuedJoin = { gateway_id: string; gateway_url: string; expires: string; path: string };
+$("issue").addEventListener("click", async () => {
+  const hours = Number($<HTMLInputElement>("issue-hours").value);
+  const got = await call<IssuedJoin>("issue_join", { dir: dir(), hours, path: $<HTMLInputElement>("issue-path").value.trim() });
+  if (!got) return;
+  out(`Join file written: ${got.path}\nGateway ${got.gateway_id} at ${got.gateway_url}, valid until ${got.expires} (UTC).\n` +
+    "It holds your enrollment token: send it privately (not in a public chat), and delete your copy once it is sent.");
 });
 $("start").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "start" })));
 $("stop").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "stop" })));

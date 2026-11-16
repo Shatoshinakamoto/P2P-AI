@@ -2,13 +2,14 @@
 //!
 //! Purpose: give volunteers a window instead of setup commands. The webview shows one control per entry of
 //! `deploy/volunteer/options.json`; this file exposes a handful of typed commands that call `p2p-desktop-core` and
-//! start `setup.sh` or `docker compose` with fixed argument lists.
+//! start `setup.sh` or `docker compose` with fixed argument lists. The Gateway view (phase 2) adds `issue_join`,
+//! which writes a join file for a volunteer.
 //!
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these seven commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -29,7 +30,7 @@
 #[cfg(all(dev, not(debug_assertions)))]
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
-use p2p_desktop_core::{build_args, Catalog, JoinFile, Request};
+use p2p_desktop_core::{build_args, issue, Catalog, JoinFile, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -141,11 +142,7 @@ fn import_join(app: tauri::AppHandle, path: String) -> Result<BTreeMap<String, V
     }
     let text =
         std::fs::read_to_string(&p).map_err(|_| "the join file cannot be read".to_string())?;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|_| "the clock is wrong".to_string())?
-        .as_secs() as i64;
-    let join = JoinFile::parse(&text, now).map_err(|e| e.to_string())?;
+    let join = JoinFile::parse(&text, now_unix()?).map_err(|e| e.to_string())?;
     // The app's own data folder (per user): ~/.local/share, ~/Library/Application Support or %APPDATA%.
     let dir = app
         .path()
@@ -161,6 +158,50 @@ fn import_join(app: tauri::AppHandle, path: String) -> Result<BTreeMap<String, V
         let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
     }
     join.write_and_choices(&dir).map_err(|e| e.to_string())
+}
+
+/// What the Gateway view shows after writing a join file. No token: the file holds it, this does not (CWE-532).
+#[derive(Serialize)]
+struct IssuedDto {
+    gateway_id: String,
+    gateway_url: String,
+    expires: String,
+    path: String,
+}
+
+/// Seconds since 1970 by the system clock.
+fn now_unix() -> Result<i64, String> {
+    Ok(SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| "the clock is wrong".to_string())?
+        .as_secs() as i64)
+}
+
+/// Writes a join file for one volunteer from this gateway's setup folder (Gateway view).
+///
+/// * `dir` -- the gateway's setup folder (checked by [`setup_dir`]).
+/// * `hours` -- validity, 1 to 720 (checked in the core).
+/// * `path` -- where to write it: absolute, and no file may exist there yet.
+///
+/// Security: the core builds the file only from this folder and checks it with the importer's own rules; the file
+/// is created new and owner-only, and the token never comes back to the webview (CWE-59, CWE-522, CWE-532).
+#[tauri::command]
+fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String> {
+    let d = setup_dir(&dir)?;
+    let out = PathBuf::from(path.trim());
+    // SECURITY: an absolute path the person typed, checked like every other path: no leading '-', no control
+    // characters, bounded length (CWE-73, CWE-158). write_new never replaces an existing file (CWE-59).
+    if !p2p_desktop_core::options::path_ok(path.trim()) {
+        return Err("type the full path for the new join file".into());
+    }
+    let issued = issue::issue(&d, now_unix()?, hours).map_err(|e| e.to_string())?;
+    issue::write_new(&out, &issued).map_err(|e| e.to_string())?;
+    Ok(IssuedDto {
+        gateway_id: issued.gateway_id.clone(),
+        gateway_url: issued.gateway_url.clone(),
+        expires: issued.expires.clone(),
+        path: out.display().to_string(),
+    })
 }
 
 /// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
@@ -266,6 +307,7 @@ fn main() {
             load_options,
             preview_command,
             import_join,
+            issue_join,
             run_setup,
             status,
             compose

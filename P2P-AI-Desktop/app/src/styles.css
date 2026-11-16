@@ -1,4 +1,4 @@
-/* styles.css -- plain styles for the Node view; no remote fonts or images (CSP style-src 'self'). */
+/* styles.css -- plain styles for the Node and Gateway views; no remote fonts or images (CSP style-src 'self'). */
 :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
 body { margin: 0; }
 header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid #8884; }
@@ -6,6 +6,9 @@ h1 { font-size: 18px; margin: 0; }
 .switch button { padding: 6px 12px; }
 .switch button[aria-checked="true"] { font-weight: 700; outline: 2px solid #3b82f6; }
 main { padding: 12px 16px; display: grid; gap: 12px; }
+/* The hidden attribute must win over the display rules below, or a hidden section still shows (found on the PC
+   2026-11-16: the join file import showed in the Gateway view). */
+[hidden] { display: none !important; }
 section { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 section label { flex: 1; display: flex; gap: 8px; align-items: center; }
 section input[type="text"] { flex: 1; min-width: 200px; }
@@ -14,3 +17,8 @@ fieldset { border: 1px solid #8884; border-radius: 6px; margin: 0 0 8px; }
 .row label { display: flex; gap: 8px; align-items: center; cursor: help; }
 .row input[type="text"], .row input[type="number"], .row select { min-width: 220px; }
 pre { white-space: pre-wrap; max-height: 260px; overflow: auto; background: #8881; padding: 8px; border-radius: 6px; }
+/* Gateway view: join files for volunteers. */
+.issue { border: 1px solid #8884; border-radius: 6px; padding: 4px 8px 8px; margin: 0 0 8px; }
+.issue h2 { font-size: 1em; margin: 4px 0; flex-basis: 100%; }
+.issue .note { margin: 0 0 6px; opacity: 0.8; flex-basis: 100%; }
+.issue input[type="number"] { width: 5em; }
