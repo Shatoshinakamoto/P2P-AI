@@ -120,7 +120,7 @@ work with its current claims as limits and the trust level picked above the list
 * Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
 * Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
-* The live setup log shows the newest 400 lines while setup runs; Start (`up -d --wait`) still shows its output only at the end.
+* The live setup log shows the newest 400 lines while setup runs; Start (`up -d --wait`) still shows its output only at the end. The masking also hides long Compose container names (for example a setup probe's), which are shaped like keys.
 * The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
 * The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The window has not yet been opened and tried by a person.
 * No installer yet: `npm run tauri build` makes one, unsigned until step 8.
@@ -133,6 +133,7 @@ work with its current claims as limits and the trust level picked above the list
 | `Docker was not found` | Install and start Docker Desktop |
 | `<id>: confirm this choice first` | Press the button again and answer both questions |
 | `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| `Join-Path : Cannot process argument because the value of argument "drive" is null` after Set up (Windows) | An app from before 2026-11-16 passed setup.ps1 a `\\?\D:\...` path; update the app |
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence

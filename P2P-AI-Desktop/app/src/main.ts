@@ -142,7 +142,13 @@ $("run").addEventListener("click", async () => {
   // shows them as text only (CWE-79, CWE-400). The final result replaces it when setup ends.
   const log = new LiveLog(LIVE_LINES);
   const lines = new Channel<string>();
-  lines.onmessage = (line) => out(log.push(line));
+  lines.onmessage = (line) => {
+    const box = $("out");
+    // Follow the newest line unless the person scrolled up to read (within 40 px of the bottom counts as following).
+    const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    out(log.push(line));
+    if (follow) box.scrollTop = box.scrollHeight;
+  };
   show(await call<RunResult>("run_setup", { dir: dir(), request: request(), onLine: lines }));
 });
 type IssuedJoin = { gateway_id: string; gateway_url: string; expires: string; path: string };

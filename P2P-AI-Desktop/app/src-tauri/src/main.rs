@@ -388,6 +388,15 @@ async fn run_setup(
             c
         };
         // Setup asks nothing (every choice is an argument), so stdin is closed; a prompt would end, not hang.
+        // On Windows, no console window: setup's output already reaches the app's own log, and a console popping up
+        // over the window looked like a second program (seen on the PC, 2026-11-16).
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            /// CREATE_NO_WINDOW from the Windows process creation flags.
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
         let mut child = cmd
             .args(&args)
             .current_dir(&d)

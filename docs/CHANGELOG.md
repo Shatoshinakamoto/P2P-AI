@@ -3,7 +3,10 @@
 Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
 
 ### Changed
-- **Set up** now shows setup's output line by line while it runs, instead of only when it ends. `run_setup` reads stdout and stderr at the same time, masks each line (`[hidden]` for key-like runs), cuts lines at 4 KB and sends them over a Tauri channel that belongs to that one call; the view keeps the newest 400 lines (`LiveLog`). Setup's stdin is now closed, so a question it should never ask ends it instead of hanging.
+- **Set up** now shows setup's output line by line while it runs, instead of only when it ends. `run_setup` reads stdout and stderr at the same time, masks each line (`[hidden]` for key-like runs), cuts lines at 4 KB and sends them over a Tauri channel that belongs to that one call; the view keeps the newest 400 lines (`LiveLog`). Setup's stdin is now closed, so a question it should never ask ends it instead of hanging. The log follows the newest line unless you scrolled up to read, and on Windows setup no longer opens a console window of its own.
+
+### Fixed
+- **Set up** from the window failed at once on Windows ("the value of argument drive is null"): the folder path from `canonicalize` has the `\\?\` prefix, and PowerShell then gives `setup.ps1` an empty `$PSScriptRoot` drive. The app now passes the plain path (`D:\...`). Found with the live log on the PC; Set up had not been pressed in the window before.
 
 ### Test evidence
 - EVIDENCE
