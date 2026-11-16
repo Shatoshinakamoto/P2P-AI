@@ -1,0 +1,11 @@
+id: 2026-11-15_223026Z_gateway_967e637
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 111.0
+commit: 967e637acb58a02ec9e881a9aa32eeff52404070
+machine: pc

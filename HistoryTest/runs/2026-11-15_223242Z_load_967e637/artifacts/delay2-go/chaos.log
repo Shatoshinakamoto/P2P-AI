@@ -1,0 +1,4 @@
+2026-11-15T22:34:19Z netem on node-b: delay 200ms 50ms loss 5%
+2026-11-15T22:34:19Z netem on
+2026-11-15T22:35:19Z netem off on node-b
+2026-11-15T22:35:20Z netem off

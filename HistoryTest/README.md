@@ -158,6 +158,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-16 02:49:00 | desktop | `5a1cb4b` | partial | [Gateway view: write a join file from a real gateway and import it back (dk7)](runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md) |
 | 2026-11-16 02:45:33 | desktop | `2a0acf7` | pass | [Desktop core: writing join files (Gateway view, part 1)](runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md) |
 | 2026-11-16 02:39:17 | desktop | `42cff5a` | pass | [Retest after merging main (#499-#503) into PR 497](runs/2026-11-16_023917Z_desktop_42cff5a/RUN.md) |
+| 2026-11-15 22:36:27 | load | `967e637` | pass | [Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, python nodes, fading slow-start penalty](runs/2026-11-15_223627Z_load_967e637/RUN.md) |
+| 2026-11-15 22:32:42 | load | `967e637` | pass | [Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, go nodes, fading slow-start penalty](runs/2026-11-15_223242Z_load_967e637/RUN.md) |
+| 2026-11-15 22:30:26 | gateway | `967e637` | pass | [Go gateway suite (go1.27.3) with the fading slow-start penalty](runs/2026-11-15_223026Z_gateway_967e637/RUN.md) |
+| 2026-11-15 22:24:18 | load | `97e3ba6` | pass | [Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, python nodes](runs/2026-11-15_222418Z_load_97e3ba6/RUN.md) |
+| 2026-11-15 22:20:42 | load | `97e3ba6` | pass | [Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, go nodes](runs/2026-11-15_222042Z_load_97e3ba6/RUN.md) |
 | 2026-11-15 21:37:19 | gateway | `3268c66` | pass | [Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs](runs/2026-11-15_213719Z_gateway_3268c66/RUN.md) |
 | 2026-11-15 21:35:00 | desktop | `5f06881` | pass | [Desktop app after the first-look fixes (dk6)](runs/2026-11-15_213500Z_desktop_5f06881/RUN.md) |
 | 2026-11-15 21:30:20 | load | `ab99d2e` | pass | [Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, an attached node with nothing loaded serves nothing](runs/2026-11-15_213020Z_load_ab99d2e/RUN.md) |

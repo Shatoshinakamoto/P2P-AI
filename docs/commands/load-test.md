@@ -85,7 +85,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
-| `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only). Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
+| `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 ### Environment
@@ -171,6 +171,10 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_205946Z_load_e96a2d4](../../HistoryTest/runs/2026-11-15_205946Z_load_e96a2d4/RUN.md) | `--chaos partition`, Python nodes, same | **pass** (harness): unchanged, 30 s |
 | 2026-11-15 | [2026-11-15_210745Z_load_a89ef66](../../HistoryTest/runs/2026-11-15_210745Z_load_a89ef66/RUN.md) | `--chaos partition`, Go nodes, silent-after-answer rule | **pass**: 270 of 270, 0 errors; worst request 6.0 s, dip window 42 requests |
 | 2026-11-15 | [2026-11-15_211127Z_load_a89ef66](../../HistoryTest/runs/2026-11-15_211127Z_load_a89ef66/RUN.md) | `--chaos partition`, Python nodes, same | **pass**: 270 of 270, 0 errors; worst request 6.0 s |
+| 2026-11-15 | [2026-11-15_222042Z_load_97e3ba6](../../HistoryTest/runs/2026-11-15_222042Z_load_97e3ba6/RUN.md) | `--chaos delay`, Go nodes | **pass**: 271 of 271, 0 errors; 2 requests 3-4 s; node-b got 1 of 88 requests after the delay |
+| 2026-11-15 | [2026-11-15_222418Z_load_97e3ba6](../../HistoryTest/runs/2026-11-15_222418Z_load_97e3ba6/RUN.md) | `--chaos delay`, Python nodes | **pass**: 268 of 268, 0 errors; 2 requests 7-8 s; node-b got 0 of 88 after the delay |
+| 2026-11-15 | [2026-11-15_223242Z_load_967e637](../../HistoryTest/runs/2026-11-15_223242Z_load_967e637/RUN.md) | `--chaos delay`, Go nodes, fading slow-start penalty | **pass**: 271 of 271, 0 errors; node-b got 21 of 87 after the delay |
+| 2026-11-15 | [2026-11-15_223627Z_load_967e637](../../HistoryTest/runs/2026-11-15_223627Z_load_967e637/RUN.md) | `--chaos delay`, Python nodes, same | **pass**: 269 of 269, 0 errors; node-b got 35 of 88 after the delay |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -185,6 +189,8 @@ Fixed in the Go gateway: a capacity refusal now fails over without a failure cou
 
 **Network partition (2026-11-15).** With `--chaos partition` every request was still answered, but the two sent to node-b right after it lost its network waited the gateway's whole heartbeat timeout (30 s) before failing over, and two of the four clients were stuck meanwhile, so the dip window served 22 requests instead of 44. node-b's held heartbeat had ended normally just after the disconnect, so the gateway believed it alive. The gateway now takes a node that used instant pickup and does not heartbeat again within `GATEWAY_NODE_ACK_TIMEOUT_SEC` plus its hold out of routing: the same runs wait 6 s and serve 42 requests in the dip window ([features/gateway-scheduler.md](../features/gateway-scheduler.md) section 2.3).
 
+**Slow, lossy link (2026-11-15).** With `--chaos delay` every request was answered and p95 did not move: the scheduler's latency score moved the work to node-a once node-b's first two requests (3 to 8 s, TCP retransmissions under the loss) had been measured. But after the link recovered node-b got almost nothing (1 and 0 of about 90 requests in the last minute), because its slow measurement was only refreshed by new jobs. The penalty now fades with a 10 s half-life while a node gets no sample, and the same runs give node-b 21 and 35 of about 88 requests in the last minute ([features/gateway-scheduler.md](../features/gateway-scheduler.md) section 2.4).
+
 **Latency.** Until 2026-11-14 every good answer from a non-Go node took about 1 s, because those nodes picked jobs up only
 on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language asks the gateway to hold its heartbeat
 (instant pickup, NODE-SPEC 4) and answers in 7 to 13 ms in these runs. The 1 s was the poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).
@@ -198,7 +204,7 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
   nodes advertise them and the gateway skips a full node; a request that met a node fault waits up to 2 s for a full
   node to free a slot, then gets a retryable 503.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
-* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash, a gateway restart and a network partition of a node; packet delay and partial loss between gateway and node are not covered (they need `tc netem` and a network capability in the stack).
+* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
 
 ## Troubleshooting
 

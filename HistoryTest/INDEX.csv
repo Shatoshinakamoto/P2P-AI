@@ -799,6 +799,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_213020Z_load_ab99d2e,2026-11-15T21:30:20Z,load,ab99d2e,local/attached-empty-models,user PC (Windows),pass,,,,"Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, an attached node with nothing loaded serves nothing"
 2026-11-15_213500Z_desktop_5f06881,2026-11-15T21:35:00Z,desktop,5f06881,#497,user PC (Windows),pass,7,0,,Desktop app after the first-look fixes (dk6)
 2026-11-15_213719Z_gateway_3268c66,2026-11-15T21:37:19Z,gateway,3268c66,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs"
+2026-11-15_222042Z_load_97e3ba6,2026-11-15T22:20:42Z,load,97e3ba6,local/chaos-delay,user PC (Windows),pass,,,,"Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, go nodes"
+2026-11-15_222418Z_load_97e3ba6,2026-11-15T22:24:18Z,load,97e3ba6,local/chaos-delay,user PC (Windows),pass,,,,"Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, python nodes"
+2026-11-15_223026Z_gateway_967e637,2026-11-15T22:30:26Z,gateway,967e637,local/latency-decay,user PC (Windows),pass,4,0,1,Go gateway suite (go1.27.3) with the fading slow-start penalty
+2026-11-15_223242Z_load_967e637,2026-11-15T22:32:42Z,load,967e637,local/latency-decay,user PC (Windows),pass,,,,"Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, go nodes, fading slow-start penalty"
+2026-11-15_223627Z_load_967e637,2026-11-15T22:36:27Z,load,967e637,local/latency-decay,user PC (Windows),pass,,,,"Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, python nodes, fading slow-start penalty"
 2026-11-16_023917Z_desktop_42cff5a,2026-11-16T02:39:17Z,desktop,42cff5a,#497,cloud container,pass,1,0,0,Retest after merging main (#499-#503) into PR 497
 2026-11-16_024533Z_desktop_2a0acf7,2026-11-16T02:45:33Z,desktop,2a0acf7,,cloud container,pass,,,,"Desktop core: writing join files (Gateway view, part 1)"
 2026-11-16_024900Z_desktop_5a1cb4b,2026-11-16T02:49:00Z,desktop,5a1cb4b,claude/project-thread-ewve7w,user PC (Windows),partial,6,1,,Gateway view: write a join file from a real gateway and import it back (dk7)

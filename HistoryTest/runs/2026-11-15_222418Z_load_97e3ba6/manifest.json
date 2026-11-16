@@ -1,0 +1,97 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df70a98f73420bbd6ab5caf8b977590683f4401f4839c597918346e1744639d2",
+   "size": 2518
+  },
+  "artifacts/delay-python/chaos.log": {
+   "sha256": "c58f8e272239fe46bb70e6669246bd96d9fa7b0cc10724383ee87e8cd82095d6",
+   "size": 165
+  },
+  "artifacts/delay-python/load.log": {
+   "sha256": "4e4cf574c3b1065fa32c09ac97dc9eb776a8843a3527238ce9108a117f3affc3",
+   "size": 656
+  },
+  "artifacts/delay-python/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "artifacts/delay-python/netem-build.log": {
+   "sha256": "80f234a496600f38593d19fb31c63d026fc2bdfda2b760382fc2825c4d8f2e1a",
+   "size": 1587
+  },
+  "artifacts/delay-python/report.json": {
+   "sha256": "bd8692420bef402433da73d344b0832b7a7d76e6bea4b90fe15749e49f7458c3",
+   "size": 2949
+  },
+  "artifacts/delay-python/stack.log": {
+   "sha256": "0d9933367133fc1eb4494dfec6fe05ab885751c561723a9e0764d6b609a897d6",
+   "size": 85827
+  },
+  "artifacts/delay-python/stats.csv": {
+   "sha256": "4fa61f09ea4992133b23846cbd3e1a0205a40adfb39c4bea7c9f793b97f18dcc",
+   "size": 2255
+  },
+  "artifacts/delay-python/up.log": {
+   "sha256": "7b5d1c350e0c06dc70cdebff28b1b67d4712e9aa72713b431a7cf84701f3abcf",
+   "size": 11643
+  },
+  "command.txt": {
+   "sha256": "7df4d5797a090e8e013dbb72c4168717c98733f5d4eab6f01cb47afb8fad9a32",
+   "size": 412
+  },
+  "environment.md": {
+   "sha256": "2b9b3fa09f67f24d66d65344e8627732728ce57544676631b5919f9d1b069f37",
+   "size": 375
+  },
+  "logs/output.log": {
+   "sha256": "520106bbe11176da982cf3455b07b61d37c0b96f78b2445a35a8944768b8a7d5",
+   "size": 880
+  },
+  "results/summary.txt": {
+   "sha256": "a1abd01694f30a25085917c26fd289c639424646fc557bbfac6ae445bcff11de",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f422a48cec63ee4d199bffa7efd4df4b8d5f535e1860b5d3a2fa414b96fd1ba",
+  "run_id": "2026-11-15_222042Z_load_97e3ba6"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/chaos-delay",
+  "collected_utc": "",
+  "commit": "97e3ba603232534fc20a1228d4a589f33b175dde",
+  "count_unit": "",
+  "date_utc": "2026-11-15T22:24:18Z",
+  "dirty": false,
+  "duration_s": 206.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_222418Z_load_97e3ba6",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/delay-python/stack.log": {
+    "private-ip": 274
+   },
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Link delay and loss chaos run (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos: node-b link with 200 ms delay and 5 % loss from 60 s to 120 s, python nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
