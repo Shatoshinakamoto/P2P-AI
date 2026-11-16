@@ -254,11 +254,38 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
 /// (CWE-522); on Windows the file inherits the folder's access list, so the app tells the operator to pick a private
 /// folder and to send the file over a private channel.
 pub fn write_new(path: &Path, issued: &Issued) -> Result<(), IssueError> {
+    write_owner_only(path, &issued.text).map_err(|e| {
+        IssueError::Write(match e {
+            WriteError::Relative => "type the full path for the new join file",
+            WriteError::Exists => "a file with that name exists already; choose a new name",
+            WriteError::Create => "the join file cannot be created there",
+            WriteError::Io => "writing the join file failed",
+        })
+    })
+}
+
+/// Why [`write_owner_only`] failed. Carries no path or content (CWE-209).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteError {
+    /// The path is not absolute.
+    Relative,
+    /// Something (a file or a link) is already there.
+    Exists,
+    /// The file could not be created (no folder, no permission).
+    Create,
+    /// Writing or flushing failed.
+    Io,
+}
+
+/// Writes `text` to a new file at `path` that only its owner may read; used for join files and API keys.
+///
+/// Security: `create_new` never overwrites a file or follows a link someone placed there (CWE-59, CWE-367); mode 0600
+/// on Unix (CWE-522); on Windows the file inherits the folder's access list, so the app tells the operator to pick a
+/// private folder. The text is flushed to disk before success is reported.
+pub fn write_owner_only(path: &Path, text: &str) -> Result<(), WriteError> {
     use std::io::Write;
     if !path.is_absolute() {
-        return Err(IssueError::Write(
-            "type the full path for the new join file",
-        ));
+        return Err(WriteError::Relative);
     }
     let mut o = std::fs::OpenOptions::new();
     o.write(true).create_new(true);
@@ -268,13 +295,13 @@ pub fn write_new(path: &Path, issued: &Issued) -> Result<(), IssueError> {
         o.mode(0o600);
     }
     let mut f = o.open(path).map_err(|e| {
-        IssueError::Write(if e.kind() == std::io::ErrorKind::AlreadyExists {
-            "a file with that name exists already; choose a new name"
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            WriteError::Exists
         } else {
-            "the join file cannot be created there"
-        })
+            WriteError::Create
+        }
     })?;
-    f.write_all(issued.text.as_bytes())
+    f.write_all(text.as_bytes())
         .and_then(|_| f.sync_all())
-        .map_err(|_| IssueError::Write("writing the join file failed"))
+        .map_err(|_| WriteError::Io)
 }

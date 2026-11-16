@@ -9,7 +9,7 @@
  * read in Rust and only the token's file path comes back.
  */
 import { invoke } from "@tauri-apps/api/core";
-import { enabled, fromInput, layout, needsConfirmation, parseList, toRequest, type OptionDef, type OptionsList, type Value } from "./model.ts";
+import { capFromText, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText, type OptionDef, type OptionsList, type Value } from "./model.ts";
 
 let list: OptionsList | null = null;
 let role = "both";
@@ -72,6 +72,7 @@ function draw(): void {
   // Join files are written by a computer that runs a gateway for other machines' nodes.
   (document.querySelector(".issue") as HTMLElement).hidden = role === "node";
   (document.querySelector(".approve") as HTMLElement).hidden = role === "node";
+  (document.querySelector(".keys") as HTMLElement).hidden = role === "node";
   if (!list) return;
   for (const g of layout(list, role)) {
     const fs = el("fieldset");
@@ -204,6 +205,64 @@ async function setApproval(n: Node, approve: boolean): Promise<void> {
   out(`${n.node_name || n.peer_id} ${approve ? "approved" : "revoked"}.`);
 }
 $("refresh-nodes").addEventListener("click", () => void refreshNodes());
+type KeyRow = { id: string; name: string; role: string; monthly_cap: number | null; min_trust: string; total_tokens: number; requests: number };
+
+/** One table row per API key with this month's use; text only (names were typed by people, CWE-79). */
+function drawKeys(rows: KeyRow[]): void {
+  const table = $("key-list");
+  table.replaceChildren();
+  const head = el("tr");
+  for (const h of ["Name", "Role", "Used this month", "Nodes allowed", ""]) head.append(el("th", h));
+  table.append(head);
+  for (const k of rows) {
+    const tr = el("tr");
+    const name = el("td", k.name || "(no name)");
+    name.title = `key id ${k.id}`;
+    tr.append(name, el("td", k.role), el("td", usageText(k.total_tokens, k.requests, k.monthly_cap)), el("td", k.min_trust));
+    const act = el("td");
+    // SECURITY: only user keys are offered for deletion; the root admin key stays (the core refuses it as well).
+    if (k.role === "user") {
+      const b = el("button", "Delete");
+      b.type = "button";
+      b.addEventListener("click", () => void deleteKey(k));
+      act.append(b);
+    }
+    tr.append(act);
+    table.append(tr);
+  }
+}
+
+async function refreshKeys(): Promise<boolean> {
+  const got = await call<KeyRow[]>("keys", { dir: dir() });
+  if (got) drawKeys(got);
+  return got !== null;
+}
+
+async function deleteKey(k: KeyRow): Promise<void> {
+  // SECURITY: deleting cuts the person off at once, so the operator confirms (NIST AC-2).
+  if (!window.confirm(`Delete the key for ${k.name}? Their requests fail from now on. Their projects and files stay on the gateway.`)) return;
+  try {
+    await invoke("delete_key", { dir: dir(), id: k.id });
+  } catch (e) {
+    out(String(e));
+    return;
+  }
+  if (await refreshKeys()) out(`The key for ${k.name} is deleted.`);
+}
+
+$("new-key").addEventListener("click", async () => {
+  const cap = capFromText($<HTMLInputElement>("key-cap").value);
+  if (cap === "bad") { out("Monthly tokens must be a whole number from 0 up, or empty for the gateway's default."); return; }
+  const name = $<HTMLInputElement>("key-name").value.trim();
+  const got = await call<KeyRow>("create_key", {
+    dir: dir(), name, cap, trust: $<HTMLSelectElement>("key-trust").value, path: $<HTMLInputElement>("key-path").value.trim(),
+  });
+  if (!got) return;
+  await refreshKeys();
+  out(`Key made for ${got.name} and saved to ${$<HTMLInputElement>("key-path").value.trim()}.\n` +
+    "Send that file privately (not in a public chat), then delete your copy. The window never shows the key.");
+});
+$("refresh-keys").addEventListener("click", () => void refreshKeys());
 $("start").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "start" })));
 $("stop").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "stop" })));
 $("status").addEventListener("click", async () => show(await call<RunResult>("status", { dir: dir() })));

@@ -4,8 +4,8 @@
 //! choice a person can make comes from one list, `deploy/volunteer/options.json`. This crate reads that list
 //! ([`options`]), checks the choices someone made in the app, and turns them into the argument list for
 //! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]) and approves
-//! attached nodes through the gateway's admin API ([`admin`]). It has no GUI, so it builds and is tested on every platform; the Tauri
-//! shell calls it through typed commands.
+//! attached nodes through the gateway's admin API ([`admin`]), and lists, makes and deletes API keys ([`keys`]).
+//! It has no GUI, so it builds and is tested on every platform; the Tauri shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
 //!
@@ -28,10 +28,12 @@ pub mod admin;
 pub mod args;
 pub mod issue;
 pub mod join;
+pub mod keys;
 pub mod options;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};
 pub use issue::{issue, IssueError, Issued};
 pub use join::{JoinError, JoinFile};
+pub use keys::KeyRow;
 pub use options::{Catalog, CatalogError, Kind, OptionDef};

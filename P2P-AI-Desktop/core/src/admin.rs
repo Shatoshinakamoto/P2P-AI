@@ -256,7 +256,12 @@ impl Admin {
     }
 
     /// Sends one request and returns the answer's body when the status is 2xx.
-    fn send(&self, method: &str, path: &str, body: Option<String>) -> Result<String, AdminError> {
+    pub(crate) fn send(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<String>,
+    ) -> Result<String, AdminError> {
         let url = format!("{}{}", self.base, path);
         let auth = format!("Bearer {}", self.key);
         let res = match (method, body) {
