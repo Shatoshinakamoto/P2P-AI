@@ -486,6 +486,11 @@ jobs:
       - name: Test the volunteer setup roles (both, node, gateway)
         # setup.sh --no-start with stub docker, curl and nvidia-smi in a temporary copy; no daemon.
         run: python3 -I scripts/test_volunteer_roles.py
+      - name: Check where the node's resolver bound applies
+        # Renders the integration, peer-node and volunteer layouts with docker compose config (no daemon needed,
+        # nothing started): dns_opt timeout:1 attempts:2 on nodes that resolve only Compose names, reset where the
+        # node resolves the public gateway name itself (compose.direct-gateway*.yml).
+        run: python3 -I scripts/test_node_dns_opt.py
       - name: Test the volunteer hardware profile and applying it to the host Ollama
         # setup.sh --no-start with stub docker, curl, nvidia-smi and (Windows cases) uname, cygpath and powershell.exe;
         # nothing on the runner's own environment is changed.

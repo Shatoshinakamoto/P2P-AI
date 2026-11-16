@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python -m pytest -q scripts/test_peer_node_relay.py scripts/test_volunteer_roles.py

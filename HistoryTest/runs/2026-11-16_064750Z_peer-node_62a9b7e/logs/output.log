@@ -1,0 +1,11 @@
+== compose-hardening-check -f deploy/peer-node/compose.yml --profile init
+compose-hardening-check: 60 passed, 0 failed
+== compose-hardening-check -f deploy/peer-node/compose.yml -f deploy/peer-node/compose.direct-gateway.yml --profile init
+compose-hardening-check: 60 passed, 0 failed
+== compose-hardening-check -f deploy/compose.yml --profile test --profile sandbox
+compose-hardening-check: 75 passed, 0 failed
+== compose-hardening-check -f deploy/volunteer/compose.yml
+compose-hardening-check: 15 passed, 0 failed
+== volunteer options
+28 options checked, 0 problem(s)
+docs/run-without-the-app.md is up to date

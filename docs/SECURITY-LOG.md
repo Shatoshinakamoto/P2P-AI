@@ -1,3 +1,13 @@
+## 2026-11-16 — Volunteer Go nodes wait about 2 s, not 4 to 8 s, on a dead Ollama's name
+- **Type:** hardening (closes the accepted risk of 2026-11-15 "Integration nodes wait about 2 s" for the Go layouts)
+- **CVE / CWE / advisory:** none. CWE-400.
+- **Severity:** not scored. Availability only.
+- **Affected:** `deploy/peer-node/compose.yml`, `compose.direct-gateway.yml`, `compose.direct-gateway.os.{debian12,ubi9,ubuntu2604}.yml`; `deploy/volunteer/compose.yml`, `compose.windows.yml`; `scripts/test_node_dns_opt.py`; `.github/workflows/ci-cd.yml`.
+- **What changed:** `dns_opt: ["timeout:1", "attempts:2"]` on volunteer nodes that resolve only Compose names (the Go node behind the gateway relay, and the volunteer stack's nodes); reset where the node resolves the public gateway name (direct-gateway layouts).
+- **Why it is secure now:** bounded resolver waits (NIST SC-5) only where every name is answered by Docker's embedded DNS in milliseconds; the direct-gateway nodes keep the system default, so a slow public resolver cannot fail their gateway lookups; the address policy still checks every resolved address (CWE-918). The test pins both sides, so a later edit cannot move the bound onto a public-name node unnoticed.
+- **Dependency check:** none changed.
+- **Verification:** [run](../HistoryTest/runs/2026-11-16_064501Z_peer-node_62a9b7e/RUN.md) (8 layouts rendered, 5 tests).
+- **Accepted risk:** direct-gateway nodes (Rust, C++, TypeScript, Python) still wait 4 to 8 s on Docker Desktop after their `ollama` container dies.
 ## 2026-11-16 — Desktop app streams setup output (live log)
 - **Type:** hardening (changed output path)
 - **CVE / CWE / advisory:** none. CWE-400, CWE-532, CWE-79.

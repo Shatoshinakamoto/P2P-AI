@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 scripts/test_node_dns_opt.py; python3 scripts/test_peer_node_relay.py; python3 scripts/test_volunteer_roles.py

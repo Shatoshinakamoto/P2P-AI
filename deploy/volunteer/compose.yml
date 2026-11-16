@@ -327,6 +327,14 @@ services:
     memswap_limit: 512m
     pids_limit: 256
     restart: unless-stopped
+    # Resolver bound (2026-11-15, decided for this stack 2026-11-16): on Docker Desktop a lookup of a stopped
+    # container's name takes 4 to 8 s before it fails, so after the Ollama container dies the node waited that
+    # long before its backend breaker opened and its jobs failed over; with these options about 2 s. Safe here
+    # because this node resolves only Compose names (gateway, ollama or ollama-guard, and gateway-relay, which
+    # resolves a remote gateway itself); this stack has no direct-gateway layout: the node is always the Go node
+    # on internal networks. SECURITY: availability only (NIST SC-5); the address policy still checks every
+    # resolved address (CWE-918).
+    dns_opt: ["timeout:1", "attempts:2"]
     # SECURITY: internal networks only by default; no route to the internet or the LAN (NIST SC-7).
     networks: [backend, gw_internal]
 

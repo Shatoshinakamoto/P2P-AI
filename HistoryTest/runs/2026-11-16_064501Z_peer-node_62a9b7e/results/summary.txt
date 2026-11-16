@@ -1,0 +1,11 @@
+id: 2026-11-16_064501Z_peer-node_62a9b7e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.4
+commit: 62a9b7e14e5b832ac57cd5c9647707937601c2d6
+machine: pc

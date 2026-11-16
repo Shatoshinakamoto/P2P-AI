@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d797f091f3ad19240a2abc035e8d597124f06bf72a445bc7ebcdf439f0bbe80c",
+   "size": 1643
+  },
+  "command.txt": {
+   "sha256": "aa3b3f72dd5177fe44ea646b5dcf48428c0fa3345b8bc25f1d56f2a9e4474386",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "ac20154627f95bde113b41ade69a4e3d0977c95c83397ada964b51605370e482",
+   "size": 170
+  },
+  "logs/output.log": {
+   "sha256": "518dd769cd79cec23d209b949798dea6614c83d9b06bb690d536d8b107fe2195",
+   "size": 618
+  },
+  "results/summary.txt": {
+   "sha256": "ee247f2181539362be33bbd4512f035ee8350b4553143141aeb5ec1e8fe9d894",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16eb37033c3abde6b81634cf9341acb96c89ddd2cc8421ff2761235956f93ff6",
+  "run_id": "2026-11-16_064501Z_peer-node_62a9b7e"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/peer-node-dns",
+  "collected_utc": "",
+  "commit": "62a9b7e14e5b832ac57cd5c9647707937601c2d6",
+  "count_unit": "",
+  "date_utc": "2026-11-16T06:47:50Z",
+  "dirty": true,
+  "duration_s": 2.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_064750Z_peer-node_62a9b7e",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DNS bound for volunteer nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose hardening and volunteer options checks after the dns_opt change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
