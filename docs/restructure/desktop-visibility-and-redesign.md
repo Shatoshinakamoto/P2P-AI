@@ -13,9 +13,9 @@
   AC-6), bounded streams and rings (CWE-400, CWE-770), strict CSP with no remote content (ASVS V14.4).
 -->
 
-**Status:** plan for review, 2026-11-16. Asked by Pheonix on 2026-11-16 ("what other things can we include in the
-desktop application ... then restructure it to a modern React TypeScript UI"). Nothing is built until Pheonix answers
-the decisions in [section 6](#6-decisions-for-pheonix).
+**Status:** plan, 2026-11-16. Asked by Pheonix on 2026-11-16 ("what other things can we include in the
+desktop application ... then restructure it to a modern React TypeScript UI"). Pheonix answered the four decisions in
+[section 6](#6-decisions-for-pheonix) on 2026-11-16 (ADR-026); the next step is the R0 mockup.
 Back to the [restructure goals](README.md) and the [desktop app plan](desktop-app.md).
 
 STUN / NAT traversal and TandemForge interoperability are planned in their own threads; this page only leaves room for
@@ -126,7 +126,7 @@ not filled yet. Gaps G1, G3 and G5 give the most value; G4, G6 and G7 can wait.
 
 ## 5. The redesign: React + TypeScript
 
-### 5.1 Stack (proposed; see decision D1)
+### 5.1 Stack (components decided by D1; the rest proposed)
 
 | Part | Proposal | Why |
 |---|---|---|
@@ -187,12 +187,15 @@ Installers and signing (restructure step 8) can go before or after R1; they do n
 
 ## 6. Decisions for Pheonix
 
-| # | Question | Options | Recommended |
+Answered by Pheonix on 2026-11-16 (decision cards in the project thread), each the recommended option. Recorded as
+ADR-026 in [DECISIONS.md](../DECISIONS.md).
+
+| # | Question | Answer | What it means |
 |---|---|---|---|
-| D1 | Component approach | (a) Tailwind 4 + Radix primitives we own (shadcn pattern) **(b)** a full kit such as Mantine or Fluent UI (c) keep plain CSS | **(a)**: matches the web app, light, every line reviewable |
-| D2 | Where the volunteer's activity comes from | (a) new loopback `/activity` ring on the node (G1) (b) parse container log lines | **(a)**: a spec'd, bounded, secret-free source that works for all five languages; logs change wording |
-| D3 | Order of work | (a) R1 port first, then new pages (b) build new pages straight away in the new shell | **(a)**: keeps the working app working and makes each step reviewable |
-| D4 | How much content the activity shows | (a) metadata only (tool, path, outcome, size), diff on click for the volunteer's own workspace copies (b) also prompt snippets | **(a)**: prompts belong to the users who sent them; the gateway never stores them either |
+| D1 | Component approach | **Tailwind 4 + Radix primitives, our own styled copies** (shadcn pattern) | Section 5.1; no full UI kit; the component source lives in `components/ui/` and is reviewed like our code |
+| D2 | Where the volunteer's activity comes from | **A new loopback activity list on the node** (G1) | NODE-SPEC section 9 gets `GET /activity`; Go node first, then the other four with conformance vectors; no log parsing |
+| D3 | Order of work | **Mockup, then port, then new pages** | R0 mockup for Pheonix to approve, R1 port with no behaviour change, then R2 onwards |
+| D4 | How much content the activity shows | **Metadata only, diffs on click** | Tool, path, outcome, size, time; a volunteer can open diffs of workspace copies on their own machine; prompts are never shown |
 
 Smaller choices (router, chart library, table library) are made in the pull request that needs them, with the reason
 written there.

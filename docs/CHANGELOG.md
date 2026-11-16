@@ -1,6 +1,6 @@
 ## 2026-11-16 - Plan: what the desktop app shows, and a React + TypeScript redesign
 
-Asked by Pheonix on 2026-11-16. Plan only; nothing is built until the four decisions in section 6 are answered.
+Asked by Pheonix on 2026-11-16. Plan only. Pheonix answered the four decisions the same day (ADR-026): Tailwind 4 + owned Radix components, a new node activity list, mockup then port then new pages, metadata only.
 Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md).
 
 ### Added
