@@ -1,3 +1,18 @@
+## 2026-11-16 - TandemForge can join a gateway as an inference-only node (ADR-028 phase 2)
+
+Continues Pheonix's go of 2026-11-16. The code is in the TandemForge repository: the Python node `p2pnode` is copied
+there unchanged (hash-checked, with this repository's LICENSE and NOTICE), with join file import, an own node key,
+consent on every start and no runner socket. This repository holds the test evidence and the design page update
+([features/tandemforge-interop.md](features/tandemforge-interop.md)).
+
+### Tests
+- TandemForge Python suite at `db3d82b`: 535 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md)).
+- End to end against a real Go gateway with TLS, a pin and node approval on: 12 of 12 checks ([run](../HistoryTest/runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md)).
+
+### Documentation
+- Design page: phase 2 built; limitation recorded that gateways never send `owner` or `trusted` origins, so `PRIVATE`
+  and `TRUSTED` nodes get no chat work.
+
 ## 2026-11-16 - TandemForge can use a P2P-AI gateway as a model provider (ADR-028 phase 1)
 
 Pheonix's go on 2026-11-16 ("merge them and continue on"). The code is in the TandemForge repository (provider `p2pai`);

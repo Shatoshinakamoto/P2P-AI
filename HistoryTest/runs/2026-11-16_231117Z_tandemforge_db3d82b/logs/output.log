@@ -1,0 +1,13 @@
+PASS gateway started with TLS and approval on
+PASS join file imported, token kept out of the answer
+PASS start without consent is refused
+PASS node started, code execution off
+PASS gateway sees the node attached (TLS, pin, signed auth) (["approved", "capabilities_received", "claimed", "last_seen_s", "models", "node_name", "peer_id", "routed"])
+PASS node reports no runner (no sandbox record)
+PASS no work before approval (HTTP 503)
+PASS operator approved the peer id (HTTP 200)
+PASS chat through the gateway answered by the TandemForge node ('hi there')
+PASS status: registered, no secret in it
+PASS own node key, owner-only
+PASS node stopped
+work folder: <tmp>/tf-node-e2e-vnkl58t8
