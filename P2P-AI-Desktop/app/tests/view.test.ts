@@ -12,10 +12,10 @@ import { compact, containerTone, duration, filterLines, pagesFor, readThemePref,
 
 test("a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway", () => {
   const node = pagesFor("node").map((p) => p.id);
-  for (const id of ["overview", "jobs", "audit", "nodes", "keys"]) assert.ok(!node.includes(id as never), id);
+  for (const id of ["overview", "jobs", "audit", "tools", "catalog", "nodes", "keys"]) assert.ok(!node.includes(id as never), id);
   assert.ok(node.includes("containers"));
   const gw = pagesFor("gateway").map((p) => p.id);
-  for (const id of ["overview", "jobs", "audit", "containers"]) assert.ok(gw.includes(id as never), id);
+  for (const id of ["overview", "jobs", "audit", "tools", "catalog", "containers"]) assert.ok(gw.includes(id as never), id);
   assert.equal(resolvePage("node", "audit"), "home");
   assert.equal(resolvePage("both", "audit"), "audit");
   assert.ok(pagesFor("both").filter((p) => ["overview", "jobs", "audit", "containers"].includes(p.id)).every((p) => p.built));

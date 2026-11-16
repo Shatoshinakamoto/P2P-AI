@@ -1,6 +1,7 @@
 /**
  * pages/Gateway.tsx -- the gateway pages of redesign R2 that need no new gateway code: Gateway overview (G-1), Live
- * jobs (G-2) and Audit log (G-11) of docs/restructure/desktop-visibility-and-redesign.md.
+ * jobs (G-2), Audit log (G-11), Toolkit calls (G-6) and Model catalog (G-9) of
+ * docs/restructure/desktop-visibility-and-redesign.md.
  *
  * Trust boundary: everything comes from this gateway's admin API through Rust, which holds the admin key, cuts every
  * string and caps every list. Node names, models and refused request paths are other people's text; they are rendered
@@ -250,5 +251,121 @@ export function AuditPage() {
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Badge tone for a tool call outcome. */
+function outcomeTone(o: string): "ok" | "warn" | "err" | "muted" {
+  if (o === "ok") return "ok";
+  if (o === "refused" || o === "rejected" || o === "expired") return "warn";
+  if (o === "error" || o === "tool_error") return "err";
+  return "muted";
+}
+
+export function ToolsPage() {
+  const { dir, value: t, load, auto, setAuto } = useRead(ipc.gatewayTools);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {t && (
+        <>
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Tool calls" value={compact(t.calls)} sub={`since ${localTime(t.since)}`} />
+            <Stat label="Tool errors" value={compact(t.tool_errors)} />
+            <Stat label="Refused" value={compact(t.refused)} sub="by policy or approval" />
+          </div>
+          <Panel title="Per tool" note="Counts and timings only; the gateway keeps no call arguments here.">
+            {t.tools.length === 0 ? <p className="m-0 text-[13px] text-muted">No tool has been called yet.</p> : (
+              <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+                <table className="w-full min-w-[760px] border-collapse text-[13px]">
+                  <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
+                    <th className="px-4 py-2.5">Tool</th><th className="px-4 py-2.5">Kind</th><th className="px-4 py-2.5">Calls</th><th className="px-4 py-2.5">OK</th>
+                    <th className="px-4 py-2.5">Errors</th><th className="px-4 py-2.5">Refused</th><th className="px-4 py-2.5">Approvals</th><th className="px-4 py-2.5">Avg / max</th><th className="px-4 py-2.5">Last</th>
+                  </tr></thead>
+                  <tbody>
+                    {t.tools.map((x) => (
+                      <tr key={x.tool} className="border-t border-line">
+                        <td className="px-4 py-2.5 font-mono text-xs" title={x.toolkit}>{x.tool}</td>
+                        <td className="px-4 py-2.5 text-muted">{x.kind || "-"}</td>
+                        <td className="px-4 py-2.5">{x.calls}</td>
+                        <td className="px-4 py-2.5">{x.ok}</td>
+                        <td className="px-4 py-2.5">{x.tool_errors > 0 ? <Badge round tone="err">{x.tool_errors}</Badge> : 0}</td>
+                        <td className="px-4 py-2.5">{x.refused > 0 ? <Badge round tone="warn">{x.refused}</Badge> : 0}</td>
+                        <td className="px-4 py-2.5 text-muted">{x.approved} yes, {x.rejected} no, {x.expired} expired</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-muted">{x.avg_ms} / {x.max_ms} ms</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-muted">{localTime(x.last_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+          <Panel title="Newest calls">
+            {t.recent.length === 0 ? <p className="m-0 text-[13px] text-muted">No call yet.</p> : (
+              <ol className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
+                {t.recent.slice(0, 100).map((r, i) => (
+                  <li key={`${r.at}-${i}`} className="flex flex-wrap items-center gap-3 border-t border-line py-1.5 first:border-t-0">
+                    <span className="w-[150px] text-muted">{localTime(r.at)}</span>
+                    <span className="min-w-[140px] font-mono text-xs">{r.tool}</span>
+                    <Badge round tone={outcomeTone(r.outcome)}>{r.outcome || "-"}</Badge>
+                    <span className="text-muted">{r.ms} ms</span>
+                    {r.source && <span className="text-xs text-muted">from {r.source}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+        </>
+      )}
+    </>
+  );
+}
+
+export function CatalogPage() {
+  const { dir, value: c, load, auto, setAuto } = useRead(ipc.gatewayModels);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  return (
+    <>
+      <Panel
+        title="Allowed models"
+        note={c ? (c.enabled
+          ? `Nodes may serve only these models, checked by digest. Automatic pulls are ${c.auto_provision ? "on" : "off"}.${c.allowed_sources.length ? ` Sources: ${c.allowed_sources.join(", ")}.` : ""}`
+          : "No catalog is set on this gateway, so any model a node offers can be used.") : "Reading the gateway."}
+        actions={<Controls auto={auto} setAuto={setAuto} load={load} />}
+      >
+        {c && c.models.length > 0 && (
+          <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+            <table className="w-full min-w-[680px] border-collapse text-[13px]">
+              <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
+                <th className="px-4 py-2.5">Model</th><th className="px-4 py-2.5">Size</th><th className="px-4 py-2.5">Source</th>
+                <th className="px-4 py-2.5">Pull</th><th className="px-4 py-2.5">Digest</th>
+              </tr></thead>
+              <tbody>
+                {c.models.map((m) => (
+                  <tr key={m.name} className="border-t border-line">
+                    <td className="px-4 py-2.5 font-mono text-xs">{m.name}</td>
+                    <td className="px-4 py-2.5 text-muted">{m.vram_gb ? `${m.vram_gb} GB` : "-"}</td>
+                    <td className="px-4 py-2.5 text-muted">{m.source}</td>
+                    <td className="px-4 py-2.5">{m.auto_provision ? <Badge round tone="info">automatic</Badge> : <span className="text-muted">manual</span>}</td>
+                    <td className="max-w-[220px] truncate px-4 py-2.5 font-mono text-xs" title={m.digest}>{m.digest}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+      {c && (
+        <Panel title="Pulls in progress">
+          {c.provisioning.length === 0 ? <p className="m-0 text-[13px] text-muted">No model is being pulled onto a node.</p> : (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
+              {c.provisioning.map((p) => <li key={`${p.peer_id}-${p.model}`}><span className="font-mono text-xs">{p.model}</span> <span className="text-muted">onto node {p.peer_id}</span></li>)}
+            </ul>
+          )}
+        </Panel>
+      )}
+    </>
   );
 }

@@ -10,6 +10,8 @@
 //! | [`overview`] | `GET /v1/status` and `GET /v1/admin/usage/history?hours=24` |
 //! | [`jobs`] | `GET /v1/admin/jobs` |
 //! | [`audit`] | `GET /v1/admin/audit` |
+//! | [`tool_stats`] | `GET /v1/toolkits/stats` (counts and timings of tool calls, no arguments) |
+//! | [`model_catalog`] | `GET /v1/admin/models/catalog` |
 //!
 //! Inputs and trust boundaries: Docker's output and the gateway's answers. Node names, models and paths in them are
 //! other people's claims or requests, so every string is cut to a bounded length with control characters removed
@@ -310,6 +312,158 @@ pub fn parse_audit(body: &str) -> Result<Audit, AdminError> {
     })
 }
 
+/// One tool's counters since the gateway started.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ToolRow {
+    pub tool: String,
+    pub toolkit: String,
+    /// read, write, exec and so on (the registry's access class).
+    pub kind: String,
+    pub calls: f64,
+    pub ok: f64,
+    pub tool_errors: f64,
+    pub refused: f64,
+    pub approved: f64,
+    pub rejected: f64,
+    pub expired: f64,
+    pub avg_ms: f64,
+    pub max_ms: f64,
+    /// Unix seconds of the last call, 0 for none.
+    pub last_at: i64,
+}
+
+/// One recent tool call: what, when, how it ended. The gateway keeps no arguments here.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ToolCall {
+    pub at: i64,
+    pub tool: String,
+    pub outcome: String,
+    pub ms: f64,
+    pub source: String,
+}
+
+/// Toolkit calls: totals, per tool, and the newest calls (newest first).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ToolStats {
+    pub since: i64,
+    pub calls: f64,
+    pub tool_errors: f64,
+    pub refused: f64,
+    pub tools: Vec<ToolRow>,
+    pub recent: Vec<ToolCall>,
+}
+
+/// Parses `GET /v1/toolkits/stats`. The gateway sends the recent calls oldest first; they are turned newest first.
+pub fn parse_tool_stats(body: &str) -> Result<ToolStats, AdminError> {
+    let v: Value = serde_json::from_str(body).map_err(|_| AdminError::Answer)?;
+    if !v.get("tools").is_some_and(Value::is_array) {
+        return Err(AdminError::Answer);
+    }
+    let null = Value::Null;
+    let totals = v.get("totals").unwrap_or(&null);
+    let tools = list(&v, "tools")
+        .map(|t| {
+            let ap = t.get("approvals").unwrap_or(&null);
+            ToolRow {
+                tool: s(t, "tool", 80),
+                toolkit: s(t, "toolkit", 40),
+                kind: s(t, "kind", 24),
+                calls: f(t, "calls"),
+                ok: f(t, "ok"),
+                tool_errors: f(t, "tool_errors"),
+                refused: f(t, "refused"),
+                approved: f(ap, "approved"),
+                rejected: f(ap, "rejected"),
+                expired: f(ap, "expired"),
+                avg_ms: f(t, "avg_ms"),
+                max_ms: f(t, "max_ms"),
+                last_at: t.get("last_at").and_then(Value::as_i64).unwrap_or(0),
+            }
+        })
+        .collect();
+    let mut recent: Vec<ToolCall> = list(&v, "recent")
+        .map(|r| ToolCall {
+            at: r.get("at").and_then(Value::as_i64).unwrap_or(0),
+            tool: s(r, "tool", 80),
+            outcome: s(r, "outcome", 24),
+            ms: f(r, "ms"),
+            source: s(r, "source", 40),
+        })
+        .filter(|r| r.at > 0)
+        .collect();
+    recent.reverse();
+    Ok(ToolStats {
+        since: v.get("since").and_then(Value::as_i64).unwrap_or(0),
+        calls: f(totals, "calls"),
+        tool_errors: f(totals, "tool_errors"),
+        refused: f(totals, "refused"),
+        tools,
+        recent,
+    })
+}
+
+/// One model the operator allows, with its pinned digest.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct CatalogModel {
+    pub name: String,
+    /// `sha256:` and 64 hex, as the gateway pins it.
+    pub digest: String,
+    pub source: String,
+    pub auto_provision: bool,
+    /// The operator's size in GB, 0 when the catalog gives none.
+    pub vram_gb: f64,
+}
+
+/// A model being pulled onto a node.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Provisioning {
+    pub peer_id: String,
+    pub model: String,
+}
+
+/// The gateway's model catalog (allow-list) and pulls in progress.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ModelCatalog {
+    /// False when the gateway runs without a catalog (any model a node offers is used).
+    pub enabled: bool,
+    pub auto_provision: bool,
+    pub models: Vec<CatalogModel>,
+    pub allowed_sources: Vec<String>,
+    pub provisioning: Vec<Provisioning>,
+}
+
+/// Parses `GET /v1/admin/models/catalog`.
+pub fn parse_model_catalog(body: &str) -> Result<ModelCatalog, AdminError> {
+    let v: Value = serde_json::from_str(body).map_err(|_| AdminError::Answer)?;
+    if !v.get("models").is_some_and(Value::is_array) {
+        return Err(AdminError::Answer);
+    }
+    Ok(ModelCatalog {
+        enabled: b(&v, "enabled"),
+        auto_provision: b(&v, "auto_provision"),
+        models: list(&v, "models")
+            .map(|m| CatalogModel {
+                name: s(m, "name", 120),
+                digest: s(m, "digest", 80),
+                source: s(m, "source", 200),
+                auto_provision: b(m, "auto_provision"),
+                vram_gb: f(m, "vram_gb"),
+            })
+            .collect(),
+        allowed_sources: list(&v, "allowed_sources")
+            .take(64)
+            .filter_map(Value::as_str)
+            .map(|x| clean(x, 200))
+            .collect(),
+        provisioning: list(&v, "provisioning")
+            .map(|p| Provisioning {
+                peer_id: s(p, "peer_id", 64),
+                model: s(p, "model", 120),
+            })
+            .collect(),
+    })
+}
+
 /// A 404 from these read-only routes means a gateway older than the page; say so instead of the node-approval text.
 fn older(e: AdminError) -> AdminError {
     match e {
@@ -337,6 +491,19 @@ pub fn jobs(a: &Admin) -> Result<Jobs, AdminError> {
 /// Reads the gateway's audit log.
 pub fn audit(a: &Admin) -> Result<Audit, AdminError> {
     parse_audit(&a.send("GET", "/v1/admin/audit", None).map_err(older)?)
+}
+
+/// Reads the gateway's toolkit call counters.
+pub fn tool_stats(a: &Admin) -> Result<ToolStats, AdminError> {
+    parse_tool_stats(&a.send("GET", "/v1/toolkits/stats", None).map_err(older)?)
+}
+
+/// Reads the gateway's model catalog.
+pub fn model_catalog(a: &Admin) -> Result<ModelCatalog, AdminError> {
+    parse_model_catalog(
+        &a.send("GET", "/v1/admin/models/catalog", None)
+            .map_err(older)?,
+    )
 }
 
 #[cfg(test)]
@@ -415,5 +582,30 @@ mod tests {
             .to_string()
             .contains("update the gateway"));
         assert_eq!(older(AdminError::Status(500)), AdminError::Status(500));
+    }
+
+    #[test]
+    fn tool_stats_newest_first_and_bounded() {
+        let body = "{\"since\":100,\"totals\":{\"calls\":3,\"tool_errors\":1,\"refused\":1},\"tools\":[{\"tool\":\"fs_write\",\"toolkit\":\"workspace\",\"kind\":\"write\",\"calls\":3,\"ok\":1,\"tool_errors\":1,\"refused\":1,\"approvals\":{\"approved\":2},\"avg_ms\":12,\"max_ms\":30,\"last_at\":200}],\"recent\":[{\"at\":150,\"tool\":\"fs_read\",\"outcome\":\"ok\",\"ms\":3},{\"at\":0},{\"at\":200,\"tool\":\"fs_write\",\"outcome\":\"refused\",\"ms\":1,\"source\":\"agent\"}]}";
+        let t = parse_tool_stats(body).unwrap();
+        assert_eq!(t.calls, 3.0);
+        assert_eq!(t.tools[0].approved, 2.0);
+        assert_eq!(t.recent.len(), 2, "empty ring slots are dropped");
+        assert_eq!(t.recent[0].tool, "fs_write", "newest first");
+        assert_eq!(parse_tool_stats("{}"), Err(AdminError::Answer));
+    }
+
+    #[test]
+    fn model_catalog_parses_and_fails_closed() {
+        let body = "{\"enabled\":true,\"auto_provision\":false,\"models\":[{\"name\":\"qwen2.5:7b\",\"digest\":\"sha256:ab\",\"source\":\"ollama\",\"auto_provision\":true,\"vram_gb\":6}],\"allowed_sources\":[\"ollama\"],\"provisioning\":[{\"peer_id\":\"p1\",\"model\":\"qwen2.5:7b\"}]}";
+        let c = parse_model_catalog(body).unwrap();
+        assert!(c.enabled);
+        assert_eq!(c.models[0].vram_gb, 6.0);
+        assert_eq!(c.allowed_sources, vec!["ollama"]);
+        assert_eq!(c.provisioning[0].peer_id, "p1");
+        assert_eq!(
+            parse_model_catalog("{\"enabled\":true}"),
+            Err(AdminError::Answer)
+        );
     }
 }

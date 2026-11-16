@@ -96,6 +96,13 @@ function mock(optionsText) {
           { id: "job-01", state: "running", stage: "generating", progress: 0.42, eta_s: 12, tier: "gpu", model: "qwen2.5:7b", trust: "trusted", owner_key_id: "k0123456789", age_s: 8 },
           { id: "job-00", state: "done", stage: "done", progress: 1, eta_s: 0, tier: "cpu", model: "qwen2.5:3b", trust: "public", owner_key_id: "k0123456789", age_s: 300 },
         ] };
+        case "gateway_tools": return { since: 1794800000, calls: 7, tool_errors: 1, refused: 2, tools: [
+          { tool: "fs_write", toolkit: "workspace", kind: "write", calls: 4, ok: 2, tool_errors: 1, refused: 1, approved: 1, rejected: 1, expired: 0, avg_ms: 14, max_ms: 40, last_at: 1794850000 },
+          { tool: "run_<i>cmd</i>", toolkit: "exec", kind: "exec", calls: 3, ok: 2, tool_errors: 0, refused: 1, approved: 0, rejected: 0, expired: 1, avg_ms: 900, max_ms: 2000, last_at: 1794850100 },
+        ], recent: [{ at: 1794850100, tool: "run_<i>cmd</i>", outcome: "refused", ms: 1, source: "agent" }, { at: 1794850000, tool: "fs_write", outcome: "ok", ms: 12, source: "editor" }] };
+        case "gateway_models": return { enabled: true, auto_provision: false, allowed_sources: ["ollama"],
+          models: [{ name: "qwen2.5:7b", digest: "sha256:" + "ab".repeat(32), source: "ollama", auto_provision: true, vram_gb: 6 }],
+          provisioning: [{ peer_id: "p-9f21c0", model: "qwen2.5:7b" }] };
         case "gateway_audit": return { replica_only: true, events: [
           { at: 1794850000, kind: "change", method: "POST", path: "/v1/admin/nodes/approve", key_id: "admin-root", ip: "127.0.0.1", status: 200, subject: "", replica: "" },
           { at: 1794850100, kind: "denied", method: "GET", path: "/v1/admin/keys<img src=x>", key_id: "", ip: "203.0.113.9", status: 401, subject: "", replica: "" },
@@ -238,6 +245,17 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
   });
   if (scheme === "dark") await page.screenshot({ path: join(shots, "audit-dark.png"), fullPage: true });
+  await check(`${scheme}: Toolkit calls and Model catalog render; hostile tool name stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Toolkit calls" }).click();
+    await page.getByRole("cell", { name: "fs_write" }).waitFor();
+    await page.getByText("1 yes, 1 no, 0 expired").waitFor();
+    assert.ok((await page.getByText("run_<i>cmd</i>").count()) >= 1);
+    assert.equal(await page.locator("main i").count(), 0);
+    if (scheme === "light") await page.screenshot({ path: join(shots, "tools-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Model catalog" }).click();
+    await page.getByText("Automatic pulls are off").waitFor();
+    await page.getByText("onto node p-9f21c0").waitFor();
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();

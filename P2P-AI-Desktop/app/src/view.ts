@@ -15,8 +15,8 @@ export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 
 /** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
-  | "home" | "overview" | "jobs" | "activity" | "files" | "models" | "nodes" | "keys" | "audit" | "network" | "security"
-  | "containers" | "setup" | "settings";
+  | "home" | "overview" | "jobs" | "tools" | "catalog" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
+  | "network" | "security" | "containers" | "setup" | "settings";
 
 export interface PageDef {
   id: PageId;
@@ -35,6 +35,8 @@ export const PAGES: readonly PageDef[] = [
   { id: "home", label: "Home", gatewayOnly: false, bottom: false, built: true, sub: "This computer, Docker and Ollama, and what is running now." },
   { id: "overview", label: "Gateway overview", gatewayOnly: true, bottom: false, built: true, sub: "Version, nodes online, and the tokens and requests of the last 24 hours." },
   { id: "jobs", label: "Live jobs", gatewayOnly: true, bottom: false, built: true, sub: "The newest jobs: state, stage, model, progress and which key sent them." },
+  { id: "tools", label: "Toolkit calls", gatewayOnly: true, bottom: false, built: true, sub: "Every tool the models called through this gateway: calls, errors, refusals, approvals and time, and the newest calls." },
+  { id: "catalog", label: "Model catalog", gatewayOnly: true, bottom: false, built: true, sub: "The models this gateway allows, with pinned digests, and the pulls onto nodes in progress." },
   { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: false, sub: "Everything the gateway asked of this computer, or every job and admin event, newest first." },
   { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
   { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: false, sub: "Models loaded, size against your disk limit, pulls in progress and digest checks." },

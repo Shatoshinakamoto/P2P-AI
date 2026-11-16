@@ -6,14 +6,14 @@
 //! which writes a join file for a volunteer, `nodes` and `set_approval`, which list, approve and revoke the nodes
 //! attached to this gateway, and `keys`, `create_key` and `delete_key`, which manage people's API keys, all through
 //! the gateway's admin API on 127.0.0.1. Redesign R2 adds read-only views: `containers` and `container_logs` (this
-//! setup's Compose project only) and `gateway_overview`, `gateway_jobs` and `gateway_audit` (admin API reads); Start
+//! setup's Compose project only) and `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools` and `gateway_models` (admin API reads); Start
 //! and Stop now stream their output to the live log like Set up.
 //!
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these nineteen commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these twenty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -688,6 +688,18 @@ async fn gateway_audit(dir: String) -> Result<observe::Audit, String> {
     admin_read(dir, observe::audit).await
 }
 
+/// The gateway's toolkit call counters and newest calls (Toolkit calls page). Read-only; no call arguments.
+#[tauri::command]
+async fn gateway_tools(dir: String) -> Result<observe::ToolStats, String> {
+    admin_read(dir, observe::tool_stats).await
+}
+
+/// The gateway's model catalog and pulls in progress (Model catalog page). Read-only.
+#[tauri::command]
+async fn gateway_models(dir: String) -> Result<observe::ModelCatalog, String> {
+    admin_read(dir, observe::model_catalog).await
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -709,7 +721,9 @@ fn main() {
             container_logs,
             gateway_overview,
             gateway_jobs,
-            gateway_audit
+            gateway_audit,
+            gateway_tools,
+            gateway_models
         ])
         .run(tauri::generate_context!())
         .expect("the P2P-AI window could not start");

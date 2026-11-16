@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import {
   Activity, Boxes, ClipboardList, GitBranch, Globe, House, KeyRound, LayoutDashboard, ListChecks, Moon, Server, Settings,
-  ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, type LucideIcon,
+  ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, Wrench, Library, type LucideIcon,
 } from "lucide-react";
 import * as ipc from "./ipc.ts";
 import { useApp } from "./state.tsx";
@@ -25,10 +25,10 @@ import { NodesPage } from "./pages/Nodes.tsx";
 import { KeysPage } from "./pages/Keys.tsx";
 import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
 import { ContainersPage } from "./pages/Containers.tsx";
-import { AuditPage, JobsPage, OverviewPage } from "./pages/Gateway.tsx";
+import { AuditPage, CatalogPage, JobsPage, OverviewPage, ToolsPage } from "./pages/Gateway.tsx";
 
 const ICONS: Record<PageId, LucideIcon> = {
-  home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
+  home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, tools: Wrench, catalog: Library, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
   security: ShieldCheck, containers: SquareTerminal, setup: SlidersHorizontal, settings: Settings,
 };
 const ROLE_LABEL: Record<Role, [string, string]> = {
@@ -154,6 +154,8 @@ function Shell() {
         {shown === "overview" && <OverviewPage />}
         {shown === "jobs" && <JobsPage />}
         {shown === "audit" && <AuditPage />}
+        {shown === "tools" && <ToolsPage />}
+        {shown === "catalog" && <CatalogPage />}
         {!def.built && <PlannedPage id={shown} go={go} />}
       </main>
     </div>

@@ -102,6 +102,22 @@ export const gatewayJobs = (dir: string) => call<Jobs>("gateway_jobs", { dir });
 /** The gateway's admin audit log. Read-only. */
 export const gatewayAudit = (dir: string) => call<Audit>("gateway_audit", { dir });
 
+export interface ToolRow {
+  tool: string; toolkit: string; kind: string; calls: number; ok: number; tool_errors: number; refused: number;
+  approved: number; rejected: number; expired: number; avg_ms: number; max_ms: number; last_at: number;
+}
+export interface ToolCall { at: number; tool: string; outcome: string; ms: number; source: string }
+export interface ToolStats { since: number; calls: number; tool_errors: number; refused: number; tools: ToolRow[]; recent: ToolCall[] }
+export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number }
+export interface ModelCatalog {
+  enabled: boolean; auto_provision: boolean; models: CatalogModel[]; allowed_sources: string[];
+  provisioning: { peer_id: string; model: string }[];
+}
+/** The gateway's toolkit call counters and newest calls (no arguments). Read-only. */
+export const gatewayTools = (dir: string) => call<ToolStats>("gateway_tools", { dir });
+/** The gateway's model catalog and pulls in progress. Read-only. */
+export const gatewayModels = (dir: string) => call<ModelCatalog>("gateway_models", { dir });
+
 /**
  * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).
  * Security: the lines are shown as React text only (CWE-79); the view keeps a bounded number (CWE-400).
