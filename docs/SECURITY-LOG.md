@@ -8,6 +8,16 @@
 - **Dependency check:** none changed.
 - **Verification:** [run](../HistoryTest/runs/2026-11-16_064501Z_peer-node_62a9b7e/RUN.md) (8 layouts rendered, 5 tests).
 - **Accepted risk:** direct-gateway nodes (Rust, C++, TypeScript, Python) still wait 4 to 8 s on Docker Desktop after their `ollama` container dies.
+## 2026-11-16 — Desktop app checks this computer for Docker and Ollama
+- **Type:** hardening (new local network request and program call)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-400, CWE-918.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/host.rs` (new), `app/src-tauri/src/main.rs` (`check_host`), the view.
+- **What changed:** the window asks a local Ollama for its version and Docker for its engine version. The Ollama request goes only to a loopback address (others are refused in code), with 2 s limits and a 4 KB answer cap. `docker version` runs with fixed arguments, no shell, no console window, and is stopped after 15 s. Only a short plain version string is kept and shown as text. Nothing on the computer is changed.
+- **Why it is secure now:** no input from the page reaches the request or the command (CWE-78, CWE-918); a slow or hostile listener on the port cannot hold or flood the app (CWE-400) or inject text (CWE-20, CWE-79).
+- **Dependency check:** no new dependency (standard library).
+- **Verification:** `tests/host_check.rs` (a non-loopback address is refused; an oversized or malformed answer gives no version) and the Windows run [2026-11-16_144948Z_desktop_e7d43f8](../HistoryTest/runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md), **pass**; cloud [2026-11-16_144953Z_desktop_e7d43f8](../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md), core 28/28.
+
 ## 2026-11-16 — Desktop app reads an existing setup's .env
 - **Type:** hardening (new input path)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-400; NIST SI-10.

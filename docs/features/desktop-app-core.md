@@ -120,6 +120,13 @@ the options list allows the value: `P2P_NODE_NAME` (name), `P2P_GATEWAY_ID` (gat
 `P2P_NODE_TLS_PIN_SHA256` (pin). Everything else keeps its default: the other keys are derived by setup or lossy (the
 web mode). Hardware and models are the values setup resolved (for example `gpu-large`, not `auto`).
 
+### Checking this computer (added 2026-11-16)
+
+`host::ollama_version(addr)` sends a fixed `GET /api/version` to a loopback address (the app uses `127.0.0.1:11434`)
+and returns the version, or None when nothing usable answers within 2 s; other addresses are refused.
+`host::docker_version(stdout)` reads the output of `docker version --format {{.Server.Version}}` (the shell runs it).
+Only a version of 1 to 40 letters, digits, `.`, `-` and `+` is kept. The standard library does the one HTTP request.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -211,5 +218,6 @@ this crate.
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
 * With `tests/current_setup.rs` (reading `.env` back, 2 more): 26 of 26, [2026-11-16_075155Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
+* With `tests/host_check.rs` (the host check, 2 more): 28 of 28, [2026-11-16_144953Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md).
 * With `tests/gateway_keys.rs` (API keys, 3 more): 24 of 24, [2026-11-16_062728Z_desktop_a6fbd52](../../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md); also 24 of 24 on Windows in [2026-11-16_062723Z_desktop_91738de](../../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), after `tests/data/test-ca.pem` was committed (it had been ignored by `*.pem`, so a fresh checkout could not build the tests).
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

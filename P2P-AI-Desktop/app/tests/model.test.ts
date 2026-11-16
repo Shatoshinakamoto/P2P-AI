@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
+import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -81,4 +81,9 @@ test("live setup log keeps only the newest lines", () => {
   log.push("b");
   log.push("c");
   assert.equal(log.push("d"), "b\nc\nd");
+});
+
+test("host line says what is missing", () => {
+  assert.match(hostText("29.1.0", "0.12.3"), /^Docker 29\.1\.0 is running\. Ollama 0\.12\.3 is on this computer/);
+  assert.match(hostText(null, null), /^Docker is not running.*No Ollama answers/);
 });

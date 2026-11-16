@@ -22,6 +22,8 @@
         <label>Setup folder <input id="dir" type="text" placeholder="the deploy/volunteer folder of a release" spellcheck="false" /></label>
         <button type="button" id="load">Open</button>
       </section>
+      <!-- What this computer has (Docker, a local Ollama), checked when the window opens; text only. -->
+      <p id="host" class="note" aria-live="polite">Checking this computer for Docker and Ollama...</p>
       <section class="join" hidden>
         <label>Join file <input id="join" type="text" placeholder="full path of the join file from your gateway" spellcheck="false" /></label>
         <button type="button" id="import">Import</button>

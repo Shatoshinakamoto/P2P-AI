@@ -11,7 +11,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirteen commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fourteen commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -33,7 +33,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, current, issue, keys, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    build_args, current, host, issue, keys, Admin, Attached, Catalog, Current, JoinFile, KeyRow,
+    Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -193,6 +194,68 @@ fn current_setup(dir: String) -> Result<Option<Current>, String> {
     }
     let text = std::fs::read_to_string(&env).map_err(|_| ".env cannot be read".to_string())?;
     Ok(current::from_env(&catalog(&d)?, &text))
+}
+
+/// What this computer has: Docker's engine version and a local Ollama's version (None when missing or stopped).
+#[derive(Serialize)]
+struct HostReport {
+    docker: Option<String>,
+    ollama: Option<String>,
+}
+
+/// Longest wait for `docker version`. A starting Docker Desktop can hang; the check must not.
+const DOCKER_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Asks Docker for its engine version with a fixed argument list, and stops it after `DOCKER_WAIT`.
+///
+/// Security: a fixed program and arguments, no shell, nothing from the webview (CWE-78); only a short plain version
+/// string is kept from the output (CWE-20); no console window on Windows.
+fn docker_engine_version() -> Option<String> {
+    let mut cmd = Command::new("docker");
+    cmd.args(["version", "--format", "{{.Server.Version}}"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd.spawn().ok()?;
+    let start = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if start.elapsed() < DOCKER_WAIT => {
+                std::thread::sleep(std::time::Duration::from_millis(100))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+    let mut out = String::new();
+    use std::io::Read;
+    child
+        .stdout
+        .take()?
+        .take(4096)
+        .read_to_string(&mut out)
+        .ok()?;
+    host::docker_version(&out)
+}
+
+/// Checks this computer for Docker and a local Ollama (on 127.0.0.1:11434 only) before Set up.
+#[tauri::command]
+async fn check_host() -> Result<HostReport, String> {
+    tauri::async_runtime::spawn_blocking(|| HostReport {
+        docker: docker_engine_version(),
+        ollama: host::ollama_version(host::OLLAMA_ADDR),
+    })
+    .await
+    .map_err(|_| "the check stopped unexpectedly".to_string())
 }
 
 /// Shows the exact setup command the choices make, without running it.
@@ -512,6 +575,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             load_options,
             current_setup,
+            check_host,
             preview_command,
             import_join,
             issue_join,
