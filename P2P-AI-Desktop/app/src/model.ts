@@ -49,10 +49,22 @@ export function enabled(list: OptionsList, o: OptionDef, values: Record<string, 
   });
 }
 
+/**
+ * Where an option is shown for a role. A node-only computer has no gateway of its own, so the options of the
+ * "Your own gateway" group it does get (today only the gateway id, which then names the gateway it joins) are shown
+ * under "Join someone else's gateway". Found when the window was first opened on 2026-11-15.
+ */
+export function groupFor(o: OptionDef, role: string): string {
+  return role === "node" && o.group === "gateway" ? "join" : o.group;
+}
+
 /** The groups and their controls for a role, in the list's order; empty groups are left out. */
 export function layout(list: OptionsList, role: string): { id: string; label: string; options: OptionDef[] }[] {
   return list.groups
-    .map((g) => ({ ...g, options: list.options.filter((o) => o.group === g.id && o.id !== ROLE_ID && o.roles.includes(role)) }))
+    .map((g) => ({
+      ...g,
+      options: list.options.filter((o) => groupFor(o, role) === g.id && o.id !== ROLE_ID && o.roles.includes(role)),
+    }))
     .filter((g) => g.options.length > 0);
 }
 

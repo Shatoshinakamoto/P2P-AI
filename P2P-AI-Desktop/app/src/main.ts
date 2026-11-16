@@ -102,7 +102,12 @@ async function call<T>(cmd: string, args: Record<string, unknown>): Promise<T | 
 }
 
 type RunResult = { code: number | null; output: string };
-const show = (r: RunResult | null) => { if (r) out(`${r.output}\n(exit code ${r.code ?? "none"})`); };
+// An empty `docker compose ps` means nothing of this setup exists yet; say so instead of a bare exit code.
+const show = (r: RunResult | null) => {
+  if (!r) return;
+  const text = r.output.trim() === "" && r.code === 0 ? "Nothing of this setup is running yet." : r.output;
+  out(`${text}\n(exit code ${r.code ?? "none"})`);
+};
 
 $("load").addEventListener("click", async () => {
   const text = await call<string>("load_options", { dir: dir() });

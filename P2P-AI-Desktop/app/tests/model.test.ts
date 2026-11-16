@@ -29,6 +29,13 @@ test("layout shows only the role's options, without the role switch", () => {
   assert.ok(gw.includes("public-host") && !gw.includes("models") && !gw.includes("gateway-url"));
 });
 
+test("a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings", () => {
+  const node = layout(list, "node");
+  assert.ok(!node.some((g) => g.id === "gateway"));
+  assert.ok(node.find((g) => g.id === "join")!.options.some((o) => o.id === "gateway-id"));
+  assert.ok(layout(list, "both").find((g) => g.id === "gateway")!.options.some((o) => o.id === "gateway-id"));
+});
+
 test("requires switches options off and toRequest drops them", () => {
   const apply = opt("apply-ollama-settings");
   assert.equal(enabled(list, apply, {}), true);
