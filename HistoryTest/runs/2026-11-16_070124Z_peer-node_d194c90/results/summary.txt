@@ -1,0 +1,11 @@
+id: 2026-11-16_070124Z_peer-node_d194c90
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 25
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 4.7
+commit: d194c9005f91c5c2a24ea31ccf4a686da5df60b0
+machine: cloud

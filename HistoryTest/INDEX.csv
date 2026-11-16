@@ -815,3 +815,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_064114Z_peer-node_3453c84,2026-11-16T06:41:14Z,peer-node,3453c84,local/peer-node-dns,user PC (Windows),invalid,,,,setup.sh compose tests on the Windows PC (invalid: WSL bash)
 2026-11-16_064501Z_peer-node_62a9b7e,2026-11-16T06:45:01Z,peer-node,62a9b7e,local/peer-node-dns,user PC (Windows),pass,5,0,0,"Where the node resolver bound applies, on the rendered Compose layouts"
 2026-11-16_064750Z_peer-node_62a9b7e,2026-11-16T06:47:50Z,peer-node,62a9b7e,local/peer-node-dns,user PC (Windows),pass,,,,Compose hardening and volunteer options checks after the dns_opt change
+2026-11-16_070124Z_peer-node_d194c90,2026-11-16T07:01:24Z,peer-node,d194c90,claude/project-thread-oh8gfg,cloud container,pass,25,0,2,"Linux retest: node DNS bound, peer-node relay and volunteer roles"
