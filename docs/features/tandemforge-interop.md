@@ -150,5 +150,5 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
 
 ## 9. Test evidence
 
-Design only. Link check of this page, ADR-028 and the NODE-SPEC change: see the CHANGELOG entry of 2026-11-16 for the
-HistoryTest run.
+Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
+1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

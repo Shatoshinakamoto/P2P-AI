@@ -10,7 +10,7 @@ Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the 
 - Accepted risk recorded: public-network code on list-only (`policy-only`) TandemForge hosts when both sides opt in ([SECURITY-LOG](SECURITY-LOG.md)).
 
 ### Tests
-- Link check of the design page, NODE-SPEC, DECISIONS.md and this file: RUN_PLACEHOLDER.
+- Link check of the design page, NODE-SPEC, DECISIONS.md and this file: 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
 
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 
