@@ -803,3 +803,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_024533Z_desktop_2a0acf7,2026-11-16T02:45:33Z,desktop,2a0acf7,,cloud container,pass,,,,"Desktop core: writing join files (Gateway view, part 1)"
 2026-11-16_024900Z_desktop_5a1cb4b,2026-11-16T02:49:00Z,desktop,5a1cb4b,claude/project-thread-ewve7w,user PC (Windows),partial,6,1,,Gateway view: write a join file from a real gateway and import it back (dk7)
 2026-11-16_025700Z_desktop_a5008be,2026-11-16T02:57:00Z,desktop,a5008be,claude/project-thread-ewve7w,user PC (Windows),pass,7,0,,Desktop app: hidden sections stay hidden (dk8)
+2026-11-16_025900Z_desktop_805747e,2026-11-16T02:59:00Z,desktop,805747e,claude/project-thread-ewve7w,user PC (Windows),pass,5,0,,"Gateway view: list, approve and revoke a real attached node (dk9)"
+2026-11-16_030212Z_desktop_805747e,2026-11-16T03:02:12Z,desktop,805747e,,cloud container,pass,,,,Desktop core with the node approval client

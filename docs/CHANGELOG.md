@@ -1,3 +1,17 @@
+## 2026-11-16 - Desktop app, Gateway view: approve nodes
+
+Restructure step 7 (phase 2), second part. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `admin` module. It lists the nodes attached to a gateway and approves or revokes one through the gateway's admin API on 127.0.0.1. It uses TLS to the stack's own CA only, with no proxy, no redirects and a 10 s limit. The peer id and trust level are allow-listed, and answers are typed and capped.
+- Desktop app: a **Nodes** box in the Gateway and Node-and-gateway views (Refresh, Approve with a confirmation, Revoke, and a trust level), backed by two new commands, `nodes` and `set_approval`.
+
+### Test evidence
+- Cloud: [2026-11-16_030212Z_desktop_805747e](../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md). PC: [2026-11-16_025900Z_desktop_805747e](../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), pass: a real node was listed, approved and revoked in the window.
+
+### Dependencies
+- Core: ureq 3.5.2 (default features off) with rustls 0.23.46 and ring 0.17.14. That is 32 more crates in the core and 22 more in the app. OSV.dev, 2026-11-16: none of the core's 59 crates has a known advisory. For the app's 444, only the two accepted GTK 3 advisories remain.
+
 ## 2026-11-16 - Desktop app, Gateway view: write join files
 
 Restructure step 7 (phase 2), first part. Guide: [features/desktop-app.md](features/desktop-app.md)

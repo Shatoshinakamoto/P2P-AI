@@ -1,0 +1,140 @@
+== date Sun 11/15/2026 21:58:00.07
+SHA256 hash of dk9-src-805747ec.tar.gz:
+73b7d010149cefbe05946ae0a639bb2d15a2eb38a1082eebe9c122f79f0406e7
+CertUtil: -hashfile command completed successfully.
+extracted
+== npm ci
+
+added 22 packages in 2s
+npm-ci-exit 0
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+check-exit 0
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts
+
+✔ another schema is refused (0.8734ms)
+✔ layout shows only the role's options, without the role switch (0.525ms)
+✔ a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings (0.1621ms)
+✔ requires switches options off and toRequest drops them (0.78ms)
+✔ hidden, default and unknown values never reach the request (0.1433ms)
+✔ opens options must be confirmed (0.1768ms)
+✔ form input becomes the option's type (0.1809ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 99.8436
+test-exit 0
+== clippy
+   Compiling ring v0.17.14
+    Checking zeroize v1.9.1
+    Checking getrandom v0.2.17
+   Compiling httparse v1.10.1
+    Checking untrusted v0.9.0
+   Compiling rustls v0.23.46
+    Checking subtle v2.6.1
+    Checking utf8-zero v0.8.1
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\app\src-tauri)
+    Checking rustls-pki-types v1.16.0
+    Checking webpki-roots v1.0.12
+    Checking ureq-proto v0.7.1
+    Checking rustls-webpki v0.103.17
+    Checking ureq v3.5.2
+    Checking p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 9.26s
+clippy-exit 0
+== cargo test
+   Compiling zeroize v1.9.1
+   Compiling getrandom v0.2.17
+   Compiling untrusted v0.9.0
+   Compiling subtle v2.6.1
+   Compiling httparse v1.10.1
+   Compiling utf8-zero v0.8.1
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\app\src-tauri)
+   Compiling ring v0.17.14
+   Compiling rustls-pki-types v1.16.0
+   Compiling ureq-proto v0.7.1
+   Compiling webpki-roots v1.0.12
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.46
+   Compiling ureq v3.5.2
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.64s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop-5a114c38d6be0ae4.exe)
+
+running 2 tests
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+== plain cargo build --release must now fail
+   Compiling ring v0.17.14
+   Compiling zeroize v1.9.1
+   Compiling getrandom v0.2.17
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling rustls v0.23.46
+   Compiling subtle v2.6.1
+   Compiling utf8-zero v0.8.1
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\app\src-tauri)
+   Compiling rustls-pki-types v1.16.0
+   Compiling webpki-roots v1.0.12
+   Compiling ureq-proto v0.7.1
+   Compiling rustls-webpki v0.103.17
+   Compiling ureq v3.5.2
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\core)
+error: release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server
+  --> src\main.rs:32:1
+   |
+32 | compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `p2p-desktop` (bin "p2p-desktop") due to 1 previous error
+plain-release-exit 101
+== npm run release
+
+> p2p-ai-desktop@0.1.0 release
+> tauri build --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                 3.93 kB │ gzip: 1.51 kB
+dist/assets/index-C_6nMaXX.css  1.45 kB │ gzip: 0.63 kB
+dist/assets/index-CEELb2CI.js   6.84 kB │ gzip: 2.86 kB
+
+[32m✓ built in 54ms[39m
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk9\P2P-AI-Desktop\app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 20.18s
+       Built application at: D:\p2p-ai-ci\dk4\target\release\p2p-desktop.exe
+release-exit 0
+ Volume in drive D is [REDACTED:hostname]
+ Volume Serial Number is 8A33-0DDB
+
+ Directory of D:\p2p-ai-ci\dk4\target\release
+
+11/15/2026  09:59 PM        12,948,992 p2p-desktop.exe
+               1 File(s)     12,948,992 bytes
+               0 Dir(s)  1,058,056,179,712 bytes free
+        1 file(s) copied.
+SHA256 hash of D:\p2p-ai-ci\dk9\p2p-desktop.exe:
+3f5abfb4eda917b9226db7d2849fcf00a517875a04a936147e23a12c2dc03df9
+CertUtil: -hashfile command completed successfully.
+dk9-done

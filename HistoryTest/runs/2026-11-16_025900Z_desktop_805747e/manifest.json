@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4dd6637151b49075e6f7a8cef9ebc888fe9c63aad8a831f37eded9ca8523baa9",
+   "size": 3082
+  },
+  "artifacts/dk9-approved.jpg": {
+   "sha256": "c02a979a34ba235c67a94df5e0bfeb06f868d8ccca1155f4274769bd42c07053",
+   "size": 21850
+  },
+  "artifacts/dk9-build.cmd": {
+   "sha256": "e4cd2a03f1bff3d1a909f6bc8e599e3f97711f355328fe9dd4c5f87ddeffcc40",
+   "size": 1367
+  },
+  "artifacts/dk9-down.sh": {
+   "sha256": "77c5b930d46303bf73a0294d3773d74bd0ecb2c9994afa92c43a1b75ca0c7872",
+   "size": 518
+  },
+  "artifacts/dk9-revoked.jpg": {
+   "sha256": "1713c2b3948982d236450a4c3400f1d50568e4d0d37bee33949feb44086867c8",
+   "size": 22012
+  },
+  "artifacts/dk9-stacks.sh": {
+   "sha256": "fb4c57b19283a8a410fb8af9dd76a3e1e05091dfcd841fc1c47c66757d008496",
+   "size": 1939
+  },
+  "artifacts/dk9-waiting.jpg": {
+   "sha256": "5cf9d20967133dd9eaa6c8002a0a53eca015090998939df972b81216c0a5e792",
+   "size": 9342
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "637dbbc0d568753ab8c6bf27fccc293fadafaf9b1507aa3df2d24e2faac3d297",
+   "size": 128
+  },
+  "logs/dk9-down.log": {
+   "sha256": "2f359c91541a5268dbae0a061b4132f910a69cdad4ff665b985f67b7d5934a73",
+   "size": 180
+  },
+  "logs/dk9-stacks.log": {
+   "sha256": "d4d8564eae7abcd19064d2f89e056d18ad0b4e277e3181d2f9a464b7145e9ff1",
+   "size": 858
+  },
+  "logs/dk9.txt": {
+   "sha256": "4191028b503c5652343c6731d5dcde832f8320e16c6d24761331db5962da802f",
+   "size": 5088
+  },
+  "results/summary.txt": {
+   "sha256": "ad1c85768b3a0274ebadb9dca0706c8af10d7374b3a31c15f2a4f8f84989048e",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe2d5ef89300b520a3cc919e57dcaf7e71a2da70b20c5df1e47b5842b47fb76a",
+  "run_id": "2026-11-16_025700Z_desktop_a5008be"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T03:02:12Z",
+  "commit": "805747ec",
+  "count_unit": "",
+  "date_utc": "2026-11-16T02:59:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_025900Z_desktop_805747e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {
+   "logs/dk9.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway view: list, approve and revoke a real attached node (dk9)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
