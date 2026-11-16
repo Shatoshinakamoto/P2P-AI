@@ -17,6 +17,18 @@ Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guide
 
 ### Dependencies
 - None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
+## 2026-11-16 - Desktop app: live setup log
+
+Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Changed
+- **Set up** now shows setup's output line by line while it runs, instead of only when it ends. `run_setup` reads stdout and stderr at the same time, masks each line (`[hidden]` for key-like runs), cuts lines at 4 KB and sends them over a Tauri channel that belongs to that one call; the view keeps the newest 400 lines (`LiveLog`). Setup's stdin is now closed, so a question it should never ask ends it instead of hanging. The log follows the newest line unless you scrolled up to read, and on Windows setup no longer opens a console window of its own.
+
+### Fixed
+- **Set up** from the window failed at once on Windows ("the value of argument drive is null"): the folder path from `canonicalize` has the `\\?\` prefix, and PowerShell then gives `setup.ps1` an empty `$PSScriptRoot` drive. The app now passes the plain path (`D:\...`). Found with the live log on the PC; Set up had not been pressed in the window before.
+
+### Test evidence
+- PC: [2026-11-16_070951Z_desktop_fdc4338](../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), pass: Set up from the window on Windows, log streamed and followed, exit 0 (it also found the setup.ps1 path bug and the console window, both fixed). Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md), view 9 of 9, shell's new functions 2 of 2.
 
 ## 2026-11-16 - Desktop app, Gateway view: API keys for people
 

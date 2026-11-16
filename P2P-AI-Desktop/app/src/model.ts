@@ -118,3 +118,25 @@ export function usageText(tokens: number, requests: number, cap: number | null):
   const used = cap === null ? `${tokens} tokens (no cap)` : `${tokens} of ${cap} tokens`;
   return `${used}, ${requests} request${requests === 1 ? "" : "s"}`;
 }
+
+/** How many of the newest setup lines the live log shows. */
+export const LIVE_LINES = 400;
+
+/**
+ * The live setup log: keeps the newest `max` lines and gives them back as one text.
+ * Security: bounded, so a chatty setup cannot grow the page without limit (CWE-400); the text is shown with
+ * textContent by the caller, never as HTML (CWE-79).
+ */
+export class LiveLog {
+  private lines: string[] = [];
+  private readonly max: number;
+  constructor(max: number) {
+    this.max = max;
+  }
+  /** Adds one line and returns the text to show. */
+  push(line: string): string {
+    this.lines.push(line);
+    if (this.lines.length > this.max) this.lines.splice(0, this.lines.length - this.max);
+    return this.lines.join("\n");
+  }
+}

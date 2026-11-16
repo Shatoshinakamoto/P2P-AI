@@ -1,0 +1,13 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cd P2P-AI-Desktop/app; npm test 2>&1 | grep -E "^# (tests|pass|fail)"; npx tsc --noEmit -p .; npm run build 2>&1 | tail -1; rustfmt --edition 2021 --check src-tauri/src/main.rs; T=$(mktemp -d); python3 - "$T" <<EOF
+import sys
+s=open("src-tauri/src/main.rs").read()
+def grab(a):
+    i=s.index(a); j=s.index("\n}\n",i)+3; return s[i:j]
+def tst(a):
+    t=s[s.index(a):]; return t[:t.index("\n    }\n")+7]
+code="const MAX_OUTPUT: usize = 64 << 10;\nconst MAX_LINE: usize = 4096;\n"+grab("fn safe_output")+grab("fn pump<")+grab("fn plain_path")
+code+="\n#[cfg(test)]\nmod tests {\n    use super::*;\n"+tst("    #[test]\n    fn pump_sends")+tst("    #[test]\n    fn verbatim_windows")+"}\n"
+open(sys.argv[1]+"/l.rs","w").write(code)
+EOF
+rustc --edition 2021 --test "$T/l.rs" -o "$T/t" && "$T/t"; rm -rf "$T"

@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95a05947449801557916e6f06557c373de2fdedda81a91566c113af270203fde",
+   "size": 3764
+  },
+  "artifacts/dk11-1-setup-ps1-failed.jpg": {
+   "sha256": "066f58a3fdcc9592a525837b51ffc2183cad252f4190facc2d1aedbdbfc9f818",
+   "size": 6643
+  },
+  "artifacts/dk11-2-live-log-running.jpg": {
+   "sha256": "c2c7a0d40c31d11d63e347535f85c484e96ff29008dab8c16282113f7cd9f8a1",
+   "size": 57191
+  },
+  "artifacts/dk11-3-setup-done-exit-0.jpg": {
+   "sha256": "4fcb8efbcb12b47d69187fc4c85d86a5642fab944bccedc076199bdc75007984",
+   "size": 22576
+  },
+  "artifacts/dk11-4-log-follows-newest.jpg": {
+   "sha256": "8436194f86a38430015f791e7da1a60bffada73c3c7a872191427a4b224203f5",
+   "size": 12453
+  },
+  "artifacts/dk11-build.cmd": {
+   "sha256": "e452f1e324245e394b6b62f34a4bbdce298056e6f4b001cda2411d2f28a60895",
+   "size": 1364
+  },
+  "artifacts/dk11-down.sh": {
+   "sha256": "096301b9e40a8f5a6c9c8d4af84d20792f322d27c3c639a2249305cfb6d89ba1",
+   "size": 430
+  },
+  "artifacts/dk11-rebuild.cmd": {
+   "sha256": "3dc8c295961c186d537dfdfa0abf69d64637622f74a4c62864b6711e6780a523",
+   "size": 638
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "13bd5fda48ca6159f57a1d727da2461f254479a4fb22b5388908b7d0220a5e08",
+   "size": 128
+  },
+  "logs/dk11-down.log": {
+   "sha256": "1fa2e881e3a803bc9a537bcf2fe9f36317f9b101da8499c9d61d48f74b83d0ae",
+   "size": 100
+  },
+  "logs/dk11-rebuild.txt": {
+   "sha256": "c966b031a7f262fc6b5fccdcbb03ec683fc7c79a9de23bcca2fdf9d0e9b2de52",
+   "size": 1845
+  },
+  "logs/dk11-rebuild1.txt": {
+   "sha256": "05ccbaa1460a312c2785230f59e770f2f3521d1bd58e051bd9fbecc2b73d6b22",
+   "size": 1846
+  },
+  "logs/dk11.txt": {
+   "sha256": "8066a91c6f35a02afb3ee13d0a1f06322cab9dc30893502031c7db952067a53a",
+   "size": 4103
+  },
+  "results/summary.txt": {
+   "sha256": "9896b5ec34f619572abc11abc265dc980669bf4681339141f6078aa3333e1dc6",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35642bffa7579d4304b2dfa1ebccbbb92673063b7d074fb894c65a62be4ce824",
+  "run_id": "2026-11-16_062728Z_desktop_a6fbd52"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T07:09:51Z",
+  "commit": "fdc4338c",
+  "count_unit": "",
+  "date_utc": "2026-11-16T07:09:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "9e514bbc",
+  "id": "2026-11-16_070951Z_desktop_fdc4338",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {
+   "logs/dk11.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "restructure thread: live setup log",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live setup log: Set up a gateway from the window on Windows (dk11)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
