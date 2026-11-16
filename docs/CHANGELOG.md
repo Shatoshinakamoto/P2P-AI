@@ -1,3 +1,13 @@
+## 2026-11-16 - Desktop app: live setup log
+
+Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Changed
+- **Set up** now shows setup's output line by line while it runs, instead of only when it ends. `run_setup` reads stdout and stderr at the same time, masks each line (`[hidden]` for key-like runs), cuts lines at 4 KB and sends them over a Tauri channel that belongs to that one call; the view keeps the newest 400 lines (`LiveLog`). Setup's stdin is now closed, so a question it should never ask ends it instead of hanging.
+
+### Test evidence
+- EVIDENCE
+
 ## 2026-11-16 - Desktop app, Gateway view: API keys for people
 
 Restructure step 7 (phase 2), third part. Guide: [features/desktop-app.md](features/desktop-app.md)

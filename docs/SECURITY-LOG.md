@@ -1,3 +1,13 @@
+## 2026-11-16 — Desktop app streams setup output (live log)
+- **Type:** hardening (changed output path)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-532, CWE-79.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`run_setup`, `pump`), `app/src/main.ts`, `app/src/model.ts` (`LiveLog`).
+- **What changed:** setup's output reaches the view while it runs. Each line is masked in Rust with the same rule as before (`safe_output`) before it leaves Rust, lines are cut at 4 KB, the kept tail is capped at 64 KB, and the view keeps 400 lines and shows them with `textContent`. The channel is an argument of that one call, not a global event, so nothing else on the page receives it. No capability was added.
+- **Why it is secure now:** the masking that guarded the final output now guards every line (CWE-532); memory stays bounded however much setup prints (CWE-400); text is never parsed as HTML (CWE-79). Known limit: a secret split across two 4 KB pieces of one over-long line could show a short fragment; setup prints no secrets.
+- **Dependency check:** no new dependency.
+- **Verification:** EVIDENCE
+
 ## 2026-11-16 — Desktop app makes and deletes people's API keys
 - **Type:** hardening (new code that handles API key secrets)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-79, CWE-200, CWE-400, CWE-522, CWE-532; NIST AC-2, AC-6.

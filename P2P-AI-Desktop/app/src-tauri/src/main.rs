@@ -83,7 +83,31 @@ fn setup_dir(dir: &str) -> Result<PathBuf, String> {
         return Err("choose the deploy/volunteer folder of a P2P-AI release (it has setup.sh and options.json)".into());
     }
     p.canonicalize()
+        .map(|c| PathBuf::from(plain_path(&c.to_string_lossy())))
         .map_err(|_| "the setup folder cannot be opened".to_string())
+}
+
+/// Turns a Windows "verbatim" path from `canonicalize` (`\\?\D:\x`, `\\?\UNC\host\share\x`) back into the plain form
+/// (`D:\x`, `\\host\share\x`); other paths come back unchanged.
+///
+/// Why: PowerShell runs `setup.ps1 -File \\?\D:\...` with an empty `$PSScriptRoot` drive, so setup failed at once
+/// ("the value of argument drive is null"); found on the PC on 2026-11-16 with the live setup log. The path still
+/// comes from one canonicalize call, so links are resolved once before use (CWE-73); only the prefix is removed.
+fn plain_path(p: &str) -> String {
+    if let Some(rest) = p.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{rest}");
+    }
+    match p.strip_prefix(r"\\?\") {
+        // Only a drive path (`X:\...`) loses the prefix; anything else (a volume GUID path) keeps it.
+        Some(rest)
+            if rest.len() >= 3
+                && rest.as_bytes()[1] == b':'
+                && rest.as_bytes()[0].is_ascii_alphabetic() =>
+        {
+            rest.to_string()
+        }
+        _ => p.to_string(),
+    }
 }
 
 fn catalog(dir: &Path) -> Result<Catalog, String> {
@@ -509,6 +533,20 @@ mod tests {
             n += 1;
         });
         assert_eq!(n, 3, "an endless line arrives in bounded pieces");
+    }
+
+    #[test]
+    fn verbatim_windows_paths_become_plain() {
+        assert_eq!(
+            plain_path(r"\\?\D:\p2p\deploy\volunteer"),
+            r"D:\p2p\deploy\volunteer"
+        );
+        assert_eq!(plain_path(r"\\?\UNC\host\share\v"), r"\\host\share\v");
+        assert_eq!(plain_path(r"\\?\Volume{0000}\v"), r"\\?\Volume{0000}\v");
+        assert_eq!(
+            plain_path("/home/me/deploy/volunteer"),
+            "/home/me/deploy/volunteer"
+        );
     }
 
     #[test]
