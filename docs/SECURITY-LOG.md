@@ -1,3 +1,13 @@
+## 2026-11-16 — TandemForge as a node: isolation levels for job runners (design) and an accepted risk
+- **Type:** accepted risk (design; nothing built yet)
+- **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-78, CWE-184, CWE-400, CWE-918; NIST AC-4, AC-6, CM-7, SC-7.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/spec/NODE-SPEC.md` (new optional `isolation` in the sandbox record), [features/tandemforge-interop.md](features/tandemforge-interop.md), ADR-028. No code changed.
+- **What changed:** runners will report `container`, `host-os` or `policy-only`. Gateways will send code to host runners only behind three switches that default to off (`GATEWAY_ACCEPT_HOST_RUNNERS`, `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS`, `GATEWAY_PUBLIC_HOST_CODE`). A record without the field means `container`, so today's runners are unchanged; an unknown value means no code (fail closed).
+- **Accepted risk (Pheonix, 2026-11-16, D3 and D4):** a TandemForge host with no working OS sandbox may run public-network code with only command lists and path checks (`policy-only`), when its user and the gateway both opt in. Any allowed interpreter can escape such lists. Safeguards required in the phase 4 build: all switches off by default, a separate confirmation in TandemForge that names the risk, a red INSECURE banner while on, `policy-only` shown in approvals and `/v1/status`, every job audit-logged (argv, exit code, time), the deny floor and protected paths always applied.
+- **Why it is secure now:** nothing runs yet; the spec fixes fail-closed defaults before any implementation.
+- **Verification:** link check of the changed pages (see CHANGELOG 2026-11-16, TandemForge as a P2P-AI node).
+
 ## 2026-11-16 — Connectivity agent `p2preach` 0.1.0 (STUN client and responder)
 - **Type:** hardening (new network-facing component)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-130, CWE-345, CWE-406, CWE-770, CWE-918, CWE-250, CWE-359, CWE-532; NIST SC-5, SC-7, SI-10, AU-9.

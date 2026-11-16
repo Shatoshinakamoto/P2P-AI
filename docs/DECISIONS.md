@@ -564,3 +564,29 @@ One agent to build, fuzz and patch instead of nine. Gateways and nodes of every 
 ### Security notes
 
 Threat model R1 to R12 in the design: TLS end to end with pinned keys (NIST SC-8, SC-23, IA-3; CWE-295, CWE-345), traversal confers no trust (CWE-807), signed and replay-protected candidates with the `p2pegress` address policy against reflection (CWE-918, CWE-294, CWE-406), relays that are not open proxies (CWE-441), quotas (CWE-400, CWE-770; NIST SC-5), truncated IPs in logs (CWE-532), FIPS-capable TLS 1.3 suites (FIPS 140-3; SP 800-52r2).
+
+## ADR-028 — TandemForge Joins P2P-AI as a Node: Embedded Python Node, Runners by Isolation Level, Code Opt-In
+
+* **Status:** Accepted 2026-11-16 by the maintainer's answers to eight questions (D1 to D8). Design only; phase 0 records it. Numbered 028 because ADR-027 is expected for the desktop visibility plan (PR #512).
+* **Deciders:** the maintainer; thread "Plan TandemForge interop with P2P-AI networks".
+* **Sources:** maintainer request 2026-11-16; [features/tandemforge-interop.md](features/tandemforge-interop.md); ADR-021, ADR-024, ADR-026; TandemForge `docs/p2p-cluster-rooms.md`, `supervisor.py`, `autonomy.py` (commit `690fb00`).
+
+### Context
+
+TandemForge should attach to P2P-AI gateways and do what volunteer nodes do. Volunteers run code only inside the `p2psandbox` container; TandemForge runs on the user's own operating system, often without a container engine.
+
+### Decision
+
+1. TandemForge embeds the Python node `p2pnode` (same protocol, auth and vectors); a native Rust node follows later as a sixth implementation (D1).
+2. After joining it shares inference only; code is a separate opt-in (D2). Separate key files for the node and for TandemForge rooms (D5).
+3. Code runs only in a runner behind the local socket: the `p2psandbox` container by default when an engine is present, with a user setting to choose the host runner (D7); otherwise a host runner inside an OS sandbox (`isolation: host-os`); otherwise, if the user opts in, a list-only runner (`isolation: policy-only`, INSECURE) (D3).
+4. Runners report `isolation`; gateways send code to host peers only behind `GATEWAY_ACCEPT_HOST_RUNNERS`, `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` and, for public-network code, `GATEWAY_PUBLIC_HOST_CODE`, all off by default. Public code may reach a `policy-only` host when both sides opt in (D4, accepted risk).
+5. Connectivity is ADR-026: `p2preach` shipped next to the app first, a native Python dial side later (D8). TandemForge attaches to member gateways, never to hubs; rooms are designed to become federation members, built only after a later decision (D6).
+
+### Consequences
+
+No protocol fork: TandemForge passes the same vectors as the other nodes. The gateway gains three switches and an `isolation` check (phase 4). Host isolation is weaker than a container, most of all for `policy-only`, which the gateway and the user both see.
+
+### Security notes
+
+Deny-by-default execution (NIST CM-7), canonical-path command lists with a deny floor (CWE-78, CWE-184), file scopes with OS enforcement (CWE-22, CWE-59, CWE-367; NIST AC-3, AC-6), no network for jobs on `host-os` (NIST SC-7, CWE-918), isolation-aware routing (NIST AC-4), resource limits (CWE-400, CWE-770), separate keys (CWE-732). The public-code-on-`policy-only` risk is accepted and logged in SECURITY-LOG with its safeguards.

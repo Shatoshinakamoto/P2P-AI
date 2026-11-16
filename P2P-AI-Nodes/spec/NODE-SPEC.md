@@ -78,6 +78,13 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 `workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
+The record may carry `isolation` (added 2026-11-16, ADR-028; no runner sends it yet): `container` (a container with no
+network, read-only root, no capabilities, non-root, cgroup limits; a record without the field means `container`),
+`host-os` (a host runner inside an OS sandbox whose self-test passed) or `policy-only` (a host runner with command
+lists and path checks only, which must report `network: "host"`). Any other value makes the record invalid, and the
+gateway sends no code to that peer. A gateway sends code to a `host-os` peer only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
+to a `policy-only` peer only with `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` as well, and code with `origin: public_network`
+to either only with `GATEWAY_PUBLIC_HOST_CODE`; all three default to off (`docs/features/tandemforge-interop.md`).
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
