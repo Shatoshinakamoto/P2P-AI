@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { effective, enabled, fromInput, layout, needsConfirmation, parseList, toRequest } from "../src/model.ts";
+import { capFromText, effective, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -64,4 +64,13 @@ test("form input becomes the option's type", () => {
   assert.equal(fromInput(opt("windows-ram"), "16.5"), "16.5");
   assert.equal(fromInput(opt("serve-nodes"), true), true);
   assert.equal(fromInput(opt("name"), "  my-node "), "my-node");
+});
+
+test("API key cap box: empty is the default, only whole numbers pass", () => {
+  assert.equal(capFromText(""), null);
+  assert.equal(capFromText(" 5000 "), 5000);
+  assert.equal(capFromText("0"), 0);
+  for (const bad of ["-1", "1e9", "2.5", "abc", "12345678901234"]) assert.equal(capFromText(bad), "bad", bad);
+  assert.equal(usageText(420, 3, 100000), "420 of 100000 tokens, 3 requests");
+  assert.equal(usageText(0, 1, null), "0 tokens (no cap), 1 request");
 });

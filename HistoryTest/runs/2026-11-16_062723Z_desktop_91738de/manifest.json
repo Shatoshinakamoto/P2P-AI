@@ -1,0 +1,118 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f49af697c6334ebe5c05e809aa1aea00c9bfde4263a201e7dfec014cf108a5fd",
+   "size": 3844
+  },
+  "artifacts/dk10-build.cmd": {
+   "sha256": "112ecbca9ad0ce222c28c2cf3da0d99eb15000ca7dfc2689fa93afd82627dcdf",
+   "size": 1374
+  },
+  "artifacts/dk10-dn.cmd": {
+   "sha256": "4471cac60e01b4ba1849ef66b4d69fed770066183f4def9c8dccd2c13ac7ec89",
+   "size": 74
+  },
+  "artifacts/dk10-down.sh": {
+   "sha256": "ac1cc9597be98b41606ab3650f5ea3d08221ad4e3995769dcef591453f622d74",
+   "size": 405
+  },
+  "artifacts/dk10-existing-file-refused.jpg": {
+   "sha256": "a8c6bac7d32b415f969b9bf3bfa20f1790ebea6fc9e80ed0e5a0a020b3a94fd6",
+   "size": 4622
+  },
+  "artifacts/dk10-key-deleted.jpg": {
+   "sha256": "df1d8e2c96dc43a300f7a4f84d130d29fc318be8c4cedd37b30560b848091391",
+   "size": 26445
+  },
+  "artifacts/dk10-key-made.jpg": {
+   "sha256": "b8a8e3d883d592cd909a3d772024ac795ef01834576edee1096e9e22d454fb91",
+   "size": 27296
+  },
+  "artifacts/dk10-st.cmd": {
+   "sha256": "d050f4b8399cb9878e5e902da16cca0496b32189ba6017a1a56a89cace0f31ec",
+   "size": 75
+  },
+  "artifacts/dk10-stack.sh": {
+   "sha256": "a4351b9fef5641f58f0c5d474c4693176a43f6e4f92ad56a7a9b925951cd1b3e",
+   "size": 748
+  },
+  "artifacts/dk10-uk.cmd": {
+   "sha256": "b0dde0ddd6ba7a468572a411ced4d6a2b73c481b8446f7e2cd6e24974ee1732b",
+   "size": 79
+  },
+  "artifacts/dk10-usekey.sh": {
+   "sha256": "31003251fb79ef29613211512674efcf640f01f08be0e2f5aea49fb24d595d29",
+   "size": 1239
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8bde4b4c7857288cd660afac48d11038f9159c37df12a7aa6413bb9a210d0dc2",
+   "size": 128
+  },
+  "logs/dk10-core.txt": {
+   "sha256": "1f90f3865746a8eabeb3c116a01434c980e2606289f4e14054581786619be7a2",
+   "size": 658
+  },
+  "logs/dk10-down.log": {
+   "sha256": "57e132cde9c81caf78779b4bec4acd6754f2f6cd99b04588d3695bd7e3059cdd",
+   "size": 100
+  },
+  "logs/dk10-stack.log": {
+   "sha256": "dd7cfc3e3a146101075a8e9a08676d2c62f989c18813bed8aaf8b3e11e0d6ee4",
+   "size": 406
+  },
+  "logs/dk10-usekey.log": {
+   "sha256": "8b7fd9fdf6668486da15fed54017c15c35ee4e2fa5db8c1e4c5dd7fbfb163dba",
+   "size": 449
+  },
+  "logs/dk10.txt": {
+   "sha256": "27b9be5acc5db44f6b5a9a16a816d74ece64f1ff070a4e331cbd1c29e584931d",
+   "size": 3991
+  },
+  "results/summary.txt": {
+   "sha256": "2a515aeb09639fe8ed0034750e80596587ec5f36569cc5b62686cbb066abd0d1",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae928c8c56ec24a39db23f6c935c449dcb40c3cd296c2a4efc9d5457ce69bae9",
+  "run_id": "2026-11-16_030212Z_desktop_805747e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T06:27:23Z",
+  "commit": "91738ded",
+  "count_unit": "",
+  "date_utc": "2026-11-16T06:27:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_062723Z_desktop_91738de",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/dk10.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "restructure thread: Gateway view API keys",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway view: make, use and delete an API key against a real gateway (dk10)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

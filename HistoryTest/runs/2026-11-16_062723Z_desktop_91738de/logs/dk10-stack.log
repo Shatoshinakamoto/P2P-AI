@@ -1,0 +1,9 @@
+== date 2026-11-16T05:58:06Z
+setup: role gateway; mode local; Ollama none; profiles gateway; files written in /d/p2p-ai-ci/dk10/deploy/volunteer
+setup: internal networks have no host address
+setup: probe-backend: isolated
+setup: probe-gateway: isolated
+Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
+== gateway setup exit 0
+gateway running healthy
+done

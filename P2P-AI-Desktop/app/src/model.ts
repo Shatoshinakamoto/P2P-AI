@@ -98,3 +98,23 @@ export function fromInput(o: OptionDef, raw: string | boolean): Value {
   }
   return String(raw).trim();
 }
+
+/**
+ * Reads the "Monthly tokens" box of a new API key.
+ * @param raw the box's text (untrusted)
+ * @returns null for empty (the gateway's default cap), a whole number from 0 up, or "bad"
+ * Security: only digits pass, so no sign, exponent or fraction reaches the request; the Rust core checks the range
+ * again (CWE-20).
+ */
+export function capFromText(raw: string): number | null | "bad" {
+  const t = raw.trim();
+  if (t === "") return null;
+  if (!/^\d{1,13}$/.test(t)) return "bad";
+  return Number(t);
+}
+
+/** "420 of 100000 tokens, 3 requests", or "... (no cap)" for keys without a monthly cap. */
+export function usageText(tokens: number, requests: number, cap: number | null): string {
+  const used = cap === null ? `${tokens} tokens (no cap)` : `${tokens} of ${cap} tokens`;
+  return `${used}, ${requests} request${requests === 1 ? "" : "s"}`;
+}

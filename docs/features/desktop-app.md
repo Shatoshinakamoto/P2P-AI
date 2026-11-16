@@ -43,7 +43,7 @@ sequenceDiagram
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
 | View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
-| Shell | `src-tauri/src/main.rs` | Nine commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `run_setup`, `status`, `compose` |
+| Shell | `src-tauri/src/main.rs` | Twelve commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
@@ -52,13 +52,14 @@ On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); e
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only nine typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twelve typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
 | The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
 | A written join file leaks the token | Built in Rust from the setup folder; written new and owner-only, never over an existing file; the page gets the id, URL and expiry only; the view tells the operator to send it privately | CWE-522, CWE-532, CWE-59 |
 | A node gets users' prompts by mistake | Approve asks first, naming the node and its claimed hardware, which become its limits; Revoke stops it at once. The admin key stays in Rust and goes only to 127.0.0.1 over TLS to the stack's CA | NIST AC-3, CWE-522 |
+| An API key leaks | A new key goes from the gateway's answer into a new owner-only file in Rust; the page gets its id and name only; only user keys are made, the root key cannot be deleted | CWE-522, CWE-532, NIST AC-6 |
 | Hostile node names | Node names and models are other people's claims: bounded in Rust, shown with `textContent` | CWE-79 |
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
@@ -87,6 +88,12 @@ volunteers** box writes one file per volunteer: type where to save it (a new nam
 join file**. Send it over a private channel; the volunteer imports it in the Node view. New nodes still wait for your
 approval ([node approval](node-approval.md)).
 
+**Gateway view: API keys.** Each person who sends prompts needs a key. In **API keys for people** type a name,
+optionally a monthly token cap and the least trusted nodes their prompts may reach, and where to save the key file
+(a new name, for example `C:\Users\you\Documents\alice.key`), then press **Make key**. Send the file privately; the
+window never shows the key. **Refresh** lists every key with this month's tokens and requests; **Delete** asks once
+and cuts that person off at once (their projects and files stay on the gateway).
+
 **Gateway view: nodes.** Press **Refresh** in the **Nodes** box to list the nodes attached to your gateway: name
 (hover for the peer id), claimed hardware, loaded models and state. **Approve** asks once, then lets the node receive
 work with its current claims as limits and the trust level picked above the list; **Revoke** stops it at once.
@@ -108,7 +115,7 @@ work with its current claims as limits and the trust level picked above the list
 
 ## 6. Limitations and known risks
 
-* Gateway view, phase 2: join files and node approval are in the window; the other admin pages (users, keys, limits, usage, audit log) are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
+* Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
 * Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
 * `run_setup` waits for setup to finish and then shows its output (no live log yet).
@@ -128,6 +135,7 @@ work with its current claims as limits and the trust level picked above the list
 
 ## 8. Test evidence
 
+* Gateway view, API keys: [2026-11-16_062723Z_desktop_91738de](../../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), **pass**. On the PC, against a real gateway: a key made in the window worked (HTTP 200), was listed with its cap and trust level, and after Delete was refused (401); an existing file name was refused without making a key. Core and view: [2026-11-16_062728Z_desktop_a6fbd52](../../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md).
 * Gateway view, node approval: [2026-11-16_025900Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), **pass**. On the PC, a node with a mock Ollama joined a real gateway over the LAN. In the window it was listed as waiting, approved after the confirmation (then routed), and revoked. Core tests: [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
 * Gateway view, join files: [2026-11-16_024900Z_desktop_5a1cb4b](../../HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md) partial. A real gateway on the PC; the file written in the window matched the gateway's own pin, key, token and CA, and importing it in the Node view filled every join setting. One view bug: hidden sections still showed. Fixed and checked in [2026-11-16_025700Z_desktop_a5008be](../../HistoryTest/runs/2026-11-16_025700Z_desktop_a5008be/RUN.md), **pass**.
 * [2026-11-15_213500Z_desktop_5f06881](../../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](../../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](../../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).

@@ -1,0 +1,10 @@
+== after-make 2026-11-16T06:26:20Z
+file lines: 4; comment lines: 3; key line shape: P2P_API_KEY=p2p-<43 chars>
+GET /v1/usage -> 200
+{'name': 'alice', 'role': 'user', 'monthly_cap': 5000, 'total_tokens': 0, 'requests': 0}
+
+== after-delete 2026-11-16T06:26:42Z
+file lines: 4; comment lines: 3; key line shape: P2P_API_KEY=p2p-<43 chars>
+GET /v1/usage -> 401
+{'name': None, 'role': None, 'monthly_cap': None, 'total_tokens': None, 'requests': None}
+

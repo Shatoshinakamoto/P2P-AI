@@ -1,3 +1,18 @@
+## 2026-11-16 - Desktop app, Gateway view: API keys for people
+
+Restructure step 7 (phase 2), third part. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `keys` module. It lists a gateway's API keys with this month's use (`GET /v1/admin/keys` joined with `GET /v1/admin/usage`), makes a **user** key (name, optional monthly token cap, optional lowest node trust level) and deletes one. The new key goes straight from the gateway's answer into a new owner-only file the operator names; if that file cannot be written, the key is deleted again. The root admin key cannot be deleted from the app.
+- `issue::write_owner_only`, the shared "new file, owner only, never overwrite" writer, now used for join files and key files.
+- Desktop app: an **API keys for people** box in the Gateway and Node-and-gateway views (Make key, Refresh, Delete with a confirmation), backed by three new commands, `keys`, `create_key` and `delete_key` (twelve in all).
+
+### Test evidence
+- Cloud: [2026-11-16_062728Z_desktop_a6fbd52](../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md), core 24 of 24 (`tests/gateway_keys.rs`, 3 new) and view 8 of 8. PC: [2026-11-16_062723Z_desktop_91738de](../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), pass: a key was made, used (200), deleted and refused (401) against a real gateway.
+
+### Fixed
+- `P2P-AI-Desktop/core/tests/data/test-ca.pem` (a throwaway TEST ONLY CA certificate) is now committed. `.gitignore`'s `*.pem` had kept it out, so the core's tests did not compile in a fresh checkout; found on the PC.
+
 ## 2026-11-16 - Desktop app, Gateway view: approve nodes
 
 Restructure step 7 (phase 2), second part. Guide: [features/desktop-app.md](features/desktop-app.md)

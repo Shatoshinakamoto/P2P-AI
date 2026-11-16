@@ -3,14 +3,15 @@
 //! Purpose: give volunteers a window instead of setup commands. The webview shows one control per entry of
 //! `deploy/volunteer/options.json`; this file exposes a handful of typed commands that call `p2p-desktop-core` and
 //! start `setup.sh` or `docker compose` with fixed argument lists. The Gateway view (phase 2) adds `issue_join`,
-//! which writes a join file for a volunteer, and `nodes` and `set_approval`, which list, approve and revoke the
-//! nodes attached to this gateway through its admin API on 127.0.0.1.
+//! which writes a join file for a volunteer, `nodes` and `set_approval`, which list, approve and revoke the nodes
+//! attached to this gateway, and `keys`, `create_key` and `delete_key`, which manage people's API keys, all through
+//! the gateway's admin API on 127.0.0.1.
 //!
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these twelve commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -31,7 +32,9 @@
 #[cfg(all(dev, not(debug_assertions)))]
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
-use p2p_desktop_core::{build_args, issue, Admin, Attached, Catalog, JoinFile, Request};
+use p2p_desktop_core::{
+    build_args, issue, keys, Admin, Attached, Catalog, JoinFile, KeyRow, Request,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -247,6 +250,59 @@ async fn set_approval(
     .map_err(|_| "the approval stopped unexpectedly".to_string())?
 }
 
+/// Lists this gateway's API keys with this month's use (Gateway view, API keys). Never a key's secret.
+#[tauri::command]
+async fn keys(dir: String) -> Result<Vec<KeyRow>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| keys::list(&a))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the key list stopped unexpectedly".to_string())?
+}
+
+/// Makes a user key named `name` and writes it to the new file `path`; `cap` None is the gateway's default monthly
+/// token cap, `trust` empty its default level.
+///
+/// Security: the path is checked like every typed path (CWE-73, CWE-158); the core allow-lists the rest and makes user
+/// keys only (NIST AC-6). The secret goes from the gateway's answer straight into the owner-only file; the webview gets
+/// the row without it (CWE-522, CWE-532).
+#[tauri::command]
+async fn create_key(
+    dir: String,
+    name: String,
+    cap: Option<i64>,
+    trust: String,
+    path: String,
+) -> Result<KeyRow, String> {
+    let d = setup_dir(&dir)?;
+    if !p2p_desktop_core::options::path_ok(path.trim()) {
+        return Err("type the full path for the new key file".into());
+    }
+    let out = PathBuf::from(path.trim());
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let t = (!trust.is_empty()).then_some(trust.as_str());
+        keys::create(&a, name.trim(), cap, t, &out).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "making the key stopped unexpectedly".to_string())?
+}
+
+/// Deletes one user key by id; the view asks first, because its owner is cut off at once.
+#[tauri::command]
+async fn delete_key(dir: String, id: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        keys::delete(&a, &id).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "deleting the key stopped unexpectedly".to_string())?
+}
+
 /// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
 #[tauri::command]
 async fn run_setup(dir: String, request: RequestDto) -> Result<RunResult, String> {
@@ -353,6 +409,9 @@ fn main() {
             issue_join,
             nodes,
             set_approval,
+            keys,
+            create_key,
+            delete_key,
             run_setup,
             status,
             compose

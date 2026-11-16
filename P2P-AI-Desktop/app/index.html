@@ -51,6 +51,25 @@
         <button type="button" id="refresh-nodes">Refresh</button>
         <table id="node-list"></table>
       </section>
+      <!-- Gateway view: people's API keys. A new key is written to an owner-only file; the page never sees it. -->
+      <section class="keys" hidden>
+        <h2>API keys for people</h2>
+        <p class="note">Each person who sends prompts to your gateway needs a key. A new key is saved to a file for you to
+          send privately; the window never shows it. Delete cuts that person off at once.</p>
+        <label title="Who the key is for, for example alice or alice@example.org: 1 to 64 letters, digits, spaces and . _ @ -">
+          Name <input id="key-name" type="text" maxlength="64" spellcheck="false" /></label>
+        <label title="Most tokens (prompt plus answer) the key may use per calendar month. Empty uses the gateway's default.">
+          Monthly tokens <input id="key-cap" type="number" min="0" step="1" placeholder="default" /></label>
+        <label title="The least trusted nodes this person's prompts may go to. private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.">
+          Nodes allowed
+          <select id="key-trust"><option value="">gateway default</option><option value="private">private</option>
+            <option value="trusted">trusted</option><option value="public">public</option></select></label>
+        <label title="Where to save the new key file, for example C:\Users\you\Documents\alice.key. It must not exist yet.">
+          Save as <input id="key-path" type="text" placeholder="full path of the new key file" spellcheck="false" /></label>
+        <button type="button" id="new-key">Make key</button>
+        <button type="button" id="refresh-keys">Refresh</button>
+        <table id="key-list"></table>
+      </section>
       <section class="actions">
         <label class="force"><input id="force" type="checkbox" /> Replace the existing setup files</label>
         <button type="button" id="preview">Show command</button>

@@ -1,0 +1,19 @@
+P2P-AI-Desktop/core/tests/data/test-ca.pem
+    Checking p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.42s
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-ecbc0a323f926196)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-37a8db3bc48287b2)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-c81237e84101d6fc)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/join_file.rs (target/debug/deps/join_file-c8aa8bff09329119)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/join_issue.rs (target/debug/deps/join_issue-c7ecec52592a9e4e)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/options_list.rs (target/debug/deps/options_list-d5ebffe362930f2d)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+# tests 8
+# pass 8
+# fail 0
