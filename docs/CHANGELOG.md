@@ -18,7 +18,7 @@ Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop
 - react 19.3.1, react-dom 19.3.1, @radix-ui/react-tooltip 1.4.1, lucide-react 1.66.0; dev: tailwindcss 4.3.4, @tailwindcss/vite 4.3.4, @types/react 19.3.0, @types/react-dom 19.3.0. All pinned exactly; `npm audit` 0 vulnerabilities on 2026-11-16.
 
 ### Tests
-- Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). The Tauri window on the PC is still to check.
+- Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). PC: full build, view tests 10/10, audit 0, clippy, cargo test 4/4, release exe ([run](../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)); real window checked, 7 of 7 ([run](../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 

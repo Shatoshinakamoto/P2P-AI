@@ -830,3 +830,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_160606Z_reach_64df4fa,2026-11-16T16:06:06Z,reach,64df4fa,,cloud container,pass,,,,govulncheck on p2preach and internal/reach
 2026-11-16_162202Z_desktop_80a7335,2026-11-16T16:22:02Z,desktop,80a7335,PR 512,cloud container,pass,10,0,0,"Desktop app R1: type check, view tests, build, npm audit"
 2026-11-16_162218Z_desktop_80a7335,2026-11-16T16:22:18Z,desktop,80a7335,PR 512,cloud container,pass,20,0,,Desktop app R1: UI smoke test under the app CSP (light and dark)
+2026-11-16_162414Z_desktop_93ba9bd,2026-11-16T16:24:14Z,desktop,93ba9bd,512,user PC (Windows),pass,14,0,,"Desktop app R1 (React view): full PC build, checks and release exe"
+2026-11-16_164000Z_desktop_93ba9bd,2026-11-16T16:40:00Z,desktop,93ba9bd,512,user PC (Windows),pass,7,0,,Desktop app R1: real window checked on the PC
