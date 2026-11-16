@@ -833,3 +833,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_164258Z_reach_a211f5d,2026-11-16T16:42:58Z,reach,a211f5d,,cloud container,pass,,,,govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)
 2026-11-16_222402Z_reach_1856a21,2026-11-16T22:24:02Z,reach,1856a21,claude/project-thread-vldxj2,user PC (Windows),pass,6,0,,"Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)"
 2026-11-16_222413Z_reach_1856a21,2026-11-16T22:24:13Z,reach,1856a21,,cloud container,pass,33,0,0,"Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)"
+2026-11-16_225523Z_tandemforge_f5b9b8e,2026-11-16T22:55:23Z,tandemforge,f5b9b8e,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with the P2P-AI provider (phase 1)
+2026-11-16_225631Z_tandemforge_f5b9b8e,2026-11-16T22:56:31Z,tandemforge,f5b9b8e,TandemForge claude/project-thread-c44h2m,cloud container,pass,7,0,,TandemForge chats through a real P2P-AI Go gateway (phase 1 e2e)

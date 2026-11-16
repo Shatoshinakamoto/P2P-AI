@@ -1,0 +1,11 @@
+id: 2026-11-16_225523Z_tandemforge_f5b9b8e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 53.3
+commit: f5b9b8e
+machine: cloud

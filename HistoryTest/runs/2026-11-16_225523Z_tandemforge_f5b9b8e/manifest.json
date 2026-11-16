@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a208a69547d054d38bea47596346fd2c51290e946d52cd8dee8045b1bbd80ac1",
+   "size": 1897
+  },
+  "command.txt": {
+   "sha256": "bcfeb7dd096dfcf1dd21f247fb8bc2a00fc035d95a1b79e66bb6df02d63d67f7",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "078f72b3718644dadefd28d669d4bf5d6fb4051e7c06620a305690721d927134",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "71ed0be84c3085c9b5f13699c34ce4f9e3b371c313352a54db3ff137a94b052b",
+   "size": 592
+  },
+  "results/summary.txt": {
+   "sha256": "41bf504a48e37f7bf5883cd3b14973eb9dba44f58a1370b0093acfdc693574b8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "626cc5a1e30fbdef730ef3e827e796a01730d2ccd38af1f76ea693aab4c8f770",
+  "run_id": "2026-11-16_222413Z_reach_1856a21"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "f5b9b8e",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:55:23Z",
+  "dirty": false,
+  "duration_s": 53.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_225523Z_tandemforge_f5b9b8e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan TandemForge interop with P2P-AI networks",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite with the P2P-AI provider (phase 1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
