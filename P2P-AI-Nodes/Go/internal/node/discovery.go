@@ -308,14 +308,74 @@ type advert struct {
 	GatewayID, PublicKey, Enrollment, Region, TermsURL string
 	NodeGatewayID, NodePublicKey                       string
 	HubURL, HubPublicKey                               string // "" when the gateway takes no public consumers
-	API, Attach, Probe                                 string
-	Seq, IssuedAt, ExpiresAt                           int64
-	Models                                             []string
-	key                                                ed25519.PublicKey
+	// ADR-026 (2026-11-16): relays and rendezvous services of a gateway behind NAT; nil when the advert has no reach.
+	Relays, Rendezvous       []string
+	API, Attach, Probe       string
+	Seq, IssuedAt, ExpiresAt int64
+	Models                   []string
+	key                      ed25519.PublicKey
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "sig": true}
+
+// reachSuffix is the relay name suffix (ADR-026): https://<gateway_id>.reach.p2p-ai.invalid/ means "through a relay".
+const reachSuffix = ".reach.p2p-ai.invalid"
+
+// isReachHost is true when the URL's host is a relay name of any gateway id.
+func isReachHost(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && strings.HasSuffix(strings.ToLower(u.Hostname()), reachSuffix)
+}
+
+// adEndpoint checks one endpoint: a normal public https URL, or, only when the advert lists relays, an https URL
+// whose host is exactly this advert's relay name.
+// SECURITY: a relay name for another gateway id, or any relay name without relays, is refused (CWE-345, CWE-601).
+func adEndpoint(raw string, allowPrivate bool, gatewayID string, hasReach bool) (string, bool) {
+	if !isReachHost(raw) {
+		return validAdURL(raw, allowPrivate)
+	}
+	if !hasReach || raw == "" || len(raw) > 256 || strings.ContainsAny(raw, " \t\r\n") {
+		return "", false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" || u.Opaque != "" || u.Hostname() != gatewayID+reachSuffix {
+		return "", false
+	}
+	return u.String(), true
+}
+
+// adReach parses the optional reach object: exactly relays (1-4) and rendezvous (0-4), public https URLs, no
+// duplicates, never a relay name.
+func adReach(v any, allowPrivate bool) (relays, rendezvous []string, ok bool) {
+	m, isMap := v.(map[string]any)
+	if !isMap || len(m) != 2 {
+		return nil, nil, false
+	}
+	list := func(k string, min int) ([]string, bool) {
+		arr, isArr := m[k].([]any)
+		if !isArr || len(arr) < min || len(arr) > 4 {
+			return nil, false
+		}
+		seen := map[string]bool{}
+		out := []string{}
+		for _, e := range arr {
+			s, isStr := e.(string)
+			if !isStr || seen[s] || isReachHost(s) {
+				return nil, false
+			}
+			if _, good := validAdURL(s, allowPrivate); !good {
+				return nil, false
+			}
+			seen[s] = true
+			out = append(out, s)
+		}
+		return out, true
+	}
+	relays, ok1 := list("relays", 1)
+	rendezvous, ok2 := list("rendezvous", 0)
+	return relays, rendezvous, ok1 && ok2
+}
 
 func adInt(m map[string]any, k string) (int64, bool) { v, ok := m[k].(int64); return v, ok && v >= 0 }
 
@@ -363,9 +423,16 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 	if !ok1 || !ok2 || len(ep) != 3 {
 		return nil, "bad_shape"
 	}
+	_, hasReach := m["reach"]
+	if hasReach {
+		if a.Relays, a.Rendezvous, ok = adReach(m["reach"], allowPrivate); !ok {
+			return nil, "bad_shape"
+		}
+	}
+	claimedID, _ := m["gateway_id"].(string) // checked against the key below; a mismatch fails closed there
 	for k, dst := range map[string]*string{"api": &a.API, "attach": &a.Attach, "probe": &a.Probe} {
 		s, _ := ep[k].(string)
-		if *dst, ok = validAdURL(s, allowPrivate); !ok {
+		if *dst, ok = adEndpoint(s, allowPrivate, claimedID, hasReach); !ok {
 			return nil, "bad_endpoint"
 		}
 	}
@@ -400,7 +467,7 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		return nil, "bad_shape"
 	}
 	if a.HubURL != "" {
-		if _, ok := validAdURL(a.HubURL, allowPrivate); !ok || !hex64.MatchString(a.HubPublicKey) {
+		if _, ok := validAdURL(a.HubURL, allowPrivate); !ok || isReachHost(a.HubURL) || !hex64.MatchString(a.HubPublicKey) {
 			return nil, "bad_shape"
 		}
 	}
@@ -431,7 +498,7 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		return nil, "bad_shape"
 	}
 	if a.TermsURL != "" {
-		if _, ok := validAdURL(a.TermsURL, allowPrivate); !ok {
+		if _, ok := validAdURL(a.TermsURL, allowPrivate); !ok || isReachHost(a.TermsURL) {
 			return nil, "bad_shape"
 		}
 	}

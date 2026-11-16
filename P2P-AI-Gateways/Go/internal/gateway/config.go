@@ -426,6 +426,13 @@ type Config struct {
 	DiscoveryRegion      string
 	DiscoveryTermsURL    string
 	DiscoveryContact     string
+	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
+	// its outbound tunnel (GATEWAY_DISCOVERY_REACH_RELAYS, 1-4 public https URLs) and optional rendezvous services
+	// (GATEWAY_DISCOVERY_REACH_RENDEZVOUS, 0-4). With relays set, GATEWAY_DISCOVERY_PUBLIC_URL and _ATTACH_URL may be
+	// empty: the advert then names the relay host <gateway_id>.reach.p2p-ai.invalid. Off (empty) by default, because
+	// nodes older than 2026-11-16 refuse an advert with reach.
+	DiscoveryReachRelays     []string
+	DiscoveryReachRendezvous []string
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -914,6 +921,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryRegion = strings.TrimSpace(g("DISCOVERY_REGION", ""))
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
+	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
+	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	return c, firstErr
 }
 
