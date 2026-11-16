@@ -13,6 +13,8 @@ Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guide
 ### Tests
 - `scripts/test_node_dns_opt.py`, 5 tests ([run](../HistoryTest/runs/2026-11-16_064501Z_peer-node_62a9b7e/RUN.md)). The setup.sh tests (`test_peer_node_relay.py`, `test_volunteer_roles.py`) cannot run on the Windows PC, where a plain `bash` starts WSL's; that run is kept as invalid ([run](../HistoryTest/runs/2026-11-16_064114Z_peer-node_3453c84/RUN.md)), and the Linux retest runs them.
 
+- Linux retest in the cloud container on the rebased branch: `test_node_dns_opt.py` 5/5, `test_peer_node_relay.py` 10 pass and 2 skipped (setup.ps1 checks, no Docker daemon there), `test_volunteer_roles.py` 10/10 ([run](../HistoryTest/runs/2026-11-16_070124Z_peer-node_d194c90/RUN.md)).
+
 ### Dependencies
 - None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
 
