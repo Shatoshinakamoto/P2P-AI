@@ -41,7 +41,7 @@ and attaches the node. Everything else in `deploy/` becomes a test or developmen
 | Ollama | **Host Ollama first.** Setup and the app look for an Ollama on the host and use it through `ollama-guard`. The bundled Ollama container starts only when the host has none, or when the volunteer asks for it | [docker-consolidation.md](docker-consolidation.md#3-host-ollama-first) |
 | Desktop app | Rust (Tauri) shell with a TypeScript front end. Deploys and watches the Docker setup, generates and loads keys, shows status and logs for nodes and gateways | [desktop-app.md](desktop-app.md) |
 | Backend in the containers | All five node languages selectable, **Go the default** (decided 2026-11-15); the Go gateway as the default gateway | Section 4 |
-| Admin features | The web admin pages (`P2P-AI-Web/TypeScript/src/app/app/admin`) and the Go gateway's `/admin` page, brought into the app's Gateway view | [desktop-app.md](desktop-app.md#5-gateway-view) |
+| Admin features | The web admin pages (`P2P-AI-Web/TypeScript/src/app/app/admin`) and the Go gateway's `/admin` page, brought into the app's Gateway view | [desktop-app.md](desktop-app.md#4-gateway-view-phase-2) |
 
 The volunteer design itself is unchanged: every container on internal networks with no route to the LAN, the egress
 proxy and the Ollama guard as the only ways out, isolation probes after every start, signed jobs, no inbound port on a
