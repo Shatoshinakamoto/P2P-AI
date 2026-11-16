@@ -1,3 +1,19 @@
+## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
+
+The first step of ADR-026, which Pheonix accepted on 2026-11-16 ("Go with recommendations"). Guide: [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `P2P-AI-Nodes/Go/internal/reach`: a STUN codec (RFC 8489 Binding, checked against the RFC 5769 test vectors, fuzzed), the NAT check (open, cone, symmetric, unknown or no_udp, from one socket per IP family), and a rate-limited STUN responder.
+- `P2P-AI-Nodes/Go/cmd/p2preach`: `natcheck` (public STUN servers only with `--use-public-stun`; JSON for the desktop app) and `stun-serve`.
+- Design: phase 2b, a native Python dial side for TandemForge (Pheonix's answer D8 "both" in the TandemForge interop thread).
+
+### Tests
+- Cloud: 17 tests and a 60 s fuzz, pass ([run](../HistoryTest/runs/2026-11-16_160124Z_reach_9f4b823/RUN.md)).
+- Windows PC, real network: IPv4 cone NAT (hole punching should work) and IPv6 without translation ([run](../HistoryTest/runs/2026-11-16_160252Z_reach_9f4b823/RUN.md)).
+
+### Dependencies
+- None (Go standard library).
+
 ## 2026-11-16 - Design: auto-connect without port forwarding (STUN, hole punching, relay)
 
 Requested by Pheonix. Design only, nothing built. Pheonix accepted every recommended answer the same day ("Go with recommendations"), so ADR-026 is accepted and phases 0 and 1 come next. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).

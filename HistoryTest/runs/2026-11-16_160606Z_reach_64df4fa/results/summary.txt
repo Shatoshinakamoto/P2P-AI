@@ -1,0 +1,11 @@
+id: 2026-11-16_160606Z_reach_64df4fa
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.4
+commit: 64df4fa1183e77113f59aa34d7d2f004548063ca
+machine: cloud
