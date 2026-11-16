@@ -1,0 +1,154 @@
+# TandemForge as a P2P-AI node (design, phase 0)
+
+<!--
+  Purpose: the design for letting TandemForge (a separate desktop coding app by the same maintainer) join P2P-AI
+  gateways, the gateway of gateways and the STUN / relay connectivity of ADR-026 as a node, while it runs on the user's
+  own operating system instead of in the volunteer Docker setup. Decision record: ADR-028 in ../DECISIONS.md.
+  Nothing here is built yet; this page fixes the protocol additions and the rules every later phase must keep.
+  Trust boundaries: gateway -> TandemForge node (signed envelopes, unchanged); node -> job runner (local socket);
+  job runner -> the user's operating system (the new part: no container in between when the host runner is used).
+  Controls specified: deny-by-default execution (NIST CM-7), command allow/deny lists and file-system scopes
+  (CWE-22, CWE-59, CWE-78), OS sandbox adapters (NIST AC-6, SC-7, SC-39), an `isolation` field the gateway must check
+  before it sends code (NIST AC-4), and an accepted, opt-in risk for public code on list-only hosts (SECURITY-LOG).
+-->
+
+**Status:** design, 2026-11-16. Asked by Pheonix on 2026-11-16 ("tandemforge would be able to do all the things our
+volunteers do"). Pheonix answered the eight design questions the same day (ADR-028, section 8). Phase 0 (this page, the
+NODE-SPEC field and the ADRs in both repositories) is the first step; nothing runs yet.
+TandemForge side: `docs/p2p-ai-interop.md` and `docs/decisions/ADR-0006-p2p-ai-networks.md` in the TandemForge
+repository.
+
+## 1. Overview
+
+TandemForge is a local-first coding agent (Rust + Tauri shell, Python backend). It should be able to attach to a
+P2P-AI gateway exactly as a volunteer node does: share its local models, and, if the user allows it, run jobs and
+workspace tools. Unlike a volunteer it has no container around it, so the work is in keeping the same promises on a
+bare Windows, macOS or Linux machine.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  subgraph PC[User's computer: TandemForge]
+    N[Node service<br/>embedded p2pnode] --> M[Local models<br/>Ollama / LM Studio]
+    N --> R{Runner socket<br/>re-verifies the signature}
+    R --> C[Container runner<br/>p2psandbox, isolation=container]
+    R --> H[Host runner + OS sandbox<br/>isolation=host-os]
+    R --> L[Host runner, lists only<br/>isolation=policy-only, INSECURE]
+    P[Execution policy<br/>allow/deny, scopes, off by default] --> H
+    P --> L
+  end
+  N -- dials out: HTTPS, or p2preach --> G[Member gateway<br/>trust, approval, isolation gate]
+  N -- discovery --> D[Directory]
+  G -- federation --> HUB[Gateway of gateways]
+```
+
+1. **Protocol.** TandemForge embeds the Python node (`P2P-AI-Nodes/Python/p2pnode`, only dependency `cryptography`):
+   hello, Ed25519 auth, capabilities, heartbeat, events, command results, envelope checks and node policy as in
+   NODE-SPEC sections 3 and 4. A native Rust node inside TandemForge follows later as a sixth implementation, held to
+   the same vectors (decision D1).
+2. **Identity.** Its own owner-only key file (NODE-SPEC 2.1), separate from TandemForge's Cluster Rooms key (D5).
+3. **Inference** (`run_inference`, `embed`, `model_info`, `load_model`, `unload_model`) is the default and only thing
+   shared after joining (D2).
+4. **Code** (`run_job`, sessions, `workspace_tool`) is an opt-in. The node forwards the signed envelope unchanged to a
+   runner, as every node does today. The runner is the stock `p2psandbox` container when Docker or rootless Podman is
+   present, with a setting to choose the host runner instead (D7). Without a container the host runner starts each step
+   inside an OS sandbox adapter. If no adapter works, the user may turn on a list-only mode (D3).
+5. **Connectivity.** Nodes always dial out. Discovery and auto-connect use the existing directories and
+   `selectGateway`; NAT traversal uses the `p2preach` agent of ADR-026 shipped next to the app first, then a native
+   Python dial side (ADR-026 phase 2b, D8). The direct `https://` URL of a port-forwarded gateway stays the fallback.
+6. **Gateway of gateways.** TandemForge attaches to a member gateway, never to a hub; the hub sees it only as capacity in
+   that member's record. Rooms are designed so they can later join as federation members (D6, build decided after
+   phase 4).
+
+### 2.1 The `isolation` field (NODE-SPEC section 3, `sandbox` record)
+
+A runner adds `isolation` to its `GET /v1/sandbox/info` record:
+
+| Value | Meaning | Who reports it |
+|---|---|---|
+| `container` | Steps run in a container with no network, read-only root, no capabilities, non-root, cgroup limits | `p2psandbox`; a record without the field means `container`, so every runner today keeps working |
+| `host-os` | Steps run on the host inside an OS sandbox whose start-up self-test passed (file scope, no network, resource limits) | TandemForge host runner |
+| `policy-only` | Steps run on the host with only the command lists and path checks; no OS sandbox | TandemForge host runner in list-only mode (INSECURE) |
+
+Any other value makes the record invalid and the gateway sends no code to the peer (fail closed). A runner reports
+`network: "none"` only when its adapter actually blocks the network; `policy-only` runners report `network: "host"`.
+
+### 2.2 Gateway rules (to build in phase 4)
+
+| Setting | Default | Effect |
+|---|---|---|
+| `GATEWAY_ACCEPT_HOST_RUNNERS` | `false` | Without it, `run_job`, sessions and write tools go only to peers whose `isolation` is `container` |
+| `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` | `false` | Without it, no code goes to a `policy-only` peer. It is needed on top of the first switch because such a peer reports `network: "host"`, which the existing `network: "none"` rule refuses |
+| `GATEWAY_PUBLIC_HOST_CODE` | `false` | Without it, code with `origin: public_network` never goes to a `host-os` or `policy-only` peer |
+
+Approval records and `GET /v1/status` show each peer's `isolation`.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A job reads or changes the user's files | Execution off by default; per-job scratch folder; user-configured scopes (read or read-write); an always-on protected list (`~/.ssh`, `~/.gnupg`, cloud credentials, browser profiles, keychains, `.env`, both apps' keys and databases); path checks without links plus OS enforcement (Landlock, AppContainer ACLs, Seatbelt) | CWE-22, CWE-59, CWE-367, NIST AC-3, AC-6 |
+| An allowed interpreter runs anything | Allow list by canonical absolute path (no `PATH` lookup), optional SHA-256 pin; deny list wins and ships a floor (shells, privilege tools, network tools, inline-code flags); Landlock execute rules on Linux limit child processes too | CWE-78, CWE-184 |
+| A job reaches the network or the LAN | Empty network namespace, no AppContainer network capability, Seatbelt `deny network*`; gateways send code only per section 2.2 | CWE-918, NIST SC-7 |
+| A forged or replayed command | Envelopes verified by the node and again by the runner; nonce cache; closed command set | CWE-345, CWE-294 |
+| A gateway over-trusts a host peer | `isolation` field, two switches off by default, shown in approvals | NIST AC-4 |
+| A job exhausts the computer | cgroup v2 or rlimits, Windows Job Objects, one job at a time, node limits | CWE-400, CWE-770 |
+| Network identity linked to a friend's room | Separate key files per role | CWE-732, NIST SP 800-57 |
+| **Accepted risk:** public code on a `policy-only` host | Pheonix's decision of 2026-11-16 (D4 with D3). Safeguards: both switches off by default, a separate confirmation in TandemForge that names the risk, a red INSECURE banner while it is on, `policy-only` shown to gateways, every job audit-logged (argv, exit code, time), deny floor and protected list still applied | SECURITY-LOG 2026-11-16 |
+
+Following these controls does not by itself make TandemForge or P2P-AI compliant with any framework; that needs an
+assessment.
+
+## 4. How to use it
+
+Not usable yet. Phases:
+
+| Phase | Repository | What |
+|---|---|---|
+| 0 | both | This page, NODE-SPEC `isolation`, ADR-028, TandemForge ADR-0006 |
+| 1 | TandemForge | A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent |
+| 2 | TandemForge | Inference-only node: embedded `p2pnode`, own key, join file import, approval |
+| 3 | TandemForge | Discovery and auto-connect; `p2preach` next to the app; later the native Python dial side |
+| 4 | both | Host runner, execution policy, OS adapters (Linux first), container auto-detect; gateway rules of section 2.2 |
+| 5 | TandemForge | Workspace tools and sessions under the runner |
+| 6 | both | Rooms as federation members, native Rust node (D1, D6) |
+
+## 5. Dependencies
+
+None added in phase 0. Later candidates (each pinned and checked with `pip-audit`, `cargo audit` or `osv-scanner` in the
+PR that adds it): bubblewrap or direct namespace calls, Landlock bindings, the `windows` crate for AppContainer and Job
+Objects, `aioquic` for the native Python dial side.
+
+## 6. Limitations and known risks
+
+* A host sandbox is weaker than a container. On Windows and macOS, execute control for child processes is coarser than
+  Landlock.
+* Some Linux distributions restrict unprivileged user namespaces; the adapter then falls back to Landlock and seccomp.
+* `sandbox-exec` on macOS is deprecated but still shipped.
+* `policy-only` hosts can be escaped by any allowed interpreter; that is the accepted risk above.
+* The TypeScript gateway has no `run_job` support; TandemForge peers get inference only there.
+
+## 7. Troubleshooting
+
+Nothing to troubleshoot until phase 2 ships.
+
+## 8. Decisions
+
+Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge interop with P2P-AI networks":
+
+| # | Question | Answer |
+|---|---|---|
+| D1 | How TandemForge speaks the node protocol | Both: embed `p2pnode` now, native Rust node later |
+| D2 | What is shared by default after joining | Inference only |
+| D3 | No OS sandbox available | List-only mode allowed, with an INSECURE warning (`policy-only`) |
+| D4 | Public-network code on a TandemForge host | Allowed when the user and the gateway both opt in; also on `policy-only` hosts (card answer) |
+| D5 | One identity or two | Two separate keys |
+| D6 | Two-way scope | Design rooms as federation members now; decide the build after phase 4 |
+| D7 | Container engine present | Use the container by default; the user can choose the host runner |
+| D8 | Connectivity | Ship `p2preach` first, then a native Python dial side |
+
+## 9. Test evidence
+
+Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
+1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

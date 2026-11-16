@@ -36,6 +36,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |
 | [features/gateway-presets.md](features/gateway-presets.md) | Opt-in env presets for the peer gateway (exec, workspace, context pool, agents, all-dev) and the language gateway images |
 | [restructure/README.md](restructure/README.md) | **Next goal**: restructure around one volunteer Docker setup (host Ollama first) and one universal Rust + TypeScript desktop app; steps and the 2026-11-15 decisions (ADR-025) |
+| [features/tandemforge-interop.md](features/tandemforge-interop.md) | Design (ADR-028): TandemForge joins P2P-AI gateways as a node; runners by isolation level (`container`, `host-os`, `policy-only`), gateway switches, phases |
 | [restructure/docker-consolidation.md](restructure/docker-consolidation.md) | Plan: fold the release Docker setups into `deploy/volunteer`, host Ollama first, node and gateway roles, image budgets |
 | [run-without-the-app.md](run-without-the-app.md) | Every volunteer setup choice with its hint, flag, default and what it opens (generated from `deploy/volunteer/options.json`) |
 | [files/volunteer-options.md](files/volunteer-options.md) | `deploy/volunteer/options.json`: the one list of setup choices the desktop app shows; format, every entry and how to add one |

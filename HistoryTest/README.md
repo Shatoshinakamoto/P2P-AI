@@ -158,6 +158,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-16 16:41:36 | reach | `a211f5d` | fail | [p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)](runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) |
 | 2026-11-16 16:41:30 | reach | `a211f5d` | pass | [Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end](runs/2026-11-16_164130Z_reach_a211f5d/RUN.md) |
 | 2026-11-16 16:23:23 | reach | `130cf66` | pass | [Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites](runs/2026-11-16_162323Z_reach_130cf66/RUN.md) |
+| 2026-11-16 16:15:18 | docs | `6b21756` | pass | [Link check of the TandemForge interop design (ADR-028)](runs/2026-11-16_161518Z_docs_6b21756/RUN.md) |
 | 2026-11-16 16:06:06 | reach | `64df4fa` | pass | [govulncheck on p2preach and internal/reach](runs/2026-11-16_160606Z_reach_64df4fa/RUN.md) |
 | 2026-11-16 16:02:52 | reach | `9f4b823` | pass | [p2preach natcheck on the Windows PC against public STUN servers](runs/2026-11-16_160252Z_reach_9f4b823/RUN.md) |
 | 2026-11-16 16:01:24 | reach | `9f4b823` | pass | [p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser](runs/2026-11-16_160124Z_reach_9f4b823/RUN.md) |

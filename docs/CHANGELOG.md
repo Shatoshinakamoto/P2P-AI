@@ -1,3 +1,16 @@
+## 2026-11-16 - Design: TandemForge as a P2P-AI node (phase 0)
+
+Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the same day (ADR-028). Design: [features/tandemforge-interop.md](features/tandemforge-interop.md). The TandemForge side is ADR-0006 in that repository.
+
+### Added
+- NODE-SPEC section 3: optional `isolation` in the runner's sandbox record (`container`, `host-os`, `policy-only`), and the gateway rules and three switches (all off by default) that will decide which peers get code. No runner or gateway sends or reads it yet.
+- ADR-028 and the design page: TandemForge embeds the Python node, shares inference by default, runs code only through a runner chosen by isolation level, connects through `p2preach`.
+
+### Security
+- Accepted risk recorded: public-network code on list-only (`policy-only`) TandemForge hosts when both sides opt in ([SECURITY-LOG](SECURITY-LOG.md)).
+
+### Tests
+- Link check of the design page, NODE-SPEC, DECISIONS.md and this file: 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
 ## 2026-11-16 - Setup and join files fill in the relay for a gateway behind NAT (ADR-026)
 
 A volunteer gateway with no forwarded port is now set up with one option, and node operators get everything from the
