@@ -812,3 +812,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_030212Z_desktop_805747e,2026-11-16T03:02:12Z,desktop,805747e,,cloud container,pass,,,,Desktop core with the node approval client
 2026-11-16_062723Z_desktop_91738de,2026-11-16T06:27:23Z,desktop,91738de,claude/project-thread-ewve7w,user PC (Windows),pass,6,0,,"Gateway view: make, use and delete an API key against a real gateway (dk10)"
 2026-11-16_062728Z_desktop_a6fbd52,2026-11-16T06:27:28Z,desktop,a6fbd52,,cloud container,pass,,,,"Desktop core (24 tests incl. API keys) and view (8 tests), fmt and clippy"
+2026-11-16_070951Z_desktop_fdc4338,2026-11-16T07:09:51Z,desktop,fdc4338,claude/project-thread-ewve7w,user PC (Windows),pass,5,0,,Live setup log: Set up a gateway from the window on Windows (dk11)
+2026-11-16_070951Z_desktop_fdc4338-2,2026-11-16T07:09:51Z,desktop,fdc4338,,cloud container,pass,,,,"Desktop view tests (9 incl. LiveLog), tsc, build; shell fmt; pump and plain_path unit tests compiled standalone"

@@ -1,0 +1,45 @@
+== date Mon 11/16/2026  2:04:35.58
+SHA256 hash of src-tauri\src\main.rs:
+a618f294fb62025eaf3b3d8469fb3a4071b3478d356f6be916b125ef02594e83
+CertUtil: -hashfile command completed successfully.
+    Checking p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk11\P2P-AI-Desktop\app\src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 41.96s
+clippy-exit 0
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk11\P2P-AI-Desktop\app\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.06s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop-1f879f79f6d85a0b.exe)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+
+> p2p-ai-desktop@0.1.0 release
+> tauri build --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  5.65 kB │ gzip: 1.88 kB
+dist/assets/index-B5MSi63n.css   1.53 kB │ gzip: 0.66 kB
+dist/assets/index-BM1gvcWJ.js   10.57 kB │ gzip: 4.17 kB
+
+[32m✓ built in 64ms[39m
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk11\P2P-AI-Desktop\app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 42.91s
+       Built application at: D:\p2p-ai-ci\dk4\target\release\p2p-desktop.exe
+release-exit 0
+dk11-rebuild-done

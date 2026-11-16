@@ -12641,7 +12641,9 @@ sequenceDiagram
 | Shell | `src-tauri/src/main.rs` | Twelve commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](docs/configuration/desktop-app.md)) |
 
-On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
+On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
+reaches the window line by line while it runs (live setup log, added 2026-11-16): Rust reads both output streams,
+masks each line and sends it over a Tauri channel that belongs to that one call; the view keeps the newest 400 lines.
 
 ### 3. How it is secure
 
@@ -12656,7 +12658,7 @@ On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); e
 | A node gets users' prompts by mistake | Approve asks first, naming the node and its claimed hardware, which become its limits; Revoke stops it at once. The admin key stays in Rust and goes only to 127.0.0.1 over TLS to the stack's CA | NIST AC-3, CWE-522 |
 | An API key leaks | A new key goes from the gateway's answer into a new owner-only file in Rust; the page gets its id and name only; only user keys are made, the root key cannot be deleted | CWE-522, CWE-532, NIST AC-6 |
 | Hostile node names | Node names and models are other people's claims: bounded in Rust, shown with `textContent` | CWE-79 |
-| Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
+| Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]`; the live log masks every line in Rust before it is sent, cuts lines at 4 KB and keeps 400 lines in the view | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
 | A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
@@ -12675,7 +12677,7 @@ npm run tauri build    # an installer for this platform
 
 In the window: type the full path of `deploy/volunteer` and press **Open**; pick the role; for **Node**, type the join
 file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
-command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](docs/commands/desktop-app.md).
+command; **Set up** runs it and shows its log as it goes; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](docs/commands/desktop-app.md).
 
 **Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
 volunteers** box writes one file per volunteer: type where to save it (a new name, for example
@@ -12713,7 +12715,7 @@ work with its current claims as limits and the trust level picked above the list
 * Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
 * Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
-* `run_setup` waits for setup to finish and then shows its output (no live log yet).
+* The live setup log shows the newest 400 lines while setup runs; Start (`up -d --wait`) still shows its output only at the end. The masking also hides long Compose container names (for example a setup probe's), which are shaped like keys.
 * The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
 * The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The window has not yet been opened and tried by a person.
 * No installer yet: `npm run tauri build` makes one, unsigned until step 8.
@@ -12726,10 +12728,12 @@ work with its current claims as limits and the trust level picked above the list
 | `Docker was not found` | Install and start Docker Desktop |
 | `<id>: confirm this choice first` | Press the button again and answer both questions |
 | `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| `Join-Path : Cannot process argument because the value of argument "drive" is null` after Set up (Windows) | An app from before 2026-11-16 passed setup.ps1 a `\\?\D:\...` path; update the app |
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
 
+* Live setup log: [2026-11-16_070951Z_desktop_fdc4338](HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), **pass**. Set up was pressed in the window on Windows for the first time: it failed at once (a `\\?\` path for setup.ps1), was fixed, then ran with its log streaming in and following the newest line, without a console window, exit 0. Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md).
 * Gateway view, API keys: [2026-11-16_062723Z_desktop_91738de](HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), **pass**. On the PC, against a real gateway: a key made in the window worked (HTTP 200), was listed with its cap and trust level, and after Delete was refused (401); an existing file name was refused without making a key. Core and view: [2026-11-16_062728Z_desktop_a6fbd52](HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md).
 * Gateway view, node approval: [2026-11-16_025900Z_desktop_805747e](HistoryTest/runs/2026-11-16_025900Z_desktop_805747e/RUN.md), **pass**. On the PC, a node with a mock Ollama joined a real gateway over the LAN. In the window it was listed as waiting, approved after the confirmation (then routed), and revoked. Core tests: [2026-11-16_030212Z_desktop_805747e](HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
 * Gateway view, join files: [2026-11-16_024900Z_desktop_5a1cb4b](HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md) partial. A real gateway on the PC; the file written in the window matched the gateway's own pin, key, token and CA, and importing it in the Node view filled every join setting. One view bug: hidden sections still showed. Fixed and checked in [2026-11-16_025700Z_desktop_a5008be](HistoryTest/runs/2026-11-16_025700Z_desktop_a5008be/RUN.md), **pass**.

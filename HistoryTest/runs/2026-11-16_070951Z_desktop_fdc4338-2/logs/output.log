@@ -1,0 +1,11 @@
+# tests 9
+# pass 9
+# fail 0
+✓ built in 92ms
+
+running 2 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

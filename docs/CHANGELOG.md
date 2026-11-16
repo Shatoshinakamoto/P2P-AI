@@ -9,7 +9,7 @@ Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/de
 - **Set up** from the window failed at once on Windows ("the value of argument drive is null"): the folder path from `canonicalize` has the `\\?\` prefix, and PowerShell then gives `setup.ps1` an empty `$PSScriptRoot` drive. The app now passes the plain path (`D:\...`). Found with the live log on the PC; Set up had not been pressed in the window before.
 
 ### Test evidence
-- EVIDENCE
+- PC: [2026-11-16_070951Z_desktop_fdc4338](../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), pass: Set up from the window on Windows, log streamed and followed, exit 0 (it also found the setup.ps1 path bug and the console window, both fixed). Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md), view 9 of 9, shell's new functions 2 of 2.
 
 ## 2026-11-16 - Desktop app, Gateway view: API keys for people
 

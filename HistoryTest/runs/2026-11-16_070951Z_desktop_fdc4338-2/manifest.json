@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f9f411107ebec4c5d7020e1a8e207657d981c29451a4fc5ef7667ede953692a2",
+   "size": 1636
+  },
+  "command.txt": {
+   "sha256": "aed47250ca63fbf338c41ec91a025909cde983e677f2a108cdb7cc717ead43be",
+   "size": 881
+  },
+  "environment.md": {
+   "sha256": "3f6ea1a52292cde5ea6e3bf28bd5f2a380cac27075f1649710168687d94fbdcf",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "42b78fba18e04d6ddb3b5628d36a7ae92bea3f2ab53c54ff608124babeb74385",
+   "size": 265
+  },
+  "results/summary.txt": {
+   "sha256": "30803f043a6a54e1ce112622f8c0f9b9001984cadadd6bae3d1758d7d3caee26",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d88350c3fcea565497302e7c7c63af6535c8cd6fc278b67fa81ebb1e39dc99b",
+  "run_id": "2026-11-16_070951Z_desktop_fdc4338"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fdc4338c426f4c2f0230cf9d20082e8314c71f29",
+  "count_unit": "",
+  "date_utc": "2026-11-16T07:09:51Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_070951Z_desktop_fdc4338-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread: live setup log",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop view tests (9 incl. LiveLog), tsc, build; shell fmt; pump and plain_path unit tests compiled standalone",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
