@@ -218,5 +218,6 @@ this crate.
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
 * With `tests/current_setup.rs` (reading `.env` back, 2 more): 26 of 26, [2026-11-16_075155Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
+* With `tests/host_check.rs` (the host check, 2 more): 28 of 28, [2026-11-16_144953Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md).
 * With `tests/gateway_keys.rs` (API keys, 3 more): 24 of 24, [2026-11-16_062728Z_desktop_a6fbd52](../../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md); also 24 of 24 on Windows in [2026-11-16_062723Z_desktop_91738de](../../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), after `tests/data/test-ca.pem` was committed (it had been ignored by `*.pem`, so a fresh checkout could not build the tests).
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

@@ -16,7 +16,7 @@
 - **What changed:** the window asks a local Ollama for its version and Docker for its engine version. The Ollama request goes only to a loopback address (others are refused in code), with 2 s limits and a 4 KB answer cap. `docker version` runs with fixed arguments, no shell, no console window, and is stopped after 15 s. Only a short plain version string is kept and shown as text. Nothing on the computer is changed.
 - **Why it is secure now:** no input from the page reaches the request or the command (CWE-78, CWE-918); a slow or hostile listener on the port cannot hold or flood the app (CWE-400) or inject text (CWE-20, CWE-79).
 - **Dependency check:** no new dependency (standard library).
-- **Verification:** EVIDENCE
+- **Verification:** `tests/host_check.rs` (a non-loopback address is refused; an oversized or malformed answer gives no version) and the Windows run [2026-11-16_144948Z_desktop_e7d43f8](../HistoryTest/runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md), **pass**; cloud [2026-11-16_144953Z_desktop_e7d43f8](../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md), core 28/28.
 
 ## 2026-11-16 — Desktop app reads an existing setup's .env
 - **Type:** hardening (new input path)

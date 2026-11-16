@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01c396b073eac6b9fc7598d0833599816f1324bc2b45dd145a6a55c7591dcd59",
+   "size": 2212
+  },
+  "artifacts/dk13-host-line.jpg": {
+   "sha256": "2735fb8a661711ff75d6235ecc687dd6f5580492eb3c119bd8143626eef780f8",
+   "size": 6430
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "93e009e9ea82f0f32efe806add3514bc3fc27f348fff67f0f681b67f01d54b49",
+   "size": 128
+  },
+  "logs/dk13.txt": {
+   "sha256": "b687fe7cd1d603f0acb944c526705a453a8a658efcec466607bdb24baeebf564",
+   "size": 7544
+  },
+  "results/summary.txt": {
+   "sha256": "d56334b89ff2b8c265e76737e4bccbc76ace3749aa9a3970948136ab56184371",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac454c0d8c7cf7f50d1055e37ad8aede49aed2cdfa20b021c8c5919093c54720",
+  "run_id": "2026-11-16_075155Z_desktop_29da40f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "2026-11-16T14:49:48Z",
+  "commit": "e7d43f8d",
+  "count_unit": "",
+  "date_utc": "2026-11-16T14:49:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_144948Z_desktop_e7d43f8",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dk13.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app on Windows: Check this computer shows Docker and Ollama (dk13)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

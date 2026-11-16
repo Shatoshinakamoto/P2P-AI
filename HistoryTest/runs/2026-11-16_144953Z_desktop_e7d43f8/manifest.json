@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cff669118f7000fd21cb20d1547c61d7b063e238555e83039762234aff2a69a9",
+   "size": 1384
+  },
+  "command.txt": {
+   "sha256": "c7d4838d3b032bbcd951a1d6ae884a502f63a81e4f2f109ea26a25b52f16d3c7",
+   "size": 369
+  },
+  "environment.md": {
+   "sha256": "7d66111c40eadf01c8b37bbc860e97ab53704c4e5f3d5928639a9ea98ee3becf",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7ddbf7541dd37e708f2e9dc8a75acdd20c8e9ca209b30d29ea5f1cc18d836ba4",
+   "size": 1621
+  },
+  "results/summary.txt": {
+   "sha256": "76cf2edbe013380ad2313fda4804972d5a41e3f6ce9c66cf8f735425013e66b0",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be2be75445fff602ef38f4d0833c4263f5101a147437676b707cff45a27f2854",
+  "run_id": "2026-11-16_144948Z_desktop_e7d43f8"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-ewve7w",
+  "collected_utc": "",
+  "commit": "e7d43f8d4dbba5dcdc165fbcee26cbd675edcaf9",
+  "count_unit": "",
+  "date_utc": "2026-11-16T14:49:53Z",
+  "dirty": false,
+  "duration_s": 5.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_144953Z_desktop_e7d43f8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core and view checks for the host check (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
