@@ -1,3 +1,12 @@
+## 2026-11-15 — Desktop app: release builds only show the embedded view
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-829 (content from outside the binary), NIST CM-14.
+- **Severity:** not scored. A plain `cargo build --release` made the shipped window load `http://127.0.0.1:5173`, so whatever program listened on that local port would have been shown with the app's six commands available to it. Found before any release.
+- **Affected:** `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `package.json`.
+- **What changed:** `npm run release` (`tauri build --no-bundle`) builds with the view embedded; `compile_error!` refuses any release build in Tauri dev mode (`cfg(all(dev, not(debug_assertions)))`).
+- **Why it is secure now:** a release binary can only show the view compiled into it; the dev server exists only for debug builds.
+- **Verification:** plain `cargo build --release` exits 101 with the new error and `npm run release` exits 0 on the PC: [2026-11-15_213500Z_desktop_5f06881](../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md).
+
 ## 2026-11-15 — Go and Python nodes fail fast while their model backend is unreachable
 - **Type:** hardening (closes the open risk of 2026-11-14 "Availability under faults" for these two nodes)
 - **CVE / CWE / advisory:** none. CWE-400 (requests held by a dead backend).

@@ -12626,9 +12626,11 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 | `Docker was not found` | Install and start Docker Desktop |
 | `<id>: confirm this choice first` | Press the button again and answer both questions |
 | `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
 
+* [2026-11-15_213500Z_desktop_5f06881](HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).
 * [2026-11-15_174208Z_desktop_852d893](HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
   all passed. The Tauri shell was not compiled.
 * Windows PC builds (Rust 1.99.1 MSVC, Visual Studio 2026, WebView2 157):
@@ -31008,6 +31010,7 @@ node decentralized/run.mjs check-hub P2P-AI-Gateways/Go/federation-hub
 | `npm run build` | Type check, then `vite build` into `dist/` | |
 | `npm run dev` | Vite dev server on `127.0.0.1:5173` (`--strictPort`) | Never bound to the LAN |
 | `npm run tauri dev` | Builds the Rust shell and opens the window with the dev server | Needs Rust; on Linux `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` |
+| `npm run release` | `tauri build --no-bundle`: builds the view and a release `p2p-desktop` binary with the view embedded, without installers | Use this, never plain `cargo build --release`: that leaves Tauri in dev mode, so the window loads `127.0.0.1:5173` and shows "can't reach this page". The shell refuses to compile in that state (`compile_error!` in `main.rs`). On a PC whose default Rust toolchain is GNU, set `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` first |
 | `npm run tauri build` | Builds the installers for this platform into `src-tauri/target/release/bundle/` | Unsigned until step 8 (release) |
 
 Rust shell checks: `cd src-tauri && cargo fmt -- --check && cargo clippy --all-targets -- -D warnings && cargo test`.

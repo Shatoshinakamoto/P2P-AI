@@ -1,0 +1,11 @@
+id: 2026-11-15_213500Z_desktop_5f06881
+verdict: pass
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5f068814
+machine: pc

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "35b34893146c5171bf22f815468f4f8a8d94373183ae1047964cc00c7222846a",
+   "size": 2131
+  },
+  "artifacts/dk6-build.cmd": {
+   "sha256": "5a606e0915933cb06d1a278e6fc0da990e5ecbedb9da378ba05a61da921a1e77",
+   "size": 1427
+  },
+  "artifacts/dk6-node-view.jpg": {
+   "sha256": "b1420b5f6c535045d4f705841ca7dc8e399496df39c28b4eef47a29aef06e321",
+   "size": 53736
+  },
+  "artifacts/dk6-show-command-node.jpg": {
+   "sha256": "3d06a7a5127bae56f8a5b8d8d6a3b4866c6a3d42ff4913fb1bd13f971a12df0e",
+   "size": 6158
+  },
+  "artifacts/dk6-status-empty.jpg": {
+   "sha256": "537787a5414f20cfff0581875f4735718827fe4ef9e542d354c91d13f8d0a342",
+   "size": 7034
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "431781f8c224930153a20abd1b9bdcf44d7617d46620875f744338d2b41fdf47",
+   "size": 128
+  },
+  "logs/dk6.txt": {
+   "sha256": "b969a41577a1d483317ba62752ab1ee41d3a45dc73210ceddb730b47520339ee",
+   "size": 3900
+  },
+  "results/summary.txt": {
+   "sha256": "2e4cd7c132398d65b39fc832bccc658a999d5232a72bdc3409e6f1008ea269ec",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c92c3765faac25ac82d1f17007b0639e62ae41cba484899e61a91bbe862a694",
+  "run_id": "2026-11-15_212900Z_desktop_1180e96"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#497",
+  "collected_utc": "2026-11-16T02:37:32Z",
+  "commit": "5f068814",
+  "count_unit": "",
+  "date_utc": "2026-11-15T21:35:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_213500Z_desktop_5f06881",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {
+   "logs/dk6.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app after the first-look fixes (dk6)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

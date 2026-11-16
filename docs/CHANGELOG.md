@@ -1,3 +1,15 @@
+## 2026-11-15 - Desktop app: first use of the window on the PC
+
+Pheonix asked for the window to be opened once before PR 497 merges. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Fixed
+- The release `p2p-desktop.exe` showed "can't reach this page": it was built with plain `cargo build --release`, which leaves Tauri in dev mode, so the window loaded `127.0.0.1:5173`. New `npm run release` (`tauri build --no-bundle`) embeds the view, and the shell now refuses to compile a release build in dev mode (`compile_error!`).
+- Node view: the gateway id now sits under "Join someone else's gateway" instead of a "Your own gateway" group a node-only computer does not have.
+- Status says "Nothing of this setup is running yet." instead of only an exit code when nothing exists.
+
+### Test evidence
+- [2026-11-15_212700Z_desktop_200686a](../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) **fail** (the dev-server window), [2026-11-15_212900Z_desktop_1180e96](../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial (window works, two small findings), [2026-11-15_213500Z_desktop_5f06881](../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md) **pass**.
+
 ## 2026-11-15 - A crashed model backend no longer stalls jobs for 10-30 s (Go and Python nodes)
 
 Found by the chaos runs of 2026-11-14 (an open finding until now). Guide: [commands/load-test.md](commands/load-test.md), Results.

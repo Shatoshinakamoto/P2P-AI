@@ -107,6 +107,7 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 
 ## 8. Test evidence
 
+* [2026-11-15_213500Z_desktop_5f06881](../../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](../../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](../../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).
 * [2026-11-15_174208Z_desktop_852d893](../../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
   all passed. The Tauri shell was not compiled.
 * Windows PC builds (Rust 1.99.1 MSVC, Visual Studio 2026, WebView2 157):
