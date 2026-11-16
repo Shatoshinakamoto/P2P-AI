@@ -9,3 +9,6 @@ services:
     environment:
       P2P_NODE_GATEWAY_PROXY: ""
     networks: [gateway_egress]
+    # This node resolves the public gateway name itself, so compose.yml's 1 s resolver timeout is reset to the
+    # system default: a slow public resolver must not fail its lookups (decision of 2026-11-16).
+    dns_opt: !reset []
