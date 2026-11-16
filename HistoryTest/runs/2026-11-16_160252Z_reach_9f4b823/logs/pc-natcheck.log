@@ -1,0 +1,26 @@
+PS> (Get-FileHash D:\p2p-ai-ci\reach\p2preach.exe).Hash
+64EA00DD7A80EB9CA2E132869FBABCBB783D6ABDA8C6544579F46F9C5049ADB1
+PS> p2preach.exe natcheck --use-public-stun --timeout 5s
+IPv4 NAT: cone (direct connections through hole punching should work)
+  Public address: [REDACTED:ipv4]:1940
+  stun.l.google.com:19302 saw [REDACTED:ipv4]:1940 in 31 ms
+  stun1.l.google.com:19302 saw [REDACTED:ipv4]:1940 in 31 ms
+  stun.cloudflare.com:3478 saw [REDACTED:ipv4]:1940 in 32 ms
+IPv6 NAT: open (no address translation; a firewall may still block unsolicited traffic, which hole punching handles)
+  Public address: [REDACTED:ipv6]:64318
+  stun.l.google.com:19302 saw [REDACTED:ipv6]:64318 in 34 ms
+  stun1.l.google.com:19302 saw [REDACTED:ipv6]:64318 in 35 ms
+  stun.cloudflare.com:3478 saw [REDACTED:ipv6]:64318 in 37 ms
+exit=0
+PS> p2preach.exe natcheck --use-public-stun --timeout 5s --port 47123
+IPv4 NAT: cone (direct connections through hole punching should work)
+  Public address: [REDACTED:ipv4]:2086
+  stun.l.google.com:19302 saw [REDACTED:ipv4]:2086 in 29 ms
+  stun1.l.google.com:19302 saw [REDACTED:ipv4]:2086 in 28 ms
+  stun.cloudflare.com:3478 saw [REDACTED:ipv4]:2086 in 28 ms
+IPv6 NAT: open (no address translation; a firewall may still block unsolicited traffic, which hole punching handles)
+  Public address: [REDACTED:ipv6]:47123
+  stun.l.google.com:19302 saw [REDACTED:ipv6]:47123 in 31 ms
+  stun1.l.google.com:19302 saw [REDACTED:ipv6]:47123 in 34 ms
+  stun.cloudflare.com:3478 saw [REDACTED:ipv6]:47123 in 34 ms
+exit=0

@@ -1,6 +1,39 @@
+## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
+
+The first step of ADR-026, which Pheonix accepted on 2026-11-16 ("Go with recommendations"). Guide: [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `P2P-AI-Nodes/Go/internal/reach`: a STUN codec (RFC 8489 Binding, checked against the RFC 5769 test vectors, fuzzed), the NAT check (open, cone, symmetric, unknown or no_udp, from one socket per IP family), and a rate-limited STUN responder.
+- `P2P-AI-Nodes/Go/cmd/p2preach`: `natcheck` (public STUN servers only with `--use-public-stun`; JSON for the desktop app) and `stun-serve`.
+- Design: phase 2b, a native Python dial side for TandemForge (Pheonix's answer D8 "both" in the TandemForge interop thread).
+
+### Tests
+- Cloud: 17 tests and a 60 s fuzz, pass ([run](../HistoryTest/runs/2026-11-16_160124Z_reach_9f4b823/RUN.md)).
+- Windows PC, real network: IPv4 cone NAT (hole punching should work) and IPv6 without translation ([run](../HistoryTest/runs/2026-11-16_160252Z_reach_9f4b823/RUN.md)).
+
+### Dependencies
+- None (Go standard library).
+
+## 2026-11-16 - Design: auto-connect without port forwarding (STUN, hole punching, relay)
+
+Requested by Pheonix. Design only, nothing built. Pheonix accepted every recommended answer the same day ("Go with recommendations"), so ADR-026 is accepted and phases 0 and 1 come next. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- `docs/features/nat-traversal-design.md`: the connectivity ladder (LAN, port-forwarded, opt-in router mapping, STUN hole punching over QUIC, relay), one Go connectivity agent at the edge so gateways and nodes in every language need no code change, rendezvous on directories and hubs, relays as an opt-in role of public gateways, what TandemForge's rooms design contributes, threat model R1 to R12, phases 0 to 8 per language, and seven questions for Pheonix.
+- `docs/DECISIONS.md`: ADR-026 (accepted 2026-11-16).
+
+### Changed
+- `docs/features/decentralized-network-design.md` section 3.1 ("Why not STUN"): marked superseded by the new design.
+
+### Tests
+- Dependency lookup for the proposed `quic-go` v0.65.0 against OSV.dev and the CISA KEV catalog: no advisory affects it ([run](../HistoryTest/runs/2026-11-16_151904Z_reach-design_66e7b44/RUN.md)).
+
+### Dependencies
+- None added. `quic-go` is proposed for phase 2 only.
+
 ## 2026-11-16 - Plan: what the desktop app shows, and a React + TypeScript redesign
 
-Asked by Pheonix on 2026-11-16. Plan only. Pheonix answered the four decisions the same day (ADR-026): Tailwind 4 + owned Radix components, a new node activity list, mockup then port then new pages, metadata only.
+Asked by Pheonix on 2026-11-16. Plan only. Pheonix answered the four decisions the same day (ADR-027; first numbered 026, renumbered because the NAT traversal design took 026 on main): Tailwind 4 + owned Radix components, a new node activity list, mockup then port then new pages, metadata only.
 Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md).
 
 ### Added
@@ -9,7 +42,7 @@ Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visib
 - The redesign: React 19 + TypeScript, Tailwind 4 and Radix primitives, sidebar pages per role, light and dark themes, phases R0 to R6 starting with a port that changes no behaviour.
 
 ### Tests
-- Link check of the plan and the restructure goals page, 37 links, 0 broken, after fixing one old anchor ([run](../HistoryTest/runs/2026-11-16_151549Z_docs_86dc692/RUN.md)); again with DECISIONS.md after ADR-026 ([run](../HistoryTest/runs/2026-11-16_154408Z_docs_013145c/RUN.md)).
+- Link check of the plan and the restructure goals page, 37 links, 0 broken, after fixing one old anchor ([run](../HistoryTest/runs/2026-11-16_151549Z_docs_86dc692/RUN.md)); again with DECISIONS.md after ADR-027 ([run](../HistoryTest/runs/2026-11-16_154408Z_docs_013145c/RUN.md)).
 
 ## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
 

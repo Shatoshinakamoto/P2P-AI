@@ -1,3 +1,13 @@
+## 2026-11-16 — Connectivity agent `p2preach` 0.1.0 (STUN client and responder)
+- **Type:** hardening (new network-facing component)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-130, CWE-345, CWE-406, CWE-770, CWE-918, CWE-250, CWE-359, CWE-532; NIST SC-5, SC-7, SI-10, AU-9.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/` (new), `P2P-AI-Nodes/Go/cmd/p2preach/` (new). Nothing deployed uses it yet.
+- **What changed:** a STUN parser that reads untrusted datagrams. The length must match exactly, attributes are bounds-checked with at most 16 per message, and datagrams are capped at 1280 bytes. An answer is accepted only from the server's exact address with our random 96-bit transaction id. STUN servers must resolve to public addresses unless private ones are allowed explicitly. The responder answers only exact 20-byte Binding requests (at most 2.2 times amplification) under per-/24 or per-/56 and global rate limits. It runs as an ordinary user only. Public STUN servers are used only on request, and public addresses are never logged.
+- **Why it is secure now:** malformed or forged datagrams cannot crash the agent or plant an address (CWE-125, CWE-345). The check cannot be aimed at the LAN (CWE-918). The responder cannot be used as a strong reflector (CWE-406, NIST SC-5).
+- **Dependency check:** no new dependency (standard library); govulncheck found no vulnerability ([run](../HistoryTest/runs/2026-11-16_160606Z_reach_64df4fa/RUN.md)).
+- **Verification:** RFC 5769 vectors, hostile-input and forged-source tests, and a 60 s fuzz, all pass: [2026-11-16_160124Z_reach_9f4b823](../HistoryTest/runs/2026-11-16_160124Z_reach_9f4b823/RUN.md). Real network on the Windows PC: [2026-11-16_160252Z_reach_9f4b823](../HistoryTest/runs/2026-11-16_160252Z_reach_9f4b823/RUN.md).
+
 ## 2026-11-16 — Volunteer Go nodes wait about 2 s, not 4 to 8 s, on a dead Ollama's name
 - **Type:** hardening (closes the accepted risk of 2026-11-15 "Integration nodes wait about 2 s" for the Go layouts)
 - **CVE / CWE / advisory:** none. CWE-400.

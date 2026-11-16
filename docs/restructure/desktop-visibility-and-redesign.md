@@ -15,7 +15,7 @@
 
 **Status:** plan, 2026-11-16. Asked by Pheonix on 2026-11-16 ("what other things can we include in the
 desktop application ... then restructure it to a modern React TypeScript UI"). Pheonix answered the four decisions in
-[section 6](#6-decisions-for-pheonix) on 2026-11-16 (ADR-026); the next step is the R0 mockup.
+[section 6](#6-decisions-for-pheonix) on 2026-11-16 (ADR-027); the R0 mockup was approved the same day and R1 (the port) is under way.
 Back to the [restructure goals](README.md) and the [desktop app plan](desktop-app.md).
 
 STUN / NAT traversal and TandemForge interoperability are planned in their own threads; this page only leaves room for
@@ -188,7 +188,7 @@ Installers and signing (restructure step 8) can go before or after R1; they do n
 ## 6. Decisions for Pheonix
 
 Answered by Pheonix on 2026-11-16 (decision cards in the project thread), each the recommended option. Recorded as
-ADR-026 in [DECISIONS.md](../DECISIONS.md).
+ADR-027 in [DECISIONS.md](../DECISIONS.md).
 
 | # | Question | Answer | What it means |
 |---|---|---|---|

@@ -1,0 +1,1 @@
+p2preach.exe natcheck --use-public-stun --timeout 5s [--port 47123]

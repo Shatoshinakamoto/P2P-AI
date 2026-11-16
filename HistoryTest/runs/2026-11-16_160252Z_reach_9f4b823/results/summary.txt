@@ -1,0 +1,11 @@
+id: 2026-11-16_160252Z_reach_9f4b823
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9f4b823
+machine: pc
