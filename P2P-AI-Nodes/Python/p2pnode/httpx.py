@@ -84,8 +84,11 @@ def make_ssl_context(tls):
 
 
 class Http:
-    def __init__(self, base_url, tls=None, timeout=30, addr_policy=None, breaker=None):
-        """:param addr_policy: ``None`` (no address filter, e.g. the remote gateway) or the config
+    def __init__(self, base_url, tls=None, timeout=30, addr_policy=None, breaker=None, dial=None):
+        """:param dial: ``None``, or a loopback ``(host, port)`` (config ``gateway_dial``) the TCP connection goes to
+            instead of the URL's host, for a local forwarder such as ``p2preach dial``. TLS still verifies the URL's host
+            name, CA and pins, so the forwarder only carries encrypted bytes (CWE-295, CWE-319).
+        :param addr_policy: ``None`` (no address filter, e.g. the remote gateway) or the config
         ``ollama_allow_remote`` bool, which turns on the NODE-SPEC 10.1 connect-time address check.
         :param breaker: a ``breaker.Breaker`` shared by the provider-Ollama clients: connects fail at once while it is
             open, and a failed connect opens it (only used together with ``addr_policy``)."""
@@ -100,9 +103,15 @@ class Http:
         self.ctx = make_ssl_context(self.tls) if u.scheme == "https" else None
         self.addr_policy = addr_policy
         self.breaker = breaker
+        if dial is not None and (u.scheme != "https" or addr_policy is not None):
+            raise ValueError("dial needs an https URL and no address policy")
+        self.dial = dial
 
     def _socket(self, timeout):
         """Return a pre-connected socket that passed the address policy, or None when no policy applies."""
+        if self.dial is not None:
+            # SECURITY: a loopback forwarder only (checked by config.parse_dial); TLS runs end to end over it.
+            return socket.create_connection(self.dial, timeout=timeout)
         if self.addr_policy is None:
             return None
         if self.breaker is not None and self.breaker.is_open():

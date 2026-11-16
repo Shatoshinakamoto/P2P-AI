@@ -26,6 +26,9 @@ sequenceDiagram
 The refusal gate sits in `HandleEnvelope`, right after the signed envelope verifies and before any handler, so inference, loads, workspace commands and sandbox jobs all pass through it.
 
 Each list entry also carries `node_gateway_id` and `node_public_key`, the values to put in `gateway_id` and `gateway_public_key_hex` to attach.
+The Python node's entries also carry `relays` (added 2026-11-16): the advert's relay URLs when its attach address is a relay
+name (`<id>.reach.p2p-ai.invalid`, ADR-026), else an empty list. A caller such as TandemForge starts `p2preach dial`
+with them and sets `gateway_dial` (NODE-SPEC section 10).
 
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 

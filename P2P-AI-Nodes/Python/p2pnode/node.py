@@ -27,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
-from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
+from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
@@ -54,7 +54,8 @@ class Node:
         self.cfg = cfg
         self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
         self.ollama = ollama or OllamaClient(cfg["ollama_url"], allow_remote=cfg["ollama_allow_remote"])
-        self.gw = Http(cfg["gateway_url"], cfg["tls"])
+        # gateway_dial: a loopback forwarder (p2preach dial) for a gateway behind NAT; TLS stays end to end (config.py).
+        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None)
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
         # Sent only on hello; never logged (CWE-532).
