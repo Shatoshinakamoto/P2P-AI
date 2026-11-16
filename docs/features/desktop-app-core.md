@@ -97,6 +97,19 @@ refused and every call has a 10 s limit. It offers three calls ([node approval](
 Errors explain the usual statuses (401/403: key refused; 409: approval is off; 503: not saved) and never carry the
 key or the answer's body. `Admin`'s `Debug` leaves the key out.
 
+### API keys (Gateway view, added 2026-11-16)
+
+`keys` uses the same client. People send prompts with an API key; the operator makes one per person:
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `keys::list(&admin)` | `GET /v1/admin/keys` and `GET /v1/admin/usage` | One `KeyRow` per key: id, name (64 characters), role, monthly cap, lowest node trust level, tokens and requests this month. Never a secret |
+| `keys::create(&admin, name, cap, trust, path)` | `POST /v1/admin/keys` | Role is always `user`. Name: 1 to 64 of letters, digits, space, `_ . @ -`. Cap: 0 to 10^12 or none (the gateway's default). Trust: `private`, `trusted`, `public` or none. The secret is written to the new file `path` (owner-only, never overwritten); a failed write deletes the key |
+| `keys::delete(&admin, id)` | `DELETE /v1/admin/keys/{id}` | `id` must be `k` and 10 lowercase hex, so `admin-root` is refused. The gateway keeps the key's projects and files |
+
+The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
+`P2P_API_KEY=p2p-...`.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -116,6 +129,8 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 | The admin key sent to the wrong place | Requests go only to 127.0.0.1 over TLS checked against the stack's own CA; no system roots, no proxy, no redirects | CWE-295, CWE-522, NIST SC-8 |
 | A forged peer id or trust level from the webview | 40 lowercase hex and three fixed words, checked before any request | CWE-20 |
 | Hostile text in node names or models | Typed parsing, size caps, control characters removed; the view shows them as text | CWE-79, CWE-400 |
+| An API key secret leaks | Written once from the gateway's answer to a new owner-only file; never in the returned row, a log or an error | CWE-522, CWE-532, CWE-200 |
+| Admin rights by mistake | Only `user` keys are made; `admin-root` cannot be deleted | NIST AC-6, AC-2 |
 | A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
 
 This follows the project's standards; it is not a compliance claim.
@@ -176,11 +191,14 @@ this crate.
 | `the gateway does not answer on this computer` | Press Start and wait until the gateway is healthy; the API listens on 127.0.0.1 only |
 | `the gateway refused this setup's admin key` | The folder's `secrets/admin_key` is not the running gateway's; set up again with Replace |
 | `node approval is off on this gateway` | The setup does not serve other machines' nodes; set up with the Gateway role (or `--serve-nodes`) |
-| `a file with that name exists already` (writing) | Choose a new file name; join files are never overwritten |
+| `a file with that name exists already` (writing) | Choose a new file name; join files and key files are never overwritten |
+| `the gateway refused that name or limit` | The name has a character the gateway does not accept, or the cap is not a whole number |
+| `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
 
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
+* With `tests/gateway_keys.rs` (API keys, 3 more): 24 of 24, CLOUDRUN.
 * With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

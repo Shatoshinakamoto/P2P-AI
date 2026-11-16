@@ -100,7 +100,7 @@ need none of the open decisions in section 6.
 6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](../features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](../features/desktop-app.md) is the window; merged 2026-11-16 in #497 after the window was used on the PC; still to do: live log, Docker and Ollama detection, update). Detect Docker and Ollama, import a join file, start, stop, update, show
    status and logs. Replaces the Python Node Manager for Docker volunteers.
 7. **Desktop app, phase 2**: the Gateway view. Generate keys, TLS certificates and join files, approve nodes, the admin pages.
-   (**Started 2026-11-16**: join files are written from the gateway's setup folder, and attached nodes are approved and revoked in the window; the other admin pages are next.)
+   (**Started 2026-11-16**: join files are written from the gateway's setup folder, and attached nodes are approved and revoked, and people's API keys are listed with their use, made and deleted in the window; editing limits, usage history and the audit log are next.)
 8. **Release**: signed installers for Windows, macOS and Linux through the existing release process
    ([features/release-process.md](../features/release-process.md)), with an SBOM for the app and the images.
 

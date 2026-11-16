@@ -1,3 +1,18 @@
+## 2026-11-16 — Desktop app makes and deletes people's API keys
+- **Type:** hardening (new code that handles API key secrets)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-79, CWE-200, CWE-400, CWE-522, CWE-532; NIST AC-2, AC-6.
+- **Severity:** not scored (new feature).
+- **Affected:** `P2P-AI-Desktop/core/src/keys.rs` (new), `core/src/issue.rs` (`write_owner_only`), `app/src-tauri/src/main.rs` (`keys`, `create_key`, `delete_key`), the view.
+- **What changed:** the window lists keys with this month's use, makes a key and deletes one, through the same 127.0.0.1, stack-CA-only admin client as node approval.
+  - Only `user` keys are made; admin and monitor keys stay an admin-API action (least privilege).
+  - The new key's secret is checked for the gateway's shape, written once to a new owner-only file (`create_new`, 0600 on Unix) and dropped. It is never returned to the webview, logged or put in an error. The path is checked before the key is made, and a failed write deletes the key again.
+  - Name, cap, trust level and key id are allow-listed with the gateway's own rules; `admin-root` and any id other than `k` plus 10 hex are refused for deletion.
+  - Names from the gateway are cut to 64 characters, stripped of control characters and shown as text. Delete asks first.
+- **Why it is secure now:** the secret only exists in the gateway's answer and the operator's file (CWE-522, CWE-532, CWE-200); a mistaken click cannot create admin rights (NIST AC-6) or remove the root key; files are never overwritten or written through a link (CWE-59).
+- **Accepted risk:** on Windows the key file inherits the chosen folder's access list (as join files do); the view tells the operator to pick a private folder and send the file privately.
+- **Dependency check:** no new dependency.
+- **Verification:** `tests/gateway_keys.rs` (3 tests), core 24 of 24; PC end to end listed in [features/desktop-app.md](features/desktop-app.md) section 8.
+
 ## 2026-11-16 — Desktop app approves nodes through the gateway admin API
 - **Type:** hardening (new code that uses the admin key)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-79, CWE-295, CWE-400, CWE-522, CWE-532; NIST SC-8, AC-3.
