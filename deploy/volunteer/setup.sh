@@ -75,11 +75,15 @@ readonly gpus_re='^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9
 # which stopped setup on Windows (PC run rd20). Keep every repeat bound in this file at 255 or below.
 readonly token_re='^[!-~]+$'
 readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
+# A relay name (ADR-026): <40 hex gateway id>.reach.p2p-ai.invalid; ".invalid" never resolves (RFC 6761).
+readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
+readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
+readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays=""
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
@@ -135,6 +139,9 @@ Own gateway (roles both and gateway):
                        (and web_fetch for admin keys with --web)
   --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
   --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
+  --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
+                       ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
+                       <id>.reach.p2p-ai.invalid, and --public-host becomes optional
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -145,6 +152,8 @@ Remote gateway (role node, instead of the own gateway):
                        commas (the current certificate plus backups for a rotation)
   --gateway-on-lan     the gateway has a private address (your LAN, a VPN, this host): let the gateway
                        relay connect to that one address (default: public addresses only)
+  --gateway-relays LIST  the relays of a gateway behind NAT, 1-4 https URLs separated by commas; needed when
+                       --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
 Other:
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
@@ -184,6 +193,8 @@ while [ $# -gt 0 ]; do
         --dev-tools) dev_tools=1; shift ;;
         --public-host) need "$@"; public_host="$2"; shift 2 ;;
         --serve-nodes) serve_nodes=1; shift ;;
+        --relay) need "$@"; relay="$2"; shift 2 ;;
+        --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
         --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
         --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
@@ -220,8 +231,9 @@ if [ "$role" = gateway ]; then
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
-    # Nodes on other machines check the certificate's names, so the gateway needs the name or address they use.
-    [ -n "$public_host" ] || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to)"
+    # Nodes on other machines check the certificate's names; behind NAT (--relay) the relay name is added instead.
+    [ -n "$public_host" ] || [ -n "$relay" ] \
+        || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to) or --relay"
     linux="off" serve_nodes=1
 fi
 case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or off" ;; esac
@@ -246,6 +258,14 @@ match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
 [ -z "$gpus" ] || match "$gpus" "$gpus_re" || die 2 "--gpus: vendor:model:vram_gb (vendor nvidia, amd, intel, apple, other) or none"
 [ -z "$public_host" ] || match "$public_host" "$host_re" || die 2 "--public-host: a DNS name or an IPv4 address"
+# SECURITY: relay URLs are https host[:port] only, no user info or path (CWE-918, CWE-319); the agents check them
+# again and verify the relay's certificate (CWE-295).
+if [ -n "$relay" ]; then
+    [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
+    [ "$serve_nodes" = 1 ] || die 1 "--relay needs --serve-nodes (other machines' nodes reach this gateway through the relay)"
+    match "$relay" "$https_re" || die 2 "--relay must be https://host[:port]"
+    match "${relay#https://}" "$reach_name_re" && die 2 "--relay cannot be a relay name"
+fi
 if [ "$mode" = remote ]; then
     match "$gateway_url" "$https_re" || die 2 "--gateway-url must be https://host[:port] (plain http is refused, CWE-319)"
     [ "$dev_tools" = 0 ] && [ "$serve_nodes" = 0 ] && [ -z "$public_host" ] || die 1 "--dev-tools, --serve-nodes and --public-host are for the own gateway only"
@@ -263,8 +283,21 @@ if [ "$mode" = remote ]; then
     case "$relay_host" in *:*) relay_target="$relay_host" ;; *) relay_target="$relay_host:443" ;; esac
     relay_name="${relay_target%:*}" relay_port="${relay_target##*:}"
     [ "$relay_port" -ge 1 ] && [ "$relay_port" -le 65535 ] || die 2 "--gateway-url: the port must be 1-65535"
-    # SECURITY: fail early with a clear message instead of a relay that refuses to start. Loopback and
-    # link-local are never reachable through the relay (CWE-918); a private address needs the explicit switch.
+    # A gateway behind NAT (ADR-026): its URL names it by relay name, reached only through --gateway-relays.
+    if match "$relay_name" "$reach_name_re"; then
+        [ -n "$gateway_relays" ] || die 1 "--gateway-url names a gateway behind NAT (.reach.p2p-ai.invalid): add --gateway-relays"
+        [ "$gateway_on_lan" = 0 ] || die 1 "--gateway-on-lan does not apply to a gateway reached through relays"
+        match "$gateway_relays" "$https_list_re" || die 2 "--gateway-relays: 1 to 4 https://host[:port] URLs separated by commas"
+        n=0
+        for r in ${gateway_relays//,/ }; do
+            n=$((n + 1))
+            match "$r" "$https_re" || die 2 "--gateway-relays: each entry must be https://host[:port]"
+            match "${r#https://}" "$reach_name_re" && die 2 "--gateway-relays: a relay cannot be a relay name"
+        done
+        [ "$n" -ge 1 ] && [ "$n" -le 4 ] || die 2 "--gateway-relays: 1 to 4 URLs"
+    else
+        [ -z "$gateway_relays" ] || die 1 "--gateway-relays needs a --gateway-url of the form https://<id>.reach.p2p-ai.invalid:PORT"
+    fi
     if match "$relay_name" '^(127\.|169\.254\.|0\.)' || [ "$relay_name" = localhost ]; then
         die 2 "--gateway-url: a loopback or link-local gateway cannot be reached from the stack; use the host's own address with --gateway-on-lan"
     fi
@@ -272,8 +305,8 @@ if [ "$mode" = remote ]; then
         die 2 "--gateway-url has a private address; add --gateway-on-lan if the gateway really is on your LAN or this host"
     fi
 else
-    [ -z "$pubkey$pubkey_file$token_file$ca_file$pin" ] && [ "$token_stdin" = 0 ] && [ "$gateway_on_lan" = 0 ] \
-        || die 1 "--pubkey, --token-*, --ca-file, --pin and --gateway-on-lan need --gateway-url"
+    [ -z "$pubkey$pubkey_file$token_file$ca_file$pin$gateway_relays" ] && [ "$token_stdin" = 0 ] && [ "$gateway_on_lan" = 0 ] \
+        || die 1 "--pubkey, --token-*, --ca-file, --pin, --gateway-relays and --gateway-on-lan need --gateway-url"
 fi
 
 # ---- 2. Tools and host facts --------------------------------------------------------------------
@@ -600,6 +633,10 @@ done
 # with a password file that no longer matches it, so the existing file is carried over (never printed, CWE-532).
 keep_windows_password=""
 if [ "$force" = 1 ] && [ -f secrets/windows_password ]; then keep_windows_password="$(tr -d '\r\n' < secrets/windows_password)"; fi
+# The relay key's volume name (setup.sh --relay) is carried over the same way: it fixes the gateway's relay name,
+# which nodes and their join files use.
+keep_reach_volume=""
+if [ -f .env ]; then keep_reach_volume="$(sed -n 's/^P2P_REACH_KEY_VOLUME=//p' .env | head -n 1)"; fi
 if [ "$force" = 1 ]; then
     # A running stack keeps the certificate, keys and secrets it read at start, and `up` does not recreate a
     # container whose settings did not change, so new files would sit beside old containers (the gateway
@@ -659,6 +696,7 @@ fi
 files="compose.yml" profiles=""
 add_profile() { profiles="${profiles:+$profiles,}$1"; }
 [ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
+[ -n "$relay" ] && files="$files:compose.reach-gateway.yml"
 [ "$mode" = local ] && add_profile gateway
 # The gateway role runs no node: P2P_NODE_SCALE=0 (compose.yml scale), written to .env below.
 node_scale=1; [ "$role" = gateway ] && node_scale=0
@@ -717,7 +755,34 @@ relay_lines=""
 if [ "$mode" = remote ]; then
     relay_lines="# Gateway relay (remote mode): the node's one way out, to this gateway address only.
 P2P_RELAY_TARGETS=$relay_target
-P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan"
+P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
+# A gateway behind NAT (setup.sh --gateway-relays, ADR-026): its relays; empty = off.
+P2P_RELAY_REACH_RELAYS=$gateway_relays"
+fi
+
+# A gateway behind NAT (setup.sh --relay, ADR-026): the connectivity agent's own key, in its own named volume. The
+# volume name is kept from an earlier .env, so the relay name (the gateway's address for nodes and in join files)
+# survives setup.sh --force. p2preach keygen creates the key once (O_EXCL, 0600, UID 10008) and prints its id.
+# SECURITY: the key is made and read only inside the reach image, with no network, no capabilities and a read-only
+# root; the host never holds it (NIST SC-12, CWE-732). The command has no outside input (CWE-78).
+reach_lines="" reach_name=""
+if [ -n "$relay" ]; then
+    reach_volume="$keep_reach_volume"
+    match "$reach_volume" "$reach_volume_re" || reach_volume="p2p-reach-key-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+    if [ "$build" = 1 ]; then
+        docker build -q --target reach -t p2p-ai/reach:dev -f "$(hostpath "$here/../Dockerfile.egress")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the connectivity agent (p2p-ai/reach:dev) failed"
+    fi
+    reach_out="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --mount "type=volume,source=$reach_volume,target=/key" p2p-ai/reach:dev keygen --out /key/reach-key 2>/dev/null)" \
+        || die 4 "creating the connectivity agent's key failed"
+    reach_name="$(printf '%s\n' "$reach_out" | sed -n 2p)"
+    match "$reach_name" "$reach_name_re" || die 4 "the connectivity agent printed no relay name"
+    reach_lines="# Gateway behind NAT (setup.sh --relay; docs/configuration/volunteer-compose.md): nodes reach this gateway as
+# https://\$P2P_REACH_NAME:8090 through the relay. P2P_REACH_NAME is read by the desktop app for join files.
+P2P_REACH_RELAY=$relay
+P2P_REACH_KEY_VOLUME=$reach_volume
+P2P_REACH_NAME=$reach_name"
 fi
 
 # Addresses the probes must NOT reach: this host's default router and its own LAN address. Best effort;
@@ -809,6 +874,7 @@ P2P_EGRESS_MODE=${web/off/docs}
 P2P_NODE_MCP_NODE_PATH=$mcp_path
 $gw_tools
 $relay_lines
+$reach_lines
 $broker_lines
 $windows_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
@@ -820,7 +886,7 @@ EOF
 
 # ---- 5. Own gateway: a local CA and the gateway's certificate ------------------------------------
 if [ "$mode" = local ]; then
-    names="gateway,localhost,127.0.0.1${public_host:+,$public_host}"
+    names="gateway,localhost,127.0.0.1${public_host:+,$public_host}${reach_name:+,$reach_name}"
     if [ "$build" = 1 ]; then
         docker build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the certificate tool (p2p-ai/ingress:dev) failed"
@@ -1046,16 +1112,22 @@ if [ "$role" = gateway ]; then
         pin_line="$(openssl x509 -in tls/server/tls.crt -outform DER 2>/dev/null | openssl dgst -sha256 2>/dev/null | sed 's/^.*= *//' || true)"
         match "$pin_line" "$hex64_re" || pin_line=""
     fi
+    # Behind NAT (--relay) nodes use the relay name and the relay; otherwise the public host name.
+    node_addr="https://$public_host:8090" relay_args="" lan_hint="
+            (plus --gateway-on-lan when $public_host is a private address)"
+    if [ -n "$reach_name" ]; then
+        node_addr="https://$reach_name:8090" relay_args=" --gateway-relays $relay" lan_hint="
+            (no port forwarding needed: nodes reach this gateway through the relay $relay)"
+    fi
     cat <<MSG
 
 Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
   API (HTTPS, this machine only): https://127.0.0.1:8080   Admin key: $here/secrets/admin_key (keep it private)
-  Give each node operator: the gateway id ($gateway_id), the address https://$public_host:8090, the public key in
+  Give each node operator: the gateway id ($gateway_id), the address $node_addr, the public key in
   $here/gateway/gateway_public_key_hex, the CA certificate $here/gateway/ca.pem${pin_line:+, and the pin $pin_line}.
   Send the enrollment token ($here/secrets/enroll_token) privately, never in a public channel.
-  They run: ./setup.sh --gateway-url https://$public_host:8090 --gateway-id $gateway_id --pubkey-file gateway_public_key_hex \\
-              --ca-file ca.pem${pin_line:+ --pin $pin_line} --token-stdin < enroll_token
-            (plus --gateway-on-lan when $public_host is a private address)
+  They run: ./setup.sh --gateway-url $node_addr$relay_args --gateway-id $gateway_id --pubkey-file gateway_public_key_hex \\
+              --ca-file ca.pem${pin_line:+ --pin $pin_line} --token-stdin < enroll_token$lan_hint
   Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in $here)
 MSG
 elif [ "$mode" = local ]; then

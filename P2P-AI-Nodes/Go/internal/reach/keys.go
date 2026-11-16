@@ -12,12 +12,14 @@ package reach
 //   - CWE-367: the file is opened, then checked with Stat on the open handle, so the file checked is the file read.
 //   - CWE-732, CWE-321: a key file that group or others can read is refused on POSIX systems.
 //   - CWE-770: key files are at most 256 bytes and CA files at most 1 MiB.
-//   - The agent never creates or writes a key (NIST SC-12: one owner of the key's life cycle, the gateway).
+//   - The agent never writes the gateway's discovery key (NIST SC-12: its owner is the gateway). Only `keygen`
+//     creates a key of the agent's own, new, with O_EXCL and mode 0600.
 //
 // Dependencies: Go standard library only.
 
 import (
 	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/x509"
 	"encoding/hex"
 	"errors"
@@ -73,4 +75,35 @@ func LoadCAFile(path string) (*x509.CertPool, error) {
 		return nil, errors.New("no PEM certificate in CA file")
 	}
 	return pool, nil
+}
+
+// LoadOrCreateSeedKey returns the key in path, creating it first when the file does not exist (p2preach keygen,
+// for a gateway agent that has its own key instead of the gateway's discovery key).
+//
+// Security: a new seed comes from crypto/rand and is written with O_EXCL and mode 0600, so an existing file or a
+// planted link is never followed or overwritten (CWE-59, CWE-362, CWE-338); a failed write removes the partial file.
+func LoadOrCreateSeedKey(path string) (ed25519.PrivateKey, bool, error) {
+	if _, err := os.Lstat(path); err == nil {
+		k, err := LoadSeedKey(path)
+		return k, false, err
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, false, errors.New("cannot read key file")
+	}
+	seed := make([]byte, ed25519.SeedSize)
+	if _, err := rand.Read(seed); err != nil {
+		return nil, false, errors.New("random source failed") // SECURITY: fail closed
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return nil, false, errors.New("cannot create key file")
+	}
+	_, werr := f.WriteString(hex.EncodeToString(seed))
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr != nil {
+		_ = os.Remove(path)
+		return nil, false, errors.New("cannot write key file")
+	}
+	return ed25519.NewKeyFromSeed(seed), true, nil
 }

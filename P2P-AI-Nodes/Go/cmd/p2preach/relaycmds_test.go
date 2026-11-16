@@ -136,3 +136,30 @@ func TestRelayCommandArguments(t *testing.T) {
 		t.Errorf("allow-list: %v %v", m, err)
 	}
 }
+
+func TestKeygen(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "reach-key")
+	code, out1, _ := runArgs("keygen", "--out", p)
+	if code != 0 {
+		t.Fatalf("keygen: %d", code)
+	}
+	st, _ := os.Stat(p)
+	if st.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", st.Mode().Perm())
+	}
+	lines := strings.Fields(out1)
+	if len(lines) != 2 || lines[1] != reach.RelayName(lines[0]) {
+		t.Fatalf("output %q", out1)
+	}
+	// A second run reads the same key and prints the same id (never overwrites, CWE-59).
+	if code, out2, _ := runArgs("keygen", "--out", p); code != 0 || out2 != out1 {
+		t.Errorf("second run: %d %q", code, out2)
+	}
+	_ = os.Chmod(p, 0o644)
+	if code, _, _ := runArgs("keygen", "--out", p); code != 1 {
+		t.Error("a group-readable key was accepted")
+	}
+	if code, _, _ := runArgs("keygen"); code != 2 {
+		t.Error("keygen without --out accepted")
+	}
+}

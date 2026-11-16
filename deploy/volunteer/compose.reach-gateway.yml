@@ -1,0 +1,57 @@
+# deploy/volunteer/compose.reach-gateway.yml -- overlay: nodes reach this gateway through a relay, no port forwarding.
+#
+# Purpose: a gateway behind NAT (role gateway, or both with --serve-nodes) cannot take connections from other
+# machines without a forwarded port. With setup.sh --relay URL this overlay runs the connectivity agent
+# (p2preach serve, ADR-026 phase 1): it holds an outbound TLS tunnel to the relay, and the relay hands it each node
+# that dials <gateway id>.reach.p2p-ai.invalid:8090. The agent forwards that node to the gateway's node port and
+# nowhere else. The gateway is unchanged and still runs its own TLS, pin and enrollment checks with the node.
+#
+# Security:
+#   - The agent's key (the relay name's identity) is created by setup.sh with p2preach keygen in its own named
+#     volume, mode 0600, owned by UID 10008; nothing else mounts it (CWE-732, NIST SC-12).
+#   - --forward lists one port, the gateway's node port, so the relay cannot reach anything else (CWE-441).
+#   - TLS to the relay is always verified (system CA bundle in the image, CWE-295).
+#   - reach_internal is internal with no host address on its bridge: only the agent and the gateway are on it.
+#     reach_out is the agent's own outbound bridge, shared with nothing (NIST SC-7).
+#   - Non-root, no capabilities, read-only root, small limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28).
+# Every setting: docs/configuration/volunteer-compose.md ("Relay for a gateway behind NAT").
+services:
+  gateway:
+    networks: { reach_internal: {} }
+
+  reach-agent:
+    image: ${P2P_REACH_IMAGE:-p2p-ai/reach:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+      target: reach
+    depends_on:
+      gateway: { condition: service_started }
+    command: ["serve", "--relay", "${P2P_REACH_RELAY:?Set P2P_REACH_RELAY in .env (setup.sh --relay)}",
+              "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090"]
+    volumes:
+      - reach_key:/key:ro
+    networks: [reach_internal, reach_out]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10008:10008"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    restart: unless-stopped
+
+volumes:
+  # Kept across setup.sh --force runs: the key is the gateway's relay name, which nodes' join files name.
+  reach_key:
+    name: ${P2P_REACH_KEY_VOLUME:?Set P2P_REACH_KEY_VOLUME in .env (setup.sh --relay)}
+
+networks:
+  # SECURITY: internal, no host address on the bridge (the settings of compose.yml's x-internal-net, repeated).
+  reach_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  reach_out: {}

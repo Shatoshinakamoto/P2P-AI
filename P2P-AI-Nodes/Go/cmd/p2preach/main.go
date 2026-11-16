@@ -43,7 +43,7 @@ import (
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
 
-const version = "0.2.0"
+const version = "0.2.1"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -71,6 +71,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serveCmd(args[1:], stderr)
 	case "dial":
 		return dialCmd(args[1:], stderr)
+	case "keygen":
+		return keygenCmd(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "p2preach "+version)
 		return 0
@@ -81,7 +83,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|version [flags] (see docs/commands/p2preach.md)")
+	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|keygen|version [flags] (see docs/commands/p2preach.md)")
 }
 
 // natcheck runs the NAT check and prints a short text or JSON report.

@@ -35,6 +35,9 @@ struct Raw {
     tls_pins: Vec<String>,
     #[serde(default)]
     ca_pem: Option<String>,
+    /// Relays of a gateway behind NAT (ADR-026), 1 to 4 https URLs; only with a relay-name `gateway_url`.
+    #[serde(default)]
+    reach_relays: Option<Vec<String>>,
     enroll_token: String,
     created: String,
     expires: String,
@@ -47,6 +50,8 @@ pub struct JoinFile {
     pub gateway_pubkey_hex: String,
     pub tls_pins: Vec<String>,
     pub ca_pem: Option<String>,
+    /// The relays of a gateway behind NAT; empty for an ordinary gateway.
+    pub reach_relays: Vec<String>,
     pub expires_unix: i64,
     token: String,
 }
@@ -122,6 +127,26 @@ fn https_url(s: &str) -> bool {
             && p.parse::<u32>().is_ok_and(|n| (1..=65535).contains(&n))
     });
     host_ok && port_ok
+}
+
+/// The suffix of a relay name, `<40 hex gateway id>.reach.p2p-ai.invalid` (ADR-026; ".invalid" never resolves).
+pub const REACH_SUFFIX: &str = ".reach.p2p-ai.invalid";
+
+/// True when `host` is a relay name: 40 lowercase hex characters and [`REACH_SUFFIX`] (setup.sh `reach_name_re`).
+pub fn is_reach_host(host: &str) -> bool {
+    host.strip_suffix(REACH_SUFFIX).is_some_and(|id| {
+        id.len() == 40
+            && id
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+
+/// The host of an `https://host[:port][/]` URL that [`https_url`] accepted.
+fn url_host(s: &str) -> &str {
+    let rest = s.strip_prefix("https://").unwrap_or(s);
+    let rest = rest.strip_suffix('/').unwrap_or(rest);
+    rest.rsplit_once(':').map_or(rest, |(h, _)| h)
 }
 
 /// Parses `YYYY-MM-DDTHH:MM:SSZ` (UTC) into Unix seconds; anything else is None.
@@ -239,6 +264,18 @@ impl JoinFile {
         if r.ca_pem.as_deref().is_some_and(|c| !single_cert_pem(c)) {
             return Err(JoinError::Field("CA certificate"));
         }
+        // SECURITY: relays come only with a relay-name gateway URL and a relay-name URL only with relays; each is
+        // an https URL that is not itself a relay name (CWE-20, CWE-918). setup.sh checks them again.
+        let reach_relays = r.reach_relays.unwrap_or_default();
+        let relayed = is_reach_host(url_host(&r.gateway_url));
+        if relayed != !reach_relays.is_empty()
+            || reach_relays.len() > 4
+            || !reach_relays
+                .iter()
+                .all(|u| https_url(u) && !is_reach_host(url_host(u)))
+        {
+            return Err(JoinError::Field("gateway relays"));
+        }
         // The token is opaque text from the gateway: printable ASCII without spaces, bounded.
         if !all(&r.enroll_token, 512, |b| b.is_ascii_graphic()) || r.enroll_token.len() < 16 {
             return Err(JoinError::Field("enrollment token"));
@@ -257,6 +294,7 @@ impl JoinFile {
             gateway_pubkey_hex: r.gateway_pubkey_hex,
             tls_pins: r.tls_pins,
             ca_pem: r.ca_pem,
+            reach_relays,
             expires_unix: expires,
             token: r.enroll_token,
         })
@@ -281,6 +319,12 @@ impl JoinFile {
         out.insert("gateway-id".to_string(), json!(self.gateway_id));
         out.insert("pubkey".to_string(), json!(self.gateway_pubkey_hex));
         out.insert("pin".to_string(), json!(self.tls_pins.join(",")));
+        if !self.reach_relays.is_empty() {
+            out.insert(
+                "gateway-relays".to_string(),
+                json!(self.reach_relays.join(",")),
+            );
+        }
         out.insert("token".to_string(), json!(path_str(&token_path)?));
         if let Some(ca) = &self.ca_pem {
             let ca_path = dir.join("gateway-ca.pem");
