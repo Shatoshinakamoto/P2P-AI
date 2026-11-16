@@ -49,6 +49,10 @@ front end for end users.
 
 ### 3.1 Why not "STUN"
 
+> **Superseded 2026-11-16** by [nat-traversal-design.md](nat-traversal-design.md) (ADR-026, proposed): since ADR-025
+> many gateways are volunteers' home PCs behind NAT, so real STUN, hole punching and a relay are now designed. The
+> bootstrap and registry described here stay as they are.
+
 STUN reveals a host's public address to a peer behind NAT. Gateways are servers that already have a reachable address,
 so there is nothing for STUN to solve. What is needed is a **bootstrap and registry**: where do I learn that gateway X
 exists, with which key, and is it alive. The word "STUN-style" in the request is read as that (an open question for the

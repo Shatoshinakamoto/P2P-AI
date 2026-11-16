@@ -822,3 +822,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_075155Z_desktop_29da40f,2026-11-16T07:51:55Z,desktop,29da40f,,cloud container,pass,,,,"Desktop core 26 tests (current_setup new), clippy, fmt; view 9 tests and build"
 2026-11-16_144948Z_desktop_e7d43f8,2026-11-16T14:49:48Z,desktop,e7d43f8,claude/project-thread-ewve7w,user PC (Windows),pass,,,,Desktop app on Windows: Check this computer shows Docker and Ollama (dk13)
 2026-11-16_144953Z_desktop_e7d43f8,2026-11-16T14:49:53Z,desktop,e7d43f8,claude/project-thread-ewve7w,cloud container,pass,,,,Desktop core and view checks for the host check (cloud)
+2026-11-16_151904Z_reach-design_66e7b44,2026-11-16T15:19:04Z,reach-design,66e7b44,,cloud container,pass,,,,CVE lookup for quic-go proposed by the NAT traversal design (ADR-026)

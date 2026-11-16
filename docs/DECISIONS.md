@@ -530,3 +530,37 @@ Volunteers get one app and one setup. Five node images still have to be built, s
 ### Security notes
 
 Isolation of the volunteer design is unchanged. The app uses typed, allow-listed IPC with no shell (CWE-20, CWE-78), keeps secrets in the OS keychain or owner-only files (NIST IA-5, CWE-522, CWE-532), checks certificates and pins (CWE-295, NIST SC-8, SC-12), and touches only labelled containers (NIST AC-6). Docker socket access is root-equivalent on Linux; the docs say so and point to rootless Docker or Podman.
+
+## ADR-026 — NAT Traversal Without Port Forwarding: One Connectivity Agent at the Edge
+
+* **Status:** Accepted 2026-11-16 by the maintainer's answer "Go with recommendations" to the seven questions in section 10 of the design (every question on option a). Phases 0 and 1 are being built.
+* **Deciders:** the maintainer; thread "Design STUN auto-connect without port forwarding".
+* **Sources:** maintainer request 2026-11-16; [features/nat-traversal-design.md](features/nat-traversal-design.md); TandemForge `docs/p2p-cluster-rooms.md` (commit `690fb00`); ADR-021, ADR-024, ADR-025; [features/egress-proxy.md](features/egress-proxy.md).
+
+### Context
+
+Nodes and federation members only dial out, but gateways and hubs must be reachable, which today means port forwarding. Since ADR-025 many gateways are volunteers' home PCs. ADR-021 section 3.1 ("Why not STUN") assumed gateways are public servers; that no longer holds. TandemForge already connects peers behind NAT with STUN, hole punching and a relay fallback. Nodes in the volunteer Docker setup cannot send UDP: their only way out is the `gateway-relay` CONNECT proxy.
+
+### Options
+
+| | A. Native traversal in every gateway and node language | B. One Go connectivity agent at the edge (node side replaces `gateway-relay`, gateway side forwards to the local listener) | C. Port TandemForge's own UDP protocol | D. Overlay network (WireGuard, Tailscale) |
+|---|---|---|---|---|
+| Languages covered | each needs STUN, QUIC, relay, rendezvous | all, with no code change | each needs a port | all, but an external daemon |
+| Sandboxed volunteer node | needs UDP out of the sandbox | unchanged | needs UDP out of the sandbox | needs a TUN device (root) |
+| Crypto | TLS 1.3 per language | TLS 1.3 end to end, unchanged | own frame format, ChaCha20 only (not FIPS) | WireGuard (not FIPS) |
+| Attack surface | five to nine copies | one | five to nine copies | large, third party |
+
+### Decision
+
+* Option B: a connectivity ladder (LAN, public or port-forwarded, opt-in router mapping, QUIC hole punching after STUN, relay), raced, fastest verified path wins; every path ends in the existing TLS, pin, enrollment and challenge checks.
+* Rendezvous on the existing directories and hubs, signed by the pinned keys; relays are an opt-in role of public gateways and hubs, forward only to registered gateways, and never see plaintext.
+* Port forwarding stays a supported path and is never asked for; `reach: auto` is the default.
+* Phases: 0 protocol and NAT self-test, 1 relay (removes port forwarding everywhere), 2 rendezvous and hole punching (adds quic-go), 3 federation, 4 router mapping, 5 desktop panel, 6 optional native Go, 7 TURN and mDNS, 8 TandemForge interop.
+
+### Consequences
+
+One agent to build, fuzz and patch instead of nine. Gateways and nodes of every language gain traversal without code changes, at the cost of one local hop. Relay operators spend bandwidth and see metadata (who and when, not what). quic-go becomes a dependency of the agent in phase 2.
+
+### Security notes
+
+Threat model R1 to R12 in the design: TLS end to end with pinned keys (NIST SC-8, SC-23, IA-3; CWE-295, CWE-345), traversal confers no trust (CWE-807), signed and replay-protected candidates with the `p2pegress` address policy against reflection (CWE-918, CWE-294, CWE-406), relays that are not open proxies (CWE-441), quotas (CWE-400, CWE-770; NIST SC-5), truncated IPs in logs (CWE-532), FIPS-capable TLS 1.3 suites (FIPS 140-3; SP 800-52r2).

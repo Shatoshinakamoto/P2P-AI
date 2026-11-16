@@ -1,0 +1,11 @@
+id: 2026-11-16_151904Z_reach-design_66e7b44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.7
+commit: 66e7b44835cf4b5347fa7e388698a12849013efc
+machine: cloud
