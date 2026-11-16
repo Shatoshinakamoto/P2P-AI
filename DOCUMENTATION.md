@@ -18594,9 +18594,11 @@ that plan:
 
 * **The node HTTP API stays exactly as it is** (hello, auth, heartbeat, signed envelopes, events). Traversal only
   changes how the TCP bytes travel.
-* **From phase 1 the Python node is covered** with no code change, through `p2preach dial` (a local CONNECT proxy, the
-  same way the node uses `gateway-relay` today, `P2P_NODE_GATEWAY_PROXY`). TandemForge would ship the agent binary
-  beside the app, as the P2P-AI desktop app will.
+* **The Python node is covered through `p2preach dial`** plus the Python node's `gateway_dial` setting (added
+  2026-11-16, NODE-SPEC section 10). `dial` is a plain loopback forwarder, not a CONNECT proxy, so the node points its
+  gateway TCP at it and keeps TLS to the relay name. TandemForge ships the agent beside the app (built in TandemForge
+  phase 3, [tandemforge-interop.md](docs/features/tandemforge-interop.md)). *Corrected 2026-11-16: this line first said `dial` was a
+  CONNECT proxy and that no node change was needed.*
 * **If TandemForge should not ship an extra binary**, a native Python `dial` side moves forward from phase 6 to right
   after phase 2. It would reuse TandemForge's tested STUN classification, candidate gathering, keepalive and punching
   logic (`rooms/stun.py`, `rooms/transport.py`), and carry the node's TLS stream over QUIC with aioquic instead of
@@ -26693,7 +26695,7 @@ None added.
 **Status:** design, 2026-11-16. Asked by Pheonix on 2026-11-16 ("tandemforge would be able to do all the things our
 volunteers do"). Pheonix answered the eight design questions the same day (ADR-028, section 8). Phase 0 (this page, the
 NODE-SPEC field and the ADRs in both repositories) is merged; phase 1 (a gateway as a TandemForge model provider) and
-phase 2 (TandemForge as an inference-only node) are built.
+phase 2 (TandemForge as an inference-only node) and phase 3 (discovery and gateways behind NAT) are built.
 TandemForge side: `docs/p2p-ai-interop.md` and `docs/decisions/ADR-0006-p2p-ai-networks.md` in the TandemForge
 repository.
 
@@ -26781,14 +26783,14 @@ assessment.
 
 ### 4. How to use it
 
-Phases 1 and 2 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.md`. Phases:
+Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.md`. Phases:
 
 | Phase | Repository | What |
 |---|---|---|
 | 0 | both | This page, NODE-SPEC `isolation`, ADR-028, TandemForge ADR-0006 |
 | 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
-| 3 | TandemForge | Discovery and auto-connect; `p2preach` next to the app; later the native Python dial side |
+| 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
 | 4 | both | Host runner, execution policy, OS adapters (Linux first), container auto-detect; gateway rules of section 2.2 |
 | 5 | TandemForge | Workspace tools and sessions under the runner |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
@@ -26810,7 +26812,10 @@ Objects, `aioquic` for the native Python dial side.
 * Gateways send chat jobs with origin `public` (or `public_network`), never `owner` or `trusted`, so a node in mode
   `PRIVATE` or `TRUSTED` gets no chat work (`peerServesOrigin` in the Go gateway). TandemForge therefore offers only
   `PUBLIC` and `ADMIN_ONLY`; found while building phase 2.
-* Join files with `reach_relays` (gateways behind NAT) are refused by TandemForge until phase 3 ships `p2preach`.
+* Gateways behind NAT are joined only from a join file: a discovery advert carries no certificate pin, and a public CA
+  cannot issue a certificate for a `.invalid` relay name.
+* The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
+  it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
 ### 7. Troubleshooting
 
@@ -26840,6 +26845,11 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   tests ([run](HistoryTest/runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md)); end to end against a real Go
   gateway with TLS from a private CA, a pin and node approval on, 12 of 12 checks: attached, no work before approval,
   approved by peer id, chat answered by the TandemForge node ([run](HistoryTest/runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md)).
+* Phase 3 (TandemForge commit `d188007`, P2P-AI `9ff43ce`): P2P-AI's Python node suite with `gateway_dial`, 869 passed and
+  7 skipped ([run](HistoryTest/runs/2026-11-16_234940Z_node-python_d26ae89/RUN.md)); TandemForge's suite, 554 passed
+  and 1 skipped ([run](HistoryTest/runs/2026-11-16_235457Z_tandemforge_d188007/RUN.md)); end to end as an ordinary
+  user through a real `p2preach relay` and `serve` to a Go gateway with TLS, a pin and approval on, 13 of 13 checks,
+  including a wrong pin that never registers ([run](HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
 Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

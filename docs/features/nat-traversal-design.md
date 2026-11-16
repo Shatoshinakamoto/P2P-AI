@@ -321,9 +321,11 @@ that plan:
 
 * **The node HTTP API stays exactly as it is** (hello, auth, heartbeat, signed envelopes, events). Traversal only
   changes how the TCP bytes travel.
-* **From phase 1 the Python node is covered** with no code change, through `p2preach dial` (a local CONNECT proxy, the
-  same way the node uses `gateway-relay` today, `P2P_NODE_GATEWAY_PROXY`). TandemForge would ship the agent binary
-  beside the app, as the P2P-AI desktop app will.
+* **The Python node is covered through `p2preach dial`** plus the Python node's `gateway_dial` setting (added
+  2026-11-16, NODE-SPEC section 10). `dial` is a plain loopback forwarder, not a CONNECT proxy, so the node points its
+  gateway TCP at it and keeps TLS to the relay name. TandemForge ships the agent beside the app (built in TandemForge
+  phase 3, [tandemforge-interop.md](tandemforge-interop.md)). *Corrected 2026-11-16: this line first said `dial` was a
+  CONNECT proxy and that no node change was needed.*
 * **If TandemForge should not ship an extra binary**, a native Python `dial` side moves forward from phase 6 to right
   after phase 2. It would reuse TandemForge's tested STUN classification, candidate gathering, keepalive and punching
   logic (`rooms/stun.py`, `rooms/transport.py`), and carry the node's TLS stream over QUIC with aioquic instead of

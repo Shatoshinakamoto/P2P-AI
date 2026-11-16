@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "36947454483e45b1ab303b76a201fac3ee0882343e136387a7bfa57856997c45",
+   "size": 2612
+  },
+  "artifacts/tf_reach_e2e.py": {
+   "sha256": "9e2cf40239640e4c1adf487066ff420314a4f8424430cdc6e43da69757e4bc80",
+   "size": 13424
+  },
+  "command.txt": {
+   "sha256": "2bfd49a0e1e9e2c56a3d0682a352fee241b60ab8782c0cefba2c846cd0c7af0e",
+   "size": 334
+  },
+  "environment.md": {
+   "sha256": "dcd27ccf1fe04e3190ee3c0ef990f187e4199d997ca797a5f6e4ccf2172ee3c8",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "1b66c2c7aa318969ac95b119850a2db005c169e8ff0916e1d1bf72ae1102e817",
+   "size": 740
+  },
+  "results/summary.txt": {
+   "sha256": "8811df8e5b0578ef5b5ef4b689780353ba2a89b84d9c04a7703d9799488ab602",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72b93cd80b918e12ab2c5eca3f44100d0c810eb507981d1a17e5bf0aaa5729a7",
+  "run_id": "2026-11-16_235457Z_tandemforge_d188007"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "d188007",
+  "count_unit": "",
+  "date_utc": "2026-11-16T23:56:07Z",
+  "dirty": false,
+  "duration_s": 10.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "9ff43ce",
+  "id": "2026-11-16_235607Z_tandemforge_d188007",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_reach_e2e.py": {
+    "secret": 2
+   }
+  },
+  "requested_by": "TandemForge interop thread, phase 3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge node behind a real p2preach relay to a NAT-style Go gateway (ADR-0006 phase 3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
