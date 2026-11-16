@@ -1,0 +1,21 @@
+# P2P-AI-Desktop/core/Cargo.toml -- the desktop app's Rust core, kept free of any GUI so it builds and is tested
+# everywhere (restructure step 6, docs/restructure/desktop-app.md). The Tauri shell links this crate.
+# SECURITY: three widely used crates, the same as the Rust gateway uses (serde, serde_json, regex). regex runs in
+# linear time, so the options list's patterns cannot cause ReDoS (CWE-1333). Versions are locked in Cargo.lock and
+# checked with cargo audit in CI (NIST SP 800-161, SSDF PW.4).
+[package]
+name = "p2p-desktop-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "P2P-AI desktop app core: reads deploy/volunteer/options.json, checks choices, builds the setup argument list"
+publish = false
+
+[lib]
+name = "p2p_desktop_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"

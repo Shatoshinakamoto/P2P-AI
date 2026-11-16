@@ -1,0 +1,117 @@
+# Desktop app: the Node view (phase 1)
+
+**Added 2026-11-15** (restructure step 6; [plan](../restructure/desktop-app.md), [ADR-025](../DECISIONS.md)).
+Code: [`P2P-AI-Desktop/app`](../../P2P-AI-Desktop/app). Its rules live in the [core](desktop-app-core.md).
+
+## 1. Overview
+
+One window instead of setup commands. A volunteer picks the `deploy/volunteer` folder of a release, chooses Node,
+Node and gateway, or Gateway in the header switch, fills in the settings (every setting has a hover hint), optionally
+imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. Every setting comes from
+`deploy/volunteer/options.json`, so a new setup option shows up in the app with no app change.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant V as Webview (TypeScript)
+  participant R as Rust shell (Tauri commands)
+  participant C as p2p-desktop-core
+  participant S as setup.sh / setup.ps1
+  participant D as docker compose -p p2p-volunteer
+  V->>R: load_options(dir)
+  R->>C: Catalog::from_json
+  R-->>V: the checked list
+  V->>R: import_join(path)
+  R->>C: JoinFile::parse, write token 0600
+  R-->>V: node choices (token as a file path)
+  V->>R: run_setup(dir, request)
+  R->>C: build_args (allow-lists, requires, confirmations)
+  R->>S: spawn with the argument list (no shell)
+  V->>R: compose(start|stop), status
+  R->>D: fixed arguments, our project only
+```
+
+| Part | File | Job |
+|---|---|---|
+| View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
+| View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
+| Shell | `src-tauri/src/main.rs` | Six commands: `load_options`, `preview_command`, `import_join`, `run_setup`, `status`, `compose` |
+| Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
+
+On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only six typed commands exist | CWE-78, NIST AC-6 |
+| Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
+| A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
+| Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
+| The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
+| Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
+| Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
+| A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
+| The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
+
+This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
+
+## 4. How to use it
+
+```bash
+cd P2P-AI-Desktop/app
+npm ci                 # from the lockfile
+npm test               # view logic tests
+npm run tauri dev      # opens the window (needs Rust; on Linux also webkit2gtk 4.1)
+npm run tauri build    # an installer for this platform
+```
+
+In the window: type the full path of `deploy/volunteer` and press **Open**; pick the role; for **Node**, type the join
+file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
+command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](../commands/desktop-app.md).
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check (2026-11-15) |
+|---|---|---|---|
+| tauri / tauri-build (Rust) | 2.12.5 / 2.7.4 | window and IPC | OSV.dev: none for tauri; 420 locked crates checked, see below |
+| @tauri-apps/api, @tauri-apps/cli (npm) | 2.12.4 | IPC from the view; build tool | `npm audit`: 0 vulnerabilities |
+| typescript | 7.0.2 | type check (dev) | `npm audit`: 0 |
+| vite | 8.3.8 | builds the view (dev) | `npm audit`: 0 |
+| @types/node | 22.20.5 | types for the tests (dev) | `npm audit`: 0 |
+
+**Known advisories (accepted risk, Linux builds only):** Tauri's Linux GTK 3 stack locks `glib` 0.18.5
+(RUSTSEC-2024-0429, an unsound `VariantStrIter` iterator, fixed in glib 0.20, which the GTK 3 bindings cannot use) and
+`proc-macro-error` 1.0.4 (RUSTSEC-2024-0370, unmaintained, used at build time). The app never calls
+`VariantStrIter`. CI's `cargo audit` ignores exactly these two, and [SECURITY-LOG](../SECURITY-LOG.md) records it.
+
+## 6. Limitations and known risks
+
+* Phase 1 only: no Gateway view yet (join file writing, node approval and admin pages are phase 2).
+* Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
+* `run_setup` waits for setup to finish and then shows its output (no live log yet).
+* The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
+* The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The window has not yet been opened and tried by a person.
+* No installer yet: `npm run tauri build` makes one, unsigned until step 8.
+
+## 7. Troubleshooting
+
+| Message | Fix |
+|---|---|
+| `choose the deploy/volunteer folder of a P2P-AI release` | Type the full path of the folder that has `setup.sh` and `options.json` |
+| `Docker was not found` | Install and start Docker Desktop |
+| `<id>: confirm this choice first` | Press the button again and answer both questions |
+| `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
+
+## 8. Test evidence
+
+* [2026-11-15_213500Z_desktop_5f06881](../../HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](../../HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](../../HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).
+* [2026-11-15_174208Z_desktop_852d893](../../HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
+  all passed. The Tauri shell was not compiled.
+* Windows PC builds (Rust 1.99.1 MSVC, Visual Studio 2026, WebView2 157):
+  [2026-11-15_174441Z_desktop_210c71f](../../HistoryTest/runs/2026-11-15_174441Z_desktop_210c71f/RUN.md) **fail** (no
+  `icon.ico`), [2026-11-15_175419Z_desktop_cd8828d](../../HistoryTest/runs/2026-11-15_175419Z_desktop_cd8828d/RUN.md)
+  partial (one clippy finding), [2026-11-15_175837Z_desktop_200686a](../../HistoryTest/runs/2026-11-15_175837Z_desktop_200686a/RUN.md) **pass**: view checks, clippy with
+  warnings as errors, shell tests 2 of 2, release build `p2p-desktop.exe` (10.7 MB), core 13 of 13.

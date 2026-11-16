@@ -1,0 +1,11 @@
+id: 2026-11-15_212700Z_desktop_200686a
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 200686a0
+machine: pc

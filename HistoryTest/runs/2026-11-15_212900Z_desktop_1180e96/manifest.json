@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c493afa0abb11e4716bef2b891f7b41c731fb2138628ed26fab2bccdd5054dd5",
+   "size": 2625
+  },
+  "artifacts/dk5-build.cmd": {
+   "sha256": "f280417e76f1772c7a2c7981a71f81d2c5d7f39d8366bf70514180099debd6a3",
+   "size": 1451
+  },
+  "artifacts/dk5-show-command-both.jpg": {
+   "sha256": "5b9bf97926076f6e58552db58f8d799de639566578fa7ab3d4652ec3dc7dcd62",
+   "size": 48769
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3264ca68c1ae15a9858259456de36e2376ebb6d96124fe083ecda7fb312decb5",
+   "size": 128
+  },
+  "logs/dk5.txt": {
+   "sha256": "c5c2436665963249ed0c6b5cc053bfa304e0eff2eb4f204c29c98a2563c8f12c",
+   "size": 3850
+  },
+  "results/summary.txt": {
+   "sha256": "8a44782d125b7c0584d6f8e0b582304beb185d52ccb8e00980fffa784067d050",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b752eb5593eefca5cd49fd9b16ad1428cbe82bd50560e35d33ad70c34a317a7",
+  "run_id": "2026-11-15_212700Z_desktop_200686a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#497",
+  "collected_utc": "2026-11-16T02:37:32Z",
+  "commit": "1180e96a",
+  "count_unit": "",
+  "date_utc": "2026-11-15T21:29:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_212900Z_desktop_1180e96",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "logs/dk5.txt": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app release build with the view embedded, and a first use of the window (dk5)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

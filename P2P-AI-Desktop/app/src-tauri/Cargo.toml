@@ -1,0 +1,20 @@
+# P2P-AI-Desktop/app/src-tauri/Cargo.toml -- the desktop app's Tauri shell (restructure step 6, Node view).
+# It only wires typed commands to p2p-desktop-core and spawns setup.sh / docker with fixed argument lists.
+# SECURITY: no Tauri plugins (no shell, fs or http plugin), so the webview can reach nothing but our own commands
+# (docs/restructure/desktop-app.md section 7, CWE-78). Versions are locked in Cargo.lock; cargo audit runs in CI.
+[package]
+name = "p2p-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "P2P-AI desktop app: Node and Gateway views for the deploy/volunteer Docker setup"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+[dependencies]
+p2p-desktop-core = { path = "../../core" }
+tauri = { version = "2.12.5", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

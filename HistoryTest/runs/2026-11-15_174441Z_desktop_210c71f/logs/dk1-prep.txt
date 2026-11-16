@@ -1,0 +1,15 @@
+C:\Users\[REDACTED:username]\.cargo\bin\cargo.exe
+cargo 1.99.1 (5f94df478 2026-08-27)
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+stable-x86_64-pc-windows-gnu (default)
+C:\Program Files\nodejs\node.exe
+v24.21.0
+11.19.0
+INFO: Could not find files for the given pattern(s).
+vswhere.exe
+Visual Studio Community 2026
+
+HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
+    pv    REG_SZ    157.0.4341.57
+
+prep-done

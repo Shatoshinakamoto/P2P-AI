@@ -1,0 +1,109 @@
+
+added 25 packages in 2s
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts
+
+TAP version 13
+# Subtest: another schema is refused
+ok 1 - another schema is refused
+  ---
+  duration_ms: 1.242898
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 2 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 0.489696
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 3 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 0.758576
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 4 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.194125
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 5 - opens options must be confirmed
+  ---
+  duration_ms: 0.164137
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 6 - form input becomes the option's type
+  ---
+  duration_ms: 0.176912
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 89.526915
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                 1.99 kB │ gzip: 0.79 kB
+dist/assets/index-BfwmWNDV.css  1.01 kB │ gzip: 0.48 kB
+dist/assets/index-DHdRTBYa.js   4.71 kB │ gzip: 2.04 kB
+
+✓ built in 90ms
+found 0 vulnerabilities
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-6285084f81d40505)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/join_file.rs (target/debug/deps/join_file-f96b9d4cd287fb96)
+
+running 4 tests
+test utc_times ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/options_list.rs (target/debug/deps/options_list-043d35931b2551e1)
+
+running 9 tests
+test every_opens_option_needs_a_second_confirmation ... ok
+test every_choice_value_becomes_its_flag ... ok
+test bools_numbers_and_requires ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test options_are_limited_to_their_roles ... ok
+test force_is_added_only_when_asked ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

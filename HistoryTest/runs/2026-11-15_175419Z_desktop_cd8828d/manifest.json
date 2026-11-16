@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e5163bc098e884e0b11dc2ca2f3b10f977fef2d7a5e2cb3b45555106f73382c",
+   "size": 1914
+  },
+  "artifacts/dk3-build.cmd": {
+   "sha256": "32d0a849ca7ed500d98e2614ca3bbee50caf03251e9c61916c4797c9730fa237",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "561818362aa4ffb89ec2607be7cb45fb7479a26ff9c3be209ad649a2596c8873",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "c9a020ef9f6057bb8b91eef8481964d978e0a036739212ce3f3fff31cd9916c9",
+   "size": 128
+  },
+  "logs/dk3.txt": {
+   "sha256": "3a912f8f09fd22ce848474d8c95e6de035facee0974cd98863cd8f1cfe20bea3",
+   "size": 24848
+  },
+  "results/summary.txt": {
+   "sha256": "7bd8b45582750798685ed638efb193e15264da245b6a56c1459a39c7d8a65e8c",
+   "size": 223
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3a37c5f1b1c6f8161658b4f1f6b08ef643c3573bfdc0362e4d4def850d3afb7",
+  "run_id": "2026-11-15_175137Z_volunteer_0f80b2e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "2026-11-15T18:00:13Z",
+  "commit": "cd8828d5",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:54:19Z",
+  "dirty": false,
+  "duration_s": 240.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_175419Z_desktop_cd8828d",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app Windows build with icons, MSVC toolchain (dk3)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

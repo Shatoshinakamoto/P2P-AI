@@ -1,0 +1,11 @@
+id: 2026-11-15_175837Z_desktop_200686a
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 200.0
+commit: 200686a0
+machine: pc

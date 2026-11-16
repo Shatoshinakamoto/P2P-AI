@@ -1,0 +1,32 @@
+//! p2p_desktop_core -- the desktop app's Rust core (restructure step 6, docs/restructure/desktop-app.md).
+//!
+//! Purpose: the app is the front door to `deploy/volunteer` (ADR-025, docs/restructure/README.md section 7). Every
+//! choice a person can make comes from one list, `deploy/volunteer/options.json`. This crate reads that list
+//! ([`options`]), checks the choices someone made in the app, and turns them into the argument list for
+//! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]). It has no GUI, so it builds and is tested on every platform; the Tauri
+//! shell calls it through typed commands.
+//!
+//! Inputs and trust boundaries:
+//!
+//! * `options.json`: shipped with the app, but parsed as untrusted text with a size cap and full validation
+//!   (a damaged or edited file must fail closed, NIST SI-10).
+//! * The person's choices from the webview: untrusted; every value is checked against the list's allow-lists
+//!   (choice values, number ranges, regex patterns) before it can reach an argument (CWE-20, ASVS V5.1).
+//!
+//! Outputs: a `Vec<String>` of separate arguments for `setup.sh`. It is never joined into a shell string, so no
+//! value can become a command (CWE-78) or a second option (CWE-88).
+//!
+//! Security controls: allow-list validation (CWE-20), argument arrays (CWE-78, CWE-88), no value that starts with
+//! `-` (CWE-88), secrets passed only as file paths (CWE-214), errors that name the option but never echo its value
+//! (CWE-532, CWE-117), a second confirmation for every choice that opens something (`opens`, NIST CM-7),
+//! linear-time regex (CWE-1333).
+//!
+//! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
+
+pub mod args;
+pub mod join;
+pub mod options;
+
+pub use args::{build_args, ArgError, Request};
+pub use join::{JoinError, JoinFile};
+pub use options::{Catalog, CatalogError, Kind, OptionDef};

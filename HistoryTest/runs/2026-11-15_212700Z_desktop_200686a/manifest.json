@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32fbd091be403067ad03e07b9fe09aac8eac27e2bea85be65c6e30beb9b642ae",
+   "size": 1901
+  },
+  "artifacts/dk4-window-loads-dev-server.jpg": {
+   "sha256": "53e1398d6d50c209ec217db19a68e82a8f8736be4f264c9c8cac45d85e09fd73",
+   "size": 3953
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a5f5725b658d9c0c43221307a8977c820de7d2613f727104dee876b1a78110bd",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "7a3772d7f92dea26bd47a5470b71bad56f5962cfe4bd51141bc47162ba06cdfb",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "834f819c3f56a46e0f9687e0294ddbbc71b2019bca5730314f1a7fbcdc8c4255",
+  "run_id": "2026-11-15_191716Z_desktop_7854b1a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#497",
+  "collected_utc": "2026-11-16T02:37:19Z",
+  "commit": "200686a0",
+  "count_unit": "",
+  "date_utc": "2026-11-15T21:27:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_212700Z_desktop_200686a",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "First look at the desktop window (dk4 build)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

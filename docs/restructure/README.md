@@ -97,7 +97,7 @@ need none of the open decisions in section 6.
    generated reference page.
 5. **Comparison runs on the PC** (layouts A, B and C from the design doc) with a real model, then Pheonix decides
    whether `deploy/peer-node`, `deploy/everything` and `deploy/gateway` are retired.
-6. **Desktop app, phase 1**: the Node view. Detect Docker and Ollama, import a join file, start, stop, update, show
+6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](../features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](../features/desktop-app.md) is the window; it builds and passes its tests on Windows, and has not yet been tried by a person). Detect Docker and Ollama, import a join file, start, stop, update, show
    status and logs. Replaces the Python Node Manager for Docker volunteers.
 7. **Desktop app, phase 2**: the Gateway view. Generate keys, TLS certificates and join files, approve nodes, the admin pages.
 8. **Release**: signed installers for Windows, macOS and Linux through the existing release process

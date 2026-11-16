@@ -728,9 +728,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_173129Z_gateway_23c94fe,2026-11-15T17:31:29Z,gateway,23c94fe,PR 495,user PC (Windows),pass,4,0,1,PR 495 retest: Go gateway suite on main d2491a32
 2026-11-15_173341Z_node-go_23c94fe,2026-11-15T17:33:41Z,node-go,23c94fe,PR 495,user PC (Windows),pass,7,0,3,PR 495 retest: Go node suite
 2026-11-15_173417Z_node-python_23c94fe,2026-11-15T17:34:17Z,node-python,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Python node suite
+2026-11-15_173456Z_desktop_da77963,2026-11-15T17:34:56Z,desktop,da77963,desktop-core,cloud container,pass,,,,Desktop app core: options list checks and setup argument list
 2026-11-15_173701Z_node-typescript_23c94fe,2026-11-15T17:37:01Z,node-typescript,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: TypeScript node suite
+2026-11-15_173719Z_desktop_23a43d9,2026-11-15T17:37:19Z,desktop,23a43d9,desktop-core,cloud container,pass,,,,Desktop app core: options list and join file import
 2026-11-15_173728Z_node-rust_23c94fe,2026-11-15T17:37:28Z,node-rust,23c94fe,PR 495,user PC (Windows),pass,,,,PR 495 retest: Rust node suite
 2026-11-15_174200Z_gateway_5a5fed7,2026-11-15T17:42:00Z,gateway,5a5fed7,496,cloud container,pass,6,0,1,"PR 496 retest after merging main 4c190ec (PR 495): vet, full Go suite, race on new tests, compose wiring and hardening"
+2026-11-15_174208Z_desktop_852d893,2026-11-15T17:42:08Z,desktop,852d893,desktop-core,cloud container,partial,6,0,0,Desktop app Node view: TypeScript view checks and the Rust core
+2026-11-15_174441Z_desktop_210c71f,2026-11-15T17:44:41Z,desktop,210c71f,desktop-core,user PC (Windows),fail,2,1,,Desktop app first Windows build (dk2)
 2026-11-15_174719Z_volunteer_879bdc1,2026-11-15T17:47:19Z,volunteer,879bdc1,493,cloud container,pass,85,0,0,PR 493 after the rebase on main 83ba73f (with #495 and #496)
 2026-11-15_174819Z_gateway_8c66a44,2026-11-15T17:48:19Z,gateway,8c66a44,local/node-job-limits,user PC (Windows),pass,4,0,1,Go gateway suite with node job limits (main 83ba73f)
 2026-11-15_175009Z_node-go_8c66a44,2026-11-15T17:50:09Z,node-go,8c66a44,local/node-job-limits,user PC (Windows),pass,7,0,3,Go node suite
@@ -738,8 +742,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_175137Z_volunteer_0f80b2e,2026-11-15T17:51:37Z,volunteer,0f80b2e,493,user PC (Windows),pass,6,0,,PR 493 rebased on main 83ba73f: volunteer stack on the PC (rs6)
 2026-11-15_175329Z_node-typescript_8c66a44,2026-11-15T17:53:29Z,node-typescript,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,TypeScript node suite
 2026-11-15_175357Z_node-rust_8c66a44,2026-11-15T17:53:57Z,node-rust,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,Rust node suite
+2026-11-15_175419Z_desktop_cd8828d,2026-11-15T17:54:19Z,desktop,cd8828d,desktop-core,user PC (Windows),partial,6,1,,"Desktop app Windows build with icons, MSVC toolchain (dk3)"
 2026-11-15_175453Z_node-cpp_8c66a44,2026-11-15T17:54:53Z,node-cpp,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,"C++ node suite (MinGW g++ 16.2, Ninja)"
 2026-11-15_175800Z_load_8c66a44,2026-11-15T17:58:00Z,load,8c66a44,local/node-job-limits,user PC (Windows),pass,,,,Diagnosis: a killed backend container's name takes about 4 s to fail to resolve on Docker Desktop
+2026-11-15_175837Z_desktop_200686a,2026-11-15T17:58:37Z,desktop,200686a,desktop-core,user PC (Windows),pass,9,0,,Desktop app Windows build: every check passes (dk4)
 2026-11-15_180114Z_load_0ffd56b,2026-11-15T18:01:14Z,load,0ffd56b,local/node-job-limits,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, Go nodes with the backend breaker"
 2026-11-15_181039Z_node-go_72b8a6d,2026-11-15T18:10:39Z,node-go,72b8a6d,local/node-job-limits,user PC (Windows),pass,7,0,3,Go node suite with the backend breaker
 2026-11-15_181112Z_node-python_72b8a6d,2026-11-15T18:11:12Z,node-python,72b8a6d,local/node-job-limits,user PC (Windows),pass,,,,Python node suite with the backend breaker
@@ -757,6 +763,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_190515Z_node-typescript_183eb73,2026-11-15T19:05:15Z,node-typescript,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,TypeScript node suite (Node v24.21.0) with the in-flight lookup fix
 2026-11-15_190542Z_load_183eb73,2026-11-15T19:05:42Z,load,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, typescript nodes with the backend breaker"
 2026-11-15_190910Z_load_183eb73,2026-11-15T19:09:10Z,load,183eb73,local/breaker-ts-rust-cpp,user PC (Windows),pass,,,,"Chaos: node-b's backend killed at 60 s and back at 120 s, python nodes with the backend breaker"
+2026-11-15_191716Z_desktop_7854b1a,2026-11-15T19:17:16Z,desktop,7854b1a,#497,cloud container,pass,1,0,0,Retest after merging main into PR 497
 2026-11-15_192225Z_nodes_cf7ef4d,2026-11-15T19:22:25Z,nodes,cf7ef4d,claude/project-thread-ljozz5,cloud container,fail,329,0,5,"Backend breaker in TypeScript, Rust, C++ nodes on main a8fa5b2: Go, Python, TypeScript, Rust suites and docs checks"
 2026-11-15_192745Z_nodes_bf80878,2026-11-15T19:27:45Z,nodes,bf80878,claude/project-thread-ljozz5,cloud container,pass,333,0,5,"Backend breaker in TypeScript, Rust, C++ nodes: rerun after the TypeScript test fix (Go, Python, TypeScript, Rust, docs)"
 2026-11-15_194048Z_gateway_e991c2c,2026-11-15T19:40:48Z,gateway,e991c2c,local/failover-when-full,user PC (Windows),pass,4,0,1,Go gateway suite (go1.27.3) with the failover wait
@@ -785,7 +792,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_211127Z_load_a89ef66,2026-11-15T21:11:27Z,load,a89ef66,local/chaos-partition,user PC (Windows),pass,,,,"Chaos: node-b disconnected at 60 s and reconnected at 120 s, python nodes, gateway with the acknowledgement timeout and"
 2026-11-15_211817Z_gateway_bc371b4,2026-11-15T21:18:17Z,gateway,bc371b4,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Silent-node failover (GATEWAY_NODE_ACK_TIMEOUT_SEC), failover re-plan race fix, --chaos partition on main 33b8c4f: suite"
 2026-11-15_212121Z_gateway_bc371b4,2026-11-15T21:21:21Z,gateway,bc371b4,claude/project-thread-ljozz5,cloud container,pass,50,0,0,Race detector x5 on every new ack/hold/failover test (filter in 211817Z missed three of them)
+2026-11-15_212700Z_desktop_200686a,2026-11-15T21:27:00Z,desktop,200686a,#497,user PC (Windows),fail,0,1,,First look at the desktop window (dk4 build)
 2026-11-15_212741Z_gateway_ab99d2e,2026-11-15T21:27:41Z,gateway,ab99d2e,local/attached-empty-models,user PC (Windows),fail,0,2,0,Mutation check: the new tests with the old hasModel rule restored (expected to fail)
 2026-11-15_212802Z_gateway_ab99d2e,2026-11-15T21:28:02Z,gateway,ab99d2e,local/attached-empty-models,user PC (Windows),pass,4,0,1,Go gateway suite (go1.27.3) with hasModel 'none' for attached nodes
+2026-11-15_212900Z_desktop_1180e96,2026-11-15T21:29:00Z,desktop,1180e96,#497,user PC (Windows),partial,6,0,,"Desktop app release build with the view embedded, and a first use of the window (dk5)"
 2026-11-15_213020Z_load_ab99d2e,2026-11-15T21:30:20Z,load,ab99d2e,local/attached-empty-models,user PC (Windows),pass,,,,"Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, an attached node with nothing loaded serves nothing"
+2026-11-15_213500Z_desktop_5f06881,2026-11-15T21:35:00Z,desktop,5f06881,#497,user PC (Windows),pass,7,0,,Desktop app after the first-look fixes (dk6)
 2026-11-15_213719Z_gateway_3268c66,2026-11-15T21:37:19Z,gateway,3268c66,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs"
+2026-11-16_023917Z_desktop_42cff5a,2026-11-16T02:39:17Z,desktop,42cff5a,#497,cloud container,pass,1,0,0,Retest after merging main (#499-#503) into PR 497

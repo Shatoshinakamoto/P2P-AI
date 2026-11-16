@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b50ee3b6c1f44d8b7ff17ab92196c52634494f2bd537ba924e6258c6c394d0b",
+   "size": 2034
+  },
+  "command.txt": {
+   "sha256": "ce4e6912df60adafabbd80c056ee312b8ca0bcfd22cc16e88b905fa0a2b4c828",
+   "size": 280
+  },
+  "environment.md": {
+   "sha256": "32f7e3423c9a3368bee24866f8c8b243c010bdabb6f2b64414b9ad20d7c20c6a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7d08fe6385a6abcb20b1d2501d666af1dfc6069de01b576dfb7fd28a4b90286f",
+   "size": 3088
+  },
+  "results/summary.txt": {
+   "sha256": "b54c2a8ce194efe47b488860c0eb4afb8b66dafa2b726e8368ee0fdc4a89d886",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b2b76733b06d271fb2ee05fd65162a72d22f5e24a3159ad7bb4120c05814cbf5",
+  "run_id": "2026-11-15_173719Z_desktop_23a43d9"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "",
+  "commit": "852d893f4d9ffbe9a24da37627b05ad6c4f7d42e",
+  "count_unit": "packages",
+  "date_utc": "2026-11-15T17:42:08Z",
+  "dirty": true,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_174208Z_desktop_852d893",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app Node view: TypeScript view checks and the Rust core",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

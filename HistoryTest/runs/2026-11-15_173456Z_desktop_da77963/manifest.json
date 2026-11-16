@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac5ef8a180e1767e02d4c052c8d566f3bf0ffd73003def4107526c838ddd2f93",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "36eb1a6ff093dd6277deb84264e80b468b31ee37b5f77fa38deb64889fd76421",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "90993a920408f3728dbed5f9f360254263008fceeb3f00d8fdf47ac025c763ad",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "65584203c348c152a2e0285030a10d0c226a13f8fbb7d72f4a88a785a56f9bb0",
+   "size": 1207
+  },
+  "results/summary.txt": {
+   "sha256": "776e583f5daaf22bd4a386bf1e85ec09022db3b65ce3b3187bb46e05acd19375",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c703ae545b9497b21ed2b3dc278140dc81501e186bb17157937c99dbe3c8a3ea",
+  "run_id": "2026-11-15_154419Z_volunteer_ec2609c"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "desktop-core",
+  "collected_utc": "",
+  "commit": "da779636698a35601e29a79de4a4e1b5f4e317b9",
+  "count_unit": "",
+  "date_utc": "2026-11-15T17:34:56Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-15_173456Z_desktop_da77963",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app core: options list checks and setup argument list",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

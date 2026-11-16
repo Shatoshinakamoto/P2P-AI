@@ -1,0 +1,11 @@
+id: 2026-11-15_212900Z_desktop_1180e96
+verdict: partial
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1180e96a
+machine: pc

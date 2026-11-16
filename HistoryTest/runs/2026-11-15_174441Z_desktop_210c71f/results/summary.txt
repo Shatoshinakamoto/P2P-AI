@@ -1,0 +1,11 @@
+id: 2026-11-15_174441Z_desktop_210c71f
+verdict: fail
+verdict_reason: not recorded
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 300.0
+commit: 210c71fc
+machine: pc
