@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; bash /tmp/claude-0/-home-user/2d130e76-662f-5ce5-9530-5154c7202032/scratchpad/mergecheck.sh; cd P2P-AI-Desktop/app && npm run check >/dev/null && npm test 2>&1 | grep -E "^# (pass|fail)"

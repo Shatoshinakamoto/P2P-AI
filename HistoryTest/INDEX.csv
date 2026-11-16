@@ -799,3 +799,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_213020Z_load_ab99d2e,2026-11-15T21:30:20Z,load,ab99d2e,local/attached-empty-models,user PC (Windows),pass,,,,"Chaos: node-b backend killed at 60 s and back at 120 s, cpp nodes, an attached node with nothing loaded serves nothing"
 2026-11-15_213500Z_desktop_5f06881,2026-11-15T21:35:00Z,desktop,5f06881,#497,user PC (Windows),pass,7,0,,Desktop app after the first-look fixes (dk6)
 2026-11-15_213719Z_gateway_3268c66,2026-11-15T21:37:19Z,gateway,3268c66,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs"
+2026-11-16_023917Z_desktop_42cff5a,2026-11-16T02:39:17Z,desktop,42cff5a,#497,cloud container,pass,1,0,0,Retest after merging main (#499-#503) into PR 497
