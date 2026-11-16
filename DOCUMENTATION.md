@@ -6347,6 +6347,7 @@ cd deploy/volunteer
 | Developer tools | `--dev-tools` | off | on or off | **Experimental.** Lets admin keys of your gateway sync workspaces, use workspace tools, start agent runs and run code in the sandbox (and fetch web pages when internet tools are on). **Opens:** Admin keys can run code in the Linux sandbox, which has no network. Roles: both, gateway. |
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
+| Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
 
 ### Join someone else's gateway
 
@@ -6358,6 +6359,7 @@ cd deploy/volunteer
 | Gateway CA certificate | `--ca-file` | none | file | Only for a gateway with its own private CA: its public CA certificate (PEM). Comes in the join file. Roles: node. |
 | Certificate pin | `--pin` | none | text | SHA-256 of the gateway's certificate, up to four separated by commas (the current one and backups for a change). Comes in the join file. Roles: node. |
 | The gateway is on my own network | `--gateway-on-lan` | off | on or off | For a gateway on your LAN, a VPN or this computer: lets the gateway relay reach that one private address and port. Loopback and cloud metadata stay closed. **Opens:** The gateway relay may connect to the gateway's one private address and port. Roles: node. |
+| Gateway relays | `--gateway-relays` | none | text | **Experimental.** For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file. Roles: node. |
 
 ### Work environments
 
@@ -12478,6 +12480,7 @@ It is JSON with exactly these fields; any other field is refused:
 | `gateway_pubkey_hex` | string | the gateway's Ed25519 public key, 64 lowercase hex |
 | `tls_pins` | list | 1 to 4 SHA-256 pins, 64 lowercase hex each |
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
+| `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
 | `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
@@ -12495,7 +12498,8 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | Field | Read from |
 |---|---|
 | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
-| `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090` |
+| `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090`; when it is empty, `P2P_REACH_NAME` (a gateway behind NAT, `setup.sh --relay`) |
+| `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME`; left out otherwise, so older apps (which refuse unknown fields) still read files for ordinary gateways |
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |
@@ -18242,8 +18246,8 @@ status are unchanged. The reference gateway ports add none either: Python uses t
 
 ## NAT traversal: auto-connect without port forwarding (design)
 
-Status: **accepted 2026-11-16; phases 0, 0b and 1 built, setup integration and phase 2 next**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
-check and the STUN responder ([commands/p2preach.md](docs/commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Phase 1: `p2preach` 0.2.0 with `relay`, `serve` and `dial`, the p2pegress relay-name hook and the reach image ([unit](HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md), [containers on the PC](HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)). Pheonix answered the questions in section 10 with
+Status: **accepted 2026-11-16; phases 0, 0b and 1 built, with setup and join-file integration; phase 2 next**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
+check and the STUN responder ([commands/p2preach.md](docs/commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Phase 1: `p2preach` 0.2.0 with `relay`, `serve` and `dial`, the p2pegress relay-name hook and the reach image ([unit](HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md), [containers on the PC](HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)). Setup: `setup.sh --relay` (gateway) and `--gateway-relays` (node), join files carry the relays ([unit](HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), [PC](HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). Decision record: [ADR-026](docs/DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
@@ -35200,7 +35204,7 @@ python -m p2pmanager --config node.json --no-browser   # on node-host; open the 
 
 ## `p2preach`: the connectivity agent
 
-Status: **0.2.0, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
+Status: **0.2.1, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
 the relay path (`relay`, `serve`, `dial`). Rendezvous and hole punching come in phase 2. Design:
 [features/nat-traversal-design.md](docs/features/nat-traversal-design.md). Code: `P2P-AI-Nodes/Go/cmd/p2preach/`
 and `P2P-AI-Nodes/Go/internal/reach/`.
@@ -35217,6 +35221,7 @@ p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca 
                [--allow-private-relay]
 p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
               [--allow-private-relay]
+p2preach keygen --out FILE
 p2preach version
 ```
 
@@ -35335,6 +35340,14 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
 
+#### `keygen`: the agent's own key (0.2.1)
+
+`p2preach keygen --out FILE` creates a new key (32-byte seed as 64 hex, `O_EXCL`, mode 0600) when FILE does not
+exist, or reads it when it does, and prints two lines: the gateway id and its relay name. It never overwrites a key
+(CWE-59) and prints only public values. `deploy/volunteer/setup.sh --relay` runs it in the reach image, whose empty
+`/key` folder (owner 10008, mode 0700) gives a new named volume the right owner. Exit `1` when the file cannot be
+made or read (for example a group-readable key), `2` without `--out`.
+
 ### Environment, exit codes, output
 
 | Variable | Used by | Meaning |
@@ -35382,6 +35395,10 @@ only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH
   ([run](HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md); its one failure is a data race in an
   unrelated node test, explained in the run's notes). govulncheck: none
   ([run](HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md)).
+- Setup integration (0.2.1), cloud: `setup.sh --relay` / `--gateway-relays` with refusals, the overlay render, join
+  files with relays, keygen ([run](HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md)). Windows PC: a real
+  volunteer gateway made by `setup.sh --role gateway --relay`, reached through a relay by its relay name with TLS
+  verified against its own CA ([run](HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)).
 - Phase 1, Windows PC containers: egress, relay and gateway agent, TLS verified end to end, negatives refused
   ([run](HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)).
 
@@ -38508,9 +38525,10 @@ deploy/volunteer/setup.sh [--role both] [--linux KIND] [--web MODE [--browser]] 
                            [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
+                          [--gateway-relays URL[,URL...]]
                           [options]                              # --role node, the default with --gateway-url
-deploy/volunteer/setup.sh --role gateway --public-host NAME [--gateway-id ID] [--dev-tools] [--no-start] [--no-build]
-                          [--no-probe] [--force]
+deploy/volunteer/setup.sh --role gateway (--public-host NAME | --relay URL) [--gateway-id ID] [--dev-tools] [--no-start]
+                          [--no-build] [--no-probe] [--force]
 ```
 
 **Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
@@ -38551,11 +38569,13 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--dev-tools` | none | off | own gateway only | workspace sync and tools, agent runs, code runs for admin keys (`GATEWAY_EXEC=admin` with a sandbox), `web_fetch` for admin keys (with `--web`), the workspace tool host in the node | admin keys only; never `GATEWAY_EXEC=all` |
 | `--public-host` | name | none | DNS name or IPv4 | adds a name to the gateway certificate for clients on other machines | also set `GATEWAY_API_BIND` to publish the API |
 | `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
+| `--relay` | https URL | none | `https://host[:port]`, not a relay name; own gateway with `--serve-nodes` (role `gateway` has it) | EXPERIMENTAL (ADR-026, 2026-11-16). No port forwarding: makes the connectivity agent's key (`p2preach keygen`, its own volume), adds the relay name `<id>.reach.p2p-ai.invalid` to the gateway certificate, adds `compose.reach-gateway.yml` and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME`, `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional; the end message prints the relay name and `--gateway-relays` for node operators | the relay can reach only the gateway's node port (CWE-441), its certificate is verified (CWE-295), and it sees ciphertext only. Nodes still need approval |
 | `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex list | none | 64 lower-case hex, or up to four separated by commas | SHA-256 pin of the remote gateway's leaf certificate; later entries are backups for a certificate rotation | a backup pin trusts that certificate's key too; remove retired pins |
+| `--gateway-relays` | URL list | none | 1 to 4 `https://host[:port]` URLs, commas, none a relay name; remote mode with a relay-name `--gateway-url` only | EXPERIMENTAL (ADR-026). The relays of a gateway behind NAT; writes `P2P_RELAY_REACH_RELAYS`, so the gateway relay carries the node's connection through them. A relay-name `--gateway-url` without it, or it with an ordinary URL, stops setup (exit 1) | the relay hop is verified TLS, and the node's own TLS, pin and token run end to end inside it (CWE-295, CWE-319); `--gateway-on-lan` does not apply |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |
@@ -40582,6 +40602,8 @@ node (added 2026-11-15). A `.env` from an older setup has no `P2P_NODE_SCALE` an
 | `gateway_public` | bridge | gateway | needed to publish 8080 and 8090 |
 | `relay_internal` | internal, `inhibit_ipv4` (remote overlay) | node, `p2p-node-windows` (with `compose.windows-remote.yml`), `gateway-relay`, `probe-relay` | the nodes' tunnel requests go only to the relay |
 | `gateway_egress` | bridge (remote overlay) | `gateway-relay` | the relay reaches the remote gateway's `host:port` and nothing else (before 2026-11-12 the node itself joined this bridge) |
+| `reach_internal` | internal, `inhibit_ipv4` (relay overlay, `setup.sh --relay`) | gateway, `reach-agent` | the connectivity agent forwards relayed nodes to the gateway's node port only |
+| `reach_out` | bridge (relay overlay) | `reach-agent` | the agent's outbound TLS tunnel to the relay |
 | `model_egress` | bridge | `model-init` | one-shot model download |
 | `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
 | `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
@@ -40856,11 +40878,28 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 | `P2P_RELAY_RATE_PER_MIN` | integer | `120` | 1-6000 | optional | new tunnels per minute | CWE-400 |
 | `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
 | `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
-| `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh` does not write it yet (next step) |
+| `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh --gateway-relays` writes it (a join file carries the relays) |
 
 Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
 the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port. With `--windows`,
 `compose.windows-remote.yml` gives `p2p-node-windows` the same proxy setting and `relay_internal`, nothing more.
+
+#### Own gateway behind NAT: the relay overlay (`compose.reach-gateway.yml`, `setup.sh --relay`)
+
+Added 2026-11-16 (ADR-026, EXPERIMENTAL). For a gateway with no forwarded port: the `reach-agent` container
+(`p2preach serve`, [commands/p2preach.md](docs/commands/p2preach.md)) holds an outbound TLS tunnel to the relay, and
+nodes reach the gateway at `https://<P2P_REACH_NAME>:8090` through it. The gateway certificate lists that name, and
+join files carry the name and the relay.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_REACH_RELAY` | https URL | empty | `https://host[:port]`, not a relay name | with the overlay | the relay to hold a tunnel to (`--relay`) | TLS to the relay is always verified with the image's CA bundle (CWE-295); the relay sees ciphertext only |
+| `P2P_REACH_KEY_VOLUME` | volume name | `p2p-reach-key-<8 random hex>` | `p2p-reach-key-[0-9a-f]{8}` | with the overlay | the named volume holding the agent's key; kept across `setup.sh --force` so the relay name stays the same | the key is made by `p2preach keygen` in the reach image (no network, no capabilities), mode 0600, UID 10008, mounted read-only into the agent only (NIST SC-12, CWE-732). Deleting the volume changes the relay name, and every join file must be written again |
+| `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
+| `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |
+
+Fixed in the overlay: `--forward 8090=gateway:8090` (the only port the relay can reach, CWE-441), user `10008:10008`,
+no capabilities, read-only root, 64 MiB, `reach_internal` and `reach_out` only, no published port.
 
 #### Isolation probes
 

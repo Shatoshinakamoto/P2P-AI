@@ -1,6 +1,6 @@
 # `p2preach`: the connectivity agent
 
-Status: **0.2.0, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
+Status: **0.2.1, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
 the relay path (`relay`, `serve`, `dial`). Rendezvous and hole punching come in phase 2. Design:
 [features/nat-traversal-design.md](../features/nat-traversal-design.md). Code: `P2P-AI-Nodes/Go/cmd/p2preach/`
 and `P2P-AI-Nodes/Go/internal/reach/`.
@@ -17,6 +17,7 @@ p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca 
                [--allow-private-relay]
 p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
               [--allow-private-relay]
+p2preach keygen --out FILE
 p2preach version
 ```
 
@@ -135,6 +136,14 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
 
+### `keygen`: the agent's own key (0.2.1)
+
+`p2preach keygen --out FILE` creates a new key (32-byte seed as 64 hex, `O_EXCL`, mode 0600) when FILE does not
+exist, or reads it when it does, and prints two lines: the gateway id and its relay name. It never overwrites a key
+(CWE-59) and prints only public values. `deploy/volunteer/setup.sh --relay` runs it in the reach image, whose empty
+`/key` folder (owner 10008, mode 0700) gives a new named volume the right owner. Exit `1` when the file cannot be
+made or read (for example a group-readable key), `2` without `--out`.
+
 ## Environment, exit codes, output
 
 | Variable | Used by | Meaning |
@@ -182,6 +191,10 @@ only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH
   ([run](../../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md); its one failure is a data race in an
   unrelated node test, explained in the run's notes). govulncheck: none
   ([run](../../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md)).
+- Setup integration (0.2.1), cloud: `setup.sh --relay` / `--gateway-relays` with refusals, the overlay render, join
+  files with relays, keygen ([run](../../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md)). Windows PC: a real
+  volunteer gateway made by `setup.sh --role gateway --relay`, reached through a relay by its relay name with TLS
+  verified against its own CA ([run](../../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)).
 - Phase 1, Windows PC containers: egress, relay and gateway agent, TLS verified end to end, negatives refused
   ([run](../../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)).
 

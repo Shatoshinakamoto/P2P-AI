@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "196edf3140fe13562c6642e75b4bfb290108f21f412c575f9588a5067a58712b",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "5dbfeb2b71d156c81e9c583b5ed2d39c2d137c19f6c30c1cfb0ca9aee017d047",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "7b195436c5d750a604bf2af4d819417e035dbaaf5de20436479038f30d9cbd90",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "1890d601890426f30a37c8cc5d9adf0490c8a247160d5b67e8326d23977de97c",
+   "size": 7402
+  },
+  "results/summary.txt": {
+   "sha256": "b205acfce97717a911dd275695f130098d2f23fd669899abd78e6e0db8c2b9ca",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a59eaccacd95321cf50198174278d1ce701c765d01e7426ae0ca01cce7f5552",
+  "run_id": "2026-11-16_222402Z_reach_1856a21"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1856a2146579ef56dfce300f4254f1b2f482a7f1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-16T22:24:13Z",
+  "dirty": false,
+  "duration_s": 13.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_222413Z_reach_1856a21",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

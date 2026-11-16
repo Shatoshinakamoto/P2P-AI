@@ -1,0 +1,168 @@
+test_gateway_behind_nat (__main__.Reach.test_gateway_behind_nat) ... ok
+test_gateway_with_public_host_and_relay (__main__.Reach.test_gateway_with_public_host_and_relay) ... ok
+test_no_relay_no_overlay (__main__.Reach.test_no_relay_no_overlay) ... ok
+test_node_for_gateway_behind_nat (__main__.Reach.test_node_for_gateway_behind_nat) ... ok
+test_ordinary_node_has_no_relays (__main__.Reach.test_ordinary_node_has_no_relays) ... ok
+test_overlay_renders (__main__.Reach.test_overlay_renders) ... ok
+test_refusals (__main__.Reach.test_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.674s
+
+OK
+test_both_is_default (__main__.Roles.test_both_is_default) ... ok
+test_gateway_accepts_linux_off (__main__.Roles.test_gateway_accepts_linux_off) ... ok
+test_gateway_needs_public_host (__main__.Roles.test_gateway_needs_public_host) ... ok
+test_gateway_only (__main__.Roles.test_gateway_only) ... ok
+test_gateway_only_dev_tools (__main__.Roles.test_gateway_only_dev_tools) ... ok
+test_gateway_refuses_node_options (__main__.Roles.test_gateway_refuses_node_options) ... ok
+test_gateway_url_needs_role_node (__main__.Roles.test_gateway_url_needs_role_node) ... ok
+test_node_is_default_with_gateway_url (__main__.Roles.test_node_is_default_with_gateway_url) ... ok
+test_node_needs_gateway_url (__main__.Roles.test_node_needs_gateway_url) ... ok
+test_unknown_role (__main__.Roles.test_unknown_role) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.444s
+
+OK
+test_choice_drift (__main__.VolunteerOptions.test_choice_drift) ... ok
+test_default_not_a_choice (__main__.VolunteerOptions.test_default_not_a_choice) ... ok
+test_forgotten_setup_flag (__main__.VolunteerOptions.test_forgotten_setup_flag) ... ok
+test_markup_in_hint (__main__.VolunteerOptions.test_markup_in_hint) ... ok
+test_new_setup_flag_must_be_listed (__main__.VolunteerOptions.test_new_setup_flag_must_be_listed) ... ok
+test_pattern_drift (__main__.VolunteerOptions.test_pattern_drift) ... ok
+test_range_drift (__main__.VolunteerOptions.test_range_drift) ... ok
+test_real_file_passes (__main__.VolunteerOptions.test_real_file_passes) ... ok
+test_render_check_detects_stale_page (__main__.VolunteerOptions.test_render_check_detects_stale_page) ... ok
+test_render_marks_experimental_and_opens (__main__.VolunteerOptions.test_render_marks_experimental_and_opens) ... ok
+test_secret_default (__main__.VolunteerOptions.test_secret_default) ... ok
+test_unknown_flag (__main__.VolunteerOptions.test_unknown_flag) ... ok
+test_unknown_profile (__main__.VolunteerOptions.test_unknown_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.024s
+
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+30 options checked, 0 problem(s)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.024s
+
+OK
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	0.868s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	7.795s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.713s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.006s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test edited_or_foreign_files_fail_closed ... ok
+test roles_and_values_come_back ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test api_port_from_env ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test peer_ids_and_bodies ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test versions_are_plain_and_short ... ok
+test local_listener_answers_or_not ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test relay_fields_are_checked ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test utc_times ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test pin_matches_openssl ... ok
+test utc_round_trip ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test issues_a_file_the_importer_accepts ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test every_opens_option_needs_a_second_confirmation ... ok
+test bools_numbers_and_requires ... ok
+test every_choice_value_becomes_its_flag ... ok
+test force_is_added_only_when_asked ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test options_are_limited_to_their_roles ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test broken_lists_fail_closed ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+TAP version 13
+# Subtest: another schema is refused
+ok 1 - another schema is refused
+  ---
+  duration_ms: 1.407182
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 2 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 0.795706
+  type: 'test'
+  ...
+# Subtest: a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+ok 3 - a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+  ---
+  duration_ms: 0.204102
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 4 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 0.937225
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 5 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.164576
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 6 - opens options must be confirmed
+  ---
+  duration_ms: 0.274463
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 7 - form input becomes the option's type
+  ---
+  duration_ms: 0.230904
+  type: 'test'
+  ...
+# Subtest: API key cap box: empty is the default, only whole numbers pass
+ok 8 - API key cap box: empty is the default, only whole numbers pass
+  ---
+  duration_ms: 0.360054
+  type: 'test'
+  ...
+# Subtest: live setup log keeps only the newest lines
+ok 9 - live setup log keeps only the newest lines
+  ---
+  duration_ms: 0.377202
+  type: 'test'
+  ...
+# Subtest: host line says what is missing
+ok 10 - host line says what is missing
+  ---
+  duration_ms: 0.511651
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.932644

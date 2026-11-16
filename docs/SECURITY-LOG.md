@@ -1,3 +1,13 @@
+## 2026-11-16 — Relay settings in setup and join files (ADR-026)
+- **Type:** hardening (new setup options and a new join-file field)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-295, CWE-441, CWE-732, CWE-918; NIST SC-7, SC-12, CM-6.
+- **Severity:** not scored.
+- **Affected:** `deploy/volunteer/setup.sh`, `deploy/volunteer/options.json`, `deploy/volunteer/compose.reach-gateway.yml` (new), `deploy/Dockerfile.egress`, `P2P-AI-Desktop/core` (join, issue), `cmd/p2preach` 0.2.1.
+- **What changed:** `--relay` and `--gateway-relays` accept only https host[:port] URLs that are not relay names, at most 4, and fail closed on every misuse. The agent's key is made inside the reach image with no network or capabilities, owner 10008 and mode 0600, in a volume only the agent mounts read-only. The host never holds the key. The relay overlay forwards only the gateway's node port, on its own internal network. Join files accept `reach_relays` only together with a relay-name gateway URL.
+- **Why it is secure now:** operator and join-file input is checked against fixed patterns, twice (CWE-20, CWE-918). The key has one owner and the narrowest access (NIST SC-12, CWE-732). The relay cannot reach anything but the gateway's node port (CWE-441). Relay TLS is verified (CWE-295).
+- **Accepted risk:** the reach image trusts the public CA bundle of its pinned build image for relays; an operator's own relay CA is not yet a setup option (the agent has `--ca`).
+- **Verification:** [2026-11-16_222413Z_reach_1856a21](../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md) (33 pass), [2026-11-16_222402Z_reach_1856a21](../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md) (PC, pass).
+
 ## 2026-11-16 — Relay path of the connectivity agent (ADR-026 phase 1)
 - **Type:** hardening (new network-facing components)
 - **CVE / CWE / advisory:** none. CWE-290, CWE-294, CWE-295, CWE-330, CWE-400, CWE-441, CWE-532, CWE-732, CWE-770, CWE-772, CWE-918, CWE-20; NIST SC-5, SC-8, SC-12, AC-4.

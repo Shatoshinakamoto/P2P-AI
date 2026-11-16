@@ -830,3 +830,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_164130Z_reach_a211f5d,2026-11-16T16:41:30Z,reach,a211f5d,claude/project-thread-vldxj2,user PC (Windows),pass,4,0,,"Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end"
 2026-11-16_164136Z_reach_a211f5d,2026-11-16T16:41:36Z,reach,a211f5d,,cloud container,fail,24,1,0,"p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)"
 2026-11-16_164258Z_reach_a211f5d,2026-11-16T16:42:58Z,reach,a211f5d,,cloud container,pass,,,,govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)
+2026-11-16_222402Z_reach_1856a21,2026-11-16T22:24:02Z,reach,1856a21,claude/project-thread-vldxj2,user PC (Windows),pass,6,0,,"Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)"
+2026-11-16_222413Z_reach_1856a21,2026-11-16T22:24:13Z,reach,1856a21,,cloud container,pass,33,0,0,"Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)"

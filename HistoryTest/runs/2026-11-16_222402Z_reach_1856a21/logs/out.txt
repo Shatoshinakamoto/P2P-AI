@@ -1,0 +1,56 @@
+commit: 1856a21
+== test network and relay
+sha256:148976ac0ba449baa4f93d0adcde21bbf2ab83316902bd134db062825fbeb5cd
+sha256:5706de3a33837b9300b53b75e2623a817b111826d6b55df392806fcc5448e957
+== setup.sh --role gateway --relay (files only)
+2026/11/16 22:22:57 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: role gateway; mode local; Ollama none; profiles gateway; files written in <ci>/reach2/deploy/volunteer
+setup: --no-start: run 'docker compose up -d --wait' in <ci>/reach2/deploy/volunteer when ready
+setup exit 0
+COMPOSE_FILE=compose.yml:compose.reach-gateway.yml
+P2P_PUBLIC_HOST=
+P2P_REACH_RELAY=https://relay.test:8443
+relay name ok: True; volume ok: True
+== certificate names
+-----BEGIN CERTIFICATE-----
+== key volume (owner and mode inside)
+10008 600
+== start gateway + agent
+powershell :  Container p2p-volunteer-gateway-1 Starting 
+ 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-reach-agent-1 Starting 
+ Container p2p-volunteer-reach-agent-1 Started 
+gateway running
+reach-agent running
+== egress client on the test network
+== curl to the real gateway node port through egress and relay, verified with gateway/ca.pem
+
+< HTTP/1.1 200 Connection established
+* schannel: SSL/TLS handshake complete
+* schannel: connection hostname (0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid) validated against 
+certificate name (0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid)
+* schannel: SSL/TLS handshake complete
+* schannel: connection hostname (0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid) validated against 
+certificate name (0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid)
+< HTTP/1.1 404 Not Found
+curl exit 0
+== logs
+docker : 2026/11/16 22:22:52 p2preach 0.2.1: relay relay.test on [::]:8443
+ 
+2026/11/16 22:23:21 reach relay kind=register gateway=0e268bf37ecfe069fc72df7f14e057f60640554b outcome=ok
+2026/11/16 22:23:39 reach relay kind=dial gateway=0e268bf37ecfe069fc72df7f14e057f60640554b outcome=ok bytes_up=746 
+bytes_down=1757 ms=26
+reach-agent-1  | 2026/11/16 22:23:21 p2preach 0.2.1: serving gateway 0e268bf37ecfe069fc72df7f14e057f60640554b through relay relay.test (nodes dial 0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid)
+reach-agent-1  | 2026/11/16 22:23:21 reach tunnel kind=register outcome=ok gateway=0e268bf37ecfe069fc72df7f14e057f60640554b
+reach-agent-1  | 2026/11/16 22:23:39 reach tunnel kind=connect port=8090 outcome=ok bytes_in=746 bytes_out=1781 ms=26
+docker : 2026/11/16 22:23:36 p2pegress 0.1.0: listening on :3128, mode gateway, targets 
+0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid:8090, private addresses false
+ 
+2026/11/16 22:23:39 egress kind=relay target=0e268bf37ecfe069fc72df7f14e057f60640554b.reach.p2p-ai.invalid:8090 
+outcome=ok bytes_up=746 bytes_down=1757 ms=29
+== cleanup
+ Network p2p-volunteer_gateway_public Removed 
+ Network p2p-volunteer_reach_internal Removed 
+
+
