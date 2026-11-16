@@ -1,3 +1,13 @@
+## 2026-11-16 — Relay path of the connectivity agent (ADR-026 phase 1)
+- **Type:** hardening (new network-facing components)
+- **CVE / CWE / advisory:** none. CWE-290, CWE-294, CWE-295, CWE-330, CWE-400, CWE-441, CWE-532, CWE-732, CWE-770, CWE-772, CWE-918, CWE-20; NIST SC-5, SC-8, SC-12, AC-4.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/` (relayproto, relayserver, tunnel, dial, keys), `cmd/p2preach` 0.2.0, `internal/egress/relay.go`, `cmd/p2pegress`, `deploy/Dockerfile.egress`, `deploy/volunteer/compose.remote-gateway.yml`.
+- **What changed:** a relay that forwards only to gateways that proved their Ed25519 key over a fresh nonce and the relay's own name, and only to ports the gateway agent allows. 128-bit one-shot connection ids from crypto/rand. Bounded first lines and strict JSON control messages (unknown fields and trailing data refused). Caps on gateways, streams, connections and dials per source prefix, plus deadlines. TLS 1.2 minimum with full verification on every hop and no off switch. The agent only reads the gateway key and refuses a group-readable file. The node dialer binds loopback only. In p2pegress, relay names never go to DNS and must still be exact targets.
+- **Why it is secure now:** a relay cannot be used to reach anything but a registered gateway's allowed port (CWE-441, CWE-918). Nobody can register another gateway's id or replay a registration (CWE-290, CWE-294). The relay sees ciphertext only (NIST SC-8). Resource use is bounded (CWE-400, CWE-770). A data connection that arrives after its dialer left is closed, not leaked (CWE-772).
+- **Accepted risk:** a relay host name that resolves to a private address is not refused at connect time (same TODO(security) as the protocol library); the operator chooses relays. The relay key is the gateway's discovery key; a delegated key is a TODO.
+- **Verification:** [2026-11-16_164136Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) (touched packages pass with -race), [2026-11-16_164258Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md) (govulncheck clean), [2026-11-16_164130Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md) (containers, pass).
+
 ## 2026-11-16 — Advert `reach` field and relay-name endpoints (ADR-026 phase 0b)
 - **Type:** hardening (new fields in a signed, untrusted record)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-918; NIST SI-10.

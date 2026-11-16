@@ -1,3 +1,24 @@
+## 2026-11-16 - `p2preach` 0.2.0: reach a gateway behind NAT through a relay (auto-connect phase 1)
+
+Step three of ADR-026. A gateway with no open port holds an outbound tunnel to a relay, and nodes reach it through
+that relay with their own TLS end to end. Guide: [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `p2preach relay`, `serve` (gateway side) and `dial` (node side), in `P2P-AI-Nodes/Go/internal/reach` (relay protocol, relay server, tunnel, dialer, key and CA loaders).
+- p2pegress mode gateway: `P2P_EGRESS_REACH_RELAYS` and `P2P_EGRESS_REACH_CA` carry targets named `<gateway id>.reach.p2p-ai.invalid` through relays. The volunteer overlay passes `P2P_RELAY_REACH_RELAYS`.
+- `deploy/Dockerfile.egress` target `reach` (the agent on `scratch`, UID 10008). Both images now carry the CA bundle of the pinned build image.
+- `deploy/compose.reach-test.yml` (TEST ONLY) and [configuration/compose-reach-test.md](configuration/compose-reach-test.md).
+
+### Changed
+- Design: the relay reads a `DIAL` line inside its own TLS instead of the node's SNI (section 4.6 "As built").
+
+### Tests
+- Cloud, race detector: [run](../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) (all touched packages pass; one unrelated node test race, see notes). govulncheck: [run](../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md).
+- Windows PC containers: [run](../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md), pass.
+
+### Dependencies
+- None (Go standard library).
+
 ## 2026-11-16 - Signed adverts can name a gateway behind NAT (auto-connect phase 0b)
 
 Step two of ADR-026. A gateway that has no public address can now say in its signed advert which relays reach it. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).

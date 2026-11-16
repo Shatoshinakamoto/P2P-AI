@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "290ff0f7caaba233a60675668b71714df59df59db2cd3b087d0ee17ba32d3c4e",
+   "size": 1440
+  },
+  "command.txt": {
+   "sha256": "f5cd0778c76257921efb04675733392b28bf1c664d12dcbd3125d7163da180c1",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "939cd41b70049b7c30b59d94d57d130566dfe31020bd1fd077864e736f58fee7",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "288a14f40ae02dd1ef7a726d74f1c3add73f59646e426c33b9feda713ae0c0c4",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5320926419478066fbffedc3968316e56185bfa4ab9b865e27fd4dde4379469b",
+  "run_id": "2026-11-16_164136Z_reach_a211f5d"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a211f5d4e2c593cf5c3e9511c934b4790d95ef20",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:42:58Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_164258Z_reach_a211f5d",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
