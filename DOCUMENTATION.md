@@ -35281,6 +35281,7 @@ only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH
 
 - Cloud: 17 tests and a 60 s fuzz of the STUN parser, pass
   ([run](HistoryTest/runs/2026-11-16_160124Z_reach_9f4b823/RUN.md)).
+- govulncheck: no vulnerabilities found ([run](HistoryTest/runs/2026-11-16_160606Z_reach_64df4fa/RUN.md)).
 - Windows PC, real network, pass: IPv4 cone NAT (punching should work), IPv6 without translation, 28 to 37 ms to the
   public servers ([run](HistoryTest/runs/2026-11-16_160252Z_reach_9f4b823/RUN.md)). The cloud container blocks
   UDP, so a check there reports `no_udp`, which is the correct answer.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d90d2d03f63ab5522bad6ee4bdcc778d327ea10968ad76a80587ac07b3d88268",
+   "size": 1464
+  },
+  "command.txt": {
+   "sha256": "ca17c759019e6b43bad099186b8dd953f546d2d3b1d1b9bf254472f441ee1202",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "14d095ae78fcea1092595f014f9a8aaab8e914e567d71806fc607bfd0da050ca",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "b688b53197205b39b75a1904e8a5797612ee877cf87995a2125f083f600f70df",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e7b783710b401e680d83f25442ef9d5e368f9458a404da52c3289d89337b98b",
+  "run_id": "2026-11-16_160252Z_reach_9f4b823"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "64df4fa1183e77113f59aa34d7d2f004548063ca",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:06:06Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_160606Z_reach_64df4fa",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck on p2preach and internal/reach",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
