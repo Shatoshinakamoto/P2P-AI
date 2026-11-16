@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efc819fffc5760a1ae6b69c54ef4b3d5d32d16209d865e2b1b591f9249cbe17d",
+   "size": 1594
+  },
+  "command.txt": {
+   "sha256": "816adcb15a60e4909f4529e5b24c21a221e0be7ec88fa4533e85951617b43d73",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "5abab9a068115ba8f74be4fb05d99e749326991bfd078e995606bf4e89a3f9d1",
+   "size": 170
+  },
+  "logs/output.log": {
+   "sha256": "df52dd099a19067d3e43b51bc5d80eb2d5c86edde7c44daff29c3088a6072055",
+   "size": 15774
+  },
+  "results/summary.txt": {
+   "sha256": "02aa24ba88c0e72519b67acedde9603b2daf752d902b0a96924d114ee71abe66",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae928c8c56ec24a39db23f6c935c449dcb40c3cd296c2a4efc9d5457ce69bae9",
+  "run_id": "2026-11-16_030212Z_desktop_805747e"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/peer-node-dns",
+  "collected_utc": "",
+  "commit": "3453c84f4b4b765b08209a13082e4eea28af2d48",
+  "count_unit": "",
+  "date_utc": "2026-11-16T06:41:14Z",
+  "dirty": true,
+  "duration_s": 5.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_064114Z_peer-node_3453c84",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DNS bound for volunteer nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup.sh compose tests on the Windows PC (invalid: WSL bash)",
+  "verdict": "invalid",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-16_064114Z_peer-node_3453c84
+verdict: invalid
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 5.1
+commit: 3453c84f4b4b765b08209a13082e4eea28af2d48
+machine: pc

@@ -285,6 +285,8 @@ services:
     memswap_limit: 512m
     pids_limit: 256
     restart: unless-stopped
+    # The same resolver bound as p2p-node (compose.yml): this node resolves only Compose names too.
+    dns_opt: ["timeout:1", "attempts:2"]
     # SECURITY: the gateway's internal network only (compose.windows-remote.yml adds the relay for a remote
     # gateway); never win_internal, never backend (NIST SC-7).
     networks: [gw_internal]

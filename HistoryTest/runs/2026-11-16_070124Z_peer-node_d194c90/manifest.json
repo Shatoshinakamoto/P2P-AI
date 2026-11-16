@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f05a7dc09386b7ca795c422bb07bc57e76c9edd6274a3888f3e64420d02c459a",
+   "size": 1727
+  },
+  "command.txt": {
+   "sha256": "0a591fe9caefe8cb7184a97347ae9d326318c4d047c0b19c05091226c1316c1b",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "f33d313e264bb50a9b22e6023f3e89ff3f4e10571ee3b00a0d8f95dd6b205f76",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "6741050f9d9942ac1ec2cc0af86fbc9b2cfaa045ffc50e512ecbf2aaa50df882",
+   "size": 1125
+  },
+  "results/summary.txt": {
+   "sha256": "ed118e8cbf3437afed4b27bca55fda67dadebafee16294b1488591b2601f87c1",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0762615f95bf0f28ad9c1b9293d1cdda82c9d347e394c3804cb350c34ddee45c",
+  "run_id": "2026-11-16_064750Z_peer-node_62a9b7e"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "claude/project-thread-oh8gfg",
+  "collected_utc": "",
+  "commit": "d194c9005f91c5c2a24ea31ccf4a686da5df60b0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-16T07:01:24Z",
+  "dirty": false,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_070124Z_peer-node_d194c90",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 25,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux retest: node DNS bound, peer-node relay and volunteer roles",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

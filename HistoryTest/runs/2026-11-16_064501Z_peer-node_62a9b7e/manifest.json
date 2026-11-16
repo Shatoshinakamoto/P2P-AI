@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d68c7bfb0ddc6b8cd75ae84d5cfc9c67cd9b81d1accff4d48b2c576a31544c87",
+   "size": 1772
+  },
+  "command.txt": {
+   "sha256": "85ca03958ad75fba85b8efe09668fdf163014642528420e3503de5ce34d8fd4d",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "12e205869d2d9dbdbc701a84950aec78ae21e2488d377886cadb4926c795cf56",
+   "size": 170
+  },
+  "logs/output.log": {
+   "sha256": "28a89e305b5ac989d36ff4d9f244fecb5ba4c1edb485c8a1b1044ecd07fec8d9",
+   "size": 631
+  },
+  "results/summary.txt": {
+   "sha256": "b0a24e8d737aa928a90ce84e829b999895e9aa353a1da51724ac3efd6f36a448",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40b79e6953b59a520737b933a49de00150b325f3864e6443df46e141f32231e5",
+  "run_id": "2026-11-16_064114Z_peer-node_3453c84"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/peer-node-dns",
+  "collected_utc": "",
+  "commit": "62a9b7e14e5b832ac57cd5c9647707937601c2d6",
+  "count_unit": "tests",
+  "date_utc": "2026-11-16T06:45:01Z",
+  "dirty": false,
+  "duration_s": 2.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_064501Z_peer-node_62a9b7e",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DNS bound for volunteer nodes (enterprise-release thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Where the node resolver bound applies, on the rendered Compose layouts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
