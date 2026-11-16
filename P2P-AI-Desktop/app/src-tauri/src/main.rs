@@ -39,8 +39,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::ipc::Channel;
 
 /// The Compose project of deploy/volunteer (its `name:`); the app never touches other containers.
 const PROJECT: &str = "p2p-volunteer";
@@ -111,6 +112,38 @@ fn safe_output(raw: &[u8]) -> String {
         }
     }
     out
+}
+
+/// Longest piece of one output line sent to the view at a time; a longer line arrives in pieces.
+/// SECURITY: bounds memory per line, so a program that never prints a newline cannot grow it (CWE-400).
+const MAX_LINE: usize = 4096;
+
+/// Reads a program's output line by line while it runs, masks each line like all shown output, and hands it to
+/// `send` (the live setup log). Returns the bytes read, cut to the last `MAX_OUTPUT`, for the final result.
+///
+/// Security: every line goes through `safe_output` before it leaves Rust (CWE-532); lines and the kept tail are
+/// bounded (CWE-400). A secret split across two pieces of an over-long line could show a short fragment; setup never
+/// prints secrets, and the masking is a second line of defence.
+fn pump<R: std::io::Read>(r: R, mut send: impl FnMut(String)) -> Vec<u8> {
+    use std::io::{BufRead, Read};
+    let mut br = std::io::BufReader::new(r);
+    let mut kept = Vec::new();
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match (&mut br).take(MAX_LINE as u64).read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {
+                let line = safe_output(&buf);
+                send(line.trim_end_matches(['\r', '\n']).to_string());
+                kept.extend_from_slice(&buf);
+                if kept.len() > 2 * MAX_OUTPUT {
+                    kept.drain(..kept.len() - MAX_OUTPUT);
+                }
+            }
+        }
+    }
+    kept
 }
 
 /// Returns the options list of the chosen setup folder, after it passed every check.
@@ -305,7 +338,11 @@ async fn delete_key(dir: String, id: String) -> Result<(), String> {
 
 /// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
 #[tauri::command]
-async fn run_setup(dir: String, request: RequestDto) -> Result<RunResult, String> {
+async fn run_setup(
+    dir: String,
+    request: RequestDto,
+    on_line: Channel<String>,
+) -> Result<RunResult, String> {
     let d = setup_dir(&dir)?;
     let args = build_args(&catalog(&d)?, &request.into()).map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
@@ -326,15 +363,36 @@ async fn run_setup(dir: String, request: RequestDto) -> Result<RunResult, String
             c.arg(d.join("setup.sh"));
             c
         };
-        let out = cmd
+        // Setup asks nothing (every choice is an argument), so stdin is closed; a prompt would end, not hang.
+        let mut child = cmd
             .args(&args)
             .current_dir(&d)
-            .output()
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
             .map_err(|_| "setup could not be started".to_string())?;
-        let mut all = out.stdout;
-        all.extend_from_slice(&out.stderr);
+        let (out, err) = match (child.stdout.take(), child.stderr.take()) {
+            (Some(o), Some(e)) => (o, e),
+            _ => return Err("setup could not be started".to_string()),
+        };
+        // Both streams are read at once, so neither pipe fills up and blocks setup. Lines go to the view as they
+        // come (the live log); a send fails only when the window closed, and then setup still runs to its end.
+        let err_line = on_line.clone();
+        let err_reader = std::thread::spawn(move || {
+            pump(err, |l| {
+                let _ = err_line.send(l);
+            })
+        });
+        let mut all = pump(out, |l| {
+            let _ = on_line.send(l);
+        });
+        all.extend(err_reader.join().unwrap_or_default());
+        let status = child
+            .wait()
+            .map_err(|_| "setup stopped unexpectedly".to_string())?;
         Ok(RunResult {
-            code: out.status.code(),
+            code: status.code(),
             output: safe_output(&all),
         })
     })
@@ -431,6 +489,26 @@ mod tests {
         assert!(!s.contains("AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHH"));
         assert!(s.contains("token=[hidden] done"));
         assert!(safe_output(&vec![b'a'; MAX_OUTPUT * 2]).len() <= MAX_OUTPUT + 16);
+    }
+
+    #[test]
+    fn pump_sends_masked_bounded_lines() {
+        let input =
+            b"setup: step one\r\ntoken=0123456789abcdef0123456789abcdef0123\nno newline at end";
+        let mut lines = Vec::new();
+        let kept = pump(&input[..], |l| lines.push(l));
+        assert_eq!(
+            lines,
+            vec!["setup: step one", "token=[hidden]", "no newline at end"]
+        );
+        assert_eq!(kept, input.to_vec());
+        let long = vec![b'x'; MAX_LINE * 2 + 5];
+        let mut n = 0;
+        pump(&long[..], |l| {
+            assert!(l.len() <= MAX_LINE);
+            n += 1;
+        });
+        assert_eq!(n, 3, "an endless line arrives in bounded pieces");
     }
 
     #[test]

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
+import { capFromText, effective, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -73,4 +73,12 @@ test("API key cap box: empty is the default, only whole numbers pass", () => {
   for (const bad of ["-1", "1e9", "2.5", "abc", "12345678901234"]) assert.equal(capFromText(bad), "bad", bad);
   assert.equal(usageText(420, 3, 100000), "420 of 100000 tokens, 3 requests");
   assert.equal(usageText(0, 1, null), "0 tokens (no cap), 1 request");
+});
+
+test("live setup log keeps only the newest lines", () => {
+  const log = new LiveLog(3);
+  assert.equal(log.push("a"), "a");
+  log.push("b");
+  log.push("c");
+  assert.equal(log.push("d"), "b\nc\nd");
 });

@@ -8,8 +8,8 @@
  * plan requires for every `opens` entry (NIST CM-7). Secrets (the token) never come into this page: the join file is
  * read in Rust and only the token's file path comes back.
  */
-import { invoke } from "@tauri-apps/api/core";
-import { capFromText, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText, type OptionDef, type OptionsList, type Value } from "./model.ts";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { capFromText, enabled, LIVE_LINES, LiveLog, fromInput, layout, needsConfirmation, parseList, toRequest, usageText, type OptionDef, type OptionsList, type Value } from "./model.ts";
 
 let list: OptionsList | null = null;
 let role = "both";
@@ -138,7 +138,12 @@ $("preview").addEventListener("click", async () => {
 $("run").addEventListener("click", async () => {
   if (!list || !confirmOpens()) return;
   out("Setting up. This can take several minutes the first time.");
-  show(await call<RunResult>("run_setup", { dir: dir(), request: request() }));
+  // Live log: Rust sends each line (already masked and bounded) while setup runs; the view keeps the last lines and
+  // shows them as text only (CWE-79, CWE-400). The final result replaces it when setup ends.
+  const log = new LiveLog(LIVE_LINES);
+  const lines = new Channel<string>();
+  lines.onmessage = (line) => out(log.push(line));
+  show(await call<RunResult>("run_setup", { dir: dir(), request: request(), onLine: lines }));
 });
 type IssuedJoin = { gateway_id: string; gateway_url: string; expires: string; path: string };
 $("issue").addEventListener("click", async () => {
