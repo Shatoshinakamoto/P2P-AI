@@ -482,7 +482,9 @@ def discover(cfg, now=time.time, allow_private=False, ctx=None):
                 continue
             out.append({"gateway_id": gid, "api": a.api, "attach": a.attach, "enrollment": a.enrollment, "region": a.region,
                         "terms_url": a.terms_url, "models": a.models, "median_ms": ms, "public_key": a.public_key,
-                        "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key})
+                        "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key,
+                        # ADR-026: the advert's relays (1-4 https URLs) when attach is a relay name, else [].
+                        "relays": list(a.relays)})
     out.sort(key=lambda e: (e["median_ms"], e["gateway_id"]))
     return out, rejected
 
