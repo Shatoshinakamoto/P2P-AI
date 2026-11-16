@@ -11,6 +11,57 @@ Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the 
 
 ### Tests
 - Link check of the design page, NODE-SPEC, DECISIONS.md and this file: 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
+## 2026-11-16 - Setup and join files fill in the relay for a gateway behind NAT (ADR-026)
+
+A volunteer gateway with no forwarded port is now set up with one option, and node operators get everything from the
+join file. Guide: [commands/volunteer-setup.md](commands/volunteer-setup.md).
+
+### Added
+- `setup.sh --relay URL` (own gateway, with `--serve-nodes`): makes the agent's key in its own volume, adds the relay name to the gateway certificate, adds `deploy/volunteer/compose.reach-gateway.yml` (the `reach-agent` container) and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME` and `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional.
+- `setup.sh --gateway-relays LIST` (node for a relay-name gateway URL): writes `P2P_RELAY_REACH_RELAYS`.
+- `options.json`: both options (experimental) and the `https_list` pattern; the desktop app shows them.
+- Join files: optional `reach_relays`. The app writes them for a gateway behind NAT and turns them into `--gateway-relays`.
+- `p2preach keygen` (0.2.1). The reach image gains an empty owner-only `/key`.
+
+### Tests
+- Cloud: [run](../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), 33 passed.
+- Windows PC, a real gateway set up with `--relay` and reached through a relay: [run](../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md), pass.
+
+## 2026-11-16 - `p2preach` 0.2.0: reach a gateway behind NAT through a relay (auto-connect phase 1)
+
+Step three of ADR-026. A gateway with no open port holds an outbound tunnel to a relay, and nodes reach it through
+that relay with their own TLS end to end. Guide: [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `p2preach relay`, `serve` (gateway side) and `dial` (node side), in `P2P-AI-Nodes/Go/internal/reach` (relay protocol, relay server, tunnel, dialer, key and CA loaders).
+- p2pegress mode gateway: `P2P_EGRESS_REACH_RELAYS` and `P2P_EGRESS_REACH_CA` carry targets named `<gateway id>.reach.p2p-ai.invalid` through relays. The volunteer overlay passes `P2P_RELAY_REACH_RELAYS`.
+- `deploy/Dockerfile.egress` target `reach` (the agent on `scratch`, UID 10008). Both images now carry the CA bundle of the pinned build image.
+- `deploy/compose.reach-test.yml` (TEST ONLY) and [configuration/compose-reach-test.md](configuration/compose-reach-test.md).
+
+### Changed
+- Design: the relay reads a `DIAL` line inside its own TLS instead of the node's SNI (section 4.6 "As built").
+
+### Tests
+- Cloud, race detector: [run](../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) (all touched packages pass; one unrelated node test race, see notes). govulncheck: [run](../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md).
+- Windows PC containers: [run](../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md), pass.
+
+### Dependencies
+- None (Go standard library).
+
+## 2026-11-16 - Signed adverts can name a gateway behind NAT (auto-connect phase 0b)
+
+Step two of ADR-026. A gateway that has no public address can now say in its signed advert which relays reach it. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- The optional `reach` object (`relays`, 1 to 4 https URLs; `rendezvous`, 0 to 4) and relay-name endpoints `<gateway_id>.reach.p2p-ai.invalid`, in the reference library (`decentralized/protocol/src/advert.ts`) with two new shared vectors (`advert_reach`, and 11 refusal cases in `advert_reach_refused`).
+- Parsers in the five nodes (Go, Python, TypeScript, Rust, C++), each tested against the shared vectors.
+- Go gateway: `GATEWAY_DISCOVERY_REACH_RELAYS` and `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` (config wizard group `discovery`). With relays set, the public URLs may be empty and the advert uses relay-name endpoints. The hub choice skips relayed gateways for now.
+
+### Unchanged
+- Adverts without `reach` are byte for byte the same as before, and the original vectors did not change.
+
+### Tests
+- Full suites of the reference library, directory, decentralized gateway, five nodes and Go gateway, all pass ([run](../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)).
 
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 

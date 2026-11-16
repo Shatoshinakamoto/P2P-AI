@@ -192,6 +192,36 @@ func validAdvertURL(raw string) (string, bool) {
 
 // ------------------------------------------------------------------ settings check
 
+// reachSuffix is the relay name suffix of ADR-026: https://<gateway_id>.reach.p2p-ai.invalid/ means "through a relay".
+const reachSuffix = ".reach.p2p-ai.invalid"
+
+// isReachHost is true when the URL's host is a relay name of any gateway id.
+func isReachHost(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && strings.HasSuffix(strings.ToLower(u.Hostname()), reachSuffix)
+}
+
+// validReachConfig checks GATEWAY_DISCOVERY_REACH_RELAYS (0 or 1-4) and _RENDEZVOUS (0-4, only with relays): public
+// https URLs, no duplicates, never a relay name, the same rules every node applies to the advert (CWE-918, CWE-20).
+func validReachConfig(c *Config) error {
+	if len(c.DiscoveryReachRelays) == 0 && len(c.DiscoveryReachRendezvous) > 0 {
+		return errors.New("GATEWAY_DISCOVERY_REACH_RENDEZVOUS needs GATEWAY_DISCOVERY_REACH_RELAYS")
+	}
+	for name, list := range map[string][]string{"GATEWAY_DISCOVERY_REACH_RELAYS": c.DiscoveryReachRelays, "GATEWAY_DISCOVERY_REACH_RENDEZVOUS": c.DiscoveryReachRendezvous} {
+		if len(list) > 4 {
+			return errors.New(name + " lists at most 4 URLs")
+		}
+		seen := map[string]bool{}
+		for _, u := range list {
+			if _, ok := validAdvertURL(u); !ok || isReachHost(u) || seen[u] {
+				return errors.New(name + " entries must be distinct public https:// URLs")
+			}
+			seen[u] = true
+		}
+	}
+	return nil
+}
+
 // validDiscoveryConfig checks the GATEWAY_DISCOVERY_* settings. Off needs nothing.
 func validDiscoveryConfig(c *Config) error {
 	switch c.DiscoveryAdvertise {
@@ -209,8 +239,14 @@ func validDiscoveryConfig(c *Config) error {
 			return errors.New("GATEWAY_DISCOVERY_DIRECTORIES entries must be public https:// URLs without user info or fragment")
 		}
 	}
+	if err := validReachConfig(c); err != nil {
+		return err
+	}
 	for name, v := range map[string]string{"GATEWAY_DISCOVERY_PUBLIC_URL": c.DiscoveryPublicURL, "GATEWAY_DISCOVERY_ATTACH_URL": c.DiscoveryAttachURL} {
-		if _, ok := validAdvertURL(v); !ok {
+		if v == "" && len(c.DiscoveryReachRelays) > 0 {
+			continue // ADR-026: reached through a relay; the advert names the relay host instead
+		}
+		if _, ok := validAdvertURL(v); !ok || isReachHost(v) {
 			return errors.New(name + " must be this gateway's public https:// URL (not localhost or a private address)")
 		}
 	}
@@ -337,6 +373,23 @@ func (d *discovery) summary() (models []string, nodes map[string]any) {
 	return
 }
 
+// nodeListenPort returns the port of GATEWAY_NODE_LISTEN (8090 when it has none).
+func nodeListenPort(listen string) string {
+	if _, p, err := net.SplitHostPort(listen); err == nil && p != "" {
+		return p
+	}
+	return "8090"
+}
+
+// toAny copies a string list into []any for canonJSON (an empty list stays [] rather than null).
+func toAny(list []string) []any {
+	out := make([]any, 0, len(list))
+	for _, s := range list {
+		out = append(out, s)
+	}
+	return out
+}
+
 // advertText builds and signs the advertisement for issue time `now` (unix seconds). The sequence
 // number is the issue time, raised above the last one when two are made in the same second.
 func (d *discovery) advertText(now int64, models []string, nodes map[string]any) (string, error) {
@@ -362,14 +415,26 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	if models == nil {
 		models = []string{}
 	}
+	attach := strings.TrimRight(c.DiscoveryAttachURL, "/")
+	// ADR-026: a gateway reached through a relay names its relay host; the relay forwards by that name (SNI).
+	relayHost := "https://" + d.id + reachSuffix
+	if base == "" && len(c.DiscoveryReachRelays) > 0 {
+		base = relayHost
+	}
+	if attach == "" && len(c.DiscoveryReachRelays) > 0 {
+		attach = relayHost + ":" + nodeListenPort(c.NodeListen)
+	}
 	body := map[string]any{
 		"v": 1, "gateway_id": d.id, "public_key": base64.StdEncoding.EncodeToString(d.pub),
-		"endpoints": map[string]any{"api": base + "/", "attach": strings.TrimRight(c.DiscoveryAttachURL, "/") + "/", "probe": base + "/v1/probe"},
+		"endpoints": map[string]any{"api": base + "/", "attach": attach + "/", "probe": base + "/v1/probe"},
 		"seq":       seq, "issued_at": now, "expires_at": now + discoveryTTLSec,
 		"node_gateway_id": nodeID, "node_public_key": nodePub,
 		"enrollment": c.DiscoveryEnrollment, "offers_public": hubURL != "", "hub_url": hubURL, "hub_public_key": hubKey,
 		"summary":   map[string]any{"models": models, "nodes": nodes, "region": c.DiscoveryRegion},
 		"terms_url": c.DiscoveryTermsURL, "contact": c.DiscoveryContact,
+	}
+	if len(c.DiscoveryReachRelays) > 0 {
+		body["reach"] = map[string]any{"relays": toAny(c.DiscoveryReachRelays), "rendezvous": toAny(c.DiscoveryReachRendezvous)}
 	}
 	text, err := canonJSON(body)
 	if err != nil {

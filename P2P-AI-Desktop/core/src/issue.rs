@@ -7,7 +7,8 @@
 //! | Field | Read from |
 //! |---|---|
 //! | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
-//! | `gateway_url` | `.env`, `P2P_PUBLIC_HOST`, as `https://<host>:8090` |
+//! | `gateway_url` | `.env`, `P2P_PUBLIC_HOST`, as `https://<host>:8090`; without one, `P2P_REACH_NAME` (a gateway behind NAT, setup.sh `--relay`) |
+//! | `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME` |
 //! | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (copied out of the running gateway by setup.sh) |
 //! | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt` |
 //! | `ca_pem` | `gateway/ca.pem` (the local CA's public certificate) |
@@ -192,9 +193,20 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
         "this folder has no gateway setup yet; run Set up with the Gateway role first",
     )?;
     let gateway_id = env_value(&env, "P2P_GATEWAY_ID").ok_or(IssueError::Invalid("gateway id"))?;
-    let host = env_value(&env, "P2P_PUBLIC_HOST").ok_or(IssueError::Missing(
-        "this setup has no public host name; set up again with the Gateway role and a public host name",
-    ))?;
+    // A public host name is the direct path; without one, a gateway behind NAT is named by its relay name and
+    // reached through its relay (ADR-026).
+    let (host, relays) = match env_value(&env, "P2P_PUBLIC_HOST") {
+        Some(h) => (h, Vec::new()),
+        None => match (env_value(&env, "P2P_REACH_NAME"), env_value(&env, "P2P_REACH_RELAY")) {
+            (Some(n), Some(r)) if crate::join::is_reach_host(&n) => (n, vec![r]),
+            _ => {
+                return Err(IssueError::Missing(
+                    "this setup has no public host name or relay; set up again with the Gateway role and a public \
+                     host name or a relay",
+                ))
+            }
+        },
+    };
     if !host_ok(&host) {
         return Err(IssueError::Invalid("public host name"));
     }
@@ -222,7 +234,7 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
     .to_string();
     let gateway_url = format!("https://{host}:{NODE_PORT}");
     let expires = format_utc(now_unix + i64::from(hours) * 3600);
-    let text = serde_json::to_string_pretty(&json!({
+    let mut doc = json!({
         "format": FORMAT,
         "gateway_id": gateway_id,
         "gateway_url": gateway_url,
@@ -232,8 +244,14 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
         "enroll_token": token,
         "created": format_utc(now_unix),
         "expires": expires,
-    }))
-    .map_err(|_| IssueError::SelfCheck("serialization".into()))?;
+    });
+    // Only a gateway behind NAT carries the field, so files for ordinary gateways stay readable by older apps,
+    // which refuse unknown fields.
+    if !relays.is_empty() {
+        doc["reach_relays"] = json!(relays);
+    }
+    let text = serde_json::to_string_pretty(&doc)
+        .map_err(|_| IssueError::SelfCheck("serialization".into()))?;
     // SECURITY: the file must pass the importer's own checks, so a bad key, CA or token is caught here, by the
     // operator, and not later by a volunteer (CWE-20). The error names the field, never the value (CWE-532).
     if text.len() > MAX_BYTES {

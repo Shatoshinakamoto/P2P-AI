@@ -7,6 +7,34 @@
 - **Accepted risk (Pheonix, 2026-11-16, D3 and D4):** a TandemForge host with no working OS sandbox may run public-network code with only command lists and path checks (`policy-only`), when its user and the gateway both opt in. Any allowed interpreter can escape such lists. Safeguards required in the phase 4 build: all switches off by default, a separate confirmation in TandemForge that names the risk, a red INSECURE banner while on, `policy-only` shown in approvals and `/v1/status`, every job audit-logged (argv, exit code, time), the deny floor and protected paths always applied.
 - **Why it is secure now:** nothing runs yet; the spec fixes fail-closed defaults before any implementation.
 - **Verification:** link check of the changed pages, 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
+## 2026-11-16 — Relay settings in setup and join files (ADR-026)
+- **Type:** hardening (new setup options and a new join-file field)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-295, CWE-441, CWE-732, CWE-918; NIST SC-7, SC-12, CM-6.
+- **Severity:** not scored.
+- **Affected:** `deploy/volunteer/setup.sh`, `deploy/volunteer/options.json`, `deploy/volunteer/compose.reach-gateway.yml` (new), `deploy/Dockerfile.egress`, `P2P-AI-Desktop/core` (join, issue), `cmd/p2preach` 0.2.1.
+- **What changed:** `--relay` and `--gateway-relays` accept only https host[:port] URLs that are not relay names, at most 4, and fail closed on every misuse. The agent's key is made inside the reach image with no network or capabilities, owner 10008 and mode 0600, in a volume only the agent mounts read-only. The host never holds the key. The relay overlay forwards only the gateway's node port, on its own internal network. Join files accept `reach_relays` only together with a relay-name gateway URL.
+- **Why it is secure now:** operator and join-file input is checked against fixed patterns, twice (CWE-20, CWE-918). The key has one owner and the narrowest access (NIST SC-12, CWE-732). The relay cannot reach anything but the gateway's node port (CWE-441). Relay TLS is verified (CWE-295).
+- **Accepted risk:** the reach image trusts the public CA bundle of its pinned build image for relays; an operator's own relay CA is not yet a setup option (the agent has `--ca`).
+- **Verification:** [2026-11-16_222413Z_reach_1856a21](../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md) (33 pass), [2026-11-16_222402Z_reach_1856a21](../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md) (PC, pass).
+
+## 2026-11-16 — Relay path of the connectivity agent (ADR-026 phase 1)
+- **Type:** hardening (new network-facing components)
+- **CVE / CWE / advisory:** none. CWE-290, CWE-294, CWE-295, CWE-330, CWE-400, CWE-441, CWE-532, CWE-732, CWE-770, CWE-772, CWE-918, CWE-20; NIST SC-5, SC-8, SC-12, AC-4.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/` (relayproto, relayserver, tunnel, dial, keys), `cmd/p2preach` 0.2.0, `internal/egress/relay.go`, `cmd/p2pegress`, `deploy/Dockerfile.egress`, `deploy/volunteer/compose.remote-gateway.yml`.
+- **What changed:** a relay that forwards only to gateways that proved their Ed25519 key over a fresh nonce and the relay's own name, and only to ports the gateway agent allows. 128-bit one-shot connection ids from crypto/rand. Bounded first lines and strict JSON control messages (unknown fields and trailing data refused). Caps on gateways, streams, connections and dials per source prefix, plus deadlines. TLS 1.2 minimum with full verification on every hop and no off switch. The agent only reads the gateway key and refuses a group-readable file. The node dialer binds loopback only. In p2pegress, relay names never go to DNS and must still be exact targets.
+- **Why it is secure now:** a relay cannot be used to reach anything but a registered gateway's allowed port (CWE-441, CWE-918). Nobody can register another gateway's id or replay a registration (CWE-290, CWE-294). The relay sees ciphertext only (NIST SC-8). Resource use is bounded (CWE-400, CWE-770). A data connection that arrives after its dialer left is closed, not leaked (CWE-772).
+- **Accepted risk:** a relay host name that resolves to a private address is not refused at connect time (same TODO(security) as the protocol library); the operator chooses relays. The relay key is the gateway's discovery key; a delegated key is a TODO.
+- **Verification:** [2026-11-16_164136Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) (touched packages pass with -race), [2026-11-16_164258Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md) (govulncheck clean), [2026-11-16_164130Z_reach_a211f5d](../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md) (containers, pass).
+
+## 2026-11-16 — Advert `reach` field and relay-name endpoints (ADR-026 phase 0b)
+- **Type:** hardening (new fields in a signed, untrusted record)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-918; NIST SI-10.
+- **Severity:** not scored.
+- **Affected:** `decentralized/protocol/src/advert.ts`, the discovery parsers of the five nodes, the Go gateway's advertiser and hub choice.
+- **What changed:** adverts may carry `reach.relays` and `reach.rendezvous` (https only, 1 to 4 and 0 to 4, no user info, no private or relay-name hosts). An endpoint may be a relay name only when relays are listed and only for the advert's own gateway id, so an advert cannot send nodes to another gateway's relay name. Unknown fields stay refused everywhere. `hub_url` and `terms_url` can never be relay names.
+- **Why it is secure now:** every parser applies the same allow-list rules, proven by 11 shared refusal vectors (CWE-20). A relay name is bound to the key that signed the advert (CWE-345). Relay and rendezvous URLs follow the existing SSRF rules (CWE-918).
+- **Verification:** full suites pass: [2026-11-16_162323Z_reach_130cf66](../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md).
 
 ## 2026-11-16 — Connectivity agent `p2preach` 0.1.0 (STUN client and responder)
 - **Type:** hardening (new network-facing component)

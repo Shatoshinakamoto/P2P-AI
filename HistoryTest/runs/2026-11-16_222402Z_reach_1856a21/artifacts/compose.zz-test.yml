@@ -1,0 +1,9 @@
+# TEST ONLY (ADR-026 setup run on the PC): lets the gateway agent trust the throwaway test relay's certificate and
+# reach it on the test network. Never used in a deployment.
+services:
+  reach-agent:
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090", "--ca", "/t/relay.pem"]
+    volumes: ["<ci>/reach1-t:/t:ro"]
+    networks: [reachnet]
+networks:
+  reachnet: { external: true, name: reachnet }

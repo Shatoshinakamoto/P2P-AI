@@ -30,6 +30,24 @@ TEST(discovery_shared_vector) {
   CHECK(!verify_probe_reply(p.dump(), std::string(32, 'f'), a, v["probe"]["ts"]));
 }
 
+// ADR-026 (2026-11-16): the relayed advert verifies; every refusal case fails with the reference error code.
+TEST(discovery_reach_vectors) {
+  json v = proto_vectors();
+  int64_t now = v["now"];
+  Advert a;
+  CHECK_EQ(verify_advert(v["advert_reach"].get<std::string>(), now, false, a), std::string());
+  CHECK_EQ(a.relays.size(), (size_t)1);
+  CHECK_EQ(a.relays[0], std::string("https://relay.example.org/"));
+  CHECK_EQ(a.rendezvous.size(), (size_t)1);
+  CHECK_EQ(v["advert_reach_refused"].size(), (size_t)11);
+  for (auto& c : v["advert_reach_refused"]) {
+    Advert b;
+    std::string got = verify_advert(c["text"].get<std::string>(), now, false, b);
+    if (got != c["error"].get<std::string>()) std::fprintf(stderr, "case %s: %s\n", c["name"].get<std::string>().c_str(), got.c_str());
+    CHECK_EQ(got, c["error"].get<std::string>());
+  }
+}
+
 TEST(discovery_refusals) {
   json v = proto_vectors();
   std::string text = v["advert"];

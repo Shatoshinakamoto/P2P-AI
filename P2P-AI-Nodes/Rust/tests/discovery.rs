@@ -466,3 +466,23 @@ fn switch_candidates_use_history() {
     assert_eq!(h3.len(), HISTORY_MAX_GATEWAYS);
     assert_eq!(h3.get("g0"), "");
 }
+
+/// ADR-026 (2026-11-16): the relayed advert verifies; every refusal case fails with the reference error code.
+#[test]
+fn reach_vectors_verify_and_refuse_like_the_reference() {
+    let v = vectors();
+    let now = v["now"].as_i64().unwrap();
+    let a = verify_advert(v["advert_reach"].as_str().unwrap(), now, false)
+        .expect("reach vector must verify");
+    assert_eq!(a.relays, vec!["https://relay.example.org/".to_string()]);
+    assert_eq!(a.rendezvous, vec!["https://hub.example.org/".to_string()]);
+    assert!(a.attach.ends_with(".reach.p2p-ai.invalid:8090/"));
+    let cases = v["advert_reach_refused"].as_array().unwrap();
+    assert_eq!(cases.len(), 11);
+    for c in cases {
+        let got = verify_advert(c["text"].as_str().unwrap(), now, false).err();
+        assert_eq!(got, Some(c["error"].as_str().unwrap()), "{}", c["name"]);
+    }
+    let plain = verify_advert(v["advert"].as_str().unwrap(), now, false).unwrap();
+    assert!(plain.relays.is_empty() && plain.rendezvous.is_empty());
+}

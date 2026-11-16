@@ -38,6 +38,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -163,13 +164,40 @@ func offerDecode(dec *json.Decoder, depth int) (any, error) {
 
 var offerFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true,
 	"issued_at": true, "expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true,
-	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "sig": true}
+	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "sig": true}
 
 // offerAdvert is the part of a verified advert the hub choice needs.
 type offerAdvert struct {
 	GatewayID, Probe, HubURL, HubKey string
 	Seq                              int64
-	key                              ed25519.PublicKey
+	// Relayed is true when the endpoints name the relay host (ADR-026). The hub choice skips such a gateway until
+	// members can dial through a relay (phase 3 of docs/features/nat-traversal-design.md).
+	Relayed bool
+	key     ed25519.PublicKey
+}
+
+// offerReachOK checks the optional reach object with the node parsers' rules: exactly relays (1-4) and rendezvous
+// (0-4), distinct public https URLs, never a relay name (CWE-20, CWE-918).
+func offerReachOK(v any, urlOK func(string) bool) bool {
+	m, ok := v.(map[string]any)
+	if !ok || len(m) != 2 {
+		return false
+	}
+	for k, min := range map[string]int{"relays": 1, "rendezvous": 0} {
+		arr, ok := m[k].([]any)
+		if !ok || len(arr) < min || len(arr) > 4 {
+			return false
+		}
+		seen := map[string]bool{}
+		for _, e := range arr {
+			u, ok := e.(string)
+			if !ok || seen[u] || isReachHost(u) || !urlOK(u) {
+				return false
+			}
+			seen[u] = true
+		}
+	}
+	return true
 }
 
 func offerInt(m map[string]any, k string) (int64, bool) {
@@ -226,9 +254,22 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 		return nil, "bad_shape"
 	}
 	a := &offerAdvert{}
+	_, hasReach := m["reach"]
+	if hasReach && !offerReachOK(m["reach"], urlOK) {
+		return nil, "bad_shape"
+	}
+	claimedID, _ := m["gateway_id"].(string) // checked against the key below
 	for _, k := range []string{"api", "attach", "probe"} {
 		s, _ := ep[k].(string)
-		if !urlOK(s) {
+		if isReachHost(s) {
+			// SECURITY: a relay name only with relays listed and only for this advert's own id (CWE-345).
+			u, err := url.Parse(s)
+			if !hasReach || err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" || len(s) > 256 ||
+				u.Hostname() != claimedID+reachSuffix {
+				return nil, "bad_endpoint"
+			}
+			a.Relayed = true
+		} else if !urlOK(s) {
 			return nil, "bad_endpoint"
 		}
 		if k == "probe" {
@@ -265,7 +306,7 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 	if a.HubKey, ok4 = offerStr(m, "hub_public_key", 64); !ok4 || (a.HubURL == "") != (a.HubKey == "") {
 		return nil, "bad_shape"
 	}
-	if a.HubURL != "" && (!urlOK(a.HubURL) || !offerHexKeyRe.MatchString(a.HubKey)) {
+	if a.HubURL != "" && (!urlOK(a.HubURL) || isReachHost(a.HubURL) || !offerHexKeyRe.MatchString(a.HubKey)) {
 		return nil, "bad_shape"
 	}
 	if offers != (a.HubURL != "") {
@@ -292,7 +333,7 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 	if _, ok := offerStr(sm, "region", 32); !ok {
 		return nil, "bad_shape"
 	}
-	if t, ok := offerStr(m, "terms_url", 256); !ok || (t != "" && !urlOK(t)) {
+	if t, ok := offerStr(m, "terms_url", 256); !ok || (t != "" && (!urlOK(t) || isReachHost(t))) {
 		return nil, "bad_shape"
 	}
 	if _, ok := offerStr(m, "contact", 128); !ok {
@@ -463,6 +504,8 @@ func rankOfferHubs(ctx context.Context, c *Config, selfID string, now func() tim
 			rejected[id] = "self or denylisted"
 		case a.HubURL == "":
 			rejected[id] = "offers no hub"
+		case a.Relayed:
+			rejected[id] = "reached through a relay (not supported for hubs yet)"
 		default:
 			ms, ok := offerProbeMedian(ctx, client, a, c.PublicOfferProbes, now)
 			if !ok {

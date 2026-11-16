@@ -13,13 +13,28 @@ import { canonicalize, parseStrict } from "../src/protocol/canonical.js";
 import { parse, ConfigError } from "../src/config.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VEC = JSON.parse(readFileSync(path.join(here, "..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"), "utf8")) as { now: number; advert: string };
+const VEC = JSON.parse(readFileSync(path.join(here, "..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"), "utf8")) as {
+  now: number; advert: string; advert_reach: string; advert_reach_refused: { name: string; error: string; text: string }[];
+};
 const NOW = VEC.now;
 
 test("shared vector verifies and canonical form reproduces its bytes", () => {
   const r = verifyAdvert(VEC.advert, NOW);
   assert.ok(r.ok);
   assert.equal(canonicalize(parseStrict(VEC.advert)), VEC.advert);
+});
+
+// ADR-026 (2026-11-16): the relayed advert verifies; every refusal case fails with the reference error code.
+test("reach vectors verify and refuse like the reference", () => {
+  const r = verifyAdvert(VEC.advert_reach, NOW);
+  assert.ok(r.ok);
+  assert.deepEqual((r as any).advert.reach.relays, ["https://relay.example.org/"]);
+  assert.equal(VEC.advert_reach_refused.length, 11);
+  for (const c of VEC.advert_reach_refused) {
+    const got = verifyAdvert(c.text, NOW);
+    assert.equal(got.ok, false, c.name);
+    assert.equal((got as any).error, c.error, c.name);
+  }
 });
 
 test("discovery config rules", () => {

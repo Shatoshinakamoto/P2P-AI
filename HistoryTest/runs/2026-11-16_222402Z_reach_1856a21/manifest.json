@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2939961e1176b58de66d67ed1a0fce62ebe51db9c6b4be836a93d6bb134b4589",
+   "size": 2869
+  },
+  "artifacts/compose.zz-test.yml": {
+   "sha256": "ef7b61af6e0ccaa751ad6a64fbfbdb47f0eab0d826f5e341a58595bc193a79e3",
+   "size": 471
+  },
+  "artifacts/run.ps1": {
+   "sha256": "4a9f4d0ada05e9073c8c51e7be96cb7ff0b9a01181d0e9480ef9f87fd460af4a",
+   "size": 3860
+  },
+  "command.txt": {
+   "sha256": "46083e29af00b80fb90cb604d62edaba99904b1fad3f8ce5809a714ef18f75e9",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "886a30778bee336e767f888ecaaf91d4cadbfa653d651900e8d7218c5f12d073",
+   "size": 126
+  },
+  "logs/out.txt": {
+   "sha256": "ba216e418ad7299d159abe5c2e291378204d4be58d205287c3ad8856361e93ec",
+   "size": 3003
+  },
+  "results/summary.txt": {
+   "sha256": "d581afa2e6c330e5a0299fd8bb11281a7101f1d614eeac69009b668dd6650fa9",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d55ef5f2b22bf4b6a05bd7ee5801c063069efe245288d76a5ee7d2f0a39b06f9",
+  "run_id": "2026-11-16_164258Z_reach_a211f5d"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-16T22:24:02Z",
+  "commit": "1856a21",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:24:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_222402Z_reach_1856a21",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run.ps1": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

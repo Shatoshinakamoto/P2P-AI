@@ -288,10 +288,86 @@ pub struct Advert {
     pub hub_public_key: String,
     pub models: Vec<String>,
     pub seq: i64,
+    /// ADR-026 (2026-11-16): relays and rendezvous services; empty unless the advert carries `reach`.
+    pub relays: Vec<String>,
+    pub rendezvous: Vec<String>,
     key: [u8; 32],
 }
 
-const FIELDS: [&str; 17] = [
+/// The relay name suffix (ADR-026): an endpoint host `<gateway_id>.reach.p2p-ai.invalid` means "through a relay".
+const REACH_SUFFIX: &str = ".reach.p2p-ai.invalid";
+
+/// Lower-case host of a `scheme://host[:port]/...` URL; empty when there is none (IPv6 literals give "").
+fn url_host(raw: &str) -> String {
+    let Some((_, rest)) = raw.split_once("://") else {
+        return String::new();
+    };
+    if raw.contains('[') {
+        return String::new();
+    }
+    let auth = &rest[..rest.find(['/', '?', '#']).unwrap_or(rest.len())];
+    if auth.contains('@') {
+        return String::new();
+    }
+    let host = auth.rsplit_once(':').map_or(auth, |(h, _)| h);
+    host.to_ascii_lowercase()
+}
+
+/// True when the URL's host is a relay name of any gateway id.
+fn is_reach_host(raw: &str) -> bool {
+    url_host(raw).ends_with(REACH_SUFFIX)
+}
+
+/// A normal public https URL, or (only with relays listed) an https URL whose host is this advert's relay name.
+/// SECURITY: a relay name of another gateway id, or any relay name without relays, is refused (CWE-345, CWE-601).
+fn ad_endpoint(
+    raw: &str,
+    allow_private: bool,
+    gateway_id: &str,
+    has_reach: bool,
+) -> Option<String> {
+    if !is_reach_host(raw) {
+        return valid_ad_url(raw, allow_private);
+    }
+    if has_reach && url_host(raw) == format!("{gateway_id}{REACH_SUFFIX}") {
+        return valid_ad_url(raw, true);
+    }
+    None
+}
+
+/// The optional reach object: exactly `relays` (1-4) and `rendezvous` (0-4), public https URLs, no duplicates, no
+/// relay names.
+fn ad_reach(v: &Value, allow_private: bool) -> Option<(Vec<String>, Vec<String>)> {
+    let Value::Object(r) = v else {
+        return None;
+    };
+    if r.len() != 2 {
+        return None;
+    }
+    let list = |k: &str, min: usize| -> Option<Vec<String>> {
+        let Value::Array(arr) = r.get(k)? else {
+            return None;
+        };
+        if arr.len() < min || arr.len() > 4 {
+            return None;
+        }
+        let mut out: Vec<String> = Vec::new();
+        for e in arr {
+            let u = e.as_str()?;
+            if out.iter().any(|x| x == u)
+                || is_reach_host(u)
+                || valid_ad_url(u, allow_private).is_none()
+            {
+                return None;
+            }
+            out.push(u.to_string());
+        }
+        Some(out)
+    };
+    Some((list("relays", 1)?, list("rendezvous", 0)?))
+}
+
+const FIELDS: [&str; 18] = [
     "v",
     "gateway_id",
     "public_key",
@@ -307,6 +383,7 @@ const FIELDS: [&str; 17] = [
     "hub_public_key",
     "summary",
     "terms_url",
+    "reach",
     "contact",
     "sig",
 ];
@@ -363,10 +440,21 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
     if ep.len() != 3 {
         return Err("bad_shape");
     }
+    let has_reach = m.contains_key("reach");
+    let (relays, rendezvous) = match m.get("reach") {
+        Some(r) => ad_reach(r, allow_private).ok_or("bad_shape")?,
+        None => (Vec::new(), Vec::new()),
+    };
+    // Checked against the key below; a mismatch fails closed there.
+    let claimed_id = m
+        .get("gateway_id")
+        .and_then(|x| x.as_str())
+        .unwrap_or("")
+        .to_string();
     let url = |k: &str| {
         ep.get(k)
             .and_then(|x| x.as_str())
-            .and_then(|s| valid_ad_url(s, allow_private))
+            .and_then(|s| ad_endpoint(s, allow_private, &claimed_id, has_reach))
     };
     let (Some(api), Some(attach), Some(probe)) = (url("api"), url("attach"), url("probe")) else {
         return Err("bad_endpoint");
@@ -399,7 +487,9 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
     };
     if hub_url.is_empty() != hub_key.is_empty()
         || (!hub_url.is_empty()
-            && (valid_ad_url(&hub_url, allow_private).is_none() || !hex64(&hub_key)))
+            && (valid_ad_url(&hub_url, allow_private).is_none()
+                || is_reach_host(&hub_url)
+                || !hex64(&hub_key)))
     {
         return Err("bad_shape");
     }
@@ -429,7 +519,8 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
     ) else {
         return Err("bad_shape");
     };
-    if !terms.is_empty() && valid_ad_url(&terms, allow_private).is_none() {
+    if !terms.is_empty() && (valid_ad_url(&terms, allow_private).is_none() || is_reach_host(&terms))
+    {
         return Err("bad_shape");
     }
     let pk_text = m
@@ -485,6 +576,8 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
         hub_public_key: hub_key,
         models,
         seq,
+        relays,
+        rendezvous,
         key,
     })
 }

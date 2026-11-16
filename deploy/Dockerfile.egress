@@ -5,13 +5,16 @@
 # lets the web runner reach the public internet on ports 80 and 443 and refuses the volunteer's
 # LAN, the host, other containers and cloud metadata addresses.
 #
-# Two final images from one build stage:
+# Three final images from one build stage:
 #   (default)       the proxy: one static binary on `scratch`
 #   --target probe  the test client that checks the proxy from the internal network
+#   --target reach  the connectivity agent p2preach (ADR-026: relay, serve, dial, natcheck, stun-serve)
 #
 # SECURITY: `scratch` has no shell, no package manager, no libc and no other program: nothing to
 # scan, nothing for an attacker to use after a bug (CIS Docker 4.3, NIST CM-7 least functionality).
-# The proxy never opens TLS itself (it tunnels CONNECT), so the image needs no CA bundle.
+# The web proxy never opens TLS itself (it tunnels CONNECT). Gateway mode with P2P_EGRESS_REACH_RELAYS and the
+# reach image open verified TLS to relays, so both carry the Alpine CA bundle of the pinned build image (CWE-295);
+# an operator's own CA is given with P2P_EGRESS_REACH_CA or p2preach --ca.
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.node.go (SLSA, NIST SP
 # 800-161; update the digest only together with its tag and a CVE check, docs/SECURITY-LOG.md).
@@ -21,7 +24,21 @@ COPY P2P-AI-Nodes/Go/ ./
 # CGO off: static binaries that use Go's own DNS resolver, the same on every platform.
 # The module has no third-party dependency, so the build downloads nothing.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach \
+ && mkdir -p /out/keydir && chmod 700 /out/keydir
+
+# The connectivity agent (docs/commands/p2preach.md).
+FROM scratch AS reach
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /out/p2preach /p2preach
+# An empty owner-only /key for the agent's own key: a new named volume mounted there takes this owner and mode, so
+# `p2preach keygen --out /key/reach-key` can create the key as UID 10008 (CWE-732).
+COPY --from=build --chown=10008:10008 /out/keydir/ /key/
+# SECURITY: its own numeric non-root UID, not one of the stack's others (10001-10007) (CIS Docker 4.1, CWE-250);
+# the binary also refuses root. Every port it uses is above 1024, so no capability is needed.
+USER 10008:10008
+ENTRYPOINT ["/p2preach"]
 
 # Test client (deploy/compose.egress.yml `egress-check`). TEST ONLY.
 FROM scratch AS probe
@@ -32,6 +49,7 @@ ENTRYPOINT ["/p2pegress-probe"]
 
 # The proxy.
 FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/p2pegress /p2pegress
 # SECURITY: not root (the binary also refuses to run as root), and not the UID of the node
 # (10001) or of the sandbox (10002) (CIS Docker 4.1, CWE-250).
