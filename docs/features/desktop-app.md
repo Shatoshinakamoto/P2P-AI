@@ -103,6 +103,7 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 | `Docker was not found` | Install and start Docker Desktop |
 | `<id>: confirm this choice first` | Press the button again and answer both questions |
 | `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
+| The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
 

@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "test": "node --test tests/model.test.ts",
+    "release": "tauri build --no-bundle",
     "tauri": "tauri"
   },
   "dependencies": {

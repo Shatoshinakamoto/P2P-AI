@@ -20,6 +20,15 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+// A plain `cargo build --release` leaves Tauri in dev mode (tauri-build sets `cfg(dev)` unless the
+// `tauri/custom-protocol` feature is on), so the window loads the dev server at 127.0.0.1:5173 instead of the built
+// view and shows "can't reach this page". Found on the PC on 2026-11-15. Release builds go through `npm run release`
+// (`tauri build --no-bundle`), which turns the feature on and embeds the view.
+// SECURITY: a shipped window must only show the view embedded in the binary, never whatever listens on a local port
+// (CWE-829, NIST CM-14), so a release build in dev mode is refused at compile time.
+#[cfg(all(dev, not(debug_assertions)))]
+compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+
 use p2p_desktop_core::{build_args, Catalog, JoinFile, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
