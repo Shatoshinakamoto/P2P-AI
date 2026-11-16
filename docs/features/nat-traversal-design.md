@@ -1,7 +1,7 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
-Status: **proposed, design only** (2026-11-16). Nothing in this page is built. It waits for Pheonix's answers to the
-questions in section 10. Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
+Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Pheonix answered the questions in section 10 with
+"Go with recommendations" (2026-11-16). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
 one needs to port forward ... with the gateway of gateways, the gateways in all different languages, the nodes in all
@@ -325,7 +325,7 @@ that plan:
 
 ## 10. Decisions for Pheonix
 
-The recommended answer is marked; nothing is built until Pheonix answers.
+**Answered 2026-11-16: "Go with recommendations".** Every question below is decided on its option (a).
 
 1. **Q1, order of paths.** (a, recommended) Race all paths and use the fastest, so a forwarded port wins when present
    but nobody is asked to set one up. (b) Use traversal first and the forwarded port only when traversal fails.

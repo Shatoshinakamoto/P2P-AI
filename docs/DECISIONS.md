@@ -533,7 +533,7 @@ Isolation of the volunteer design is unchanged. The app uses typed, allow-listed
 
 ## ADR-026 — NAT Traversal Without Port Forwarding: One Connectivity Agent at the Edge
 
-* **Status:** Proposed 2026-11-16. Design only; nothing is built. Waits for the maintainer's answers to section 10 of the design.
+* **Status:** Accepted 2026-11-16 by the maintainer's answer "Go with recommendations" to the seven questions in section 10 of the design (every question on option a). Phases 0 and 1 are being built.
 * **Deciders:** the maintainer; thread "Design STUN auto-connect without port forwarding".
 * **Sources:** maintainer request 2026-11-16; [features/nat-traversal-design.md](features/nat-traversal-design.md); TandemForge `docs/p2p-cluster-rooms.md` (commit `690fb00`); ADR-021, ADR-024, ADR-025; [features/egress-proxy.md](features/egress-proxy.md).
 
@@ -550,7 +550,7 @@ Nodes and federation members only dial out, but gateways and hubs must be reacha
 | Crypto | TLS 1.3 per language | TLS 1.3 end to end, unchanged | own frame format, ChaCha20 only (not FIPS) | WireGuard (not FIPS) |
 | Attack surface | five to nine copies | one | five to nine copies | large, third party |
 
-### Decision (proposed)
+### Decision
 
 * Option B: a connectivity ladder (LAN, public or port-forwarded, opt-in router mapping, QUIC hole punching after STUN, relay), raced, fastest verified path wins; every path ends in the existing TLS, pin, enrollment and challenge checks.
 * Rendezvous on the existing directories and hubs, signed by the pinned keys; relays are an opt-in role of public gateways and hubs, forward only to registered gateways, and never see plaintext.

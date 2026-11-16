@@ -1317,7 +1317,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [testing/discovery-test-plan.md](docs/testing/discovery-test-plan.md) | Test plan: node auto discovery and gateway re-selection on real hosts (setup, steps, pass criteria) |
 | [features/gateway-replicas.md](docs/features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/decentralized-network-design.md](docs/features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
-| [features/nat-traversal-design.md](docs/features/nat-traversal-design.md) | Design (proposed, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
+| [features/nat-traversal-design.md](docs/features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
 | [features/decentralized-protocol.md](docs/features/decentralized-protocol.md) | Phase 1a library: signed gateway advertisement, signed latency probe, canonical JSON, endpoint rules, test vectors (`decentralized/protocol`) |
 | [features/decentralized-directory.md](docs/features/decentralized-directory.md) | Phase 1b: the discovery directory service (publish and list signed advertisements, replay rule, caps, rate limit, settings) |
 | [features/discovery-advertise.md](docs/features/discovery-advertise.md) | Phase 1c: the Go gateway publishes a signed advertisement to discovery directories and answers a signed latency probe (off by default); settings, routes, security |
@@ -2412,7 +2412,7 @@ Isolation of the volunteer design is unchanged. The app uses typed, allow-listed
 
 ### ADR-026 — NAT Traversal Without Port Forwarding: One Connectivity Agent at the Edge
 
-* **Status:** Proposed 2026-11-16. Design only; nothing is built. Waits for the maintainer's answers to section 10 of the design.
+* **Status:** Accepted 2026-11-16 by the maintainer's answer "Go with recommendations" to the seven questions in section 10 of the design (every question on option a). Phases 0 and 1 are being built.
 * **Deciders:** the maintainer; thread "Design STUN auto-connect without port forwarding".
 * **Sources:** maintainer request 2026-11-16; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md); TandemForge `docs/p2p-cluster-rooms.md` (commit `690fb00`); ADR-021, ADR-024, ADR-025; [features/egress-proxy.md](docs/features/egress-proxy.md).
 
@@ -2429,7 +2429,7 @@ Nodes and federation members only dial out, but gateways and hubs must be reacha
 | Crypto | TLS 1.3 per language | TLS 1.3 end to end, unchanged | own frame format, ChaCha20 only (not FIPS) | WireGuard (not FIPS) |
 | Attack surface | five to nine copies | one | five to nine copies | large, third party |
 
-#### Decision (proposed)
+#### Decision
 
 * Option B: a connectivity ladder (LAN, public or port-forwarded, opt-in router mapping, QUIC hole punching after STUN, relay), raced, fastest verified path wins; every path ends in the existing TLS, pin, enrollment and challenge checks.
 * Rendezvous on the existing directories and hubs, signed by the pinned keys; relays are an opt-in role of public gateways and hubs, forward only to registered gateways, and never see plaintext.
@@ -18234,8 +18234,8 @@ status are unchanged. The reference gateway ports add none either: Python uses t
 
 ## NAT traversal: auto-connect without port forwarding (design)
 
-Status: **proposed, design only** (2026-11-16). Nothing in this page is built. It waits for Pheonix's answers to the
-questions in section 10. Decision record: [ADR-026](docs/DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
+Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Pheonix answered the questions in section 10 with
+"Go with recommendations" (2026-11-16). Decision record: [ADR-026](docs/DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
 one needs to port forward ... with the gateway of gateways, the gateways in all different languages, the nodes in all
@@ -18559,7 +18559,7 @@ that plan:
 
 ### 10. Decisions for Pheonix
 
-The recommended answer is marked; nothing is built until Pheonix answers.
+**Answered 2026-11-16: "Go with recommendations".** Every question below is decided on its option (a).
 
 1. **Q1, order of paths.** (a, recommended) Race all paths and use the fastest, so a forwarded port wins when present
    but nobody is asked to set one up. (b) Use traversal first and the forwarded port only when traversal fails.

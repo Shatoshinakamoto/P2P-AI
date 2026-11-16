@@ -1,10 +1,10 @@
 ## 2026-11-16 - Design: auto-connect without port forwarding (STUN, hole punching, relay)
 
-Requested by Pheonix. Design only, nothing built; waits for Pheonix's answers. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+Requested by Pheonix. Design only, nothing built. Pheonix accepted every recommended answer the same day ("Go with recommendations"), so ADR-026 is accepted and phases 0 and 1 come next. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
 
 ### Added
 - `docs/features/nat-traversal-design.md`: the connectivity ladder (LAN, port-forwarded, opt-in router mapping, STUN hole punching over QUIC, relay), one Go connectivity agent at the edge so gateways and nodes in every language need no code change, rendezvous on directories and hubs, relays as an opt-in role of public gateways, what TandemForge's rooms design contributes, threat model R1 to R12, phases 0 to 8 per language, and seven questions for Pheonix.
-- `docs/DECISIONS.md`: ADR-026 (proposed).
+- `docs/DECISIONS.md`: ADR-026 (accepted 2026-11-16).
 
 ### Changed
 - `docs/features/decentralized-network-design.md` section 3.1 ("Why not STUN"): marked superseded by the new design.
