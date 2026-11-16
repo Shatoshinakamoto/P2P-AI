@@ -17,6 +17,17 @@ Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guide
 
 ### Dependencies
 - None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
+## 2026-11-16 - Desktop app: checks this computer for Docker and Ollama
+
+Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `host` module (a local Ollama's version over loopback HTTP with a 2 s limit; Docker's engine version from `docker version`).
+- Desktop app: a line above the settings says whether Docker is running and whether a local Ollama answers, checked when the window opens and on every Open; a fourteenth command, `check_host`.
+
+### Test evidence
+- EVIDENCE
+
 ## 2026-11-16 - Desktop app: Open shows an existing setup's choices
 
 Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)

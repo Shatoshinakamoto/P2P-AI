@@ -120,6 +120,13 @@ the options list allows the value: `P2P_NODE_NAME` (name), `P2P_GATEWAY_ID` (gat
 `P2P_NODE_TLS_PIN_SHA256` (pin). Everything else keeps its default: the other keys are derived by setup or lossy (the
 web mode). Hardware and models are the values setup resolved (for example `gpu-large`, not `auto`).
 
+### Checking this computer (added 2026-11-16)
+
+`host::ollama_version(addr)` sends a fixed `GET /api/version` to a loopback address (the app uses `127.0.0.1:11434`)
+and returns the version, or None when nothing usable answers within 2 s; other addresses are refused.
+`host::docker_version(stdout)` reads the output of `docker version --format {{.Server.Version}}` (the shell runs it).
+Only a version of 1 to 40 letters, digits, `.`, `-` and `+` is kept. The standard library does the one HTTP request.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |

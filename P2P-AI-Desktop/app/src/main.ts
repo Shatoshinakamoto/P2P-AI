@@ -9,7 +9,7 @@
  * read in Rust and only the token's file path comes back.
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { capFromText, enabled, LIVE_LINES, LiveLog, fromInput, layout, needsConfirmation, parseList, toRequest, usageText, type OptionDef, type OptionsList, type Value } from "./model.ts";
+import { capFromText, enabled, hostText, LIVE_LINES, LiveLog, fromInput, layout, needsConfirmation, parseList, toRequest, usageText, type OptionDef, type OptionsList, type Value } from "./model.ts";
 
 let list: OptionsList | null = null;
 let role = "both";
@@ -118,6 +118,7 @@ $("load").addEventListener("click", async () => {
   const text = await call<string>("load_options", { dir: dir() });
   if (text === null) return;
   list = parseList(text);
+  void checkHost(); // Open checks this computer again (for example after Docker was started)
   // An existing setup in this folder: show its choices instead of the defaults (read back from .env in Rust, each
   // value already checked against the options list). The person changes what they need and sets up with Replace.
   const now = await call<{ role: string; values: Record<string, Value> } | null>("current_setup", { dir: dir() });
@@ -289,4 +290,13 @@ $("start").addEventListener("click", async () => show(await call<RunResult>("com
 $("stop").addEventListener("click", async () => show(await call<RunResult>("compose", { dir: dir(), action: "stop" })));
 $("status").addEventListener("click", async () => show(await call<RunResult>("status", { dir: dir() })));
 
+type HostReport = { docker: string | null; ollama: string | null };
+/** Shows what this computer has before Set up (Docker is required; a local Ollama is used first when present). */
+async function checkHost(): Promise<void> {
+  const h = await call<HostReport>("check_host", {});
+  if (!h) return;
+  $("host").textContent = hostText(h.docker, h.ollama);
+}
+
 draw();
+void checkHost();

@@ -43,7 +43,7 @@ sequenceDiagram
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
 | View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
-| Shell | `src-tauri/src/main.rs` | Thirteen commands: `load_options`, `current_setup`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
+| Shell | `src-tauri/src/main.rs` | Fourteen commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
@@ -54,7 +54,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirteen typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only fourteen typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
@@ -63,6 +63,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A node gets users' prompts by mistake | Approve asks first, naming the node and its claimed hardware, which become its limits; Revoke stops it at once. The admin key stays in Rust and goes only to 127.0.0.1 over TLS to the stack's CA | NIST AC-3, CWE-522 |
 | An API key leaks | A new key goes from the gateway's answer into a new owner-only file in Rust; the page gets its id and name only; only user keys are made, the root key cannot be deleted | CWE-522, CWE-532, NIST AC-6 |
 | An edited `.env` steers the form | Only seven fixed keys are read; each value must pass the options list's allow-list for that option and role or it is dropped; no secret is read | CWE-20, NIST SI-10 |
+| The computer check reaches another machine or hangs | Ollama is asked only on a loopback address with a 2 s limit and a 4 KB answer cap; `docker version` has fixed arguments and is stopped after 15 s; only a short plain version string is kept | CWE-918, CWE-400, CWE-20 |
 | Hostile node names | Node names and models are other people's claims: bounded in Rust, shown with `textContent` | CWE-79 |
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]`; the live log masks every line in Rust before it is sent, cuts lines at 4 KB and keeps 400 lines in the view | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
@@ -84,6 +85,11 @@ npm run tauri build    # an installer for this platform
 In the window: type the full path of `deploy/volunteer` and press **Open**; pick the role; for **Node**, type the join
 file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
 command; **Set up** runs it and shows its log as it goes; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](../commands/desktop-app.md).
+
+**Check this computer.** When the window opens, and again on every Open, a line above the settings says whether
+Docker is running (and its version) and whether an Ollama answers on this computer. Docker is required; a node uses
+a local Ollama first and otherwise gets the bundled one. The check runs `docker version` (stopped after 15 s) and asks
+`http://127.0.0.1:11434/api/version` (2 s); it changes nothing.
 
 **Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
 role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read

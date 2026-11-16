@@ -140,3 +140,18 @@ export class LiveLog {
     return this.lines.join("\n");
   }
 }
+
+/**
+ * The one-line report of what this computer has, shown above the settings.
+ * @param docker Docker's engine version, or null when Docker is missing or not running
+ * @param ollama a local Ollama's version, or null when none answers on 127.0.0.1:11434
+ */
+export function hostText(docker: string | null, ollama: string | null): string {
+  const d = docker
+    ? `Docker ${docker} is running.`
+    : "Docker is not running: install Docker Desktop (or start it), then press Open again.";
+  const o = ollama
+    ? ` Ollama ${ollama} is on this computer; a node uses it first.`
+    : " No Ollama answers on this computer; a node gets its own (bundled) Ollama, or install Ollama first.";
+  return d + o;
+}

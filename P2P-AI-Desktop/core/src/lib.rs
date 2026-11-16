@@ -5,7 +5,8 @@
 //! ([`options`]), checks the choices someone made in the app, and turns them into the argument list for
 //! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]) and approves
 //! attached nodes through the gateway's admin API ([`admin`]), and lists, makes and deletes API keys ([`keys`]).
-//! It also reads an existing setup's choices back from its `.env` ([`current`]).
+//! It also reads an existing setup's choices back from its `.env` ([`current`]) and checks this computer for Docker and
+//! Ollama ([`host`]).
 //! It has no GUI, so it builds and is tested on every platform; the Tauri shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
@@ -28,6 +29,7 @@
 pub mod admin;
 pub mod args;
 pub mod current;
+pub mod host;
 pub mod issue;
 pub mod join;
 pub mod keys;
