@@ -1,0 +1,128 @@
+== date Sun 11/15/2026 21:47:10.59
+SHA256 hash of dk7-src-5a1cb4bd.tar.gz:
+1c011285c927e2c3a8437882fc7400dd8232c41c379a57b61d707f6fce0ddc40
+CertUtil: -hashfile command completed successfully.
+extracted
+== npm ci
+
+added 22 packages in 2s
+npm-ci-exit 0
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+check-exit 0
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts
+
+✔ another schema is refused (1.0134ms)
+✔ layout shows only the role's options, without the role switch (0.4963ms)
+✔ a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings (0.1692ms)
+✔ requires switches options off and toRequest drops them (0.8052ms)
+✔ hidden, default and unknown values never reach the request (0.1439ms)
+✔ opens options must be confirmed (0.1798ms)
+✔ form input becomes the option's type (0.1856ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 101.4004
+test-exit 0
+== clippy
+   Compiling generic-array v0.14.7
+    Checking typenum v1.20.1
+    Checking cpufeatures v0.2.17
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\app\src-tauri)
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling tauri-codegen v2.7.4
+    Checking p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\core)
+   Compiling tauri-macros v2.7.4
+    Checking tauri v2.12.5
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.97s
+clippy-exit 0
+== cargo test
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.2.17
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\app\src-tauri)
+   Compiling generic-array v0.14.7
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling tauri-codegen v2.7.4
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\core)
+   Compiling tauri-macros v2.7.4
+   Compiling tauri v2.12.5
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.92s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk4\target\debug\deps\p2p_desktop-6ba7df473a536a40.exe)
+
+running 2 tests
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+== plain cargo build --release must now fail
+   Compiling generic-array v0.14.7
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.2.17
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\app\src-tauri)
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\core)
+error: release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server
+  --> src\main.rs:31:1
+   |
+31 | compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `p2p-desktop` (bin "p2p-desktop") due to 1 previous error
+plain-release-exit 101
+== npm run release
+
+> p2p-ai-desktop@0.1.0 release
+> tauri build --no-bundle
+
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 8 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                 3.04 kB │ gzip: 1.19 kB
+dist/assets/index-M5aMmbN2.css  1.24 kB │ gzip: 0.55 kB
+dist/assets/index-B0sdWwpc.js   5.30 kB │ gzip: 2.28 kB
+
+[32m✓ built in 57ms[39m
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\dk7\P2P-AI-Desktop\app\src-tauri)
+    Finished `release` profile [optimized] target(s) in 24.01s
+       Built application at: D:\p2p-ai-ci\dk4\target\release\p2p-desktop.exe
+release-exit 0
+ Volume in drive D is [REDACTED:hostname]
+ Volume Serial Number is 8A33-0DDB
+
+ Directory of D:\p2p-ai-ci\dk4\target\release
+
+11/15/2026  09:48 PM        10,818,048 p2p-desktop.exe
+               1 File(s)     10,818,048 bytes
+               0 Dir(s)  1,058,889,453,568 bytes free
+        1 file(s) copied.
+SHA256 hash of D:\p2p-ai-ci\dk7\p2p-desktop.exe:
+60898b6b808da5e3a9914c125853643ce41797cdf47411edf7f8cdb79df99dc9
+CertUtil: -hashfile command completed successfully.
+dk7-done

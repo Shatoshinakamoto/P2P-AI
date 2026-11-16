@@ -10,7 +10,7 @@
   - The token never reaches the webview, an error or debug output.
 - **Why it is secure now:** the secret stays in Rust and in owner-only files (CWE-522, CWE-532). Link and overwrite tricks fail (CWE-59). A bad gateway folder fails for the operator, not for the volunteer (CWE-20).
 - **Accepted risk:** every join file carries the gateway's one shared token until the gateway has per-node, single-use tokens. Node approval stays on, so a leaked file cannot add a working node without the operator. On Windows the file inherits its folder's access list, so the view tells the operator to send it privately.
-- **Verification:** `tests/join_issue.rs`, 4 tests (pin equal to openssl's; the importer accepts the file; refusals; 0600 and no overwrite): [2026-11-16_024533Z_desktop_2a0acf7](../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md). The PC run comes next.
+- **Verification:** `tests/join_issue.rs`, 4 tests (pin equal to openssl's; the importer accepts the file; refusals; 0600 and no overwrite): [2026-11-16_024533Z_desktop_2a0acf7](../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md). On the PC, a join file from a real gateway matched the setup folder's pin, key, token and CA, and was refused when the name already existed: [2026-11-16_024900Z_desktop_5a1cb4b](../HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md).
 
 ## 2026-11-15 — An attached node with nothing loaded no longer counts as serving every model
 - **Type:** patch

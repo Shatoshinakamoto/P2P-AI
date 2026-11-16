@@ -12445,8 +12445,28 @@ It is JSON with exactly these fields; any other field is refused:
 `Debug`) or put in an error. Checking the pin and key against the live gateway before saving needs the network and is
 done by the Tauri shell.
 
-Not built yet: the gateway side that writes join files (the gateway role of `setup.sh` prints the values today), and
-per-node single-use tokens, which need new gateway admin routes.
+#### Writing join files (Gateway view, added 2026-11-16)
+
+`issue::issue(dir, now, hours)` builds a join file from a gateway's setup folder, as `setup.sh --role gateway` leaves
+it. It reads only public material plus the enrollment token, never the gateway's signing key or the CA key:
+
+| Field | Read from |
+|---|---|
+| `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
+| `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090` |
+| `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
+| `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
+| `ca_pem` | `gateway/ca.pem` |
+| `enroll_token` | `secrets/enroll_token` |
+| `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
+
+Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with
+`JoinFile::parse`, so the operator gets the error and not the volunteer. `issue::write_new(path, &issued)` creates the
+file new (it never replaces a file or follows a link someone placed there), mode 0600 on Unix. `Issued`'s `Debug` and
+every error leave the token out.
+
+Not built yet: per-node single-use tokens, which need new gateway admin routes; until then every join file carries
+the gateway's shared token and node approval stays on.
 
 ### 3. How it is secure
 
@@ -12462,6 +12482,8 @@ per-node single-use tokens, which need new gateway admin routes.
 | Opening something by accident | Every `opens` option needs a second confirmation | NIST CM-7 |
 | A join file from another person | Exact fields only, fixed shapes and sizes, `https://` only, expiry checked, CA must be one certificate and never a key | CWE-20, NIST SC-8, SC-12 |
 | The token from a join file on disk | Written new (no link following) with mode 0600 and renamed into place; never shown or logged | CWE-522, CWE-59, CWE-367, CWE-532 |
+| A join file written over another file, or through a link | `write_new` uses `create_new`, mode 0600 on Unix; inputs must be regular files of at most 64 KB | CWE-59, CWE-522, CWE-400 |
+| A gateway hands out a file nodes cannot use | The written file is parsed back by the importer's own rules before it is saved | CWE-20 |
 | A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
 
 This follows the project's standards; it is not a compliance claim.
@@ -12491,8 +12513,11 @@ Run the tests: `cd P2P-AI-Desktop/core && cargo test` (they read the real `deplo
 | serde, serde_derive | 1.0.229 | parse the list into typed structs | OSV.dev, 2026-11-15: none known |
 | serde_json | 1.0.154 | JSON | OSV.dev, 2026-11-15: none known |
 | regex (regex-automata, regex-syntax, aho-corasick, memchr) | 1.13.1 | the list's patterns, linear time | OSV.dev, 2026-11-15: none known |
+| sha2 (digest, block-buffer, crypto-common, cpufeatures, generic-array, typenum) | 0.10.9 | SHA-256 of the gateway certificate (the pin) | OSV.dev, 2026-11-16: none known |
+| base64 | 0.23.1 | PEM body to DER | OSV.dev, 2026-11-16: none known |
 
-All 15 locked crates were checked on OSV.dev on 2026-11-15 with no known vulnerabilities. CI runs `cargo audit` on
+All 27 locked crates were checked on OSV.dev on 2026-11-16 with no known vulnerabilities. sha2 and base64 are the
+versions the Tauri shell already locked, so the app gains no new crates. CI runs `cargo audit` on
 this crate.
 
 ### 6. Limitations and known risks
@@ -12512,16 +12537,20 @@ this crate.
 | `<id>: confirm this choice first` | The option opens something; the app must ask twice |
 | `the join file has expired` | Ask the gateway operator for a new one (default validity 24 hours) |
 | `the join file's <field> is not valid` | The file was damaged or edited; ask for a new one |
+| `the gateway's public key is not here yet` (writing) | Start the gateway, then set up again, or copy it with `docker compose cp gateway:/pub/gateway_public_key_hex gateway/` |
+| `this setup has no public host name` (writing) | Set up again with the Gateway role and a public host name (setups from before 2026-11-16 lack `P2P_PUBLIC_HOST`) |
+| `a file with that name exists already` (writing) | Choose a new file name; join files are never overwritten |
 
 ### 8. Test evidence
 
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
+* With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).
 
 
 <!-- source: docs/features/desktop-app.md -->
 
-## Desktop app: the Node view (phase 1)
+## Desktop app: the Node view (phase 1) and the Gateway view (phase 2, started)
 
 **Added 2026-11-15** (restructure step 6; [plan](docs/restructure/desktop-app.md), [ADR-025](docs/DECISIONS.md)).
 Code: [`P2P-AI-Desktop/app`](P2P-AI-Desktop/app). Its rules live in the [core](docs/features/desktop-app-core.md).
@@ -12530,7 +12559,8 @@ Code: [`P2P-AI-Desktop/app`](P2P-AI-Desktop/app). Its rules live in the [core](d
 
 One window instead of setup commands. A volunteer picks the `deploy/volunteer` folder of a release, chooses Node,
 Node and gateway, or Gateway in the header switch, fills in the settings (every setting has a hover hint), optionally
-imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. Every setting comes from
+imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. A gateway operator then writes one
+**join file** per volunteer (Gateway view, added 2026-11-16). Every setting comes from
 `deploy/volunteer/options.json`, so a new setup option shows up in the app with no app change.
 
 ### 2. How it works
@@ -12552,6 +12582,9 @@ sequenceDiagram
   R->>C: build_args (allow-lists, requires, confirmations)
   R->>S: spawn with the argument list (no shell)
   V->>R: compose(start|stop), status
+  V->>R: issue_join(dir, hours, path)
+  R->>C: issue (read the setup folder, parse back), write_new 0600
+  R-->>V: gateway id, URL, expiry (never the token)
   R->>D: fixed arguments, our project only
 ```
 
@@ -12559,7 +12592,7 @@ sequenceDiagram
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
 | View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
-| Shell | `src-tauri/src/main.rs` | Six commands: `load_options`, `preview_command`, `import_join`, `run_setup`, `status`, `compose` |
+| Shell | `src-tauri/src/main.rs` | Seven commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](docs/configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
@@ -12568,11 +12601,12 @@ On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); e
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only six typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only seven typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
 | The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
+| A written join file leaks the token | Built in Rust from the setup folder; written new and owner-only, never over an existing file; the page gets the id, URL and expiry only; the view tells the operator to send it privately | CWE-522, CWE-532, CWE-59 |
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
 | A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
@@ -12594,6 +12628,12 @@ In the window: type the full path of `deploy/volunteer` and press **Open**; pick
 file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
 command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](docs/commands/desktop-app.md).
 
+**Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
+volunteers** box writes one file per volunteer: type where to save it (a new name, for example
+`C:\Users\you\Documents\alice.p2pjoin`), how many hours it stays valid (1 to 720, default 24), and press **Write
+join file**. Send it over a private channel; the volunteer imports it in the Node view. New nodes still wait for your
+approval ([node approval](docs/features/node-approval.md)).
+
 ### 5. Dependencies
 
 | Name | Version | Purpose | CVE check (2026-11-15) |
@@ -12611,7 +12651,8 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 
 ### 6. Limitations and known risks
 
-* Phase 1 only: no Gateway view yet (join file writing, node approval and admin pages are phase 2).
+* Gateway view, phase 2: join files are written; node approval and the admin pages are not in the window yet.
+* Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
 * `run_setup` waits for setup to finish and then shows its output (no live log yet).
 * The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).
@@ -12630,6 +12671,7 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 
 ### 8. Test evidence
 
+* Gateway view, join files: [2026-11-16_024900Z_desktop_5a1cb4b](HistoryTest/runs/2026-11-16_024900Z_desktop_5a1cb4b/RUN.md) partial. A real gateway on the PC; the file written in the window matched the gateway's own pin, key, token and CA, and importing it in the Node view filled every join setting. One view bug: hidden sections still showed. Fixed and checked in [2026-11-16_025700Z_desktop_a5008be](HistoryTest/runs/2026-11-16_025700Z_desktop_a5008be/RUN.md), **pass**.
 * [2026-11-15_213500Z_desktop_5f06881](HistoryTest/runs/2026-11-15_213500Z_desktop_5f06881/RUN.md): **pass**. First use of the window on the PC after two fixes ([212700Z](HistoryTest/runs/2026-11-15_212700Z_desktop_200686a/RUN.md) fail: dev-server window; [212900Z](HistoryTest/runs/2026-11-15_212900Z_desktop_1180e96/RUN.md) partial).
 * [2026-11-15_174208Z_desktop_852d893](HistoryTest/runs/2026-11-15_174208Z_desktop_852d893/RUN.md): **partial**. Type check, 6 view tests, build, `npm audit`, and the core's 13 tests
   all passed. The Tauri shell was not compiled.
@@ -39799,6 +39841,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_NODE_SCALE` | integer | `1` | `0` or `1` | no | how many `p2p-node` containers run; `setup.sh --role gateway` writes `0` (added 2026-11-15) | `0` means no node on this machine; the gateway still serves other machines' nodes |
 | `P2P_NODE_NAME` | string | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | yes | node name shown to the gateway | not secret |
 | `P2P_GATEWAY_ID` | string | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | yes | gateway id; jobs signed for another id are refused | binds signatures to one gateway (CWE-345) |
+| `P2P_PUBLIC_HOST` | string | empty | DNS name or IPv4 (`--public-host`) | no | the name other machines' nodes reach this gateway by; read by no container, only by the desktop app to write join files (`https://<host>:8090`). Added 2026-11-16 | public information, no secret; a wrong value only makes join files that nodes cannot use |
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
 | `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
 | `P2P_NODE_TLS_CA_FILE` | path | `/gateway/ca.pem` (own), empty (remote) | a path under `/gateway` or empty | no | CA that signs the gateway certificate | verification stays on (CWE-295) |
@@ -40081,6 +40124,7 @@ COMPOSE_PATH_SEPARATOR=:
 COMPOSE_PROFILES=gateway,ollama,linux,web     # own gateway, bundled Ollama, sandbox, web tools
 P2P_NODE_NAME=volunteer-node
 P2P_GATEWAY_ID=volunteer-gw
+P2P_PUBLIC_HOST=
 P2P_GATEWAY_NODE_URL=https://gateway:8090     # TLS to the stack's own gateway
 P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex
 P2P_NODE_TLS_CA_FILE=/gateway/ca.pem
@@ -50470,9 +50514,10 @@ need none of the open decisions in section 6.
    generated reference page.
 5. **Comparison runs on the PC** (layouts A, B and C from the design doc) with a real model, then Pheonix decides
    whether `deploy/peer-node`, `deploy/everything` and `deploy/gateway` are retired.
-6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](docs/features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](docs/features/desktop-app.md) is the window; it builds and passes its tests on Windows, and has not yet been tried by a person). Detect Docker and Ollama, import a join file, start, stop, update, show
+6. **Desktop app, phase 1**: the Node view (**started 2026-11-15**: [`P2P-AI-Desktop/core`](docs/features/desktop-app-core.md) builds the setup command from the options list and imports join files; [`P2P-AI-Desktop/app`](docs/features/desktop-app.md) is the window; merged 2026-11-16 in #497 after the window was used on the PC; still to do: live log, Docker and Ollama detection, update). Detect Docker and Ollama, import a join file, start, stop, update, show
    status and logs. Replaces the Python Node Manager for Docker volunteers.
 7. **Desktop app, phase 2**: the Gateway view. Generate keys, TLS certificates and join files, approve nodes, the admin pages.
+   (**Started 2026-11-16**: join files are written from the gateway's setup folder; node approval and admin pages next.)
 8. **Release**: signed installers for Windows, macOS and Linux through the existing release process
    ([features/release-process.md](docs/features/release-process.md)), with an SBOM for the app and the images.
 

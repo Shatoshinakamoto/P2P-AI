@@ -801,3 +801,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-15_213719Z_gateway_3268c66,2026-11-15T21:37:19Z,gateway,3268c66,claude/project-thread-ljozz5,cloud container,pass,5,0,1,"Attached nodes with nothing loaded are not planned (hasModel empty = none) on main d1798e2: suite, race x5, docs"
 2026-11-16_023917Z_desktop_42cff5a,2026-11-16T02:39:17Z,desktop,42cff5a,#497,cloud container,pass,1,0,0,Retest after merging main (#499-#503) into PR 497
 2026-11-16_024533Z_desktop_2a0acf7,2026-11-16T02:45:33Z,desktop,2a0acf7,,cloud container,pass,,,,"Desktop core: writing join files (Gateway view, part 1)"
+2026-11-16_024900Z_desktop_5a1cb4b,2026-11-16T02:49:00Z,desktop,5a1cb4b,claude/project-thread-ewve7w,user PC (Windows),partial,6,1,,Gateway view: write a join file from a real gateway and import it back (dk7)
+2026-11-16_025700Z_desktop_a5008be,2026-11-16T02:57:00Z,desktop,a5008be,claude/project-thread-ewve7w,user PC (Windows),pass,7,0,,Desktop app: hidden sections stay hidden (dk8)
