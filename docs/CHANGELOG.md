@@ -1,3 +1,18 @@
+## 2026-11-16 - Signed adverts can name a gateway behind NAT (auto-connect phase 0b)
+
+Step two of ADR-026. A gateway that has no public address can now say in its signed advert which relays reach it. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- The optional `reach` object (`relays`, 1 to 4 https URLs; `rendezvous`, 0 to 4) and relay-name endpoints `<gateway_id>.reach.p2p-ai.invalid`, in the reference library (`decentralized/protocol/src/advert.ts`) with two new shared vectors (`advert_reach`, and 11 refusal cases in `advert_reach_refused`).
+- Parsers in the five nodes (Go, Python, TypeScript, Rust, C++), each tested against the shared vectors.
+- Go gateway: `GATEWAY_DISCOVERY_REACH_RELAYS` and `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` (config wizard group `discovery`). With relays set, the public URLs may be empty and the advert uses relay-name endpoints. The hub choice skips relayed gateways for now.
+
+### Unchanged
+- Adverts without `reach` are byte for byte the same as before, and the original vectors did not change.
+
+### Tests
+- Full suites of the reference library, directory, decentralized gateway, five nodes and Go gateway, all pass ([run](../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)).
+
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 
 The first step of ADR-026, which Pheonix accepted on 2026-11-16 ("Go with recommendations"). Guide: [commands/p2preach.md](commands/p2preach.md).

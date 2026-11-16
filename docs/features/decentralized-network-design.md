@@ -87,6 +87,7 @@ A canonical-JSON record signed with the gateway's Ed25519 key (the same key node
 | `offers_public` | whether the gateway takes part in public network access (section 4) |
 | `summary` | **self-reported** coarse numbers: model names, node counts per trust level, region label. Shown for ranking hints only and never used for a security decision. |
 | `terms_url`, `contact` | the gateway's contributor terms and an abuse contact (optional) |
+| `reach` | optional, added 2026-11-16 (ADR-026): `relays` (1 to 4 https URLs) and `rendezvous` (0 to 4). With relays listed, `endpoints` may use the relay name `<gateway_id>.reach.p2p-ai.invalid` of this advert's own id, so a gateway behind NAT is listed without port forwarding. See [nat-traversal-design.md](nat-traversal-design.md) |
 
 An advertisement contains no user data, no node identities and no address of any node.
 

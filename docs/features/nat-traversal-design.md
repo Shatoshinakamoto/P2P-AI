@@ -1,7 +1,7 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
 Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
-check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Pheonix answered the questions in section 10 with
+check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](../../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no

@@ -1,3 +1,12 @@
+## 2026-11-16 — Advert `reach` field and relay-name endpoints (ADR-026 phase 0b)
+- **Type:** hardening (new fields in a signed, untrusted record)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-918; NIST SI-10.
+- **Severity:** not scored.
+- **Affected:** `decentralized/protocol/src/advert.ts`, the discovery parsers of the five nodes, the Go gateway's advertiser and hub choice.
+- **What changed:** adverts may carry `reach.relays` and `reach.rendezvous` (https only, 1 to 4 and 0 to 4, no user info, no private or relay-name hosts). An endpoint may be a relay name only when relays are listed and only for the advert's own gateway id, so an advert cannot send nodes to another gateway's relay name. Unknown fields stay refused everywhere. `hub_url` and `terms_url` can never be relay names.
+- **Why it is secure now:** every parser applies the same allow-list rules, proven by 11 shared refusal vectors (CWE-20). A relay name is bound to the key that signed the advert (CWE-345). Relay and rendezvous URLs follow the existing SSRF rules (CWE-918).
+- **Verification:** full suites pass: [2026-11-16_162323Z_reach_130cf66](../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md).
+
 ## 2026-11-16 — Connectivity agent `p2preach` 0.1.0 (STUN client and responder)
 - **Type:** hardening (new network-facing component)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-130, CWE-345, CWE-406, CWE-770, CWE-918, CWE-250, CWE-359, CWE-532; NIST SC-5, SC-7, SI-10, AU-9.

@@ -12061,6 +12061,7 @@ A canonical-JSON record signed with the gateway's Ed25519 key (the same key node
 | `offers_public` | whether the gateway takes part in public network access (section 4) |
 | `summary` | **self-reported** coarse numbers: model names, node counts per trust level, region label. Shown for ranking hints only and never used for a security decision. |
 | `terms_url`, `contact` | the gateway's contributor terms and an abuse contact (optional) |
+| `reach` | optional, added 2026-11-16 (ADR-026): `relays` (1 to 4 https URLs) and `rendezvous` (0 to 4). With relays listed, `endpoints` may use the relay name `<gateway_id>.reach.p2p-ai.invalid` of this advert's own id, so a gateway behind NAT is listed without port forwarding. See [nat-traversal-design.md](docs/features/nat-traversal-design.md) |
 
 An advertisement contains no user data, no node identities and no address of any node.
 
@@ -13217,6 +13218,7 @@ The Go code builds the same bytes as the TypeScript library; a test compares the
 | Advertisement carries counts and model names only | NIST AC-4, CWE-200 |
 | Probe signs only a 32-hex nonce plus time and id (no signing oracle); one signature per request; behind the pre-auth IP limit; 404 when off | CWE-347, NIST SC-5 |
 | Settings are checked at start-up and an invalid one stops the gateway | CWE-20, CWE-636 |
+| `reach` relays and rendezvous: 1 to 4 https URLs each, same URL rules as above, no relay names; relay-name endpoints only for this gateway's own id and only with relays listed; `reach` is sent only when configured, so parsers without it are unaffected | CWE-918, CWE-345 |
 
 ### 4. How to use it
 Settings are in [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md) section 1 and the config wizard group `discovery`.
@@ -13227,6 +13229,9 @@ GATEWAY_DISCOVERY_KEY_FILE=/data/discovery-key
 GATEWAY_DISCOVERY_PUBLIC_URL=https://gateway.example.org
 GATEWAY_DISCOVERY_ATTACH_URL=https://gateway.example.org:8090
 GATEWAY_DISCOVERY_ENROLLMENT=closed   # or approval, or open (see open-enrollment.md)
+# Behind NAT with no port forwarding (ADR-026): leave the two public URLs empty and list relays instead.
+# GATEWAY_DISCOVERY_REACH_RELAYS=https://relay.example.org/
+# GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/
 ```
 Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 16)"` and `GET /v1/admin/discovery` with the admin key.
 
@@ -13234,6 +13239,7 @@ Check: `curl -s "https://gateway.example.org/v1/probe?nonce=$(openssl rand -hex 
 Go standard library only. No new module.
 
 ### 6. Limitations and known risks
+* A relayed gateway (relay names as endpoints) is listed by directories, but nodes can reach it only through the connectivity agent (`p2preach`, ADR-026 phase 1). Until a node runs it, the node's probe of such a gateway fails and the gateway is not chosen.
 * A hostname that resolves to a private address is not caught by the start-up check; clients must check at connect time (TODO(security), same as the protocol library).
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).
@@ -18236,7 +18242,7 @@ status are unchanged. The reference gateway ports add none either: Python uses t
 ## NAT traversal: auto-connect without port forwarding (design)
 
 Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
-check and the STUN responder ([commands/p2preach.md](docs/commands/p2preach.md)). Pheonix answered the questions in section 10 with
+check and the STUN responder ([commands/p2preach.md](docs/commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). Decision record: [ADR-026](docs/DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
@@ -20080,6 +20086,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ### 6. Limitations and known risks
+* Adverts may now carry a `reach` object and relay-name endpoints (ADR-026 phase 0b). All five nodes parse and check them against the shared vectors (`advert_reach`, `advert_reach_refused`), but a node reaches such a gateway only through the connectivity agent (phase 1). Without it, the probe fails and the gateway is listed as rejected with `probe failed`.
 Auto mode (all five nodes; the C++ node needs a TLS build): the node resolves the fastest verified gateway whose advert says `enrollment: open`, attaches without a token at `public` trust, and retries with backoff (5 s to 5 min) until one qualifies. The gateway is chosen at start. All five nodes also check the directories every 15 minutes and, when a clearly better open gateway exists (at least 20 ms and 25 % faster) or the current one left the verified list, stop cleanly (the normal shutdown: running jobs are answered `unavailable` so the gateway can retry them elsewhere) and join the better one; a failed discovery never switches. Earlier limitation, now lifted for open gateways: auto-connect needed a credential path: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
 
 ### 7. Troubleshooting
@@ -43404,6 +43411,7 @@ never calls them.
 | `DISCOVERY_DIRECTORIES` | | **Go gateway.** Directory URLs, https only, 1-8, comma-separated |
 | `DISCOVERY_KEY_FILE` | | **Go gateway.** Own Ed25519 seed, created 0600; must differ from the node, plan, federation and hub key files |
 | `DISCOVERY_PUBLIC_URL` / `DISCOVERY_ATTACH_URL` | | **Go gateway.** This gateway's public https URLs (API and probe; node port); no localhost or private addresses |
+| `DISCOVERY_REACH_RELAYS` / `DISCOVERY_REACH_RENDEZVOUS` | empty | **Go gateway.** Up to 4 https relay (and rendezvous) URLs, comma separated (ADR-026). With relays set, the public URLs may be empty: the advert then names this gateway by its relay name `<id>.reach.p2p-ai.invalid` and adds the signed `reach` object. Hubs do not choose relayed gateways yet |
 | `DISCOVERY_ENROLLMENT` | `closed` | **Go gateway.** `closed` or `approval` (needs `NODE_REQUIRE_APPROVAL`); `open` is refused until the public network phase |
 | `DISCOVERY_INTERVAL_SEC` | `600` | **Go gateway.** Seconds between publications, 60-1800 |
 | `DISCOVERY_REGION` / `DISCOVERY_TERMS_URL` / `DISCOVERY_CONTACT` | | **Go gateway.** Optional public text (32, 256 and 128 characters) |

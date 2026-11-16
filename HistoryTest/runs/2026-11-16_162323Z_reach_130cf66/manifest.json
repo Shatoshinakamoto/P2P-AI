@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58b59089cfdf8728349088212a75f6ec4a28fb28d1534071f905a170fc05f313",
+   "size": 1913
+  },
+  "command.txt": {
+   "sha256": "9c404c970bafb1c0c05b230ee3454f00e66f91d8852634e9cef72b2e0abc6607",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "fdb6fc1b5f47c37ab8c7b98423e8332448e25752ab97a2e6794ffa631f53e119",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "9c841ca8aa33b5489e5396145b96a92103efc3d6ff2c086e6a25d07da90268b2",
+   "size": 1489
+  },
+  "results/summary.txt": {
+   "sha256": "728eacdab3c266607f17199798151c51e1a5fdd137579f027222ad112ae00e19",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f907cfec9d8dfa53b926dcdeb3239df53997c33bad27fcb085dfe7d89dcf693",
+  "run_id": "2026-11-16_160606Z_reach_64df4fa"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "130cf6633bdfb6b28e345ff8fd418e86a9724487",
+  "count_unit": "packages",
+  "date_utc": "2026-11-16T16:23:23Z",
+  "dirty": false,
+  "duration_s": 399.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_162323Z_reach_130cf66",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

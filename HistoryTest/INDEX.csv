@@ -826,3 +826,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_160124Z_reach_9f4b823,2026-11-16T16:01:24Z,reach,9f4b823,,cloud container,pass,17,0,0,"p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser"
 2026-11-16_160252Z_reach_9f4b823,2026-11-16T16:02:52Z,reach,9f4b823,,user PC (Windows),pass,2,0,,p2preach natcheck on the Windows PC against public STUN servers
 2026-11-16_160606Z_reach_64df4fa,2026-11-16T16:06:06Z,reach,64df4fa,,cloud container,pass,,,,govulncheck on p2preach and internal/reach
+2026-11-16_162323Z_reach_130cf66,2026-11-16T16:23:23Z,reach,130cf66,,cloud container,pass,13,0,0,"Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites"
