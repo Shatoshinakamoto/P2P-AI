@@ -25,12 +25,16 @@ COPY P2P-AI-Nodes/Go/ ./
 # The module has no third-party dependency, so the build downloads nothing.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach \
+ && mkdir -p /out/keydir && chmod 700 /out/keydir
 
 # The connectivity agent (docs/commands/p2preach.md).
 FROM scratch AS reach
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/p2preach /p2preach
+# An empty owner-only /key for the agent's own key: a new named volume mounted there takes this owner and mode, so
+# `p2preach keygen --out /key/reach-key` can create the key as UID 10008 (CWE-732).
+COPY --from=build --chown=10008:10008 /out/keydir/ /key/
 # SECURITY: its own numeric non-root UID, not one of the stack's others (10001-10007) (CIS Docker 4.1, CWE-250);
 # the binary also refuses root. Every port it uses is above 1024, so no capability is needed.
 USER 10008:10008

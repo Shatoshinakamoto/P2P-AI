@@ -14,9 +14,10 @@ deploy/volunteer/setup.sh [--role both] [--linux KIND] [--web MODE [--browser]] 
                            [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
+                          [--gateway-relays URL[,URL...]]
                           [options]                              # --role node, the default with --gateway-url
-deploy/volunteer/setup.sh --role gateway --public-host NAME [--gateway-id ID] [--dev-tools] [--no-start] [--no-build]
-                          [--no-probe] [--force]
+deploy/volunteer/setup.sh --role gateway (--public-host NAME | --relay URL) [--gateway-id ID] [--dev-tools] [--no-start]
+                          [--no-build] [--no-probe] [--force]
 ```
 
 **Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
@@ -57,11 +58,13 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--dev-tools` | none | off | own gateway only | workspace sync and tools, agent runs, code runs for admin keys (`GATEWAY_EXEC=admin` with a sandbox), `web_fetch` for admin keys (with `--web`), the workspace tool host in the node | admin keys only; never `GATEWAY_EXEC=all` |
 | `--public-host` | name | none | DNS name or IPv4 | adds a name to the gateway certificate for clients on other machines | also set `GATEWAY_API_BIND` to publish the API |
 | `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
+| `--relay` | https URL | none | `https://host[:port]`, not a relay name; own gateway with `--serve-nodes` (role `gateway` has it) | EXPERIMENTAL (ADR-026, 2026-11-16). No port forwarding: makes the connectivity agent's key (`p2preach keygen`, its own volume), adds the relay name `<id>.reach.p2p-ai.invalid` to the gateway certificate, adds `compose.reach-gateway.yml` and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME`, `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional; the end message prints the relay name and `--gateway-relays` for node operators | the relay can reach only the gateway's node port (CWE-441), its certificate is verified (CWE-295), and it sees ciphertext only. Nodes still need approval |
 | `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex list | none | 64 lower-case hex, or up to four separated by commas | SHA-256 pin of the remote gateway's leaf certificate; later entries are backups for a certificate rotation | a backup pin trusts that certificate's key too; remove retired pins |
+| `--gateway-relays` | URL list | none | 1 to 4 `https://host[:port]` URLs, commas, none a relay name; remote mode with a relay-name `--gateway-url` only | EXPERIMENTAL (ADR-026). The relays of a gateway behind NAT; writes `P2P_RELAY_REACH_RELAYS`, so the gateway relay carries the node's connection through them. A relay-name `--gateway-url` without it, or it with an ordinary URL, stops setup (exit 1) | the relay hop is verified TLS, and the node's own TLS, pin and token run end to end inside it (CWE-295, CWE-319); `--gateway-on-lan` does not apply |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |

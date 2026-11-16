@@ -301,3 +301,31 @@ func dialCmd(args []string, stderr io.Writer) int {
 		}()
 	}
 }
+
+// keygenCmd creates (or reads) the agent's own key and prints its gateway id, then its relay name.
+//
+//	p2preach keygen --out FILE
+//
+// Used by deploy/volunteer/setup.sh for a gateway behind NAT: the id goes into the gateway certificate and the
+// join files. Security: never overwrites a key (O_EXCL); prints only public values (CWE-532).
+func keygenCmd(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("keygen", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	out := fs.String("out", "", "key file to create, or to read when it exists (64 hex seed, mode 0600)")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 || *out == "" {
+		fmt.Fprintln(stderr, "p2preach: keygen needs --out FILE")
+		return 2
+	}
+	key, created, err := reach.LoadOrCreateSeedKey(*out)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: keygen:", err)
+		return 1
+	}
+	id := reach.GatewayIDOf(key.Public().(ed25519.PublicKey))
+	if created {
+		fmt.Fprintln(stderr, "p2preach: created a new key")
+	}
+	fmt.Fprintln(stdout, id)
+	fmt.Fprintln(stdout, reach.RelayName(id))
+	return 0
+}

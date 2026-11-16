@@ -1,3 +1,19 @@
+## 2026-11-16 - Setup and join files fill in the relay for a gateway behind NAT (ADR-026)
+
+A volunteer gateway with no forwarded port is now set up with one option, and node operators get everything from the
+join file. Guide: [commands/volunteer-setup.md](commands/volunteer-setup.md).
+
+### Added
+- `setup.sh --relay URL` (own gateway, with `--serve-nodes`): makes the agent's key in its own volume, adds the relay name to the gateway certificate, adds `deploy/volunteer/compose.reach-gateway.yml` (the `reach-agent` container) and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME` and `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional.
+- `setup.sh --gateway-relays LIST` (node for a relay-name gateway URL): writes `P2P_RELAY_REACH_RELAYS`.
+- `options.json`: both options (experimental) and the `https_list` pattern; the desktop app shows them.
+- Join files: optional `reach_relays`. The app writes them for a gateway behind NAT and turns them into `--gateway-relays`.
+- `p2preach keygen` (0.2.1). The reach image gains an empty owner-only `/key`.
+
+### Tests
+- Cloud: [run](../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), 33 passed.
+- Windows PC, a real gateway set up with `--relay` and reached through a relay: [run](../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md), pass.
+
 ## 2026-11-16 - `p2preach` 0.2.0: reach a gateway behind NAT through a relay (auto-connect phase 1)
 
 Step three of ADR-026. A gateway with no open port holds an outbound tunnel to a relay, and nodes reach it through

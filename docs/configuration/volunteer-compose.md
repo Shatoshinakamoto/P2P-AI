@@ -56,6 +56,8 @@ node (added 2026-11-15). A `.env` from an older setup has no `P2P_NODE_SCALE` an
 | `gateway_public` | bridge | gateway | needed to publish 8080 and 8090 |
 | `relay_internal` | internal, `inhibit_ipv4` (remote overlay) | node, `p2p-node-windows` (with `compose.windows-remote.yml`), `gateway-relay`, `probe-relay` | the nodes' tunnel requests go only to the relay |
 | `gateway_egress` | bridge (remote overlay) | `gateway-relay` | the relay reaches the remote gateway's `host:port` and nothing else (before 2026-11-12 the node itself joined this bridge) |
+| `reach_internal` | internal, `inhibit_ipv4` (relay overlay, `setup.sh --relay`) | gateway, `reach-agent` | the connectivity agent forwards relayed nodes to the gateway's node port only |
+| `reach_out` | bridge (relay overlay) | `reach-agent` | the agent's outbound TLS tunnel to the relay |
 | `model_egress` | bridge | `model-init` | one-shot model download |
 | `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
 | `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
@@ -330,11 +332,28 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 | `P2P_RELAY_RATE_PER_MIN` | integer | `120` | 1-6000 | optional | new tunnels per minute | CWE-400 |
 | `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
 | `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
-| `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh` does not write it yet (next step) |
+| `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh --gateway-relays` writes it (a join file carries the relays) |
 
 Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
 the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port. With `--windows`,
 `compose.windows-remote.yml` gives `p2p-node-windows` the same proxy setting and `relay_internal`, nothing more.
+
+### Own gateway behind NAT: the relay overlay (`compose.reach-gateway.yml`, `setup.sh --relay`)
+
+Added 2026-11-16 (ADR-026, EXPERIMENTAL). For a gateway with no forwarded port: the `reach-agent` container
+(`p2preach serve`, [commands/p2preach.md](../commands/p2preach.md)) holds an outbound TLS tunnel to the relay, and
+nodes reach the gateway at `https://<P2P_REACH_NAME>:8090` through it. The gateway certificate lists that name, and
+join files carry the name and the relay.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_REACH_RELAY` | https URL | empty | `https://host[:port]`, not a relay name | with the overlay | the relay to hold a tunnel to (`--relay`) | TLS to the relay is always verified with the image's CA bundle (CWE-295); the relay sees ciphertext only |
+| `P2P_REACH_KEY_VOLUME` | volume name | `p2p-reach-key-<8 random hex>` | `p2p-reach-key-[0-9a-f]{8}` | with the overlay | the named volume holding the agent's key; kept across `setup.sh --force` so the relay name stays the same | the key is made by `p2preach keygen` in the reach image (no network, no capabilities), mode 0600, UID 10008, mounted read-only into the agent only (NIST SC-12, CWE-732). Deleting the volume changes the relay name, and every join file must be written again |
+| `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
+| `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |
+
+Fixed in the overlay: `--forward 8090=gateway:8090` (the only port the relay can reach, CWE-441), user `10008:10008`,
+no capabilities, read-only root, 64 MiB, `reach_internal` and `reach_out` only, no published port.
 
 ### Isolation probes
 
