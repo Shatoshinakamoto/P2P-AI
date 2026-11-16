@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "503e8b7f2da003e00f14ecabd1f18147afce848eb138f3ec6c46ad6604f878c2",
+   "size": 1595
+  },
+  "command.txt": {
+   "sha256": "60c5ed50c8809294f6463f0ec761a4eab3c30903090152f97b8bc69f157b7f90",
+   "size": 388
+  },
+  "environment.md": {
+   "sha256": "14e64cfdb4fba2d59b3560137e6a20a252c6b2a14dc86fbb6de2a1b6d33be2d7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "97feed47303820707bf0d1ed17a15d6ad3ecbfc53d46b9e155f0989729ed729c",
+   "size": 1383
+  },
+  "results/summary.txt": {
+   "sha256": "0017a436a23db1cffdfb5ab7cd0cd2d9fa0902d7b664d22f7e63d291946de855",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7002292dd865e35aa903791f7f760084b2c7355addc62100cfe75aa05e5b295",
+  "run_id": "2026-11-16_062723Z_desktop_91738de"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a6fbd5282396261933b17a43852ede5cfd4fa137",
+  "count_unit": "",
+  "date_utc": "2026-11-16T06:27:28Z",
+  "dirty": false,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_062728Z_desktop_a6fbd52",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "restructure thread: Gateway view API keys",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core (24 tests incl. API keys) and view (8 tests), fmt and clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

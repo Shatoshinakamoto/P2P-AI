@@ -8,7 +8,10 @@ Restructure step 7 (phase 2), third part. Guide: [features/desktop-app.md](featu
 - Desktop app: an **API keys for people** box in the Gateway and Node-and-gateway views (Make key, Refresh, Delete with a confirmation), backed by three new commands, `keys`, `create_key` and `delete_key` (twelve in all).
 
 ### Test evidence
-- Cloud: core 24 of 24 (`tests/gateway_keys.rs`, 3 new) and view 8 of 8; PC: see [features/desktop-app.md](features/desktop-app.md) section 8.
+- Cloud: [2026-11-16_062728Z_desktop_a6fbd52](../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md), core 24 of 24 (`tests/gateway_keys.rs`, 3 new) and view 8 of 8. PC: [2026-11-16_062723Z_desktop_91738de](../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md), pass: a key was made, used (200), deleted and refused (401) against a real gateway.
+
+### Fixed
+- `P2P-AI-Desktop/core/tests/data/test-ca.pem` (a throwaway TEST ONLY CA certificate) is now committed. `.gitignore`'s `*.pem` had kept it out, so the core's tests did not compile in a fresh checkout; found on the PC.
 
 ## 2026-11-16 - Desktop app, Gateway view: approve nodes
 

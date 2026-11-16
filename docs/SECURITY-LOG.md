@@ -11,7 +11,8 @@
 - **Why it is secure now:** the secret only exists in the gateway's answer and the operator's file (CWE-522, CWE-532, CWE-200); a mistaken click cannot create admin rights (NIST AC-6) or remove the root key; files are never overwritten or written through a link (CWE-59).
 - **Accepted risk:** on Windows the key file inherits the chosen folder's access list (as join files do); the view tells the operator to pick a private folder and send the file privately.
 - **Dependency check:** no new dependency.
-- **Verification:** `tests/gateway_keys.rs` (3 tests), core 24 of 24; PC end to end listed in [features/desktop-app.md](features/desktop-app.md) section 8.
+- **Verification:** `tests/gateway_keys.rs` (3 tests), core 24 of 24 in [2026-11-16_062728Z_desktop_a6fbd52](../HistoryTest/runs/2026-11-16_062728Z_desktop_a6fbd52/RUN.md). PC end to end (key works, then 401 after Delete; existing file refused): [2026-11-16_062723Z_desktop_91738de](../HistoryTest/runs/2026-11-16_062723Z_desktop_91738de/RUN.md).
+- **Note:** `.gitignore` now has one exception to `*.pem`, for the core's TEST ONLY CA certificate (public, no key).
 
 ## 2026-11-16 — Desktop app approves nodes through the gateway admin API
 - **Type:** hardening (new code that uses the admin key)
