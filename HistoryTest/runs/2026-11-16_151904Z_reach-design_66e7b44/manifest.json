@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a95c9f8a9bda56e426d6f92f1491e3dcd9eb9d9f4a321e16d8f99a75b884e55",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "1ab7724f7016285fa0d5620194a4293b0f87846b33805ce75fdee0dd17756a67",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "a6f77db0163d1d0487f0f00908dc61f92b3326ba26659834c8ae40af1465c8b9",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "972efc6192e2539c3830235dbf7672f459e3f8be230d1889493e479c139a4aac",
+   "size": 1468
+  },
+  "results/summary.txt": {
+   "sha256": "891515229f47ea0c1b9429f63280514ae60816723d282348f319ef4927cab895",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0e9a5c26afc9cf12953f2e4c79ce5c66d21fc4b2a1a8c4fa7a09a4bc2f57bb4",
+  "run_id": "2026-11-16_144953Z_desktop_e7d43f8"
+ },
+ "run": {
+  "area": "reach-design",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "66e7b44835cf4b5347fa7e388698a12849013efc",
+  "count_unit": "",
+  "date_utc": "2026-11-16T15:19:04Z",
+  "dirty": true,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_151904Z_reach-design_66e7b44",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CVE lookup for quic-go proposed by the NAT traversal design (ADR-026)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

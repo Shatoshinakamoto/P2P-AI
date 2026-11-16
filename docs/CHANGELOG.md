@@ -1,3 +1,20 @@
+## 2026-11-16 - Design: auto-connect without port forwarding (STUN, hole punching, relay)
+
+Requested by Pheonix. Design only, nothing built; waits for Pheonix's answers. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- `docs/features/nat-traversal-design.md`: the connectivity ladder (LAN, port-forwarded, opt-in router mapping, STUN hole punching over QUIC, relay), one Go connectivity agent at the edge so gateways and nodes in every language need no code change, rendezvous on directories and hubs, relays as an opt-in role of public gateways, what TandemForge's rooms design contributes, threat model R1 to R12, phases 0 to 8 per language, and seven questions for Pheonix.
+- `docs/DECISIONS.md`: ADR-026 (proposed).
+
+### Changed
+- `docs/features/decentralized-network-design.md` section 3.1 ("Why not STUN"): marked superseded by the new design.
+
+### Tests
+- Dependency lookup for the proposed `quic-go` v0.65.0 against OSV.dev and the CISA KEV catalog: no advisory affects it ([run](../HistoryTest/runs/2026-11-16_151904Z_reach-design_66e7b44/RUN.md)).
+
+### Dependencies
+- None added. `quic-go` is proposed for phase 2 only.
+
 ## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
 
 Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guides: [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/gateway-scheduler.md](features/gateway-scheduler.md).
