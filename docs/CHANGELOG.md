@@ -1,3 +1,17 @@
+## 2026-11-16 - TandemForge finds gateways and reaches gateways behind NAT (ADR-028 phase 3)
+
+Pheonix's "Continue" of 2026-11-16. The code is in the TandemForge repository; it vendors the Python node from
+`9ff43ce` (with `gateway_dial`) and builds `p2preach` from the same commit.
+
+### Tests
+- TandemForge suite at `d188007`: 554 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_235457Z_tandemforge_d188007/RUN.md)).
+- End to end through a real relay, as an ordinary user: 13 of 13 checks ([run](../HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
+  The recorder was given 15 by mistake; a dated note in the run corrects it.
+
+### Documentation
+- Design page: phase 3 built, with its limitations. NAT design section 9 corrected: `p2preach dial` is a plain
+  forwarder, so the Python node needed `gateway_dial`.
+
 ## 2026-11-16 - Python node: `gateway_dial` for gateways behind NAT (ADR-026, ADR-028 phase 3)
 
 For TandemForge phase 3 (Pheonix's "Continue", 2026-11-16), and usable by any Python node outside the volunteer stack.
