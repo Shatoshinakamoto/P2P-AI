@@ -11,6 +11,14 @@ imports a join file, and presses **Set up**, then **Start**, **Stop** or **Statu
 **join file** per volunteer (Gateway view, added 2026-11-16). Every setting comes from
 `deploy/volunteer/options.json`, so a new setup option shows up in the app with no app change.
 
+**React redesign, phase R1 (2026-11-16):** the window is now a React + TypeScript app with a sidebar, light and dark
+themes and the look Pheonix approved in the mockup ([plan](../restructure/desktop-visibility-and-redesign.md),
+[ADR-027](../DECISIONS.md)). R1 moved every existing control without changing what it does: the role switch (Node,
+Both, Gateway) sits at the top of the sidebar; **Setup** holds the folder, the Docker and Ollama line, the join file
+import, the choices, Replace, Show command, Set up, Start, Stop, Status and the live log; **Nodes and join files** and
+**API keys for people** are the Gateway pages. Start and Stop are also in the header. Home shows the Docker and
+Ollama check and the container status; the other sidebar pages are marked "soon" and say what they will show.
+
 ## 2. How it works
 
 ```mermaid
@@ -42,7 +50,9 @@ sequenceDiagram
 | Part | File | Job |
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
-| View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
+| View (React, since R1) | `src/main.tsx`, `src/App.tsx`, `src/pages/*.tsx`, `index.html` | Sidebar, pages and header; renders every value as React text; asks twice for each `opens` choice |
+| View state and IPC | `src/state.tsx`, `src/ipc.ts`, `src/view.ts`, `src/theme.tsx` | Shared setup state; one typed wrapper per Rust command; pages per role, theme choice and result text (no DOM, tested with `node --test`) |
+| Components and look | `src/components/ui/index.tsx`, `src/components/ui/confirm.tsx`, `src/styles.css` | Our own Button, Panel, Field, Select, Checkbox, Badge, Hint (Radix Tooltip) and a native `<dialog>` confirmation; Tailwind CSS 4 with light and dark colour tokens |
 | Shell | `src-tauri/src/main.rs` | Fourteen commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
@@ -55,7 +65,10 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | Threat | Control | Reference |
 |---|---|---|
 | The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only fourteen typed commands exist | CWE-78, NIST AC-6 |
-| Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
+| Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
+| A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
+| A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
+| A damaged stored theme value | The theme preference in `localStorage` is read through an allow-list (`system`, `light`, `dark`) | CWE-20 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
 | The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
@@ -121,6 +134,13 @@ work with its current claims as limits and the trust level picked above the list
 | typescript | 7.0.2 | type check (dev) | `npm audit`: 0 |
 | vite | 8.3.8 | builds the view (dev) | `npm audit`: 0 |
 | @types/node | 22.20.5 | types for the tests (dev) | `npm audit`: 0 |
+| react, react-dom | 19.3.1 | the view (R1, 2026-11-16) | `npm audit` 2026-11-16: 0 vulnerabilities; released 2026-10-14 |
+| @radix-ui/react-tooltip | 1.4.1 | hover hints (positioning, focus, Escape) | `npm audit` 2026-11-16: 0; released 2026-10-12 |
+| lucide-react | 1.66.0 | icons as inline SVG | `npm audit` 2026-11-16: 0; 1.66.0 (2026-10-31) chosen over the newest 1.73.0 (2 days old) |
+| tailwindcss, @tailwindcss/vite | 4.3.4 | styles, built into one CSS file (dev) | `npm audit` 2026-11-16: 0; 4.3.4 (2026-11-02) chosen over 4.3.5 (10 days old) |
+| @types/react, @types/react-dom | 19.3.0 | types (dev) | `npm audit` 2026-11-16: 0 |
+
+JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not used (one dependency fewer; no Fast Refresh in dev).
 
 **Known advisories (accepted risk, Linux builds only):** Tauri's Linux GTK 3 stack locks `glib` 0.18.5
 (RUSTSEC-2024-0429, an unsound `VariantStrIter` iterator, fixed in glib 0.20, which the GTK 3 bindings cannot use) and
@@ -129,6 +149,8 @@ work with its current claims as limits and the trust level picked above the list
 
 ## 6. Limitations and known risks
 
+* React redesign R1: Home, Activity, Files and history, Models, Network, Security and Containers and logs are placeholders until R2 and later; the mockup's numbers are not shown because the node and gateway do not report them yet (plan section 4). The Tauri window of the React view has not yet been opened on the PC.
+* Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
 * Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
 * Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
@@ -150,6 +172,7 @@ work with its current claims as limits and the trust level picked above the list
 
 ## 8. Test evidence
 
+* React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](../../HistoryTest/runs/RUN_CHECK/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](../../HistoryTest/runs/RUN_SMOKE/RUN.md)). The window on the PC is still to do.
 * Open an existing setup: [2026-11-16_075154Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), **pass**: the form switched to the setup's role (Gateway) and showed its public host; Show command matched. Cloud: [2026-11-16_075155Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * Check this computer: [2026-11-16_144948Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md), **pass**: the line read Docker 29.9.2 and Ollama 0.40.16, as `docker version` and `/api/version` said. Cloud: [2026-11-16_144953Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md).
 * Live setup log: [2026-11-16_070951Z_desktop_fdc4338](../../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), **pass**. Set up was pressed in the window on Windows for the first time: it failed at once (a `\\?\` path for setup.ps1), was fixed, then ran with its log streaming in and following the newest line, without a console window, exit 0. Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](../../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md).

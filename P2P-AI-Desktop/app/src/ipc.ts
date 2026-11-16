@@ -1,0 +1,75 @@
+/**
+ * ipc.ts -- one typed wrapper per Rust command of the desktop app (src-tauri/src/main.rs).
+ *
+ * Purpose: the React views call these functions instead of `invoke` with loose strings, so a command name or argument
+ * name cannot be mistyped in a view. The Rust core is the authority: it checks every argument against its allow-lists
+ * before anything runs (CWE-20, ASVS V5.1), so nothing here is a security check.
+ * Trust boundary: the webview and the Rust core (Tauri IPC, limited by capabilities/default.json to these commands).
+ * Security: no secret ever comes back through these calls. The join file's token and new API keys stay in Rust and in
+ * owner-only files (CWE-522, CWE-532); errors from Rust name the problem, never a secret.
+ * Dependencies: @tauri-apps/api (pinned in package.json) for invoke and Channel.
+ */
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type { RequestDto, Value } from "./model.ts";
+import type { RunResult } from "./view.ts";
+
+/** The outcome of one command: its value, or the error text from Rust. */
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+/** Runs one command and turns a thrown error into an Outcome, so views never see an unhandled rejection. */
+async function call<T>(cmd: string, args: Record<string, unknown>): Promise<Outcome<T>> {
+  try {
+    return { ok: true, value: await invoke<T>(cmd, args) };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+export interface HostReport { docker: string | null; ollama: string | null }
+export interface CurrentSetup { role: string; values: Record<string, Value> }
+export interface IssuedJoin { gateway_id: string; gateway_url: string; expires: string; path: string }
+export interface AttachedNode {
+  peer_id: string; node_name: string; routed: boolean; approved: boolean | null;
+  claimed: { vram_gb: number; ram_gb: number; cpu_cores: number }; models: string[]; last_seen_s: number;
+}
+export interface NodeList { approval_required: boolean; nodes: AttachedNode[] }
+export interface KeyRow { id: string; name: string; role: string; monthly_cap: number | null; min_trust: string; total_tokens: number; requests: number }
+
+/** Reads deploy/volunteer/options.json from the setup folder (checked in Rust). */
+export const loadOptions = (dir: string) => call<string>("load_options", { dir });
+/** An existing setup's role and choices, read back from its .env, or null for a new folder. */
+export const currentSetup = (dir: string) => call<CurrentSetup | null>("current_setup", { dir });
+/** Docker's and a local Ollama's versions. */
+export const checkHost = () => call<HostReport>("check_host", {});
+/** The setup argument list the request would run (no token in it; the token goes on standard input). */
+export const previewCommand = (dir: string, request: RequestDto) => call<string[]>("preview_command", { dir, request });
+/** Imports a join file; the token is kept in Rust and only non-secret fields come back. */
+export const importJoin = (path: string) => call<Record<string, Value>>("import_join", { path });
+/** Writes a join file for a volunteer (owner-only), valid for `hours`. */
+export const issueJoin = (dir: string, hours: number, path: string) => call<IssuedJoin>("issue_join", { dir, hours, path });
+/** The nodes attached to this setup's gateway. */
+export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
+/** Approves or revokes one node, with an optional trust level for approvals. */
+export const setApproval = (dir: string, peerId: string, approve: boolean, trust: string) =>
+  call<null>("set_approval", { dir, peerId, approve, trust });
+/** The gateway's API keys with this month's use. */
+export const listKeys = (dir: string) => call<KeyRow[]>("keys", { dir });
+/** Makes a user key and writes it to `path` (owner-only); the key itself never comes back. */
+export const createKey = (dir: string, name: string, cap: number | null, trust: string, path: string) =>
+  call<KeyRow>("create_key", { dir, name, cap, trust, path });
+/** Deletes one user key. */
+export const deleteKey = (dir: string, id: string) => call<null>("delete_key", { dir, id });
+/** Container status of this setup. */
+export const status = (dir: string) => call<RunResult>("status", { dir });
+/** Starts or stops this setup's containers. */
+export const compose = (dir: string, action: "start" | "stop") => call<RunResult>("compose", { dir, action });
+
+/**
+ * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).
+ * Security: the lines are shown as React text only (CWE-79); the view keeps a bounded number (CWE-400).
+ */
+export function runSetup(dir: string, request: RequestDto, onLine: (line: string) => void): Promise<Outcome<RunResult>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<RunResult>("run_setup", { dir, request, onLine: lines });
+}

@@ -1,0 +1,163 @@
+/**
+ * App.tsx -- the window: a sidebar (role switch, pages) and the page area with its header and message bar.
+ *
+ * Purpose: phase R1 of docs/restructure/desktop-visibility-and-redesign.md: the first page's features in the approved
+ * look (mockup of 2026-11-16), with no change in what they do.
+ * Trust boundary: none of its own; pages talk to Rust through ipc.ts. All text is rendered as React text (CWE-79).
+ * Security: the header's Start and Stop run the same allow-listed `compose` command as the Setup page; nothing here
+ * reaches the network or the file system directly (Tauri capabilities allow only the app's own commands).
+ * Dependencies: react 19.3.1, lucide-react 1.66.0 (icons as inline SVG, no remote assets), the app's ui components.
+ */
+import { useEffect, useState } from "react";
+import {
+  Activity, Boxes, GitBranch, Globe, House, KeyRound, Moon, Server, Settings, ShieldCheck, SlidersHorizontal,
+  SquareTerminal, Sun, type LucideIcon,
+} from "lucide-react";
+import * as ipc from "./ipc.ts";
+import { useApp } from "./state.tsx";
+import { useTheme } from "./theme.tsx";
+import { pageDef, pagesFor, resolvePage, runText, ROLES, type PageId, type Role } from "./view.ts";
+import { Button, HintProvider, Notice, cx } from "./components/ui/index.tsx";
+import { ConfirmProvider } from "./components/ui/confirm.tsx";
+import { SetupPage } from "./pages/Setup.tsx";
+import { NodesPage } from "./pages/Nodes.tsx";
+import { KeysPage } from "./pages/Keys.tsx";
+import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
+
+const ICONS: Record<PageId, LucideIcon> = {
+  home: House, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
+  security: ShieldCheck, containers: SquareTerminal, setup: SlidersHorizontal, settings: Settings,
+};
+const ROLE_LABEL: Record<Role, [string, string]> = {
+  node: ["Node", "Lend this computer to a gateway somewhere else."],
+  both: ["Both", "Run a node with its own gateway on this computer."],
+  gateway: ["Gateway", "Run only a gateway that other computers' nodes join."],
+};
+
+function Logo() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+      <rect width="28" height="28" rx="7" fill="var(--accent)" />
+      <circle cx="9" cy="10" r="2.5" fill="var(--on-accent)" /><circle cx="19" cy="10" r="2.5" fill="var(--on-accent)" />
+      <circle cx="14" cy="19" r="2.5" fill="var(--on-accent)" />
+      <path d="M9 10L19 10L14 19Z" fill="none" stroke="var(--on-accent)" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function Shell() {
+  const app = useApp();
+  const { pref, theme, setPref } = useTheme();
+  const [page, setPage] = useState<PageId>("setup");
+  const shown = resolvePage(app.role, page);
+  const go = (p: PageId) => { setPage(p); app.clearNotice(); };
+  const def = pageDef(shown);
+
+  // The Docker and Ollama check runs once when the window opens (and again on every Open, in Setup).
+  useEffect(() => {
+    void ipc.checkHost().then((h) => { if (h.ok) app.setHost(h.value); });
+  }, []);
+
+  const compose = async (action: "start" | "stop") => {
+    const r = await ipc.compose(app.dir.trim(), action);
+    if (!r.ok) return app.fail(r.error);
+    app.setLog(runText(r.value));
+    app.say(`${action === "start" ? "Started" : "Stopped"}. The output is in the live log on Setup.`);
+  };
+
+  const pages = pagesFor(app.role);
+  const navButton = (p: (typeof pages)[number]) => {
+    const Icon = ICONS[p.id];
+    const on = p.id === shown;
+    return (
+      <button
+        key={p.id}
+        type="button"
+        aria-current={on ? "page" : undefined}
+        onClick={() => go(p.id)}
+        className={cx("flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 px-2.5 text-left text-sm",
+          on ? "bg-accent-soft font-semibold text-accent" : "bg-transparent text-fg hover:bg-hover")}
+      >
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        <span className="flex-1">{p.label}</span>
+        {!p.built && <span className="text-[11px] font-normal text-muted">soon</span>}
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex min-h-full flex-wrap bg-bg text-fg">
+      <aside className="box-border flex max-w-full flex-[1_1_236px] flex-col gap-4 border-r border-line bg-side px-3 py-4">
+        <div className="flex items-center gap-2.5 px-2 py-1">
+          <Logo />
+          <div className="flex flex-col">
+            <span className="text-[15px] font-bold">P2P-AI</span>
+            <span className="text-xs text-muted">Desktop</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="px-1 text-xs font-medium text-muted">What this computer does</span>
+          <div role="radiogroup" aria-label="What this computer does" className="flex gap-1 rounded-lg bg-well p-1">
+            {ROLES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={app.role === r}
+                title={ROLE_LABEL[r][1]}
+                onClick={() => app.setRole(r)}
+                className={cx("min-h-8 flex-1 cursor-pointer rounded-md border-0 px-1 text-xs font-medium",
+                  app.role === r ? "bg-panel text-fg shadow-sm" : "bg-transparent text-muted")}
+              >
+                {ROLE_LABEL[r][0]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={cx("flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium", app.list ? "bg-ok-soft text-ok" : "bg-well text-muted")}>
+          <span className={cx("size-2 rounded-full", app.list ? "bg-ok" : "bg-muted")} aria-hidden="true" />
+          <span className="min-w-0 truncate">{app.list ? "Setup folder open" : "No setup folder open"}</span>
+        </div>
+
+        <nav aria-label="Pages" className="flex flex-col gap-0.5">{pages.filter((p) => !p.bottom).map(navButton)}</nav>
+        <div className="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">{pages.filter((p) => p.bottom).map(navButton)}</div>
+      </aside>
+
+      <main className="box-border flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-7 pb-8 pt-5">
+        <header className="flex flex-wrap items-center gap-3">
+          <div className="mr-auto flex flex-col gap-0.5">
+            <h1 className="m-0 text-[22px] font-bold tracking-tight">{def.label}</h1>
+            <p className="m-0 text-[13px] text-muted">{def.sub}</p>
+          </div>
+          <Button onClick={() => void compose("start")} disabled={!app.dir.trim()} title="Start this setup's containers">Start</Button>
+          <Button onClick={() => void compose("stop")} disabled={!app.dir.trim()} title="Stop this setup's containers">Stop</Button>
+          <Button onClick={() => setPref(theme === "dark" ? "light" : "dark")} aria-label="Switch light and dark theme" title={`Theme: ${pref}`}>
+            {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {theme === "dark" ? "Light" : "Dark"}
+          </Button>
+        </header>
+
+        {app.notice && <Notice kind={app.notice.kind} text={app.notice.text} onClose={app.clearNotice} />}
+
+        {shown === "setup" && <SetupPage />}
+        {shown === "nodes" && <NodesPage />}
+        {shown === "keys" && <KeysPage />}
+        {shown === "home" && <HomePage go={go} />}
+        {shown === "settings" && <SettingsPage pref={pref} setPref={setPref} />}
+        {!def.built && <PlannedPage id={shown} go={go} />}
+      </main>
+    </div>
+  );
+}
+
+export function App() {
+  return (
+    <HintProvider>
+      <ConfirmProvider>
+        <Shell />
+      </ConfirmProvider>
+    </HintProvider>
+  );
+}

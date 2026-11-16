@@ -1,27 +1,94 @@
-/* styles.css -- plain styles for the Node and Gateway views; no remote fonts or images (CSP style-src 'self'). */
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
-body { margin: 0; }
-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; border-bottom: 1px solid #8884; }
-h1 { font-size: 18px; margin: 0; }
-.switch button { padding: 6px 12px; }
-.switch button[aria-checked="true"] { font-weight: 700; outline: 2px solid #3b82f6; }
-main { padding: 12px 16px; display: grid; gap: 12px; }
-/* The hidden attribute must win over the display rules below, or a hidden section still shows (found on the PC
-   2026-11-16: the join file import showed in the Gateway view). */
-[hidden] { display: none !important; }
-section { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-section label { flex: 1; display: flex; gap: 8px; align-items: center; }
-section input[type="text"] { flex: 1; min-width: 200px; }
-fieldset { border: 1px solid #8884; border-radius: 6px; margin: 0 0 8px; }
-.row { padding: 3px 0; }
-.row label { display: flex; gap: 8px; align-items: center; cursor: help; }
-.row input[type="text"], .row input[type="number"], .row select { min-width: 220px; }
-pre { white-space: pre-wrap; max-height: 260px; overflow: auto; background: #8881; padding: 8px; border-radius: 6px; }
-/* Gateway view: join files for volunteers, and the node list. */
-.issue, .approve, .keys { border: 1px solid #8884; border-radius: 6px; padding: 4px 8px 8px; margin: 0 0 8px; }
-.issue h2, .approve h2, .keys h2 { font-size: 1em; margin: 4px 0; flex-basis: 100%; }
-.issue .note, .approve .note, .keys .note { margin: 0 0 6px; opacity: 0.8; flex-basis: 100%; }
-.issue input[type="number"] { width: 5em; }
-#key-cap { width: 9em; }
-#node-list, #key-list { border-collapse: collapse; flex-basis: 100%; }
-#node-list th, #node-list td, #key-list th, #key-list td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #8884; }
+/*
+ * styles.css -- the desktop app's design tokens and Tailwind CSS 4 entry.
+ *
+ * Purpose: one set of colour tokens for the light and dark themes (picked by data-theme on <html>, set by
+ * src/theme.tsx), mapped into Tailwind's colour names (bg-panel, text-muted, border-line, ...), plus the few rules the
+ * components cannot express as utilities.
+ * Security: no remote fonts, images or imports. Vite builds this into one file under dist/, which the CSP
+ * `style-src 'self'` in src-tauri/tauri.conf.json allows (ASVS V14.4). System fonts only.
+ * Accessibility: text tokens meet WCAG 2.2 AA (4.5:1) on their panels in both themes.
+ * Dependencies: tailwindcss 4.3.4 through @tailwindcss/vite 4.3.4 (pinned in package.json).
+ */
+@import "tailwindcss";
+
+/* Dark utilities follow the app's own switch, not only the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --side: #fbfbfc;
+  --panel: #ffffff;
+  --well: #eef0f3;
+  --hover: #f1f3f6;
+  --line: #e1e4e9;
+  --text: #12161c;
+  --muted: #56606d;
+  --accent: #2563eb;
+  --accent-soft: #e8effd;
+  --on-accent: #ffffff;
+  --ok: #15803d;
+  --ok-soft: #e7f5ec;
+  --warn: #a14a06;
+  --warn-soft: #fdf1e2;
+  --err: #b91c1c;
+  --err-soft: #fcebeb;
+  --info: #6d28d9;
+  --info-soft: #f1ebfd;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --side: #12161c;
+  --panel: #161a21;
+  --well: #1e232c;
+  --hover: #222833;
+  --line: #2a303b;
+  --text: #e8ebf0;
+  --muted: #9aa4b2;
+  --accent: #6ea0ff;
+  --accent-soft: #1b2740;
+  --on-accent: #0e1116;
+  --ok: #4ade80;
+  --ok-soft: #12291b;
+  --warn: #f5b454;
+  --warn-soft: #2e2412;
+  --err: #f87171;
+  --err-soft: #2f1517;
+  --info: #c4b5fd;
+  --info-soft: #231d38;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-panel: var(--panel);
+  --color-well: var(--well);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7). */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The native confirmation dialog (src/components/ui/confirm.tsx). */
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }

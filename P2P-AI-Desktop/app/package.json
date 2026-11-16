@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "P2P-AI desktop app (Tauri): the Node and Gateway views for deploy/volunteer",
+  "description": "P2P-AI desktop app (Tauri): React views for the Node and Gateway roles of deploy/volunteer",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
@@ -11,14 +11,23 @@
     "check": "tsc --noEmit",
     "test": "node --test tests/model.test.ts",
     "release": "tauri build --no-bundle",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "ui-smoke": "node tests/ui-smoke.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4"
+    "@radix-ui/react-tooltip": "1.4.1",
+    "@tauri-apps/api": "2.12.4",
+    "lucide-react": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.4",
     "@tauri-apps/cli": "2.12.4",
     "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.4",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   }
