@@ -1,7 +1,7 @@
 # P2P-AI-Desktop/core/Cargo.toml -- the desktop app's Rust core, kept free of any GUI so it builds and is tested
 # everywhere (restructure step 6, docs/restructure/desktop-app.md). The Tauri shell links this crate.
-# SECURITY: three widely used crates, the same as the Rust gateway uses (serde, serde_json, regex). regex runs in
-# linear time, so the options list's patterns cannot cause ReDoS (CWE-1333). Versions are locked in Cargo.lock and
+# SECURITY: five widely used crates: serde, serde_json and regex (as the Rust gateway uses), and sha2 and base64 for
+# join files (below). regex runs in linear time, so the options list's patterns cannot cause ReDoS (CWE-1333). Versions are locked in Cargo.lock and
 # checked with cargo audit in CI (NIST SP 800-161, SSDF PW.4).
 [package]
 name = "p2p-desktop-core"
@@ -19,3 +19,7 @@ path = "src/lib.rs"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 regex = "1"
+# Join files (src/issue.rs): SHA-256 of the TLS certificate for the pin, and base64 to read the PEM body. RustCrypto
+# sha2 and base64 are the versions the Tauri shell already locks, so the app gains no new crates.
+sha2 = "0.10.9"
+base64 = "0.23.1"

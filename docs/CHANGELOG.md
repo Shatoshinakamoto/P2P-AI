@@ -1,3 +1,15 @@
+## 2026-11-16 - Desktop app, Gateway view: write join files
+
+Restructure step 7 (phase 2), first part. Guide: [features/desktop-app.md](features/desktop-app.md)
+
+### Added
+- `p2p-desktop-core`: `issue` module. It builds a `p2p-join/1` file from a gateway's setup folder: gateway id, `https://<public host>:8090`, public key, the SHA-256 pin of the TLS certificate, the CA certificate, the enrollment token and an expiry of 1 to 720 hours. The file is parsed back with the importer's own rules and written new, owner-only.
+- Desktop app: a **Join files for volunteers** box in the Gateway and Node-and-gateway views, and a seventh command, `issue_join`. The page gets the gateway id, URL and expiry, never the token.
+- `deploy/volunteer/setup.sh`: `.env` now records `P2P_PUBLIC_HOST`, which no container reads; the app uses it for join files.
+
+### Dependencies
+- Core: sha2 0.10.9 and base64 0.23.1. The Tauri shell already locked these versions, so the app has no new crates. OSV.dev, 2026-11-16: none of the core's 27 locked crates has a known advisory.
+
 ## 2026-11-15 - An attached node that reports nothing loaded is no longer sent jobs
 
 Closes the "Open" item of the DNS-bound entry below, whose explanation was wrong: the gateway does plan attached nodes by the models they report loaded on every heartbeat. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3.

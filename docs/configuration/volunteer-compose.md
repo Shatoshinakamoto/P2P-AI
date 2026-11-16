@@ -82,6 +82,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_NODE_SCALE` | integer | `1` | `0` or `1` | no | how many `p2p-node` containers run; `setup.sh --role gateway` writes `0` (added 2026-11-15) | `0` means no node on this machine; the gateway still serves other machines' nodes |
 | `P2P_NODE_NAME` | string | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | yes | node name shown to the gateway | not secret |
 | `P2P_GATEWAY_ID` | string | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | yes | gateway id; jobs signed for another id are refused | binds signatures to one gateway (CWE-345) |
+| `P2P_PUBLIC_HOST` | string | empty | DNS name or IPv4 (`--public-host`) | no | the name other machines' nodes reach this gateway by; read by no container, only by the desktop app to write join files (`https://<host>:8090`). Added 2026-11-16 | public information, no secret; a wrong value only makes join files that nodes cannot use |
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
 | `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
 | `P2P_NODE_TLS_CA_FILE` | path | `/gateway/ca.pem` (own), empty (remote) | a path under `/gateway` or empty | no | CA that signs the gateway certificate | verification stays on (CWE-295) |
@@ -364,6 +365,7 @@ COMPOSE_PATH_SEPARATOR=:
 COMPOSE_PROFILES=gateway,ollama,linux,web     # own gateway, bundled Ollama, sandbox, web tools
 P2P_NODE_NAME=volunteer-node
 P2P_GATEWAY_ID=volunteer-gw
+P2P_PUBLIC_HOST=
 P2P_GATEWAY_NODE_URL=https://gateway:8090     # TLS to the stack's own gateway
 P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex
 P2P_NODE_TLS_CA_FILE=/gateway/ca.pem

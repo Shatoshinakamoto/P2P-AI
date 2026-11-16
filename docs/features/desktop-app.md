@@ -1,4 +1,4 @@
-# Desktop app: the Node view (phase 1)
+# Desktop app: the Node view (phase 1) and the Gateway view (phase 2, started)
 
 **Added 2026-11-15** (restructure step 6; [plan](../restructure/desktop-app.md), [ADR-025](../DECISIONS.md)).
 Code: [`P2P-AI-Desktop/app`](../../P2P-AI-Desktop/app). Its rules live in the [core](desktop-app-core.md).
@@ -7,7 +7,8 @@ Code: [`P2P-AI-Desktop/app`](../../P2P-AI-Desktop/app). Its rules live in the [c
 
 One window instead of setup commands. A volunteer picks the `deploy/volunteer` folder of a release, chooses Node,
 Node and gateway, or Gateway in the header switch, fills in the settings (every setting has a hover hint), optionally
-imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. Every setting comes from
+imports a join file, and presses **Set up**, then **Start**, **Stop** or **Status**. A gateway operator then writes one
+**join file** per volunteer (Gateway view, added 2026-11-16). Every setting comes from
 `deploy/volunteer/options.json`, so a new setup option shows up in the app with no app change.
 
 ## 2. How it works
@@ -29,6 +30,9 @@ sequenceDiagram
   R->>C: build_args (allow-lists, requires, confirmations)
   R->>S: spawn with the argument list (no shell)
   V->>R: compose(start|stop), status
+  V->>R: issue_join(dir, hours, path)
+  R->>C: issue (read the setup folder, parse back), write_new 0600
+  R-->>V: gateway id, URL, expiry (never the token)
   R->>D: fixed arguments, our project only
 ```
 
@@ -36,7 +40,7 @@ sequenceDiagram
 |---|---|---|
 | View logic | `src/model.ts` | Which controls a role shows, `requires` switches, the request, the `opens` list; no DOM, tested with `node --test` |
 | View | `src/main.ts`, `index.html`, `src/styles.css` | Draws the controls with `textContent`; asks twice for each `opens` choice |
-| Shell | `src-tauri/src/main.rs` | Six commands: `load_options`, `preview_command`, `import_join`, `run_setup`, `status`, `compose` |
+| Shell | `src-tauri/src/main.rs` | Seven commands: `load_options`, `preview_command`, `import_join`, `issue_join`, `run_setup`, `status`, `compose` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`.
@@ -45,11 +49,12 @@ On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); e
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only six typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only seven typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; every text set with `textContent` | CWE-79, ASVS V14.4 |
 | A choice becomes a command or an option | `build_args` in Rust checks every value; programs get an argument list, never a shell string | CWE-20, CWE-78, CWE-88 |
 | Something opens by accident | Every `opens` choice asks twice in the view, and Rust refuses it unconfirmed | NIST CM-7 |
 | The token leaks | The join file is read in Rust; the token is written to a 0700 folder as a 0600 file and only its path reaches the page or setup | CWE-214, CWE-522, CWE-532 |
+| A written join file leaks the token | Built in Rust from the setup folder; written new and owner-only, never over an existing file; the page gets the id, URL and expiry only; the view tells the operator to send it privately | CWE-522, CWE-532, CWE-59 |
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]` | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
 | A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
@@ -71,6 +76,12 @@ In the window: type the full path of `deploy/volunteer` and press **Open**; pick
 file's path and press **Import**; change settings (hover for hints); **Show command** previews the exact setup
 command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands/desktop-app.md](../commands/desktop-app.md).
 
+**Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
+volunteers** box writes one file per volunteer: type where to save it (a new name, for example
+`C:\Users\you\Documents\alice.p2pjoin`), how many hours it stays valid (1 to 720, default 24), and press **Write
+join file**. Send it over a private channel; the volunteer imports it in the Node view. New nodes still wait for your
+approval ([node approval](node-approval.md)).
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check (2026-11-15) |
@@ -88,7 +99,8 @@ command; **Set up** runs it; then **Start**, **Status**, **Stop**. See [commands
 
 ## 6. Limitations and known risks
 
-* Phase 1 only: no Gateway view yet (join file writing, node approval and admin pages are phase 2).
+* Gateway view, phase 2: join files are written; node approval and the admin pages are not in the window yet.
+* Every join file carries the gateway's one shared enrollment token until the gateway has per-node tokens; node approval stays on, so a leaked file cannot add a working node by itself.
 * Folder and join file are typed as paths; a file picker needs the dialog plugin, left out for now to keep no plugins.
 * `run_setup` waits for setup to finish and then shows its output (no live log yet).
 * The pin and key in a join file are not yet checked against the live gateway before saving (plan section 7).

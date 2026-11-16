@@ -1,3 +1,17 @@
+## 2026-11-16 — Desktop app writes join files (enrollment token handling)
+- **Type:** hardening (new code that handles a secret)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-59, CWE-400, CWE-522, CWE-532; NIST SC-12, IA-5.
+- **Severity:** not scored (new feature).
+- **Affected:** `P2P-AI-Desktop/core/src/issue.rs` (new), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`issue_join`), `deploy/volunteer/setup.sh` (`P2P_PUBLIC_HOST` in `.env`).
+- **What changed:** a gateway operator can write a join file per volunteer from the window.
+  - It reads only public material and `secrets/enroll_token`; regular files only, at most 64 KB each.
+  - It never reads the signing key or the CA key.
+  - The output is parsed back with the importer's rules, then created new with `create_new` and mode 0600 on Unix. It never replaces a file.
+  - The token never reaches the webview, an error or debug output.
+- **Why it is secure now:** the secret stays in Rust and in owner-only files (CWE-522, CWE-532). Link and overwrite tricks fail (CWE-59). A bad gateway folder fails for the operator, not for the volunteer (CWE-20).
+- **Accepted risk:** every join file carries the gateway's one shared token until the gateway has per-node, single-use tokens. Node approval stays on, so a leaked file cannot add a working node without the operator. On Windows the file inherits its folder's access list, so the view tells the operator to send it privately.
+- **Verification:** `tests/join_issue.rs`, 4 tests (pin equal to openssl's; the importer accepts the file; refusals; 0600 and no overwrite): [2026-11-16_024533Z_desktop_2a0acf7](../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md). The PC run comes next.
+
 ## 2026-11-15 — An attached node with nothing loaded no longer counts as serving every model
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-636 (an empty list read as "allow everything" for attached nodes), CWE-400.

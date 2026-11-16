@@ -58,8 +58,28 @@ It is JSON with exactly these fields; any other field is refused:
 `Debug`) or put in an error. Checking the pin and key against the live gateway before saving needs the network and is
 done by the Tauri shell.
 
-Not built yet: the gateway side that writes join files (the gateway role of `setup.sh` prints the values today), and
-per-node single-use tokens, which need new gateway admin routes.
+### Writing join files (Gateway view, added 2026-11-16)
+
+`issue::issue(dir, now, hours)` builds a join file from a gateway's setup folder, as `setup.sh --role gateway` leaves
+it. It reads only public material plus the enrollment token, never the gateway's signing key or the CA key:
+
+| Field | Read from |
+|---|---|
+| `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
+| `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090` |
+| `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
+| `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
+| `ca_pem` | `gateway/ca.pem` |
+| `enroll_token` | `secrets/enroll_token` |
+| `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
+
+Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with
+`JoinFile::parse`, so the operator gets the error and not the volunteer. `issue::write_new(path, &issued)` creates the
+file new (it never replaces a file or follows a link someone placed there), mode 0600 on Unix. `Issued`'s `Debug` and
+every error leave the token out.
+
+Not built yet: per-node single-use tokens, which need new gateway admin routes; until then every join file carries
+the gateway's shared token and node approval stays on.
 
 ## 3. How it is secure
 
@@ -75,6 +95,8 @@ per-node single-use tokens, which need new gateway admin routes.
 | Opening something by accident | Every `opens` option needs a second confirmation | NIST CM-7 |
 | A join file from another person | Exact fields only, fixed shapes and sizes, `https://` only, expiry checked, CA must be one certificate and never a key | CWE-20, NIST SC-8, SC-12 |
 | The token from a join file on disk | Written new (no link following) with mode 0600 and renamed into place; never shown or logged | CWE-522, CWE-59, CWE-367, CWE-532 |
+| A join file written over another file, or through a link | `write_new` uses `create_new`, mode 0600 on Unix; inputs must be regular files of at most 64 KB | CWE-59, CWE-522, CWE-400 |
+| A gateway hands out a file nodes cannot use | The written file is parsed back by the importer's own rules before it is saved | CWE-20 |
 | A relative path changing meaning | File and secret paths must be absolute (`/...` or `C:\...`), no control characters | CWE-73, CWE-158 |
 
 This follows the project's standards; it is not a compliance claim.
@@ -104,8 +126,11 @@ Run the tests: `cd P2P-AI-Desktop/core && cargo test` (they read the real `deplo
 | serde, serde_derive | 1.0.229 | parse the list into typed structs | OSV.dev, 2026-11-15: none known |
 | serde_json | 1.0.154 | JSON | OSV.dev, 2026-11-15: none known |
 | regex (regex-automata, regex-syntax, aho-corasick, memchr) | 1.13.1 | the list's patterns, linear time | OSV.dev, 2026-11-15: none known |
+| sha2 (digest, block-buffer, crypto-common, cpufeatures, generic-array, typenum) | 0.10.9 | SHA-256 of the gateway certificate (the pin) | OSV.dev, 2026-11-16: none known |
+| base64 | 0.23.1 | PEM body to DER | OSV.dev, 2026-11-16: none known |
 
-All 15 locked crates were checked on OSV.dev on 2026-11-15 with no known vulnerabilities. CI runs `cargo audit` on
+All 27 locked crates were checked on OSV.dev on 2026-11-16 with no known vulnerabilities. sha2 and base64 are the
+versions the Tauri shell already locked, so the app gains no new crates. CI runs `cargo audit` on
 this crate.
 
 ## 6. Limitations and known risks
@@ -125,8 +150,12 @@ this crate.
 | `<id>: confirm this choice first` | The option opens something; the app must ask twice |
 | `the join file has expired` | Ask the gateway operator for a new one (default validity 24 hours) |
 | `the join file's <field> is not valid` | The file was damaged or edited; ask for a new one |
+| `the gateway's public key is not here yet` (writing) | Start the gateway, then set up again, or copy it with `docker compose cp gateway:/pub/gateway_public_key_hex gateway/` |
+| `this setup has no public host name` (writing) | Set up again with the Gateway role and a public host name (setups from before 2026-11-16 lack `P2P_PUBLIC_HOST`) |
+| `a file with that name exists already` (writing) | Choose a new file name; join files are never overwritten |
 
 ## 8. Test evidence
 
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
+* With `tests/join_issue.rs` (writing join files, 4 more): 17 of 17, [2026-11-16_024533Z_desktop_2a0acf7](../../HistoryTest/runs/2026-11-16_024533Z_desktop_2a0acf7/RUN.md).

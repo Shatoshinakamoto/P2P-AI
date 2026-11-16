@@ -782,6 +782,9 @@ COMPOSE_PROFILES=$profiles
 P2P_NODE_SCALE=$node_scale
 P2P_NODE_NAME=$node_name
 P2P_GATEWAY_ID=$gateway_id
+# The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
+# container: the desktop app reads it to write join files (https://<this>:8090).
+P2P_PUBLIC_HOST=$public_host
 P2P_GATEWAY_NODE_URL=$node_url
 P2P_GATEWAY_PUBKEY_PATH=$pubkey_path
 P2P_NODE_TLS_CA_FILE=$node_ca
