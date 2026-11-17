@@ -1,0 +1,350 @@
+Start testing: Nov 17 09:07 UTC
+----------------------------------------------------------
+8/19 Testing: mtls_loopback
+8/19 Test: mtls_loopback
+Command: "/tmp/claude-0/build-cpu/test_mtls"
+Directory: /tmp/claude-0/build-cpu
+"mtls_loopback" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+mtls: 297 passed, 0 failed
+<end of output>
+Test time =   4.46 sec
+----------------------------------------------------------
+Test Passed.
+"mtls_loopback" end time: Nov 17 09:07 UTC
+"mtls_loopback" time elapsed: 00:00:04
+----------------------------------------------------------
+
+4/19 Testing: gguf_inference_boundaries
+4/19 Test: gguf_inference_boundaries
+Command: "/tmp/claude-0/build-cpu/test_inference"
+Directory: /tmp/claude-0/build-cpu
+"gguf_inference_boundaries" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+llama enabled=1 version=v0.8.0
+SMOKE backend=cpu device=cpu arch=qwen2 prompt_tokens=5 generated=16 text=[ Paris, and it is the capital of Europe. It is the capital of the]
+61 passed, 0 failed
+<end of output>
+Test time =   2.27 sec
+----------------------------------------------------------
+Test Passed.
+"gguf_inference_boundaries" end time: Nov 17 09:07 UTC
+"gguf_inference_boundaries" time elapsed: 00:00:02
+----------------------------------------------------------
+
+17/19 Testing: fuzz_gguf
+17/19 Test: fuzz_gguf
+Command: "/tmp/claude-0/build-cpu/fuzz_gguf"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_gguf" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 3 seeds, 14679 inputs, all passed
+<end of output>
+Test time =   2.06 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_gguf" end time: Nov 17 09:07 UTC
+"fuzz_gguf" time elapsed: 00:00:02
+----------------------------------------------------------
+
+5/19 Testing: gpu_option_configure
+5/19 Test: gpu_option_configure
+Command: "/usr/bin/cmake" "-DSRC=/home/user/P2P-AI/P2P-AI-Distributed/CPP" "-DWORK=/tmp/claude-0/build-cpu/gpu_option_configure" "-DGENERATOR=Ninja" "-P" "/home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/tests/gpu_option_configure.cmake"
+Directory: /tmp/claude-0/build-cpu
+"gpu_option_configure" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+-- CUDA: SDK absent -> explicit configure failure (expected)
+-- HIP: SDK absent -> explicit configure failure (expected)
+-- gpu_option_configure: expectations met
+<end of output>
+Test time =   0.94 sec
+----------------------------------------------------------
+Test Passed.
+"gpu_option_configure" end time: Nov 17 09:07 UTC
+"gpu_option_configure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/19 Testing: fuzz_decompress
+18/19 Test: fuzz_decompress
+Command: "/tmp/claude-0/build-cpu/fuzz_decompress"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_decompress" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 15 seeds, 130333 inputs, all passed
+<end of output>
+Test time =   0.61 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_decompress" end time: Nov 17 09:07 UTC
+"fuzz_decompress" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/19 Testing: fuzz_text
+19/19 Test: fuzz_text
+Command: "/tmp/claude-0/build-cpu/fuzz_text"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_text" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 11 seeds, 35754 inputs, all passed
+<end of output>
+Test time =   0.61 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_text" end time: Nov 17 09:07 UTC
+"fuzz_text" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/19 Testing: integration
+2/19 Test: integration
+Command: "/tmp/claude-0/build-cpu/test_integration"
+Directory: /tmp/claude-0/build-cpu
+"integration" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+start
+PASS: 255 checks passed, 0 failed
+<end of output>
+Test time =   0.36 sec
+----------------------------------------------------------
+Test Passed.
+"integration" end time: Nov 17 09:07 UTC
+"integration" time elapsed: 00:00:00
+----------------------------------------------------------
+
+1/19 Testing: runtime_unit
+1/19 Test: runtime_unit
+Command: "/tmp/claude-0/build-cpu/test_runtime"
+Directory: /tmp/claude-0/build-cpu
+"runtime_unit" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+PASS: 162 checks passed, 0 failed
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"runtime_unit" end time: Nov 17 09:07 UTC
+"runtime_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/19 Testing: interop_python
+13/19 Test: interop_python
+Command: "/usr/local/bin/python3" "/home/user/P2P-AI/P2P-AI-Distributed/CPP/tools/interop_test.py" "/tmp/claude-0/build-cpu/interop_tool"
+Directory: /tmp/claude-0/build-cpu
+"interop_python" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+interop check: 12 frames OK
+python<->c++ interop OK (12 message types, both directions)
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"interop_python" end time: Nov 17 09:07 UTC
+"interop_python" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/19 Testing: stage_worker_print_public_key
+12/19 Test: stage_worker_print_public_key
+Command: "/usr/bin/cmake" "-DWORKER=/tmp/claude-0/build-cpu/p2p_stage_worker" "-DWORK=/tmp/claude-0/build-cpu/stage_worker_pubkey" "-P" "/home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/tests/stage_worker_pubkey.cmake"
+Directory: /tmp/claude-0/build-cpu
+"stage_worker_print_public_key" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+-- stage_worker_print_public_key: 3 cases passed
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"stage_worker_print_public_key" end time: Nov 17 09:07 UTC
+"stage_worker_print_public_key" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/19 Testing: fuzz_frame
+15/19 Test: fuzz_frame
+Command: "/tmp/claude-0/build-cpu/fuzz_frame"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_frame" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 10 seeds, 30972 inputs, all passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_frame" end time: Nov 17 09:07 UTC
+"fuzz_frame" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/19 Testing: fuzz_plan
+14/19 Test: fuzz_plan
+Command: "/tmp/claude-0/build-cpu/fuzz_plan"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_plan" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 3 seeds, 14544 inputs, all passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_plan" end time: Nov 17 09:07 UTC
+"fuzz_plan" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/19 Testing: fuzz_messages
+16/19 Test: fuzz_messages
+Command: "/tmp/claude-0/build-cpu/fuzz_messages"
+Directory: /tmp/claude-0/build-cpu
+"fuzz_messages" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+fuzz-replay: 10 seeds, 23934 inputs, all passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[all passed]
+"fuzz_messages" end time: Nov 17 09:07 UTC
+"fuzz_messages" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/19 Testing: stage_worker_usage
+9/19 Test: stage_worker_usage
+Command: "/tmp/claude-0/build-cpu/p2p_stage_worker" "--listen" "127.0.0.1:0"
+Directory: /tmp/claude-0/build-cpu
+"stage_worker_usage" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+error: --listen: expected IPV4:PORT, port 1-65535
+usage: p2p_stage_worker --print-public-key SEED.hex
+       p2p_stage_worker --listen IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+         [--trust-domain DOMAIN]
+         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
+         --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH
+         [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--max-sessions N]
+         [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]
+See docs/commands/p2p-stage-worker.md.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[error: --listen: expected IPV4:PORT]
+"stage_worker_usage" end time: Nov 17 09:07 UTC
+"stage_worker_usage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/19 Testing: stage_head_usage
+10/19 Test: stage_head_usage
+Command: "/tmp/claude-0/build-cpu/p2p_stage_head" "--connect" "127.0.0.1:0"
+Directory: /tmp/claude-0/build-cpu
+"stage_head_usage" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+error: --connect: expected IPV4:PORT, port 1-65535
+usage: p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+         [--trust-domain DOMAIN]
+         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
+         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
+         [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]
+         [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
+See docs/commands/p2p-stage-head.md.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[error: --connect: expected IPV4:PORT]
+"stage_head_usage" end time: Nov 17 09:07 UTC
+"stage_head_usage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/19 Testing: stage_head_no_argv_prompt
+11/19 Test: stage_head_no_argv_prompt
+Command: "/tmp/claude-0/build-cpu/p2p_stage_head" "--prompt" "secret"
+Directory: /tmp/claude-0/build-cpu
+"stage_head_no_argv_prompt" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+error: --prompt: is not supported: put the prompt in a file and use --prompt-file (or - for stdin)
+usage: p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
+         [--trust-domain DOMAIN]
+         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
+         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
+         [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]
+         [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
+See docs/commands/p2p-stage-head.md.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Pass Reason:
+Required regular expression found. Regex=[error: --prompt: is not supported]
+"stage_head_no_argv_prompt" end time: Nov 17 09:07 UTC
+"stage_head_no_argv_prompt" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/19 Testing: smoke_two_stage
+7/19 Test: smoke_two_stage
+Command: "/tmp/claude-0/build-cpu/smoke"
+Directory: /tmp/claude-0/build-cpu
+"smoke_two_stage" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+stage0=0..39 peer=peer-a
+stage1=40..79 peer=peer-b
+PASS: two-stage pipeline output == single-backend output
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"smoke_two_stage" end time: Nov 17 09:07 UTC
+"smoke_two_stage" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/19 Testing: backend_selection
+3/19 Test: backend_selection
+Command: "/tmp/claude-0/build-cpu/test_backend"
+Directory: /tmp/claude-0/build-cpu
+"backend_selection" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+backend tests: 30 passed, 0 failed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"backend_selection" end time: Nov 17 09:07 UTC
+"backend_selection" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/19 Testing: sharded_inference
+6/19 Test: sharded_inference
+Command: "/tmp/claude-0/build-cpu/test_sharded"
+Directory: /tmp/claude-0/build-cpu
+"sharded_inference" start time: Nov 17 09:07 UTC
+Output:
+----------------------------------------------------------
+baseline (single-node llama.cpp): " Paris, and it is the capital of Europe. It is" (12 tokens)
+stage devices: head CPU (cpu, 0 of 177355776 weight bytes in host memory), tail CPU (cpu, 0 of 245426688)
+layers=24 split=12 | node A loaded 177355776 bytes (layers [0,12) + embeddings), node B loaded 245426688 bytes (layers [12,24) + output) of a 428730208-byte file
+sharded  (A:[0,12) -> B:[12,24)):   " Paris, and it is the capital of Europe. It is" (12 tokens, 12 activation round-trips to node B)
+test_sharded: 118 passed, 0 failed
+<end of output>
+Test time =  47.34 sec
+----------------------------------------------------------
+Test Passed.
+"sharded_inference" end time: Nov 17 09:08 UTC
+"sharded_inference" time elapsed: 00:00:47
+----------------------------------------------------------
+
+End testing: Nov 17 09:08 UTC

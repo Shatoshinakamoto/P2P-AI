@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0cf043e8c5c342532e103c4c499a899e0443d06276fb97df19fe7e2119f73657",
+   "size": 2086
+  },
+  "command.txt": {
+   "sha256": "84e037d7ee31ae7b459f420e1c885cb1d176511099732f1c659c65defd80bb51",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "07efa32a7d04bab9bdc50fd422c94a60bdbc88c9b0856df4ccf4830a2a06f663",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "2ac713ea950ffba44754b5861c18bdb6335ed8110c6d82f2691d9c01fed5f531",
+   "size": 14461
+  },
+  "logs/output.log": {
+   "sha256": "bba8e1dd56658563a8717109c31716006a9cc46d8cadd956975d00f0d4caa978",
+   "size": 2171
+  },
+  "results/summary.txt": {
+   "sha256": "6a08f5abcdf7e4d43be0a0c05f4dbfd7a1c5ace9d697b9b141e00fb9fde114ce",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb861e1c1e509c4f89eb2f0f2fd15545022ebffe9bfb1e4c55d471ee365e9edf",
+  "run_id": "2026-11-17_085509Z_sharded_7d7ef72"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "b2cf6ca3a15e52541c03061df5ecca895575820f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:07:44Z",
+  "dirty": false,
+  "duration_s": 47.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090744Z_sharded_b2cf6ca",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S1: C++ runtime ctest, CPU build, real model, stages through the new scheduler path",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
