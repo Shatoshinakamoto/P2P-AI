@@ -1,0 +1,11 @@
+id: 2026-11-17_054042Z_tandemforge_1df3340
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 82.0
+commit: 1df3340
+machine: cloud

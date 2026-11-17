@@ -1,3 +1,12 @@
+## 2026-11-17 — Gateway connections on TandemForge
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-295, CWE-319, CWE-345, CWE-359, CWE-400, CWE-522, CWE-532, CWE-601, CWE-602, CWE-918; NIST AC-4.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** TandemForge `p2pai_connections.py`, `api/p2pai_connections_routes.py`, `p2pai_node.py` (`private_dir`), the Gateways page; commit `1df3340` (separate repository, PR #153).
+- **What changed:** TandemForge keeps several gateway connections instead of one. Each has its own key in an owner-only file (write-only through the API), a trust label and its own consent, off by default; consent on a public gateway needs an acknowledgement that it sees prompts. Discovered gateways are taken only from fresh, verified adverts and pinned to their key; a changed key blocks the connection. Public addresses are refused when they are, or resolve to, internal addresses. The model router is unchanged until C3.
+- **Why it is secure now:** nothing is sent without per-connection consent (NIST AC-4, CWE-359); a key goes only to its own gateway, with no redirects (CWE-522, CWE-601); no internal targets for public connections (CWE-918); a swapped gateway is not accepted silently (CWE-345, CWE-602). Accepted risk: DNS rebinding between the address check and the connect is not caught; TLS still checks the name (documented in TandemForge `docs/p2p-ai-interop.md`).
+- **Verification:** [suite, 873 passed, 6 skipped](../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md); [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md); [Semgrep](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md): one finding in an unchanged phase 4 line, a false positive triaged in its notes, none in the new files; [type check, i18n, lint](../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md); [browser check](../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md).
+
 ## 2026-11-17 — Python node: listing gateways open to users
 - **Type:** hardening (new read-only capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-345, CWE-400, CWE-451, CWE-918; NIST SC-7.
