@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dfeb4fb4a778cca73ab801d6bc4f5a671cf83bb35e55d6eee04dfc3c6949ff08",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "fb566efe3b7019f7190a4878ff21dd01071968b54344dd3bea385b070c31e864",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "7bece6cab62144c5f811c27d291a467a9a2d9d174b8b1ef0aa35d1c4d8ca6cde",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c0c1fa621d6994b2f23cddd57b8527f6aecb0f0906c8bdd1b417c1679944464f",
+   "size": 622
+  },
+  "results/summary.txt": {
+   "sha256": "02eea30670cd43e71fb92c456499880a3fa8a27d6b59d2930a656775b1cb2c18",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "911b112a5c95e4ebca353f945f6ef433a16e4b24454b1d456e2e67e0027bdcc2",
+  "run_id": "2026-11-17_052759Z_node-python_702a080"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "702a080b3684d66b19124db560593335554434c0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:30:46Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_053046Z_node-python_702a080",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on discovery.py (discover_clients)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

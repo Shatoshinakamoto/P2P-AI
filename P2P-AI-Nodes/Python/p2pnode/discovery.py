@@ -364,9 +364,11 @@ def verify_advert(text, now, allow_private=False):
     nodes = sm.get("nodes")
     if not isinstance(nodes, dict) or any(_int(nodes, k) is None for k in ("private", "trusted", "public")):
         return bad
+    a.nodes = {k: nodes[k] for k in ("private", "trusted", "public")}
     a.region = _str(sm, "region", 32)
     a.terms_url = _str(m, "terms_url", 256)
-    if a.region is None or a.terms_url is None or _str(m, "contact", 128) is None:
+    a.contact = _str(m, "contact", 128)
+    if a.region is None or a.terms_url is None or a.contact is None:
         return bad
     if a.terms_url and (valid_ad_url(a.terms_url, allow_private) is None or _is_reach_host(a.terms_url)):
         return bad
@@ -482,14 +484,12 @@ def probe_median(a, n, now, allow_private=False, ctx=None):
     return statistics.median_high(rtts)
 
 
-def discover(cfg, now=time.time, allow_private=False, ctx=None):
-    """Fetches, verifies, filters and probes; returns (ranked entries best first, rejected reasons).
-    Never connects to a gateway for work. Reasons never contain record text."""
-    rejected = {}
-    if cfg.get("discovery", "off") not in ("suggest", "auto"):
-        return [], {"discovery": "off"}
+def _fetch_best(directories, now, allow_private, ctx, rejected):
+    """Fetches every directory's list and keeps, per gateway id, the verified record with the highest seq.
+    SECURITY: each list is size-capped (CWE-400) and every record is verified before use (CWE-345, CWE-347);
+    reasons never contain record text (CWE-117)."""
     best = {}
-    for d in cfg["discovery_directories"]:
+    for d in directories:
         try:
             body = get_limited(d.rstrip("/") + "/v1/adverts", MAX_LIST_BYTES, allow_private, ctx)
             lst = json.loads(body.decode("utf-8")).get("adverts")
@@ -507,6 +507,16 @@ def discover(cfg, now=time.time, allow_private=False, ctx=None):
             cur = best.get(a.gateway_id)
             if cur is None or a.seq > cur.seq:
                 best[a.gateway_id] = a
+    return best
+
+
+def discover(cfg, now=time.time, allow_private=False, ctx=None):
+    """Fetches, verifies, filters and probes; returns (ranked entries best first, rejected reasons).
+    Never connects to a gateway for work. Reasons never contain record text."""
+    rejected = {}
+    if cfg.get("discovery", "off") not in ("suggest", "auto"):
+        return [], {"discovery": "off"}
+    best = _fetch_best(cfg["discovery_directories"], now, allow_private, ctx, rejected)
     out = []
     for gid, a in best.items():
         if gid in cfg.get("discovery_denylist", []):
@@ -527,6 +537,40 @@ def discover(cfg, now=time.time, allow_private=False, ctx=None):
                         "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key,
                         # ADR-026: the advert's relays (1-4 https URLs) when attach is a relay name, else [].
                         "relays": list(a.relays)})
+    out.sort(key=lambda e: (e["median_ms"], e["gateway_id"]))
+    return out, rejected
+
+
+def discover_clients(directories, probes=3, now=time.time, allow_private=False, ctx=None):
+    """ADR-028 client side: gateways whose operator lists them for users (a client_access block), fastest first.
+
+    For client apps such as TandemForge, not for nodes: enrollment does not matter here. Each entry has gateway_id,
+    public_key, region, models, nodes (counts per trust level), terms_url, contact, median_ms and client_access (a copy of the verified block).
+    Returns (entries, rejected reasons). Never sends a prompt or a key anywhere.
+
+    SECURITY: the same verification as discover (signature, id from key, closed client_access rules; CWE-345,
+    CWE-451); directories must be public https (CWE-918); latency is measured here with fresh-nonce probes, so a
+    directory cannot reorder the list (NIST SC-7); at most 4 directories and 1-5 probes (CWE-400)."""
+    rejected = {}
+    if not isinstance(directories, list) or not 1 <= len(directories) <= 4 or \
+            any(not isinstance(u, str) or valid_ad_url(u, allow_private) is None for u in directories):
+        raise DiscoveryConfigError("directories must be 1-4 public https URLs")
+    if isinstance(probes, bool) or not isinstance(probes, int) or not 1 <= probes <= 5:
+        raise DiscoveryConfigError("probes must be 1-5")
+    best = _fetch_best(directories, now, allow_private, ctx, rejected)
+    out = []
+    for gid, a in best.items():
+        if a.client_access is None:
+            continue  # not listed for users; not a rejection
+        ms = probe_median(a, probes, now, allow_private, ctx)
+        if ms is None:
+            rejected[gid] = "probe failed"
+            continue
+        ca = dict(a.client_access)
+        ca["features"] = list(ca["features"])
+        out.append({"gateway_id": gid, "public_key": a.public_key, "region": a.region, "models": list(a.models),
+                    "nodes": dict(a.nodes), "terms_url": a.terms_url, "contact": a.contact, "median_ms": ms,
+                    "client_access": ca})
     out.sort(key=lambda e: (e["median_ms"], e["gateway_id"]))
     return out, rejected
 

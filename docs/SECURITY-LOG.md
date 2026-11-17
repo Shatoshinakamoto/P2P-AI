@@ -1,3 +1,12 @@
+## 2026-11-17 — Python node: listing gateways open to users
+- **Type:** hardening (new read-only capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-400, CWE-451, CWE-918; NIST SC-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/discovery.py` (`discover_clients`, `_fetch_best`) at commit `702a080`.
+- **What changed:** client apps get a list of gateways whose signed advert carries `client_access`. The directory fetch and record verification are shared with `discover`; the new function refuses anything but 1-4 public https directories and 1-5 probes, and measures latency itself with fresh-nonce probes.
+- **Why it is secure now:** only verified records are listed (CWE-345) and their block passed the closed rules (CWE-451); no private or plain-http directory is contacted (CWE-918); lists and probes are bounded (CWE-400); a directory cannot reorder the list, since ranking comes from the client's own probes (NIST SC-7). Nothing is sent to a gateway but a probe nonce.
+- **Verification:** [Python node suite, 909 passed, 7 skipped](../HistoryTest/runs/2026-11-17_052759Z_node-python_702a080/RUN.md), [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_053046Z_node-python_702a080/RUN.md), [Semgrep p/python, no findings](../HistoryTest/runs/2026-11-17_053047Z_node-python_702a080/RUN.md).
+
 ## 2026-11-17 — Client access statements in discovery adverts
 - **Type:** hardening (new capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-347, CWE-400, CWE-451, CWE-636, CWE-918; NIST CM-6, SI-10.

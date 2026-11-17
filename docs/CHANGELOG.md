@@ -1,3 +1,14 @@
+## 2026-11-17 - Python node lists gateways open to users (ADR-028 C2)
+
+### Added
+- `p2pnode.discovery.discover_clients(directories, probes=3)`: verified, self-probed list of gateways whose advert
+  carries `client_access`, for client apps such as TandemForge
+  ([discovery-client-access.md](features/discovery-client-access.md)). Verified adverts now keep `contact` and the
+  node counts.
+
+### Test evidence
+- [Python node suite, 909 passed, 7 skipped](../HistoryTest/runs/2026-11-17_052759Z_node-python_702a080/RUN.md), [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_053046Z_node-python_702a080/RUN.md), [Semgrep p/python, no findings](../HistoryTest/runs/2026-11-17_053047Z_node-python_702a080/RUN.md).
+
 ## 2026-11-17 - Gateways can list themselves for users (`client_access`, ADR-028 C1)
 
 ### Added
