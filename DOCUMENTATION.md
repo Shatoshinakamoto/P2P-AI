@@ -1279,7 +1279,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/desktop-commander-stack-e2e.md](docs/commands/desktop-commander-stack-e2e.md) | `scripts/desktop_commander_stack_e2e.py`: the `dc_*` tools on a real Go gateway, node and Desktop Commander runner (PDF read, search, refusals) |
 | [commands/test-matrix-stack-e2e.md](docs/commands/test-matrix-stack-e2e.md) | `scripts/test_matrix_stack_e2e.py`: `test_matrix` on a real Go gateway with one Go node and runner per Linux image (per-environment results, a distribution-only failure, a changed copy) |
 | [commands/shell-session-stack-e2e.md](docs/commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
-| [commands/tandemforge-gateway-mission-e2e.md](docs/commands/tandemforge-gateway-mission-e2e.md) | `scripts/tandemforge_gateway_mission_e2e.py`: TandemForge missions on a real Go gateway, Go node and sandbox runner (only tracked files without secrets sent, tests in the sandbox, fix back for review, reuse and clean-up) |
+| [commands/tandemforge-gateway-mission-e2e.md](docs/commands/tandemforge-gateway-mission-e2e.md) | `scripts/tandemforge_gateway_mission_e2e.py`: TandemForge missions on a real Go gateway, Go node and sandbox runner (only tracked files without secrets sent, tests in the sandbox, fix back for review, reuse and clean-up); `--ui` also clicks through TandemForge's gateway panel in Chromium, Stop included |
 | [configuration/deploy-compose.md](docs/configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](docs/features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
 | [features/mfa.md](docs/features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |
@@ -11827,7 +11827,7 @@ All routes answer 404 while `DGW_ACCOUNTS` is off.
 ### 3. How it is secure
 | Threat | Control | Reference |
 |---|---|---|
-| Stolen accounts file | scrypt N=2^17, r=8, p=1, 16-byte salt per password; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
+| Stolen accounts file | scrypt N=2^17, r=8, p=1, or with `DGW_ACCOUNTS_HASH=pbkdf2` PBKDF2-HMAC-SHA-256 with 600000 iterations (FIPS deployments, SP 800-132); 16-byte salt per password; a stored PBKDF2 count outside 1000-10000000 is refused on load; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
 | Guessing passwords | 5 failures in 15 min lock the account 15 min; the gateway's per-IP lockout counts them too; optional TOTP | CWE-307, NIST AC-7, IA-2(1) |
 | Finding out who has an account | sign-in gives one answer for unknown email, wrong password and disabled account, and does the same hashing work for each | CWE-204, CWE-208 |
 | Memory exhaustion via sign-in floods | at most 2 password hashes at once (each needs 128 MiB); others get 429 | CWE-400 |
@@ -11855,15 +11855,20 @@ DGW_ACCOUNTS_FILE=/var/lib/p2p-gateway/accounts.json     # on a volume only the 
 DGW_ACCOUNTS_SIGNUP=closed                                # or open, with care
 DGW_ACCOUNTS_MONTHLY_CAP=200000
 GATEWAY_STATE_FILE=/var/lib/p2p-gateway/keys.json         # keep the accounts' keys and usage across restarts
+DGW_ACCOUNTS_HASH=pbkdf2                                  # only for FIPS deployments; scrypt is the default
 ```
+Switching `DGW_ACCOUNTS_HASH` is safe at any time: old hashes still verify, and each one is re-hashed with the new
+setting at that person's next sign-in (the log shows `"action":"password_rehashed"`).
 Put TLS in front: passwords travel in the request body.
 
 ### 5. Dependencies
-None added: `node:crypto` (scrypt, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
+None added: `node:crypto` (scrypt, PBKDF2, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
 
 ### 6. Limitations and known risks
-- scrypt is not a FIPS 140-3 approved password KDF. A FIPS deployment needs PBKDF2-HMAC-SHA-256 instead; that is a
-  `TODO(security)` for such deployments.
+- scrypt is not a FIPS 140-3 approved password KDF. FIPS deployments set `DGW_ACCOUNTS_HASH=pbkdf2` (added
+  2026-11-17) and run Node.js with a FIPS-validated OpenSSL provider (`node --enable-fips`). Choosing PBKDF2 is not by
+  itself FIPS compliance; that needs the validated module and an assessment. Accounts that never sign in again keep
+  their scrypt hash until they do.
 - Sessions live in memory: a restart signs everyone out. Several gateway replicas do not share sessions.
 - No password reset by email (the gateway sends no email). The operator can delete and re-create an account, or the
   person signs in and changes the password.
@@ -12065,6 +12070,7 @@ Add the discovery settings to advertise:
 | `DGW_ACCOUNTS_MAX` | `1000` | 1-100000 accounts in total. |
 | `DGW_ACCOUNTS_MONTHLY_CAP` | `200000` | Monthly token cap of each new account's key (0-10^12, or `none`). |
 | `DGW_ACCOUNTS_SESSION_HOURS` | `12` | 1-168: absolute session lifetime; sessions also end after 60 idle minutes. |
+| `DGW_ACCOUNTS_HASH` | `scrypt` | `scrypt` or `pbkdf2`: the hash for new passwords. `pbkdf2` is PBKDF2-HMAC-SHA-256 with 600000 iterations, the FIPS 140-3 approved choice (NIST SP 800-132); use it with a FIPS-validated OpenSSL provider. Both kinds always verify, and each person's hash moves to the chosen one at their next sign-in, so switching locks nobody out. Anything else stops start-up. |
 | `DGW_HUB_ADMIN_URL` | none (off) | Admin API of a federation hub (the Go `federation-hub`) whose member list the network map shows: https, or http to a loopback address. Set together with `DGW_HUB_MONITOR_KEY_FILE`. |
 | `DGW_HUB_MONITOR_KEY_FILE` | none | Absolute path of an owner-only file with a hub key that may read `GET /v1/admin/federation/hub`, `/members` and `/clusters`: create it on the hub with `POST /v1/admin/keys {"name":"site","role":"monitor"}`. Read on the server only; never sent to the browser. Use the hub's read-only monitor key when it has one, not its full admin key. |
 | `DGW_HUB_ADMIN_KEY_FILE` | none | Optional absolute path of an owner-only file with the hub's **admin** key, used only for the four cluster changes. It must not be the monitor key file. Leave it empty to manage clusters in the hub's own admin page; the site then needs no admin power at the hub. |
@@ -12548,7 +12554,13 @@ A small TypeScript library with no runtime dependencies. It defines the **signed
 | Unknown fields, oversize and deep input rejected; verification never throws and fails closed | CWE-20, CWE-400, CWE-674 |
 | Endpoint rules against SSRF and credential leakage | CWE-918, CWE-522, CWE-319 |
 
-Known gap: a hostname that resolves to a private address is not caught here. TODO(security): the node and directory clients must check the resolved address at connect time (DNS rebinding).
+`validateEndpoint` checks a hostname by form only. The connect-time half is `connectLookup(allowPrivate)` in the same
+file (added 2026-11-17): a `lookup` function for `http`/`https`/`net` that fails with `EADDRNOTALLOWED` when any
+resolved address is loopback, private, link-local, metadata, multicast, IPv4-mapped private, NAT64, 6to4 or Teredo,
+so the address that is checked is the one the socket uses and a name that rebinds later is still refused (DNS
+rebinding, CWE-918, CWE-367). The gateway's directory POSTs use it; the peer reader (`peers.ts`) and the TypeScript
+node's discovery client (`discovery.ts`) have the same check of their own. Use it with `agent: false` so a pooled
+socket made without the check is not reused.
 
 ### 4. How to use it
 ```
@@ -13728,7 +13740,7 @@ Go standard library only. No new module.
 
 ### 6. Limitations and known risks
 * A relayed gateway (relay names as endpoints) is listed by directories, but nodes can reach it only through the connectivity agent (`p2preach`, ADR-026 phase 1). Until a node runs it, the node's probe of such a gateway fails and the gateway is not chosen.
-* A hostname that resolves to a private address is not caught by the start-up check; clients must check at connect time (TODO(security), same as the protocol library).
+* A hostname that resolves to a private address is not caught by the start-up check; it is caught at connect time: the TypeScript gateway's directory POSTs use `connectLookup` from the protocol library (2026-11-17), and the readers check the resolved address too ([decentralized-protocol.md](docs/features/decentralized-protocol.md)).
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).
 * Nodes' trust at your gateway does not change because of discovery.
@@ -27795,6 +27807,8 @@ Client side C4b (mission view; TandemForge commit `9cea02c`, PR #158): [suite at
 
 Client side C4c (real gateway, Go node and sandbox runner; TandemForge commit `86330e2`): [real stack, 14 passed, 0 failed](HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md) ([command](docs/commands/tandemforge-gateway-mission-e2e.md)), [suite, 906 passed, 6 skipped](HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md), [Bandit, no issues](HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md), [Semgrep, 0 findings](HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md), [Bandit on the script, one triaged false positive](HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
 
+Client side C4 follow-up (Stop button and a browser click-through; TandemForge commits `73a7764`, `2a94c32`): [browser + real stack at 73a7764, fail: a Stop before the gateway run existed was not recorded, fixed in 2a94c32](HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md), [browser + real stack at 2a94c32, 36 passed, 0 failed, with screenshots](HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [again after the key moved out of argv, 36 passed](HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md), [suite, 911 passed, 6 skipped](HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md), [Bandit and Semgrep, triaged; Semgrep found the key in argv](HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md), [Semgrep after the fix, one accepted false positive](HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md), [type check, i18n, build](HistoryTest/runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).
 
@@ -39445,17 +39459,21 @@ On Windows (cmd), use `set NAME=value` for each variable instead of `export`. Fo
 Real-stack check of TandemForge missions on a gateway (ADR-028 client side, phase C4c,
 [../features/tandemforge-interop.md](docs/features/tandemforge-interop.md)). TandemForge's mission client
 (`tandemforge/p2pai_missions.py`) runs against this checkout's Go gateway, Go node and sandbox runner, with a scripted
-test-only model. Added 2026-11-17.
+test-only model. Added 2026-11-17; `--ui` (browser click-through of TandemForge's gateway panel, with Stop) added
+the same day. The browser part is in `scripts/tandemforge_gateway_mission_ui.mjs`.
 
 ### Synopsis
 
 ```
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge PATH [--python PY] [--image REF] [--no-build] [--keep]
+                                                  [--ui [--shots DIR]]
 ```
 
 Linux only (the node shares a Unix socket with the runner container). Needs Go, Docker, Node.js 22.13+ (the node's
 workspace tool host), git, Python 3.10+, and a TandemForge checkout whose Python dependencies (`httpx`, `fastapi`)
-are installed in `--python`. Runs as a normal user that may use Docker, or as root; no `sudo`.
+are installed in `--python`. With `--ui` also: TandemForge's built UI (`npx vite build` in `apps/desktop`, so
+`apps/desktop/dist/index.html` exists), its backend dependencies (`uvicorn`) in `--python`, and Playwright for Node.js
+with Chromium. Runs as a normal user that may use Docker, or as root; no `sudo`.
 
 ### Options
 
@@ -39466,13 +39484,20 @@ are installed in `--python`. Runs as a normal user that may use Docker, or as ro
 | `--image` | image reference | `p2p-ai/sandbox:dev` | The runner image |
 | `--no-build` | none | off (build) | Use the image as it is instead of building `deploy/Dockerfile.sandbox` first |
 | `--keep` | none | off | Keep the work folder and the runner container `p2p-tf-mission-e2e-<pid>` |
+| `--ui` | none | off | Also start TandemForge's backend with its built UI and click through the mission's gateway panel in Chromium |
+| `--shots` | folder | none | With `--ui`: save the screenshots (`01-local-only.png` ... `05-stopped.png`, `99-failed.png` on a failure) there |
 | `-h`, `--help` | none | | Print the help |
 
-The script also starts itself with `--mock-ollama PORT` (the scripted model) and `--client WORK URL KEY` (the
-TandemForge side); those are internal. No environment variable is read; the TandemForge side gets
-`PYTHONPATH` and `TANDEMFORGE_P2PAI_CONNECTIONS_DIR` (inside the work folder) from the script. Security of `--keep`:
-the work folder (0700) keeps the run's throw-away admin key, enrollment token, node key and gateway key until you
-delete it; they are valid only for the loopback gateway of that run.
+The script also starts itself with `--mock-ollama PORT` (the scripted model) and `--client WORK URL KEY_FILE` (the
+TandemForge side); those are internal. The browser script takes one argument, its owner-only JSON config. No
+environment variable is read, except that `--ui` passes `NODE_PATH` and `PLAYWRIGHT_BROWSERS_PATH` on to the browser
+script so it finds Playwright and Chromium. The TandemForge side gets `PYTHONPATH` and
+`TANDEMFORGE_P2PAI_CONNECTIONS_DIR` (inside the work folder); with `--ui` the TandemForge backend gets
+`TANDEMFORGE_HOST`/`_PORT` (loopback, free port), `TANDEMFORGE_DB` (in the work folder), `TANDEMFORGE_SEED_DEMO=0`,
+`TANDEMFORGE_FRONTEND_DIST`, a per-run `TANDEMFORGE_API_TOKEN`, its own connections folder and `OLLAMA_BASE_URL`
+(the scripted model). Security of `--keep`:
+the work folder (0700) keeps the run's throw-away admin key, enrollment token, node key, gateway key and (with
+`--ui`) TandemForge token until you delete it; they are valid only for the loopback services of that run.
 
 ### What it does
 
@@ -39489,7 +39514,13 @@ delete it; they are valid only for the loopback gateway of that run.
      the tests passed in the node's sandbox, the change set holds the fix, the project on disk is unchanged, and the
      caps counted the mission;
    - a follow-up mission reuses the gateway project, and clean-up a day later deletes it.
-5. The script checks that the `.env` value is in no file the gateway stored, prints `SUMMARY: N passed, M failed`,
+5. With `--ui`: TandemForge's backend starts on loopback with its built UI and a per-launch token, and Chromium
+   (cookie as the desktop shell sets it) checks: API calls without the token are refused; the panel offers no
+   gateway while the project is "this computer only"; on "my gateways" the preview says 3 tracked files and lists
+   `.env` as left out, Load models fills the list from the gateway, Run shows the step running, then the edits
+   waiting for review and the summary, with the project unchanged; a second step (the scripted model now waits) is
+   stopped with Stop, the panel shows Stopped, and the run is `cancelled` on the gateway; no page errors.
+6. The script checks that the `.env` value is in no file the gateway stored, prints `SUMMARY: N passed, M failed`,
    stops everything and removes the folder and the container (unless `--keep`).
 
 The scripted model reads `src/app.py`, writes the fix, runs `run_tests` with `unittest`, then answers. It proves the
@@ -39509,6 +39540,10 @@ python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge 
 # Reuse a runner image you already built.
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build
 
+# Also click through TandemForge's gateway panel in Chromium and keep the screenshots.
+(cd ../TandemForge/apps/desktop && npx vite build)
+python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build --ui --shots /tmp/tf-ui-shots
+
 # Keep the logs to debug a failure (delete the folder and the container afterwards).
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build --keep
 ```
@@ -39518,9 +39553,14 @@ If Docker Hub answers 429 while building the runner image, start Docker with a r
 
 ### Security
 
-Every listener is on loopback with an ephemeral port; keys are per run (CSPRNG), never printed; children get an
-environment built from scratch (CWE-526) and argument lists, never a shell (CWE-78); the runner has no network. The
-scripted model is test-only.
+Every listener is on loopback with an ephemeral port; keys and the TandemForge token are per run (CSPRNG), never
+printed, and reach children through owner-only files, never argv (CWE-214); children get an environment built from
+scratch (CWE-526) and argument lists, never a shell (CWE-78); the runner has no network. The scripted model is
+test-only. The TandemForge backend under `--ui` uses its own database and connections folder in the work folder, so
+your own TandemForge data is never read or changed.
+
+The served UI has no deep-link fallback (`/autopilot` answers 404 from the backend), so the browser script opens
+`/` and uses the sidebar, as a person would.
 
 
 <!-- source: docs/commands/test-matrix-stack-e2e.md -->
