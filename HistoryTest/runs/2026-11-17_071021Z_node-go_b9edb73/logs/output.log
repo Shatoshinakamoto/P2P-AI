@@ -1,0 +1,25 @@
+gofmt: []
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.011s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	0.868s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.013s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.021s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.709s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	29.695s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	13.985s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.351s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	2.970s
+=== RUN   TestActivityRingOrderCapAndOutcomes
+--- PASS: TestActivityRingOrderCapAndOutcomes (0.00s)
+=== RUN   TestActivityWaitingIsBoundedAndOldestBecomesForwarded
+--- PASS: TestActivityWaitingIsBoundedAndOldestBecomesForwarded (0.00s)
+=== RUN   TestActivityKeepsMetadataOnlyAndCleansStrings
+--- PASS: TestActivityKeepsMetadataOnlyAndCleansStrings (0.00s)
+=== RUN   TestActivityThroughEnvelopesAndStatusRoute
+--- PASS: TestActivityThroughEnvelopesAndStatusRoute (0.01s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.016s

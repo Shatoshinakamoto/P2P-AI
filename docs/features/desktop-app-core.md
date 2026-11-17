@@ -190,6 +190,24 @@ Keeps checked settings in the setup folder's `gateway-settings.env`, which `comp
 | `gwsettings::managed_keys(compose_text)` | The `GATEWAY_*` names in the gateway service block, from `  gateway:` to the next service |
 | `gwsettings::value_ok(v)` | One line, at most 512 characters, no edge spaces, none of `"` `'` `` ` `` `\` `#` `$` (Compose would read them differently) |
 
+### This computer's node (`node_local`, added 2026-11-17)
+
+For the Node pages (Models, Activity) the shell runs `docker compose -p p2p-volunteer exec -T p2p-node wget -q -T 5 -O - URL`
+with arguments from `node_local::exec_args(probe, ollama)`; nothing is a shell string and only four URLs exist:
+
+| Probe | URL | Parser | Kept |
+|---|---|---|---|
+| `Status` | `http://127.0.0.1:8081/status` | `parse_status` | node id, mode, joined, version, CPU, memory, GPUs with readings, loaded models, counters, jobs running |
+| `Tags` | `{ollama}/api/tags` | `parse_tags` | name, size, digest (only 64 hex), family, parameter size, quantization, date |
+| `Running` | `{ollama}/api/ps` | `parse_running` | name, size, VRAM, expiry |
+| `Activity` | `http://127.0.0.1:8081/activity?limit=200` | `parse_activity` | time, command, tool, path, workspace, model, outcome (allow-listed, else `unknown`), code, ms; `total` |
+
+`{ollama}` comes from `.env` (`P2P_NODE_OLLAMA_URL`, last line wins) and must be `http://ollama:11434` or
+`http://ollama-guard:11434`; anything else is refused, so no other host can be asked (CWE-918). Every string is cut and
+stripped of control characters and every list is capped at 256 rows (CWE-117, CWE-400). Shell commands: `local_node`
+(status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
+list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -293,6 +311,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `node_local` (2026-11-17): unit tests for the fixed probe arguments, the `.env` address allow-list and the bounded, cleaned parsers, including the activity list ([run](../../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)).
 
 * `experimental_control` (2026-11-17): unit tests for mission ids, actions, the switch answer and the bounded, cleaned dossier ([run](../../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS, `tests/experimental_live.rs` passes ([run](../../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)).
 * `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).

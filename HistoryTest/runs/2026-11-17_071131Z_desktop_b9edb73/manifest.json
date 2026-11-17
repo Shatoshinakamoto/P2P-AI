@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51b12275ff4fec5895d2ad128ee821998fa126a1022808b87453e1649f33badd",
+   "size": 2372
+  },
+  "command.txt": {
+   "sha256": "d805162eaf97af6e293b42ac6b368ad975596c48e6de48dce6a93709c1a6c6eb",
+   "size": 337
+  },
+  "environment.md": {
+   "sha256": "39e07fb9ec530f7cb0a09598ab744ff40ca97dbdaf3192c484297aaf3f0a6743",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "326d282d8827987799548b8b9ecfd33968ad6ac03813e90397129d4cddd7bbe0",
+   "size": 22732
+  },
+  "projects/input/Activity.tsx": {
+   "sha256": "a5554cf8c20ecd08a2936151132f94bbc6d8d961d8498efd0f4f70bd71dd9052",
+   "size": 6378
+  },
+  "projects/input/Models.tsx": {
+   "sha256": "aa102130b771fb89c34c8d171317c6b6be597d3e1be27232c83e210be9cc5182",
+   "size": 6326
+  },
+  "projects/input/node_local.rs": {
+   "sha256": "b8280b505da2c5aa8602b92596c488843e6bbb7c8fb5733cb2e94ff0fef8346f",
+   "size": 18267
+  },
+  "results/summary.txt": {
+   "sha256": "411d0d232a97141655d8d7e19e02ff40907670c4bf8706b79a53c3155d1da1ca",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f3911a701b06e3b3090a9c4b111a7bee55bb27297afafd02eebdd41c6b8034e",
+  "run_id": "2026-11-17_071021Z_node-go_b9edb73"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "b9edb7333f78f05fb25cddbf37dde7a10ce06e1f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T07:11:31Z",
+  "dirty": false,
+  "duration_s": 15.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_071131Z_desktop_b9edb73",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {
+   "projects/input/node_local.rs": {
+    "password": 1
+   }
+  },
+  "requested_by": "desktop admin port thread, R3 Models and Activity",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: Models and Activity pages (core, shell, view tests, UI smoke)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

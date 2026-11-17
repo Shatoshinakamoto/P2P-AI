@@ -1,3 +1,13 @@
+## 2026-11-17 — Node activity list and the desktop Node pages
+- **Type:** hardening (new read-only views with their controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-79, CWE-88, CWE-117, CWE-200, CWE-400, CWE-532, CWE-668, CWE-918; NIST AC-6, SC-7, AU-9.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/activity.go` (new), `node.go` (`/activity`, hooks in `HandleEnvelope` and `result`); `P2P-AI-Desktop/core/src/node_local.rs` (new); `app/src-tauri/src/main.rs` (`local_node`, `node_activity`); `app/src/pages/Models.tsx`, `Activity.tsx` (new).
+- **What changed:** the node records metadata of each command (type, workspace tool and its path argument, model name, outcome, error code, ms) in a 500-entry ring, at most 256 waiting for a result, and serves it read-only on the loopback status server. An unverified envelope is recorded only as `unverified` with its code; its payload is not read. The desktop app reads the node and Ollama through `docker compose exec` with four fixed URLs; the Ollama address must be one of the two setup writes.
+- **Why it is secure now:** no prompt, answer, file contents, key or other argument is ever kept (CWE-200, CWE-532); strings are cut and stripped of control and format characters on the node and again in the app (CWE-117); bounded ring, waiting set, limit and rows (CWE-400); loopback only, no port published (CWE-668, SC-7); argument arrays and fixed URLs, no shell (CWE-78, CWE-88, CWE-918); outcome allow-listed and everything rendered as text (CWE-20, CWE-79); only this setup's node service (AC-6).
+- **Dependency check:** no new dependency in the node or the app.
+- **Verification:** [Go node run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md) (activity tests: metadata only, hostile strings, bounds, unverified envelopes, POST refused; all Go packages pass), [desktop run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md) (core, shell, UI smoke 50 of 50 with hostile names and paths).
+
 ## 2026-11-17 — Desktop app: mission and experimental controls
 - **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-79, CWE-117, CWE-209, CWE-400, CWE-451, CWE-522; NIST AC-3, AC-6, AU-2.

@@ -983,3 +983,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_064320Z_tandemforge_9cea02c,2026-11-17T06:43:20Z,tandemforge,9cea02c,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with the gateway mission view (after the settings test fix)
 2026-11-17_065057Z_desktop_cec3362,2026-11-17T06:50:57Z,desktop,cec3362,claude/project-thread-de9owl,cloud container,pass,0,2,0,"Desktop view: build, unit tests and UI smoke with the header logo"
 2026-11-17_065217Z_desktop_3a2d436,2026-11-17T06:52:17Z,desktop,3a2d436,claude/project-thread-de9owl,cloud container,pass,42,0,,"Desktop view: build, unit tests and UI smoke with the header logo (after test fix)"
+2026-11-17_071002Z_node-go_b9edb73,2026-11-17T07:10:02Z,node-go,b9edb73,claude/project-thread-1y6zcp,cloud container,fail,,,,Go node: activity list (G1) and full suite
+2026-11-17_071021Z_node-go_b9edb73,2026-11-17T07:10:21Z,node-go,b9edb73,claude/project-thread-1y6zcp,cloud container,pass,4,0,0,Go node: activity list (G1) and full suite (re-run)
+2026-11-17_071131Z_desktop_b9edb73,2026-11-17T07:11:31Z,desktop,b9edb73,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Desktop app: Models and Activity pages (core, shell, view tests, UI smoke)"
