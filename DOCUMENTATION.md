@@ -24204,6 +24204,25 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+#### File history of project copies (Go node, added 2026-11-17)
+
+After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
+`.hist-<copy id>.jsonl` beside the copy under `workspace_root`: `created` / `changed` (`write_file`; an identical
+write records nothing), `mkdir`, `moved` (with `from`), `deleted`, `restored` (`workspace_restore`, with a file count),
+and `synced` after each `workspace_materialize` (version and file count). Each line holds the time, path, sizes and,
+for text files up to 1 MiB, lines added and removed; never contents (NODE-SPEC 9.2). The loopback status server serves
+it: `GET /changes` lists the copies with a history, `GET /changes?workspace=<id>&limit=N` the entries, newest first.
+The desktop app's Files and history page reads it. The file is owner-only, never written through a link, cut to its
+newest half above 1 MiB, survives restarts and goes with the copy (`workspace_drop`, `workspace_prune`). Tests:
+`internal/node/file_history_test.go` ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+```text
+$ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'
+{"object":"list","workspace":"prj-0123...","data":[
+ {"time":1794900000,"kind":"changed","path":"src/main.go","bytes_before":30,"bytes_after":58,"added":1,"removed":1,"lines":true,"source":"tool","tool":"write_file"},
+ {"time":1794899990,"kind":"synced","bytes_before":0,"bytes_after":0,"added":0,"removed":0,"lines":false,"files":12,"version":3,"source":"sync"}]}
+```
+
 #### Python node (TandemForge's embedded node, 2026-11-17)
 
 The Python node (`P2P-AI-Nodes/Python`, the node TandemForge embeds) runs the same toolkit the same way, so a gateway
@@ -24433,6 +24452,9 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.
 - Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
   `unavailable` (503) until it is back.
+
+* File history (2026-11-17): Go node only, project copies only; changes made by a sandbox job or a process session
+  are not in it, and line counts are multiset counts (a moved line is not counted as a change).
 
 ### 7. Troubleshooting
 
@@ -48482,6 +48504,29 @@ wait for a result; when more arrive the oldest waiting one is recorded as `forwa
 GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
 TypeScript and C++ follow with conformance vectors.
 
+#### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
+For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in
+it: after every successful (`is_error` false) `workspace_tool` call of `write_file` (`created` or `changed`; a write
+that leaves the bytes the same records nothing), `make_directory` (`mkdir`, only when the folder is new),
+`move_path` (`moved`, with `from`), `delete_path` (`deleted`) and `workspace_restore` (`restored`, `files` = files put
+back plus removed), and after every `workspace_materialize` (`synced`, with `version` and `files`). Each entry:
+`time` (unix seconds), `kind`, `path` (workspace-relative; the new path for `moved`), `from`, `dir` (the path is a
+folder), `bytes_before`, `bytes_after`, `added` and `removed` (line counts, counted as multisets of lines so equal to
+a line diff when no line moved) with `lines` true when they are known (regular text files of at most 1 MiB without
+NUL bytes, read without following links), `files`, `version`, `source` (`tool` or `sync`) and `tool`.
+**Metadata only:** file contents are read only to count lines and are never stored or served (CWE-200).
+
+`GET /changes` answers `{"object":"list","data":[{"workspace","last_time","bytes"}]}`, the copies with a history,
+most recently changed first. `GET /changes?workspace=<id>&limit=N` (N 1 to 1000; missing or out of range means 200)
+answers `{"object":"list","workspace":id,"data":[...]}`, newest first; an id that is not a copy id answers 400 before
+any file is opened (CWE-22). Methods other than GET answer 405; a node without the history answers 404.
+
+The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner-only, created without following a
+link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
+`workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
+Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
+Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+
 ### 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
@@ -55562,7 +55607,7 @@ A left sidebar with the role switch at the top. Pages depend on the role (`node`
 | Gap | What | Where | Why it is needed |
 |---|---|---|---|
 | G1 | **Node activity ring**: `GET /activity` on the node's loopback status server: the last N (default 500) commands and tool calls, each `{time, command, tool?, path?, project?, outcome, code?, ms, bytes?}`. No prompts, no file contents, no tokens or keys | NODE-SPEC section 9 and the five nodes (Go first, as the only node with workspace tools today) | V2 to V6; the volunteer cannot see what the gateway asks of their machine today |
-| G2 | **Live file changes per workspace copy**: the node adds `changed` events to the activity ring after each write tool, and the app calls `workspace_diff` through the gateway for details | Go node; uses existing `workspace_diff` | V5 |
+| G2 | **Live file changes per workspace copy**: the node adds `changed` events to the activity ring after each write tool, and the app calls `workspace_diff` through the gateway for details | Go node; uses existing `workspace_diff` | V5. **Built 2026-11-17** as a persistent per-copy history instead of activity rows: NODE-SPEC 9.2, `GET /changes` on the Go node ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)) |
 | G3 | **Current readings in `/status`**: `cpu_util_pct`, `gpu_util_pct`, `ram_util_pct`, `temp_c` and the limits, as the node already measures them for admission | NODE-SPEC section 8 and 9, five nodes | V9 charts and "paused because hot" |
 | G4 | **Persistent contribution counters**: daily totals in an owner-only file next to `node.json` | Five nodes, or the app keeps them by sampling `/status` | V11 survives restarts |
 | G5 | **Project version history**: `GET /v1/projects/{id}/workspace/versions` listing each version with key id, time, source (editor, agent run id, node sync), counts of added, changed and deleted files; and a version-to-version diff | Go gateway first | G-7, the git-style history Pheonix asked for |

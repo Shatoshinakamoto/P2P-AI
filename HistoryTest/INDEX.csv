@@ -1089,3 +1089,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_125123Z_desktop_f6b2b81,2026-11-17T12:51:23Z,desktop,f6b2b81,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Network page: core network.rs, node_link command, page and UI smoke"
 2026-11-17_125134Z_gateway_e64f39d,2026-11-17T12:51:34Z,gateway,e64f39d,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (key_issuer role)
 2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC
+2026-11-17_130005Z_node-go_b21c1a0,2026-11-17T13:00:05Z,node-go,b21c1a0,claude/project-thread-1y6zcp,cloud container,pass,5,0,0,Go node file history (GET /changes): new tests and every Go package
