@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "78b26269c3a09d25f2ab6aecc7e78a0ea81024b97d5be0c8dee8487a3aa46362",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "d5743ad3c3eb2520dbfc6b613762bd9f165799e02ddedac01b673716f2f5426f",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "9cb6e126a2b7c9dcb846600496167e0686c0fe5399e9d1f3d06fcc456f674213",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "51bb158342644f5c95de3e69bb2f7aee681937f0f366c1df78d465cc9023926b",
+   "size": 363
+  },
+  "results/summary.txt": {
+   "sha256": "9c583a189feb390da36997aa8dbbe20bd00ceb79b47df9d8e7ee55c525cd0e92",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "95d344dc2ef7fd5968d5f2aed8a083725f2b5ce13db8806048f447347963495f",
+  "run_id": "2026-11-17_124343Z_desktop_2c13468"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 573",
+  "collected_utc": "",
+  "commit": "529e5fa700125d4be96902eb679058ed2ab9fa53",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:47:54Z",
+  "dirty": false,
+  "duration_s": 99.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124754Z_gateway_529e5fa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite after merging main (account tokens) into the key_issuer branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -153,7 +153,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 12:48:31 | gateway | `3aaf665` | pass | [Go gateway and contextpool after merging main (A2a account tokens)](runs/2026-11-17_124831Z_gateway_3aaf665/RUN.md) |
+| 2026-11-17 12:47:54 | gateway | `529e5fa` | pass | [Go gateway suite after merging main (account tokens) into the key_issuer branch](runs/2026-11-17_124754Z_gateway_529e5fa/RUN.md) |
 | 2026-11-17 12:46:05 | local-ci | `dcf890c` | pass | [local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)](runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md) |
+| 2026-11-17 12:45:56 | tandemforge | `1f81834` | pass | [TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)](runs/2026-11-17_124556Z_tandemforge_1f81834/RUN.md) |
 | 2026-11-17 12:44:09 | contextpool | `1f024b5` | pass | [Context pool unit tests and large-repo build after the rebuild fix](runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md) |
 | 2026-11-17 12:43:43 | desktop | `2c13468` | pass | [Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs](runs/2026-11-17_124343Z_desktop_2c13468/RUN.md) |
 | 2026-11-17 12:41:46 | docs | `d9b3222` | pass | [Link check of the A2a docs](runs/2026-11-17_124146Z_docs_d9b3222/RUN.md) |
@@ -169,7 +171,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:15:24 | gateway | `babbfc1` | pass | [Go gateway module, full suite after the schema fix (Go 1.27.4)](runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md) |
 | 2026-11-17 09:15:12 | contextpool | `bee8953` | fail | [Context pool large-repo build (Go stdlib + cargo registry sources)](runs/2026-11-17_091512Z_contextpool_bee8953/RUN.md) |
 | 2026-11-17 09:13:31 | gateway | `bee8953` | pass | [Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)](runs/2026-11-17_091331Z_gateway_bee8953/RUN.md) |
+| 2026-11-17 09:13:21 | web | `36a3944` | pass | [Web unit tests with GATEWAY_KEY_ISSUER_KEY](runs/2026-11-17_091321Z_web_36a3944/RUN.md) |
 | 2026-11-17 09:13:17 | test-matrix | `bee8953` | pass | [test_matrix real stack on the three dev-core images (re-run)](runs/2026-11-17_091317Z_test-matrix_bee8953/RUN.md) |
+| 2026-11-17 09:13:17 | gateway | `36a3944` | pass | [Go gateway full test suite with the key_issuer role](runs/2026-11-17_091317Z_gateway_36a3944/RUN.md) |
 | 2026-11-17 09:13:10 | node-python | `5bb4573` | pass | [Python node suite with workspace tools (tools_v1)](runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:12:51 | sandbox-images | `bee8953` | pass | [Cloud build of sandbox dev-core-ubi9 (re-run 3, gcc 11.5.0-17.el9_9)](runs/2026-11-17_091251Z_sandbox-images_bee8953/RUN.md) |
 | 2026-11-17 09:12:33 | gateway | `7435590` | fail | [Go gateway module, full test suite with account tokens (Go 1.27.4)](runs/2026-11-17_091233Z_gateway_7435590/RUN.md) |

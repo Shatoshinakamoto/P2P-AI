@@ -26,6 +26,16 @@
 ### Findings
 - 2 283 packages: 2 197 allowed, 84 conditional (MPL-2.0 CSS crates in the desktop shell, LGPL `sharp-libvips` prebuilt libraries, `lightningcss` build tools), 1 accepted, 1 open: `buffers` 0.1.1 in the Desktop Commander image declares no licence.
 
+## 2026-11-17 - Security to-do sweep, part 3: gateway `key_issuer` role for per-user keys
+
+### Added
+- Go gateway role `key_issuer`: it may `POST /v1/admin/keys` for role `user` only (the new key records the issuer as `issuer`) and `DELETE /v1/admin/keys/{id}` for keys it created (any other id answers 404). Every other route answers 403; 5 requests/s, burst 20, per issuer key. Only an admin can create one ([SPEC](../P2P-AI-Gateways/SPEC.md), [API](api/gateway.md)).
+- Web app `GATEWAY_KEY_ISSUER_KEY` (and `_FILE`): when set, per-user gateway keys are issued and revoked with it instead of `GATEWAY_ADMIN_KEY`, so the web server no longer needs the admin key for them ([config](configuration/web-env.md), [feature](features/per-user-gateway-keys.md)). Both compose files pass `WEB_GATEWAY_KEY_ISSUER_KEY`.
+
+### Tests
+- Go gateway `go vet` and `go test ./...`, 5 of 5 packages ok, with 4 new key_issuer tests ([run](../HistoryTest/runs/2026-11-17_091317Z_gateway_36a3944/RUN.md)).
+- Web unit tests 126 passed, with the new issuer-key test ([run](../HistoryTest/runs/2026-11-17_091321Z_web_36a3944/RUN.md)).
+
 ## 2026-11-17 - local-ci: fixes from the first PC passes
 
 ### Fixed

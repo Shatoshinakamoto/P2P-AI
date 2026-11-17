@@ -1064,7 +1064,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091233Z_gateway_7435590,2026-11-17T09:12:33Z,gateway,7435590,claude/project-thread-xj1lbo,cloud container,fail,0,2,0,"Go gateway module, full test suite with account tokens (Go 1.27.4)"
 2026-11-17_091251Z_sandbox-images_bee8953,2026-11-17T09:12:51Z,sandbox-images,bee8953,,cloud container,pass,,,,"Cloud build of sandbox dev-core-ubi9 (re-run 3, gcc 11.5.0-17.el9_9)"
 2026-11-17_091310Z_node-python_5bb4573,2026-11-17T09:13:10Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with workspace tools (tools_v1)
+2026-11-17_091317Z_gateway_36a3944,2026-11-17T09:13:17Z,gateway,36a3944,claude/project-thread-1x3ij1,cloud container,pass,5,0,0,Go gateway full test suite with the key_issuer role
 2026-11-17_091317Z_test-matrix_bee8953,2026-11-17T09:13:17Z,test-matrix,bee8953,,cloud container,pass,,,,test_matrix real stack on the three dev-core images (re-run)
+2026-11-17_091321Z_web_36a3944,2026-11-17T09:13:21Z,web,36a3944,claude/project-thread-1x3ij1,cloud container,pass,,,,Web unit tests with GATEWAY_KEY_ISSUER_KEY
 2026-11-17_091331Z_gateway_bee8953,2026-11-17T09:13:31Z,gateway,bee8953,,cloud container,pass,2,0,0,"Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)"
 2026-11-17_091512Z_contextpool_bee8953,2026-11-17T09:15:12Z,contextpool,bee8953,,cloud container,fail,0,1,0,Context pool large-repo build (Go stdlib + cargo registry sources)
 2026-11-17_091524Z_gateway_babbfc1,2026-11-17T09:15:24Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full suite after the schema fix (Go 1.27.4)"
@@ -1080,5 +1082,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
 2026-11-17_124409Z_contextpool_1f024b5,2026-11-17T12:44:09Z,contextpool,1f024b5,,cloud container,pass,20,0,0,Context pool unit tests and large-repo build after the rebuild fix
+2026-11-17_124556Z_tandemforge_1f81834,2026-11-17T12:45:56Z,tandemforge,1f81834,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
+2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
 2026-11-17_124831Z_gateway_3aaf665,2026-11-17T12:48:31Z,gateway,3aaf665,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (A2a account tokens)
