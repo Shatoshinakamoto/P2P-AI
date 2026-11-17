@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c46d8c39f6a26fe86e272d37d45140fa2b73f9940bef9a5fe9a5479e2d6f9016",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "e114d6f14a4f4985001915467442d62ff07e4f7df2009e1c121eb9d07cfcb826",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "a8d8efde6f1820f316d825eb25ce0e88f3fe89cbc6ec8e3297c91dcc30c80349",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1eeb63bfd9777b9e4a827abc820fc58073e04595d63d18ae1d3236d0f3ea8c68",
+   "size": 864
+  },
+  "results/summary.txt": {
+   "sha256": "b3507e38192689e6056edf476fef76808c3d9e0c41a0f5057f8a21709625ebd7",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "77ac2cdb21ef97cd769ac67956c8621745adc5f847bd8c603dde3946badbacdc",
+  "run_id": "2026-11-17_091705Z_accounts_babbfc1"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "babbfc1340728b866685f65d899a701c1c1922f5",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:17:14Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091714Z_accounts_babbfc1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service smoke test after the shared helper change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

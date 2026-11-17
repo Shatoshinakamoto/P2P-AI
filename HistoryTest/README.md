@@ -153,10 +153,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 12:43:43 | desktop | `2c13468` | pass | [Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs](runs/2026-11-17_124343Z_desktop_2c13468/RUN.md) |
+| 2026-11-17 12:41:46 | docs | `d9b3222` | pass | [Link check of the A2a docs](runs/2026-11-17_124146Z_docs_d9b3222/RUN.md) |
+| 2026-11-17 09:17:16 | gateway | `babbfc1` | pass | [govulncheck of the whole Go gateway module with the pinned toolchain](runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md) |
+| 2026-11-17 09:17:14 | accounts | `babbfc1` | pass | [Account service smoke test after the shared helper change](runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md) |
+| 2026-11-17 09:17:05 | accounts | `babbfc1` | pass | [Real Go gateway accepts tokens from the real account service](runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md) |
 | 2026-11-17 09:16:21 | node-python | `5bb4573` | pass | [bandit + semgrep on the tools_v1 change](runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:16:15 | node-python | `5bb4573` | pass | [Python node delta against the real Go gateway (no tools, regression)](runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:16:08 | node-python | `5bb4573` | pass | [Python node tools_v1 + delta against the real Go gateway](runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md) |
+| 2026-11-17 09:15:24 | gateway | `babbfc1` | pass | [Go gateway module, full suite after the schema fix (Go 1.27.4)](runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md) |
 | 2026-11-17 09:13:10 | node-python | `5bb4573` | pass | [Python node suite with workspace tools (tools_v1)](runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md) |
+| 2026-11-17 09:12:33 | gateway | `7435590` | fail | [Go gateway module, full test suite with account tokens (Go 1.27.4)](runs/2026-11-17_091233Z_gateway_7435590/RUN.md) |
 | 2026-11-17 09:12:32 | desktop | `e58ac0e` | pass | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)](runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md) |
 | 2026-11-17 09:12:08 | desktop | `25e6672` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)](runs/2026-11-17_091208Z_desktop_25e6672/RUN.md) |
 | 2026-11-17 09:11:51 | desktop | `b26bdac` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke](runs/2026-11-17_091151Z_desktop_b26bdac/RUN.md) |
