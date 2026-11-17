@@ -419,6 +419,51 @@ class DockerFederationTests(unittest.TestCase):
         joined = " ".join(" ".join(a) for a in calls)
         self.assertNotIn("ADMIN_KEY=", joined)
 
+    def via_reach(self, keygen_lines, checks_code=0):
+        """docker-federation --via-reach with mocked Docker calls; returns (code, steps, env file texts)."""
+        calls, env_text = [], []
+
+        def run(args, env=None, cwd=P2P.ROOT):
+            calls.append(list(args))
+            if "fed-init" in args:
+                env_text.append(Path(args[args.index("--env-file") + 1]).read_text(encoding="ascii"))
+            return 0
+
+        def run_capture(args, env=None, cwd=P2P.ROOT):
+            calls.append(list(args))
+            return 0, (keygen_lines if "reach-keygen" in args else ["FED_HUB_KEY=" + self.KEY])
+
+        checked = []
+        with mock.patch.object(P2P, "run", run), mock.patch.object(P2P, "run_capture", run_capture), \
+                mock.patch.object(P2P, "_federation_reach_checks", lambda b, e, rid: checked.append(rid) or checks_code):
+            code = P2P.docker_federation(False, "python", None, via_reach=True)
+        steps = [" ".join(a for a in args[args.index("--env-file") + 2:] if a not in ("--profile", "test-fed", "-e")
+                          and not a.startswith("SMOKE_PHASE=")) for args in calls]
+        return code, steps, env_text, checked, calls
+
+    def test_via_reach_hands_the_reach_id_on_and_checks_the_relay_path(self):
+        rid = "cd" * 20
+        code, steps, env_text, checked, calls = self.via_reach([rid + " " + rid + ".reach.p2p-ai.invalid"])
+        self.assertEqual(code, 0)
+        self.assertEqual(steps[:6], ["config --quiet", "build", "run --rm --no-deps reach-keygen",
+                                     "run --rm --no-deps reach-tls-init", "run --rm --no-deps fed-init",
+                                     "up --no-build --no-deps -d " + " ".join(P2P.FEDERATION_REACH_SERVICES) + " hub"])
+        self.assertIn("FED_HUB_REACH_ID=" + rid + "\n", env_text[0])
+        self.assertEqual(checked, [rid])
+        self.assertIn(str(P2P.ROOT / "deploy/compose.federation-reach.yml"), calls[0])
+        self.assertEqual(steps[-1], "down --volumes --remove-orphans")
+
+    def test_via_reach_refuses_a_bad_reach_id_and_still_cleans_up(self):
+        for lines in (["AB" * 20], ["cd" * 19], ["cd" * 20, "ef" * 20], [], ["cd" * 20 + "\nX=1"]):
+            code, steps, env_text, checked, _ = self.via_reach(lines)
+            self.assertEqual(code, 1, lines)
+            self.assertEqual(steps[-2:], ["run --rm --no-deps reach-keygen", "down --volumes --remove-orphans"])
+            self.assertEqual((env_text, checked), ([], []))
+
+    def test_via_reach_returns_a_failed_path_check(self):
+        code, _, _, checked, _ = self.via_reach(["cd" * 20], checks_code=1)
+        self.assertEqual((code, checked), (1, ["cd" * 20]))
+
     def test_a_bad_or_repeated_key_line_stops_the_test_but_not_the_cleanup(self):
         for lines in (["FED_HUB_KEY=" + "AB" * 32], ["FED_HUB_KEY=" + self.KEY + "\nX=1"],
                       ["FED_HUB_KEY=" + self.KEY, "FED_HUB_KEY=" + "cd" * 32], ["FED_HUB_KEY=" + self.KEY[:-2]], []):

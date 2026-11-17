@@ -188,8 +188,24 @@ This implements controls; it does not by itself make a deployment compliant with
    GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted
    # optional: GATEWAY_FEDERATION_MODELS=llama3.2:1b,qwen2.5:7b
    # optional: GATEWAY_FEDERATION_CA_FILE, GATEWAY_FEDERATION_TLS_PIN_SHA256,
-   #           GATEWAY_FEDERATION_CLIENT_CERT, GATEWAY_FEDERATION_CLIENT_KEY
+   #           GATEWAY_FEDERATION_CLIENT_CERT, GATEWAY_FEDERATION_CLIENT_KEY,
+   #           GATEWAY_FEDERATION_PROXY (a hub behind NAT, below)
    ```
+
+   **A hub behind NAT (ADR-026 phase 3).** When the hub has no open port, its operator runs `p2preach serve` next to
+   it (forwarding the member port) and gives you the hub's relay name and relay. Run the reach sidecar
+   (`p2pegress` in gateway mode with `P2P_EGRESS_GATEWAY_TARGETS=<hub id>.reach.p2p-ai.invalid:8443` and
+   `P2P_EGRESS_REACH_RELAYS`, [p2pegress.md](../commands/p2pegress.md)) and point the link at it:
+
+   ```bash
+   GATEWAY_FEDERATION_URL=https://<hub id>.reach.p2p-ai.invalid:8443
+   GATEWAY_FEDERATION_PROXY=http://reach-egress:3128   # http://host:port only: a CONNECT proxy for the hub link
+   ```
+
+   The proxy carries only ciphertext: TLS to the hub is verified inside the tunnel for the relay name (the hub's
+   certificate must hold it), with the same CA, pin and client certificate settings. After the first connection the
+   sidecar tries a hole punch, so later links may go directly over QUIC. Everything else on the gateway stays direct.
+   Tested by `scripts/p2p.py docker-federation --via-reach` ([p2p-docker-federation.md](../commands/p2p-docker-federation.md#through-a-relay---via-reach)).
 
 4. Start the gateway and check the link: `curl -s -H "Authorization: Bearer $ADMIN" https://gw.example/v1/admin/federation`.
    The answer has `state` (`starting`, `connected`, `disconnected` or `left`), `hub_id`, `member_id`,

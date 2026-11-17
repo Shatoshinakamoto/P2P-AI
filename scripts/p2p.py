@@ -862,7 +862,9 @@ def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bo
             if code:
                 return code
             # SECURITY: only exactly 40 lowercase hex characters are passed on (CWE-20, CWE-93).
-            ids = [ln.split()[0] for ln in lines if ln.split() and re.fullmatch(r"[0-9a-f]{40}", ln.split()[0])]
+            # keygen prints "<id> <id>.reach.p2p-ai.invalid"; the whole line must have that form.
+            ids = [m.group(1) for m in (re.fullmatch(r"([0-9a-f]{40})(?: [0-9a-f]{40}\.reach\.p2p-ai\.invalid)?", ln.strip())
+                                        for ln in lines) if m]
             if len(ids) != 1:
                 print("ERROR: reach-keygen did not print exactly one reach id", file=sys.stderr, flush=True)
                 return 1
@@ -937,8 +939,10 @@ def _federation_reach_checks(base: list[str], env: dict, reach_id: str) -> int:
     carried a tunnel to the hub's relay name (egress kind=relay ... outcome=ok); the relay carried a dial to the hub. The phases have
     already proven federation works; these prove which path carried it. Returns 0 or 1.
 
-    Security: the logs of the agents, the relay and the gateways must hold none of the test networks' addresses
-    (CWE-532, CWE-200: candidates and peer addresses are never logged).
+    Security: the logs of the agents, the relay and the member gateways must hold none of the test networks'
+    addresses (CWE-532, CWE-200: candidates and peer addresses are never logged). The hub's own request log is not
+    checked: it records each client's address by design (audit, NIST AU-3), and its clients here are the operator's
+    tools on the hub's LAN.
     """
     report_phase("test")
 
@@ -948,14 +952,16 @@ def _federation_reach_checks(base: list[str], env: dict, reach_id: str) -> int:
         return r.stdout + r.stderr
 
     relay, sidecar, agent = logs("relay"), logs("reach-egress"), logs("hub-reach")
-    gateways = logs("gateway") + logs("gateway-b") + logs("hub")
+    # The hub's request log records client_ip on purpose (audit, NIST AU-3), so it is left out; the member gateways
+    # are checked because nothing of the relay path may surface in their logs.
+    gateways = logs("gateway") + logs("gateway-b")
     checks = [
         (f"kind=register gateway={reach_id} outcome=ok" in relay, "the hub's agent registered at the relay"),
         (re.search(rf"egress kind=relay target={reach_id}\.reach\.p2p-ai\.invalid:8443 outcome=ok", sidecar) is not None,
          "the members' sidecar carried a hub link to the hub's relay name"),
         (f"kind=dial gateway={reach_id} outcome=ok" in relay, "the relay carried a member link to the hub (a finished one; the hub restart closes them)"),
         (re.search(r"10\.82\.|198\.18\.1\.", relay + sidecar + agent + gateways) is None,
-         "no test network address in the relay's, agents' or gateways' logs"),
+         "no test network address in the logs of the relay, the agents or the member gateways"),
     ]
     failed = 0
     for ok, text in checks:
