@@ -6,11 +6,14 @@ More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/
 - Pages **Why this node?** (the scheduler's dry-run explanation for a model: candidates with score parts, nodes left out with reasons), **Missions** (Autopilot and auto-improve missions with checks, tasks and tokens), **Federation** (member link, hub members, discovery), **Experimental** (which features are on, limits, idle evaluation pass rates) and **Gateway settings** (every setting with default, range and help, presets, and a check of planned values that saves nothing). Read-only; gateway roles only.
 - Core module `insight.rs` and Rust commands `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` (28 commands in all).
 
+### Fixed
+- Found in the real window check on the PC: Home now reads its container table again after Start or Stop in the header; the page header keeps its buttons on one line beside a long description; Why this node? says when no node is registered.
+
 ### Changed
 - On windows 800 px and wider the sidebar keeps to the window's height and scrolls on its own.
 
 ### Tests
-- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
+- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC real window check of every R2 page, 18 of 21 with three findings fixed ([run](../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md)); UI smoke 32 of 32 after the fixes ([run](../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
 
 ## 2026-11-16 - Desktop app: Containers and logs, Gateway overview, Live jobs and Audit log (redesign R2)
 
