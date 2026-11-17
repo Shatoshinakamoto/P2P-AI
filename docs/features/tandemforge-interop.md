@@ -219,5 +219,7 @@ Client side C4a (missions on a gateway, backend; TandemForge commit `7367a1f`, P
 
 Client side C4b (mission view; TandemForge commit `9cea02c`, PR #158): [suite at 4b2fab9, fail, analysed](../../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md), [suite at 9cea02c, 904 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md), [Bandit, one triaged finding in an unchanged line](../../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md), [type check, i18n, lint](../../HistoryTest/runs/2026-11-17_064242Z_tandemforge_4b2fab9/RUN.md).
 
+Client side C4c (real gateway, Go node and sandbox runner; TandemForge commit `86330e2`): [real stack, 14 passed, 0 failed](../../HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md) ([command](../commands/tandemforge-gateway-mission-e2e.md)), [suite, 906 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md), [Bandit, no issues](../../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md), [Bandit on the script, one triaged false positive](../../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

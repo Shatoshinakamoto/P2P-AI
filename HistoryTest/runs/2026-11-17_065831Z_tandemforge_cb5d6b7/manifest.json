@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cef593aae2cbc477cac692e01d64b8e8e606a5d46441af7a8310c67b2a867d53",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "52fbdc2cb92f9c6ee317e7df621b9f8f2f58bd17f4bc9ad067ae044e63173e21",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "f05b55fbc4cd63f9f87c1b7c965d8c1fcac084d337bd2bda2bbc2b35799ca42d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "11cb41b3d6c53cda8171f44a710eb188f6d9b48c53bd9b0014a5f6cba73c5517",
+   "size": 1340
+  },
+  "results/summary.txt": {
+   "sha256": "3247e3cb96239442d9901a701f5e4a7ae6ab07a7f808dd22cf8eb8503b94eb1b",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "da8780f8625787d97a6f139be0485be6f12d502454e4be3b07f55198372d97fb",
+  "run_id": "2026-11-17_065828Z_tandemforge_86330e2"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "cb5d6b7f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:58:31Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_065831Z_tandemforge_cb5d6b7",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4c",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on the C4c real-stack script",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -983,3 +983,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_064320Z_tandemforge_9cea02c,2026-11-17T06:43:20Z,tandemforge,9cea02c,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with the gateway mission view (after the settings test fix)
 2026-11-17_065057Z_desktop_cec3362,2026-11-17T06:50:57Z,desktop,cec3362,claude/project-thread-de9owl,cloud container,pass,0,2,0,"Desktop view: build, unit tests and UI smoke with the header logo"
 2026-11-17_065217Z_desktop_3a2d436,2026-11-17T06:52:17Z,desktop,3a2d436,claude/project-thread-de9owl,cloud container,pass,42,0,,"Desktop view: build, unit tests and UI smoke with the header logo (after test fix)"
+2026-11-17_065559Z_tandemforge_86330e2,2026-11-17T06:55:59Z,tandemforge,86330e2,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge missions on a real gateway, Go node and sandbox runner (C4c)"
+2026-11-17_065625Z_tandemforge_86330e2,2026-11-17T06:56:25Z,tandemforge,86330e2,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with offered tools and retries (C4c)
+2026-11-17_065827Z_tandemforge_86330e2,2026-11-17T06:58:27Z,tandemforge,86330e2,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the gateway missions module (C4c)
+2026-11-17_065828Z_tandemforge_86330e2,2026-11-17T06:58:28Z,tandemforge,86330e2,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the gateway missions module (C4c)
+2026-11-17_065831Z_tandemforge_cb5d6b7,2026-11-17T06:58:31Z,tandemforge,cb5d6b7,claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the C4c real-stack script

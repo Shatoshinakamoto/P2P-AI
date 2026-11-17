@@ -1,3 +1,20 @@
+## 2026-11-17 - TandemForge missions checked on a real gateway, node and sandbox (ADR-028 C4c)
+
+### Added
+- `scripts/tandemforge_gateway_mission_e2e.py` ([commands/tandemforge-gateway-mission-e2e.md](commands/tandemforge-gateway-mission-e2e.md)):
+  TandemForge's mission client against this checkout's Go gateway, Go node and sandbox runner with a scripted model.
+
+### Fixed (TandemForge PR, commit 86330e2)
+- Found by this check: missions asked for `run_tests` even where the key may not execute, and a 429 on an approval
+  ended the mission. The client now asks only for offered tools and retries 429/503 after `Retry-After` (bounded).
+
+### Test evidence
+- [Real stack, 14 passed, 0 failed](../HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md);
+  [TandemForge suite, 906 passed, 6 skipped](../HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md);
+  [Bandit on the script, fail on a triaged false positive](../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
+
 ## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
 
 Pheonix's go-ahead of 2026-11-17 ("Continue on with the next steps"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
