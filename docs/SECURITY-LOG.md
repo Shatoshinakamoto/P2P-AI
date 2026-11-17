@@ -7,6 +7,20 @@
 - **Accepted risk:** checks run as the owner's Windows user, so code in a PR could use the user's `gh` sign-in or files. Accepted because all three repositories are private and only the owner's own sessions push to them. TODO(security): run checks in a container or a separate low-privilege account before adding any other author or a public repository.
 - **Why it is secure now:** deny-by-default selection of what runs (NIST AC-3), least privilege with no elevation or stored password for the scheduled task (AC-6), input validation at every boundary (SI-10).
 - **Verification:** unit and end-to-end tests 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)); dry run on the real P2P-AI-IDE repository, main and PR #4, 3 of 4 checks pass per commit, shell needs WebKitGTK which the cloud lacks ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)); 23 of 23 after the CA/proxy fix ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
+## 2026-11-17 — Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
+- **Type:** hardening (new opt-in feature with its controls), plus one test race fix
+- **CVE / CWE / advisory:** none fixed. CWE-20, CWE-345, CWE-362 (test race), CWE-400, CWE-441, CWE-532, CWE-918; NIST SC-7, CM-7, AC-6.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{portmap.go,punch.go,tunnel.go}`, `cmd/p2preach/relaycmds.go`, `internal/node/backend_breaker.go`; TEST ONLY: `deploy/{compose.punch-test.yml,compose.punch-portmap.yml,Dockerfile.punch-test}`, `scripts/punch_nat_e2e.py`.
+- **What changed:**
+  - `p2preach serve --portmap` (off by default) maps only the punch socket's own UDP port, with a 600 s lease (a longer grant is clamped, under 60 s refused), renewed at half-life and deleted on stop (risk R9).
+  - Requests go only to a private or CGNAT IPv4 router, on a connected UDP socket; replies are checked for size, version, opcode, result, the random PCP nonce, protocol and port. The mapped address must pass the candidate rules; a private answer (double NAT) is dropped.
+  - UPnP-IGD is not implemented (decision Q4a).
+  - Test router: miniupnpd with UPnP off, `secure_mode`, ports 1024-65535 for the test LAN only; the firewall still drops unsolicited packets except those a mapping translated.
+- **Why it is secure now:** the opening is one UDP port that only speaks QUIC with TLS 1.3 pinned to the gateway key and forwards only the operator's ports, it lasts minutes and disappears on stop (NIST SC-7, CM-7). Router replies cannot be injected off-path or point a candidate somewhere unsafe (CWE-345, CWE-918).
+- **Dependency check:** no new Go module. TEST ONLY image: `miniupnpd-nftables` 2.3.10-r0 (Alpine 3.24), checked 2026-11-17 on OSV.dev (six Alpine advisories, all fixed at or before 2.3.10-r0, newest CVE-2026-5720, CVSS 4.0 `AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:H/SC:N/SI:N/SA:N`, in the UPnP HTTP part, which the test keeps off) and CISA KEV (catalog 2026.11.13, no entry). govulncheck on the Nodes Go module: no vulnerabilities.
+- **Verification:** [PC two-NAT e2e, 66 of 66](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md); [first PC try, fail, test network cause](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md); [cloud Go suite](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md).
+
 ## 2026-11-17 — Python node: delta_v1 with the Go node's controls; workspace results fixed
 - **Type:** hardening (new feature with its controls) and a patch (wrong result shape)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-178, CWE-345, CWE-362, CWE-367, CWE-400, CWE-532, CWE-770; NIST SI-7, AC-3.

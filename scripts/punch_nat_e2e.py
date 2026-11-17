@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
 RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
+PM_COMPOSE = ROOT / "deploy" / "compose.punch-portmap.yml"
 # Rendezvous scenarios: (service, URL). Fixed values (no user input reaches Compose, CWE-78).
 RV_SCENARIOS = {"rendezvous": ("rendezvous", "https://rv.test:8444/"), "rendezvous-dir": ("directory", "https://dir.test:8787/")}
 PROJECT = "p2p-punch-test"
@@ -52,9 +53,10 @@ class Run:
     def __init__(self, scenario: str, build: bool):
         self.scenario, self.build = scenario, build
         self.env = {**os.environ, "PUNCH_TEST_ID": "0" * 40,
-                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario == "symmetric" else "",
+                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario in ("symmetric", "portmap") else "",
                     "PUNCH_TEST_RV": RV_SCENARIOS.get(scenario, ("", "https://rv.test:8444/"))[1]}
-        self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else [])
+        self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else []) + \
+            (["-f", str(PM_COMPOSE)] if scenario == "portmap" else [])
         self.passed, self.failed, self.checks = 0, 0, []
 
     def dc(self, *a: str, timeout: int = 600) -> subprocess.CompletedProcess:
@@ -123,12 +125,16 @@ def scenario(name: str, args) -> Run:
             for svc in ("router-a", "router-b"):
                 run.dc("exec", "-d", svc, "sh", "-c", "tcpdump -n -l -i any -c 400 udp > /run/udp.txt 2>&1", timeout=60)
             time.sleep(2)
+        if name == "portmap":
+            run.check(run.wait_log("agent-a", r"reach portmap kind=map outcome=ok proto=(pcp|natpmp)", 20),
+                      "the gateway agent mapped its punch port on router A (PCP or NAT-PMP)")
+            run.check(portmap_rules(run) == ["udp"], "router A holds exactly one mapping, UDP, to the agent (R9)")
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
-        if name == "cone":
+        if name in ("cone", "portmap"):
             run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=ok", 20),
-                      "the punch through both NATs succeeded")
+                      "the punch through both NATs succeeded" + (" (NAT B symmetric)" if name == "portmap" else ""))
             ok, took = run.fetch()
             run.check(ok, f"second download (4 MiB) after the punch ({took:.1f} s)")
             run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=quic", 10), "the second connection used QUIC")
@@ -136,6 +142,11 @@ def scenario(name: str, args) -> Run:
                       "the gateway agent served a QUIC stream to its forwarded port")
             run.check(bool(re.search(rf"kind=punch gateway={gid} outcome=ok", run.logs("relay"))),
                       "the relay carried the signed offer and answer")
+            if name == "portmap":
+                run.dc("stop", "-t", "10", "agent-a", timeout=120)
+                run.check(bool(re.search(r"reach portmap kind=delete outcome=ok", run.logs("agent-a"))),
+                          "the gateway agent deleted its mapping when it stopped")
+                run.check(portmap_rules(run) == [], "router A holds no mapping after the agent stopped (R9)")
         else:
             run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=failed", 25),
                       "the punch through a symmetric NAT failed cleanly")
@@ -165,6 +176,20 @@ def scenario(name: str, args) -> Run:
                 (d / f"{svc}-nat.txt").write_text(r.stdout + r.stderr)
         if not args.keep:
             run.dc("down", "-v", "--remove-orphans", timeout=300)
+
+
+def portmap_rules(run: Run) -> list[str] | None:
+    """The protocols of the DNAT rules that miniupnpd holds on router A (phase 4), e.g. ["udp"]; None if unreadable,
+    so a router that is down never passes as "no mapping"."""
+    r = run.dc("exec", "-T", "router-a", "nft", "list", "chain", "inet", "filter", "prerouting_miniupnpd", timeout=60)
+    if r.returncode != 0:
+        return None
+    # nft prints the protocol match as the raw IP header byte: "@nh,72,8 0x11" is UDP (17), "0x6" TCP (6).
+    def proto(ln: str) -> str:
+        if " udp " in f" {ln} " or "@nh,72,8 0x11 " in ln:
+            return "udp"
+        return "tcp" if " tcp " in f" {ln} " or "@nh,72,8 0x6 " in ln else "other"
+    return [proto(ln) for ln in r.stdout.splitlines() if " dnat " in f" {ln} " and "10.81.1.10:" in ln]
 
 
 def rendezvous_checks(run: Run, name: str, gid: str) -> None:
@@ -200,7 +225,7 @@ def rendezvous_checks(run: Run, name: str, gid: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "all"), default="both")
+    ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "portmap", "all"), default="both")
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
@@ -209,7 +234,7 @@ def main() -> int:
     if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
         print("docker compose is required", file=sys.stderr)
         return 2
-    sets = {"both": ("cone", "symmetric"), "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir")}
+    sets = {"both": ("cone", "symmetric"), "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap")}
     runs = [scenario(s, args) for s in sets.get(args.scenario, (args.scenario,))]
     passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)
     print(f"punch-nat-e2e: {passed} passed, {failed} failed")
