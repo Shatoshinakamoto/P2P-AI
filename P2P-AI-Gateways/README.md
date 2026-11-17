@@ -12,7 +12,7 @@ It is the only gateway with the node port (nodes attach over the network with en
 `/v1/runs`, capability records, missions, federation and discovery.
 
 The Python, TypeScript and Rust gateways and NodeBridge were removed on 2026-11-17
-([ADR-030](../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge));
+([ADR-031](../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge));
 the last commit that has them is 56e497b. The TypeScript gateway's code lives on as the base library of the
 decentralized gateway, in [`decentralized/gateway-core`](../decentralized/gateway-core/README.md). Nodes still come in five
 languages (`P2P-AI-Nodes/`) and all attach to the Go gateway.

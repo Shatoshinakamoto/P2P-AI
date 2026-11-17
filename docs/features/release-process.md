@@ -214,6 +214,26 @@ Then create the GitHub release for the tag (web UI: Releases, Draft a new releas
 file of `dist/v1.0.0/` (image tarballs above 2 GiB must be split or published to the registry
 only). Paste the CHANGELOG section and the SHA-256 of `release-signing-key.pub` into the notes.
 
+### 4.5b Multi-arch images with SLSA provenance (since 2026-11-17)
+
+For amd64 and arm64 images, replace the `publish` line above with:
+
+```bash
+docker login ghcr.io                             # token with write:packages
+REGISTRY_USERNAME=<user> REGISTRY_PASSWORD=<token> python3 -I scripts/release.py publish --version v1.0.0 --prefix $P \
+  --platforms linux/amd64,linux/arm64 --images gateway,node-go,egress,web
+```
+
+It builds and pushes with buildx (the local `build` stays the amd64 copy that `package`, `scan` and `manifest`
+use), signs every manifest, and attaches signed SLSA provenance and an SBOM per platform. `verify --images`
+checks them. See [commands/release.md](../commands/release.md) for the limits (QEMU speed, Ubuntu arm64).
+
+### 4.5c Desktop app and IDE installers (since 2026-11-17)
+
+The Tauri apps have their own release folders and tags; see [desktop-installers.md](desktop-installers.md) and
+[commands/release-app.md](../commands/release-app.md). Pheonix's choice of 2026-11-17: no Authenticode yet,
+cosign-signed `SHA256SUMS` only.
+
 ### 4.6 After the release
 
 * Record the evidence blocks in the CHANGELOG entry; update `docs/MASTER-TODO.md` and `STATUS.md`.
@@ -241,7 +261,7 @@ only). Paste the CHANGELOG section and the SHA-256 of `release-signing-key.pub` 
 * **No transparency log by default.** Offline signatures cannot be checked against Rekor. For
   public releases use `--tlog` on `publish`/`sign`/`verify`.
 * `publish` / `verify --images` are not yet tested against a real registry.
-* Images are single-architecture and not bit-for-bit reproducible yet.
+* Images are single-architecture unless `publish --platforms` is used (2026-11-17), and not bit-for-bit reproducible yet.
 
 ## 7. Troubleshooting
 

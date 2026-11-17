@@ -26,7 +26,7 @@ temporary directory that it deletes at the end. It never needs root and never us
 
 | Option | Argument | Default | Allowed values | Description |
 |---|---|---|---|---|
-| `-g`, `--gateway` | comma-separated list | `go` | `go`, `dts` | Gateways to test, in this order. The Go gateway is the only gateway since ADR-030 (`python`, `ts` and `rust` were removed). `dts` (opt-in) is `decentralized/gateway`; it builds the protocol library, `decentralized/gateway-core` and itself, and follows the `ts` rules for cases limited to some gateways. |
+| `-g`, `--gateway` | comma-separated list | `go` | `go`, `dts` | Gateways to test, in this order. The Go gateway is the only gateway since ADR-031 (`python`, `ts` and `rust` were removed). `dts` (opt-in) is `decentralized/gateway`; it builds the protocol library, `decentralized/gateway-core` and itself, and follows the `ts` rules for cases limited to some gateways. |
 | `--cases` | path | `cases.json` next to the script | a suite file, format in [files/gateway-conformance-cases.md](../files/gateway-conformance-cases.md) | Use another suite file, for example while writing new cases. It is validated before anything starts. |
 | `--only` | text | all cases | any text | Run only cases whose id contains the text. Setup cases (`setup.*`) and cases that save a value for later cases always run, so the selected cases have what they need. |
 | `--no-build` | none | off (build first) | | Use existing builds. By default the runner builds the Go gateway into its temporary directory and, for `dts`, runs `npm run build` (and `npm ci` when `node_modules` is missing) in the three decentralized packages. |

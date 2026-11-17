@@ -2,7 +2,7 @@
 
 Maps every requirement from the three design prompts (ChatGPT Next Prompt, Claude's Next Prompt, NemoTron) to its owning project/language, honest status and evidence.
 
-- **2026-11-17 note (ADR-030):** the Python, TypeScript and Rust gateways and NodeBridge were removed; the Go gateway is the only gateway. R-064 and R-065 now hold for nodes only (gateway evidence below is history). The TypeScript gateway code lives on in `decentralized/gateway-core`.
+- **2026-11-17 note (ADR-031):** the Python, TypeScript and Rust gateways and NodeBridge were removed; the Go gateway is the only gateway. R-064 and R-065 now hold for nodes only (gateway evidence below is history). The TypeScript gateway code lives on in `decentralized/gateway-core`.
 - **Latest audit:** pass 3, 2026-11-01, against `main` @ `4afc793` (merge of PR #6). See [Audit log](#audit-log).
 - **Names:** Project A = **P2P-AI-Nodes** (compute suppliers). Project B = **P2P-AI-Gateways** (control plane). `P2P-AI-Web/TypeScript` = frontend. `P2P-AI-Distributed/CPP/` (was `distributed-ai-model-network/`) = C++ distributed runtime (4th cluster). `p2p-ai-model-network/gateway` was a legacy Go gateway that **never compiled**; it is superseded by `P2P-AI-Gateways/Go` and was removed on 2026-11-08.
 - **Status legend:** ✅ implemented and verified by a recorded test/e2e run · 🟡 partial, simulated or only mock-verified · 📄 design/docs only · ⬜ not started · ⛔ deferred by ADR.
@@ -33,7 +33,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 | R-014 | Model selection by peer GPU/CPU power | W/A | ✅ | `P2P-AI-Web/TypeScript/src/lib/scoring.ts` (vitest); node model selection vectors (`P2P-AI-Nodes/spec/vectors.json` `select`, T-ND, same results in 5 languages). |
 | R-015 | Progress, ETA, stage status, comments | W/B | 🟡 | Gateways emit `: p2p` SSE status comments; web engine stage events. Python gateway omits lower-tier pre-stage progress. No ETA accuracy validation. |
 | R-016 | Simple latency improvements now | A/B | 🟡 | gzip between tiers, streaming, keep-alive in gateways. Stage 0 measurement in the Go gateway (2026-11-09): time to first token, dispatch wait, node first chunk, node-reported load, prompt evaluation and tokens/s on `/metrics` ([features/gateway-metrics.md](features/gateway-metrics.md)). No baseline recorded yet. See [latency-roadmap.md](latency-roadmap.md). |
-| R-017 | Open-source ready | D | 🟡 | Apache-2.0 `LICENSE` + `NOTICE` (owner decision 2026-11-02, copyright Johnathan Edward Brown); manifests declare `Apache-2.0`. Still to do: per-dependency licence review from the SBOM, and a CLA/DCO policy for contributions. |
+| R-017 | Open-source ready | D | 🟡 | Apache-2.0 `LICENSE` + `NOTICE` (owner decision 2026-11-02, copyright Johnathan Edward Brown); manifests declare `Apache-2.0`. Per-dependency licence review done 2026-11-17 (`scripts/licence_review.py`, [files/dependency-licences.md](files/dependency-licences.md)); still to do: a CLA/DCO policy for contributions and the `buffers` finding. |
 | R-018 | Compress prompts/files/inter-cluster messages | A/B | 🟡 | gzip between tiers in all gateways and nodes (`compression.{py,ts,rs}`, vectors `compression`, T-ND/T-GW; E2E-T). zstd/lz4 only in the C++ runtime, behind `-DHAVE_ZSTD/-DHAVE_LZ4`. No per-peer negotiation (R-042). |
 
 ## 2. Agentic surface
@@ -106,7 +106,7 @@ Evidence key: **T-GW** = gateway unit tests (`scripts\test-all.ps1`: Python 25+1
 
 1. **Sharded 4th-cluster inference is not bridged** and GPU backends (CUDA/ROCm/Vulkan/Metal) are not in the runtime; no llama.cpp (R-007, R-067).
 2. **TLS/mTLS unverified:** Rust gateway has no native TLS, C++ node is plain HTTP on Windows builds only, runtime mTLS does not build on Windows without OpenSSL (R-002, R-010, R-051).
-3. P2P Docker network topology passed its runtime validation on Windows 11 / Docker Desktop on 2026-11-07 with all five node images, including the no-fallback outage tests; Linux Docker Engine, CI, a real browser run and node execution attribution remain open (R-055). Scanner signatures not verified with cosign (R-056); per-dependency licence review and a CLA/DCO policy still open (R-017).
+3. P2P Docker network topology passed its runtime validation on Windows 11 / Docker Desktop on 2026-11-07 with all five node images, including the no-fallback outage tests; Linux Docker Engine, CI, a real browser run and node execution attribution remain open (R-055). Scanner signatures not verified with cosign (R-056); a CLA/DCO policy still open (R-017; the per-dependency licence review was done 2026-11-17).
 4. NodeBridge, rate limits and usage state are single-process/in-memory; web gateway mode uses one service key (R-032, R-034).
 5. AMD/Intel/Apple GPU detection mock-only; models must be pre-loaded in Ollama (R-001, R-067).
 6. Legacy folders not fully migrated (R-063): the C++ runtime and the protocol, peer-agent and database folders are still there. The broken legacy Go gateway was removed and the web app moved to `P2P-AI-Web/TypeScript/` on 2026-11-08.

@@ -19,7 +19,7 @@ if [[ -f P2P-AI-Distributed/CPP/Makefile ]]; then
   make -C P2P-AI-Distributed/CPP all
 fi
 
-for project in P2P-AI-Nodes/Python; do  # the Python gateway was removed (ADR-030)
+for project in P2P-AI-Nodes/Python; do  # the Python gateway was removed (ADR-031)
   if [[ -d "$project" ]]; then
     echo "==> Python syntax check: $project"
     python3 -m compileall -q "$project"

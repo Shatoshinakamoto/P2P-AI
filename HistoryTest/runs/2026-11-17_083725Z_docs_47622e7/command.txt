@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 /tmp/claude-0/-home-user/61cd5421-c16a-5ec4-8fbe-0544e52079a5/scratchpad/linkcheck.py docs/features/universal-accounts-design.md docs/DECISIONS.md docs/README.md docs/restructure/agentic-ide-plan.md docs/CHANGELOG.md

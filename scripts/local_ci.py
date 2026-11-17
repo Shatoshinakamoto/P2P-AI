@@ -156,6 +156,7 @@ class Step:
     packages: list[str] = field(default_factory=list)      # venv: extra pinned packages
     editable: list[str] = field(default_factory=list)      # venv: projects installed with -e
     if_tool: str = ""              # skip this step (not fail) when this tool is not on PATH
+    if_file: str = ""              # skip this step (not fail) when this worktree file is missing (older branches)
 
     def describe(self) -> str:
         """Return a short, output-free description used in statuses and logs."""
@@ -177,6 +178,7 @@ class Check:
     os: list[str] = field(default_factory=lambda: sorted(OS_NAMES))
     env: dict[str, str] = field(default_factory=dict)
     venv_on_path: bool = False     # put the check's venv first on PATH, so plain `python` is the venv
+    shared_cargo_target: bool = False  # CARGO_TARGET_DIR in workdir/cache (faster; breaks scripts that look in ./target)
 
 
 @dataclass
@@ -253,24 +255,25 @@ def _parse_step(raw: Any, where: str) -> Step:
     """Turn one raw step object into a validated Step."""
     if not isinstance(raw, dict):
         raise ConfigError(f"{where}: step must be an object")
-    allowed = {"run", "cwd", "ensure_file", "content", "venv", "requirements", "packages", "editable", "if_tool"}
+    allowed = {"run", "cwd", "ensure_file", "content", "venv", "requirements", "packages", "editable", "if_tool", "if_file"}
     unknown = set(raw) - allowed
     if unknown:
         raise ConfigError(f"{where}: unknown keys {sorted(unknown)}")
     if_tool = raw.get("if_tool", "")
     if if_tool and (not isinstance(if_tool, str) or not TOOL_RE.match(if_tool)):
         raise ConfigError(f"{where}: if_tool must be a tool name")
+    if_file = _rel_path(raw["if_file"], where) if "if_file" in raw else ""
     cwd = _rel_path(raw.get("cwd", "."), where) if "cwd" in raw else "."
     kinds = [k for k in ("run", "ensure_file", "venv") if k in raw]
     if len(kinds) != 1:
         raise ConfigError(f"{where}: a step needs exactly one of run, ensure_file, venv")
     if kinds[0] == "run":
-        return Step("run", argv=_argv(raw["run"], where), cwd=cwd, if_tool=if_tool)
+        return Step("run", argv=_argv(raw["run"], where), cwd=cwd, if_tool=if_tool, if_file=if_file)
     if kinds[0] == "ensure_file":
         content = raw.get("content", "")
         if not isinstance(content, str) or len(content) > 4096:
             raise ConfigError(f"{where}: content must be a string up to 4096 characters")
-        return Step("ensure_file", path=_rel_path(raw["ensure_file"], where), content=content, if_tool=if_tool)
+        return Step("ensure_file", path=_rel_path(raw["ensure_file"], where), content=content, if_tool=if_tool, if_file=if_file)
     if raw["venv"] is not True:
         raise ConfigError(f"{where}: venv must be true")
     reqs = [_rel_path(r, where) for r in raw.get("requirements", [])]
@@ -282,14 +285,14 @@ def _parse_step(raw: Any, where: str) -> Step:
     ):
         # SECURITY: extra packages must be pinned exactly (name==version), CLAUDE.md section 2.
         raise ConfigError(f"{where}: packages must be exact pins like pytest==8.4.2")
-    return Step("venv", requirements=reqs, packages=list(pkgs), editable=edit, cwd=cwd, if_tool=if_tool)
+    return Step("venv", requirements=reqs, packages=list(pkgs), editable=edit, cwd=cwd, if_tool=if_tool, if_file=if_file)
 
 
 def _parse_check(raw: Any, where: str) -> Check:
     """Turn one raw check object into a validated Check."""
     if not isinstance(raw, dict):
         raise ConfigError(f"{where}: check must be an object")
-    allowed = {"name", "steps", "cwd", "timeout_min", "os", "env", "venv_on_path", "comment"}
+    allowed = {"name", "steps", "cwd", "timeout_min", "os", "env", "venv_on_path", "shared_cargo_target", "comment"}
     unknown = set(raw) - allowed
     if unknown:
         raise ConfigError(f"{where}: unknown keys {sorted(unknown)}")
@@ -320,8 +323,11 @@ def _parse_check(raw: Any, where: str) -> Check:
         raise ConfigError(f"{where}: venv_on_path must be true or false")
     if venv_on_path and not any(s.kind == "venv" for s in steps):
         raise ConfigError(f"{where}: venv_on_path needs a venv step")
+    shared_target = raw.get("shared_cargo_target", False)
+    if not isinstance(shared_target, bool):
+        raise ConfigError(f"{where}: shared_cargo_target must be true or false")
     cwd = _rel_path(raw["cwd"], where) if "cwd" in raw else "."
-    return Check(name, steps, cwd, timeout, list(oses), dict(env), venv_on_path)
+    return Check(name, steps, cwd, timeout, list(oses), dict(env), venv_on_path, shared_target)
 
 
 def load_config(path: Path) -> Config:
@@ -724,7 +730,9 @@ class Runner:
         venv_bin = venv_dir / ("Scripts" if IS_WINDOWS else "bin")
         venv_py = venv_bin / ("python.exe" if IS_WINDOWS else "python")
         extra = dict(check.env)
-        extra.setdefault("CARGO_TARGET_DIR", str(cache / "cargo-target"))
+        if check.shared_cargo_target:
+            # Opt-in only: scripts that look for binaries in ./target (gateway conformance) break otherwise.
+            extra.setdefault("CARGO_TARGET_DIR", str(cache / "cargo-target"))
         env = child_env(extra, [venv_bin] if check.venv_on_path else [])
         log_path = run_dir / f"{check.name}.log"
 
@@ -741,6 +749,14 @@ class Runner:
                 head = f"\n==> [{utc_now()}] step {i}: {step.describe()}\n"
                 log.write(head.encode())
                 log.flush()
+                if step.if_file:
+                    try:
+                        present = inside(wt, step.if_file).exists()
+                    except ConfigError:
+                        present = False
+                    if not present:
+                        log.write(f"skipped: {step.if_file} is not in this commit\n".encode())
+                        continue
                 if step.if_tool and shutil.which(step.if_tool, path=env.get("PATH")) is None:
                     log.write(f"skipped: {step.if_tool} is not installed\n".encode())
                     continue
@@ -794,7 +810,12 @@ class Runner:
                 return code
         args = [str(venv_py), "-m", "pip", "install", "-q", "--disable-pip-version-check"]
         for req in step.requirements:
-            args += ["-r", str(inside(wt, req))]
+            path = inside(wt, req)
+            if not path.exists():
+                # Older branches may predate a project folder; its own tests are then absent too.
+                log.write(f"skipped requirements: {req} is not in this commit\n".encode())
+                continue
+            args += ["-r", str(path)]
         for ed in step.editable:
             args += ["-e", str(inside(wt, ed))]
         args += step.packages

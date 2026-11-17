@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "backend_registry.hpp"
 #include "ed25519_verifier.hpp"
 #include "mtls_transport.hpp"
 #include "result.hpp"
@@ -62,6 +63,10 @@ struct StageWorkerOptions {
   uint32_t layer_begin = 0, layer_end = 0;
   uint32_t n_ctx = 512;
   int32_t threads = 0;  // 0 = hardware concurrency
+  // Compute device for this stage (--backend, --gpu-device). Default CPU; a GPU kind is used exactly or the
+  // binary refuses to start (ggml_stage.hpp).
+  BackendKind backend = BackendKind::kCpu;
+  uint32_t gpu_device = 0;  // index among devices of `backend`, 0-63
   // Limits and deadlines.
   uint32_t max_sessions = 0;  // 0 = serve until stopped
   int accept_timeout_ms = 1000;  // accept poll + handshake deadline

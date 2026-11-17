@@ -50,7 +50,7 @@ INSECURE - DEV ONLY).
 
 ## 4. Other gateways (removed)
 
-The Python, TypeScript and Rust gateways and NodeBridge were removed on 2026-11-17 (ADR-030); the Go gateway above is the
+The Python, TypeScript and Rust gateways and NodeBridge were removed on 2026-11-17 (ADR-031); the Go gateway above is the
 only gateway. The TypeScript gateway's code is now `decentralized/gateway-core`, built and tested with `npm ci && npm test`
 in that folder, and used only by the decentralized gateway.
 

@@ -10,7 +10,7 @@ cd "$root"
 step() { echo "==> $1"; }
 
 step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
-# The Go gateway is the only gateway (ADR-030); the Python, TypeScript and Rust gateways and NodeBridge were removed.
+# The Go gateway is the only gateway (ADR-031); the Python, TypeScript and Rust gateways and NodeBridge were removed.
 # Its TypeScript core lives on as a library of the decentralized gateway (decentralized/gateway-core).
 step "Gateway core TS (decentralized)"; (cd decentralized/gateway-core && npm ci && npm test)
 # The gateway contract checked on loopback with a mock node (docs/commands/gateway-conformance.md).
@@ -33,6 +33,6 @@ if [[ "${1:-}" == "--e2e" ]]; then
   step "E2E matrix"
   pwsh -NoProfile -File scripts/e2e-matrix.ps1
   # TODO: the tier + web live run (e2e-tiers.ps1) needed NodeBridge's fake hardware profiles and was removed
-  # with it (ADR-030); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
+  # with it (ADR-031); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
 fi
 echo "All component tests passed."

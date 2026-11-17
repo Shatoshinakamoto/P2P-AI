@@ -56,7 +56,7 @@ between folders. New files go in the group below that fits them.
 | File | Image |
 |---|---|
 | `Dockerfile.gateway` | The Go reference gateway |
-| `Dockerfile.gateway.go` | The same Go gateway, picked by `GATEWAY_LANG=go` (the only value since ADR-030) |
+| `Dockerfile.gateway.go` | The same Go gateway, picked by `GATEWAY_LANG=go` (the only value since ADR-031) |
 | `Dockerfile.node.<lang>` | A node picked by `NODE_LANG`: `go`, `python`, `rust`, `typescript`, `cpp` |
 | `Dockerfile.node` | Test tools: the mock Ollama and the smoke tests (`p2p-ai/node:dev`) |
 | `Dockerfile.sandbox` | The sandbox runner, small base |
@@ -160,7 +160,7 @@ The same workflow runs the per-language unit/integration suites (Go, Rust, C++, 
 by hand on a maintainer's Docker host for now.
 
 NodeBridge (`Dockerfile.bridge`, `bridge_keygen.py`, `requirements/bridge.*`) and the Python, Rust and TypeScript gateway
-images were removed on 2026-11-17 (ADR-030); the Go gateway is the only gateway.
+images were removed on 2026-11-17 (ADR-031); the Go gateway is the only gateway.
 
 ### Node overload threshold
 `P2P_NODE_MAX_CPU_UTIL_PCT` (default in this stack: `100`, allowed 1-100) sets the node's CPU overload threshold. The node measures load as 1-minute loadavg / CPU count, so on a host that just built the images (CI runners) the normal 95% default would refuse jobs. Use a lower value to exercise the overload policy. Production nodes should keep the default.

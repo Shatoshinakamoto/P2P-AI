@@ -9,7 +9,7 @@ in the repository.)
 
 ```
 P2P-AI/
-├── P2P-AI-Gateways/                # the Go gateway (the only gateway, ADR-030) and its conformance suite
+├── P2P-AI-Gateways/                # the Go gateway (the only gateway, ADR-031) and its conformance suite
 ├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
 ├── P2P-AI-Distributed/CPP/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
 ├── P2P-AI-Web/TypeScript/       # Next.js web app

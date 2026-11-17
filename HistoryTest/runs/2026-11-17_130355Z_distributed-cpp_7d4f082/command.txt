@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Distributed/CPP`, as an argument list (no shell)
+bash -c cmake -S . -B /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/cppbuild -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/cppbuild -j8 2>&1 | tail -3 && ctest --test-dir /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/cppbuild --output-on-failure 2>&1 | tail -20

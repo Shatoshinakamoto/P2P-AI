@@ -697,6 +697,16 @@ int main() {
     CHECK(!with("--n-ctx", "8").ok());
     CHECK(!with("--threads", "99999999999999999999999").ok());  // overflow
     CHECK(!with("--bogus", "1").ok());
+    // --backend / --gpu-device (GPU stages): exact names only, no "auto", no lists, bounded index
+    CHECK(ok.ok() && ok.value().backend == BackendKind::kCpu && ok.value().gpu_device == 0);  // default CPU
+    { auto v = with("--backend", "vulkan"); CHECK(v.ok() && v.value().backend == BackendKind::kVulkan); }
+    { auto v = with("--backend", "hip"); CHECK(v.ok() && v.value().backend == BackendKind::kRocm); }
+    { auto v = with("--gpu-device", "1"); CHECK(v.ok() && v.value().gpu_device == 1); }
+    CHECK(!with("--backend", "auto").ok());
+    CHECK(!with("--backend", "vulkan,cpu").ok());
+    CHECK(!with("--backend", "Vulkan").ok());
+    CHECK(!with("--gpu-device", "64").ok());
+    CHECK(!with("--gpu-device", "-1").ok());
     auto missing = base;
     missing.erase(missing.begin() + 18, missing.begin() + 20);  // drop --ledger
     auto m = parse_stage_worker_args(missing);
@@ -820,6 +830,11 @@ int main() {
     CHECK(!with({"--bogus", "1"}).ok());
     CHECK(!with({"stray"}).ok());
     CHECK(!with({"--threads"}).ok());
+    { auto v = with({"--backend", "rocm", "--gpu-device", "2"});
+      CHECK(v.ok() && v.value().backend == BackendKind::kRocm && v.value().gpu_device == 2); }
+    CHECK(!with({"--backend", "auto"}).ok());
+    CHECK(!with({"--backend", ""}).ok());
+    CHECK(!with({"--gpu-device", "99"}).ok());
   }
   {  // 22. plan_b64 decoding
     using namespace p2pgpu_test;

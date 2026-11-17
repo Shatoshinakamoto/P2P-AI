@@ -1,4 +1,4 @@
-# Node workspace tools (Go node, MCP host)
+# Node workspace tools (Go and Python nodes, MCP host)
 
 Code: `P2P-AI-Nodes/Go/internal/node/toolhost.go` (the supervisor and MCP client), `toolhost_linux.go` and
 `toolhost_other.go` (process attributes, network namespace), `toolkits.go` (the built-in toolkit and its pinned
@@ -209,6 +209,52 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+### File history of project copies (Go node, added 2026-11-17)
+
+After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
+`.hist-<copy id>.jsonl` beside the copy under `workspace_root`: `created` / `changed` (`write_file`; an identical
+write records nothing), `mkdir`, `moved` (with `from`), `deleted`, `restored` (`workspace_restore`, with a file count),
+and `synced` after each `workspace_materialize` (version and file count). Each line holds the time, path, sizes and,
+for text files up to 1 MiB, lines added and removed; never contents (NODE-SPEC 9.2). The loopback status server serves
+it: `GET /changes` lists the copies with a history, `GET /changes?workspace=<id>&limit=N` the entries, newest first.
+The desktop app's Files and history page reads it. The file is owner-only, never written through a link, cut to its
+newest half above 1 MiB, survives restarts and goes with the copy (`workspace_drop`, `workspace_prune`). Tests:
+`internal/node/file_history_test.go` ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+```text
+$ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'
+{"object":"list","workspace":"prj-0123...","data":[
+ {"time":1794900000,"kind":"changed","path":"src/main.go","bytes_before":30,"bytes_after":58,"added":1,"removed":1,"lines":true,"source":"tool","tool":"write_file"},
+ {"time":1794899990,"kind":"synced","bytes_before":0,"bytes_after":0,"added":0,"removed":0,"lines":false,"files":12,"version":3,"source":"sync"}]}
+```
+
+### Python node (TandemForge's embedded node, 2026-11-17)
+
+The Python node (`P2P-AI-Nodes/Python`, the node TandemForge embeds) runs the same toolkit the same way, so a gateway
+cannot tell the two apart. Code: `p2pnode/toolhost.py` (supervisor, MCP client, `workspace_tool`), `p2pnode/toolkit.py`
+(file pins, manifest pin, tool table) and the toolkit files in `p2pnode/toolkits/fs_workspace/`, a byte-for-byte copy
+of the Go node's `toolkits/fs-workspace/`. Tests: `tests/test_toolhost.py`.
+
+- **Same configuration.** The `mcp_host` block of `node.json` has the Go node's keys, defaults and ranges (table in
+  section 4). It needs `workspace_root`; a bad value is a config error and a toolkit that cannot start stops the node
+  with exit code 2, as on the Go node.
+- **Same checks before the call** (`run_workspace_tool`): the tool table, read-only rule, snapshot tools on `prj-`
+  copies only, path arguments (`workspace.valid_path` plus the `.p2p-tmp-` prefix), 4 MiB of arguments, `lstat` of
+  the workspace folder, the copy's lock (busy answers `unavailable`), and the deadline rule. The node's policy
+  (mode and origin) runs first, as for every workspace command. Results are flat, with `untrusted: true`.
+- **Same child.** The same Node.js flags, minimal environment, handshake, manifest digest, message size cap, refused
+  child requests, sanitized stderr, ping, restart backoff and crash-loop limit. On Linux the child gets an empty
+  network namespace (`network_isolation` auto/required, through `os.unshare` before exec) and dies with the node;
+  on Windows it has no console window.
+- **Pinned files.** Python has no `go:embed`, so `toolkit.py` pins the SHA-256 of every toolkit file. The node hashes
+  the files before each start and writes the checked bytes, not the files on disk, into a fresh 0700 folder with
+  0400 files. A changed file keeps the tools off. The manifest digest is computed with Go's JSON encoding, so the
+  same pinned digest serves both nodes.
+- **Advertised while running.** `tools_v1` and the `tools` description are in `capabilities.workspace` only while the
+  toolkit runs; the node re-sends its capabilities at the next heartbeat when that changes.
+- **TandemForge** turns the tools on only when its owner enabled project copies and a Node.js 22.13+ binary is found
+  (`toolhost.find_node()` resolves it once to an absolute path); otherwise the tools stay off.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): the arguments come from a model that may be steered by prompt injection; the workspace
@@ -360,6 +406,8 @@ and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools"
 ```sh
 cd P2P-AI-Nodes/Go && go test -race ./...                       # needs node 22.13+ on PATH, else these tests skip
 cd P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace && npm test   # or: node --test test/*.test.mjs
+cd P2P-AI-Nodes/Python && python -m pytest -q tests/test_toolhost.py  # real-toolkit tests skip without node 22.13+
+python3 scripts/python_node_delta_e2e.py --tools                  # Python node + real Go gateway (docs/commands)
 ```
 
 ### Changing the toolkit
@@ -368,7 +416,9 @@ Any change to a tool's name, description or schema changes the manifest digest, 
 fails. Bump the toolkit version (in `tools.mjs`, `package.json`, `package-lock.json` and `toolkits.go`), review the change,
 and pin the new digest that the test prints. Handler-only changes keep the digest. Then bring the gateway's copy of the
 table (`builtinWorkspaceTools`) in line: `TestWorkspaceToolTableMatchesToolkit` in the Go gateway compares its names,
-write flags, descriptions and schemas with `tools.mjs`.
+write flags, descriptions and schemas with `tools.mjs`. Copy the changed files to the Python node's
+`p2pnode/toolkits/fs_workspace/` and update the pins in `p2pnode/toolkit.py` (`FILES`, `MANIFEST_SHA256`, `VERSION`,
+`TOOLS`); `test_toolkit_files_match_their_pins_and_the_go_copy` fails until both copies and the pins agree.
 
 ## 5. Dependencies
 
@@ -394,8 +444,11 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - `openSame` and the atomic write close the link races the node can see; a local user who can write into the
   workspace root can still race intermediate folders. The workspace root should be owned by the node's user, mode
   0700.
-- Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
-  then answer `unavailable`).
+- Go node: tools are advertised at registration; a toolkit that stops later is still listed until the node
+  re-registers (calls then answer `unavailable`). The Python node re-sends its capabilities at the next heartbeat.
+- Python node: the network namespace needs a kernel that allows unprivileged user namespaces (the same as the Go
+  node); the set-up runs between fork and exec in a threaded process and uses system calls only. The PyInstaller
+  build of the Python node ships the toolkit files, but Node.js itself is not bundled.
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
 - There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
   directly through these routes. In agent runs every write call waits for an approval ([agent-runs.md](agent-runs.md#approvals)). Nothing reaches the project until an editor runs the delta.
@@ -404,6 +457,9 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.
 - Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
   `unavailable` (503) until it is back.
+
+* File history (2026-11-17): Go node only, project copies only; changes made by a sandbox job or a process session
+  are not in it, and line counts are multiset counts (a moved line is not counted as a change).
 
 ## 7. Troubleshooting
 
@@ -417,6 +473,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 | `network_isolation "required" is only supported on Linux` | Use `auto` or `off` on Windows and macOS. |
 | Calls answer `unavailable` "the workspace is busy" | A copy, delta or another call of that workspace is running; retry. |
 | Calls answer `deadline_exceeded` | The tool took longer than `timeout_ms` or `call_timeout_s`; narrow the search or raise the timeout. |
+| Python node: `a toolkit file does not match its pinned digest` | The files under `p2pnode/toolkits/fs_workspace/` were changed; reinstall the node or restore them from the release. |
 | Log `the toolkit failed 5 times in 10m0s; workspace tools stay off` | Look at the `workspace tools: toolkit:` lines before it, fix the cause, restart the node. |
 | JS tests fail with `ERR_ACCESS_DENIED` on another machine | The tests must run from a folder without `,` or `*` in its path. |
 | Gateway answers 503 `service_unavailable` on `…/workspace/tools` | Set `GATEWAY_WORKSPACE_TOOLS=true` (and `GATEWAY_WORKSPACE_SYNC=true`). |

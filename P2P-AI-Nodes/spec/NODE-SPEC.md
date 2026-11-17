@@ -573,12 +573,35 @@ wait for a result; when more arrive the oldest waiting one is recorded as `forwa
 GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
 TypeScript and C++ follow with conformance vectors.
 
+### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
+For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in
+it: after every successful (`is_error` false) `workspace_tool` call of `write_file` (`created` or `changed`; a write
+that leaves the bytes the same records nothing), `make_directory` (`mkdir`, only when the folder is new),
+`move_path` (`moved`, with `from`), `delete_path` (`deleted`) and `workspace_restore` (`restored`, `files` = files put
+back plus removed), and after every `workspace_materialize` (`synced`, with `version` and `files`). Each entry:
+`time` (unix seconds), `kind`, `path` (workspace-relative; the new path for `moved`), `from`, `dir` (the path is a
+folder), `bytes_before`, `bytes_after`, `added` and `removed` (line counts, counted as multisets of lines so equal to
+a line diff when no line moved) with `lines` true when they are known (regular text files of at most 1 MiB without
+NUL bytes, read without following links), `files`, `version`, `source` (`tool` or `sync`) and `tool`.
+**Metadata only:** file contents are read only to count lines and are never stored or served (CWE-200).
+
+`GET /changes` answers `{"object":"list","data":[{"workspace","last_time","bytes"}]}`, the copies with a history,
+most recently changed first. `GET /changes?workspace=<id>&limit=N` (N 1 to 1000; missing or out of range means 200)
+answers `{"object":"list","workspace":id,"data":[...]}`, newest first; an id that is not a copy id answers 400 before
+any file is opened (CWE-22). Methods other than GET answer 405; a node without the history answers 404.
+
+The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner-only, created without following a
+link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
+`workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
+Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
+Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
@@ -594,6 +617,15 @@ gateway behind NAT (`https://<id>.reach.p2p-ai.invalid:PORT`). TLS still checks 
 and the pins end to end, so the forwarder and the relay carry only encrypted bytes. It needs an `https://` gateway URL
 and is refused with `discovery: "auto"`; any other value is a config error. Empty: a direct connection. The Go node's
 `gateway_proxy` (an HTTP CONNECT relay) is the other way to reach such a gateway.
+
+`reach` (object; **Python node only**, added 2026-11-17 for ADR-026 phase 2b): the node's own relay dial, so no
+`p2preach dial` process is needed. `relays` (0 to 4 distinct `https://host[:port][/]` URLs, default `[]` = off; public
+hosts only unless `allow_private_relay` is `true`; never link-local, multicast or a relay name), `ca_file` (PEM bundle
+for the relays' certificates, default the system roots), `allow_private_relay` (boolean, default `false`). Relays need a
+`gateway_url` of the form `https://<gateway id>.reach.p2p-ai.invalid[:PORT]` and are refused together with
+`gateway_dial` or `discovery: "auto"`. The node then listens on 127.0.0.1 (a random port) and carries each gateway
+connection through the first relay that answers `DIAL`; TLS to the gateway stays end to end as with `gateway_dial`.
+Guide: `docs/features/python-node-reach.md`.
 
 `max_ram_util_pct` (number 1-100, default 95; all five nodes): RAM use above this refuses `load_model` and
 `run_inference` with `overloaded` (section 4). 100 turns the RAM check off. Anything else is a config error.

@@ -1,0 +1,21 @@
+CSP header: content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+route /: root children=1 elements-with-style=2
+route /approvals: root children=1 elements-with-style=1
+route /auto-improve: root children=1 elements-with-style=1
+route /auto-train: root children=1 elements-with-style=1
+route /autopilot: root children=1 elements-with-style=1
+route /chat: root children=1 elements-with-style=1
+route /clusters: root children=1 elements-with-style=1
+route /diagnostics: root children=1 elements-with-style=1
+route /gateways: root children=1 elements-with-style=1
+route /mcp: root children=1 elements-with-style=1
+route /models: root children=1 elements-with-style=1
+route /p2p-ai: root children=1 elements-with-style=1
+route /projects: root children=1 elements-with-style=1
+route /rooms: root children=1 elements-with-style=1
+route /settings: root children=1 elements-with-style=13
+route /tasks: root children=1 elements-with-style=1
+route /workspaces: root children=1 elements-with-style=1
+ROUTES 17 RENDERED 17 CSP_VIOLATIONS 0 CSP_CONSOLE_ERRORS 0
+inline script ran: false | markup style color: rgb(226, 232, 240) | csp console messages: 2
+passed: 2 (walk, control)

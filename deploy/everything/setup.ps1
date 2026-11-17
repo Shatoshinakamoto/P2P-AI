@@ -24,6 +24,10 @@ param(
 $ErrorActionPreference = "Stop"
 function Stop-Setup([int]$Code, [string]$Msg) { [Console]::Error.WriteLine("setup: $Msg"); exit $Code }
 
+# Deprecation notice (ADR-025, 2026-11-17): replaced by deploy/volunteer and the desktop app; still works until
+# the release after 2026-11-17. stderr only, so output parsing and exit codes are unchanged.
+[Console]::Error.WriteLine("setup: NOTE deploy/everything is deprecated (ADR-025) and will be removed after the next release; use deploy/volunteer or the P2P-AI desktop app")
+
 # SECURITY: names reach a container command line, so allow only host-name characters (CWE-88).
 if ($Names -notmatch '^[A-Za-z0-9.,:-]+$') { Stop-Setup 1 "-Names may hold only letters, digits, . , : -" }
 foreach ($t in "docker", "python") { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { Stop-Setup 3 "missing tool: $t" } }

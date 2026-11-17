@@ -64,9 +64,9 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Component | Canonical source | Language / responsibility |
 |---|---|---|
 | Primary gateway | `P2P-AI-Gateways/Go/` | Go: reference control plane and first production candidate |
-| Gateway parity ports | removed 2026-11-17 (ADR-030) | Go is the only gateway; the TypeScript code is now `decentralized/gateway-core` |
+| Gateway parity ports | removed 2026-11-17 (ADR-031) | Go is the only gateway; the TypeScript code is now `decentralized/gateway-core` |
 | Compute nodes | `P2P-AI-Nodes/Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/` | Five node implementations implementing NODE-SPEC; Ollama adapter and local policy |
-| Protocol translation | removed 2026-11-17 (ADR-030) | NodeBridge is gone; nodes attach to the Go gateway's node port |
+| Protocol translation | removed 2026-11-17 (ADR-031) | NodeBridge is gone; nodes attach to the Go gateway's node port |
 | Web frontend | `P2P-AI-Web/TypeScript/` | TypeScript / Next.js: user/admin UX; must route inference through gateway mode |
 | Distributed runtime | `P2P-AI-Distributed/CPP/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
 | Shared protocol | `P2P-AI-Nodes/spec/`, `P2P-AI-Distributed/CPP/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
@@ -395,7 +395,8 @@ Current code has four gateway implementations and five node implementations. Nod
 
 ## 6. P4 — Operations, security and release readiness
 
-- [ ] Add OpenTelemetry trace IDs across web → gateway → bridge → node → Ollama; never log prompts, API keys, private seeds or raw activations.
+- [x] Add OpenTelemetry trace IDs across gateway → node → Ollama; never log prompts, API keys, private seeds or raw activations. Done 2026-11-17 for the Go gateway (opt-in, docs/features/request-tracing.md).
+- [ ] Tracing follow-ups: the website starts traces and sends `traceparent`; Python, TypeScript and Rust gateways; federated member gateways join the hub's trace; an explicit `max_traces` for the local viewer.
 - [ ] Structured JSON logs with event IDs, peer IDs, job IDs, stage IDs, model digest, timings and sanitized errors.
 - [ ] Prometheus metrics for node/bridge/gateway queue, active jobs, retries, timeouts, inference tokens/sec, memory and failures.
 - [ ] Load tests: ramp concurrency, burst traffic, long prompt, long generation, slow worker, slow Ollama, bridge overload and gateway saturation.
@@ -552,7 +553,7 @@ Rules:
 - Network and control/data plane: [docs/universal-architecture.md](docs/universal-architecture.md)
 - Gateway contract: [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md)
 - Node contract and vectors: [P2P-AI-Nodes/spec/NODE-SPEC.md](P2P-AI-Nodes/spec/NODE-SPEC.md), [vectors.json](P2P-AI-Nodes/spec/vectors.json)
-- Node attachment: [docs/api/node-port.md](docs/api/node-port.md) (NodeBridge removed, ADR-030)
+- Node attachment: [docs/api/node-port.md](docs/api/node-port.md) (NodeBridge removed, ADR-031)
 - Docker topology: [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md)
 - Real P2P smoke: [docs/commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)
 - C++ runtime TODO: [P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.md)

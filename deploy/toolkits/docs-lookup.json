@@ -1,0 +1,22 @@
+{
+  "registry_version": 1,
+  "name": "docs-lookup",
+  "version": "0.1.0",
+  "kind": "net",
+  "status": "available",
+  "description": "Look up current library documentation with the service the gateway operator chose (GATEWAY_NET_DOCS_URL, for example Context7's text API): `docs_lookup` fills the library and topic into the operator's https address and sends it to an approved node's web runner as a web_fetch. The library name and topic leave for that host; same approval rule as web_search. Off unless GATEWAY_NET_TOOLS is on and the template is set. For offline help use the offline-docs toolkit.",
+  "tools": [
+    {
+      "name": "docs_lookup",
+      "access": "net"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [],
+  "docs": "docs/features/web-search.md",
+  "owner": "thread: Finish housekeeping and leftover work",
+  "added": "2026-11-17",
+  "requested_by": "Pheonix, 2026-11-11 (volunteer nodes that browse and search: Context7, web search), design step 6"
+}

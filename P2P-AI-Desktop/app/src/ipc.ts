@@ -84,6 +84,25 @@ export function compose(dir: string, action: "start" | "stop", onLine: (line: st
 
 /** One container of this setup (`docker compose ps`), names allow-listed in Rust. */
 export interface ContainerRow { service: string; state: string; status: string; health: string; image: string }
+/** One event from a connectivity agent's log (masked in Rust). */
+export interface ReachEvent { at: string; ok: boolean; detail: string }
+/** What a connectivity agent reports (ADR-026 phase 5). */
+export interface AgentStatus {
+  lines: number; relay: ReachEvent | null; rendezvous: { n: number; last: ReachEvent }[];
+  punch_ok: number; punch_failed: number; last_punch: ReachEvent | null; direct: number; relayed: number;
+  portmap: ReachEvent | null; path: string;
+}
+export interface ReachSetup {
+  gateway_relay: string; gateway_rendezvous: string[]; reach_name: string; node_relays: string[]; node_rendezvous: string[]; image: string;
+}
+export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null }
+export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
+export interface NatReport { ipv4: NatFamily; ipv6: NatFamily }
+/** This setup's relays and rendezvous services, and what its connectivity agents report. Read-only. */
+export const reachStatus = (dir: string) => call<ReachStatus>("reach_status", { dir });
+/** Runs the NAT check through the reach image; `usepublic` also asks Google's and Cloudflare's STUN servers. */
+export const natCheck = (dir: string, usePublic: boolean) => call<NatReport>("nat_check", { dir, public: usePublic });
+
 /** This setup's containers. Read-only. */
 export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
 /** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */
@@ -310,3 +329,24 @@ export interface SetupInfo { items: InfoItem[]; secrets_dir: string; set_up: boo
 export const setupDetails = (dir: string) => call<SetupInfo>("setup_details", { dir });
 /** One showable secret of this setup, only when the person pressed Show or Copy. `name` is a fixed id. */
 export const revealSecret = (dir: string, name: string) => call<string>("reveal_secret", { dir, name });
+/** One connection an isolation probe tried (core security.rs). */
+export interface ProbeCheck { check: string; target: string; expect: string; ok: boolean; detail: string }
+/** One isolation probe's run: verdict is "isolated" only with its summary line, exit 0 and no failed check. */
+export interface ProbeResult {
+  probe: string; network: string; verdict: "isolated" | "not_isolated" | "error"; checks: ProbeCheck[]; failed: number; error: string;
+}
+/** Runs this setup's isolation probes again, one short-lived container per internal network. Read-only. */
+export const isolationCheck = (dir: string) => call<ProbeResult[]>("isolation_check", { dir });
+/** One request a web tool sent out through the egress proxy. Never a body or a header. */
+export interface EgressRow { time: string; kind: string; host: string; outcome: string; refused: boolean; bytes_up: number; bytes_down: number; ms: number }
+/** The egress proxy's request lines, newest first; `enabled` is false when this setup has no web tools. */
+export interface EgressLog { enabled: boolean; rows: EgressRow[]; error: string }
+export const egressLog = (dir: string) => call<EgressLog>("egress_log", { dir });
+/** How this computer's node reaches its gateway, from .env (core network.rs); every value already shape-checked. */
+export interface NodeLink {
+  has_node: boolean; gateway_id: string; address: string; path: "local" | "remote" | ""; tls: "pin" | "ca" | "system" | "none" | "";
+  pin_short: string; node_name: string; node_scale: number; notes: string[];
+}
+export interface NodeLinkView { link: NodeLink; node: NodeStatus | null; node_error: string }
+/** The node's gateway link and whether the node is joined now. Read-only. */
+export const nodeLink = (dir: string) => call<NodeLinkView>("node_link", { dir });

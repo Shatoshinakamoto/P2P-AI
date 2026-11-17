@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-17, GPU stages)
+- `GgmlStageConfig::backend` / `gpu_device_index` and `--backend` / `--gpu-device` on both stage binaries: one GPU device per stage through ggml, CPU fallback per op, host memory for weights the device cannot use, free-memory check before allocation, fail closed on a missing backend or device. Tests: root docs/CHANGELOG.md, 2026-11-17.
 ### Changed (2026-11-08, SPIFFE peer identity) -- breaking for node certificates
 - `MtlsTransport` takes the peer id from the certificate's one URI SAN, a SPIFFE ID `spiffe://<trust-domain>/peer/<id>` (new header `spiffe_id.hpp`, strict SPIFFE ID rules), instead of the subject CN. The CN is ignored. A certificate with no URI SAN, two URIs, two SAN extensions, a malformed SPIFFE ID or an embedded NUL byte fails the handshake. New `MtlsTransport::Config::trust_domain` pins the trust domain; empty accepts any domain under the pinned CA.
 - `p2p_stage_worker` and `p2p_stage_head`: new optional `--trust-domain DOMAIN`; `--peer-id` is now `[A-Za-z0-9._-]{1,128}` (no `:`, which a SPIFFE path cannot hold).

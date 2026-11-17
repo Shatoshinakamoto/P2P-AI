@@ -1,7 +1,7 @@
 # Node port and federation hub port
 
 These are the routes machines use to join a gateway: P2P nodes on the **node port**, member gateways on the **federation
-hub port**. (The legacy NodeBridge adapter was removed with ADR-030.) People and apps never call them. The main API is on
+hub port**. (The legacy NodeBridge adapter was removed with ADR-031.) People and apps never call them. The main API is on
 [gateway.md](gateway.md).
 
 The direction matters: **the node always calls the gateway.** There is no route for "the gateway sends a job to the
@@ -121,7 +121,7 @@ labelled `verification: self_reported`.
 ## NodeBridge (removed)
 
 NodeBridge translated between NODE-SPEC nodes and the older gateway contract for the Python, TypeScript and Rust
-gateways. It was removed with them on 2026-11-17 ([ADR-030](../DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge));
+gateways. It was removed with them on 2026-11-17 ([ADR-031](../DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge));
 nodes attach to the Go gateway's node port above. The last commit with its source is 56e497b.
 
 ## Test evidence

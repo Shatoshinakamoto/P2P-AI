@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "363d2dd0d176a0d59aa5be1959971ea2f2103665b96a39b1c70346671b7ff6ac",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "b5305eabdecdf9cae5e7e15efa48e24740bd2866f5dc604d0803f6dd335dff44",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "9983e9923895d3af81269773c2648fa4124f5828d475b0baa38522a3bedd2e35",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "6d8c5c8f3d7684adb070417bd608d01ae90aa3dc26a65af03ffda4955f38d9a3",
+   "size": 24
+  },
+  "results/summary.txt": {
+   "sha256": "f211bc07f7e0f060f586bb3e2c381e4ed0e48444b77117c27b4ce0c7e033478e",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d7a8b2a7901ea4b6896cc57be580510ffc74ac693ebb1b24c1404e290f80343",
+  "run_id": "2026-11-17_090328Z_web_db23e15"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "db23e15007d3ac77200ecd8f787c9cc1ac76648e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:04:00Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090400Z_web_db23e15",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "npm audit of the web app after the Next.js bump",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

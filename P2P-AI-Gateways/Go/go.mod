@@ -2,6 +2,11 @@ module github.com/p2p-network-gpu/p2p-ai-gateway
 
 go 1.26.0
 
+// SECURITY: build with Go 1.27.4 or newer. Go 1.26.0-1.26.10 have standard library vulnerabilities that reach
+// the gateway and the account service (govulncheck, 2026-11-17; docs/SECURITY-LOG.md). The go command
+// fetches this toolchain when the installed one is older (GOTOOLCHAIN=auto).
+toolchain go1.27.4
+
 require (
 	github.com/alicebob/miniredis/v2 v2.40.0
 	github.com/redis/go-redis/v9 v9.23.0

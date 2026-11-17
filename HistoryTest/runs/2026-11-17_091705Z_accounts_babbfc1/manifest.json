@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc05d6f8bb95e6951b1a1b0b1cdfb5b002e3397cd10a6b96c903088923871279",
+   "size": 1638
+  },
+  "command.txt": {
+   "sha256": "ed001e686c60cfa98eb20cce487b9fb4f394f686a16e20609307c372aa902f46",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "fa8379e5acf2fd08f50b7ba45c5d91c8fdac37f2974de739133c4d68c9252abc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1ed3b2025f6b0f58dcdff675ddb3384b445d60edbe2d0b8ba4d462c35bbd8fa4",
+   "size": 640
+  },
+  "results/summary.txt": {
+   "sha256": "b957ee2701583d19a66cbb15929d73e679ec8718b97c072d4b1fb8c155a69534",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "406d96671ef6a9b7c9506fa73d6d87743392ede012b3df3dd26b71c5f8666bbe",
+  "run_id": "2026-11-17_091524Z_gateway_babbfc1"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "babbfc1340728b866685f65d899a701c1c1922f5",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:17:05Z",
+  "dirty": false,
+  "duration_s": 9.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091705Z_accounts_babbfc1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real Go gateway accepts tokens from the real account service",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

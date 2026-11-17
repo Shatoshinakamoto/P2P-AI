@@ -2,7 +2,7 @@
 """run.py -- run the gateway API conformance suite against the Go gateway (and, opt-in, the decentralized gateway).
 
 Purpose: the gateway contract (P2P-AI-Gateways/SPEC.md) checked from outside the code, request by request. Since
-ADR-030 (2026-11-17) the Go gateway is the only gateway; the Python, TypeScript and Rust gateways were removed. The
+ADR-031 (2026-11-17) the Go gateway is the only gateway; the Python, TypeScript and Rust gateways were removed. The
 decentralized gateway (decentralized/gateway, built on decentralized/gateway-core) can be checked against the same
 cases with --gateway dts. This runner starts each selected gateway on loopback with a
 deterministic mock node (mock_node.py), sends the requests in cases.json, and checks status codes, error codes,
@@ -60,7 +60,7 @@ import mock_node  # local module next to this file, found through sys.path above
 ALL_GATEWAYS = ("go",)
 # "dts" = decentralized/gateway (the gateway-core TypeScript library plus the decentralized layer). Opt-in: it is not
 # in the default set. A case limited with "gateways" names "ts" for it, the name the TypeScript gateway had before
-# ADR-030 moved it into decentralized/gateway-core.
+# ADR-031 moved it into decentralized/gateway-core.
 OPT_IN_GATEWAYS = ("dts",)
 KNOWN_GATEWAYS = ALL_GATEWAYS + OPT_IN_GATEWAYS
 EXE = ".exe" if os.name == "nt" else ""

@@ -2,7 +2,7 @@
 .SYNOPSIS
     Real end-to-end matrix on Windows: the Go gateway x each node language, straight to local Ollama.
 .DESCRIPTION
-    Thin wrapper around scripts/e2e-matrix.py, which does the work on every OS. Since ADR-030 the Go gateway is the
+    Thin wrapper around scripts/e2e-matrix.py, which does the work on every OS. Since ADR-031 the Go gateway is the
     only gateway, and nodes attach to its own node port (GATEWAY_NODE_LISTEN); NodeBridge and the Python, TypeScript
     and Rust gateways were removed. Before, this file had its own PowerShell copy of the matrix.
 .PARAMETER Nodes

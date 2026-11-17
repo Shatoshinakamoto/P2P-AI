@@ -1,9 +1,9 @@
 # Gateway core (TypeScript library of the decentralized gateway)
 
 > Part of [P2P-AI](../../README.md). Used by [`decentralized/gateway`](../gateway/README.md). Decision:
-> [ADR-030](../../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).
+> [ADR-031](../../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).
 
-This was the standalone TypeScript gateway (`P2P-AI-Gateways/TypeScript`). Since ADR-030 (2026-11-17) the Go gateway is
+This was the standalone TypeScript gateway (`P2P-AI-Gateways/TypeScript`). Since ADR-031 (2026-11-17) the Go gateway is
 the only standalone gateway, and this code is kept only as the base library the decentralized gateway imports
 (package name `p2p-gateway`, exports `.`, `./core`, `./options`, `./config`). Change it only for the decentralized
 gateway; do not ship it on its own. It follows the gateway contract [`P2P-AI-Gateways/SPEC.md`](../../P2P-AI-Gateways/SPEC.md).

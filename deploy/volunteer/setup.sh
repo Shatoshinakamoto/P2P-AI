@@ -85,7 +85,7 @@ readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
-serve_nodes=0 public_host="" website=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
+serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
@@ -153,6 +153,9 @@ Own gateway (roles both and gateway):
                        computer only; about 1 GB of memory. Needs --website-admin-email
   --website-admin-email EMAIL  the website's first admin account; its password is made into
                        secrets/website_admin_password
+  --tracing            record where each request's time goes (gateway, node attempts, model stages) in a local
+                       trace viewer at http://localhost:16686, this computer only; about 512 MB of memory.
+                       Never records prompts, answers, keys or tokens (docs/features/request-tracing.md)
   --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
                        ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
@@ -214,6 +217,7 @@ while [ $# -gt 0 ]; do
         --dev-tools) dev_tools=1; shift ;;
         --public-host) need "$@"; public_host="$2"; shift 2 ;;
         --website) website=1; shift ;;
+        --tracing) tracing=1; shift ;;
         --website-admin-email) need "$@"; website_email="$2"; shift 2 ;;
         --serve-nodes) serve_nodes=1; shift ;;
         --relay) need "$@"; relay="$2"; shift 2 ;;
@@ -252,6 +256,10 @@ case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;
 if [ "$website" = 1 ]; then
     [ "$mode" = local ] || die 1 "--website is for roles both and gateway (it runs next to this machine's own gateway)"
     [ -n "$website_email" ] || die 1 "--website needs --website-admin-email (the website's first admin account)"
+fi
+# Request tracing (opt-in, this computer only): the trace viewer sits next to this machine's own gateway.
+if [ "$tracing" = 1 ]; then
+    [ "$mode" = local ] || die 1 "--tracing is for roles both and gateway (it traces this machine's own gateway)"
 fi
 if [ -n "$website_email" ]; then
     [ "$website" = 1 ] || die 1 "--website-admin-email goes with --website"
@@ -796,6 +804,7 @@ web_socket="" web_pass=""
 if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
 [ "$website" = 1 ] && files="$files:compose.website.yml"
+[ "$tracing" = 1 ] && files="$files:compose.tracing.yml"
 broker_lines=""
 if [ "$docker_tests" = 1 ]; then
     files="$files:compose.docker-tests.yml"; add_profile docker-tests
@@ -1222,6 +1231,9 @@ MSG
     if [ "$website" = 1 ]; then
         echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."
     fi
+    if [ "$tracing" = 1 ]; then
+        echo "Request traces: http://localhost:16686 (this computer only; kept in memory until the viewer restarts)."
+    fi
 elif [ "$mode" = local ]; then
     # Git Bash's curl on Windows uses Schannel, which refuses a certificate whose revocation status it cannot
     # look up (curl exit 60, "the revocation status is unknown"); the stack's own CA has no revocation list.
@@ -1239,6 +1251,9 @@ Start again later with: docker compose up -d   (in $here)
 MSG
     if [ "$website" = 1 ]; then
         echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."
+    fi
+    if [ "$tracing" = 1 ]; then
+        echo "Request traces: http://localhost:16686 (this computer only; kept in memory until the viewer restarts)."
     fi
     if [ "$windows" = 1 ]; then
         echo "Windows VM: running on its own internal network with no way out (jobs reach it in the next release)."

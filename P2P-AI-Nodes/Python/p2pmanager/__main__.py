@@ -119,6 +119,10 @@ def main(argv=None):
     except OSError:
         print("error: cannot open the log file", file=sys.stderr)
         return 2
+    # Deprecation (ADR-025, 2026-11-17): the P2P-AI desktop app replaces this tray app. Logged once at start so the
+    # notice is in the log the user sends with a support question; it changes no behaviour.
+    logging.getLogger("p2pmanager").warning(
+        "the Node Manager is deprecated (ADR-025) and will be removed in a later release; use the P2P-AI desktop app")
 
     node = None
     if not a.no_node_control:

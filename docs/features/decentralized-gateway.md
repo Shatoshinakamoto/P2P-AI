@@ -4,7 +4,7 @@ Phases 4a, 4b (projects and memory), 4c-1 (admin overview) and 6a (coordinator r
 
 ## 1. Overview
 The maintainer's own gateway, written in TypeScript. Phase 4a is the skeleton: the proven TypeScript gateway
-(now `decentralized/gateway-core` since ADR-030, zero runtime dependencies, passes the shared conformance suite) plus the decentralized layer in a new package.
+(now `decentralized/gateway-core` since ADR-031, zero runtime dependencies, passes the shared conformance suite) plus the decentralized layer in a new package.
 Phase 4b adds projects, files and persistent memory (section 2.1). Later slices add chat that uses a project's instructions and memory, load balancing and the cross-gateway admin view (4c).
 
 ## 2. How it works
@@ -108,6 +108,7 @@ Add the discovery settings to advertise:
 | `DGW_ACCOUNTS_MAX` | `1000` | 1-100000 accounts in total. |
 | `DGW_ACCOUNTS_MONTHLY_CAP` | `200000` | Monthly token cap of each new account's key (0-10^12, or `none`). |
 | `DGW_ACCOUNTS_SESSION_HOURS` | `12` | 1-168: absolute session lifetime; sessions also end after 60 idle minutes. |
+| `DGW_ACCOUNTS_HASH` | `scrypt` | `scrypt` or `pbkdf2`: the hash for new passwords. `pbkdf2` is PBKDF2-HMAC-SHA-256 with 600000 iterations, the FIPS 140-3 approved choice (NIST SP 800-132); use it with a FIPS-validated OpenSSL provider. Both kinds always verify, and each person's hash moves to the chosen one at their next sign-in, so switching locks nobody out. Anything else stops start-up. |
 | `DGW_HUB_ADMIN_URL` | none (off) | Admin API of a federation hub (the Go `federation-hub`) whose member list the network map shows: https, or http to a loopback address. Set together with `DGW_HUB_MONITOR_KEY_FILE`. |
 | `DGW_HUB_MONITOR_KEY_FILE` | none | Absolute path of an owner-only file with a hub key that may read `GET /v1/admin/federation/hub`, `/members` and `/clusters`: create it on the hub with `POST /v1/admin/keys {"name":"site","role":"monitor"}`. Read on the server only; never sent to the browser. Use the hub's read-only monitor key when it has one, not its full admin key. |
 | `DGW_HUB_ADMIN_KEY_FILE` | none | Optional absolute path of an owner-only file with the hub's **admin** key, used only for the four cluster changes. It must not be the monitor key file. Leave it empty to manage clusters in the hub's own admin page; the site then needs no admin power at the hub. |

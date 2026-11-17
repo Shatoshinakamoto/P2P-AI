@@ -12,8 +12,8 @@ package gateway
 //     context pool of ADR-020 is the first toolkit of this kind), with one runner that dispatches
 //     to a handler per tool and puts the answer into the tool-result shape of node tools;
 //   - the set of tool kinds a model may call in agent runs and MCP sessions (modelToolKinds):
-//     host tools and gateway tools. Sandbox tools wait for the exec policy of their own slice
-//     (ADR-019 T2) and stay refused with tool_not_allowed;
+//     host tools and gateway tools. Sandbox tools are added where an approval path exists: agent
+//     runs (runToolKinds) and MCP exec sessions (mcp_exec_approvals.go, GATEWAY_MCP_EXEC);
 //   - the registry view (/v1/toolkits) and registerGatewayToolkit, with which a gateway-side
 //     toolkit adds its tools and handlers from its own file at init time.
 //
@@ -52,8 +52,9 @@ import (
 const toolKindGateway = "gateway"
 
 // modelToolKinds are the tool kinds a model may call in agent runs and MCP sessions: host tools
-// (read tools run at once, write tools behind approvals) and gateway tools (read only). The
-// sandbox kind joins when its exec policy exists (ADR-019 T2).
+// (read tools run at once, write tools behind approvals) and gateway tools (read only). Sandbox
+// tools are not in this set: agent runs add them (runToolKinds) and so do MCP exec sessions
+// (mcpSessionTool), both with a per-call approval for tools that run caller-chosen code (ADR-019 T4).
 var modelToolKinds = map[string]bool{toolKindHost: true, toolKindGateway: true}
 
 // modelToolKindOK reports whether a model may call tools of this kind in an MCP session.
@@ -263,7 +264,9 @@ func (g *Gateway) listToolkits(w http.ResponseWriter) *apiErr {
 				params = Map{"type": "object"}
 			}
 			list = append(list, Map{"name": t.Name, "access": toolAccessClass(t), "approval": toolApproval(t),
-				"agent_runs": runToolKindOK(t.Kind) && (t.Kind != toolKindSandbox || g.Cfg.Exec == "all" || g.Cfg.Exec == "admin"), "description": t.Desc, "parameters": params})
+				"agent_runs": runToolKindOK(t.Kind) && (t.Kind != toolKindSandbox || g.Cfg.Exec == "all" || g.Cfg.Exec == "admin"),
+				// MCP sessions: host and gateway tools; sandbox tools only in exec sessions (GATEWAY_MCP_EXEC).
+				"mcp_sessions": g.mcp != nil && (modelToolKindOK(t.Kind) || (t.Kind == toolKindSandbox && g.Cfg.MCPExec)), "description": t.Desc, "parameters": params})
 		}
 		data = append(data, Map{"name": name, "version": toolkitVersions[name], "kind": kind,
 			"runner": toolRunners[kind] != nil, "tools": list})

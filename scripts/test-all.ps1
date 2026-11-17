@@ -20,7 +20,7 @@ function Step($name, $dir, [scriptblock]$cmd) {
 }
 
 Step "Gateway Go"     "P2P-AI-Gateways\Go"     { go vet ./...; if ($LASTEXITCODE -eq 0) { go test ./... } }
-# The Go gateway is the only gateway (ADR-030); the Python, TypeScript and Rust gateways and NodeBridge were removed.
+# The Go gateway is the only gateway (ADR-031); the Python, TypeScript and Rust gateways and NodeBridge were removed.
 # Its TypeScript core lives on as a library of the decentralized gateway (decentralized\gateway-core).
 Step "Gateway core TS (decentralized)" "decentralized\gateway-core" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
 # The gateway contract checked on 127.0.0.1 with a mock node (docs/commands/gateway-conformance.md).
@@ -53,6 +53,6 @@ if ($E2e) {
     & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-matrix.ps1")
     if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e matrix" }
     # TODO: the tier + web live run (e2e-tiers.ps1) needed NodeBridge's fake hardware profiles and was removed
-    # with it (ADR-030); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
+    # with it (ADR-031); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
 }
 Write-Host "All component tests passed."

@@ -62,13 +62,13 @@
           "comment": "Windows launcher tests (old test-all windows step).",
           "timeout_min": 10,
           "os": ["windows"],
-          "steps": [{"run": ["{python}", "-I", "scripts/test_volunteer_setup_ps1.py"]}]
+          "steps": [{"run": ["{python}", "-I", "scripts/test_volunteer_setup_ps1.py"], "if_file": "scripts/test_volunteer_setup_ps1.py"}]
         },
         {
           "name": "scripts",
           "comment": "Unit tests of the scripts folder itself, local_ci.py included.",
           "timeout_min": 15,
-          "steps": [{"run": ["{python}", "-I", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_local_ci.py"]}]
+          "steps": [{"run": ["{python}", "-I", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_local_ci.py"], "if_file": "scripts/test_local_ci.py"}]
         }
       ]
     },
@@ -78,6 +78,7 @@
       "checks": [
         {
           "name": "core",
+          "shared_cargo_target": true,
           "timeout_min": 30,
           "cwd": "core",
           "steps": [
@@ -88,6 +89,7 @@
         },
         {
           "name": "shell",
+          "shared_cargo_target": true,
           "timeout_min": 30,
           "steps": [
             {"ensure_file": "app/dist/index.html", "content": "<!doctype html><title>ci</title>\n"},

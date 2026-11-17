@@ -1,0 +1,11 @@
+id: 2026-11-17_084602Z_sandbox-images_975420c
+verdict: fail
+verdict_reason: The command ended with exit code 2.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 2
+duration_s: 144.2
+commit: 975420cda5447fa921ede1da732f1435aabe32d9
+machine: cloud

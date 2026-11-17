@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10409cb5889a12f2132453c78fa644fb9b143407654c0df55f3e635f655d1a87",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "861eb38bcd248e510e300176022b66a5e5c6971239df863e771e603f9c7700cc",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "71ecc4b507030e88bdf6f74aeb1611fa6e9ae639428c8943bc575a46459b9672",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "c0a1998d1f5bfef3d0cd67481bafe31658fcfbf8c6123aeeccf32dbe84b67359",
+   "size": 51392
+  },
+  "results/summary.txt": {
+   "sha256": "68a1c253254b2f19a12200410b532e21baac52e02288ad8b3f4b695bf2f51fca",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d1e4af94568cd925447098ebbfed5a21e08b1e1a7a9fdd0a1673f8ac7283d9e",
+  "run_id": "2026-11-17_085406Z_decentralized-gateway_dbacfaa"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "dbacfaadf5286d3b268a2361cb7e3cd3911af763",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:54:40Z",
+  "dirty": false,
+  "duration_s": 15.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085440Z_node-typescript_dbacfaa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 327,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript node suite with the updated protocol copy (endpoint.ts)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

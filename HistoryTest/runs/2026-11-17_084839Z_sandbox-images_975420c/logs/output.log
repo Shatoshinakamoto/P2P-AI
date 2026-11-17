@@ -1,0 +1,82 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.dev-core-ubi9
+#1 transferring dockerfile: 8.14kB done
+#1 DONE 0.0s
+
+#2 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] load metadata for mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 DONE 0.0s
+
+#3 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] load metadata for mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 DONE 0.0s
+
+#4 [context redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5] load metadata for registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#4 DONE 1.4s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 299B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 14.16kB done
+#6 DONE 0.0s
+
+#7 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#7 resolve mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#7 DONE 0.0s
+
+#8 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#8 resolve mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#8 DONE 0.0s
+
+#9 [node 1/2] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#9 CACHED
+
+#10 [context redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5] registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#10 resolve registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.0s done
+#10 sha256:32b344ffa7c9dd8da7d1cfc046e3d302ca99a3db1387bb8137f797a9a3a080c7 0B / 40.66MB 0.2s
+#10 ...
+
+#11 [build 1/4] WORKDIR /src
+#11 CACHED
+
+#12 [build 2/4] COPY P2P-AI-Nodes/Go/ ./
+#12 CACHED
+
+#13 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#13 CACHED
+
+#10 [context redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5] registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#10 sha256:32b344ffa7c9dd8da7d1cfc046e3d302ca99a3db1387bb8137f797a9a3a080c7 16.78MB / 40.66MB 0.3s
+#10 sha256:32b344ffa7c9dd8da7d1cfc046e3d302ca99a3db1387bb8137f797a9a3a080c7 40.66MB / 40.66MB 0.4s done
+#10 extracting sha256:32b344ffa7c9dd8da7d1cfc046e3d302ca99a3db1387bb8137f797a9a3a080c7
+#10 extracting sha256:32b344ffa7c9dd8da7d1cfc046e3d302ca99a3db1387bb8137f797a9a3a080c7 0.6s done
+#10 DONE 1.1s
+
+#14 [stage-2  1/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#14 0.068 
+#14 0.068 (microdnf:7): librhsm-WARNING **: 08:48:42.265: Found 0 entitlement certificates
+#14 0.069 
+#14 0.069 (microdnf:7): librhsm-WARNING **: 08:48:42.266: Found 0 entitlement certificates
+#14 0.122 Downloading metadata...
+#14 0.220 error: cannot update repo 'ubi-9-baseos-rpms': Cannot download repomd.xml: Cannot download repodata/repomd.xml: All mirrors were tried; Last error: Curl error (60): SSL peer certificate or SSH remote key was not OK for https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/repodata/repomd.xml [SSL certificate problem: self-signed certificate in certificate chain]
+#14 ERROR: process "/bin/sh -c export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf" did not complete successfully: exit code: 1
+------
+ > [stage-2  1/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf:
+0.068 
+0.068 (microdnf:7): librhsm-WARNING **: 08:48:42.265: Found 0 entitlement certificates
+0.069 
+0.069 (microdnf:7): librhsm-WARNING **: 08:48:42.266: Found 0 entitlement certificates
+0.122 Downloading metadata...
+0.220 error: cannot update repo 'ubi-9-baseos-rpms': Cannot download repomd.xml: Cannot download repodata/repomd.xml: All mirrors were tried; Last error: Curl error (60): SSL peer certificate or SSH remote key was not OK for https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi9/9/x86_64/baseos/os/repodata/repomd.xml [SSL certificate problem: self-signed certificate in certificate chain]
+------
+Dockerfile.dev-core-ubi9:55
+--------------------
+  54 |     # dependencies come from the same repositories; the image SBOM records the exact set.
+  55 | >>> RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; microdnf -y install --nodocs --setopt=install_weak_deps=0 \
+  56 | >>>         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9 \
+  57 | >>>         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9 \
+  58 | >>>     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+  59 |     # UBI 9's unversioned python3 is 3.9 (not installed here); jobs and the platform probe find 3.12
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf" did not complete successfully: exit code: 1

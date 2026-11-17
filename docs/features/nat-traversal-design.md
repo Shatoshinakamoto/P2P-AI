@@ -277,6 +277,11 @@ over QUIC.
 
 ### 4.9 What users and operators see (desktop app)
 
+**Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
+setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
+[desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). Per-link round trips and bytes,
+operator statistics and the settings below are still planned.
+
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 
 * "Can others reach me?": NAT type (open, cone, symmetric, no UDP), public address shown only on click, router mapping
@@ -328,8 +333,8 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
 | **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](reach-portmap.md); the volunteer Docker setup waits for the native agent) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
-| **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
-| **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
+| **5** Desktop app (**v1 built 2026-11-17**: the Connectivity page with the NAT check, this setup's relays and rendezvous, and the agents' state, [desktop-app.md](desktop-app.md); per-link stats, operator stats and the settings switch wait for the native agent) | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
+| **2b** Native Python dial (**part 1 built 2026-11-17**: the relay path in the Python node, `reach.relays`, [python-node-reach.md](python-node-reach.md); part 2, the QUIC punch, next) | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
 | **7** Optional TURN, LAN mDNS | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
 | **8** TandemForge interop | TandemForge embeds the Python node and uses the agent from phase 1; a native Python `dial` side right after phase 2 if wanted (section 9) | | | | | |

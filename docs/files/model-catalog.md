@@ -6,7 +6,7 @@ This file is the operator's allow-list of the models a gateway may serve. Each m
 to one SHA-256 digest, and the file names the registry hosts models may come from. The gateway
 reads it once at start: `LoadModelCatalog` in `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`,
 and the same rules in the decentralized gateway's base library (`decentralized/gateway-core/src/model_catalog.ts`; the
-Python and Rust gateways were removed with ADR-030).
+Python and Rust gateways were removed with ADR-031).
 How it is used: [features/model-catalog.md](../features/model-catalog.md).
 
 - **Location:** any path the gateway can read, for example `/etc/p2p-ai/models.json`. Mount it

@@ -125,7 +125,7 @@ SERVICES: list[Service] = [
         not_served=["/v1/projects/{}/experimental/{}/accept", "/v1/projects/{}/experimental/{}/dismiss",
                     "/v1/projects/{}/experimental/{}/snooze"],
     ),
-    # The Python, TypeScript and Rust gateways and NodeBridge were removed (ADR-030). The TypeScript gateway's routes
+    # The Python, TypeScript and Rust gateways and NodeBridge were removed (ADR-031). The TypeScript gateway's routes
     # live on in decentralized/gateway-core, which is checked with the decentralized gateway below.
     Service(
         name="web",

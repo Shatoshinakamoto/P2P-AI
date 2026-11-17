@@ -1288,6 +1288,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 			run[k] = v
 		}
 	}
+	sent := time.Now() // trace: the signed command is queued for the node (tracing.go)
 	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
 	if !ok {
 		a.mu.Unlock()
@@ -1350,6 +1351,7 @@ ack:
 		}
 	}
 
+	acked := time.Now() // trace: the node picked the command up
 	deadline := a.now().Add(timeout)
 	prompt := 0
 	for _, m := range msgs {
@@ -1364,8 +1366,10 @@ ack:
 		text, calls, final, code := a.collect(ctx, job, deadline, alive, nil)
 		a.finish(peerID, jobID, "", code == "")
 		if code != "" {
+			a.g.traceAttachedRun(ctx, sent, acked, time.Time{}, nil)
 			return errResponse(503, "node error: "+code), nil
 		}
+		a.g.traceAttachedRun(ctx, sent, acked, time.Now(), final)
 		out, _ := json.Marshal(chatChunk(model, text, calls, true, final, promptTokens))
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
 			Body: io.NopCloser(bytes.NewReader(out))}, nil
@@ -1394,6 +1398,11 @@ ack:
 			return writeLine(chatChunk(model, text, calls, false, nil, 0))
 		})
 		a.finish(peerID, jobID, "", code == "")
+		if code == "" {
+			a.g.traceAttachedRun(ctx, sent, acked, time.Now(), final)
+		} else {
+			a.g.traceAttachedRun(ctx, sent, acked, time.Time{}, nil)
+		}
 		if code != "" && first {
 			early <- code // nothing sent yet: answer 503 so the gateway can fail over
 			_ = pw.Close()

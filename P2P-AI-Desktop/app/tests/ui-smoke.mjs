@@ -131,6 +131,30 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev" },
+          stun: ["relay.example.org:8443"], node: null, gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
+            rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
+            last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
+        case "nat_check": return { ipv4: { nat: "cone", mapped: "203.0.113.7:41000", meaning: "Hole punching works: connections can go direct without a forwarded port.",
+            servers: [{ server: "relay.example.org:8443", answered: true, rtt_ms: 21, error: "" }, { server: "<img src=x>", answered: false, rtt_ms: 0, error: "no answer" }] },
+          ipv6: { nat: "no_udp", mapped: "", meaning: "No STUN server answered over UDP.", servers: [] } };
+        // The Security page (R3 V10, V7): one isolated probe, one that failed with hostile detail; egress rows with a
+        // refused request and a hostile host.
+        case "isolation_check": return [
+          { probe: "probe-backend", network: "backend", verdict: "isolated", failed: 0, error: "", checks: [
+            { check: "tcp", target: "192.168.1.1:80", expect: "unreachable", ok: true, detail: "timed out" },
+            { check: "tcp", target: "ollama:11434", expect: "reachable", ok: true, detail: "" }] },
+          { probe: "probe-web", network: "web_internal", verdict: "not_isolated", failed: 1, error: "", checks: [
+            { check: "tcp", target: "169.254.169.254:80", expect: "unreachable", ok: false, detail: "<b>connected</b>" }] }];
+        case "egress_log": return { enabled: true, error: "", rows: [
+          { time: "2026-11-17T08:00:03.000000000Z", kind: "get", host: "<img src=x onerror=alert(3)>", outcome: "refused:bad_host", refused: true, bytes_up: 0, bytes_down: 0, ms: 0 },
+          { time: "2026-11-17T08:00:02.000000000Z", kind: "get", host: "10.0.0.1", outcome: "refused:private_address", refused: true, bytes_up: 0, bytes_down: 0, ms: 1 },
+          { time: "2026-11-17T08:00:00.100000000Z", kind: "connect", host: "example.org", outcome: "ok", refused: false, bytes_up: 517, bytes_down: 4096, ms: 120 }] };
+        // The Network page (R6): a remote gateway with a pinned certificate, a hostile node name and one dropped value.
+        case "node_link": return { node_error: "",
+          link: { has_node: true, gateway_id: "volunteer-gw", address: "https://gw.example.org:8090", path: "remote", tls: "pin",
+            pin_short: "abcdef0123456789", node_name: "<i>alice</i>", node_scale: 2, notes: ["P2P_NODE_TLS_PIN_SHA256 in .env is not 64 hex characters, so it is not shown"] },
+          node: { peer_id: "p-9f21c0", mode: "inference", registered: false, version: "0.9.0", cpu_cores: 16, ram_gb: 8, gpus: [], loaded: [], counters: [], active_jobs: 0 } };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -377,6 +401,41 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Show every command" }).click();
     assert.equal(await t.getByRole("row").count(), 5);
     if (scheme === "light") await page.screenshot({ path: join(shots, "activity-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)`, async () => {
+    await page.getByRole("button", { name: "Security" }).click();
+    const out = page.getByRole("table", { name: "Outgoing requests" });
+    await out.getByText("example.org").waitFor();
+    await out.getByText("refused: private address").waitFor();
+    await page.getByText("<b>quota</b>: 1").waitFor(); // the node's refused command, its code as text
+    assert.equal((await calls()).filter((c) => c.cmd === "isolation_check").length, 0, "probes run only on request");
+    await page.getByRole("button", { name: "Run the isolation check" }).click();
+    await page.getByText("1 of 2 networks not proven isolated").waitFor();
+    await page.getByText("NOT isolated: 1 failed").waitFor();
+    await page.getByText("the web tools' network").waitFor();
+    await page.getByText("<b>connected</b>").waitFor();
+    // SECURITY: hosts and probe details are text, never markup (CWE-79).
+    assert.equal(await page.locator("main img, main b").count(), 0);
+    await page.getByRole("button", { name: "Show only refused" }).click();
+    assert.equal(await out.getByRole("row").count(), 3, "header plus the two refused requests");
+    await page.getByRole("button", { name: "Show every request" }).click();
+    assert.equal((await calls()).filter((c) => c.cmd === "isolation_check").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "security-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6)`, async () => {
+    await page.getByRole("button", { name: "Network", exact: true }).click();
+    await page.getByRole("heading", { name: "The gateway your node works for" }).waitFor();
+    await page.getByText("https://gw.example.org:8090").waitFor();
+    await page.getByText("not joined yet", { exact: false }).waitFor();
+    await page.getByText("pinned fingerprint abcdef0123456789", { exact: false }).waitFor();
+    await page.getByText("<i>alice</i> (2 node containers)").waitFor();
+    await page.getByText("is not 64 hex characters", { exact: false }).waitFor();
+    // SECURITY: names from .env are text, never markup (CWE-79).
+    assert.equal(await page.locator("main i").count(), 0);
+    assert.equal(await page.getByRole("heading", { name: "Network map" }).count(), 0, "a node-only computer has no gateway map");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "network-node-light.png"), fullPage: true });
+    await page.getByRole("main").getByRole("button", { name: "Connectivity" }).click();
+    await page.getByRole("heading", { name: "Connectivity" }).first().waitFor();
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
@@ -672,6 +731,27 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Open the Audit log" }).click();
     await page.getByRole("heading", { name: "Audit log" }).first().waitFor();
   });
+  await check(`${scheme}: Gateway: Security points to the Audit log and asks no node`, async () => {
+    const before = (await calls()).filter((c) => c.cmd === "node_activity").length;
+    await page.getByRole("button", { name: "Security" }).click();
+    await page.getByRole("heading", { name: "Refused admin requests" }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Commands your node refused" }).count(), 0);
+    assert.equal((await calls()).filter((c) => c.cmd === "node_activity").length, before, "no node is asked");
+  });
+  await check(`${scheme}: Gateway: Network map shows hub, this gateway, member gateways and nodes; hostile names stay text (R6)`, async () => {
+    await page.getByRole("button", { name: "Network", exact: true }).click();
+    const map = page.getByRole("group", { name: "Network map" });
+    await map.getByText("This gateway").waitFor();
+    await map.getByText("Hub hub-9").waitFor();
+    await map.getByText("Nodes: 1 of 2 online").waitFor();
+    await map.getByText("<b>bold</b>").waitFor();
+    await map.getByText("lab <em>west</em>").waitFor();
+    assert.equal(await page.locator("main b, main em").count(), 0, "names are text, never markup (CWE-79)");
+    assert.equal(await page.getByRole("heading", { name: "The gateway your node works for" }).count(), 0, "a gateway-only computer has no node link");
+    if (scheme === "dark") await page.screenshot({ path: join(shots, "network-map-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: "Open Federation" }).click();
+    await page.getByRole("heading", { name: /hub/i }).first().waitFor();
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
@@ -696,6 +776,27 @@ for (const scheme of ["light", "dark"]) {
     await page.waitForFunction((n) => window.__calls.filter((x) => x.cmd === "stop_logs").length > n, before);
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
+  await check(`${scheme}: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)`, async () => {
+    await page.getByRole("button", { name: "Connectivity" }).click();
+    await page.getByText("connected to the relay").waitFor();
+    await page.getByText("2 worked, 1 did not").waitFor();
+    await page.getByText("3 direct, 1 through the relay").waitFor();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.getByText("Cone NAT: punching works").waitFor();
+    let nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    // SECURITY: the public STUN servers are asked only when ticked (decision Q2).
+    assert.deepEqual(nc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", public: false });
+    assert.equal(await page.getByText("203.0.113.7:41000").count(), 0, "the public address stays hidden until Show");
+    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByText("203.0.113.7:41000").waitFor();
+    assert.equal(await page.locator("main img").count(), 0, "a server name is text, not markup");
+    await page.getByRole("checkbox", { name: "Also ask public STUN servers" }).check();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.waitForFunction(() => window.__calls.filter((x) => x.cmd === "nat_check").length >= 2);
+    nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    assert.equal(nc.args.public, true);
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Home, planned pages and Settings render`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();

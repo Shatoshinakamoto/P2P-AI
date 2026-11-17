@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fifty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,9 +35,9 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, control, current, experimental_control, federation, gwsettings, host, insight,
-    issue, keys, node_local, observe, setup_info, Admin, Attached, Catalog, Current, JoinFile,
-    KeyRow, Request,
+    build_args, connectivity, control, current, experimental_control, federation, gwsettings, host,
+    insight, issue, keys, network, node_local, observe, security, setup_info, Admin, Attached,
+    Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -664,6 +664,161 @@ fn output_ok(mut cmd: Command) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout[start..]).into_owned())
 }
 
+/// Runs `cmd` and returns whether it exited 0 together with its stdout (at most `4 * MAX_OUTPUT` bytes kept), so a
+/// check that exits non-zero on a finding (the isolation probes exit 1) still shows what it found.
+/// SECURITY: stdout is cut before it is decoded (CWE-400); the caller parses and cleans it (CWE-117).
+fn output_any(mut cmd: Command) -> Result<(bool, String), String> {
+    let out = cmd
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+    let start = out.stdout.len().saturating_sub(4 * MAX_OUTPUT);
+    Ok((
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout[start..]).into_owned(),
+    ))
+}
+
+/// This setup's `.env` as text, or empty when it is missing, not a regular file or over 64 KB (CWE-59, CWE-400).
+fn read_env(d: &Path) -> String {
+    let env = d.join(".env");
+    match std::fs::symlink_metadata(&env) {
+        Ok(m) if m.is_file() && m.len() <= 64 << 10 => {
+            std::fs::read_to_string(&env).unwrap_or_default()
+        }
+        _ => String::new(),
+    }
+}
+
+/// Runs this setup's isolation probes again (Security page, redesign R3 V10), one after the other, and returns each
+/// probe's checks and verdict. Each probe is a short-lived container on one internal network that tries what must
+/// stay unreachable (LAN, router, host, cloud metadata, internet) and what must work.
+///
+/// Security: the probe names come only from the fixed list in core security.rs, chosen from `.env` the way setup.sh
+/// chooses them, with fixed arguments (`--profile probe run --rm -T --no-deps`; CWE-78, CWE-88, NIST AC-6). A probe
+/// without its summary line, or one that exited non-zero, is never shown as isolated (fail closed, NIST SC-7).
+#[tauri::command]
+async fn isolation_check(dir: String) -> Result<Vec<security::ProbeResult>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let env = read_env(&d);
+        security::probes_for(&env)
+            .into_iter()
+            .map(|p| {
+                let Some(args) = security::probe_args(p) else {
+                    return security::parse_probe(p, "", false);
+                };
+                let mut cmd = compose_cmd(&d);
+                cmd.args(args);
+                match output_any(cmd) {
+                    Ok((ok, out)) => security::parse_probe(p, &out, ok),
+                    Err(e) => security::ProbeResult {
+                        probe: p.into(),
+                        verdict: "error".into(),
+                        error: e,
+                        ..Default::default()
+                    },
+                }
+            })
+            .collect()
+    })
+    .await
+    .map_err(|_| "the isolation check stopped unexpectedly".to_string())
+}
+
+/// The egress proxy's request lines (Security page, redesign R3 V7): every request a web tool sent out, and the ones
+/// the proxy refused. Read-only: `docker compose logs --no-color --timestamps --tail 2000 egress`.
+///
+/// Security: fixed arguments and our project's fixed service only (CWE-78, CWE-88, NIST AC-6); the proxy logs no
+/// request body or header (only kind, host, outcome, sizes, time), and core security.rs cleans and caps every field
+/// (CWE-117, CWE-400).
+#[tauri::command]
+async fn egress_log(dir: String) -> Result<security::EgressLog, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !security::egress_enabled(&read_env(&d)) {
+            return security::EgressLog::default();
+        }
+        let mut cmd = compose_cmd(&d);
+        cmd.args([
+            "logs",
+            "--no-color",
+            "--timestamps",
+            "--tail",
+            "2000",
+            "egress",
+        ]);
+        match output_ok(cmd) {
+            Ok(out) => security::EgressLog {
+                enabled: true,
+                rows: security::parse_egress(&out),
+                error: String::new(),
+            },
+            Err(_) => security::EgressLog {
+                enabled: true,
+                error: "the egress proxy's log could not be read; is the setup running?".into(),
+                ..Default::default()
+            },
+        }
+    })
+    .await
+    .map_err(|_| "reading the egress log stopped unexpectedly".to_string())
+}
+
+/// The node's gateway link and whether the node is joined now (Network page, redesign R6).
+#[derive(Serialize)]
+struct NodeLinkView {
+    link: network::NodeLink,
+    node: Option<node_local::NodeStatus>,
+    /// Why the node could not be asked, in plain words; empty otherwise.
+    node_error: String,
+}
+
+/// Which gateway this computer's node works for, how it reaches it, and whether it is joined (Network page).
+/// Read-only: `.env` (read like in `current_setup`) and the node's loopback `/status` through the node container.
+///
+/// Security: every `.env` value passes a shape allow-list in core network.rs and the address is cut to scheme, host
+/// and port (CWE-20, CWE-200); the status probe is the fixed one from core node_local.rs on our project only
+/// (CWE-78, CWE-88, NIST AC-6); its answer is cleaned and capped there (CWE-117, CWE-400).
+#[tauri::command]
+async fn node_link(dir: String) -> Result<NodeLinkView, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let link = network::link_from_env(&read_env(&d));
+        if !link.has_node {
+            return NodeLinkView {
+                link,
+                node: None,
+                node_error: String::new(),
+            };
+        }
+        let mut cmd = compose_cmd(&d);
+        // The Ollama address is not used by the status probe; the default only fills the argument.
+        cmd.args(node_local::exec_args(
+            node_local::Probe::Status,
+            "http://ollama:11434",
+        ));
+        let (node, node_error) = match output_ok(cmd).map(|b| node_local::parse_status(&b)) {
+            Ok(Some(st)) => (Some(st), String::new()),
+            Ok(None) => (
+                None,
+                "the node answered, but not with its status".to_string(),
+            ),
+            Err(_) => (
+                None,
+                "the node container is not running or not answering; press Start".to_string(),
+            ),
+        };
+        NodeLinkView {
+            link,
+            node,
+            node_error,
+        }
+    })
+    .await
+    .map_err(|_| "the node check stopped unexpectedly".to_string())
+}
+
 /// What this computer's own node and its Ollama report (Models page and Home, redesign R3): the node's loopback
 /// status, the models Ollama holds and the ones in memory, each asked through the node container with a fixed URL.
 /// Each part fails on its own and says why. Read-only.
@@ -760,6 +915,97 @@ async fn node_activity(dir: String) -> Result<node_local::NodeActivity, String> 
     })
     .await
     .map_err(|_| "the activity check stopped unexpectedly".to_string())
+}
+
+/// The Connectivity page's state (ADR-026 phase 5): this setup's relays and rendezvous services from `.env`, and what
+/// the gateway's connectivity agent (`reach-agent`) and the node's gateway relay (`gateway-relay`) report in their
+/// newest log lines. A container this setup does not run gives `None`. Read-only.
+///
+/// Security: fixed service names and our Compose project only (NIST AC-6, CWE-88); `.env` is read with a size cap
+/// and through the core's allow-lists (CWE-20, CWE-400); log text is parsed in the core, which masks addresses
+/// (CWE-359, CWE-532).
+#[derive(Serialize)]
+struct ReachStatus {
+    setup: connectivity::ReachSetup,
+    stun: Vec<String>,
+    gateway: Option<connectivity::AgentStatus>,
+    node: Option<connectivity::AgentStatus>,
+}
+
+#[tauri::command]
+async fn reach_status(dir: String) -> Result<ReachStatus, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let setup = connectivity::reach_setup(&read_env(&d));
+        let tail = connectivity::LOG_LINES.to_string();
+        let agent = |service: &str| {
+            let mut cmd = compose_cmd(&d);
+            cmd.args([
+                "logs",
+                "--no-color",
+                "--timestamps",
+                "--tail",
+                tail.as_str(),
+                service,
+            ]);
+            output_ok(cmd).ok().map(|o| connectivity::agent_status(&o))
+        };
+        ReachStatus {
+            stun: connectivity::stun_servers(&setup),
+            gateway: if setup.gateway_relay.is_empty() && setup.gateway_rendezvous.is_empty() {
+                None
+            } else {
+                agent("reach-agent")
+            },
+            node: if setup.node_relays.is_empty() {
+                None
+            } else {
+                agent("gateway-relay")
+            },
+            setup,
+        }
+    })
+    .await
+    .map_err(|_| "the connectivity check stopped unexpectedly".to_string())
+}
+
+/// "Can others reach me?": runs the reach image's NAT check (`p2preach natcheck --json`) against this setup's relays,
+/// and also against Google's and Cloudflare's STUN servers when `public` is true (the person ticked the box: those
+/// operators then see this computer's public address, decision Q2). It sees the same network path as the
+/// connectivity agent, which also runs in Docker.
+///
+/// Security: the arguments come from `connectivity::natcheck_args` (fixed options, our image, never pulled, non-root,
+/// read-only, no capabilities; CWE-78, CWE-88, CIS Docker 5.x); the answer is parsed and bounded in the core.
+#[tauri::command]
+async fn nat_check(dir: String, public: bool) -> Result<connectivity::NatReport, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let setup = connectivity::reach_setup(&read_env(&d));
+        let args = connectivity::natcheck_args(&connectivity::stun_servers(&setup), public, &setup.image)?;
+        let mut cmd = Command::new("docker");
+        cmd.args(&args);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let out = cmd
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+        // natcheck exits 1 when nothing answered but still prints its JSON; read stdout either way.
+        let text = String::from_utf8_lossy(&out.stdout[..out.stdout.len().min(MAX_OUTPUT)]).into_owned();
+        connectivity::parse_natcheck(&text).map_err(|e| {
+            let err = safe_output(&out.stderr);
+            if err.contains("No such image") || err.contains("pull access denied") {
+                "the reach image is not on this computer yet; Start the setup once with a relay, then try again".to_string()
+            } else {
+                e
+            }
+        })
+    })
+    .await
+    .map_err(|_| "the NAT check stopped unexpectedly".to_string())?
 }
 
 /// This setup's containers with state, health and image (Containers and logs page). Read-only.
@@ -1225,6 +1471,8 @@ fn main() {
             compose,
             containers,
             container_logs,
+            reach_status,
+            nat_check,
             follow_logs,
             stop_logs,
             gateway_overview,
@@ -1249,6 +1497,9 @@ fn main() {
             experimental_switch,
             local_node,
             node_activity,
+            isolation_check,
+            egress_log,
+            node_link,
             setup_details,
             reveal_secret,
             gateway_settings,

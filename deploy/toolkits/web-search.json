@@ -1,0 +1,22 @@
+{
+  "registry_version": 1,
+  "name": "web-search",
+  "version": "0.1.0",
+  "kind": "net",
+  "status": "available",
+  "description": "Search the web with the provider the gateway operator chose (GATEWAY_NET_SEARCH_URL, for example a SearXNG instance or DuckDuckGo's HTML page): `web_search` fills the query into the operator's https address and sends it to an approved node's web runner as a web_fetch, so the same egress proxy, limits and untrusted-text handling apply. The query leaves for the provider's host; in agent runs the first call per run waits for the owner unless that host is on GATEWAY_NET_ALLOWED_HOSTS. Off unless GATEWAY_NET_TOOLS is on and the template is set.",
+  "tools": [
+    {
+      "name": "web_search",
+      "access": "net"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [],
+  "docs": "docs/features/web-search.md",
+  "owner": "thread: Finish housekeeping and leftover work",
+  "added": "2026-11-17",
+  "requested_by": "Pheonix, 2026-11-11 (volunteer nodes that browse and search: Context7, web search), design step 6"
+}

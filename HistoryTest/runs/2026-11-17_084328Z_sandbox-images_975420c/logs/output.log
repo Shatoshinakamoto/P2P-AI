@@ -1,0 +1,29 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.desktop-commander-debian12
+#1 transferring dockerfile: 11.31kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 ERROR: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/golang/manifests/sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf: 429 Too Many Requests
+
+#2 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 CANCELED
+
+#4 [internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#4 CANCELED
+------
+ > [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf:
+------
+Dockerfile.desktop-commander-debian12:33
+--------------------
+  31 |     
+  32 |     # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
+  33 | >>> FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  34 |     WORKDIR /src
+  35 |     COPY P2P-AI-Nodes/Go/ ./
+--------------------
+ERROR: failed to build: failed to solve: golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf: failed to resolve source metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/golang/manifests/sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf: 429 Too Many Requests

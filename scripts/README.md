@@ -209,7 +209,7 @@ are isolated in the repository .venv/; generated environments and local credenti
    web chat requests through the node and tests node and Ollama outages. Every run uses fresh volumes,
    so the model downloads again unless `--keep` is used. GPU execution is not covered.
 3. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
-   combinations: the Go gateway (the only gateway since ADR-030) with Python, TypeScript, Go, Rust and C++ nodes, each
+   combinations: the Go gateway (the only gateway since ADR-031) with Python, TypeScript, Go, Rust and C++ nodes, each
    attached straight to the gateway's node port with an owner-only enrollment token file (no bridge).
    It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
    node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Portable real-Ollama gateway x node E2E matrix (Windows, Linux, macOS).
 
-Purpose: start the Go gateway (the only gateway since ADR-030) on loopback, attach one node of each selected
+Purpose: start the Go gateway (the only gateway since ADR-031) on loopback, attach one node of each selected
 language straight to the gateway's own node port (GATEWAY_NODE_LISTEN), and run scripts/e2e_check.py through
 it. NodeBridge is gone: nodes enroll, prove their identity key and poll for signed jobs directly
 (docs/api/node-port.md). One gateway and one node run per combination, then both stop.
@@ -33,7 +33,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# The Go gateway is the only gateway (ADR-030). "--gateways go" is still accepted so older callers keep working.
+# The Go gateway is the only gateway (ADR-031). "--gateways go" is still accepted so older callers keep working.
 GATEWAYS = ("go",)
 NODES = ("python", "ts", "go", "rust", "cpp")
 GATEWAY_ID = "p2p-gateway"
@@ -203,7 +203,7 @@ def write_secret(path, value):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gateways", default="go", help="go (the only gateway since ADR-030; kept for older callers)")
+    ap.add_argument("--gateways", default="go", help="go (the only gateway since ADR-031; kept for older callers)")
     ap.add_argument("--nodes", default="all", help="comma-separated node languages or all")
     ap.add_argument("--model", default="granite4:3b")
     ap.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))
@@ -212,7 +212,7 @@ def main():
     gateways = list(GATEWAYS) if a.gateways.lower() == "all" else [x.strip().lower() for x in a.gateways.split(",") if x.strip()]
     nodes = list(NODES) if a.nodes.lower() == "all" else [x.strip().lower() for x in a.nodes.split(",") if x.strip()]
     if not gateways or not nodes or set(gateways) - set(GATEWAYS) or set(nodes) - set(NODES):
-        ap.error("the only gateway is go (ADR-030); choose nodes from python,ts,go,rust,cpp")
+        ap.error("the only gateway is go (ADR-031); choose nodes from python,ts,go,rust,cpp")
 
     # Verify the actual Ollama endpoint and warm the requested model before starting the matrix.
     status, version, _ = request(a.ollama_url.rstrip("/") + "/api/version", timeout=5)

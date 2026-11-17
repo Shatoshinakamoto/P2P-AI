@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "23772d4712c1fc4ad1b4b48ec1b863691993b9ac95060f6b5024de7ac44fa9a6",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "ecabe44c9bc1ff4b29be34336c7a77a8cea194c59254314c7a2591398978e967",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "f58c5035634360b2479ba4cddf26252e005c55872978537be0d22f27c66ab4ac",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e1b3ac5daf43ff80966447362c0488a647cf35103789ea62d1b4e739017245fd",
+   "size": 2827
+  },
+  "results/summary.txt": {
+   "sha256": "cb2b4accdf6a1a1a14718af7d1c4457d52eba63194072ba93a3ce1130179f158",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e0244aeb212b9ca8144e2453690f119c62df739192929e027a283fd1520171d1",
+  "run_id": "2026-11-17_091621Z_node-python_5bb4573"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dcf890cc95348aca561cacfd1c27daf684e148a1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T12:46:05Z",
+  "dirty": false,
+  "duration_s": 16.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124605Z_local-ci_dcf890c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restore automatic checks without Actions minutes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

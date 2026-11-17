@@ -43,6 +43,12 @@ std::vector<InferenceDevice> enumerate_inference_devices();
 Status check_backend_request(const LlamaBuildInfo& info, const std::vector<InferenceDevice>& devices,
                              BackendKind want);
 
+// Resolves (backend kind, index among that kind's devices) to the ggml device name ("CPU" for kCpu, e.g.
+// "Vulkan0" for the first Vulkan device). Used by the layer-range stage executor (ggml_stage.hpp), which talks
+// to ggml directly. Errors exactly like check_backend_request, plus DeviceInvalid for an index past the last
+// device. SECURITY: never substitutes another backend or device (fail closed).
+Result<std::string> resolve_inference_device(BackendKind want, uint32_t index);
+
 struct InferenceConfig {
   BackendKind backend = BackendKind::kCpu;  // exact backend required; never substituted
   uint32_t gpu_device_index = 0;            // index among devices of `backend` (GPU kinds only)

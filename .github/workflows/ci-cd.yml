@@ -142,7 +142,7 @@ jobs:
       fail-fast: false
       matrix:
         project:
-          # Base gateway library of the decentralized gateway (moved from P2P-AI-Gateways/TypeScript, ADR-030).
+          # Base gateway library of the decentralized gateway (moved from P2P-AI-Gateways/TypeScript, ADR-031).
           - decentralized/gateway-core
           - P2P-AI-Nodes/TypeScript
           # TypeScript client library (no runtime dependencies; typescript and @types/node pinned exactly).

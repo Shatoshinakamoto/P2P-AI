@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bd57ca3a56c80f3a23b0aa7194afccc64c3dcd12e27cd453866b23ec2b6e6949",
+   "size": 1571
+  },
+  "command.txt": {
+   "sha256": "68a1f8c692d5c44e0e42538a9adab9f9060873526e4bc71bda535e2ac84f8fa8",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "746afeb6c81f6a58105404a2ab685fd9f03e372825e0e4bebfdab24d1c85cd28",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "08d2222ccd37753f65c7026bbe23fc0d3445221e5e0d3edf0dbdd321fc0d829d",
+   "size": 1624
+  },
+  "results/summary.txt": {
+   "sha256": "47aec818449b8682837a837011fb7f36b00756d643006b39e45b5dce56d2c5ea",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a224947345a09c6d1e884ed516d36667249bc79ec9f201eece628300e6e7ad0e",
+  "run_id": "2026-11-17_091331Z_gateway_bee8953"
+ },
+ "run": {
+  "area": "contextpool",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bee89530dcc39d515c415935b6848facaf4af4c0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T09:15:12Z",
+  "dirty": false,
+  "duration_s": 76.1,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091512Z_contextpool_bee8953",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Context pool large-repo build (Go stdlib + cargo registry sources)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
