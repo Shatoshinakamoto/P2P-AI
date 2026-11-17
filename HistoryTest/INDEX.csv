@@ -1042,3 +1042,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
 2026-11-17_090328Z_web_db23e15,2026-11-17T09:03:28Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,"Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6"
 2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
+2026-11-17_091233Z_gateway_7435590,2026-11-17T09:12:33Z,gateway,7435590,claude/project-thread-xj1lbo,cloud container,fail,0,2,0,"Go gateway module, full test suite with account tokens (Go 1.27.4)"
