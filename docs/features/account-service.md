@@ -165,6 +165,7 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
 
 ## 8. Test evidence
 
-* Unit and attack tests, `go test -race`, Go 1.27.4: see the PR's `HistoryTest/runs/*_accounts_*` folders, linked from
-  the [CHANGELOG](../CHANGELOG.md) entry of 2026-11-17.
-* Smoke test of the real binary (25 checks) and the `govulncheck` scan: same entry.
+* Unit and attack tests, `go test -race`, Go 1.27.4, 12 of 12 test functions: [run](../../HistoryTest/runs/2026-11-17_090141Z_accounts_b09f584/RUN.md).
+* Smoke test of the real binary, 25 of 25 checks: [run](../../HistoryTest/runs/2026-11-17_090202Z_accounts_b09f584/RUN.md).
+* `govulncheck` with Go 1.27.4, no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_090215Z_accounts_b09f584/RUN.md). With Go 1.26.0, 31 standard library findings:
+  [run](../../HistoryTest/runs/2026-11-17_090229Z_accounts_b09f584/RUN.md).
