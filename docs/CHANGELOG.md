@@ -1,3 +1,11 @@
+## 2026-11-17 - Security to-do sweep, part 5: p2psandbox firewall note
+
+### Changed
+- `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`: the `TODO(security)` about firewall rules that name the program
+  also covering a copy of it is closed. The VM setup (`deploy/volunteer/windows/oem/p2p/setup-runner.ps1`, step 4)
+  already names the local port and `LocalSubnet` in the only allow rule, which is inbound; the comment now says so.
+  Comment only, no code change. Checked with gofmt and `GOOS=windows go vet` ([run](../HistoryTest/runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md)).
+
 ## 2026-11-17 - Security to-do sweep, part 4: gateway certificate revocation decided
 
 ### Changed

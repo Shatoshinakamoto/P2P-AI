@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "941425cd5bd7d364a6c70e1f19fc02968ace7634a735ee6103a800db3ace0ff2",
+   "size": 1516
+  },
+  "command.txt": {
+   "sha256": "c3e158491347e173033341e292e85c1c4706d1527665a04f1f37620aaf7335c5",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "397efa109d8e8c7f3bad354a58990c55be6ea245184fce9dba5b1b5bc7d3dfc2",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "209bd21e1f62606cf89e70f5b1eed9e25a8e394b008bd70899a61d87bd88a7b3",
+   "size": 7
+  },
+  "results/summary.txt": {
+   "sha256": "450506e5af30ffcf04f17b76319053e349d0d4b7ff43ae49951c96d7228c7edd",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5613ce7969e6d9d8e05e71adbe1d9a0afc428ec5cca28eedfb2f04831b14dca5",
+  "run_id": "2026-11-17_125632Z_node-go_b0c1ac0"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "8018c5be2f97bc00f0a47dcea6a141cf533ba6d4",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:56:39Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125639Z_node-go_8018c5b",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2psandbox: go vet for Windows after replacing its stale TODO(security) comment",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
