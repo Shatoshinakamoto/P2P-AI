@@ -12676,6 +12676,25 @@ Rust and TLS is checked.
 redirects), a per-request timeout instead of the agent's 10 s, the 1 MiB body cap, and the listed extra statuses
 (here 502) read like 2xx. Every other non-2xx status is still `AdminError::Status` without its body (CWE-209).
 
+#### Federation controls (`federation`, added 2026-11-17)
+
+Plan section 5.5, step 3. Every call goes through `Admin`; inputs are checked with the gateway's own patterns first
+(CWE-20), and the gateway's refusals become plain messages.
+
+| Function | Route | Checks and notes |
+|---|---|---|
+| `federation::hub_lists(&admin)` | `GET /v1/admin/federation/tokens` and `/clusters` | Tokens (id, label, who made it, the member that used it, revoked) and clusters (name, label, members, `open`); never a token or its digest. Labels cut and cleaned, at most 600 rows each, fail closed on another shape. A gateway that is not a hub says so |
+| `federation::approve_member(&admin, id, trust)` | `POST .../members/approve` | `id` 40 hex; `trust` `trusted` or `public`, never `private`. A revoked member gets "must join again" (409) |
+| `federation::revoke_member(&admin, id)` | `DELETE .../members/{{id}}` | Ends the link and revokes its token |
+| `federation::move_member(&admin, id, cluster)` | `POST .../members/cluster` | `cluster` matches `^[a-z0-9][a-z0-9-]{{0,31}}$` or is empty (no cluster) |
+| `federation::create_cluster(&admin, name, label)` / `delete_cluster` | `POST .../clusters`, `DELETE .../clusters/{{name}}` | Label `^[A-Za-z0-9 ._:@-]{{0,64}}$`; only an empty cluster can be deleted (409 message otherwise) |
+| `federation::create_token(&admin, label, path)` | `POST .../tokens` | Refuses a relative or existing `path` before the token exists; checks the answer's token is `p2pfed_` and 64 hex; writes only the token (the member gateway reads the whole file) to a new owner-only file with `issue::write_owner_only`; revokes the token again when the file cannot be written. Returns the row without the token |
+| `federation::revoke_token(&admin, id)` | `DELETE .../tokens/{{id}}` | `id` is `t` and 12 hex. A used token revokes its member too (the gateway's rule) |
+| `federation::leave(&admin)` | `POST /v1/admin/federation/leave` | Member side; repeating it is harmless. A 500 means it left but could not record it, and says to set `GATEWAY_FEDERATION=off` |
+
+The Tauri shell exposes these as three commands: `federation_lists`, `federation_change` (one of seven fixed actions,
+anything else refused in Rust) and `create_federation_token`.
+
 #### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
 Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
@@ -12792,6 +12811,7 @@ this crate.
 
 ### 8. Test evidence
 
+* `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
 * `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
@@ -12850,6 +12870,14 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   done, cycles and tokens, plus the totals and the daily token cap. Says so when missions are off on the gateway.
 * **Federation** (Both, Gateway): this gateway as a member of a hub (link state, limits, tokens served), as a hub (its
   member gateways, connected or not), and its discovery adverts. Parts that are off are left out.
+  **Federation controls** (added 2026-11-17, ported from the website, plan section 5.5 step 3): on a hub, **Approve**
+  a waiting member gateway at the level picked above the table (trusted or public, never private), **Make public** or
+  **Make trusted** to change it, **Revoke** to cut it off at once, and a **Cluster** list per member to move it.
+  **Clusters** lists the hub's clusters with **Make cluster** and **Delete** (only an empty one). **Join tokens** lists
+  the tokens (never the token itself) with **Revoke**, and **Write token file** makes a new one: the token goes from
+  Rust straight into a new file you name, readable only by you, which the member gateway's operator uses as
+  `GATEWAY_FEDERATION_TOKEN_FILE`. On a member, **Leave hub** ends the link at once. Every change asks first;
+  revoking and leaving are red.
 * **Experimental** (Both, Gateway): which experimental features are on, mission limits, and idle evaluation pass
   rates per model and environment. Shows state only; it changes nothing.
 * **Gateway settings** (Both, Gateway): every `GATEWAY_*` setting with its group, type, default, range and help, with
@@ -12925,7 +12953,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-six typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-nine typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -13058,6 +13086,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
+* Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). Not yet run in the PC window.
+* Federation controls (PC, 2026-11-17): build ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed in e05a099; smoke after the fix [run](HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)).
 * Load a model on nodes (cloud, 2026-11-17): core fmt, clippy and every Rust test (3 new in `control`), 16 view tests, build and UI smoke 38 of 38 with the new Load a model check ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); `pull_model` against a real Go gateway over TLS with a fake Ollama: a 14 s pull returned (past the old 10 s limit), a failed pull's 502 was read with its result, a second pull got the "another pull" message, 3 of 3 ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)). An earlier record of the first is **invalid** (a fmt failure skipped the core part) ([run](HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)). Not yet run on the PC or with a real attached node.
 * Agent runs and Save to this setup (cloud, 2026-11-17): core fmt, clippy and 54 Rust tests (6 new in `gwsettings.rs`) ([run](HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, `npm audit` 0, UI smoke 32 of 32 with the saved list, a refused save, a good save and Remove ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite with `TestAdminAgentRunsList` ([run](HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose loads `gateway-settings.env` and keeps its own values on top ([run](HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). PC real window check with dk14, 5 of 5: save, refusal of a Compose-managed setting, Start, the running gateway's environment, Remove ([run](HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)); the first try with dk13 found that the gateway judged one setting alone, fixed with the validate overlay ([Go run](HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)).
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
@@ -27345,6 +27375,10 @@ passed and 6 skipped ([run](HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3
 browser check of the Gateways page ([run](HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md)). See also
 [discovery-client-access.md](docs/features/discovery-client-access.md).
 
+Client side C3 (routing work to gateway connections; TandemForge commit `3f41b98`, PR #154): [suite, 885 passed, 6 skipped](HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
+Client side C3 follow-up (saved usage counters; TandemForge commit `a8ff0d3`, PR #155): [suite at 8415fcf, fail, analysed](HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md), [suite at a8ff0d3, 889 passed, 6 skipped](HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md), [Bandit, no issues](HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md), [Semgrep, 0 findings](HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md), [type check, i18n, lint](HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).
 
@@ -40538,7 +40572,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-six commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-nine commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -52671,7 +52705,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Gateway: cluster status, distributed nodes, nodes, usage caps per key | status, usage, keys | yes (Gateway overview, API keys) | done |
 | Decentralized network: recommendations, attach a node, federation, other gateways | `/v1/admin/federation`, `/v1/admin/discovery` | read-only (Federation page); join files | add recommendations (step 3) |
 | Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | website's own model-slot table; gateway equivalent `POST /api/pull` (load a model on chosen nodes), revoke | load a model: yes (Nodes page); revoke: yes | step 2 built; auto-assign stays with the gateway's own auto-provisioning |
-| Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | read-only | port (step 3), each with a confirmation |
+| Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | yes (Federation page): approve, level, revoke, move, clusters, join tokens, leave | step 3 built; cluster relabel and the placement view not yet |
 | Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | read-only (Missions, Experimental) | port (step 4) |
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | no | port (step 4); admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
@@ -52683,6 +52717,9 @@ Step 2 **built 2026-11-17**: the website's model slots are rows in the website's
 the gateway's equivalent is `POST /api/pull`, which loads a model on chosen attached nodes (each node checks its own
 allow-list and the signed digest). The Nodes page has **Load a model on nodes** on it; removing a node is Revoke, which
 was already there.
+Step 3 **built 2026-11-17** (core `federation.rs`, Federation page): approve, change the level of, revoke and move member
+gateways; make and delete clusters; make join tokens (written straight to an owner-only file, never shown) and revoke
+them; leave a hub. Left for later: relabelling a cluster and the read-only placement view.
 
 Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
 self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed

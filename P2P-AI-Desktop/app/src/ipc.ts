@@ -211,6 +211,21 @@ export interface Federation {
 }
 /** How this gateway is linked to others. Read-only. */
 export const gatewayFederation = (dir: string) => call<Federation>("gateway_federation", { dir });
+/** One join token of this hub: never the token itself. */
+export interface FedToken { token_id: string; label: string; created_at: number; created_by: string; member_id: string; revoked: boolean }
+/** One cluster of member gateways; `open` is where new members land when the hub is open. */
+export interface FedCluster { name: string; label: string; members: string[]; open: boolean }
+export interface HubLists { tokens: FedToken[]; clusters: FedCluster[] }
+/** The hub's join tokens and clusters. Read-only. */
+export const federationLists = (dir: string) => call<HubLists>("federation_lists", { dir });
+/** The federation changes the app can make; each is checked again in Rust. */
+export type FedAction = "approve" | "revoke" | "move" | "create_cluster" | "delete_cluster" | "revoke_token" | "leave";
+/** One federation change: approve/revoke/move a member, make or delete a cluster, revoke a token, or leave the hub. */
+export const federationChange = (dir: string, action: FedAction, id = "", value = "") =>
+  call<null>("federation_change", { dir, action, id, value });
+/** Makes a join token and writes it to a new owner-only file; only its id and label come back. */
+export const createFederationToken = (dir: string, label: string, path: string) =>
+  call<FedToken>("create_federation_token", { dir, label, path });
 
 export interface Setting {
   key: string; group: string; kind: string; default: string; min: number | null; max: number | null; options: string[]; help: string;

@@ -1,0 +1,52 @@
+commit 6511d9c4
+=== setup phase
+
+running 1 test
+test setup ... start: 0 token(s), 0 cluster(s)
+same cluster again: a cluster with that name exists, or the hub has 64 clusters already
+token row: FedToken { token_id: "[REDACTED:secret]", label: "member-a", created_at: 0, created_by: "", member_id: "", revoked: false }
+token file mode 600
+existing path: a file with that name exists already; choose a new name
+setup phase done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s
+
+=== manage phase
+
+running 1 test
+test manage ... pending member 4e40f7daf1e835685f811dfc0047688c95d7b4d0 after 0.0 s
+move to a missing cluster: the hub does not know that member or cluster
+delete a cluster with members: the cluster still has members; move them out first
+member after approve and move: status=approved trust=trusted cluster=eu
+member link state before leave: connected
+member link state after leave: left
+approve a revoked member: that member was revoked; it must join again with a new token
+lists on a non-hub: this gateway is not a federation hub
+manage phase done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s
+
+=== hub audit lines
+2026/11/17 05:17:23 INFO federation_hub event=cluster_created member_id="" by=admin-root cluster=eu
+2026/11/17 05:17:23 INFO federation_hub event=token_created member_id="" by=admin-root token_id=[REDACTED:secret]
+2026/11/17 05:17:23 INFO federation_hub event=token_created member_id="" by=admin-root token_id=[REDACTED:secret]
+2026/11/17 05:17:23 INFO federation_hub event=token_revoked member_id="" by=admin-root token_id=[REDACTED:secret]
+2026/11/17 05:17:23 INFO federation_hub event=member_joined member_id=<member-id> software=p2p-gateway-go status=pending
+2026/11/17 05:17:23 INFO federation_hub event=member_approved member_id=<member-id> by=admin-root trust=trusted
+2026/11/17 05:17:23 INFO federation_hub event=member_moved member_id=<member-id> by=admin-root cluster=eu
+2026/11/17 05:17:23 INFO federation_hub event=member_left member_id=<member-id>
+2026/11/17 05:17:23 INFO federation_hub event=member_revoked member_id=<member-id> by=admin-root
+2026/11/17 05:17:23 INFO federation_hub event=cluster_deleted member_id="" by=admin-root cluster=eu
+=== member log (federation lines)
+2026/11/17 05:17:23 federation member on (hub https://127.0.0.1:18444, member_id=<member-id>)
+2026/11/17 05:17:23 INFO federation event=joined hub_id=fed-live-hub member_id=<member-id>
+2026/11/17 05:17:23 INFO request request_id=req-043c375d03199dfa method=GET route=admin path=/v1/admin/federation status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 05:17:23 WARN request request_id=req-5720a997addd21b6 method=GET route=admin path=/v1/admin/federation/hub status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 05:17:23 INFO federation event=left by=admin-root cancelled_requests=0
+2026/11/17 05:17:23 INFO request request_id=req-af023f8c22c57add method=POST route=admin path=/v1/admin/federation/leave status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 05:17:23 INFO request request_id=req-79700743bdeb3690 method=GET route=admin path=/v1/admin/federation status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 05:17:23 WARN request request_id=req-457bce4a567fb99f method=GET route=admin path=/v1/admin/federation/hub status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 05:17:23 INFO request request_id=req-5d1d6d5788a3c169 method=POST route=admin path=/v1/admin/federation/leave status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 05:17:23 WARN request request_id=req-e96fd4c976a6045f method=GET route=admin path=/v1/admin/federation/tokens status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found

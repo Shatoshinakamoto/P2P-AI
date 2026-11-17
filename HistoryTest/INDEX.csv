@@ -928,8 +928,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
 2026-11-17_051127Z_docs_7266343,2026-11-17T05:11:27Z,docs,7266343,525,cloud container,pass,,,,"Link check of the IDE plan, DECISIONS and docs index after merging main"
+2026-11-17_051606Z_desktop_6511d9c,2026-11-17T05:16:06Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,,,,"Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke"
 2026-11-17_051615Z_protocol_bfb5d13,2026-11-17T05:16:15Z,protocol,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,13,0,0,Protocol library with client_access vectors
 2026-11-17_051616Z_gateway_bfb5d13,2026-11-17T05:16:16Z,gateway,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go gateway suite with client_access settings and advert
+2026-11-17_051719Z_desktop_6511d9c,2026-11-17T05:17:19Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,2,0,0,Desktop core federation controls against a live Go hub and member gateway (TLS)
 2026-11-17_051749Z_node-go_bfb5d13,2026-11-17T05:17:49Z,node-go,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go node suite with client_access parsing
 2026-11-17_051820Z_node-python_bfb5d13,2026-11-17T05:18:20Z,node-python,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with client_access parsing
 2026-11-17_051849Z_reach_2441246,2026-11-17T05:18:49Z,reach,2441246,claude/project-thread-vldxj2,user PC (Windows),pass,21,0,,"Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)"
@@ -959,3 +961,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_061113Z_tandemforge_a8ff0d3,2026-11-17T06:11:13Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with saved gateway usage counters (after the in-memory fix)
 2026-11-17_061235Z_tandemforge_a8ff0d3,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the saved usage counters change
 2026-11-17_061235Z_tandemforge_a8ff0d3-2,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the saved usage counters change
+2026-11-17_062005Z_desktop_e05a099,2026-11-17T06:20:05Z,desktop,e05a099,PR #533,cloud container,pass,,,,"Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)"
+2026-11-17_062139Z_desktop_17b2e9e,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC build and tests of the desktop app with federation controls (source bundle without deploy folder)
+2026-11-17_062139Z_desktop_17b2e9e-2,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),pass,,,,PC re-run of the desktop tests with the deploy folder
+2026-11-17_062139Z_desktop_17b2e9e-3,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC window check of the Federation page against a real hub and member gateway

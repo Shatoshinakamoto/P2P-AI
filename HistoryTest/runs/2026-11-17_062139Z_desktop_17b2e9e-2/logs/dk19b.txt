@@ -1,0 +1,188 @@
+== date Tue 11/17/2026  1:10:33.90
+SHA256 hash of dk19b-deploy-17b2e9e7.tar.gz:
+76071dbd80a57be90e15cbedece9b51149f219a38328cf817883d36fc5baebce
+CertUtil: -hashfile command completed successfully.
+extracted
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts
+
+✔ another schema is refused (1.5685ms)
+✔ layout shows only the role's options, without the role switch (0.5172ms)
+✔ a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings (0.1529ms)
+✔ requires switches options off and toRequest drops them (0.7799ms)
+✔ hidden, default and unknown values never reach the request (0.1402ms)
+✔ opens options must be confirmed (0.1753ms)
+✔ form input becomes the option's type (0.1714ms)
+✔ API key cap box: empty is the default, only whole numbers pass (0.1799ms)
+✔ live setup log keeps only the newest lines (0.1688ms)
+✔ host line says what is missing (0.2725ms)
+✔ Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark (0.2623ms)
+✔ a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway (0.8695ms)
+✔ theme preference is allow-listed (0.1362ms)
+✔ container tone follows state and health (0.1156ms)
+✔ durations and compact numbers read well (0.1909ms)
+✔ the log filter is a plain, case-insensitive substring test with a line cap (0.6182ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 106.5262
+test-exit 0
+    Checking p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk19\src\P2P-AI-Desktop\core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.14s
+core-clippy-exit 0
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\dk19\src\P2P-AI-Desktop\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.52s
+     Running unittests src\lib.rs (D:\p2p-ai-ci\dk19\target\debug\deps\p2p_desktop_core-e689bc275211b824.exe)
+
+running 33 tests
+test control::tests::node_names_follow_the_gateway ... ok
+test control::tests::pull_inputs_follow_the_gateway ... ok
+test insight::tests::off_maps_missing_features ... ok
+test control::tests::node_state_body_allows_three_states_only ... ok
+test insight::tests::explain_body_checks_values ... ok
+test control::tests::pull_body_needs_a_target_and_valid_ids ... ok
+test federation::tests::bodies_are_allow_listed ... ok
+test gwsettings::tests::managed_keys_reads_only_the_gateway_block ... ok
+test gwsettings::tests::values_that_compose_would_read_differently_are_refused ... ok
+test insight::tests::missions_parse_and_sort_states ... ok
+test gwsettings::tests::merge_sets_removes_and_refuses ... ok
+test federation::tests::lists_are_bounded_and_cleaned ... ok
+test gwsettings::tests::render_and_parse_round_trip ... ok
+test insight::tests::agent_runs_parse_summaries ... ok
+test control::tests::pull_answer_is_bounded_and_cleaned ... ok
+test insight::tests::experimental_with_and_without_self_training ... ok
+test insight::tests::federation_parts_are_optional ... ok
+test insight::tests::explain_parses_scores_and_reasons ... ok
+test federation::tests::names_follow_the_gateway ... ok
+test insight::tests::model_and_setting_names_are_allow_listed ... ok
+test federation::tests::token_file_holds_only_the_token ... ok
+test gwsettings::tests::managed_keys_covers_the_real_compose_security_settings ... ok
+test insight::tests::settings_and_checks ... ok
+test keys::tests::update_body_is_allow_listed ... ok
+test observe::tests::a_404_names_an_older_gateway ... ok
+test observe::tests::jobs_and_audit_parse_and_clamp ... ok
+test observe::tests::model_catalog_parses_and_fails_closed ... ok
+test observe::tests::overview_is_bounded_and_fails_closed ... ok
+test observe::tests::ps_reads_lines_and_arrays_and_drops_bad_names ... ok
+test observe::tests::service_names_are_allow_listed ... ok
+test observe::tests::tool_stats_newest_first_and_bounded ... ok
+test control::tests::rebalance_answer_is_bounded_and_cleaned ... ok
+test gwsettings::tests::read_and_write_in_a_folder ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\current_setup.rs (D:\p2p-ai-ci\dk19\target\debug\deps\current_setup-d40a0fd49d2a8a40.exe)
+
+running 2 tests
+test edited_or_foreign_files_fail_closed ... ok
+test roles_and_values_come_back ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\federation_live.rs (D:\p2p-ai-ci\dk19\target\debug\deps\federation_live-ee938c7e48aacafd.exe)
+
+running 2 tests
+test manage ... ignored, needs a live hub and member gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_MEMBER_DIR)
+test setup ... ignored, needs a live hub gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_TOKEN_PATH)
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\gateway_admin.rs (D:\p2p-ai-ci\dk19\target\debug\deps\gateway_admin-f277705e514fc422.exe)
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+
+     Running tests\gateway_keys.rs (D:\p2p-ai-ci\dk19\target\debug\deps\gateway_keys-fc195db08e80d050.exe)
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\host_check.rs (D:\p2p-ai-ci\dk19\target\debug\deps\host_check-5d306d7ecb2174d4.exe)
+
+running 2 tests
+test versions_are_plain_and_short ... ok
+test local_listener_answers_or_not ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+
+     Running tests\join_file.rs (D:\p2p-ai-ci\dk19\target\debug\deps\join_file-e09227e983011a02.exe)
+
+running 6 tests
+test utc_times ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\join_issue.rs (D:\p2p-ai-ci\dk19\target\debug\deps\join_issue-4c9dc3ecc89fafa7.exe)
+
+running 5 tests
+test utc_round_trip ... ok
+test pin_matches_openssl ... ok
+test issues_a_file_the_importer_accepts ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\options_list.rs (D:\p2p-ai-ci\dk19\target\debug\deps\options_list-0a1d1fff15cab147.exe)
+
+running 9 tests
+test every_opens_option_needs_a_second_confirmation ... ok
+test every_choice_value_becomes_its_flag ... ok
+test force_is_added_only_when_asked ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test bools_numbers_and_requires ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test options_are_limited_to_their_roles ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests\pull_live.rs (D:\p2p-ai-ci\dk19\target\debug\deps\pull_live-ca3f30b369e355ac.exe)
+
+running 3 tests
+test failed_pull_returns_each_target ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test second_pull_while_one_runs_gets_a_plain_message ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test slow_local_pull_outlasts_the_short_timeout ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+core-test-exit 0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running unittests src\main.rs (D:\p2p-ai-ci\dk19\target\debug\deps\p2p_desktop-56a60e524efd9db7.exe)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo-test-exit 0
+dk19b-done

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eda89569f50434f8af5361ca6c77f8700c8be7ebec8e902d2a753cf4fd0caf54",
+   "size": 1931
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "723789ca241297d61b6b5fbf3f9f155fc2dcadbf5ba57165fb99f428ce3dc286",
+   "size": 128
+  },
+  "logs/dk19.txt": {
+   "sha256": "f47e1d5b8aa8325a30c80474767ceec17148cca0ed502f44d05474a1d74df58c",
+   "size": 35115
+  },
+  "results/summary.txt": {
+   "sha256": "338876666e8aac1f240631753944254ea45792321974106c97260516b1109df4",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4634b17ae152f52c9320944b307e5aae0a079d2e4b08c1f03d148482c65ae9fc",
+  "run_id": "2026-11-17_062005Z_desktop_e05a099"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #533",
+  "collected_utc": "2026-11-17T06:21:39Z",
+  "commit": "17b2e9e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:21:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_062139Z_desktop_17b2e9e",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC build and tests of the desktop app with federation controls (source bundle without deploy folder)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,5 @@
+2026/11/17 01:14:08 federation member on (hub https://127.0.0.1:18444, member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a)
+2026/11/17 01:14:08 p2p-gateway listening on 127.0.0.1:18445
+2026/11/17 01:14:08 tls certificate loaded (subject="127.0.0.1" not_after=2026-11-20T05:54:55Z)
+2026/11/17 01:14:09 INFO federation event=joined hub_id=dk19-hub member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a
+2026/11/17 01:15:09 INFO federation event=link_error code=enrollment_refused
