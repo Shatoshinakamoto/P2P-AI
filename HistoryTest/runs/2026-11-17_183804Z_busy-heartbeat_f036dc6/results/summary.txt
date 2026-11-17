@@ -1,0 +1,11 @@
+id: 2026-11-17_183804Z_busy-heartbeat_f036dc6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 42.5
+commit: f036dc68055bd4318cd200ac529761e6357524ad
+machine: cloud

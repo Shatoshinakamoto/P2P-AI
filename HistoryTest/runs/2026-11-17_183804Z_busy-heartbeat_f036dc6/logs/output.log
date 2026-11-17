@@ -1,0 +1,6 @@
+PASS: gateway: both nodes attached, online and serving the model
+  12 requests in 39 s: 12 ok (p50 12.1 s, max 14.1 s), 0 retried no-capacity refusals, failed statuses none
+PASS: clients: every request answered 200 (12/12)
+PASS: gateway: no busy node was taken for gone (0 false departure line(s))
+PASS: gateway: both nodes online at every sample (39 samples, 0 offline)
+busy-heartbeat-e2e (python nodes, mock-model:1b): 4 passed, 0 failed
