@@ -11,6 +11,7 @@
 //! | [`Probe::Status`] | `http://127.0.0.1:8081/status` | node id, mode, registered, version, hardware with current GPU readings, loaded models, job counters |
 //! | [`Probe::Tags`] | `{ollama}/api/tags` | the models Ollama holds: size on disk, digest, family, quantization |
 //! | [`Probe::Running`] | `{ollama}/api/ps` | the models in memory now, with VRAM use |
+//! | [`Probe::Activity`] | `http://127.0.0.1:8081/activity?limit=200` | the last commands the gateway sent and how each ended (NODE-SPEC 9.1, metadata only) |
 //!
 //! `{ollama}` is the node's `P2P_NODE_OLLAMA_URL` from this setup's `.env`, allowed only as `http://ollama:11434` or
 //! `http://ollama-guard:11434` (the two the setup writes). No port is published and nothing in the stack changes.
@@ -32,17 +33,20 @@ use serde_json::Value;
 pub const NODE_SERVICE: &str = "p2p-node";
 /// The node's status server inside its container (the Go node's default `status_listen`).
 const STATUS_URL: &str = "http://127.0.0.1:8081/status";
+/// The node's activity list (Go node 2026-11-17 and later; older nodes answer 404).
+const ACTIVITY_URL: &str = "http://127.0.0.1:8081/activity?limit=200";
 /// The Ollama addresses setup writes for the node; the first is the default.
 const OLLAMA_URLS: [&str; 2] = ["http://ollama:11434", "http://ollama-guard:11434"];
 /// Most rows kept from one answer (CWE-400).
 const MAX_ROWS: usize = 256;
 
-/// One of the three fixed questions the app may ask through the node container.
+/// One of the four fixed questions the app may ask through the node container.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Probe {
     Status,
     Tags,
     Running,
+    Activity,
 }
 
 /// The node's Ollama address from `.env` (`P2P_NODE_OLLAMA_URL`, last line wins), when it is one of the two setup
@@ -83,6 +87,7 @@ pub fn exec_args(p: Probe, ollama: &'static str) -> Vec<String> {
         Probe::Status => STATUS_URL.to_string(),
         Probe::Tags => format!("{ollama}/api/tags"),
         Probe::Running => format!("{ollama}/api/ps"),
+        Probe::Activity => ACTIVITY_URL.to_string(),
     };
     [
         "exec",
@@ -269,9 +274,100 @@ pub struct NodeLocal {
     pub models_error: String,
 }
 
+/// One command the gateway sent this node and how it ended (NODE-SPEC 9.1). Metadata only: the node never keeps a
+/// prompt, an answer, file contents or a key, and every string is cleaned again here (CWE-117).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ActivityRow {
+    /// Unix seconds when the command arrived.
+    pub time: i64,
+    pub command: String,
+    pub tool: String,
+    pub path: String,
+    pub workspace: String,
+    pub model: String,
+    /// ok | refused | failed | forwarded; anything else becomes "unknown".
+    pub outcome: String,
+    pub code: String,
+    pub ms: f64,
+}
+
+/// The node's activity list, or why it could not be read (a plain sentence, CWE-209).
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+pub struct NodeActivity {
+    pub rows: Vec<ActivityRow>,
+    /// Commands recorded since the node started (more than `rows` once the node's list wrapped).
+    pub total: f64,
+    pub error: String,
+}
+
+/// Parses the node's `/activity`. `None` when the answer is not its list.
+pub fn parse_activity(body: &str) -> Option<NodeActivity> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    if v.get("object").and_then(Value::as_str) != Some("list")
+        || !v.get("data").is_some_and(Value::is_array)
+    {
+        return None;
+    }
+    let rows = list(&v, "data")
+        .take(MAX_ROWS)
+        .map(|e| {
+            let outcome = s(e, "outcome", 16);
+            ActivityRow {
+                time: f(e, "time").clamp(0.0, 1e11) as i64,
+                command: s(e, "command", 40),
+                tool: s(e, "tool", 64),
+                path: s(e, "path", 256),
+                workspace: s(e, "workspace", 80),
+                model: s(e, "model", 120),
+                // SECURITY: an allow-list, so the view can map it to a badge tone safely (CWE-20).
+                outcome: if ["ok", "refused", "failed", "forwarded"].contains(&outcome.as_str()) {
+                    outcome
+                } else {
+                    "unknown".into()
+                },
+                code: s(e, "code", 40),
+                ms: f(e, "ms").max(0.0),
+            }
+        })
+        .collect();
+    Some(NodeActivity {
+        rows,
+        total: f(&v, "total").max(0.0),
+        error: String::new(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn activity_list_is_parsed_cleaned_and_bounded() {
+        assert_eq!(
+            exec_args(Probe::Activity, "http://ollama:11434")
+                .last()
+                .unwrap(),
+            "http://127.0.0.1:8081/activity?limit=200"
+        );
+        let body = r#"{"object":"list","total":901,"data":[
+            {"time":1763350000,"command":"workspace_tool","tool":"write_file","path":"src/\u001b[2Jmain.go","workspace":"ws-1","outcome":"ok","ms":12},
+            {"time":1763349990,"command":"load_model","model":"llama3.2:1b","outcome":"<script>","code":"not_found","ms":-5}]}"#;
+        let a = parse_activity(body).unwrap();
+        assert_eq!(a.total, 901.0);
+        assert_eq!(a.rows.len(), 2);
+        assert_eq!(a.rows[0].path, "src/[2Jmain.go");
+        assert_eq!(a.rows[0].tool, "write_file");
+        assert_eq!(a.rows[1].outcome, "unknown");
+        assert_eq!(a.rows[1].ms, 0.0);
+        assert_eq!(a.rows[1].model, "llama3.2:1b");
+        assert!(parse_activity(r#"{"object":"error"}"#).is_none());
+        assert!(parse_activity("404 page not found").is_none());
+        let many = format!(
+            r#"{{"object":"list","total":1,"data":[{}]}}"#,
+            vec![r#"{"command":"x","outcome":"ok"}"#; 600].join(",")
+        );
+        assert_eq!(parse_activity(&many).unwrap().rows.len(), MAX_ROWS);
+    }
 
     #[test]
     fn only_the_two_setup_addresses_are_asked() {

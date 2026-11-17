@@ -117,6 +117,12 @@ function mock(optionsText) {
             { name: "qwen2.5:7b", size_bytes: 4683087332, digest: "a".repeat(64), modified_at: "2026-11-15T10:00:00Z", family: "qwen2", parameter_size: "7.6B", quantization: "Q4_K_M" },
             { name: "<script>x</script>:1b", size_bytes: 1300000000, digest: "", modified_at: "", family: "", parameter_size: "", quantization: "" }],
           running: [{ name: "qwen2.5:7b", size_bytes: 5200000000, vram_bytes: 5200000000, expires_at: "" }], models_error: "" };
+        // The node's activity list (R3 Activity page): one of each outcome, a hostile path and a hostile code.
+        case "node_activity": return { total: 812, error: "", rows: [
+          { time: 1794800300, command: "workspace_tool", tool: "write_file", path: "src/<img src=x onerror=alert(2)>.go", workspace: "ws-1", model: "", outcome: "ok", code: "", ms: 14 },
+          { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
+          { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
+          { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -328,6 +334,21 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.locator("main script, main b").count(), 0);
     assert.equal((await calls()).filter((c) => c.cmd === "local_node").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
     if (scheme === "light") await page.screenshot({ path: join(shots, "models-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)`, async () => {
+    await page.getByRole("button", { name: "Activity" }).click();
+    const t = page.getByRole("table", { name: "Node activity" });
+    await t.getByRole("row", { name: /write file|write_file/ }).getByText("src/<img src=x onerror=alert(2)>.go", { exact: false }).waitFor();
+    await t.getByText("handed to a runner").waitFor();
+    await t.getByText("refused: <b>quota</b>").waitFor();
+    await page.getByText("since the node started, the newest 4 shown").waitFor();
+    // SECURITY: paths and codes are text, never markup (CWE-79).
+    assert.equal(await page.locator("main img, main b").count(), 0);
+    await page.getByRole("button", { name: "Show only refused and failed" }).click();
+    assert.equal(await t.getByRole("row").count(), 3, "header plus the refused and the failed command");
+    await page.getByRole("button", { name: "Show every command" }).click();
+    assert.equal(await t.getByRole("row").count(), 5);
+    if (scheme === "light") await page.screenshot({ path: join(shots, "activity-light.png"), fullPage: true });
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
@@ -615,6 +636,14 @@ for (const scheme of ["light", "dark"]) {
     if (scheme === "light") await page.screenshot({ path: join(shots, "experimental-controls-light.png"), fullPage: true });
   });
 
+  await check(`${scheme}: Gateway: Activity points to Live jobs and the Audit log and asks no node`, async () => {
+    const before = (await calls()).filter((c) => c.cmd === "node_activity").length;
+    await page.getByRole("button", { name: "Activity" }).click();
+    await page.getByRole("heading", { name: "This computer runs a gateway only" }).waitFor();
+    assert.equal((await calls()).filter((c) => c.cmd === "node_activity").length, before, "no node is asked");
+    await page.getByRole("button", { name: "Open the Audit log" }).click();
+    await page.getByRole("heading", { name: "Audit log" }).first().waitFor();
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
@@ -643,7 +672,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();
     await page.getByText("1 of 2 container(s) running").waitFor(); // its own list, not the Setup log (R2 fix)
-    await page.getByRole("button", { name: /Activity/ }).click();
+    await page.getByRole("button", { name: /Files and history/ }).click();
     await page.getByRole("heading", { name: "Coming in a later phase" }).waitFor();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("radio", { name: "Follow the system" }).waitFor();

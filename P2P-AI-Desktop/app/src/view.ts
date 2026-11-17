@@ -43,7 +43,7 @@ export const PAGES: readonly PageDef[] = [
   { id: "federation", label: "Federation", gatewayOnly: true, bottom: false, built: true, sub: "How this gateway links to others: its hub, its member gateways and its discovery adverts." },
   { id: "experimental", label: "Experimental", gatewayOnly: true, bottom: false, built: true, sub: "Which experimental features run on this gateway, their limits, and idle evaluation scores." },
   { id: "gwsettings", label: "Gateway settings", gatewayOnly: true, bottom: false, built: true, sub: "Every gateway setting with its default, range and help, the presets, and a check for a planned change." },
-  { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: false, sub: "Everything the gateway asked of this computer, or every job and admin event, newest first." },
+  { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: true, sub: "Every command the gateway sent this computer's node, newest first: what it was, which file or model, how it ended. Never contents." },
   { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
   { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: true, sub: "The models this computer's node serves, what Ollama holds on disk with sizes and digests, and what is in memory now." },
   { id: "nodes", label: "Nodes and join files", gatewayOnly: true, bottom: false, built: true, sub: "Invite volunteers, then approve or revoke the nodes that attach." },

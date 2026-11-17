@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-three commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these forty-four commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -692,6 +692,41 @@ async fn local_node(dir: String) -> Result<node_local::NodeLocal, String> {
     .map_err(|_| "the node check stopped unexpectedly".to_string())
 }
 
+/// The last commands the gateway sent this computer's node and how each ended (Activity page, redesign R3 V2).
+/// Read-only: one fixed URL on the node container's own loopback (core node_local.rs). SECURITY: metadata only, the
+/// node keeps no prompt, answer, file contents or key (NODE-SPEC 9.1, CWE-200); cleaned and capped in core (CWE-117).
+#[tauri::command]
+async fn node_activity(dir: String) -> Result<node_local::NodeActivity, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        use node_local::{exec_args, Probe};
+        let ask = |p: Probe| {
+            let mut cmd = compose_cmd(&d);
+            // The Ollama address is not used by these two probes; the default only fills the argument.
+            cmd.args(exec_args(p, "http://ollama:11434"));
+            output_ok(cmd)
+        };
+        match ask(Probe::Activity).map(|b| node_local::parse_activity(&b)) {
+            Ok(Some(a)) => a,
+            Ok(None) => node_local::NodeActivity {
+                error: "the node answered, but not with its activity list".into(),
+                ..Default::default()
+            },
+            // An older node answers 404 (wget fails); tell that apart from a stopped node by asking its status.
+            Err(_) => node_local::NodeActivity {
+                error: if ask(Probe::Status).is_ok() {
+                    "this node version keeps no activity list yet; update the node image and press Start".into()
+                } else {
+                    "the node container is not running or not answering; press Start".into()
+                },
+                ..Default::default()
+            },
+        }
+    })
+    .await
+    .map_err(|_| "the activity check stopped unexpectedly".to_string())
+}
+
 /// This setup's containers with state, health and image (Containers and logs page). Read-only.
 #[tauri::command]
 async fn containers(dir: String) -> Result<Vec<observe::ContainerRow>, String> {
@@ -1178,6 +1213,7 @@ fn main() {
             mission_dossier,
             experimental_switch,
             local_node,
+            node_activity,
             gateway_settings,
             gateway_explain,
             check_settings

@@ -221,6 +221,14 @@ export interface NodeLocal {
 }
 /** Asks this setup's node container for its status and its Ollama's models. Read-only; parts fail on their own. */
 export const localNode = (dir: string) => call<NodeLocal>("local_node", { dir });
+/** One command the gateway sent this computer's node (NODE-SPEC 9.1). Metadata only, never contents. */
+export interface ActivityRow {
+  time: number; command: string; tool: string; path: string; workspace: string; model: string;
+  outcome: "ok" | "refused" | "failed" | "forwarded" | "unknown"; code: string; ms: number;
+}
+export interface NodeActivity { rows: ActivityRow[]; total: number; error: string }
+/** Asks this setup's node container for its activity list, newest first. Read-only. */
+export const nodeActivity = (dir: string) => call<NodeActivity>("node_activity", { dir });
 
 export interface SelfTraining {
   paused: boolean; eval_hours: number; in_flight: number; sent: number; completed: number; refused: number; timeouts: number;
