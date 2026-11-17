@@ -1058,3 +1058,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091714Z_accounts_babbfc1,2026-11-17T09:17:14Z,accounts,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test after the shared helper change
 2026-11-17_091716Z_gateway_babbfc1,2026-11-17T09:17:16Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck of the whole Go gateway module with the pinned toolchain
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
+2026-11-17_125700Z_gateway_d17b0e0,2026-11-17T12:57:00Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full test suite, after A2b (hub carries accounts)"
+2026-11-17_125905Z_accounts_d17b0e0,2026-11-17T12:59:05Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,"Hub carries accounts to a member: real account service, hub and member (13 checks)"
+2026-11-17_125924Z_accounts_d17b0e0,2026-11-17T12:59:24Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,A2a regression: gateway with pinned homes accepts account tokens (14 checks)
+2026-11-17_125927Z_accounts_d17b0e0,2026-11-17T12:59:27Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke after the hub API (25 checks)
+2026-11-17_125936Z_gateway_d17b0e0,2026-11-17T12:59:36Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,go vet and govulncheck v1.9.0 on the Go module after A2b
+2026-11-17_130151Z_docs_3e5004c,2026-11-17T13:01:51Z,docs,3e5004c,claude/project-thread-xj1lbo,cloud container,pass,,,,Relative links in the A2b docs

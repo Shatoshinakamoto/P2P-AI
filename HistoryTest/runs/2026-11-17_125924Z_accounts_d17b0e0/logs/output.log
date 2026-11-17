@@ -1,0 +1,15 @@
+PASS account service up, key published
+PASS the three settings are in the gateway's settings schema (desktop app Gateway settings page)
+PASS fake model node registered
+PASS signed in, gateway token issued
+PASS models with the account token
+PASS chat with the account token
+PASS usage counted on the account's own key
+PASS one user key for the account, role user
+PASS admin route refuses the account token
+PASS tampered token refused
+PASS token for another gateway refused
+PASS chat needs the chat scope
+PASS gateway with accounts off refuses account tokens
+PASS gateway refuses to start with accounts on and the default GATEWAY_ID
+0 failed
