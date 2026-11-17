@@ -42,6 +42,13 @@ cd deploy/volunteer
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
 
+## Extra containers
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Website | `--website` | off | on or off | **Experimental.** Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory. **Cost:** about 1 GB of memory. Roles: both, gateway. |
+| Website admin e-mail | `--website-admin-email` | none | text | **Experimental.** The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder. Roles: both, gateway. |
+
 ## Join someone else's gateway
 
 | Choice | Flag | Default | Values | What it does |

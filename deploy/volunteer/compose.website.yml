@@ -1,0 +1,97 @@
+# deploy/volunteer/compose.website.yml -- overlay: the P2P-AI website (P2P-AI-Web) next to this setup's own gateway.
+#
+# Purpose: people use the network through the website (accounts, chat, results) instead of raw API keys. Until now
+# the website came only with the separate deploy/gateway stack; this overlay adds it to the all-in-one volunteer
+# setup. Opt-in: setup.sh lists this file in COMPOSE_FILE only with --website (roles both and gateway), which the
+# desktop app offers as the "Website" checkbox (Pheonix's choice, 2026-11-17).
+#
+# How it connects: the website reaches the gateway at https://gateway:8080 over site_internal, an internal network
+# with only these two containers on it, and checks the gateway's certificate against this setup's own CA
+# (gateway/ca.pem, the public certificate only; the CA key in tls/ca is never mounted). People reach the website at
+# http://localhost:${WEBSITE_PORT:-3000} on this computer only.
+#
+# Security:
+#   - Published on 127.0.0.1 only (CIS Docker 5.13). Browsers treat http://localhost as a secure context, so the
+#     website's Secure session cookies work there without TLS. Serving it to other computers needs a TLS front end
+#     (deploy/gateway's web-tls); that is not part of this overlay.
+#   - Secrets as Compose secret files, never environment values (CWE-526): the gateway admin key (secrets/admin_key,
+#     used to make each person's own gateway key), the data key that encrypts those keys at rest
+#     (secrets/website_data_key) and the first admin's password (secrets/website_admin_password). setup.sh makes
+#     them from the OS CSPRNG and keeps the data key and password across --force, so stored keys stay readable.
+#   - Container: non-root (the image's user), no capabilities, no-new-privileges, read-only root with small noexec
+#     tmpfs mounts, memory, CPU and process limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28; NIST AC-6, CM-7).
+#   - The gateway's own settings are unchanged; it only joins site_internal.
+# Every setting: docs/configuration/volunteer-compose.md ("Website overlay").
+services:
+  gateway:
+    networks:
+      site_internal:
+        # The gateway's certificate names "gateway"; the website calls https://gateway:8080.
+        aliases: [gateway]
+
+  website:
+    image: ${P2P_WEBSITE_IMAGE:-p2p-ai/web:dev}
+    build:
+      context: ../../P2P-AI-Web/TypeScript
+      dockerfile: Dockerfile
+    depends_on:
+      gateway: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      DB_PATH: /data/p2p.db
+      GATEWAY_URL: https://gateway:8080
+      # SECURITY: trust this setup's own CA for the gateway's certificate; TLS is verified, never turned off (CWE-295).
+      NODE_EXTRA_CA_CERTS: /ca/ca.pem
+      # SECURITY: secrets only as file paths (CWE-526); the web app reads them once at start.
+      GATEWAY_ADMIN_KEY_FILE: /run/secrets/admin_key
+      WEB_DATA_KEY_FILE: /run/secrets/website_data_key
+      ADMIN_PASSWORD_FILE: /run/secrets/website_admin_password
+      ADMIN_EMAIL: ${WEBSITE_ADMIN_EMAIL:?Set WEBSITE_ADMIN_EMAIL in .env (setup.sh --website-admin-email)}
+      # Each person gets their own gateway key (needs the admin key and the data key, both above).
+      GATEWAY_PER_USER_KEYS: "auto"
+      MFA_REQUIRE_ADMIN: ${WEBSITE_MFA_REQUIRE_ADMIN:-false}
+    secrets: [admin_key, website_data_key, website_admin_password]
+    ports:
+      # SECURITY: this computer only (CIS Docker 5.13).
+      - "127.0.0.1:${WEBSITE_PORT:-3000}:3000"
+    volumes:
+      - website_data:/data
+      # SECURITY: the CA's public certificate only, read-only.
+      - ./gateway/ca.pem:/ca/ca.pem:ro
+    networks: [site_internal, site_public]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+      - /app/.next/cache:size=256m,noexec,nosuid,nodev,mode=1777
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    pids_limit: 512
+    restart: unless-stopped
+
+secrets:
+  website_data_key:
+    file: ./secrets/website_data_key
+  website_admin_password:
+    file: ./secrets/website_admin_password
+
+volumes:
+  website_data: {}
+
+networks:
+  # SECURITY: internal, with no host address on its bridge (like the stack's other internal networks), so the
+  # website and the gateway reach each other and nothing else over it.
+  site_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # The website's own bridge, needed to publish its port on 127.0.0.1 (an internal network cannot publish ports).
+  site_public: {}

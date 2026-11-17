@@ -1,7 +1,40 @@
 // Central, validated runtime configuration (12-factor: everything comes from env).
 // SECURITY: secrets are never given insecure production defaults (ASVS V2/V14, NIST CM-6).
 
+import { readFileSync, statSync } from "node:fs";
+
 export const isProd = process.env.NODE_ENV === "production";
+
+/** Largest secret file read (a key or password is far shorter; a wrong path to a log must not fill memory). */
+const MAX_SECRET_FILE = 4096;
+
+/**
+ * Reads a secret from `<NAME>_FILE` (a Docker/Compose secret file, preferred) or `<NAME>`.
+ * @param name environment variable name, for example GATEWAY_ADMIN_KEY
+ * @param env the environment to read (process.env; a parameter for tests)
+ * @returns the value with one trailing newline removed, or "" when neither is set
+ * @throws Error when both are set, or the file is not a readable regular file of at most 4096 bytes
+ * Security: secrets come from files, not the environment, where `docker inspect` and child processes see them
+ * (CWE-526, NIST SC-28); setting both is refused rather than silently preferring one; error messages name the
+ * variable, never the value or the file's content (CWE-532).
+ */
+export function secretFromEnv(name: string, env: Record<string, string | undefined> = process.env): string {
+  const file = (env[`${name}_FILE`] || "").trim();
+  const inline = env[name] || "";
+  if (!file) return inline;
+  if (inline) throw new Error(`set only one of ${name} and ${name}_FILE`);
+  let text: string;
+  try {
+    // SECURITY: turbopackIgnore keeps the build tracer from copying the source tree for this operator path
+    // (same reason as secretbox.ts).
+    const st = statSync(/*turbopackIgnore: true*/ file);
+    if (!st.isFile() || st.size > MAX_SECRET_FILE) throw new Error("bad file");
+    text = readFileSync(/*turbopackIgnore: true*/ file, "utf8");
+  } catch {
+    throw new Error(`${name}_FILE must name a readable file of at most ${MAX_SECRET_FILE} bytes`);
+  }
+  return text.replace(/\r?\n$/, "");
+}
 
 const num = (v: string | undefined, d: number) => {
   const n = Number(v);
@@ -35,7 +68,8 @@ export const config = {
   // SECURITY: no built-in admin credentials in any mode. The bootstrap admin is created only when both are set
   // explicitly and no admin exists yet (see seed.ts); remove them from the environment afterwards (CWE-798).
   adminEmail: (process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
-  adminPassword: process.env.ADMIN_PASSWORD || "",
+  // SECURITY: the bootstrap password may come from a secret file (ADMIN_PASSWORD_FILE; all-in-one setup).
+  adminPassword: secretFromEnv("ADMIN_PASSWORD"),
   // SECURITY: registration is closed unless explicitly enabled (deny by default, ASVS V4.1).
   registrationOpen: process.env.ALLOW_REGISTRATION === "true",
   // Self-registrations allowed per client address and minute. SECURITY: bounded 1-1000 so a typo cannot switch the
@@ -50,7 +84,8 @@ export const config = {
   // SECURITY: keys come only from env; the admin key is used server-side for read-only status/usage and never sent to browsers.
   gatewayUrl: (process.env.GATEWAY_URL || "").replace(/\/+$/, ""),
   gatewayKey: process.env.GATEWAY_API_KEY || "",
-  gatewayAdminKey: process.env.GATEWAY_ADMIN_KEY || "",
+  // SECURITY: the gateway admin key may come from a secret file (GATEWAY_ADMIN_KEY_FILE; all-in-one setup).
+  gatewayAdminKey: secretFromEnv("GATEWAY_ADMIN_KEY"),
   gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
   // Per-user gateway keys (gateway-credentials.ts): "auto" (default: on when GATEWAY_ADMIN_KEY and WEB_DATA_KEY
   // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".

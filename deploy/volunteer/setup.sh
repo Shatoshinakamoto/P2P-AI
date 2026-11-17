@@ -67,6 +67,7 @@ readonly here
 readonly name_re='^[A-Za-z0-9._-]{1,64}$'
 readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
 readonly hex64_re='^[0-9a-f]{64}$'
+readonly email_re='^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}$'
 readonly pin_list_re='^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$'
 readonly models_re='^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$'
 readonly gpus_re='^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?|none)$'
@@ -82,7 +83,7 @@ readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
-serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
+serve_nodes=0 public_host="" website=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays=""
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
@@ -139,6 +140,10 @@ Own gateway (roles both and gateway):
                        (and web_fetch for admin keys with --web)
   --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
   --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
+  --website            also run the P2P-AI website (accounts, chat, results) at http://localhost:3000, this
+                       computer only; about 1 GB of memory. Needs --website-admin-email
+  --website-admin-email EMAIL  the website's first admin account; its password is made into
+                       secrets/website_admin_password
   --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
                        ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
@@ -192,6 +197,8 @@ while [ $# -gt 0 ]; do
         --gateway-id) need "$@"; gateway_id="$2"; shift 2 ;;
         --dev-tools) dev_tools=1; shift ;;
         --public-host) need "$@"; public_host="$2"; shift 2 ;;
+        --website) website=1; shift ;;
+        --website-admin-email) need "$@"; website_email="$2"; shift 2 ;;
         --serve-nodes) serve_nodes=1; shift ;;
         --relay) need "$@"; relay="$2"; shift 2 ;;
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
@@ -222,6 +229,17 @@ if [ -z "$role" ]; then if [ "$mode" = remote ]; then role="node"; else role="bo
 case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;; esac
 [ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url (the gateway this node works for)"
 [ "$role" != node ] && [ "$mode" = remote ] && die 1 "--gateway-url is for --role node; roles both and gateway run their own gateway"
+# The website (Pheonix's choice, 2026-11-17: opt-in, this computer only) sits next to this machine's own gateway.
+# SECURITY: the admin e-mail is allow-listed before it reaches .env (CWE-20, CWE-93); deny by default for role node.
+if [ "$website" = 1 ]; then
+    [ "$mode" = local ] || die 1 "--website is for roles both and gateway (it runs next to this machine's own gateway)"
+    [ -n "$website_email" ] || die 1 "--website needs --website-admin-email (the website's first admin account)"
+fi
+if [ -n "$website_email" ]; then
+    [ "$website" = 1 ] || die 1 "--website-admin-email goes with --website"
+    match "$website_email" "$email_re" \
+        || die 2 "--website-admin-email: an e-mail address such as admin@example.org"
+fi
 if [ "$role" = gateway ]; then
     # SECURITY: a gateway-only machine runs no node, so nothing that only a node uses may be turned on here: deny by
     # default, and say so instead of silently ignoring an option the operator asked for (NIST CM-7).
@@ -633,6 +651,11 @@ done
 # with a password file that no longer matches it, so the existing file is carried over (never printed, CWE-532).
 keep_windows_password=""
 if [ "$force" = 1 ] && [ -f secrets/windows_password ]; then keep_windows_password="$(tr -d '\r\n' < secrets/windows_password)"; fi
+# The website's data key encrypts the gateway keys it keeps for people, and its first admin already exists in its
+# database with this password: --force carries both over, or the stored keys could not be read again (never printed).
+keep_website_data_key="" keep_website_password=""
+if [ "$force" = 1 ] && [ -f secrets/website_data_key ]; then keep_website_data_key="$(tr -d '\r\n' < secrets/website_data_key)"; fi
+if [ "$force" = 1 ] && [ -f secrets/website_admin_password ]; then keep_website_password="$(tr -d '\r\n' < secrets/website_admin_password)"; fi
 # The relay key's volume name (setup.sh --relay) is carried over the same way: it fixes the gateway's relay name,
 # which nodes and their join files use.
 keep_reach_volume=""
@@ -677,6 +700,15 @@ if [ "$windows" = 1 ]; then
     else new_secret | write_file secrets/windows_password 644; fi
 fi
 unset keep_windows_password
+if [ "$website" = 1 ]; then
+    # SECURITY: 32 bytes from the CSPRNG each, URL-safe base64 (the website accepts it as its data key); files
+    # 0644 inside the 0700 secrets/ folder like the others (CWE-330, CWE-732).
+    if [ -n "$keep_website_data_key" ]; then printf '%s' "$keep_website_data_key" | write_file secrets/website_data_key 644
+    else new_secret | write_file secrets/website_data_key 644; fi
+    if [ -n "$keep_website_password" ]; then printf '%s' "$keep_website_password" | write_file secrets/website_admin_password 644
+    else new_secret | write_file secrets/website_admin_password 644; fi
+fi
+unset keep_website_data_key keep_website_password
 if [ "$mode" = local ]; then
     for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
     node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
@@ -715,6 +747,7 @@ fi
 web_socket="" web_pass=""
 if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
+[ "$website" = 1 ] && files="$files:compose.website.yml"
 broker_lines=""
 if [ "$docker_tests" = 1 ]; then
     files="$files:compose.docker-tests.yml"; add_profile docker-tests
@@ -872,6 +905,8 @@ P2P_NODE_SANDBOX_SOCKET=$sandbox_socket
 P2P_NODE_WEB_SOCKET=$web_socket
 P2P_EGRESS_MODE=${web/off/docs}
 P2P_NODE_MCP_NODE_PATH=$mcp_path
+# The website (setup.sh --website): its first admin's e-mail; the password is in secrets/website_admin_password.
+WEBSITE_ADMIN_EMAIL=$website_email
 $gw_tools
 $relay_lines
 $reach_lines
@@ -914,6 +949,7 @@ if [ "$mode" = local ]; then
 fi
 
 echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
+[ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
 
 # ---- Your own Ollama's settings (setup.sh --apply-ollama-settings; Pheonix, 2026-11-15) -------------------------
 # With the flag, setup sets OLLAMA_NUM_PARALLEL, OLLAMA_FLASH_ATTENTION and OLLAMA_KV_CACHE_TYPE of the host's own
@@ -1130,6 +1166,9 @@ Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes n
               --ca-file ca.pem${pin_line:+ --pin $pin_line} --token-stdin < enroll_token$lan_hint
   Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in $here)
 MSG
+    if [ "$website" = 1 ]; then
+        echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."
+    fi
 elif [ "$mode" = local ]; then
     # Git Bash's curl on Windows uses Schannel, which refuses a certificate whose revocation status it cannot
     # look up (curl exit 60, "the revocation status is unknown"); the stack's own CA has no revocation list.
@@ -1145,6 +1184,9 @@ Done. Your volunteer gateway and node are running.
                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
 Start again later with: docker compose up -d   (in $here)
 MSG
+    if [ "$website" = 1 ]; then
+        echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."
+    fi
     if [ "$windows" = 1 ]; then
         echo "Windows VM: running on its own internal network with no way out (jobs reach it in the next release)."
     fi

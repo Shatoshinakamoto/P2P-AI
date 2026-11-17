@@ -134,6 +134,39 @@ class Roles(unittest.TestCase):
         self.assertEqual(self.settings()["GATEWAY_EXEC"], "admin")
         self.assertEqual(self.settings()["GATEWAY_WORKSPACE_SYNC"], "true")
 
+    # ---- the website (setup.sh --website; Pheonix's choice 2026-11-17: opt-in, this computer only) ---
+    def test_website_overlay_and_secrets(self) -> None:
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--website",
+                           "--website-admin-email", "admin@example.org")
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.website.yml", s["COMPOSE_FILE"].split(":"))
+        self.assertEqual(s["WEBSITE_ADMIN_EMAIL"], "admin@example.org")
+        key = (self.dir / "secrets" / "website_data_key").read_text()
+        pw = (self.dir / "secrets" / "website_admin_password").read_text()
+        self.assertRegex(key, r"^[A-Za-z0-9_-]{43}$")  # 32 CSPRNG bytes, URL-safe base64
+        self.assertRegex(pw, r"^[A-Za-z0-9_-]{43}$")
+        self.assertNotIn(pw, r.stdout + r.stderr, "the password is never printed")
+        self.assertIn("secrets/website_admin_password", r.stdout)
+        # --force keeps both, so the website's stored keys and first admin still match.
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--website",
+                           "--website-admin-email", "admin@example.org", "--force")
+        self.ok(r)
+        self.assertEqual((self.dir / "secrets" / "website_data_key").read_text(), key)
+        self.assertEqual((self.dir / "secrets" / "website_admin_password").read_text(), pw)
+
+    def test_website_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled"))
+        self.assertNotIn("compose.website.yml", self.settings()["COMPOSE_FILE"])
+        self.assertFalse((self.dir / "secrets" / "website_data_key").exists())
+
+    def test_website_refusals(self) -> None:
+        self.assert_refused(1, "--website")
+        self.assert_refused(1, "--website-admin-email", "a@example.org")
+        self.assert_refused(2, "--website", "--website-admin-email", "not-an-email")
+        self.assert_refused(2, "--website", "--website-admin-email", "a@example.org\nX=1")
+        self.assert_refused(1, *self.remote(), "--website", "--website-admin-email", "a@example.org")
+
     # ---- refusals -------------------------------------------------------------------------------
     def assert_refused(self, code: int, *args: str) -> None:
         r = self.run_setup(*args)
