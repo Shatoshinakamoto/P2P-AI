@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "20f9b5f0758664c5cf58bed95e498060339e0c92b851a97f65969dc675758c72",
+   "size": 1597
+  },
+  "command.txt": {
+   "sha256": "1fab81017960ff57a7c7387f3e8dbaa38e2259668fbde2743c2a1fa13cabe01e",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "f94da84d3f719ede3134ab75c8ac3a18ed2465735c7d4de329cd275011426b7b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "f3699958e16c0d48ec5601a83be95b04d81ce456194b01414717bedbec394ad2",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d9a5f2dfe0e21e000137fd88de3684b2b221e722bc4af4fd12225c6f0c063354",
+  "run_id": "2026-11-17_091714Z_accounts_babbfc1"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "babbfc1340728b866685f65d899a701c1c1922f5",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:17:16Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091716Z_gateway_babbfc1",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck of the whole Go gateway module with the pinned toolchain",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

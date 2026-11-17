@@ -1,0 +1,11 @@
+id: 2026-11-17_124605Z_local-ci_dcf890c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 24
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 16.9
+commit: dcf890cc95348aca561cacfd1c27daf684e148a1
+machine: cloud
