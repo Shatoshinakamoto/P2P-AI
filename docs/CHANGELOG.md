@@ -9,7 +9,7 @@
 - README.md: a "See it" section with screenshots linking into the user guide; tutorial.md and docs/README.md link the guide.
 
 ### Tests
-- Desktop screenshots: [run](../HistoryTest/runs/2026-11-17_224837Z_docs-shots_858ff7d/RUN.md), 27 pictures, exit 0. Website screenshots: [run](../HistoryTest/runs/2026-11-17_224909Z_docs-shots_858ff7d/RUN.md), 13 pictures, exit 0.
+- Desktop screenshots: [run](../HistoryTest/runs/2026-11-17_224837Z_docs-shots_858ff7d/RUN.md), 27 pictures, exit 0. Website screenshots: [run](../HistoryTest/runs/2026-11-17_224909Z_docs-shots_858ff7d/RUN.md), 13 pictures, exit 0. TandemForge's 18 screenshots (its evidence lives here): [run](../HistoryTest/runs/2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1/RUN.md).
 
 ## 2026-11-17 - Release script reads its secrets from the environment; test image clean-up
 

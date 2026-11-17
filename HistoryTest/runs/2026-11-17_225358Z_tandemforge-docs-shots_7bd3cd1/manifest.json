@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "920e76abf3f0fb257fd868b50679920feb6c74dd5480538b370ca2a7974a180b",
+   "size": 1976
+  },
+  "command.txt": {
+   "sha256": "382af37f9947317c91d50217201c4b7b67bccfe08fad65ba9e11f1301906c202",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "b0a032190d52f79e18a3ee68cbf54e409946311c8df9e032d0a8a9b0e74331d4",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "d730958be6e4e7731631c4d7d92d8fa6e44c9a4b17efab647df0bda40a6e19f3",
+   "size": 301
+  },
+  "results/summary.txt": {
+   "sha256": "ba23e8854499cd723f1411d8e27cc0fa99428ae5bdbc8948ce0f9ddf745adebd",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de1df9cae9dee9d7caef2a99e2cde870b4660b096036d635ac304610b2f638d0",
+  "run_id": "2026-11-17_224909Z_docs-shots_858ff7d"
+ },
+ "run": {
+  "area": "tandemforge-docs-shots",
+  "branch_or_pr": "TandemForge claude/project-thread-fudnju",
+  "collected_utc": "",
+  "commit": "7bd3cd15814d5ebca2982843c80cb24805133cc0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T22:53:58Z",
+  "dirty": false,
+  "duration_s": 24.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Write docs and README with screenshots",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge documentation screenshots (18) from the demo backend",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

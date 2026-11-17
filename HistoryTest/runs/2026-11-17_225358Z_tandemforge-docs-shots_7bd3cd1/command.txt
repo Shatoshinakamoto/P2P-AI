@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+env NODE_PATH=/opt/node22/lib/node_modules node scripts/docs-shots.mjs http://127.0.0.1:8799
