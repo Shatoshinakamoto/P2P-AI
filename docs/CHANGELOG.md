@@ -6,6 +6,36 @@ Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, t
 - [features/universal-accounts-design.md](features/universal-accounts-design.md): home account service beside a hub, browser sign-in with PKCE, 5-minute tokens for one gateway with pairwise subjects, encrypted temporary copies on visited gateways (key in memory, purged after 24 h), changes pushed back within seconds with conflicts kept as versions, git history with quotas, proposed gateway settings, threat model, phases A0-A7 and choices U1-U6.
 - ADR-030 in [DECISIONS.md](DECISIONS.md), accepted 2026-11-17 when Pheonix took the recommended answers to U1-U6; the IDE plan's section 13 links the design.
 
+## 2026-11-17 - Automatic checks again, without GitHub Actions (local-ci)
+
+Pheonix: "We dont have github action usage available. But i have gh logged in on this pc if that helps" (2026-11-17). Every Actions job in all three repositories stops with "recent account payments have failed or your spending limit needs to be increased".
+
+### Added
+- `scripts/local_ci.py` and `scripts/local-ci.json`: a checker for the owner's PC that runs the old CI checks on main and on every open PR head in P2P-AI, TandemForge and P2P-AI-IDE, and posts the results as commit statuses `local-ci` and `local-ci/<check>` (REST API, no Actions minutes). Subcommands `once`, `check-config`, `status`, `print-task` ([command](commands/local-ci.md), [configuration](configuration/local-ci.md), [feature](features/local-ci.md)).
+- `scripts/test_local_ci.py`: config allow-lists, fork and author filters, token scrubbing, timeouts, and a full pass against a local origin with a fake `gh`.
+
+### Tests
+- Cloud: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)).
+- Cloud dry run on the real P2P-AI-IDE repository, main and PR #4: core, webview and supply-chain pass; shell fails as expected without WebKitGTK in the cloud ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)). Tests after the CA/proxy fix: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
+## 2026-11-17 - Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q4a (PCP and NAT-PMP, opt-in, no UPnP-IGD).
+
+### Added
+- `p2preach serve --portmap off|auto|ROUTER` (default `off`): maps the punch socket's UDP port on the home router with PCP, falling back to NAT-PMP, and offers the mapped address as the first punch candidate. A punch now also works when the dialer is behind a symmetric NAT ([features/reach-portmap.md](features/reach-portmap.md), [commands/p2preach.md](commands/p2preach.md#serve-router-port-mapping---portmap-phase-4)).
+- `deploy/compose.punch-portmap.yml` and `scripts/punch_nat_e2e.py --scenario portmap` (also in `all`): miniupnpd on router A, NAT B symmetric ([config page](configuration/compose-punch-portmap.md)).
+
+### Changed
+- `deploy/compose.punch-test.yml`: no host masquerade on the test `wan` network. Docker's host rule rewrote new flows forwarded into a LAN, which hid any port mapping; the earlier scenarios were not affected ([config page](configuration/compose-punch-test.md)).
+- `deploy/Dockerfile.punch-test`: adds `miniupnpd-nftables` and `nftables` (test image only).
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node`: the breaker's probe interval is atomic; a test changed it while a prober from an earlier test read it (a data race under `go test -race`).
+
+### Tests
+- PC, all five two-NAT scenarios: 66 of 66; with the router mapping, the punch succeeded through a symmetric NAT and the mapping was gone after the agent stopped ([run](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md)). The first try failed on the test network's masquerade ([run](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md)).
+- Cloud: Nodes Go module with `-race`, vet, gofmt, govulncheck clean ([run](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md)).
+
 ## 2026-11-17 - Python node brings copy changes back (delta_v1)
 
 ### Added

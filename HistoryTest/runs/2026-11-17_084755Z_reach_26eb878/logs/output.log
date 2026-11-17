@@ -1,0 +1,12 @@
+gofmt-ok
+vet-ok
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	1.022s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	1.905s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	1.027s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	1.100s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.757s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	39.675s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	15.622s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	19.114s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	5.760s
+No vulnerabilities found.

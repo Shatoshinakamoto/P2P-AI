@@ -135,7 +135,14 @@ services:
               "--listen", "127.0.0.1:18090", "--ca", "/t/relay.pem"]
 
 networks:
-  wan: { ipam: { config: [{ subnet: 198.18.0.0/24 }] } }
+  # No host masquerade on the test "internet" (phase 4 finding): with it, Docker's host rule
+  # `-s 198.18.0.0/24 ! -o <wan bridge> -j MASQUERADE` rewrote every new flow that a router forwarded into its LAN
+  # (a port mapping) to come from the LAN bridge's own address, so the gateway answered the Docker host instead of
+  # the peer. Replies to flows the LAN started were not hit, which is why the punch scenarios worked before. Nothing
+  # on this network needs the real internet.
+  wan:
+    ipam: { config: [{ subnet: 198.18.0.0/24 }] }
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
   # Not `internal`: Docker's isolation rules for internal networks would also drop the bridged packets that go to the
   # router. The namespace holders replace Docker's default route with their router, and the containers that share
   # their namespace have no capability to change it back.

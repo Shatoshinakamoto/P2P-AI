@@ -14,7 +14,7 @@ p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--
 p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
                [--dials-per-min 120] [--stun=true|false]
-p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] --key-file FILE
+p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] [--portmap off|auto|ROUTER] --key-file FILE
                --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64] [--allow-private-relay]
                [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
 p2preach dial [--relay URL[,...]] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]]
@@ -216,6 +216,21 @@ path for everything.
 
 Log lines: gateway agent `reach rendezvous kind=register n=<i> outcome=ok gateway=<id>` or
 `outcome=failed retry_s=<s>` (the rendezvous is numbered, never named, so no host appears in the log).
+
+## `serve`: router port mapping, `--portmap` (phase 4)
+
+| Flag | Type | Default | Allowed values | What it does | Security |
+|---|---|---|---|---|---|
+| `--portmap` | text | `off` | `off`, `auto`, or the router's private IPv4 address (canonical text, RFC 1918 or 100.64.0.0/10) | Maps the punch socket's UDP port on the home router with PCP (RFC 6887), falling back to NAT-PMP (RFC 6886), and offers the mapped address as the first punch candidate. `auto` reads the IPv4 default route from `/proc/net/route` (Linux). Lease 600 s, renewed at half-life, deleted on stop. | Opt-in (decision Q4a). Only the punch socket's own UDP port is ever mapped; never a public router; replies checked (nonce, sizes, port) on a connected socket (CWE-918, CWE-345). Needs the host's own network: inside a Docker bridge the mapping would point at the Docker host. |
+
+Rules (exit 2 otherwise): `--portmap` other than `off` needs `--punch=true`; a public, loopback, IPv6 or
+non-canonical address is refused. Log lines: `reach portmap kind=map outcome=ok proto=pcp|natpmp lifetime=<s>s`,
+`kind=map outcome=failed had_lease=<bool> err=...`, `kind=delete outcome=ok|failed` (never an address). Details and
+threat model: [features/reach-portmap.md](../features/reach-portmap.md).
+
+```bash
+p2preach serve --relay https://relay.example.org/ --key-file /data/discovery-key --forward 8090=127.0.0.1:8090 --portmap auto
+```
 
 ### `rendezvous`: a standalone rendezvous service
 

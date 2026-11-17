@@ -1,0 +1,1 @@
+python scripts/punch_nat_e2e.py --scenario all --out <out>
