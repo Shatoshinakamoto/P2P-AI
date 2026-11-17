@@ -859,3 +859,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_032001Z_tandemforge_1378d00,2026-11-17T03:20:01Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (macOS adapter change)
 2026-11-17_032030Z_tandemforge_1378d00,2026-11-17T03:20:30Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the macOS adapter
 2026-11-17_032031Z_tandemforge_1378d00,2026-11-17T03:20:31Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the macOS adapter
+2026-11-17_033218Z_node-python_7f7e526,2026-11-17T03:32:18Z,node-python,7f7e526,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with session forwarding

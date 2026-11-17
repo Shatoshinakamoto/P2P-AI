@@ -2,7 +2,8 @@
 
 Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a public-network
 job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner unchanged (the node
-never rewrites it); one job at a time; workspace snapshots are refused because this node does not list them; inputs by
+never rewrites it); one job at a time; process sessions (sessions_v1) are forwarded unchanged, close and stop work in
+every mode, other operations follow the mode and origin rule, and only known runner error codes pass; workspace snapshots are refused because this node does not list them; inputs by
 reference (inputs_v1) are downloaded with the session token and the grant, checked against the signed size and SHA-256
 and passed as input_data, and a changed file, a revoked grant, a bad list and repeated 503s fail with fixed errors
 before anything reaches the runner; an oversized or non-JSON runner answer and an unknown runner error code become fixed errors; a bad
@@ -40,7 +41,9 @@ class FakeRunner:
         self.gate.set()
         self.reply = {"/v1/sandbox/run": (200, json.dumps({"ok": True, "evidence": {"status": "succeeded"},
                                                            "artifact_zip_b64": "UEs="}).encode()),
-                      "/v1/sandbox/cancel": (200, b'{"ok": true, "cancelled": true}')}
+                      "/v1/sandbox/cancel": (200, b'{"ok": true, "cancelled": true}'),
+                      "/v1/sandbox/session/open": (200, json.dumps({"ok": True, "session": {"session_id": "s1"}}).encode()),
+                      "/v1/sandbox/session/op": (200, json.dumps({"ok": True, "result": {"proc": {"proc_id": "p1"}}}).encode())}
         runner = self
 
         class H(BaseHTTPRequestHandler):
@@ -115,7 +118,8 @@ def test_capabilities_carry_the_runner_record(sbx):
     n = make()
     n.cycle()
     assert gw.capabilities["sandbox"]["network"] == "none"
-    assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1"]  # no workspace_v1 from this node
+    # inputs by reference and process sessions; no workspace_v1 from this node
+    assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1", "sessions_v1"]
     n.shutdown()
 
 
@@ -365,5 +369,100 @@ def test_expired_session_makes_the_node_register_again(sbx):
     assert wait_for(lambda: n.registered is False)  # 401 on the download
     assert wait_for(lambda: not n._sandbox_busy.locked())
     gw.token = real
+    assert r.seen == []
+    n.shutdown()
+
+
+# ---- process sessions (sessions_v1) ----
+
+
+def test_sessions_are_forwarded_unchanged(sbx):
+    gw, r, make = sbx
+    n = make()
+    n.cycle()
+    gw.send(cmd("o1", "session_open", session_id="s1", idle_s=60))
+    sent_open = gw.queue[-1]
+    gw.send(cmd("o2", "session_op", session_id="s1", op="start", argv=["python3", "-u", "-i"]))
+    sent_op = gw.queue[-1]
+    n.cycle()
+    wait_for(lambda: "o1" in gw.results and "o2" in gw.results)
+    assert gw.results["o1"] == {"command_id": "o1", "ok": True, "result": {"session": {"session_id": "s1"}}}
+    assert gw.results["o2"] == {"command_id": "o2", "ok": True, "result": {"proc": {"proc_id": "p1"}}}
+    # SECURITY: the node never rewrites an envelope; the runner verifies the gateway's signature itself.
+    assert ("/v1/sandbox/session/open", {"envelope": sent_open}) in r.seen
+    assert ("/v1/sandbox/session/op", {"envelope": sent_op}) in r.seen
+    n.shutdown()
+
+
+def test_session_refusals_and_ending_in_any_mode(sbx):
+    gw, r, make = sbx
+    off = make(sandbox_socket="", identity_key_file=os.path.join(os.path.dirname(r.path), "k2"))
+    off.cycle()
+    gw.send(cmd("a", "session_open", session_id="s1"))
+    off.cycle()
+    assert gw.results["a"]["error"] == {"code": "permission_denied", "message": "sandbox_disabled"}
+    off.shutdown()
+
+    n = make(mode="DISABLED", identity_key_file=os.path.join(os.path.dirname(r.path), "k3"))
+    n.cycle()
+    gw.send(cmd("d", "session_open", session_id="s1"))
+    gw.send(cmd("ds", "session_op", session_id="s1", op="start", argv=["true"]))
+    gw.send(cmd("dc", "session_op", session_id="s1", op="close"))
+    gw.send(cmd("dt", "session_op", session_id="s1", op="stop", proc_id="p1"))
+    n.cycle()
+    wait_for(lambda: "dc" in gw.results and "dt" in gw.results)
+    assert gw.results["d"]["error"]["message"] == "disabled"
+    assert gw.results["ds"]["error"]["message"] == "disabled"
+    # SECURITY: a node switched off can still end work it started (close and stop).
+    assert gw.results["dc"]["ok"] is True and gw.results["dt"]["ok"] is True
+    n.shutdown()
+
+    r.seen.clear()
+    m = make(mode="ADMIN_ONLY", identity_key_file=os.path.join(os.path.dirname(r.path), "k4"))
+    m.cycle()
+    gw.send(cmd("o", "session_op", session_id="s1", op="read", proc_id="p1", origin="owner"))
+    gw.send(cmd("w", "session_open", session_id="s1", origin="admin", workspace={"workspace_id": "prj-" + "0" * 32}))
+    gw.send(cmd("p", "session_open", session_id="s1", origin="public_network"))  # serve_public_network is off
+    m.cycle()
+    assert gw.results["o"]["error"]["message"] == "origin_denied"
+    assert gw.results["w"]["error"]["code"] == "failed_precondition"
+    assert gw.results["p"]["error"]["message"] == "origin_denied"
+    assert r.seen == []
+    m.shutdown()
+
+
+def test_session_runner_errors_pass_only_known_codes(sbx):
+    gw, r, make = sbx
+    n = make()
+    n.cycle()
+    r.reply["/v1/sandbox/session/op"] = (404, json.dumps(
+        {"ok": False, "error": {"code": "not_found", "message": "the session ended (idle)"}}).encode())
+    gw.send(cmd("e1", "session_op", session_id="s1", op="list"))
+    n.cycle()
+    wait_for(lambda: "e1" in gw.results)
+    assert gw.results["e1"]["error"] == {"code": "not_found", "message": "the session ended (idle)"}
+    r.reply["/v1/sandbox/session/op"] = (500, json.dumps(
+        {"ok": False, "error": {"code": "weird", "message": "x" * 300}}).encode())
+    gw.send(cmd("e2", "session_op", session_id="s1", op="list"))
+    n.cycle()
+    wait_for(lambda: "e2" in gw.results)
+    # SECURITY: unknown codes and long texts never pass through (CWE-209).
+    assert gw.results["e2"]["error"] == {"code": "internal", "message": "sandbox refused the command"}
+    r.reply["/v1/sandbox/session/op"] = (200, b"x" * (sandbox.MAX_SESSION_ANSWER + 10))
+    gw.send(cmd("e3", "session_op", session_id="s1", op="list"))
+    n.cycle()
+    wait_for(lambda: "e3" in gw.results)
+    assert gw.results["e3"]["error"] == {"code": "internal", "message": "sandbox answer too large"}
+    n.shutdown()
+
+
+def test_session_open_inputs_are_checked_before_download(sbx):
+    gw, r, make = sbx
+    n = make()
+    n.cycle()
+    gw.send(cmd("i1", "session_open", session_id="s1", inputs=[{"path": "a", "sha256": "z", "bytes": 1,
+                                                                "file_id": "0" * 32}], input_grant="0" * 64))
+    n.cycle()
+    assert gw.results["i1"]["error"]["code"] == "invalid_argument"
     assert r.seen == []
     n.shutdown()
