@@ -23,5 +23,7 @@ Format and every entry: [mcp-toolkits](../../docs/files/mcp-toolkits.md). Real-r
 | `shell-session.json` | Long-running processes in the sandbox runner |
 | `task-board.json` | A small shared task board per project |
 | `web.json` | `web_fetch` through the node's web runner and egress proxy |
+| `web-search.json` | `web_search` with the operator's search provider (a `web_fetch` of `GATEWAY_NET_SEARCH_URL`) |
+| `docs-lookup.json` | `docs_lookup` with the operator's documentation service, e.g. Context7 (`GATEWAY_NET_DOCS_URL`) |
 
 Add or change a toolkit through a reviewed pull request, and update the docs page above with the reason and date.
