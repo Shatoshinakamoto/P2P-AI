@@ -1,3 +1,11 @@
+## 2026-11-17 - Go node: file history of project copies
+
+### Added
+- NODE-SPEC 9.2 and the Go node's file history (gap G2 for the desktop Files and history page): every file a workspace tool created, changed, moved or deleted, folders made, snapshot restores and copy refreshes, with sizes and line counts, kept per project copy in `.hist-<id>.jsonl` and served on the loopback status server as `GET /changes`. Metadata only; removed with the copy.
+
+### Tests
+- Cloud: 4 new tests and every Go package ([run](../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
 ## 2026-11-17 - Desktop app and IDE installers, licence gate, multi-arch images with signed provenance
 
 Thread "Ship signed installers and releases". Pheonix's choice (2026-11-17): the first installers have no Authenticode

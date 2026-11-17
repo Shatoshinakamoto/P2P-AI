@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 13:02:05 | release | `2052686` | fail | [PR 564 (installers) with main merged: release tests](runs/2026-11-17_130205Z_release_2052686/RUN.md) |
+| 2026-11-17 13:00:05 | node-go | `b21c1a0` | pass | [Go node file history (GET /changes): new tests and every Go package](runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md) |
 | 2026-11-17 12:57:29 | gateway | `69f8999` | pass | [PR 563 (tracing) with main merged: Go module tests with -race](runs/2026-11-17_125729Z_gateway_69f8999/RUN.md) |
 | 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
 | 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |

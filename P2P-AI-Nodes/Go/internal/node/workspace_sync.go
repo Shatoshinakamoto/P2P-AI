@@ -455,6 +455,8 @@ func (n *Node) materialize(body map[string]any) (map[string]any, error) {
 	m.workspaces[id] = &workspaceHandle{ID: id, LastAccess: m.now(), TotalBytes: total}
 	m.mu.Unlock()
 	log.Printf("workspace sync: workspace %s version %d ready (%d file(s), %d fetched, %d reused)", id, int64(version), len(files), fetched, reused)
+	// The file history goes on across versions (file_history.go): one entry for the refresh.
+	recordChanges(m.rootPath, id, m.now(), []FileChange{{Kind: "synced", Files: len(files), Version: int64(version), Source: "sync"}})
 	return map[string]any{"workspace_id": id, "version": int64(version), "files": len(files), "bytes": total,
 		"fetched": fetched, "reused": reused, "manifest_sha256": digest}, nil
 }
@@ -633,6 +635,7 @@ func (n *Node) dropWorkspace(raw string) error {
 	defer release()
 	cleanSyncLeftovers(m.rootPath, id)
 	dropSnapshots(m.rootPath, id)
+	dropHistory(m.rootPath, id) // SECURITY: no history outlives its copy (NIST SI-12)
 	if err := os.RemoveAll(filepath.Join(m.rootPath, id)); err != nil {
 		return failSync("internal", "workspace drop failed")
 	}
