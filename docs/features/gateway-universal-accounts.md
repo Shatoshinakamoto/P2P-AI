@@ -128,6 +128,7 @@ no vulnerabilities (2026-11-17).
   reached the member in 4.0 s: [run](../../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md). A2a script still 14 of 14: [run](../../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md); account service smoke
   25 of 25: [run](../../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md).
 * `go vet` and `govulncheck` after A2b, no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md).
+* After merging main (request tracing): full module [pass](../../HistoryTest/runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md), hub e2e 13 of 13 [run](../../HistoryTest/runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md).
 
 ## 9. Phase A2b: the federation hub carries accounts
 

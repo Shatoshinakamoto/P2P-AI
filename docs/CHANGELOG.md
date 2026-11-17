@@ -10,6 +10,7 @@
 - Full Go module with the new hub, member and account service tests: pass ([run](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md)).
 - Real account service, hub and member: 13 of 13; disable to refusal took 4.0 s ([run](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md)). A2a script 14 of 14 ([run](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md)); account service smoke 25 of 25 ([run](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md)).
 - `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
+- After merging main (request tracing): full module pass ([run](../HistoryTest/runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md)), hub e2e 13 of 13 ([run](../HistoryTest/runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md)).
 
 ## 2026-11-17 - Opt-in end-to-end request tracing (OpenTelemetry)
 
