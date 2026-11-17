@@ -1,0 +1,5 @@
+egress-1  | 2026-11-17T09:13:58.570271732Z 2026/11/17 09:13:58 p2pegress 0.1.0: listening on :3128, mode docs, 26 allowed hosts, 0 blocked hosts
+egress-1  | 2026-11-17T09:14:29.418861719Z 2026/11/17 09:14:29 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=325
+egress-1  | 2026-11-17T09:14:29.419546131Z 2026/11/17 09:14:29 egress kind=http host=- outcome=refused:invalid_target bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026-11-17T09:14:30.498662891Z 2026/11/17 09:14:30 egress kind=http host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-1  | 2026-11-17T09:14:31.615794718Z 2026/11/17 09:14:31 egress kind=http host=example.org outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
