@@ -1008,3 +1008,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_082913Z_tandemforge_2a94c32,2026-11-17T08:29:13Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep again on the e2e scripts after the argv fix
 2026-11-17_082927Z_tandemforge_2a94c32,2026-11-17T08:29:27Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop: type check, i18n check and build with the Stop button"
 2026-11-17_084453Z_admin-gui_ddb634a,2026-11-17T08:44:53Z,admin-gui,ddb634a,,cloud container,pass,,,,"Admin GUI pass B/C/D in the cloud: two Go gateways on real Redis, allow-list, 390 px Chromium"
+2026-11-17_085054Z_admin-gui_259cd1a,2026-11-17T08:50:54Z,admin-gui,259cd1a,claude/project-thread-pz0e6b,user PC (Windows),pass,,,,Windows native tests of the four gateways (admin GUI checklist A) + govulncheck
+2026-11-17_085500Z_admin-gui_259cd1a,2026-11-17T08:55:00Z,admin-gui,259cd1a,claude/project-thread-pz0e6b,user PC (Windows),fail,,,,"Admin script B-D on Windows, attempts 1-2: harness setup failures"
+2026-11-17_090500Z_admin-gui_119d06e,2026-11-17T09:05:00Z,admin-gui,119d06e,claude/project-thread-pz0e6b,user PC (Windows),partial,28,2,1,"Admin GUI B+C on Windows: two Go gateways on real Redis, allow-list on Go and Rust (D failed to launch Edge)"

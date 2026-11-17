@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -459,11 +460,17 @@ def main() -> int:
                                            "PLAYWRIGHT_BROWSERS_PATH": pw_browsers(),
                                            "ADMIN_BROWSER_CHANNEL": os.environ.get("ADMIN_BROWSER_CHANNEL", "")})
                     if os.name == "nt":
-                        # Playwright finds an installed Edge or Chrome under these folders (system paths, not
-                        # secrets); child_env points LOCALAPPDATA at the work folder (PC run 2026-11-17).
-                        for var in ("PROGRAMFILES", "PROGRAMFILES(X86)"):
-                            if os.environ.get(var):
-                                env[var] = os.environ[var]
+                        # An installed Edge does not start with the minimal child environment (PC runs 2026-11-17:
+                        # first not found through LOCALAPPDATA, then closed at launch). On Windows the browser check
+                        # gets the caller's environment instead, minus every variable whose name looks like a
+                        # credential, plus this run's ADMIN_* values.
+                        # SECURITY: the browser only loads the loopback admin page; secrets of the caller's shell
+                        # are filtered by name (CWE-526); the admin key still travels only in ADMIN_KEY.
+                        base = {k: v for k, v in os.environ.items()
+                                if not re.search(r"KEY|TOKEN|SECRET|PASS|CRED|AUTH|COOKIE|SESSION", k, re.I)}
+                        env = base | {k: v for k, v in env.items() if k.startswith(("ADMIN_", "NODE_PATH", "PLAYWRIGHT_"))}
+                        if not os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+                            env.pop("PLAYWRIGHT_BROWSERS_PATH", None)  # Playwright's own default folder then
                     r = subprocess.run(["node", str(ROOT / "scripts" / "admin_phone_check.mjs")], env=env,
                                        capture_output=True, text=True, timeout=300)
                     (work / f"phone-{label}.log").write_text(r.stdout + r.stderr)
