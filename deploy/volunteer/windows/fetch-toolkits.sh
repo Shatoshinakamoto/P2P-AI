@@ -34,7 +34,9 @@ case "$list" in
            || { echo "fetch-toolkits: LIST must be names from git, python, node, pwsh separated by commas" >&2; exit 2; } ;;
 esac
 
-mkdir "$out"
+# The parent may not exist yet (/out in the build stage; PC run dk17 found the build failing without this).
+mkdir -p -- "$(dirname -- "$out")"
+mkdir -- "$out"
 : > "$out/toolkits.lock"
 [ -n "$list" ] || { echo "fetch-toolkits: no Windows toolkits chosen"; exit 0; }
 

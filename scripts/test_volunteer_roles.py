@@ -180,9 +180,10 @@ class Roles(unittest.TestCase):
             r = subprocess.run(["sh", str(script), lst, str(lock), str(self.tmp / f"o{i}")],
                                capture_output=True, text=True, timeout=30)
             self.assertEqual(r.returncode, 2, lst + r.stdout + r.stderr)
-        r = subprocess.run(["sh", str(script), "", str(lock), str(self.tmp / "empty")], capture_output=True, text=True, timeout=30)
+        # The output's parent folder may not exist yet, as /out in the image build (PC run dk17).
+        r = subprocess.run(["sh", str(script), "", str(lock), str(self.tmp / "out" / "toolkits")], capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual((self.tmp / "empty" / "toolkits.lock").read_text(), "")
+        self.assertEqual((self.tmp / "out" / "toolkits" / "toolkits.lock").read_text(), "")
         bad = self.tmp / "bad.lock"
         bad.write_text("git 2.56.1 Git.exe c330 http://example.org/Git.exe\n")
         r = subprocess.run(["sh", str(script), "git", str(bad), str(self.tmp / "b")], capture_output=True, text=True, timeout=30)
