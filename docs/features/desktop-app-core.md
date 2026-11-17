@@ -105,6 +105,7 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 |---|---|---|
 | `keys::list(&admin)` | `GET /v1/admin/keys` and `GET /v1/admin/usage` | One `KeyRow` per key: id, name (64 characters), role, monthly cap, lowest node trust level, tokens and requests this month. Never a secret |
 | `keys::create(&admin, name, cap, trust, path)` | `POST /v1/admin/keys` | Role is always `user`. Name: 1 to 64 of letters, digits, space, `_ . @ -`. Cap: 0 to 10^12 or none (the gateway's default). Trust: `private`, `trusted`, `public` or none. The secret is written to the new file `path` (owner-only, never overwritten); a failed write deletes the key |
+| `keys::update(&admin, id, cap, trust)` | `PATCH /v1/admin/keys/{id}` `{monthly_token_cap, min_trust}` | Same id rule; cap 0 to one trillion or `None` for the default; trust private, trusted, public or empty for the default; only these two fields are sent. Go gateway from 2026-11-17; older gateways answer 404 and the app says so |
 | `keys::delete(&admin, id)` | `DELETE /v1/admin/keys/{id}` | `id` must be `k` and 10 lowercase hex, so `admin-root` is refused. The gateway keeps the key's projects and files |
 
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and

@@ -1,3 +1,13 @@
+## 2026-11-17 — Gateway route to edit a key's limits; desktop app Edit limits
+- **Type:** hardening (new admin write path)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-915, CWE-284; NIST AC-3, AC-6, AU-2.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/server.go`, `core.go` (`KeyStore.UpdateLimits`); `P2P-AI-Desktop/core/src/keys.rs`, `admin.rs` (PATCH); `P2P-AI-Desktop/app` (`update_key`, Keys page).
+- **What changed:** `PATCH /v1/admin/keys/{id}` (admin key only) changes a user key's monthly token cap and lowest node trust level. Any other field is refused rather than ignored, so the route cannot change a role or model scope. Admin, monitor and `admin-root` keys are refused. With shared state, Redis is written first and the local copy only after that. Like every admin change it lands in the audit log. In the app, the core sends only those two allow-listed fields for ids of the form `k` + 10 hex, and widening a key to public nodes needs a confirmation that defaults to Cancel.
+- **Why it is secure now:** mass assignment is impossible (CWE-915); the trust level is allow-listed (CWE-20); privilege cannot be raised through it (NIST AC-6); widening who sees a person's prompts needs an explicit second click (NIST AC-3); changes are audited (AU-2). Accepted risk: two admins editing the same key at the same moment on different replicas keep the later write.
+- **Dependency check:** no new dependency.
+- **Verification:** Go: [run](../HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md) (775 tests incl. the new route's refusals and the two-replica case); app: [run](../HistoryTest/runs/2026-11-17_002559Z_desktop_6c76892/RUN.md) (core allow-list test, UI smoke 30 of 30).
+
 ## 2026-11-16 — Desktop app read-only views of containers and the gateway admin API (redesign R2)
 - **Type:** hardening (new read paths)
 - **CVE / CWE / advisory:** none. CWE-88, CWE-20, CWE-79, CWE-117, CWE-400, CWE-1333, CWE-522; NIST AC-6, AU-9.

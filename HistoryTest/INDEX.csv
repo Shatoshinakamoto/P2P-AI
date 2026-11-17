@@ -836,3 +836,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_225735Z_desktop_cfaf0c2,2026-11-16T22:57:35Z,desktop,cfaf0c2,512,cloud container,pass,48,0,,Desktop app R2: core and view checks (cloud)
 2026-11-16_225735Z_desktop_cfaf0c2-2,2026-11-16T22:57:35Z,desktop,cfaf0c2,512,cloud container,pass,26,0,,"Desktop app R2: UI smoke test, 26 of 26 (cloud)"
 2026-11-16_230702Z_desktop_aa2a4a6,2026-11-16T23:07:02Z,desktop,aa2a4a6,512,cloud container,pass,78,0,,Desktop app R2 slice 2: Toolkit calls and Model catalog (cloud)
+2026-11-17_002559Z_desktop_6c76892,2026-11-17T00:25:59Z,desktop,6c76892,512,cloud container,pass,81,0,,Desktop app R2: Edit limits on API keys (cloud)
+2026-11-17_002559Z_gateway_6c76892,2026-11-17T00:25:59Z,gateway,6c76892,512,cloud container,pass,775,0,,"Go gateway: PATCH /v1/admin/keys/{id} (edit a key's cap and trust), full Go suite"

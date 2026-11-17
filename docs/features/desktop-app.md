@@ -34,8 +34,11 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 * **Home** shows its own container table. It used to show the shared Setup log, so after Show command it showed the
   command (found in the R1 window check on the PC).
 
-Still open from the R2 list: editing a key's limits needs a new gateway route (there is no `PATCH /v1/admin/keys/{id}`
-yet), and the remaining operator pages (scheduler explanation, agent runs, missions, settings,
+* **Edit limits** on API keys for people: a user key's monthly tokens and lowest node trust, changed in place (the key
+  itself stays). Making a key's prompts go to public nodes asks first. Needs the Go gateway from 2026-11-17
+  (`PATCH /v1/admin/keys/{id}`).
+
+Still open from the R2 list: the remaining operator pages (scheduler explanation, agent runs, missions, settings,
 federation, experimental) follow in the next R2 slices.
 
 ## 2. How it works
@@ -77,7 +80,7 @@ sequenceDiagram
 | View state and IPC | `src/state.tsx`, `src/ipc.ts`, `src/view.ts`, `src/theme.tsx` | Shared setup state; one typed wrapper per Rust command; pages per role, theme choice and result text (no DOM, tested with `node --test`) |
 | Components and look | `src/components/ui/index.tsx`, `src/components/ui/confirm.tsx`, `src/styles.css` | Our own Button, Panel, Field, Select, Checkbox, Badge, Hint (Radix Tooltip) and a native `<dialog>` confirmation; Tailwind CSS 4 with light and dark colour tokens |
 | Read-only views (R2) | `core/src/observe.rs`, `src/pages/Containers.tsx`, `src/pages/Gateway.tsx`, `src/live.ts` | Parse and bound Docker's container list and the gateway's status, usage, jobs and audit answers; the pages that show them; Start and Stop with the live log |
-| Shell | `src-tauri/src/main.rs` | Twenty-one commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models` |
+| Shell | `src-tauri/src/main.rs` | Twenty-two commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `update_key` (R2), `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
@@ -88,7 +91,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twenty-one typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twenty-two typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -105,6 +108,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | Secrets in shown output | Output is cut to 64 KB and long key-like runs are replaced by `[hidden]`; the live log masks every line in Rust before it is sent, cuts lines at 4 KB and keeps 400 lines in the view | CWE-532, CWE-400 |
 | Other containers are touched | Docker calls are fixed to `docker compose -p p2p-volunteer`; actions are `up -d --wait` and `stop` only, never `down -v` | NIST AC-6 |
 | A wrong folder runs a different script | The folder must be absolute and hold `setup.sh` and `options.json`; it is resolved once | CWE-73 |
+| A key edit widens access by mistake (R2) | Only user keys offer Edit; only the cap and trust level are sent (the gateway refuses any other field, and admin keys); setting a key to public nodes asks first, Cancel is the default | NIST AC-3, AC-6, CWE-915 |
 | A container name becomes a Docker option (R2) | `container_logs` accepts only 1 to 63 of `a-z 0-9 _ . -` starting with a letter or digit, so it can never start with `-`; the line count is clamped to 10..2000; only our Compose project is asked | CWE-88, CWE-20, NIST AC-6 |
 | Hostile text in logs, node names or refused request paths (R2) | Rust removes control characters and cuts each field (names 80, paths 200 characters) and caps lists at 1000 rows; logs are masked like setup output; the view renders text only (the UI smoke test uses `<script>` in a log line, `<b>` in a node name and `<img>` in an audit path) | CWE-79, CWE-117, CWE-400 |
 | A typed log filter hangs the window (R2) | The filter is a plain substring test, never a regex from typed text; at most 2000 lines are shown | CWE-1333, CWE-400 |
@@ -203,7 +207,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 ## 8. Test evidence
 
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](../../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](../../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](../../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](../../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
-* React redesign R2 (cloud, 2026-11-16): core fmt, clippy and 33 tests (5 new), view type check, 15 tests (5 new), build and `npm audit` 0 ([run](../../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 in light and dark, with screenshots of the new pages ([run](../../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). On the PC: full build, core and shell clippy, 33 core tests, 4 shell tests and the release exe ([run](../../HistoryTest/runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md)); real window check pending. Slice 2 (Toolkit calls, Model catalog), cloud: core 35 tests, UI smoke 28 of 28 ([run](../../HistoryTest/runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md)).
+* React redesign R2 (cloud, 2026-11-16): core fmt, clippy and 33 tests (5 new), view type check, 15 tests (5 new), build and `npm audit` 0 ([run](../../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 in light and dark, with screenshots of the new pages ([run](../../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). On the PC: full build, core and shell clippy, 33 core tests, 4 shell tests and the release exe ([run](../../HistoryTest/runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md)); real window check pending. Slice 2 (Toolkit calls, Model catalog), cloud: core 35 tests, Edit limits: core 36 tests, UI smoke 30 of 30 ([run](../../HistoryTest/runs/2026-11-17_002559Z_desktop_6c76892/RUN.md)); gateway route: 775 Go tests ([run](../../HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md)). Slice 2: UI smoke 28 of 28 ([run](../../HistoryTest/runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md)).
 * Open an existing setup: [2026-11-16_075154Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), **pass**: the form switched to the setup's role (Gateway) and showed its public host; Show command matched. Cloud: [2026-11-16_075155Z_desktop_29da40f](../../HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * Check this computer: [2026-11-16_144948Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md), **pass**: the line read Docker 29.9.2 and Ollama 0.40.16, as `docker version` and `/api/version` said. Cloud: [2026-11-16_144953Z_desktop_e7d43f8](../../HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md).
 * Live setup log: [2026-11-16_070951Z_desktop_fdc4338](../../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338/RUN.md), **pass**. Set up was pressed in the window on Windows for the first time: it failed at once (a `\\?\` path for setup.ps1), was fixed, then ran with its log streaming in and following the newest line, without a console window, exit 0. Cloud: [2026-11-16_070951Z_desktop_fdc4338-2](../../HistoryTest/runs/2026-11-16_070951Z_desktop_fdc4338-2/RUN.md).
