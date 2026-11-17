@@ -69,12 +69,12 @@ services:
 
   # No --relay: rendezvous signaling only, STUN from stun.test (the agent logs a SECURITY-WARNING: no relay fallback).
   agent-a:
-    depends_on: !reset [netns-a, web-a]
+    depends_on: !override [netns-a, web-a]
     command: ["serve", "--rendezvous", "${PUNCH_TEST_RV:?set the rendezvous URL}", "--stun", "stun.test:3478",
               "--key-file", "/key/gw.key", "--ca", "/t/rv.pem", "--forward", "8090=127.0.0.1:9000"]
 
   agent-b:
-    depends_on: !reset [netns-b]
+    depends_on: !override [netns-b]
     command: ["dial", "--rendezvous", "${PUNCH_TEST_RV:?set the rendezvous URL}", "--stun", "stun.test:3478",
               "--to", "${PUNCH_TEST_ID:?run keygen first}.reach.p2p-ai.invalid:8090",
               "--listen", "127.0.0.1:18090", "--ca", "/t/rv.pem"]
