@@ -143,6 +143,41 @@ Rust and TLS is checked.
 redirects), a per-request timeout instead of the agent's 10 s, the 1 MiB body cap, and the listed extra statuses
 (here 502) read like 2xx. Every other non-2xx status is still `AdminError::Status` without its body (CWE-209).
 
+### Federation controls (`federation`, added 2026-11-17)
+
+Plan section 5.5, step 3. Every call goes through `Admin`; inputs are checked with the gateway's own patterns first
+(CWE-20), and the gateway's refusals become plain messages.
+
+| Function | Route | Checks and notes |
+|---|---|---|
+| `federation::hub_lists(&admin)` | `GET /v1/admin/federation/tokens` and `/clusters` | Tokens (id, label, who made it, the member that used it, revoked) and clusters (name, label, members, `open`); never a token or its digest. Labels cut and cleaned, at most 600 rows each, fail closed on another shape. A gateway that is not a hub says so |
+| `federation::approve_member(&admin, id, trust)` | `POST .../members/approve` | `id` 40 hex; `trust` `trusted` or `public`, never `private`. A revoked member gets "must join again" (409) |
+| `federation::revoke_member(&admin, id)` | `DELETE .../members/{{id}}` | Ends the link and revokes its token |
+| `federation::move_member(&admin, id, cluster)` | `POST .../members/cluster` | `cluster` matches `^[a-z0-9][a-z0-9-]{{0,31}}$` or is empty (no cluster) |
+| `federation::create_cluster(&admin, name, label)` / `delete_cluster` | `POST .../clusters`, `DELETE .../clusters/{{name}}` | Label `^[A-Za-z0-9 ._:@-]{{0,64}}$`; only an empty cluster can be deleted (409 message otherwise) |
+| `federation::create_token(&admin, label, path)` | `POST .../tokens` | Refuses a relative or existing `path` before the token exists; checks the answer's token is `p2pfed_` and 64 hex; writes only the token (the member gateway reads the whole file) to a new owner-only file with `issue::write_owner_only`; revokes the token again when the file cannot be written. Returns the row without the token |
+| `federation::revoke_token(&admin, id)` | `DELETE .../tokens/{{id}}` | `id` is `t` and 12 hex. A used token revokes its member too (the gateway's rule) |
+| `federation::leave(&admin)` | `POST /v1/admin/federation/leave` | Member side; repeating it is harmless. A 500 means it left but could not record it, and says to set `GATEWAY_FEDERATION=off` |
+
+The Tauri shell exposes these as three commands: `federation_lists`, `federation_change` (one of seven fixed actions,
+anything else refused in Rust) and `create_federation_token`.
+
+### Mission and experimental controls (`experimental_control`, added 2026-11-17)
+
+Plan section 5.5, step 4. Only what the gateway lets its admin key do; starting missions, project switches,
+proposals and step approvals belong to the project's owner or the run's own key (the gateway's least-privilege rule,
+NIST AC-6) and stay with the website and TandemForge.
+
+| Function | Route | Checks and notes |
+|---|---|---|
+| `experimental_control::mission_action(&admin, id, action)` | `POST /v1/missions/{id}/pause`, `/resume`, `/stop` | `action` one of the three, `id` matches `^msn_[0-9a-f]{16}$` (`action_route`), both before sending. 404 "no such mission"; 409 says why per action (not running, not paused or switched off, already ended); 503 "missions are not enabled" |
+| `experimental_control::dossier(&admin, id)` | `GET /v1/missions/{id}/dossier` | Read-only. At most 16 checks and 128 tasks; each check's output keeps its last 4000 characters, without control or text-direction characters; 404 "no completion dossier yet" |
+| `experimental_control::set_missions_on(&admin, on)` | `POST /v1/admin/experimental/enable` or `/disable` | Off stops every running or paused mission and answers how many; on restarts nothing |
+| `experimental_control::set_self_training_paused(&admin, paused)` | `POST /v1/admin/self-training/pause` or `/resume` | Admin-only route; the gateway keeps the choice across restarts. 503 "idle evaluations are not enabled" |
+
+The Tauri shell exposes these as three commands: `mission_action`, `mission_dossier` and `experimental_switch`
+(`missions` or `self_training`, anything else refused in Rust). Missions rows now carry `has_dossier`.
+
 ### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
 Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
@@ -259,6 +294,8 @@ this crate.
 
 ## 8. Test evidence
 
+* `experimental_control` (2026-11-17): unit tests for mission ids, actions, the switch answer and the bounded, cleaned dossier ([run](../../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS, `tests/experimental_live.rs` passes ([run](../../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)).
+* `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
 * `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](../../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](../../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).

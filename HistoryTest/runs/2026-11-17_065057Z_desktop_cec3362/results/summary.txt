@@ -1,0 +1,11 @@
+id: 2026-11-17_065057Z_desktop_cec3362
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 14.4
+commit: cec3362d30fdd84d71e76fea10512c610b0937b0
+machine: cloud

@@ -211,5 +211,13 @@ passed and 6 skipped ([run](../../HistoryTest/runs/2026-11-17_054042Z_tandemforg
 browser check of the Gateways page ([run](../../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md)). See also
 [discovery-client-access.md](discovery-client-access.md).
 
+Client side C3 (routing work to gateway connections; TandemForge commit `3f41b98`, PR #154): [suite, 885 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
+Client side C3 follow-up (saved usage counters; TandemForge commit `a8ff0d3`, PR #155): [suite at 8415fcf, fail, analysed](../../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md), [suite at a8ff0d3, 889 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md), [Bandit, no issues](../../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md), [type check, i18n, lint](../../HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
+Client side C4a (missions on a gateway, backend; TandemForge commit `7367a1f`, PR #157): [suite, 899 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md), [Bandit, no issues](../../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
+Client side C4b (mission view; TandemForge commit `9cea02c`, PR #158): [suite at 4b2fab9, fail, analysed](../../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md), [suite at 9cea02c, 904 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md), [Bandit, one triaged finding in an unchanged line](../../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md), [type check, i18n, lint](../../HistoryTest/runs/2026-11-17_064242Z_tandemforge_4b2fab9/RUN.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

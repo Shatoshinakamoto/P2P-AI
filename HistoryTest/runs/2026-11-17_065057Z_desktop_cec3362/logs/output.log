@@ -1,0 +1,38 @@
+build-ok
+  duration_ms: 0.671017
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 115.838958
+pass  light: Home, planned pages and Settings render
+pass  light: no CSP violations, page errors or remote requests
+pass  dark: opens on Setup with the host line
+pass  dark: the header shows the P2P-AI logo, loaded same-origin under the CSP
+pass  dark: Open loads the options list and draws the groups
+pass  dark: an option that opens something asks twice; Cancel stops Show command
+pass  dark: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+pass  dark: Set up streams the live log and shows the result
+pass  dark: Start streams Docker's lines into the live log (R2)
+pass  dark: Status with nothing running says so
+pass  dark: role Node shows Join and hides the gateway pages
+FAIL  dark: Gateway: join file, nodes with confirm, hostile name as text: Expected values to be strictly equal:
+pass  dark: Load a model on nodes asks first, then shows each target (admin port step 2)
+pass  dark: API keys: bad cap refused, make, delete with confirm
+pass  dark: API keys: Edit limits asks before public, then saves cap and trust (R2)
+FAIL  dark: Gateway overview, live jobs and audit log render; hostile text stays text (R2): Expected values to be strictly equal:
+pass  dark: Rebalance and node Drain ask first, then call the gateway (R2b)
+pass  dark: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  dark: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)
+pass  dark: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)
+pass  dark: Containers and logs: table, log filter, script text stays text (R2)
+pass  dark: Home, planned pages and Settings render
+pass  dark: no CSP violations, page errors or remote requests
+
+38 passed, 4 failed

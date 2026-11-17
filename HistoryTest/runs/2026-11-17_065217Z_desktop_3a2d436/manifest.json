@@ -1,0 +1,114 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70f39ae672adf98fc19fc63641a80d606433d3d9a5eb32ec9444d9b8f440fbd8",
+   "size": 2339
+  },
+  "artifacts/shots2/audit-dark.png": {
+   "sha256": "ef4c08bf65257ed40f2587a9bd947bc710294dc45d2da31ea5a18b328c28ca9d",
+   "size": 93448
+  },
+  "artifacts/shots2/containers-light.png": {
+   "sha256": "814bea464452ac6e376f89f69c81fa1dd2e29cae6a187cd167bdc6afd019aa72",
+   "size": 126814
+  },
+  "artifacts/shots2/explain-light.png": {
+   "sha256": "a3c83f0d5cc59c7d91201cc7a9b02a3c6047faffd2a8ae095535d222dec57d95",
+   "size": 122915
+  },
+  "artifacts/shots2/federation-light.png": {
+   "sha256": "ed7037e10a039ed70ff8d21b0c4c024ab77f1c7caa246ef697e214b0d03a2acb",
+   "size": 226036
+  },
+  "artifacts/shots2/gwsettings-light.png": {
+   "sha256": "a9c1d491e16e03abf04f438a0031d6fbbc78e11925f308b1a52140d0b54f2832",
+   "size": 163655
+  },
+  "artifacts/shots2/home-light.png": {
+   "sha256": "83ea788f9f16dd9584062abee6863b42b7e57108407297bc9d6ce3ee75cf874d",
+   "size": 66018
+  },
+  "artifacts/shots2/keys-dark.png": {
+   "sha256": "1fdfc78bfb129f2f4cba23fa3d3b89cbb575c3f2f3f41e0098f8d9d2a1dcbcdc",
+   "size": 117178
+  },
+  "artifacts/shots2/missions-dark.png": {
+   "sha256": "f6183eed8c57076181327ea7365072daf53fd07337a3c8f412a4f3c64156480f",
+   "size": 106248
+  },
+  "artifacts/shots2/nodes-dark.png": {
+   "sha256": "2a4c150f3ee795c596405538150b7cf7fec2ca52783938fbf47e545196b2d917",
+   "size": 175754
+  },
+  "artifacts/shots2/nodes-light.png": {
+   "sha256": "373e5be1a0bdd04a1838f63fccf76647fe674c87b3825f1d1eab1a55fb982781",
+   "size": 173197
+  },
+  "artifacts/shots2/overview-dark.png": {
+   "sha256": "86831ee2f31f4c455fd801fcc2192d5fde281c06d08403a256ecce0c798602b3",
+   "size": 137880
+  },
+  "artifacts/shots2/overview-light.png": {
+   "sha256": "45887e33a01b1fc916bea07fbcb8c81d0544843f01b87721f6219d6e8ed4ce7d",
+   "size": 136182
+  },
+  "artifacts/shots2/setup-light.png": {
+   "sha256": "6c5399ffd5f1eb93e30364b0172b8d7cf92bd4243c542f959e3917dddde50fa1",
+   "size": 216543
+  },
+  "artifacts/shots2/tools-light.png": {
+   "sha256": "983852d895176cbcba959eda33938a55d4ce9ed5548da309fed1800727da3f68",
+   "size": 117889
+  },
+  "command.txt": {
+   "sha256": "fb6b0336e14296744944ee891cb0cf328c051ccf104c219cb28b3abb892d2c92",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "4f5d3defaada2beb1d207b28808c4e28389eec387015923a8adc7a3962208832",
+   "size": 291
+  },
+  "logs/output.log": {
+   "sha256": "59e649e44da441368575d803d403e178676fdb7fd343229220aa3b42335a9666",
+   "size": 3268
+  },
+  "results/summary.txt": {
+   "sha256": "ed7dca5b6b312e2f4a7e2914df40716e3668038013f052d71136cf9afa8f3aa5",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a82ea3ddcdd930fbcf3af11eb44236059ee6b970b240e458bdda7f37b391b923",
+  "run_id": "2026-11-17_065057Z_desktop_cec3362"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-de9owl",
+  "collected_utc": "",
+  "commit": "3a2d4364a98f9e665e365e91e5b87568192930f2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:52:17Z",
+  "dirty": false,
+  "duration_s": 13.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_065217Z_desktop_3a2d436",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop view: build, unit tests and UI smoke with the header logo (after test fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

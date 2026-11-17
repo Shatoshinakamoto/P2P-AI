@@ -101,7 +101,7 @@ fi
 # ---- 3. Freeze ----
 step "Freeze (PyInstaller)"
 icon="$work/p2p-ai-node.png"
-"$vpy" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_icon_image; make_icon_image("online", 1024).save(sys.argv[2])' "$src" "$icon"
+"$vpy" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_app_icon; make_app_icon(1024).save(sys.argv[2])' "$src" "$icon"
 sde="${SOURCE_DATE_EPOCH:-$(git -C "$repo" log -1 --format=%ct 2>/dev/null || true)}"
 printf '%s' "$sde" | grep -Eq '^[0-9]{1,12}$' || die "cannot read the commit time with git: set SOURCE_DATE_EPOCH"
 # PyInstaller turns the PNG into the app's .icns icon (with Pillow, which the build set has).

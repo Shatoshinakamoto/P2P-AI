@@ -1,0 +1,11 @@
+id: 2026-11-17_061910Z_branding_2901128
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 29
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.4
+commit: 290112882e0451a737641c1258b56dbc33ec6cad
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af502e91ab105efb48340e9d601aad2705f585612620b0a82b05db179e892588",
+   "size": 1825
+  },
+  "command.txt": {
+   "sha256": "108b62dadbdbf82dc91b78ca34e3622848680acd85a7ad54371156553ff5fa67",
+   "size": 283
+  },
+  "environment.md": {
+   "sha256": "249ea58370ef24306a0e81e6f7b948950fb56b3188deca28371e64f8cccf84f0",
+   "size": 285
+  },
+  "logs/output.log": {
+   "sha256": "6c235e0c32f3442f648aae2bb454c886fbf2233f73cc3c932fd3e7cbb65afb5f",
+   "size": 2034
+  },
+  "results/summary.txt": {
+   "sha256": "c2085c231d441f06bc98b2b0d85cc544a7dc4372b1ee0e81250478e50c99ba3d",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9bb2bbfc272d60cf962bdd0a5a45abe6ed2e4c02ed1a17242c8006f5a3b12104",
+  "run_id": "2026-11-17_063055Z_tandemforge_bfb41ca"
+ },
+ "run": {
+  "area": "branding",
+  "branch_or_pr": "#540",
+  "collected_utc": "",
+  "commit": "ca04a405bd825c2a20b13ac9004ddebab2a75297",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:31:09Z",
+  "dirty": false,
+  "duration_s": 7.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_063109Z_branding_ca04a40",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 6
+   }
+  },
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Icon build check and verification (P2P-AI, IDE, TandemForge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

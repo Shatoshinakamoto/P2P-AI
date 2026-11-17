@@ -1,0 +1,5 @@
+# pass 16
+# fail 0
+pass  dark: no CSP violations, page errors or remote requests
+
+40 passed, 0 failed

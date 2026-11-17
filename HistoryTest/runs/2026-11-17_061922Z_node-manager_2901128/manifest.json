@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47a30c08495fdafccfcaa64958943f9d13fe52eb7f6291464f1810f7e5f276fe",
+   "size": 1872
+  },
+  "command.txt": {
+   "sha256": "60bf42550aceae7d91b2e12c05e1524d5ffa182b0862649008e0376d5c900032",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "e2af9790f1a2770064b7e26024424924da45e9485fbff42a1814aa8a8e68117e",
+   "size": 305
+  },
+  "logs/output.log": {
+   "sha256": "abdfa058052e76a5f516048e42a0bbbe26b2720a5cd7487e28460033e2a66661",
+   "size": 1083
+  },
+  "results/summary.txt": {
+   "sha256": "995441c9f778630616376237cd75a3487d33f7c565fd4fad68a8d95f1fbd0e9e",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82835051dde51d1c699273b2bfc1bfbb864326c4647b22c677850f780120e475",
+  "run_id": "2026-11-17_061910Z_branding_2901128"
+ },
+ "run": {
+  "area": "node-manager",
+  "branch_or_pr": "claude/project-thread-de9owl",
+  "collected_utc": "",
+  "commit": "290112882e0451a737641c1258b56dbc33ec6cad",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:19:22Z",
+  "dirty": true,
+  "duration_s": 158.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_061922Z_node-manager_2901128",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node Python suite with logo tray, app icon and dashboard logo",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

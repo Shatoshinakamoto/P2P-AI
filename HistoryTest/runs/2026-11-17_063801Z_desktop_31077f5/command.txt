@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/22c3fb0a-c7c4-565a-bd19-3d0ab52ea49b/scratchpad/exp-live/inputs/live.sh /home/user/P2P-AI /tmp/claude-0/-home-user/22c3fb0a-c7c4-565a-bd19-3d0ab52ea49b/scratchpad/exp-live/w3

@@ -10,7 +10,8 @@
 //! ([`observe`]), read-only, and more read-only gateway views: scheduler explanations, missions, federation, the
 //! settings reference and experimental features ([`insight`]), and keeps checked gateway settings in the setup
 //! folder's `gateway-settings.env` ([`gwsettings`]), and runs the admin actions ported from the website
-//! (rebalance, node drain/quarantine/ready: [`control`]).
+//! (rebalance, node drain/quarantine/ready: [`control`]; federation: [`federation`]; mission pause, resume and stop,
+//! the missions switch and idle evaluations: [`experimental_control`]).
 //! It has no GUI, so it builds and is tested on every platform; the Tauri shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
@@ -34,6 +35,8 @@ pub mod admin;
 pub mod args;
 pub mod control;
 pub mod current;
+pub mod experimental_control;
+pub mod federation;
 pub mod gwsettings;
 pub mod host;
 pub mod insight;

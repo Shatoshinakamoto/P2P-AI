@@ -1,0 +1,11 @@
+id: 2026-11-17_061922Z_node-manager_2901128
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 158.1
+commit: 290112882e0451a737641c1258b56dbc33ec6cad
+machine: cloud

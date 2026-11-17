@@ -55,6 +55,21 @@ function mock(optionsText) {
       { id: "k-admin", name: "admin", role: "admin", monthly_cap: null, min_trust: "private", total_tokens: 0, requests: 0 },
       { id: "k-team-01", name: "alice", role: "user", monthly_cap: 5000000, min_trust: "trusted", total_tokens: 1240, requests: 3 },
     ],
+    // Missions (admin port step 4): one running mission waiting for approval, one done with a dossier; both switches.
+    missions: [
+      { id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, has_dossier: false, updated_at: 1794850000 },
+      { id: "msn_00000000000000aa", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "completed", reason: "checks_passed", goal: "Add a health check", model: "qwen2.5:7b", cycle: 2, max_cycles: 10, tokens: 9000, checks_passed: 1, checks_total: 1, tasks_done: 2, tasks_total: 2, waiting_approval: false, has_dossier: true, updated_at: 1794840000 },
+    ],
+    missionsOff: false,
+    stPaused: true,
+    // Federation: one approved member, one waiting member with a hostile label, one token, and a member link.
+    fed: [
+      { member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 },
+      { member_id: "m-9f8e7d6c5b4a", label: "new-gw", status: "pending", trust: "public", connected: true, last_seen: "", cluster: "", entries: 0, in_flight: 0 },
+    ],
+    fedTokens: [{ token_id: "t00000000000a", label: "lab", created_at: 1794800000, created_by: "admin-root", member_id: "m-0a1b2c3d4e5f", revoked: false }],
+    fedMember: { state: "connected", hub_url: "https://hub.example.org:8444", hub_id: "hub-9", member_id: "ab".repeat(20), in_flight: 0, last_error: "",
+      last_heartbeat_at: "2026-11-17T01:00:00Z", monthly_tokens: 1000000, max_concurrent: 4, prompt_tokens: 10, completion_tokens: 20, requests: 2 },
     // Saved gateway settings (gateway-settings.env); the value is hostile text that must stay text.
     saved: [["GATEWAY_ROUTING_MODE", "<b>fast</b>"]],
   };
@@ -132,13 +147,40 @@ function mock(optionsText) {
         case "gateway_agent_runs": return { enabled: true, states: [{ name: "completed", n: 1 }, { name: "running", n: 1 }], waiting_approval: 1, runs: [
           { id: "run_<b>x</b>", key_id: "k0123456789", project_id: "p1", model: "qwen2.5:7b", state: "running", error: "", steps: 2, max_steps: 8, tool_calls: 3, tokens: 1500, tools: ["write_file"], waiting_tool: "write_file", created_at: 1794850000, finished_at: 0 },
           { id: "run_0002", key_id: "k9876543210", project_id: "p2", model: "qwen2.5:3b", state: "completed", error: "", steps: 4, max_steps: 8, tool_calls: 5, tokens: 900, tools: [], waiting_tool: "", created_at: 1794840000, finished_at: 1794840100 }] };
-        case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
-          missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
-        case "gateway_federation": return { member: null, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
-          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: 1, approved: 2, revoked: 0, connected: 1, tokens: 1,
-            members: [{ member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 }] } };
-        case "gateway_experimental": return { missions_available: true, autopilot_available: false, disabled: false, max_active: 4, max_cycles: 20, max_hours: 8, tokens_per_day: 200000,
-          self_training: { paused: true, eval_hours: 6, in_flight: 0, sent: 12, completed: 10, refused: 1, timeouts: 1, scores: [{ model: "qwen2.5:3b", environment: "linux", trust: "trusted", tasks: 10, passed: 8, pass_rate: 0.8, last_at: 1794850000 }] } };
+        case "gateway_missions": return { enabled: true, disabled: state.missionsOff, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
+          missions: state.missions };
+        // Mission and switch writes (admin port step 4): recorded; they change the mock so the pages reload them.
+        case "mission_action": {
+          const to = { pause: "paused", resume: "running", stop: "stopped" }[args.action];
+          state.missions = state.missions.map((m) => m.id === args.id ? { ...m, state: to } : m);
+          return null;
+        }
+        case "mission_dossier": return { mission_id: args.id, goal: "Add a health check", completed_at: 1794840000, project_version: 7, source_manifest_sha256: "ab".repeat(32), cycles: 2, tokens: 9000, tool_calls: 14, escalations: 0, events_head_sha256: "cd".repeat(32), verified_on: "debian12", not_verified_on: ["win11"], note: "All acceptance checks passed.",
+          checks: [{ id: "tests", passed: true, exit_code: 0, timed_out: false, error: "", stdout: "<script>alert(1)</script>\n5 passed", stderr: "", evidence_sha256: "ef".repeat(32) }], tasks: [{ title: "Write it", state: "done" }, { title: "Test it", state: "done" }] };
+        case "experimental_switch": {
+          let stopped = 0;
+          if (args.what === "missions") {
+            state.missionsOff = !args.on;
+            if (!args.on) state.missions = state.missions.map((m) => ["running", "paused"].includes(m.state) ? (stopped++, { ...m, state: "stopped", reason: "admin_kill" }) : m);
+          } else state.stPaused = !args.on;
+          return stopped;
+        }
+        case "gateway_federation": return { member: state.fedMember, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
+          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: state.fed.filter((m) => m.status === "pending").length, approved: 2, revoked: 0, connected: 1, tokens: state.fedTokens.filter((t) => !t.revoked).length,
+            members: state.fed } };
+        // Federation writes (admin port step 3): recorded; approve and move change the mock so the page reloads them.
+        case "federation_lists": return { tokens: state.fedTokens, clusters: [
+          { name: "eu", label: "Europe <b>x</b>", members: state.fed.filter((m) => m.cluster === "eu").map((m) => m.member_id), open: true },
+          { name: "us", label: "", members: state.fed.filter((m) => m.cluster === "us").map((m) => m.member_id), open: false }] };
+        case "federation_change": {
+          if (args.action === "approve") state.fed = state.fed.map((m) => m.member_id === args.id ? { ...m, status: "approved", trust: args.value } : m);
+          if (args.action === "move") state.fed = state.fed.map((m) => m.member_id === args.id ? { ...m, cluster: args.value } : m);
+          if (args.action === "leave") state.fedMember = { ...state.fedMember, state: "left" };
+          return null;
+        }
+        case "create_federation_token": { const tk = { token_id: "t00000000000b", label: args.label, created_at: 0, created_by: "", member_id: "", revoked: false }; state.fedTokens = [...state.fedTokens, tk]; return tk; }
+        case "gateway_experimental": return { missions_available: true, autopilot_available: false, disabled: state.missionsOff, max_active: 4, max_cycles: 20, max_hours: 8, tokens_per_day: 200000,
+          self_training: { paused: state.stPaused, eval_hours: 6, in_flight: 0, sent: 12, completed: 10, refused: 1, timeouts: 1, scores: [{ model: "qwen2.5:3b", environment: "linux", trust: "trusted", tasks: 10, passed: 8, pass_rate: 0.8, last_at: 1794850000 }] } };
         case "gateway_settings": return { settings: [
           { key: "IP_RATE_RPS", group: "limits", kind: "number", default: "10", min: 0, max: 10000, options: [], help: "Requests per second per client address." },
           { key: "ADMIN_KEY", group: "secrets", kind: "secret", default: "", min: 16, max: null, options: [], help: "Root admin key, at least 16 characters. Required." },
@@ -195,6 +237,12 @@ for (const scheme of ["light", "dark"]) {
   await check(`${scheme}: opens on Setup with the host line`, async () => {
     await page.getByRole("heading", { level: 1, name: "Setup" }).waitFor();
     await page.getByText("Docker 29.9.2 is running.").waitFor();
+  });
+  await check(`${scheme}: the header shows the P2P-AI logo, loaded same-origin under the CSP`, async () => {
+    const logo = page.locator('aside img[src="/logo.png"]');
+    await logo.waitFor();
+    // naturalWidth is 0 when the image was blocked or failed to load.
+    assert.equal(await logo.evaluate((img) => img.complete && img.naturalWidth), 64);
   });
   await check(`${scheme}: Open loads the options list and draws the groups`, async () => {
     await page.getByPlaceholder("the deploy/volunteer folder of a release").fill("D:\\P2P-AI\\deploy\\volunteer");
@@ -264,7 +312,8 @@ for (const scheme of ["light", "dark"]) {
     assert.match(await notice(), /valid until 2026-11-17T16:00:00Z/);
     await page.getByRole("button", { name: "Refresh" }).click();
     await page.getByText("<img src=x onerror=alert(1)>").waitFor(); // rendered as text (CWE-79)
-    assert.equal(await page.locator("img").count(), 0);
+    // SECURITY: no injected <img> element (CWE-79); the header logo is the only image the app draws.
+    assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
     assert.ok(!(await calls()).some((c) => c.cmd === "set_approval"), "Cancel approves nothing");
@@ -345,7 +394,8 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("42%, 12 s left").waitFor();
     await page.getByRole("button", { name: "Audit log" }).click();
     await page.getByText("GET /v1/admin/keys<img src=x>").waitFor();
-    assert.equal(await page.locator("img").count(), 0);
+    // SECURITY: no injected <img> element (CWE-79); the header logo is the only image the app draws.
+    assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
     await page.getByRole("radio", { name: "Refused" }).click();
     assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
   });
@@ -407,7 +457,7 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.locator("main s").count(), 0);
     if (scheme === "dark") await page.screenshot({ path: join(shots, "missions-dark.png"), fullPage: true });
     await page.getByRole("button", { name: "Federation" }).click();
-    await page.getByText("lab <em>west</em>").waitFor();
+    await page.getByText("lab <em>west</em>", { exact: true }).first().waitFor();
     await page.getByText("1 waiting, 0 revoked").waitFor();
     assert.equal(await page.locator("main em").count(), 0);
     await page.getByRole("button", { name: "Experimental" }).click();
@@ -443,6 +493,103 @@ for (const scheme of ["light", "dark"]) {
     assert.deepEqual(sv.args.pairs, [["GATEWAY_ROUTING_MODE", ""]], "Remove saves an empty value");
     if (scheme === "light") await page.screenshot({ path: join(shots, "gwsettings-light.png"), fullPage: true });
   });
+  await check(`${scheme}: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)`, async () => {
+    await page.getByRole("button", { name: "Federation" }).click();
+    await page.getByText("Europe <b>x</b>").waitFor(); // a cluster label stays text (CWE-79)
+    assert.equal(await page.locator("main b").count(), 0);
+    const fed = async () => (await calls()).filter((c) => c.cmd === "federation_change");
+    const before = (await fed()).length;
+    // A waiting member the hub already reports as "public" still gets Approve at level public (PC window check bug).
+    await page.getByRole("button", { name: "Approve new-gw" }).click();
+    await page.getByRole("heading", { name: "Approve new-gw?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.equal((await fed()).length, before, "Cancel changes nothing");
+    await page.getByLabel("Level for approvals").selectOption("trusted");
+    await page.getByRole("button", { name: "Approve new-gw" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+    await page.getByText("new-gw is trusted.").waitFor();
+    let c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id, c.value], ["approve", "m-9f8e7d6c5b4a", "trusted"]);
+    await page.getByLabel("Cluster of new-gw").selectOption("us");
+    await page.getByRole("dialog").getByRole("button", { name: "Move" }).click();
+    await page.getByText("new-gw moved.").waitFor();
+    c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id, c.value], ["move", "m-9f8e7d6c5b4a", "us"]);
+    // The eu cluster has a member, so it cannot be deleted; us now has one too.
+    assert.ok(await page.getByRole("button", { name: "Delete cluster eu" }).isDisabled());
+    await page.getByLabel("Name").fill("asia");
+    await page.getByRole("button", { name: "Make cluster" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Make cluster" }).click();
+    await page.getByText("Cluster asia made.").waitFor();
+    c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id], ["create_cluster", "asia"]);
+    await page.getByRole("button", { name: "Revoke lab <em>west</em>" }).click();
+    await page.getByRole("heading", { name: "Revoke lab <em>west</em>?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByPlaceholder("lab gateway").fill("east");
+    await page.getByPlaceholder("full path of the new token file").fill("C:\\Users\\op\\east.p2pfedtoken");
+    await page.getByRole("button", { name: "Write token file" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Make token" }).click();
+    assert.match(await notice(), /Join token t00000000000b written to/);
+    await page.getByRole("cell", { name: "t00000000000b", exact: true }).waitFor();
+    // The hub view's token count is read again too (PC window check bug).
+    await page.locator("span", { hasText: /^Join tokens$/ }).locator("..").getByText("2", { exact: true }).waitFor();
+    const tk = (await calls()).find((x) => x.cmd === "create_federation_token").args;
+    assert.deepEqual([tk.label, tk.path], ["east", "C:\\Users\\op\\east.p2pfedtoken"]);
+    await page.getByRole("button", { name: "Leave hub" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Leave hub" }).click();
+    await page.getByText("Left the hub.").waitFor();
+    assert.equal((await fed()).at(-1).args.action, "leave");
+    await page.getByRole("button", { name: "Leave hub" }).waitFor({ state: "detached" });
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "federation-light.png"), fullPage: true });
+  await check(`${scheme}: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4)`, async () => {
+    await page.getByRole("button", { name: "Missions" }).click();
+    const sent = async (cmd) => (await calls()).filter((c) => c.cmd === cmd);
+    const before = (await sent("mission_action")).length;
+    // Only what the state allows: a running mission has Pause and Stop, a finished one only its dossier.
+    assert.equal(await page.getByRole("button", { name: "Resume msn_0123456789abcdef" }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Stop msn_00000000000000aa" }).count(), 0);
+    await page.getByRole("button", { name: "Stop msn_0123456789abcdef" }).click();
+    await page.getByRole("heading", { name: "Stop mission msn_0123456789abcdef?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.equal((await sent("mission_action")).length, before, "Cancel changes nothing");
+    await page.getByRole("button", { name: "Pause msn_0123456789abcdef" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Pause" }).click();
+    await page.getByText("Mission msn_0123456789abcdef: paused.").waitFor();
+    let c = (await sent("mission_action")).at(-1).args;
+    assert.deepEqual([c.id, c.action], ["msn_0123456789abcdef", "pause"]);
+    await page.getByRole("button", { name: "Resume msn_0123456789abcdef" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Resume" }).click();
+    await page.getByText("Mission msn_0123456789abcdef: resumed.").waitFor();
+    assert.equal((await sent("mission_action")).at(-1).args.action, "resume");
+    // The dossier: read-only, check output stays text (CWE-79).
+    await page.getByRole("button", { name: "Dossier of msn_00000000000000aa" }).click();
+    await page.getByRole("heading", { name: "Completion dossier of msn_00000000000000aa" }).waitFor();
+    await page.getByText("not checked on win11", { exact: false }).waitFor();
+    await page.getByText("<script>alert(1)</script>", { exact: false }).waitFor();
+    assert.equal(await page.locator("main pre script").count(), 0);
+    if (scheme === "dark") await page.screenshot({ path: join(shots, "missions-controls-dark.png"), fullPage: true });
+    // The missions kill switch and idle evaluations (auto-train), admin-only on the gateway.
+    await page.getByRole("button", { name: "Experimental" }).click();
+    await page.getByRole("button", { name: "Switch every mission off" }).click();
+    await page.getByRole("heading", { name: "Switch every mission off?" }).waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Switch off" }).click();
+    await page.getByText("Missions are switched off; 1 stopped.").waitFor();
+    c = (await sent("experimental_switch")).at(-1).args;
+    assert.deepEqual([c.what, c.on], ["missions", false]);
+    await page.getByRole("button", { name: "Switch missions on" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Switch on" }).click();
+    await page.getByText("Missions are switched on.").waitFor();
+    await page.getByRole("button", { name: "Resume idle evaluations" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Resume" }).click();
+    await page.getByText("Idle evaluations resumed.").waitFor();
+    c = (await sent("experimental_switch")).at(-1).args;
+    assert.deepEqual([c.what, c.on], ["self_training", true]);
+    await page.getByRole("button", { name: "Pause idle evaluations" }).waitFor();
+    if (scheme === "light") await page.screenshot({ path: join(shots, "experimental-controls-light.png"), fullPage: true });
+  });
+
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();

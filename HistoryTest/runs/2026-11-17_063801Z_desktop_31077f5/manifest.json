@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "faf7c2d97cb63a25d409c44efedfc6aecd4d58fde1dadca44aadf69ca726be5d",
+   "size": 2200
+  },
+  "command.txt": {
+   "sha256": "962530e0f42317224bc4c9e409ae4f4af9624cdd8d1b20ca607d7e19e327b17f",
+   "size": 268
+  },
+  "environment.md": {
+   "sha256": "c89f52302413e3d5b287e552166ee34b1ae358b28f7469f5dc2fb030a6736f34",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3eb9fdeaefecf17b1467f2bcfe28f93ff1d4ff22331a07b3d87c0d16d49c5fbf",
+   "size": 2637
+  },
+  "projects/input/live.sh": {
+   "sha256": "0040ea34ce88b57fd0ce9f9c4f264a43e391f91d145de8630c8002489a5a1ea0",
+   "size": 4390
+  },
+  "results/summary.txt": {
+   "sha256": "f8cbcc613a4d121c59d0b720ef5c2f55b56c057bda288d49d9f532b406f8fd1f",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7313cd79261ed06bcb6f31b10f1a4895ff852966572056af245d7a71c0c967f9",
+  "run_id": "2026-11-17_063744Z_desktop_31077f5"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "31077f57a27724d78153973b4c06e71069a2ec64",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T06:38:01Z",
+  "dirty": false,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_063801Z_desktop_31077f5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {
+   "projects/input/live.sh": {
+    "secret": 2
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Live: mission and experimental controls against a real Go gateway (admin port step 4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

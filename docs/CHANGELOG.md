@@ -1,3 +1,130 @@
+## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
+
+Pheonix's go-ahead of 2026-11-17 ("Continue on with the next steps"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Missions page: **Pause**, **Resume** and **Stop** any mission (only the actions its state allows; each asks first, Stop in red) and **Dossier**, an Autopilot mission's completion record with its check output shown as text.
+- Desktop app, Experimental page: **Switch every mission off** / **Switch missions on** (the gateway's kill switch) and **Pause** / **Resume idle evaluations** ("auto-train", admin-only).
+- Core module `experimental_control.rs`; Rust commands `mission_action`, `mission_dossier` and `experimental_switch` (42 commands in all); `has_dossier` on mission rows; the ignored live test `core/tests/experimental_live.rs`.
+
+### Not ported, on purpose
+- A project's Autopilot and Auto Improve switches, starting a mission, proposals and step approvals: the gateway gives them to the project's owner or editor or the run's own key, never the admin key, so they stay in the website and TandemForge.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 42 of 42 ([run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS ([run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)). An earlier run that skipped the core tests after a format failure is marked invalid ([run](../HistoryTest/runs/2026-11-17_063632Z_desktop_c90ddbe/RUN.md)).
+
+## 2026-11-17 - Desktop app: the logo in the window header
+
+Follow-up to "One logo for every app" (Pheonix's ask of 2026-11-17), now that the desktop redesign PR is merged.
+Guide: [features/branding.md](features/branding.md).
+
+### Changed
+- The desktop app's sidebar header shows the P2P-AI logo with the desktop badge (`public/logo.png`, built by
+  `branding/make_icons.py`) instead of the inline drawn mark; the webview also gets it as its tab icon.
+
+### Tests
+- `tests/ui-smoke.mjs`: new check that the logo loads same-origin under the app's CSP; the two XSS checks that
+  allowed no `<img>` at all now ignore only the logo (`img:not([src="/logo.png"])`), so an injected image still
+  fails. First run failed 38/4 on exactly those checks
+  ([run](../HistoryTest/runs/2026-11-17_065057Z_desktop_cec3362/RUN.md)); after the fix 42 of 42, unit tests 16 of
+  16 ([run](../HistoryTest/runs/2026-11-17_065217Z_desktop_3a2d436/RUN.md)).
+
+## 2026-11-17 - One logo for every app
+
+Pheonix's ask of 2026-11-17: "For our logo across all applications is this" (the brain with network nodes) and "add
+something to it to make it different for each one"; for the tray, the app badge goes in the upper-left because the
+status light takes the lower-right. Guides: [features/branding.md](features/branding.md),
+[commands/make-icons.md](commands/make-icons.md), [files/branding-assets.md](files/branding-assets.md).
+
+### Added
+- `branding/p2p-ai-logo.png` (the official logo), a transparent cut-out and per-app reference images.
+- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` and
+  `--tandemforge-root` also write the P2P-AI-IDE and TandemForge icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
+- Website: `favicon.ico`, `icon.png` and `apple-icon.png` with the globe badge (Next.js app-router conventions).
+- TandemForge (Pheonix said yes, 2026-11-17): the logo with an orange anvil badge, in the TandemForge repository.
+- Node Manager: the dashboard shows the logo with the Node badge in its tab and header (`/static/logo-node.png`,
+  allow-listed, needs a session).
+
+### Changed
+- Desktop app icons: the logo with the monitor badge, now the full Tauri set (PNG sizes, `icon.ico`, `icon.icns`).
+- Node tray: the logo with the Node badge upper-left and the status light (green, amber, red, grey) lower-right;
+  falls back to the old drawn dot if the logo file is missing.
+- Node installers and packages (Windows `.exe`, macOS app, Linux menu entry): the logo with the Node badge
+  (`tray.make_app_icon`); the PyInstaller spec bundles the two logo PNGs.
+
+### Removed
+- `P2P-AI-Desktop/app/tools/make_icon.py` (placeholder icon drawer), replaced by `branding/make_icons.py`.
+
+### Tests
+- Icons up to date and verified for P2P-AI and the IDE, 29 of 29
+  ([run](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)).
+- Icons for P2P-AI, the IDE and TandemForge, 52 of 52
+  ([run](../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)); TandemForge webview build emits the new
+  tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
+- Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
+- Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+## 2026-11-17 - TandemForge runs mission steps on a gateway from the mission view (ADR-028 C4b)
+
+TandemForge PR #158: a mission panel runs the next step on a gateway (agent run on a node copy) and turns the changed
+files into normal proposals for review; a per-project switch (off by default) gates whole missions on public
+gateways. No change in this repository.
+
+### Test evidence
+- [Suite at 4b2fab9, fail (settings test), analysed](../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md);
+  [suite at 9cea02c, 904 passed, 6 skipped](../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md);
+  [Bandit, fail on an unchanged, triaged line](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_064242Z_tandemforge_4b2fab9/RUN.md).
+
+## 2026-11-17 - TandemForge runs missions on a gateway: backend client (ADR-028 C4a)
+
+Pheonix's ask of 2026-11-17: the gateway orchestrates missions, volunteer nodes do the work; decisions D1-D5 in the
+TandemForge plan doc. TandemForge PR #157.
+
+### Added
+- TandemForge `p2pai_missions.py`: uses this repository's projects, workspace sync and delta, and agent runs
+  ([agent-runs.md](features/agent-runs.md), [node-workspace-sync.md](features/node-workspace-sync.md)) to run an
+  Auto Pilot mission on a gateway connection, with file tools and `run_tests`, and brings the changed files back for
+  review. No gateway change.
+
+### Test evidence
+- [Suite, 899 passed, 6 skipped](../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
+## 2026-11-17 - Desktop app: federation controls (admin port step 3)
+
+Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Federation page: on a hub, **Approve**, change the level of, **Revoke** and move member gateways between clusters; **Clusters** with **Make cluster** and **Delete** (empty only); **Join tokens** with **Revoke** and **Write token file** (the token goes from Rust into a new owner-only file and never reaches the page). On a member, **Leave hub**. Each change asks first.
+- Core module `federation.rs`; Rust commands `federation_lists`, `federation_change` and `create_federation_token` (39 commands in all); the ignored live test `core/tests/federation_live.rs`.
+
+### Fixed
+- Federation page: a waiting member the hub already reports as public now gets **Approve** at level public (it had none); writing a token file refreshes the **Join tokens** count too. Both found by the PC window check.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 40 of 40 ([run](../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and member gateway over TLS, the member joining with the token file the app wrote ([run](../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
+- PC (Windows, commit 17b2e9e): build ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed below).
+- After the fixes: UI smoke 40 of 40, which now covers both ([run](../HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)); the same test against the old page fails both Federation checks.
+
+## 2026-11-17 - TandemForge saves gateway usage counters (ADR-028 C3 follow-up)
+
+Pheonix's ask of 2026-11-17: "create a persistent saved limit and usage counter". TandemForge PR #155.
+
+### Changed
+- TandemForge saves each gateway connection's calls and output tokens (last minute, today, in total) in an owner-only
+  `usage.json` before every call, so the per-connection caps hold across restarts. A call whose count cannot be saved
+  is refused; a malformed counters file is refused, not reset. The Gateways page shows the counters, can reset them,
+  and can save caps for the gateway from settings.
+
+### Test evidence
+- [Suite at 8415fcf, fail (3 phase 1 provider tests, in-memory case)](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md);
+  [suite at a8ff0d3 after the fix, 889 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
 ## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
 
 Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),
@@ -36,6 +163,22 @@ Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside p
   target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 - `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
   the certificate and the signed registration still use the URL's name.
+## 2026-11-17 - TandemForge routes work to gateway connections (ADR-028 C3)
+
+Changes are in the TandemForge repository (commit `3f41b98`, PR #154); this repository gets the test evidence.
+
+### Added
+- Model refs `p2pai:<connection>/<model>` in every TandemForge model picker; a per-project setting for which
+  gateways may answer (this computer only by default, my gateways, public gateways too), enforced by the router;
+  calls-per-minute and daily output-token caps per connection; Auto Pilot never auto-applies edits a public gateway
+  helped write.
+
+### Security
+- SECURITY-LOG 2026-11-17 (routing to gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 885 passed, 6 skipped](../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
 ## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
 
 Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.

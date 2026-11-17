@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+bash -c npx vite build 2>&1 | tail -15; echo "--- emitted:"; ls dist/assets | grep -i logo; grep -o "rel=\"icon\"[^>]*" dist/index.html

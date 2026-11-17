@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE --check && echo "make_icons --check: up to date" && python3 -I branding/verify_icons.py . ../P2P-AI-IDE

@@ -167,7 +167,7 @@ export const gatewayExplain = (dir: string, model: string, trust: string) =>
 export interface MissionRow {
   id: string; kind: string; project_id: string; key_id: string; state: string; reason: string; goal: string; model: string;
   cycle: number; max_cycles: number; tokens: number; checks_passed: number; checks_total: number; tasks_done: number;
-  tasks_total: number; waiting_approval: boolean; updated_at: number;
+  tasks_total: number; waiting_approval: boolean; has_dossier: boolean; updated_at: number;
 }
 export interface Missions {
   enabled: boolean; disabled: boolean; states: { name: string; n: number }[]; cycles: number; tokens: number;
@@ -183,6 +183,28 @@ export const gatewayAgentRuns = (dir: string) => call<AgentRuns>("gateway_agent_
 
 /** Every mission on the gateway. Read-only. */
 export const gatewayMissions = (dir: string) => call<Missions>("gateway_missions", { dir });
+
+/** What the admin can do to one mission; each is checked again in Rust. */
+export type MissionAction = "pause" | "resume" | "stop";
+/** Pauses, resumes or stops one mission (admin port step 4). */
+export const missionAction = (dir: string, id: string, action: MissionAction) =>
+  call<null>("mission_action", { dir, id, action });
+export interface DossierCheck {
+  id: string; passed: boolean; exit_code: number; timed_out: boolean; error: string; stdout: string; stderr: string; evidence_sha256: string;
+}
+/** An Autopilot mission's completion record; check output is other people's text, cut and cleaned in Rust. */
+export interface Dossier {
+  mission_id: string; goal: string; completed_at: number; project_version: number; source_manifest_sha256: string; cycles: number;
+  tokens: number; tool_calls: number; escalations: number; events_head_sha256: string; verified_on: string; not_verified_on: string[];
+  note: string; checks: DossierCheck[]; tasks: { title: string; state: string }[];
+}
+/** Reads a mission's completion dossier. Read-only. */
+export const missionDossier = (dir: string, id: string) => call<Dossier>("mission_dossier", { dir, id });
+/** A gateway-wide switch: every mission, or idle evaluations ("auto-train"). Both admin-only. */
+export type ExperimentalSwitch = "missions" | "self_training";
+/** Switches one on or off; answers how many missions were stopped. */
+export const experimentalSwitch = (dir: string, what: ExperimentalSwitch, on: boolean) =>
+  call<number>("experimental_switch", { dir, what, on });
 
 export interface SelfTraining {
   paused: boolean; eval_hours: number; in_flight: number; sent: number; completed: number; refused: number; timeouts: number;
@@ -211,6 +233,21 @@ export interface Federation {
 }
 /** How this gateway is linked to others. Read-only. */
 export const gatewayFederation = (dir: string) => call<Federation>("gateway_federation", { dir });
+/** One join token of this hub: never the token itself. */
+export interface FedToken { token_id: string; label: string; created_at: number; created_by: string; member_id: string; revoked: boolean }
+/** One cluster of member gateways; `open` is where new members land when the hub is open. */
+export interface FedCluster { name: string; label: string; members: string[]; open: boolean }
+export interface HubLists { tokens: FedToken[]; clusters: FedCluster[] }
+/** The hub's join tokens and clusters. Read-only. */
+export const federationLists = (dir: string) => call<HubLists>("federation_lists", { dir });
+/** The federation changes the app can make; each is checked again in Rust. */
+export type FedAction = "approve" | "revoke" | "move" | "create_cluster" | "delete_cluster" | "revoke_token" | "leave";
+/** One federation change: approve/revoke/move a member, make or delete a cluster, revoke a token, or leave the hub. */
+export const federationChange = (dir: string, action: FedAction, id = "", value = "") =>
+  call<null>("federation_change", { dir, action, id, value });
+/** Makes a join token and writes it to a new owner-only file; only its id and label come back. */
+export const createFederationToken = (dir: string, label: string, path: string) =>
+  call<FedToken>("create_federation_token", { dir, label, path });
 
 export interface Setting {
   key: string; group: string; kind: string; default: string; min: number | null; max: number | null; options: string[]; help: string;

@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c npm run -s build >/dev/null 2>&1 && echo build-ok && npm test 2>&1 | grep -E '^# (pass|fail)' && node tests/ui-smoke.mjs /tmp/claude-0/-home-user/accd27e6-2a27-5be7-907b-ba6ba5ee0245/scratchpad/shots2 2>&1

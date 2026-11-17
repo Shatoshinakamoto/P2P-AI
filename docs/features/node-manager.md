@@ -10,7 +10,9 @@ People who supply compute run a node daemon (Python, TypeScript, Go, Rust or C++
 * a **settings form** for the safe-to-change settings (gateway, mode, limits, models), which also creates
   `node.json` on first run;
 * a place to paste the **gateway enrollment token**, which is stored in its own owner-only file and never shown again;
-* an optional **tray icon** (Windows, macOS, Linux desktops) with Open dashboard, Start node, Stop node and Quit.
+* an optional **tray icon** (Windows, macOS, Linux desktops) with Open dashboard, Start node, Stop node and Quit. It
+  shows the P2P-AI logo with the Node badge in the upper-left and a status light in the lower-right (green online,
+  amber running but not registered, red stopped, grey checking); see [branding.md](branding.md).
 
 It is phases 2 and 3 of [`P2P-AI-Nodes/docs/GUI-PLAN.md`](../../P2P-AI-Nodes/docs/GUI-PLAN.md), the node part of
 [gui-roadmap.md](../gui-roadmap.md) and REQUIREMENTS R-066. The Windows installer that packages it is described in
@@ -130,7 +132,7 @@ All options: [commands/p2pmanager.md](../commands/p2pmanager.md).
 | Python | 3.10 or newer (tested on 3.13.18) | Runtime; dashboard and control use only the standard library | Keep Python itself patched |
 | `p2pnode` | in repo | Bundled node and its config validator | n/a |
 | pystray | 0.19.5 (optional) | Tray icon | PyPI advisory data via pip-audit 2.10.1, 2026-11-08: none. OSV API not reachable from the build environment. Last release 2023-09 (low activity) |
-| Pillow | 13.0.0 (optional) | Draws the tray icon in memory | pip-audit 2026-11-08: none |
+| Pillow | 13.0.0 (optional) | Draws the tray status light and loads the packaged logo (`static/logo-tray.png`, `static/logo-node.png`; never a user file) | pip-audit 2026-11-08: none |
 | six | 1.17.0 (optional) | Needed by pystray | pip-audit 2026-11-08: none |
 | python-xlib | 0.33 (optional, Linux) | pystray's Xorg backend | pip-audit 2026-11-08: none |
 | pytest | `>=8` from `requirements.txt` (tests run with 8.4.2 and 9.2.0) | Test runner | Not shipped. 8.4.2 has CVE-2025-71176 (fixed in 9.0.3), so the installer build pins 9.2.0; use 9.0.3 or newer for development too |
