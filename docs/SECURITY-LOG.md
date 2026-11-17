@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge host runner: Windows sandbox adapter (written, not yet run on Windows)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-78 (BatBadBut-style batch argument parsing), CWE-94, CWE-178, CWE-400; NIST AC-6, SC-39, SI-6.
+- **Severity:** not scored (new control, no known vulnerability fixed). Before this change a Windows TandemForge host could only offer `policy-only` (INSECURE).
+- **Affected:** TandemForge `tandemforge.hostrun` (`winsandbox.py` new; `runner.py`, `confine.py`, `policy.py`) and `p2pai_node.py` at commit `f940b5a` (separate repository).
+- **What changed:** on Windows each step runs in an AppContainer with no capabilities (no network, no loopback), in a Job Object (kill on close, one active process, memory and CPU limits, UI limits), with the child-process policy set to restricted and only the standard handles inherited. Folder access is granted to the container SID with `icacls`: read, write and delete without execute on the job folder and read-write scopes, read on read scopes, read and execute on allowed command folders outside the system folders; each grant is recorded before it is applied and all are revoked when the node stops and at the next start. Only `.exe` commands can be allowed or started; policy paths are compared case-insensitively on Windows. `host-os` is offered only after an 11-check probe inside the sandbox passes.
+- **Why it is secure now:** least privilege by default for the job's identity (NIST AC-6), process isolation (SC-39), fail-closed self-test before the stronger level is reported (SI-6). **Accepted risk until verified:** the Win32 code paths have not been executed on Windows yet; the self-test is what keeps an untested or broken sandbox from being offered.
+- **Verification:** [full suite](../HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a/RUN.md) (766 passed, 5 skipped), [host-runner tests as an ordinary user](../HistoryTest/runs/2026-11-17_031025Z_tandemforge_f940b5a/RUN.md) (215 passed, 1 skipped), [Bandit](../HistoryTest/runs/2026-11-17_031109Z_tandemforge_f940b5a/RUN.md) and [Semgrep](../HistoryTest/runs/2026-11-17_031111Z_tandemforge_f940b5a/RUN.md) with triage notes. All on Linux; no Windows run yet.
+
 ## 2026-11-17 — TandemForge host runner: jobs no longer reach the user's shared /dev/shm
 - **Type:** patch (found by a Bandit review of the phase 4 code, B108)
 - **CVE / CWE / advisory:** none. CWE-668; NIST SC-4.
