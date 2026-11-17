@@ -852,3 +852,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_235607Z_tandemforge_d188007,2026-11-16T23:56:07Z,tandemforge,d188007,TandemForge claude/project-thread-c44h2m,cloud container,pass,15,0,,TandemForge node behind a real p2preach relay to a NAT-style Go gateway (ADR-0006 phase 3)
 2026-11-17_002559Z_desktop_6c76892,2026-11-17T00:25:59Z,desktop,6c76892,512,cloud container,pass,81,0,,Desktop app R2: Edit limits on API keys (cloud)
 2026-11-17_002559Z_gateway_6c76892,2026-11-17T00:25:59Z,gateway,6c76892,512,cloud container,pass,775,0,,"Go gateway: PATCH /v1/admin/keys/{id} (edit a key's cap and trust), full Go suite"
+2026-11-17_002838Z_desktop_b6434c1,2026-11-17T00:28:38Z,desktop,b6434c1,512,user PC (Windows),pass,58,0,,"Desktop app R2 (all slices so far, main merged): full PC build"

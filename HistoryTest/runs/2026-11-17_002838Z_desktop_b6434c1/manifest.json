@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2ab224e7584b234d6ceb9106e9be1d285d5ae0104f53aba6557330e67d96e8e3",
+   "size": 2094
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "09ab9d8531653daf01f7250dc8b892906548163393110ef7c9c070754e272083",
+   "size": 151
+  },
+  "logs/dk9.txt": {
+   "sha256": "3c86a252340e84f733855c9833d7f54f79dd6f6c67a72ad713bf38996a2884ca",
+   "size": 37771
+  },
+  "results/summary.txt": {
+   "sha256": "1c537d5a0968ea735c7cb221b5f030a55fc4f84a97b60f0f34ac5b0da1c649fc",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1218e4409de2a38e0ac81a909c0d4897178eb08322e81f011db90342d31ace7",
+  "run_id": "2026-11-17_002559Z_gateway_6c76892"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-17T00:34:21Z",
+  "commit": "b6434c1f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:28:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_002838Z_desktop_b6434c1",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 58,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\dk9.txt (collected 2026-11-17 ~00:35Z)",
+  "title": "Desktop app R2 (all slices so far, main merged): full PC build",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}
