@@ -1,3 +1,18 @@
+## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
+- **Type:** hardening (new compute path with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp`, `gguf_inference.cpp`, `stage_worker.cpp`, `stage_head.cpp`, both stage binaries.
+- **What changed:**
+  - A stage runs on exactly the backend and device named. Not compiled in, no such device, or an index past the last device fails the load with `DeviceInvalid`; there is no CPU fallback and `--backend auto` or lists are refused, so a node never reports GPU capacity it is not using.
+  - The stage checks the device's free memory before allocating weights and KV cache, and fails with `ResourceExhausted` and the numbers.
+  - The graph's node limit grows with the stage's layer count. Before, a stage of about 200 layers or more could overflow the fixed 8192-node graph and abort.
+  - The driver's device name is cut to printable ASCII before it is logged.
+  - Plans, signatures, replay checks and mTLS are unchanged for GPU stages.
+- **Why it is secure now:** fail closed on device choice (CWE-636), bounded resources (CWE-400, CWE-770, NIST SC-6), no reachable abort from a long layer range (CWE-617), sanitized logs (CWE-117), allow-listed CLI values (CWE-20, NIST SI-10).
+- **Dependencies:** no new runtime dependency and the pins are unchanged (llama.cpp/ggml 8642541b, zstd 1.5.7, lz4 1.10.0, libsodium 1.0.20). Vulkan builds need the Vulkan headers, loader and `glslc` at build time and the GPU driver's Vulkan loader at run time. No live CVE lookup was run for this change because no version moved.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md) (CPU, 19 of 19) and [run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (Vulkan on Mesa llvmpipe, 19 of 19, split output equal to the CPU baseline). The refusal of an absent backend (Metal) and of a device index past the last device are checked in `test_sharded`; `--backend`/`--gpu-device` parsing in `test_mtls`.
+
 ## 2026-11-17 — Python node: delta_v1 with the Go node's controls; workspace results fixed
 - **Type:** hardening (new feature with its controls) and a patch (wrong result shape)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-178, CWE-345, CWE-362, CWE-367, CWE-400, CWE-532, CWE-770; NIST SI-7, AC-3.

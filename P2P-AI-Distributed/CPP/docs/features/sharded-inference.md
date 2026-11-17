@@ -102,7 +102,7 @@ Limitations: one device per stage; f32 KV cache; Qwen2 only; numbers on real GPU
 (two-cards-in-one-PC plan, single host). The cloud check uses Mesa's software Vulkan driver (llvmpipe), which runs
 the real Vulkan code path on the CPU: it proves the code, not GPU speed.
 
-Test evidence: see the CHANGELOG entry of 2026-11-17 (GPU stages) for the HistoryTest runs.
+Test evidence: CPU build [run](../../../../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md), Vulkan build with both stages on Mesa llvmpipe [run](../../../../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (both 2026-11-17, cloud, single host).
 
 ## Long-running tail worker (`p2p_stage_worker`)
 `run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`

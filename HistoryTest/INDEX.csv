@@ -1014,3 +1014,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085509Z_sharded_7d7ef72,2026-11-17T08:55:09Z,sharded,7d7ef72,claude/project-thread-6ls8ie,cloud container,pass,,,,"S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process"
 2026-11-17_090744Z_sharded_b2cf6ca,2026-11-17T09:07:44Z,sharded,b2cf6ca,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1: C++ runtime ctest, CPU build, real model, stages through the new scheduler path"
 2026-11-17_090832Z_sharded_b2cf6ca,2026-11-17T09:08:32Z,sharded,b2cf6ca,claude/project-thread-6ls8ie,cloud container,fail,0,1,0,"S1: C++ runtime ctest, Vulkan build, both stages on Vulkan (Mesa llvmpipe software driver)"
+2026-11-17_091006Z_sharded_8639108,2026-11-17T09:10:06Z,sharded,8639108,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1 re-run: C++ runtime ctest, CPU build, real model"
+2026-11-17_091053Z_sharded_8639108,2026-11-17T09:10:53Z,sharded,8639108,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1 re-run: C++ runtime ctest, Vulkan build, both stages on Vulkan (llvmpipe software driver), plus whole-model Vulkan sm"
