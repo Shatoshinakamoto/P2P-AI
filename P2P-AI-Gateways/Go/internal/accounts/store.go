@@ -155,17 +155,15 @@ func (s *Store) saveLocked() error {
 
 // writeFileAtomic writes data to path with mode 0600 through a temporary file and rename.
 func writeFileAtomic(path string, data []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
+	// SECURITY: the file is owner-only before any secret byte is written: 0600 on POSIX, and on Windows
+	// it is created with a protected owner-only DACL in the same call (perms_windows.go), so there is no
+	// moment when it carries the folder's inherited access (CWE-732, CWE-367).
+	tmp, err := createPrivateTemp(filepath.Dir(path))
 	if err != nil {
 		return err
 	}
 	name := tmp.Name()
 	defer os.Remove(name) // no-op after a successful rename
-	// SECURITY: owner-only before any secret byte is written (0600, or a protected DACL on Windows).
-	if err := restrictFile(tmp); err != nil {
-		tmp.Close()
-		return err
-	}
 	if _, err := tmp.Write(data); err != nil {
 		tmp.Close()
 		return err

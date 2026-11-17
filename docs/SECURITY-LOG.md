@@ -1,3 +1,12 @@
+## 2026-11-17 — Account service on Windows: secret files created with their DACL (fix of the DACL change)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-732, CWE-367, CWE-377, CWE-59.
+- **Severity:** not scored. It was an availability defect: every write failed closed with "Access is denied.", so no file was ever left with loose access.
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{perms_windows.go,perms_unix.go,store.go,perms_windows_test.go}` from the DACL change until this fix, on Windows only.
+- **What changed:** `writeFileAtomic` gets its temporary file from `createPrivateTemp`. On Windows that calls `CreateFileW(CREATE_NEW)` with a protected DACL granting only the current user and SYSTEM, and no sharing. On POSIX it calls `os.CreateTemp` plus `Chmod 0600`. The old code set the DACL afterwards through a handle without `WRITE_DAC`.
+- **Why it is secure now:** the file is never visible with the folder's inherited access. `CREATE_NEW` never reuses a planted file, and the name has 64 random bits (CWE-367, CWE-377, CWE-59). Least privilege is unchanged (NIST AC-3, AC-6).
+- **Verification:** [Linux race run](../HistoryTest/runs/2026-11-17_135504Z_accounts_a5688df/RUN.md); [Windows vet and test build](../HistoryTest/runs/2026-11-17_135512Z_accounts_a5688df/RUN.md). Windows test execution is pending the next local-ci run on the PC (no Windows host in the cloud session).
+
 ## 2026-11-17 — Sharded runtime: Qwen3 MoE stages, bounded expert metadata
 - **Type:** hardening (new compute path with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-129, CWE-190, CWE-617, CWE-770; NIST SI-10, SC-6.
@@ -34,6 +43,13 @@
 - **Verification:** cloud interop and suites ([run](../HistoryTest/runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md)); PC two-NAT test 93 of 93, including the check that no test address appears in any log ([run](../HistoryTest/runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md)).
 
 ## 2026-11-17 — Account service: owner-only file checks on Windows (DACL)
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-732, CWE-276, CWE-367 (none assigned)
+- **Severity:** no CVSS; availability defect (start-up refused) rather than an exposure, since the old check failed closed
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts` (`perms.go`, `perms_unix.go`, `perms_windows.go`, `store.go`, `tokens.go`, `server.go`); `go.mod` (`golang.org/x/sys` v0.48.0 now direct)
+- **What changed:** on Windows the checks of the data folder, `accounts.json`, `signing.key`, `pairwise.key`, the admin key and the hub key read the DACL: access may be allowed only to the running account, SYSTEM and Administrators (OpenSSH for Windows' rule for private keys); a NULL DACL is refused. Files are checked through the open handle. Files the service writes get a protected DACL (running account and SYSTEM) before any secret is written; a folder it creates gets the same, inherited by its files. POSIX keeps 0600/0700.
+- **Why it is secure now:** least privilege on secret files on both platforms (NIST AC-3, AC-6; CWE-732); protected DACLs cannot be widened by the parent folder's inherited entries; handle-based checks avoid a check/use race (CWE-367).
+- **Verification:** `go test -race ./internal/accounts`, `GOOS=windows go vet` and test build ([run](../HistoryTest/runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md)); the Windows run is local-ci on the PC. `golang.org/x/sys` v0.48.0: OSV query 2026-11-17 returned no advisories (latest is v0.50.0; kept at the version already in go.sum).
 
 ## 2026-11-17 — Desktop Files and history page: copy id pattern-checked, answers allow-listed
 - **Type:** hardening
@@ -608,10 +624,10 @@
 
 ## 2026-11-17 — TandemForge Windows sandbox: start fixes and a shared temp folder, found on Windows 11
 - **Type:** patch
-- **CVE / CWE / advisory:** CWE-732, CWE-276, CWE-367 (none assigned)
-- **Severity:** no CVSS; availability defect (start-up refused) rather than an exposure, since the old check failed closed
-- **Affected:** `P2P-AI-Gateways/Go/internal/accounts` (`perms.go`, `perms_unix.go`, `perms_windows.go`, `store.go`, `tokens.go`, `server.go`); `go.mod` (`golang.org/x/sys` v0.48.0 now direct)
-- **What changed:** on Windows the checks of the data folder, `accounts.json`, `signing.key`, `pairwise.key`, the admin key and the hub key read the DACL: access may be allowed only to the running account, SYSTEM and Administrators (OpenSSH for Windows' rule for private keys); a NULL DACL is refused. Files are checked through the open handle. Files the service writes get a protected DACL (running account and SYSTEM) before any secret is written; a folder it creates gets the same, inherited by its files. POSIX keeps 0600/0700.
-- **Why it is secure now:** least privilege on secret files on both platforms (NIST AC-3, AC-6; CWE-732); protected DACLs cannot be widened by the parent folder's inherited entries; handle-based checks avoid a check/use race (CWE-367).
-- **Verification:** `go test -race ./internal/accounts`, `GOOS=windows go vet` and test build ([run](../HistoryTest/runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md)); the Windows run is local-ci on the PC. `golang.org/x/sys` v0.48.0: OSV query 2026-11-17 returned no advisories (latest is v0.50.0; kept at the version already in go.sum).
+- **CVE / CWE / advisory:** none. CWE-459 (incomplete cleanup: data left between jobs), CWE-59; NIST SC-4, AC-6.
+- **Severity:** not scored. Before the fix the sandbox could not start any program, so `host-os` was never offered on Windows (fail closed held); the shared-folder issue would have let one job leave files for a later job of the same runner once jobs could start.
+- **Affected:** TandemForge `tandemforge.hostrun` (`winsandbox.py`, `runner.py`) up to `cc3073a` (separate repository).
+- **What changed:** found by the first run on a Windows 11 PC. (1) The job environment carries `LOCALAPPDATA`, without which `CreateProcessW` refuses an AppContainer process (error 203). (2) Jobs start with `DETACHED_PROCESS` instead of `CREATE_NO_WINDOW`: a hidden console needs a `conhost.exe` child, which the no-child-process policy refuses (exit `0xC0000142`); the policy stays on. (3) Windows points a contained job's `TEMP`, `TMP` and `LOCALAPPDATA` at the profile's own `AC` folder, which every job of the runner shares; the runner now empties it after each job and session and when it starts, removing links without following them.
+- **Why it is secure now:** the child-process policy and every other control are unchanged (NIST AC-6); nothing a job writes outside its own folder survives it (CWE-459, NIST SC-4); the cleanup cannot be pointed elsewhere by a link (CWE-59).
+- **Verification:** [first run, fail: probe could not start](../HistoryTest/runs/2026-11-17_035729Z_tandemforge-windows_cc3073a/RUN.md); [after the fixes, pass: self-test 11/11, 182 Windows and policy tests passed, 5 POSIX-only skipped, container folder empty after a job](../HistoryTest/runs/2026-11-17_041235Z_tandemforge-windows_c8e6cf2/RUN.md). TandemForge suite on Linux 801 passed, 6 skipped (recorded with the next TandemForge evidence run).
 

@@ -1,3 +1,12 @@
+## 2026-11-17 - Account service on Windows: secret files written again
+
+### Fixed
+- On Windows every write of the account service's state and key files failed with "Access is denied.", so the service could not start and 16 Go tests failed in local-ci. Cause: the protected DACL was set on a handle from `os.CreateTemp`, which has no `WRITE_DAC` right. The temporary file is now created with `CreateFileW(CREATE_NEW)` carrying the protected owner-only DACL, the same way the node key file is (`internal/accounts/perms_windows.go`, `store.go`).
+- `docs/SECURITY-LOG.md`: the body of the 2026-11-17 "Account service: owner-only file checks on Windows (DACL)" entry had been merged under the "TandemForge Windows sandbox" heading, replacing that entry's body; both are restored.
+
+### Tests
+- Linux with the race detector: pass ([run](../HistoryTest/runs/2026-11-17_135504Z_accounts_a5688df/RUN.md)). Windows: `go vet` and a test build pass ([run](../HistoryTest/runs/2026-11-17_135512Z_accounts_a5688df/RUN.md)); the tests themselves run in the next local-ci run on the Windows PC. Full Go module on Linux: pass ([run](../HistoryTest/runs/2026-11-17_135513Z_gateway_a5688df/RUN.md)).
+
 ## 2026-11-17 - Sharded runtime: Qwen3 MoE stages
 
 Second half of the "Qwen3 dense then Qwen3 MoE" step Pheonix chose. Guide: [sharded-inference.md, Qwen3 MoE](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#qwen3-moe-qwen3moe).

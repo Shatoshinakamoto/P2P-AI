@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8206949bfb80a1704dbd6462f669be59a3a557bf6d410948d226c4e72946f5c5",
+   "size": 1485
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "ed9325aacb95a19b81197e3ffcca556d760aee27af0c8759adf16398c48aa8ae",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f62f4b12b10dab1998d2fd34b02c3b5d7a0fff1f37a445b93b71f3f4c065c9ff",
+   "size": 518
+  },
+  "results/summary.txt": {
+   "sha256": "3a0208d1169697a1abf213dacfe0d90d15f1c7d14d7bd5a0f50d6a0ea9d585ba",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "706633a72abf11ec8f59034f270a5c2c774377926b4008c58dd4888cc542618c",
+  "run_id": "2026-11-17_135512Z_accounts_a5688df"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "a5688df4d540e5a999248a157701e2f13856238a",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:55:13Z",
+  "dirty": false,
+  "duration_s": 118.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_135513Z_gateway_a5688df",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, Windows test fix",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go module full suite after the Windows temp-file fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
