@@ -1052,3 +1052,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091608Z_node-python_5bb4573,2026-11-17T09:16:08Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node tools_v1 + delta against the real Go gateway
 2026-11-17_091615Z_node-python_5bb4573,2026-11-17T09:16:15Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,"Python node delta against the real Go gateway (no tools, regression)"
 2026-11-17_091621Z_node-python_5bb4573,2026-11-17T09:16:21Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,bandit + semgrep on the tools_v1 change
+2026-11-17_124556Z_tandemforge_1f81834,2026-11-17T12:45:56Z,tandemforge,1f81834,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)

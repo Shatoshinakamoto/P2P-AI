@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0e926759259a5fbb5b7d7b2c5b9c13ba6bab9321783b338b052c506ae40cd9ff",
+   "size": 1658
+  },
+  "command.txt": {
+   "sha256": "65b7641cc30967930d802180524a1adae2884bce11f193a9db24c708f4b67712",
+   "size": 254
+  },
+  "environment.md": {
+   "sha256": "8bff76f60fb7adbd1f009ae5180ff56598082b7154a2797be61085fcd71358fa",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "d2a7c9dbf82901751e3ff358f38fc1741590e6cfe1043fb1fe9e1c89739ed234",
+   "size": 5393
+  },
+  "results/summary.txt": {
+   "sha256": "c670f4f78e42bc2c0a797658204328c9c52db0af1afa830b199e4fb43f89d7e7",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e0244aeb212b9ca8144e2453690f119c62df739192929e027a283fd1520171d1",
+  "run_id": "2026-11-17_091621Z_node-python_5bb4573"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "1f81834",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:45:56Z",
+  "dirty": false,
+  "duration_s": 124.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124556Z_tandemforge_1f81834",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
