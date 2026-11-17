@@ -128,7 +128,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only, IPv4 only, two stages, Qwen2 GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
+* POSIX only, IPv4 only, two stages, Qwen2 or Qwen3 (dense) GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
 * The whole output is printed at the end (no token streaming yet).
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.

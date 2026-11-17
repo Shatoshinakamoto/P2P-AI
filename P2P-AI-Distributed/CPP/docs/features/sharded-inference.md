@@ -58,10 +58,20 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2 only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
+- Exactly 2 stages, qwen2 and qwen3 (dense) only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
+
+## Qwen3 (dense)
+Since 2026-11-17 the stage executor also runs `general.architecture = "qwen3"`. The differences from qwen2 are all in
+attention. Q, K and V have no biases. Each query and key head gets an RMS norm (`blk.N.attn_q_norm.weight`,
+`attn_k_norm.weight`, `head_dim` values) before RoPE. The head size comes from `qwen3.attention.key_length` and may
+differ from `n_embd / n_head` (Qwen3-0.6B: 1024 / 16 = 64, but heads are 128). The architecture is an allow-list:
+anything other than qwen2 and qwen3 is refused before a tensor is read. Mixture-of-experts files (`qwen3moe`) are refused
+until that forward pass exists. Test evidence: Qwen3-0.6B Q8_0 split 14:14 gives the same 12 tokens as single-node
+llama.cpp, on the CPU ([run](../../../../HistoryTest/runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md)) and with both
+stages on Vulkan/llvmpipe ([run](../../../../HistoryTest/runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md)).
 
 ## GPU stages
 Since 2026-11-17 each stage can run on one GPU instead of the CPU (`GgmlStageConfig::backend` and
@@ -98,7 +108,7 @@ How it is secure:
 - The device name reported in logs comes from the driver and is cut to printable ASCII (CWE-117).
 - Nothing else changes: plans, signatures, replay checks and mTLS are the same for CPU and GPU stages.
 
-Limitations: one device per stage; f32 KV cache; Qwen2 only; numbers on real GPUs are pending the PC runs
+Limitations: one device per stage; f32 KV cache; Qwen2 and Qwen3 dense only (no MoE yet); numbers on real GPUs are pending the PC runs
 (two-cards-in-one-PC plan, single host). The cloud check uses Mesa's software Vulkan driver (llvmpipe), which runs
 the real Vulkan code path on the CPU: it proves the code, not GPU speed.
 
