@@ -1,0 +1,11 @@
+id: 2026-11-17_084404Z_reach_b73cc5f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 41.3
+commit: b73cc5f149664f800b01668b0f5d6b13f921a7be
+machine: cloud
