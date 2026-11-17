@@ -27,8 +27,9 @@ inputs ``{path, sha256, bytes, file_id}`` with a grant token (``input_grant``) i
 The node downloads each one from the gateway's ``GET /v1/node/files/{file_id}`` with its session token and the grant,
 checks the exact size and SHA-256 against the signed list, and sends the content to the runner as ``input_data`` next
 to the unchanged envelope; the runner checks the list again. The grant lets only this peer read only these records,
-and the gateway revokes it when the run ends. Workspace snapshots (``workspace_v1``) are not implemented here and
-not advertised; a job that carries one is refused.
+and the gateway revokes it when the run ends. Workspace snapshots (``workspace_v1``, added 2026-11-17 with
+workspace.py): with ``workspace_root`` set, a run_job or session_open that names a project copy this node holds gets
+its files as ``workspace_files`` next to the unchanged envelope (NODE-SPEC 3.2); without it such a job is refused.
 
 Security of the downloads: count, total size, digest, file id and grant shape are checked before any download
 (CWE-20, CWE-770); each read stops at the signed size plus one byte (CWE-400); the content must match the signed
@@ -150,7 +151,7 @@ class SandboxClient:
             return None
         return out if status == 200 else None
 
-    def run(self, envelope, timeout, input_data=None):
+    def run(self, envelope, timeout, input_data=None, workspace_files=None):
         """Forward a signed run_job envelope; return {"evidence", "artifact_zip_b64"} or raise SandboxError.
 
         ``input_data`` (list of base64 str, or None) is the content of the job's inputs by reference, in the order of
@@ -162,6 +163,9 @@ class SandboxClient:
         req = {"envelope": envelope}
         if input_data:
             req["input_data"] = input_data
+        # A snapshot of a project copy (workspace.py); an empty copy is [], which the runner tells from "no field".
+        if workspace_files is not None:
+            req["workspace_files"] = workspace_files
         out = self._post("/v1/sandbox/run", req, timeout, MAX_RUN_RESPONSE, "sandbox refused the job")
         return {"evidence": out.get("evidence"), "artifact_zip_b64": out.get("artifact_zip_b64")}
 
@@ -183,7 +187,7 @@ class SandboxClient:
             raise SandboxError(code, msg)
         return out
 
-    def session_open(self, envelope, input_data=None):
+    def session_open(self, envelope, input_data=None, workspace_files=None):
         """Forward a signed session_open envelope; return ``{"session": ...}`` or raise SandboxError.
 
         ``input_data`` is the content of the session's inputs by reference, as for ``run``. Security: the envelope is
@@ -192,6 +196,8 @@ class SandboxClient:
         req = {"envelope": envelope}
         if input_data:
             req["input_data"] = input_data
+        if workspace_files is not None:
+            req["workspace_files"] = workspace_files
         out = self._post("/v1/sandbox/session/open", req, SESSION_OPEN_TIMEOUT_S, MAX_SESSION_ANSWER,
                          "sandbox refused the session")
         return {"session": out.get("session")}
@@ -225,9 +231,9 @@ def run_job_refusal(cfg, body):
     """The node's own checks of a run_job body before it is forwarded; returns None or (code, message).
 
     Security: deny by default without a socket (NIST CM-7); DISABLED refuses; the same origin rule as run_inference
-    (PRIVATE serves owner, TRUSTED owner|trusted, ADMIN_ONLY admin, PUBLIC anyone; NIST AC-3). Workspace
-    snapshots are refused because this node does not implement them (it does not list ``workspace_v1`` in
-    ``node_features``, so a correct gateway never sends one). Inputs by reference are checked by parse_run_inputs.
+    (PRIVATE serves owner, TRUSTED owner|trusted, ADMIN_ONLY admin, PUBLIC anyone; NIST AC-3). A workspace snapshot
+    is refused unless ``workspace_root`` is set (then the node lists ``workspace_v1`` in ``node_features``, so a
+    correct gateway sends one only then). Inputs by reference are checked by parse_run_inputs.
     """
     if not cfg.get("sandbox_socket"):
         return "permission_denied", "sandbox_disabled"
@@ -237,7 +243,7 @@ def run_job_refusal(cfg, body):
     allowed = ORIGIN_ALLOWED.get(mode)
     if allowed is not None and (body.get("origin") or "public") not in allowed:
         return "permission_denied", "origin_denied"
-    if body.get("workspace") is not None:
+    if body.get("workspace") is not None and not cfg.get("workspace_root"):
         return "failed_precondition", "workspace sync is off on this node"
     return None
 
@@ -247,7 +253,7 @@ def session_refusal(cfg, ctype, body):
 
     Security: deny by default without a socket (NIST CM-7). Ending work (``session_op`` ``close`` and ``stop``) is
     allowed in every mode; anything that starts or feeds work follows DISABLED and the origin rule, as run_job does
-    (NIST AC-3). A session_open with a workspace snapshot is refused because this node holds no project copies.
+    (NIST AC-3). A session_open with a workspace snapshot is refused unless ``workspace_root`` is set.
     """
     if not cfg.get("sandbox_socket"):
         return "permission_denied", "sandbox_disabled"
@@ -259,7 +265,7 @@ def session_refusal(cfg, ctype, body):
         allowed = ORIGIN_ALLOWED.get(mode)
         if allowed is not None and (body.get("origin") or "public") not in allowed:
             return "permission_denied", "origin_denied"
-    if ctype == "session_open" and body.get("workspace") is not None:
+    if ctype == "session_open" and body.get("workspace") is not None and not cfg.get("workspace_root"):
         return "failed_precondition", "workspace sync is off on this node"
     return None
 

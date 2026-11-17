@@ -3,12 +3,16 @@
 Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a public-network
 job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner unchanged (the node
 never rewrites it); one job at a time; process sessions (sessions_v1) are forwarded unchanged, close and stop work in
-every mode, other operations follow the mode and origin rule, and only known runner error codes pass; workspace snapshots are refused because this node does not list them; inputs by
+every mode, other operations follow the mode and origin rule, and only known runner error codes pass; workspace snapshots are refused unless workspace_root is set, and with it the node lists sync_v1/prune_v1 and
+workspace_v1, answers workspace_materialize/drop/prune under the mode and origin rule, and passes a verified copy to the
+runner as workspace_files next to the unchanged envelope (a missing copy never reaches the runner); inputs by
 reference (inputs_v1) are downloaded with the session token and the grant, checked against the signed size and SHA-256
 and passed as input_data, and a changed file, a revoked grant, a bad list and repeated 503s fail with fixed errors
 before anything reaches the runner; an oversized or non-JSON runner answer and an unknown runner error code become fixed errors; a bad
 sandbox_socket stops start-up.
 """
+import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -25,7 +29,7 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from mocks import MockGateway, MockOllama, wait_for  # noqa: E402
-from p2pnode import config, sandbox  # noqa: E402
+from p2pnode import config, sandbox, workspace  # noqa: E402
 from p2pnode.node import Node  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or sys.platform == "win32", reason="needs Unix sockets")
@@ -118,7 +122,7 @@ def test_capabilities_carry_the_runner_record(sbx):
     n = make()
     n.cycle()
     assert gw.capabilities["sandbox"]["network"] == "none"
-    # inputs by reference and process sessions; no workspace_v1 from this node
+    # inputs by reference and process sessions; no workspace_v1 without workspace_root
     assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1", "sessions_v1"]
     n.shutdown()
 
@@ -466,3 +470,96 @@ def test_session_open_inputs_are_checked_before_download(sbx):
     assert gw.results["i1"]["error"]["code"] == "invalid_argument"
     assert r.seen == []
     n.shutdown()
+
+
+WID = "prj-" + "b" * 32
+WS_GRANT = "e" * 64
+SNAP = {"workspace_id": WID, "max_files": 10, "max_bytes": 1 << 20}
+
+
+def materialize_body(files):
+    """A signed-shape workspace_materialize body for ``files`` = {path: (file_id, data)}."""
+    refs = [{"path": p, "sha256": hashlib.sha256(d).hexdigest(), "bytes": len(d), "file_id": f}
+            for p, (f, d) in sorted(files.items())]
+    return {"workspace_id": WID, "project_id": "p1", "version": 1, "files": refs,
+            "total_bytes": sum(r["bytes"] for r in refs), "manifest_sha256": workspace.manifest_digest(refs),
+            "grant": WS_GRANT, "origin": "admin"}
+
+
+def test_workspace_copy_and_snapshot_through_the_node(sbx):
+    gw, r, make = sbx
+    root = os.path.join(os.path.dirname(r.path), "ws")
+    n = make(workspace_root=root, workspace_max_bytes=1 << 20)
+    n.cycle()
+    assert gw.capabilities["workspace"]["features"] == ["sync_v1", "prune_v1"]
+    assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1", "sessions_v1", "workspace_v1"]
+    gw.files, gw.file_grant = {"1" * 32: b"print(1)\n", "2" * 32: b"hi"}, WS_GRANT
+    gw.send(cmd("m1", "workspace_materialize", **materialize_body({"src/a.py": ("1" * 32, b"print(1)\n"),
+                                                                   "b.txt": ("2" * 32, b"hi")})))
+    n.cycle()
+    wait_for(lambda: "m1" in gw.results)
+    assert gw.results["m1"]["ok"] is True, gw.results["m1"]
+    assert gw.results["m1"]["result"]["fetched"] == 2
+    # SECURITY: the grant travels in its header, not the URL (CWE-598).
+    assert sorted(gw.file_requests) == [("1" * 32, WS_GRANT), ("2" * 32, WS_GRANT)]
+
+    gw.send(cmd("r1", "run_job", **job(origin="admin", workspace=SNAP)))
+    sent = gw.queue[-1]
+    n.cycle()
+    wait_for(lambda: "r1" in gw.results)
+    assert gw.results["r1"]["ok"] is True
+    path, body = r.seen[0]
+    assert path == "/v1/sandbox/run" and body["envelope"] == sent  # the signed envelope is unchanged
+    assert body["workspace_files"] == [{"path": "b.txt", "data": base64.b64encode(b"hi").decode()},
+                                       {"path": "src/a.py", "data": base64.b64encode(b"print(1)\n").decode()}]
+
+    gw.send(cmd("o1", "session_open", session_id="s1", origin="admin", workspace=SNAP))
+    n.cycle()
+    wait_for(lambda: "o1" in gw.results)
+    assert gw.results["o1"]["ok"] is True
+    assert [f["path"] for f in r.seen[1][1]["workspace_files"]] == ["b.txt", "src/a.py"]
+
+    gw.send(cmd("d1", "workspace_drop", workspace_id=WID, origin="admin"))
+    n.cycle()
+    wait_for(lambda: "d1" in gw.results)
+    assert gw.results["d1"]["ok"] is True
+    seen = len(r.seen)
+    gw.send(cmd("r2", "run_job", **job(job_id="j2", origin="admin", workspace=SNAP)))
+    n.cycle()
+    wait_for(lambda: "r2" in gw.results)
+    assert gw.results["r2"]["error"]["code"] == "not_found"
+    assert len(r.seen) == seen  # a missing copy never reaches the runner
+    n.shutdown()
+
+
+def test_workspace_commands_follow_mode_and_origin(sbx):
+    gw, r, make = sbx
+    d = os.path.dirname(r.path)
+    off = make(sandbox_socket="", identity_key_file=os.path.join(d, "k5"))
+    off.cycle()
+    assert "workspace" not in gw.capabilities  # off by default (NIST CM-7)
+    gw.send(cmd("u", "workspace_prune", keep=[], origin="admin"))
+    off.cycle()
+    wait_for(lambda: "u" in gw.results)
+    assert gw.results["u"]["ok"] is False
+    off.shutdown()
+
+    n = make(mode="DISABLED", workspace_root=os.path.join(d, "ws1"), identity_key_file=os.path.join(d, "k6"))
+    n.cycle()
+    gw.send(cmd("x", "workspace_materialize", **materialize_body({"a": ("1" * 32, b"a")})))
+    n.cycle()
+    assert gw.results["x"]["error"] == {"code": "permission_denied", "message": "disabled"}
+    n.shutdown()
+
+    m = make(mode="ADMIN_ONLY", workspace_root=os.path.join(d, "ws2"), identity_key_file=os.path.join(d, "k7"))
+    m.cycle()
+    body = materialize_body({"a": ("1" * 32, b"a")})
+    body["origin"] = "owner"
+    gw.send(cmd("y", "workspace_materialize", **body))
+    gw.send(cmd("z", "run_job", **job(origin="admin", workspace={"workspace_id": "bad"})))
+    m.cycle()
+    wait_for(lambda: "y" in gw.results and "z" in gw.results)
+    assert gw.results["y"]["error"]["message"] == "origin_denied"
+    assert gw.results["z"]["error"]["code"] == "invalid_argument"
+    assert gw.file_requests == [] and r.seen == []
+    m.shutdown()
