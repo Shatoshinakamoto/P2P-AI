@@ -808,6 +808,14 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 		}
 		return k, nil
 	}
+	// SECURITY: a key_issuer key may only create user keys and delete the ones it issued; every other
+	// route is refused here, before any handler (key_issuer.go; NIST AC-6, CWE-269).
+	if k.Role == roleKeyIssuer {
+		if !keyIssuerRoute(r.Method, r.URL.Path) {
+			return nil, newErr(403, "a key_issuer key may only create user keys and delete the keys it created", "forbidden")
+		}
+		return k, nil
+	}
 	if admin && k.Role != "admin" {
 		return nil, newErr(403, "admin key required", "forbidden")
 	}
@@ -1121,7 +1129,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, Map{"moved": g.Reg.Rebalance()})
 	case m == "POST" && p == "/v1/admin/keys":
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		b, e := g.readBody(w, r)
@@ -1165,7 +1174,23 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			}
 			minTrust = str
 		}
-		key, secret, err := g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		var key *APIKey
+		var secret string
+		var err error
+		if caller.Role == roleKeyIssuer {
+			// Applied here, once per request (auth also runs in adminGuard before routing).
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+			// SECURITY: an issuer may ask only for a user key; any other role is refused, not
+			// downgraded, so a mistake is visible (CWE-269).
+			if role != "" && role != "user" {
+				return newErr(403, "a key_issuer key may only create user keys", "forbidden")
+			}
+			key, secret, err = g.Keys.CreateIssued(caller.ID, name, cap, rps, minTrust, models...)
+		} else {
+			key, secret, err = g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		}
 		if err != nil {
 			return newErr(400, err.Error(), "invalid_request")
 		}
@@ -1227,10 +1252,21 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, g.Keys.Public(key))
 	case m == "DELETE" && keyIDRe.MatchString(p):
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		id := keyIDRe.FindStringSubmatch(p)[1]
+		if caller.Role == roleKeyIssuer {
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+		}
+		if caller.Role == roleKeyIssuer && !g.issuedBy(caller, id) {
+			// SECURITY: 404, the same answer as an unknown id, so an issuer cannot probe for other
+			// keys (CWE-204); it may delete only user keys it created (CWE-639, NIST AC-3).
+			return newErr(404, "key not found", "not_found")
+		}
 		if !g.Keys.Delete(id) {
 			return newErr(404, "key not found", "not_found")
 		}

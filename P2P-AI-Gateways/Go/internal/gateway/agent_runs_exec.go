@@ -864,8 +864,16 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 			return refuse("net_not_allowed", "this gateway does not fetch web pages for this key")
 		}
 		var ue *apiErr
-		if _, netHost, ue = netCheckURL(args["url"]); ue != nil {
-			return refuseArgs(&argProblem{Field: "url", Message: ue.msg})
+		// web_fetch and web_browse carry the address; web_search and docs_lookup build it from the operator's
+		// template, so their provider's host is the one the owner approves (net_lookup.go).
+		if _, netHost, ue = g.netToolAddress(t, args); ue != nil {
+			field := "url"
+			if t.Name == webSearchTool.Name {
+				field = "query"
+			} else if t.Name == docsLookupTool.Name {
+				field = "library"
+			}
+			return refuseArgs(&argProblem{Field: field, Message: ue.msg})
 		}
 	}
 	timeout := defaultToolTimeout

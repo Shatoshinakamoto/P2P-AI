@@ -13,6 +13,55 @@
 - **Why it is secure now:** fail closed on device choice (CWE-636), bounded resources (CWE-400, CWE-770, NIST SC-6), no reachable abort from a long layer range (CWE-617), sanitized logs (CWE-117), allow-listed CLI values (CWE-20, NIST SI-10).
 - **Dependencies:** no new runtime dependency and the pins are unchanged (llama.cpp/ggml 8642541b, zstd 1.5.7, lz4 1.10.0, libsodium 1.0.20). Vulkan builds need the Vulkan headers, loader and `glslc` at build time and the GPU driver's Vulkan loader at run time. No live CVE lookup was run for this change because no version moved.
 - **Verification:** [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md) (CPU, 19 of 19) and [run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (Vulkan on Mesa llvmpipe, 19 of 19, split output equal to the CPU baseline). The refusal of an absent backend (Metal) and of a device index past the last device are checked in `test_sharded`; `--backend`/`--gpu-device` parsing in `test_mtls`.
+## 2026-11-17 — Python node: built-in relay dial (ADR-026 phase 2b, part 1)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none fixed. CWE-20, CWE-117, CWE-295, CWE-319, CWE-400, CWE-441, CWE-532, CWE-770, CWE-918, CWE-1287; NIST SC-7, SC-8.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/{reach.py,config.py,node.py}`.
+- **What changed:** the node runs the relay dial in-process when `reach.relays` is set: a loopback-only forwarder with a fixed gateway id and port, verified TLS 1.2+ to allow-listed https relays (public hosts unless `allow_private_relay`), a bounded answer line, a deadline, 64 connections at once, a 5-minute idle limit, allow-listed error codes in logs, fail closed.
+- **Why it is secure now:** the node's own TLS (CA, relay name, pins) is unchanged and end to end, so the relay sees ciphertext only (NIST SC-8, CWE-319); the forwarder cannot be used for other destinations or from the LAN (CWE-441, SC-7); relay URLs cannot reach internal services (CWE-918).
+- **Dependency check:** no new package (Python standard library only).
+- **Verification:** 27 of 27 reach tests including interop with the Go relay and gateway agent; whole suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)).
+
+## 2026-11-17 — Nodes do not check CRL/OCSP for the gateway certificate
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** CWE-299 (improper check for certificate revocation); NIST SP 800-52 Rev. 2 section 4.5 recommends revocation checking.
+- **Severity:** not scored. A stolen gateway key with a still-valid certificate could impersonate the gateway to nodes that do not pin it, until the certificate expires.
+- **Affected:** the gateway TLS client in all five nodes (Go, Rust, Python, TypeScript, C++).
+- **What changed:** nothing in code. The MASTER-TODO item ("CRL/OCSP or short-lived certificates") is closed by its short-lived-certificate branch (done 2026-11-14) plus the up-to-four pins (2026-11-12). CRL/OCSP is not added: Let's Encrypt ended OCSP on 2025-08-06, and CRL fetching would put a third-party server on each node's start path with a fail-open or fail-closed choice.
+- **Why it is acceptable:** pinned nodes revoke by removing a pin, at once and without a network lookup (stricter than soft-fail CRL checks); unpinned nodes are limited by certificate lifetime, so 7 days or less is the documented recommendation. This departs from SP 800-52's recommendation, which is why it is logged here; review it if long-lived certificates are ever used.
+- **Verification:** documentation review only; no test run (no code changed).
+
+## 2026-11-17 — Desktop Network page: node gateway link shown through shape allow-lists
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-200, CWE-79, CWE-117; NIST AC-6, SC-8 (visibility of the certificate check).
+- **Severity:** not scored (new read-only view).
+- **Affected:** `P2P-AI-Desktop/core/src/network.rs` (new), `app/src-tauri/src/main.rs` (`node_link`), `app/src/pages/Network.tsx` (new).
+- **What changed:** the operator can see which gateway the node trusts, how its certificate is checked (plain http shown as a warning) and whether the node is joined, plus a map of the gateway's federation and nodes.
+- **Why it is secure now:** `.env` values pass shape allow-lists before display and the address is cut to scheme, host and port so credentials or paths in a malformed value never reach the screen (CWE-20, CWE-200); the only command is the fixed node status probe (AC-6); names from other gateways and nodes render as text (CWE-79).
+- **Verification:** unit tests, UI smoke 62 of 62 ([run](../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); a real `.env` ([run](../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
+
+## 2026-11-17 — Development secrets of commit 3a6d2fd rotated; scanner ignores the dead values
+- **Type:** accepted risk (after remediation)
+- **CVE / CWE / advisory:** none. CWE-798, CWE-540; NIST IA-5(1), SC-12.
+- **Severity:** not scored. The values were development secrets of a private repository; nothing was released with them.
+- **Affected:** the root `.env` added in `3a6d2fd` and still in git history (see the 2026-11-09 entry); the owner's local deployment `.env` that still used those values.
+- **What changed:**
+  - On the owner's PC (audit thread, 2026-11-17) every `.env` on drive D: was compared by SHA-256; only the main project folder's `.env` held the leaked values. `GATEWAY_ADMIN_KEY` (and `WEB_GATEWAY_API_KEY`, the same value), `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` and `WEB_ADMIN_PASSWORD` were replaced with CSPRNG values; `WEB_ADMIN_EMAIL` is not a secret and was kept. The old file is kept owner-only as `.env.pre-rotation-20261117`; `docker compose config` passes. No running container used that file.
+  - `.gitleaksignore` lists exactly the five findings of that commit (commit, file, rule and line), so secret scans of the full history stop reporting dead values while any new secret is still reported.
+- **Why it is secure now:** the leaked values no longer authenticate anything (NIST IA-5(1) rotation after exposure); the ignore entries are exact fingerprints, not a path or commit wildcard (docs/files/gitleaks-config.md).
+- **Open:** the web app's database volume (`p2p-ai_web_data`) still holds the old admin password hash, because the admin bootstrap only runs when no admin exists. Pheonix must change the admin password in the web app (or drop that volume) before that stack is used again.
+- **Verification:** gitleaks 8.30.1 (release checksum verified against `docs/commands/ci-install-scanners.md`) on the full history with the ignore file; see the HistoryTest run linked from the 2026-11-17 CHANGELOG entry.
+
+## 2026-11-17 — Gateway key_issuer role: the web app no longer needs the admin key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-269, CWE-639, CWE-770; NIST AC-3, AC-6.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{key_issuer.go,core.go,shared.go,server.go}`, `P2P-AI-Web/TypeScript/src/lib/{config.ts,gateway-credentials.ts}`, `docker-compose.yml`, `deploy/gateway/compose.yml`.
+- **What changed:** per-user gateway keys needed the gateway admin key on the web server, so a web server compromise handed over the whole gateway. A new `key_issuer` role can only create `user` keys and delete the keys it created; the gateway checks the role on every request (deny by default, 403 for other routes, 404 for other keys' ids so ids of other keys are not confirmed). Issuance is rate limited per issuer key. The web app prefers this key over the admin key.
+- **Why it is secure now:** the web server holds the least privilege its job needs (NIST AC-6); the gateway enforces it server-side (AC-3). Implemented controls, not an assessment.
+- **Verification:** [Go suite 5/5 packages](../HistoryTest/runs/2026-11-17_091317Z_gateway_36a3944/RUN.md) (the command pipes `go test` through `grep`, so the exit code is grep's; every package line reads `ok` and no `FAIL` line appears), [web unit 126/126](../HistoryTest/runs/2026-11-17_091321Z_web_36a3944/RUN.md).
+
 ## 2026-11-17 — Go gateway: universal account tokens (ADR-030 A2a) and Go 1.27.4 toolchain pin
 - **Type:** hardening (new opt-in sign-in path with its controls) and CVE remediation (toolchain)
 - **CVE / CWE / advisory:** Go standard library advisories reachable with Go 1.26.0, among them GO-2026-6859 (net/http, fixed in 1.26.11) and GO-2026-6809 (crypto/x509, fixed in 1.26.10); 31 in all per govulncheck. CWE-269, CWE-294, CWE-307, CWE-319, CWE-321, CWE-347, CWE-359, CWE-636, CWE-862.
@@ -143,6 +192,7 @@
 - **Why it is secure now:** the page names a secret by a fixed id, never a path (CWE-22, CWE-73); links, files over 4 KiB and non-printable files are refused (CWE-59, CWE-400, CWE-20); the listing carries no value, a value crosses to the page only on Show or Copy and leaves it after 30 s or on Hide (CWE-200); errors never hold a value (CWE-209, CWE-532); text from `.env` is cleaned and rendered as text (CWE-117, CWE-79). The person reading them is the operator on their own computer, who can already open the folder; the app adds no new reader.
 - **Dependency check:** no new dependency.
 - **Verification:** [run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) (unit tests incl. path, link, damaged-file and hidden-key refusals; UI smoke checks nothing is read before Show).
+
 
 ## 2026-11-17 — TandemForge gateway missions: Stop cancels the gateway run; e2e key out of argv
 - **Type:** hardening

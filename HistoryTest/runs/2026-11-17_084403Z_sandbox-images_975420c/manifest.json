@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d66cb3dd64fcae7fb6cd8c6f1663716c0fe78bcb69f52dcecbc31e7c397a5d85",
+   "size": 2086
+  },
+  "command.txt": {
+   "sha256": "86b539281e773666d73fc04c5924fcd8771693c1691cb174bbc8e6c0ccce4df6",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "9684730febcf892c7fea2ec4e81d0d72e1dcc52d96018d612a2aefa68c3a6ac0",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "0e8aa1bee0dc466206fa0749d7268dfcb918da1d33d7cc6089c2a35c5dd7e9b7",
+   "size": 53129
+  },
+  "projects/input/Dockerfile.desktop-commander-debian12": {
+   "sha256": "993362b4de59cce49a8a8a063f0845c5cacb932744e098b6570efaf3c98e07e4",
+   "size": 11240
+  },
+  "projects/input/Dockerfile.dev-all-debian12": {
+   "sha256": "20e8985b113b4fa4590b28eee458bef6a47dbdaf1aa42d73259cc7a0535f82a6",
+   "size": 11903
+  },
+  "projects/input/build.sh": {
+   "sha256": "f007fe0580f32cd6fd87fc70086a5e5f29fa0498508d9f7ff8e11670883c0c5e",
+   "size": 1014
+  },
+  "projects/input/dc.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "551e05be9644e5a43e14622f94068627500664eebb8332000b3ed620643ec633",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37f574832d75d447c9616c79c4e6de8abc0dca59fe9b7f11abb599c922d500f0",
+  "run_id": "2026-11-17_084328Z_sandbox-images_975420c"
+ },
+ "run": {
+  "area": "sandbox-images",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "975420cda5447fa921ede1da732f1435aabe32d9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:44:03Z",
+  "dirty": false,
+  "duration_s": 48.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084403Z_sandbox-images_975420c",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 3
+   }
+  },
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud build of sandbox-desktop-commander-debian12 (bases from mirror.gcr.io)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

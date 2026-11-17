@@ -1,0 +1,140 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.dev-all-debian12
+#1 transferring dockerfile: 11.96kB done
+#1 DONE 0.0s
+
+#2 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] load metadata for mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.0s
+
+#3 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] load metadata for mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#3 DONE 0.0s
+
+#4 [context python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72] load metadata for mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#4 DONE 0.0s
+
+#5 [context golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea] load metadata for mirror.gcr.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#5 DONE 0.0s
+
+#6 [context rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0] load metadata for mirror.gcr.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#6 DONE 0.5s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 299B done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 345.13kB 0.0s done
+#8 DONE 0.0s
+
+#9 [context python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72] mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#9 resolve mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.0s done
+#9 DONE 0.0s
+
+#10 [context golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea] mirror.gcr.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#10 resolve mirror.gcr.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea 0.0s done
+#10 DONE 0.0s
+
+#11 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#11 DONE 0.0s
+
+#12 [context rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0] mirror.gcr.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#12 resolve mirror.gcr.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 0.0s done
+#12 DONE 0.0s
+
+#13 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#13 resolve mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#13 DONE 0.0s
+
+#14 [build 1/4] WORKDIR /src
+#14 CACHED
+
+#15 [build 2/4] COPY P2P-AI-Nodes/Go/ ./
+#15 CACHED
+
+#16 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#16 CACHED
+
+#17 [rusttool 1/2] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ];     cp -a /usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+#17 CACHED
+
+#18 [dc 2/2] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /opt/desktop-commander;     npm ci --ignore-scripts --omit=dev --no-audit --no-fund;     npm cache clean --force; rm -rf /root/.npm;     test -x node_modules/@vscode/ripgrep-linux-x64/bin/rg -o -x node_modules/@vscode/ripgrep-linux-arm64/bin/rg
+#18 CACHED
+
+#19 [stage-5 16/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca --network=none export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; mkdir -p /usr/local/share/p2p-ai; cd /tmp;     got="$(desktop-commander --print-digest)";     [ "$got" = "ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f" ] || { echo "Desktop Commander tool list digest $got is not the reviewed ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f" >&2; exit 1; };     printf '%s\n' "$got" > /usr/local/share/p2p-ai/desktop-commander-tools.sha256; rm -rf /tmp/dc-home-* /tmp/dc-root-*
+#19 CACHED
+
+#20 [stage-5  5/20] COPY --from=gotool /usr/local/go /usr/local/go
+#20 CACHED
+
+#21 [stage-5 13/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; python -m pip uninstall -y pip
+#21 CACHED
+
+#22 [dc 1/2] COPY deploy/desktop-commander/package.json deploy/desktop-commander/package-lock.json /opt/desktop-commander/
+#22 CACHED
+
+#23 [stage-5  7/20] COPY --from=rusttool /out/ /usr/local/
+#23 CACHED
+
+#24 [stage-5 12/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r /tmp/requirements-data.txt     && rm /tmp/requirements.txt /tmp/requirements-data.txt     && python -c "import numpy, pandas, pyarrow; print(numpy.__version__, pandas.__version__, pyarrow.__version__)"
+#24 CACHED
+
+#25 [node 1/3] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#25 CACHED
+
+#26 [stage-5  3/20] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#26 CACHED
+
+#27 [stage-5 15/20] COPY --chmod=0755 deploy/desktop-commander/desktop-commander-call.py /usr/local/bin/desktop-commander
+#27 CACHED
+
+#28 [stage-5  9/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version     && node -e 'if (typeof require("playwright-core").chromium.launch !== "function") process.exit(1)'     && chromium --version
+#28 CACHED
+
+#29 [stage-5  4/20] COPY --from=node /opt/node-lib/playwright-core /usr/local/lib/node/playwright-core
+#29 CACHED
+
+#30 [stage-5  6/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt     && go version
+#30 CACHED
+
+#31 [node 2/3] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack playwright-core@1.64.1 --silent >/dev/null;     echo "3af03703c967c95037454f2283f709d53ce804a4776d4219d319f5bbcc2a0185  playwright-core-1.64.1.tgz" | sha256sum -c -;     mkdir -p /opt/node-lib/playwright-core;     tar -xzf playwright-core-1.64.1.tgz -C /opt/node-lib/playwright-core --strip-components=1; rm -f playwright-core-1.64.1.tgz
+#31 CACHED
+
+#32 [stage-5 10/20] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#32 CACHED
+
+#33 [stage-5  2/20] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#33 CACHED
+
+#34 [stage-5  8/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; rustc --version && cargo --version
+#34 CACHED
+
+#35 [stage-5 11/20] COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
+#35 CACHED
+
+#36 [stage-5 17/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#36 CACHED
+
+#37 [stage-5  1/20] RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential clang cmake chromium fonts-liberation
+#37 CACHED
+
+#38 [stage-5 18/20] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#38 CACHED
+
+#39 [stage-5 14/20] COPY --from=dc /opt/desktop-commander /opt/desktop-commander
+#39 CACHED
+
+#40 [stage-5 19/20] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#40 CACHED
+
+#41 exporting to image
+#41 exporting layers done
+#41 exporting manifest sha256:52572eb4c533853235914c7f59c23fb80d93301703a5b7eb585225aa17ba9081 done
+#41 exporting config sha256:5d7fb694415b6cacdde698b3f7308b37041939c6e7abe40d9a656364e635591d done
+#41 exporting attestation manifest sha256:2297c2a55ef0ff1e3cc954048d22023098b2d41f964b871de1981e497fa5a9c6 done
+#41 exporting manifest list sha256:ae836e72aafd8a1b9bdcf36894c90dd15b1c7af17e2859b7a68db46f3b6c5621 done
+#41 naming to docker.io/p2p-ai/sandbox-dev-all-debian12:dev done
+#41 unpacking to docker.io/p2p-ai/sandbox-dev-all-debian12:dev done
+#41 DONE 0.1s
+sha256:ae836e72aafd8a1b9bdcf36894c90dd15b1c7af17e2859b7a68db46f3b6c5621 4118561139

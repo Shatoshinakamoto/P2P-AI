@@ -1,0 +1,11 @@
+id: 2026-11-17_091331Z_gateway_bee8953
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 100.5
+commit: bee89530dcc39d515c415935b6848facaf4af4c0
+machine: cloud
