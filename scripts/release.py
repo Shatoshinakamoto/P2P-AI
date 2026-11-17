@@ -1287,22 +1287,35 @@ def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
             mounts.append((auth, "/auth", True))
             env_values = {"DOCKER_CONFIG": "/auth"}
         extra = [] if a.tlog else ["--insecure-ignore-tlog=true"]
-        for line in lines:
-            parts = line.split()
-            if len(parts) != 2 or not re.fullmatch(r"[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}", parts[1]):
-                raise ReleaseError("published.txt has a malformed line")
-            tool_run("cosign", ["verify", "--key", "/key/cosign.pub"] + extra + [parts[1]],
-                     mounts, network=True, env_values=env_values)
-            tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", "spdxjson"]
-                     + extra + [parts[1]], mounts, network=True, env_values=env_values)
-            print(f"PASS signature and SBOM attestation {parts[1]}")
-        # Multi-arch releases: every platform manifest carries a signed SLSA provenance and SBOM.
+        # Multi-arch releases (publish --platforms) attest the SBOM and provenance on each platform
+        # manifest, not on the index; the index carries the signature only. SECURITY: verify still
+        # fails closed: every image in published.txt must have at least one platform line, and every
+        # platform line is checked below (SLSA build integrity, NIST SI-7).
         plats = out / "published-platforms.txt"
+        plat_matches = []
         if plats.is_file():
             for line in plats.read_text(encoding="utf-8").splitlines():
                 m = PLATFORM_LINE_RE.fullmatch(line)
                 if not m:
                     raise ReleaseError("published-platforms.txt has a malformed line")
+                plat_matches.append(m)
+        multiarch = {m.group(1) for m in plat_matches}
+        for line in lines:
+            parts = line.split()
+            if len(parts) != 2 or not re.fullmatch(r"[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}", parts[1]):
+                raise ReleaseError("published.txt has a malformed line")
+            if plat_matches and parts[0] not in multiarch:
+                raise ReleaseError(f"published-platforms.txt has no platform for {parts[0]}")
+            tool_run("cosign", ["verify", "--key", "/key/cosign.pub"] + extra + [parts[1]],
+                     mounts, network=True, env_values=env_values)
+            if parts[0] in multiarch:
+                print(f"PASS signature {parts[1]} (SBOM and provenance checked per platform)")
+                continue
+            tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", "spdxjson"]
+                     + extra + [parts[1]], mounts, network=True, env_values=env_values)
+            print(f"PASS signature and SBOM attestation {parts[1]}")
+        if plat_matches:
+            for m in plat_matches:
                 for ptype in (m.group(4), "spdxjson"):
                     tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", ptype]
                              + extra + [m.group(3)], mounts, network=True, env_values=env_values)

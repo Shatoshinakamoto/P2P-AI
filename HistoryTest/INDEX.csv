@@ -1198,3 +1198,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_192805Z_installers_728f134,2026-11-17T19:28:05Z,installers,728f134,594,user PC (Windows),partial,4,1,,"PC unattended release run: key rotated, test image deleted, desktop installers built, IDE stopped at licence gate"
 2026-11-17_194142Z_installers_3017a96,2026-11-17T19:41:42Z,installers,3017a96,594,user PC (Windows),partial,2,1,,"PC release run 2: all installers built and signed; images published, registry verify failed on auth"
 2026-11-17_200627Z_release_3017a96,2026-11-17T20:06:27Z,release,3017a96,,cloud container,pass,41,0,0,release.py tests after verify --images gets registry pull credentials
+2026-11-17_200909Z_release_325d395,2026-11-17T20:09:09Z,release,325d395,,cloud container,pass,43,0,0,"release.py tests: multi-arch verify checks SBOM per platform, not on the index"

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21ac5e3e9c871f59e505109c3684fa239f2a6b0c631fe882d208f74dbb991389",
+   "size": 1567
+  },
+  "command.txt": {
+   "sha256": "283fe02623713617d8083ee936698b02a12d23d619fff1bc4600350e5bfdf02d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "d287c658b3ce5d1c8dd979c97320f3eff6e6a9fab8b1b2aff6a0787ccef00fe9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "41cbdf187c7945dd53a3bcb1f9a62a5269f551ef276458c34d2e33c48cb728e4",
+   "size": 1805
+  },
+  "results/summary.txt": {
+   "sha256": "a2dce97f30b3c18f92a0a74190be32e1e88a442e779f65f753a524df033604c4",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf5b4c7d71d9c0e04b06abacaf5ea2c2878034d4006d2cb636bb16fde3ff8fb7",
+  "run_id": "2026-11-17_200627Z_release_3017a96"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "325d395f2a3856278dd3eb5e3d33b4c1ddbb4f4f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:09:09Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_200909Z_release_325d395",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 43,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py tests: multi-arch verify checks SBOM per platform, not on the index",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

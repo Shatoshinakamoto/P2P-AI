@@ -63,7 +63,7 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--tlog` | publish, manifest, sign, verify | none | off | | Also record signatures in the public Rekor transparency log (and, in verify, require them). Off by default because a private project's artifact hashes and public key would become public. Turn it on for public releases: it gives users an independent, timestamped record of every signature. |
 | `--public-key` | verify | file | required | | The project's `cosign.pub`, obtained from a trusted place (see "Distributing the public key"). |
 | `--dir` | verify | directory | `dist/<version>` | | Where the downloaded release is. |
-| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). |
+| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). For a multi-arch release (`published-platforms.txt`), the index is checked for its signature and each platform manifest for its provenance and SBOM attestations. |
 
 ### Environment variables
 

@@ -5,6 +5,7 @@
 - `release-pc.ps1 -Stage delete-test-images`: deletes the `p2p-ai-test-*` GHCR packages left by test publishes (only names that match `^p2p-ai-test[a-z0-9-]*$`; a missing package is reported, not an error).
 
 ### Fixed
+- `release.py verify --images` on a multi-arch release wanted an SPDX attestation on the image index, but `publish --platforms` attests the SBOM and provenance on each platform manifest. The index is now checked for its signature only, every platform manifest for provenance and SBOM, and an image with no platform line fails. Tests: [run](../HistoryTest/runs/2026-11-17_200909Z_release_325d395/RUN.md), 43 of 43 pass.
 - `release.py verify --images` failed with `UNAUTHORIZED` on private GHCR packages: it now pulls with `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` when they are set, through the same owner-only temporary Docker config as `publish` (token never on a command line). Tests: [run](../HistoryTest/runs/2026-11-17_200627Z_release_3017a96/RUN.md), 41 of 41 pass.
 
 ### Changed
