@@ -16,7 +16,7 @@
 # SECURITY: APT packages come from the Debian archive snapshot of this date (deploy/apt-install-pinned.sh,
 # docs/files/os-package-pinning.md; NIST CM-2, SLSA). Bump it at every release (check-dockerfile-pins.py --bump-snapshot).
 ARG APT_SNAPSHOT=20261109T000000Z
-FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS build
+FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS build
 WORKDIR /src
 # Same relative layout as the repository, because the gateway depends on its siblings through file: links
 # (decentralized/gateway-core is the base gateway library, moved from P2P-AI-Gateways/TypeScript by ADR-031).
@@ -43,7 +43,7 @@ RUN mkdir -p /out/decentralized/gateway-core /out/decentralized/protocol /out/de
     ln -s ../../protocol /out/decentralized/gateway/node_modules/p2p-decentralized-protocol && \
     ln -s ../../gateway-core /out/decentralized/gateway/node_modules/p2p-gateway
 
-FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
 ARG APT_SNAPSHOT
 # SECURITY: no packages are added; the script only upgrades the base image's own packages to the APT_SNAPSHOT date (the
 # 2026-11-12 scan of this image found fixable zlib1g HIGH findings, CVE-2026-76844 and CVE-2026-85091; NIST SI-2, CM-2).

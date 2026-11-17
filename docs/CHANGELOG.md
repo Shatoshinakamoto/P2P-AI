@@ -16,72 +16,32 @@ Found by the first real-model load runs (`load-soak.sh --real-model qwen2.5-code
 - Gateway unit tests, all packages pass ([run](../HistoryTest/runs/2026-11-17_140835Z_gateway_75bd1b3/RUN.md)); Go node all pass ([run](../HistoryTest/runs/2026-11-17_141039Z_node-go_75bd1b3/RUN.md)); Python node 979 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-17_141117Z_node-python_75bd1b3/RUN.md)); mock drift check 9 of 9 ([run](../HistoryTest/runs/2026-11-17_141424Z_mock-ollama_75bd1b3/RUN.md)).
 - Still to do on the PC: re-run `load-soak.sh --real-model qwen2.5-coder:7b` for Python and Go nodes once the 24 h soak frees Docker.
 
-## 2026-11-17 - Go is the only gateway (ADR-031)
+## 2026-11-17 - Account service on Windows: secret files written again
 
-Pheonix's choice of 2026-11-17 on the decision card ("Go only, retire the rest"). Decision: [DECISIONS.md ADR-031](DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).
+### Fixed
+- On Windows every write of the account service's state and key files failed with "Access is denied.", so the service could not start and 16 Go tests failed in local-ci. Cause: the protected DACL was set on a handle from `os.CreateTemp`, which has no `WRITE_DAC` right. The temporary file is now created with `CreateFileW(CREATE_NEW)` carrying the protected owner-only DACL, the same way the node key file is (`internal/accounts/perms_windows.go`, `store.go`).
+- `docs/SECURITY-LOG.md`: the body of the 2026-11-17 "Account service: owner-only file checks on Windows (DACL)" entry had been merged under the "TandemForge Windows sandbox" heading, replacing that entry's body; both are restored.
 
-### Removed
-- `P2P-AI-Gateways/Python`, `P2P-AI-Gateways/Rust` and `P2P-AI-Gateways/NodeBridge`; `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.bridge`, `deploy/bridge_keygen.py`, `deploy/requirements/{bridge.in,bridge.txt,gateway.txt}`. The last commit with them is 56e497b.
-- The `gateway-python`, `gateway-rust` and `gateway-typescript` release images (`scripts/release.py`).
-- `scripts/e2e-tiers.ps1` and `scripts/e2e_tiers.py`: they needed NodeBridge's made-up hardware profiles and request log. A Go node-port version is a follow-up in [MASTER-TODO.md](MASTER-TODO.md).
+### Tests
+- Linux with the race detector: pass ([run](../HistoryTest/runs/2026-11-17_135504Z_accounts_a5688df/RUN.md)). Windows: `go vet` and a test build pass ([run](../HistoryTest/runs/2026-11-17_135512Z_accounts_a5688df/RUN.md)); the tests themselves run in the next local-ci run on the Windows PC. Full Go module on Linux: pass ([run](../HistoryTest/runs/2026-11-17_135513Z_gateway_a5688df/RUN.md)).
+
+## 2026-11-17 - Sharded runtime: Qwen3 MoE stages
+
+Second half of the "Qwen3 dense then Qwen3 MoE" step Pheonix chose. Guide: [sharded-inference.md, Qwen3 MoE](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#qwen3-moe-qwen3moe).
+
+### Added
+- C++ stage executor: Qwen3 mixture-of-experts models (`qwen3moe`, for example Qwen3-30B-A3B and qwen3-coder:30b). Each layer's FFN routes every token to its top `expert_used_count` experts and sums their outputs, the same graph as llama.cpp.
+- `P2P-AI-Distributed/CPP/tools/make_tiny_qwen3moe.py`: writes a tiny random qwen3moe GGUF (f32 or Q8_0) for tests, so the MoE path can be checked without a 17 GB download.
+- `test_sharded`: ten MoE metadata refusal cases and one accepted header, written as small GGUF files by the test itself.
 
 ### Changed
-- `P2P-AI-Gateways/TypeScript` moved to `decentralized/gateway-core` (same package `p2p-gateway`): the decentralized gateway and the site image (`deploy/Dockerfile.site`) build on it. Its TLS test pair moved with it from the Rust gateway's fixtures (`.gitleaks.toml` updated).
-- `scripts/e2e-matrix.py` attaches each node language straight to the Go gateway's node port (`GATEWAY_NODE_LISTEN`, enrollment token in an owner-only file), with no bridge; `scripts/e2e-matrix.ps1` is now a wrapper around it.
-- The conformance runner defaults to `go`; `--gateway dts` builds `decentralized/gateway-core`.
-- `scripts/test-all.*`, `lint-all.sh`, `build-all.sh`, `p2p.py setup|matrix`, `check_api_docs.py`, `decentralized/run.mjs setup`, CI jobs and audits, and the docs point at the Go gateway only.
-- `scripts/local-ci.json` (merged from main): the `test-all` checks install only the Python node's requirements.
-- `scripts/e2e_check.py`: a tool round trip that answers with `content: null` is a failed check instead of a crash.
-- `docs/api/node-port.md` documents the decentralized gateway's loopback `/n/{secret}/api/chat` proxy route (it was only documented under NodeBridge).
+- The stage graph's node limit also grows with the number of active experts.
 
 ### Tests
-- Conformance: Go 129 of 129 and decentralized gateway 129 of 129 [run](../HistoryTest/runs/2026-11-17_084851Z_gateway-conformance_8120fba/RUN.md).
-- `decentralized/gateway-core` 64 of 64 and `decentralized/gateway` 80 of 80 [run](../HistoryTest/runs/2026-11-17_084928Z_decentralized-gateway_8120fba/RUN.md).
-- Node matrix on the Go node port with a mock Ollama, Python, Go and TypeScript nodes: 17 of 18 checks each; the one miss is the mock's tool answer (partial) [run](../HistoryTest/runs/2026-11-17_085018Z_e2e-matrix_8120fba/RUN.md).
-- Script tests: 3 failures, all the same on main 56e497b (partial) [run](../HistoryTest/runs/2026-11-17_085151Z_scripts_5110a8c/RUN.md). An earlier run of these was recorded wrongly as pass and is marked invalid [run](../HistoryTest/runs/2026-11-17_085039Z_scripts_8120fba/RUN.md).
-
-## 2026-11-17 - Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
-
-Pheonix: D8 "both" (2026-11-16); the coordinator: "Go ahead with part 2" (2026-11-17).
-
-### Added
-- Licence review now covers the Python punch lockfile (`deploy/requirements/node-punch.txt`, area `node-python-punch`): 9 packages, 8 allowed and certifi (MPL-2.0, unmodified) conditional.
-- Python node: `reach.punch` (default `true`), `reach.rendezvous` and `reach.stun`. After the first relayed connection the node punches a direct QUIC path to the gateway's agent with the Go agent's protocol and carries new connections over it; the relay stays the fallback. With no relay, rendezvous signaling and the direct path only ([feature](features/python-node-reach.md), NODE-SPEC section 10).
-- `p2pnode/reach_quic.py` (aioquic, optional: `requirements-punch.txt`, lock `deploy/requirements/node-punch.txt`).
-- Go test `TestPythonDialerInterop` (`P2P_PY_DIALER`): the Python dialer against the real Go relay and gateway agent.
-- `scripts/punch_nat_e2e.py`: scenarios `python-cone`, `python-symmetric` and `python`, with `deploy/compose.punch-python.yml` and `deploy/Dockerfile.punch-python` ([config page](configuration/compose-punch-python.md)).
-
-### Changed
-- `scripts/punch_nat_e2e.py`: waits for the dialer's listening line before the first download (every scenario).
-
-### Tests
-- Cloud: Go interop, Go reach package with `-race`, Python reach tests 37 of 37, whole Python suite without aioquic 978 passed ([run](../HistoryTest/runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md)).
-- PC, two real NATs: all seven scenarios, 93 of 93 ([run](../HistoryTest/runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md)); the first try failed on harness timing ([run](../HistoryTest/runs/2026-11-17_130756Z_reach_31c6d19/RUN.md)).
-
-## 2026-11-17 - Account service runs on Windows; release test knows setup-only runners
-
-## 2026-11-17 - Desktop app: Files and history page
-
-### Added
-- Files and history page (redesign R4, V5) for Node and Both: each project copy on this computer's node, and a day-grouped timeline of files added, changed, moved and deleted, folders, restores and copies from the gateway, with lines added and removed and a path filter. Reads the Go node's file history (NODE-SPEC 9.2).
-- Core `file_history.rs` and the shell command `file_history` (52 commands in all). No planned pages are left in the app.
-
-### Tests
-- Cloud: core and shell, node unit tests 17 of 17, UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
-
-## 2026-11-17 - Federation hub carries universal accounts to members (ADR-030 phase A2b)
-
-### Added
-- Federation hub: `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` and `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY` (or `_FILE`). The hub announces the account service beside it to approved members in a signed `fed_accounts` command, binds each member's `GATEWAY_ID` (`accounts_audience`), lists those ids at the service every 5 s, and passes revocations on through the heartbeat. A member needs only `GATEWAY_ACCOUNTS_ACCEPT=on` and its accounts key, with no `GATEWAY_ACCOUNTS_HOMES` ([feature](features/gateway-universal-accounts.md) section 9, [settings](configuration/gateway-compose.md)). Both settings are in the settings schema, so the desktop app's Gateway settings page shows them.
-- Account service: `ACCOUNTS_HUB_KEY_FILE` turns on `PUT /v1/hub/audiences` and `GET /v1/hub/revocations` for the hub; `ACCOUNTS_AUDIENCES=hub` issues gateway tokens only for the gateways the hub lists ([command](commands/p2p-accounts.md), [feature](features/account-service.md)).
-- Gateways refuse tokens issued at or before a revocation (account disabled, deleted, password changed). The hub applies its own at once.
-- `scripts/hub_accounts_e2e.py` ([command](commands/hub-accounts-e2e.md)).
-
-### Tests
-- Full Go module with the new hub, member and account service tests: pass ([run](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md)).
-- Real account service, hub and member: 13 of 13; disable to refusal took 4.0 s ([run](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md)). A2a script 14 of 14 ([run](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md)); account service smoke 25 of 25 ([run](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md)).
-- `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
-- After merging main (request tracing): full module pass ([run](../HistoryTest/runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md)), hub e2e 13 of 13 ([run](../HistoryTest/runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md)).
+- CPU: full ctest with Qwen2.5-0.5B, Qwen3-0.6B split, tiny MoE f32 split equal to llama.cpp; the two Q8_0 MoE fixtures differ from llama.cpp after a few tokens ([run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md)).
+- Diagnostic: with llama.cpp's baseline on an f32 KV cache (temporary patch), both Q8_0 MoE fixtures match all 12 tokens, so the difference is the baseline's f16 KV cache on near-tied logits, not the MoE graph ([run](../HistoryTest/runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md)).
+- Vulkan (Mesa llvmpipe): Qwen3-0.6B and the tiny MoE f32 split equal llama.cpp with the experts on the device; the Q8_0 fixtures differ (experts only at the 12th token, all matrices a few tokens in) ([run](../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md)).
+- The real 30B MoE model has not been run. It belongs with the PC run.
 
 ## 2026-11-17 - Sharded runtime: a stage can run on a GPU
 
@@ -431,9 +391,418 @@ Pheonix's ask of 2026-11-17: the values the setup makes, such as the website adm
 - Core module `setup_info.rs`; Rust commands `setup_details` and `reveal_secret` (46 in all).
 
 ### Fixed
-- The account service (`p2p-accounts`) refused its own data folder on Windows, where Go reports every file as 0666 and every folder as 0777 (found by local-ci on the PC, `TestStoreFiles`). Its owner-only checks now read the access list (DACL) on Windows, and the folder and files it creates get a protected owner-only DACL ([data files](files/account-service-data.md)). POSIX behaviour is unchanged.
-- `scripts/test_release.py` failed on main because `setup.sh --sandbox desktop-commander-debian12` has no release image. That runner is deliberately built on the volunteer's machine; `release.py` now names it in `SETUP_ONLY_SANDBOXES` and the test checks that it is not published.
+- Open read back only seven settings, so an existing setup's Website box, its admin e-mail and the Windows VM choices showed as defaults and Set up again with Replace dropped them. They now come back from `.env` (`COMPOSE_FILE`, `WEBSITE_ADMIN_EMAIL`, `P2P_WINDOWS_*`).
 
 ### Tests
-- Account service tests with the race detector, Windows vet and test build ([run](../HistoryTest/runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md)); the Windows run itself is the PC's local-ci. Release tests 39 of 39 ([run](../HistoryTest/runs/2026-11-17_131202Z_release_2cf072d/RUN.md)).
+- Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
+
+## 2026-11-17 - Node Manager and the old Compose stacks are deprecated
+
+Pheonix's answers to the two calls ADR-025 left open: "Retire it, desktop app only" (Node Manager) and "Deprecate now, remove later" (`deploy/peer-node`, `deploy/everything`, `deploy/gateway`). Recorded as the ADR-025 follow-up in [DECISIONS.md](DECISIONS.md).
+
+### Deprecated
+- The Python Node Manager (`p2pmanager`): its dashboard shows a fixed notice, it logs one warning at start, and the Windows installer's welcome page says so. It still works; it is removed in a later release. Use the P2P-AI desktop app.
+- `deploy/peer-node`, `deploy/everything` and `deploy/gateway`: their setup scripts print a notice on stderr only (stdout and exit codes unchanged), their READMEs and `deploy/gateway/compose.yml` carry a banner, and the release archives' README-RELEASE.txt starts with a deprecation line. Removed after the next release; use `deploy/volunteer` and the desktop app.
+
+### Changed
+- The website's Support page lists the desktop app instead of the Node Manager.
+
+### Removed
+- Dependabot PR #62 closed: it bumped `@bufbuild/buf` in `p2p-ai-model-network/protocol`, a folder that no longer exists.
+
+
+## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
+
+### Added
+- `scripts/tandemforge_gateway_mission_e2e.py --ui [--shots DIR]`: TandemForge's backend serves its built UI with a per-launch token, and the new `scripts/tandemforge_gateway_mission_ui.mjs` clicks through the mission's gateway panel in Chromium on the real Go gateway, Go node and sandbox runner, including Stop ([command](commands/tandemforge-gateway-mission-e2e.md)).
+
+### Changed
+- The e2e script hands the gateway key to its TandemForge child through an owner-only file instead of argv (`--client WORK URL KEY_FILE`).
+
+### Tests
+- Cloud, real stack with the browser: 36 of 36 ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). The first browser run failed and found a TandemForge Stop gap, fixed in TandemForge `2a94c32` ([run](../HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md)). TandemForge suite 911 passed, 6 skipped ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)).
+
+## 2026-11-17 - Volunteer setup points gateways and nodes at a rendezvous (ADR-026 phase 3b)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17).
+
+### Added
+- `setup.sh --rendezvous URL[,URL...]` (a gateway behind NAT, with `--relay`) and `--gateway-rendezvous` (its nodes, with `--gateway-relays`): rendezvous services as a fallback for the hole-punch signaling ([commands/volunteer-setup.md](commands/volunteer-setup.md)). They are written as `P2P_REACH_RENDEZVOUS` and `P2P_RELAY_REACH_RENDEZVOUS` and passed to the reach agent (`--rendezvous`) and the node's gateway relay (`P2P_EGRESS_REACH_RENDEZVOUS`).
+- The desktop app's options list gets both, and join files carry `reach_rendezvous` (only with `reach_relays`).
+- `remote_gateway_e2e.py --via-reach` also runs a throw-away `p2preach rendezvous` and checks the new options.
+
+### Tests
+- PC: full node join through a relay with the rendezvous configured, 24 of 24 ([run](../HistoryTest/runs/2026-11-17_081823Z_reach_705d292/RUN.md)).
+- Cloud: volunteer reach and options tests, desktop core 75 passed ([run](../HistoryTest/runs/2026-11-17_081831Z_reach_705d292/RUN.md)).
+
+## 2026-11-17 - Rendezvous for hole punching, beside the relays (ADR-026 phase 3b)
+
+Pheonix's choice of 2026-11-17 ("Both so there is fallbacks here"): relays keep carrying the punch signaling, and an HTTPS rendezvous is a second path, or the only one where no relay is set. Specification: [features/reach-rendezvous.md](features/reach-rendezvous.md).
+
+### Added
+- The `/v1/reach/*` rendezvous protocol (register, inbox long poll, answer, connect) in `P2P-AI-Nodes/Go/internal/reach/rendezvous.go`, with the client side for both agents. Shared vectors in `decentralized/protocol/vectors/reach-rendezvous.json`.
+- `p2preach rendezvous` (standalone service) and `--rendezvous`, `--stun` on `p2preach serve` and `dial`. `--relay` is now optional when a rendezvous is given ([commands/p2preach.md](commands/p2preach.md#rendezvous-punch-signaling-over-https-phase-3b)).
+- `P2P_EGRESS_REACH_RENDEZVOUS` and `P2P_EGRESS_REACH_STUN` for the reach sidecar ([commands/p2pegress.md](commands/p2pegress.md)).
+- Go gateway and hub: `GATEWAY_REACH_RENDEZVOUS`, `_HOST`, `_MAX` (off by default; needs TLS), on the API listener and the hub member listener, with admin settings rows.
+- TypeScript directory: `DIRECTORY_REACH_RENDEZVOUS`, `_HOST`, `_MAX` (off by default; needs HTTPS).
+- `deploy/compose.punch-rendezvous.yml` and `scripts/punch_nat_e2e.py --scenario rendezvous|rendezvous-dir|all`: two NATs with no relay at all ([config page](configuration/compose-punch-rendezvous.md)).
+
+### Fixed
+- `docs/CHANGELOG.md`: removed merge-conflict markers left at the top by an earlier merge on this branch.
+
+### Tests
+- PC, all four two-NAT scenarios: 50 of 50. With no relay, the first connection already went over the punched QUIC path, through the Go rendezvous and through the TypeScript directory ([run](../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md)).
+- Cloud: Go reach agent and commands (also `-race`), Go gateway, TypeScript directory 13 of 13 ([run](../HistoryTest/runs/2026-11-17_080329Z_reach_d220965/RUN.md)).
+
+## 2026-11-17 - Desktop app: mission and experimental controls checked on the PC
+
+### Tests
+- Real Windows window against a real Go gateway over TLS: pause, resume, stop, missions off and on, idle evaluations paused and resumed, 7 of 7 ([run](../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); release build ([run](../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
+## 2026-11-17 - Node activity list (G1) and the desktop app's Models and Activity pages (R3)
+
+Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missing there for the node"). Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (R3, gap G1, pages V2/V3 and V8).
+
+### Added
+- Go node: **`GET /activity`** on the loopback status server (NODE-SPEC 9.1): the last 500 commands the gateway sent, newest first, with the command, workspace tool and path, model name, outcome (ok, refused, failed, forwarded), error code and time taken. Never contents. New file `internal/node/activity.go`.
+- Desktop app, **Models** page (Node, Both): served models, what Ollama holds on disk and in memory, and this computer's CPU, memory and GPU readings, read through the node container.
+- Desktop app, **Activity** page (Node, Both): the node's activity list with a refused-and-failed filter; on a gateway-only computer it points to Live jobs and the Audit log.
+- Core module `node_local.rs`; Rust commands `local_node` and `node_activity` (44 commands in all); `bytesText()` in view.ts.
+
+### Tests
+- Go node: activity tests and every Go package pass ([run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)); a first attempt stopped on an unformatted file already on main and is kept with a note ([run](../HistoryTest/runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md)).
+- Desktop: core and shell tests, UI smoke 50 of 50 ([run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). A live check against a running node stack is still to do.
+
+## 2026-11-17 - Hubs behind NAT: members reach a hub through a relay (ADR-026 phase 3a)
+
+Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-traversal-design.md](features/nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat).
+
+### Added
+- `GATEWAY_FEDERATION_PROXY` (Go member gateway), `DGW_FEDERATION_PROXY` (TypeScript member) and `DGW_HUB_PROXY` (Federation Hub site): an `http://host:port` CONNECT proxy for the hub link only. With the reach sidecar (`p2pegress` gateway mode with relays) as the proxy, a member reaches a hub behind NAT at `https://<hub id>.reach.p2p-ai.invalid:8443` with no port forwarded at the hub. TLS to the hub is still verified inside the tunnel.
+- `decentralized/gateway/src/connect_proxy.ts`: the CONNECT agent for Node's https (standard library only).
+- `deploy/fed_init.py`: `FED_INIT_HUB_REACH_ID` adds the hub's relay name to its test certificate.
+- `deploy/compose.federation-reach.yml` and `scripts/p2p.py docker-federation --via-reach`. The hub is behind one NAT and both members behind another, with a relay between them. All federation phases run through the relay, then checks prove the relay path was used ([command page](commands/p2p-docker-federation.md#through-a-relay---via-reach), [config page](configuration/compose-federation-reach.md)).
+
+### Tests
+- PC: [first run](../HistoryTest/runs/2026-11-17_071139Z_federation_f38719f/RUN.md) failed one over-broad log check (the hub's audit log records client addresses by design), with everything else passing. [Rerun](../HistoryTest/runs/2026-11-17_071337Z_federation_ea821d2/RUN.md): 56/56 pass. The hole punch to the hub succeeded and later links went over QUIC.
+- Cloud: Go gateway, TypeScript gateway and runner suites ([run](../HistoryTest/runs/2026-11-17_071343Z_federation_ea821d2/RUN.md)).
+
+## 2026-11-17 - TandemForge missions checked on a real gateway, node and sandbox (ADR-028 C4c)
+
+### Added
+- `scripts/tandemforge_gateway_mission_e2e.py` ([commands/tandemforge-gateway-mission-e2e.md](commands/tandemforge-gateway-mission-e2e.md)):
+  TandemForge's mission client against this checkout's Go gateway, Go node and sandbox runner with a scripted model.
+
+### Fixed (TandemForge PR, commit 86330e2)
+- Found by this check: missions asked for `run_tests` even where the key may not execute, and a 429 on an approval
+  ended the mission. The client now asks only for offered tools and retries 429/503 after `Retry-After` (bounded).
+
+### Test evidence
+- [Real stack, 14 passed, 0 failed](../HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md);
+  [TandemForge suite, 906 passed, 6 skipped](../HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md);
+  [Bandit on the script, fail on a triaged false positive](../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
+
+## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
+
+Pheonix's go-ahead of 2026-11-17 ("Continue on with the next steps"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Missions page: **Pause**, **Resume** and **Stop** any mission (only the actions its state allows; each asks first, Stop in red) and **Dossier**, an Autopilot mission's completion record with its check output shown as text.
+- Desktop app, Experimental page: **Switch every mission off** / **Switch missions on** (the gateway's kill switch) and **Pause** / **Resume idle evaluations** ("auto-train", admin-only).
+- Core module `experimental_control.rs`; Rust commands `mission_action`, `mission_dossier` and `experimental_switch` (42 commands in all); `has_dossier` on mission rows; the ignored live test `core/tests/experimental_live.rs`.
+
+### Not ported, on purpose
+- A project's Autopilot and Auto Improve switches, starting a mission, proposals and step approvals: the gateway gives them to the project's owner or editor or the run's own key, never the admin key, so they stay in the website and TandemForge.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 42 of 42 ([run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS ([run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)). An earlier run that skipped the core tests after a format failure is marked invalid ([run](../HistoryTest/runs/2026-11-17_063632Z_desktop_c90ddbe/RUN.md)).
+
+## 2026-11-17 - Desktop app: the logo in the window header
+
+Follow-up to "One logo for every app" (Pheonix's ask of 2026-11-17), now that the desktop redesign PR is merged.
+Guide: [features/branding.md](features/branding.md).
+
+### Changed
+- The desktop app's sidebar header shows the P2P-AI logo with the desktop badge (`public/logo.png`, built by
+  `branding/make_icons.py`) instead of the inline drawn mark; the webview also gets it as its tab icon.
+
+### Tests
+- `tests/ui-smoke.mjs`: new check that the logo loads same-origin under the app's CSP; the two XSS checks that
+  allowed no `<img>` at all now ignore only the logo (`img:not([src="/logo.png"])`), so an injected image still
+  fails. First run failed 38/4 on exactly those checks
+  ([run](../HistoryTest/runs/2026-11-17_065057Z_desktop_cec3362/RUN.md)); after the fix 42 of 42, unit tests 16 of
+  16 ([run](../HistoryTest/runs/2026-11-17_065217Z_desktop_3a2d436/RUN.md)).
+
+## 2026-11-17 - One logo for every app
+
+Pheonix's ask of 2026-11-17: "For our logo across all applications is this" (the brain with network nodes) and "add
+something to it to make it different for each one"; for the tray, the app badge goes in the upper-left because the
+status light takes the lower-right. Guides: [features/branding.md](features/branding.md),
+[commands/make-icons.md](commands/make-icons.md), [files/branding-assets.md](files/branding-assets.md).
+
+### Added
+- `branding/p2p-ai-logo.png` (the official logo), a transparent cut-out and per-app reference images.
+- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` and
+  `--tandemforge-root` also write the P2P-AI-IDE and TandemForge icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
+- Website: `favicon.ico`, `icon.png` and `apple-icon.png` with the globe badge (Next.js app-router conventions).
+- TandemForge (Pheonix said yes, 2026-11-17): the logo with an orange anvil badge, in the TandemForge repository.
+- Node Manager: the dashboard shows the logo with the Node badge in its tab and header (`/static/logo-node.png`,
+  allow-listed, needs a session).
+
+### Changed
+- Desktop app icons: the logo with the monitor badge, now the full Tauri set (PNG sizes, `icon.ico`, `icon.icns`).
+- Node tray: the logo with the Node badge upper-left and the status light (green, amber, red, grey) lower-right;
+  falls back to the old drawn dot if the logo file is missing.
+- Node installers and packages (Windows `.exe`, macOS app, Linux menu entry): the logo with the Node badge
+  (`tray.make_app_icon`); the PyInstaller spec bundles the two logo PNGs.
+
+### Removed
+- `P2P-AI-Desktop/app/tools/make_icon.py` (placeholder icon drawer), replaced by `branding/make_icons.py`.
+
+### Tests
+- Icons up to date and verified for P2P-AI and the IDE, 29 of 29
+  ([run](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)).
+- Icons for P2P-AI, the IDE and TandemForge, 52 of 52
+  ([run](../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)); TandemForge webview build emits the new
+  tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
+- Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
+- Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+
+## 2026-11-17 - TandemForge runs mission steps on a gateway from the mission view (ADR-028 C4b)
+
+TandemForge PR #158: a mission panel runs the next step on a gateway (agent run on a node copy) and turns the changed
+files into normal proposals for review; a per-project switch (off by default) gates whole missions on public
+gateways. No change in this repository.
+
+### Test evidence
+- [Suite at 4b2fab9, fail (settings test), analysed](../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md);
+  [suite at 9cea02c, 904 passed, 6 skipped](../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md);
+  [Bandit, fail on an unchanged, triaged line](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_064242Z_tandemforge_4b2fab9/RUN.md).
+
+## 2026-11-17 - TandemForge runs missions on a gateway: backend client (ADR-028 C4a)
+
+Pheonix's ask of 2026-11-17: the gateway orchestrates missions, volunteer nodes do the work; decisions D1-D5 in the
+TandemForge plan doc. TandemForge PR #157.
+
+### Added
+- TandemForge `p2pai_missions.py`: uses this repository's projects, workspace sync and delta, and agent runs
+  ([agent-runs.md](features/agent-runs.md), [node-workspace-sync.md](features/node-workspace-sync.md)) to run an
+  Auto Pilot mission on a gateway connection, with file tools and `run_tests`, and brings the changed files back for
+  review. No gateway change.
+
+### Test evidence
+- [Suite, 899 passed, 6 skipped](../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
+## 2026-11-17 - Desktop app: federation controls (admin port step 3)
+
+Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Federation page: on a hub, **Approve**, change the level of, **Revoke** and move member gateways between clusters; **Clusters** with **Make cluster** and **Delete** (empty only); **Join tokens** with **Revoke** and **Write token file** (the token goes from Rust into a new owner-only file and never reaches the page). On a member, **Leave hub**. Each change asks first.
+- Core module `federation.rs`; Rust commands `federation_lists`, `federation_change` and `create_federation_token` (39 commands in all); the ignored live test `core/tests/federation_live.rs`.
+
+### Fixed
+- Federation page: a waiting member the hub already reports as public now gets **Approve** at level public (it had none); writing a token file refreshes the **Join tokens** count too. Both found by the PC window check.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 40 of 40 ([run](../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and member gateway over TLS, the member joining with the token file the app wrote ([run](../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
+- PC (Windows, commit 17b2e9e): build ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed below).
+- After the fixes: UI smoke 40 of 40, which now covers both ([run](../HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)); the same test against the old page fails both Federation checks.
+
+## 2026-11-17 - TandemForge saves gateway usage counters (ADR-028 C3 follow-up)
+
+Pheonix's ask of 2026-11-17: "create a persistent saved limit and usage counter". TandemForge PR #155.
+
+### Changed
+- TandemForge saves each gateway connection's calls and output tokens (last minute, today, in total) in an owner-only
+  `usage.json` before every call, so the per-connection caps hold across restarts. A call whose count cannot be saved
+  is refused; a malformed counters file is refused, not reset. The Gateways page shows the counters, can reset them,
+  and can save caps for the gateway from settings.
+
+### Test evidence
+- [Suite at 8415fcf, fail (3 phase 1 provider tests, in-memory case)](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md);
+  [suite at a8ff0d3 after the fix, 889 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
+## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
+
+Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),
+[features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- `p2preach` 0.3.0: a direct QUIC path between the node's agent and the gateway's agent through both NATs (UDP hole
+  punching). The first connection uses the relay; the punch runs in the background and new connections use QUIC when
+  it works; symmetric NATs and blocked UDP stay on the relay. Signaling rides the relay connection (`PUNCH`, a signed
+  answer with the gateway's QUIC certificate). `relay --stun` (STUN on the relay's port, on), `serve --punch`,
+  `--punch-bind`, `dial --punch` (on). p2pegress: `P2P_EGRESS_REACH_PUNCH` (on), so volunteer nodes punch too.
+- `deploy/compose.punch-test.yml`, `deploy/Dockerfile.punch-test` and `scripts/punch_nat_e2e.py` (TEST ONLY): two NAT
+  routers in containers; cone pair punches (17 ms), symmetric pair falls back, 22 of 22 on the Windows PC
+  ([run](../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)).
+- Dependency: `github.com/quic-go/quic-go` v0.65.0 with `golang.org/x/crypto` v0.59.0, `x/net` v0.62.0, `x/sys`
+  v0.50.0 (OSV, govulncheck and KEV checked 2026-11-17).
+
+### Fixed
+- Relay: the 10 s handshake deadline also covered the wait for a gateway's data connection, so the relay's
+  `ERR timeout` answer was cut mid-record and the dialer saw `tls: bad record MAC`. The wait now has its own deadline
+  (`RelayConfig.HandshakeWait`, test `TestRelayAnswersTimeoutCleanly`).
+
+### Tests
+- Cloud: punch upgrade, fallback, forged answers, candidate rules, relay and gateway refusals, race detector, whole
+  module, govulncheck ([run](../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md); the run before it failed
+  only in its own Python step, see its notes).
+
+## 2026-11-17 - A full node join through a relay (ADR-026)
+
+Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside phase 2. Guides:
+[commands/remote-gateway-e2e.md](commands/remote-gateway-e2e.md), [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `scripts/remote_gateway_e2e.py --via-reach`: a real volunteer node stack joins a gateway it knows only by its relay
+  name, through a reach relay and the gateway's agent, with enrollment, approval, a chat, a restart and the relay's
+  target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
+- `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
+  the certificate and the signed registration still use the URL's name.
+
+## 2026-11-17 - TandemForge routes work to gateway connections (ADR-028 C3)
+
+Changes are in the TandemForge repository (commit `3f41b98`, PR #154); this repository gets the test evidence.
+
+### Added
+- Model refs `p2pai:<connection>/<model>` in every TandemForge model picker; a per-project setting for which
+  gateways may answer (this computer only by default, my gateways, public gateways too), enforced by the router;
+  calls-per-minute and daily output-token caps per connection; Auto Pilot never auto-applies edits a public gateway
+  helped write.
+
+### Security
+- SECURITY-LOG 2026-11-17 (routing to gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 885 passed, 6 skipped](../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
+## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
+
+Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.
+
+### Added
+- TandemForge's new **P2P-AI gateways** page and `/api/p2pai/connections/*`: connections added from discovery
+  (`discover_clients`, pinned gateway key), on this computer or network, or by address; one owner-only key each;
+  trust labels `mine`, `local`, `public`; consent off by default, plus an acknowledgement for public gateways.
+  TandemForge vendors the Python node at `429f874`.
+
+### Security
+- SECURITY-LOG 2026-11-17 (gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 873 passed, 6 skipped](../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md),
+  [Semgrep, fail on one triaged false positive in an unchanged line](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md),
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md), [browser check](../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md).
+
+## 2026-11-17 - Python node lists gateways open to users (ADR-028 C2)
+
+### Added
+- `p2pnode.discovery.discover_clients(directories, probes=3)`: verified, self-probed list of gateways whose advert
+  carries `client_access`, for client apps such as TandemForge
+  ([discovery-client-access.md](features/discovery-client-access.md)). Verified adverts now keep `contact` and the
+  node counts.
+
+### Test evidence
+- [Python node suite, 909 passed, 7 skipped](../HistoryTest/runs/2026-11-17_052759Z_node-python_702a080/RUN.md), [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_053046Z_node-python_702a080/RUN.md), [Semgrep p/python, no findings](../HistoryTest/runs/2026-11-17_053047Z_node-python_702a080/RUN.md).
+
+## 2026-11-17 - Gateways can list themselves for users (`client_access`, ADR-028 C1)
+
+### Added
+- Optional signed `client_access` block in the discovery advert: how people get access (`key` or `signup`), the API
+  URL, the features (`chat`, `openai_api`, `agent_runs`), the terms and the operator's prompt-logging statement.
+  Off by default; the Go gateway emits it with `GATEWAY_DISCOVERY_CLIENT_ACCESS=key|signup` and the other
+  `GATEWAY_DISCOVERY_CLIENT_*` settings ([discovery-client-access.md](features/discovery-client-access.md)).
+- Shared vectors `advert_client` and `advert_client_refused` (14 cases), run by the TypeScript library and node, the
+  Python, Go, Rust and C++ nodes and the Go gateway's hub choice.
+
+### Changed
+- Every advert parser accepts the new key and refuses a bad block with `bad_shape`. Parsers older than this refuse
+  a record that carries it, which is why it is off by default.
+
+### Security
+- SECURITY-LOG 2026-11-17 (client access statements in adverts).
+
+### Test evidence
+- All pass: [protocol library 13/13](../HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md), [Go gateway package ok](../HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md), [Go node package ok](../HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md), [Python node 908 passed, 7 skipped](../HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md), [TypeScript node 327/327](../HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md), [Rust node 188/188](../HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md), [C++ node 164/164](../HistoryTest/runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md). No new dependencies.
+
+## 2026-11-17 - Plan for an agentic IDE (docs only)
+
+Requested by Pheonix on 2026-11-17. Nothing is built. Pheonix answered D1-D4 the same day (ADR-029): Monaco with
+VS Code / VSCodium extension support in Tauri, a side VSCodium / VS Code extension, a new `P2P-AI-IDE` repository,
+configurable local or gateway agent tools, key-per-gateway sign-in now and universal accounts sketched for later.
+
+### Added
+- `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
+  chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
+  gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
+
+### Test evidence
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
+
+## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
+
+Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).
+
+### Added
+- Desktop app, Containers page: **Follow** streams one container's new log lines live (`docker compose logs --follow`), masked, up to 4000 lines in the view, stopped after 30 minutes or on exit. Rust commands `follow_logs` and `stop_logs` (33 commands in all).
+- `deploy/volunteer/compose.website.yml` and `setup.sh --website --website-admin-email ADDRESS` (roles both and gateway): the website on `http://localhost:3000`, on an internal network with the gateway only, TLS checked against the setup's own CA, secrets as files. Setup page group **Extra containers** with the Website checkbox (off by default).
+- Web app: `GATEWAY_ADMIN_KEY_FILE` and `ADMIN_PASSWORD_FILE` (`secretFromEnv`, either the value or the file, never both).
+- Windows VM toolkits (Pheonix's choice 2026-11-17, "Setup downloads them"): `setup.sh --windows-git`, `--windows-python`, `--windows-node`, `--windows-pwsh` and four checkboxes in the Setup page's Windows VM group, with a **Select all** button (only for groups marked `select_all` in `options.json`). The VM image build downloads the chosen installers, pinned in the new `deploy/volunteer/windows/toolkits.lock` (Git for Windows 2.56.1, Python 3.14.10, Node.js 26.13.1 LTS, PowerShell 7.7.0), and refuses any SHA-256 mismatch; the VM's first logon checks them again and installs them (`oem/p2p/install-toolkits.ps1`); the runner's PATH gets their folders ([files/windows-toolkits-lock.md](files/windows-toolkits-lock.md)).
+- Go gateway: `GET /v1/admin/usage/history` also answers `top_models` (ten heaviest models in the window). The hourly history counts tokens per model (at most 32 per hour; others and malformed names as `other`), in memory, in Redis with shared state, and in the admin history file (`by_model`). Desktop app: **Top models, 24 h** on Gateway overview, ported from the website's admin page. Cloud: Go suite ([run](../HistoryTest/runs/2026-11-17_032041Z_gateway_5c6ee41/RUN.md)), desktop core and view, UI smoke 36 of 36 ([run](../HistoryTest/runs/2026-11-17_032216Z_desktop_5c6ee41/RUN.md)).
+- Desktop app, Nodes page: **Load a model on nodes** (admin port step 2, the gateway's equivalent of the website's model slots): pick a model, an optional digest and the attached nodes (and the gateway's own Ollama), confirm, and see each target loaded or failed. Core `control::pull_model` on `POST /api/pull` with its own 62-minute timeout (`Admin::post_long`), and the ignored live test `core/tests/pull_live.rs`; Rust command `pull_model` (36 commands in all). Cloud: core and view tests, UI smoke 38 of 38 ([run](../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS, 3 of 3 ([run](../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)); one earlier record marked invalid ([run](../HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)).
+- Desktop app, Gateway overview: **Rebalance** and each node's **Drain**, **Quarantine** and **Ready**, ported from the website's admin pages (each asks first); the node table shows the scheduler state and cluster. Core module `control.rs`; Rust commands `gateway_rebalance` and `set_node_state` (35 commands in all). Cloud: core and view tests, UI smoke 36 of 36 ([run](../HistoryTest/runs/2026-11-17_031305Z_desktop_5273a22/RUN.md)).
+- `--linux` and the Setup page's Linux list: `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12` and `dev-all-debian12` ("Everything"), the new `deploy/Dockerfile.sandbox.dev-all-debian12` with every Debian 12 toolkit in one image.
+
+### Tests
+- PC: the website for real, dk16 found a setup bug at the probe step ([run](../HistoryTest/runs/2026-11-17_024827Z_volunteer_a9dd70e/RUN.md), partial), fixed and passing in dk17 ([run](../HistoryTest/runs/2026-11-17_030830Z_volunteer_ceb78be/RUN.md)); Windows toolkits stage: dk17 found the missing parent folder ([run](../HistoryTest/runs/2026-11-17_030930Z_volunteer_ceb78be/RUN.md), fail), dk18 downloaded all four and matched every pin ([run](../HistoryTest/runs/2026-11-17_031400Z_volunteer_e6f6814/RUN.md)); app build dk17, every step ok ([run](../HistoryTest/runs/2026-11-17_031000Z_desktop_ceb78be/RUN.md)).
+- Windows toolkits, cloud: [run](../HistoryTest/runs/2026-11-17_030419Z_volunteer_16e1629/RUN.md) (16 setup tests, options check, pins), [run](../HistoryTest/runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) (real Node.js download matched its pin; a wrong pin exits 4 and keeps nothing), [run](../HistoryTest/runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) (16 model tests, UI smoke 34 of 34 incl. Select all).
+- Cloud: options check, 13 setup tests, Dockerfile pins (the new file passes; 9 older findings) ([run](../HistoryTest/runs/2026-11-17_024149Z_volunteer_a9dd70e/RUN.md)); core tests and UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md)); web secret-file tests 4 of 4 ([run](../HistoryTest/runs/2026-11-17_024201Z_web_a9dd70e/RUN.md)).
+
+## 2026-11-17 - Desktop app: Agent runs page and saving gateway settings (redesign R2)
+
+The next steps of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-5, G-14). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Go gateway: `GET /v1/admin/agents/runs?limit=N` (admin only) lists every key's agent runs, newest first, with counts per state and approvals waiting; never a run's result or tool arguments. 404 when agent runs are off ([api/gateway.md](api/gateway.md)).
+- Desktop app page **Agent runs** on that route, and **Save to this setup** plus **Saved in this setup** on Gateway settings: settings that pass the gateway's check are kept in `deploy/volunteer/gateway-settings.env` and apply on the next Start ([configuration/gateway-settings-env.md](configuration/gateway-settings-env.md)).
+- Core module `gwsettings.rs`; Rust commands `gateway_agent_runs`, `gateway_saved_settings`, `save_gateway_settings` (31 commands in all).
+- `deploy/volunteer/compose.yml`: the gateway loads the optional `gateway-settings.env` (`env_file`, `required: false`); its own `environment:` entries still win. `.gitignore` and `.dockerignore` list the file.
+- Go gateway: `POST /v1/admin/config/validate` takes `"overlay": true` and then judges the proposal on top of its own running settings.
+
+### Fixed
+- Found in the PC window check: checking or saving one setting always failed with "GATEWAY_ADMIN_KEY is required", because the gateway judged the proposal as a whole configuration on its own. The app now asks for overlay mode, and sends removed settings as empty values so a removal is checked too.
+
+### Tests
+- Cloud: core fmt, clippy, 54 Rust tests ([run](../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite ([run](../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose precedence check ([run](../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). After the overlay fix: Go gateway suite with `TestConfigValidateOverlay` ([run](../HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)); core tests ([run](../HistoryTest/runs/2026-11-17_021745Z_desktop_d7f1d7f/RUN.md)). PC: builds dk13 ([run](../HistoryTest/runs/2026-11-17_020500Z_desktop_c226d6f/RUN.md)) and dk14 with the fix ([run](../HistoryTest/runs/2026-11-17_021545Z_desktop_d7f1d7f/RUN.md)), 58 Rust tests each, release exe; real window check, 5 of 5: a saved setting reached the running gateway and `P2P_ONLY=false` was refused ([run](../HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)). Build dk12 of the earlier window-check fixes passed too ([run](../HistoryTest/runs/2026-11-17_015600Z_desktop_e072fff/RUN.md)).
+
+## 2026-11-17 - Desktop app: Why this node?, Missions, Federation, Experimental and Gateway settings (redesign R2, slice 3)
+
+More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-4, G-8, G-13, G-14, G-16). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Pages **Why this node?** (the scheduler's dry-run explanation for a model: candidates with score parts, nodes left out with reasons), **Missions** (Autopilot and auto-improve missions with checks, tasks and tokens), **Federation** (member link, hub members, discovery), **Experimental** (which features are on, limits, idle evaluation pass rates) and **Gateway settings** (every setting with default, range and help, presets, and a check of planned values that saves nothing). Read-only; gateway roles only.
+- Core module `insight.rs` and Rust commands `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` (28 commands in all).
+
+### Fixed
+- Found in the real window check on the PC: Home now reads its container table again after Start or Stop in the header; the page header keeps its buttons on one line beside a long description; Why this node? says when no node is registered.
+
+### Changed
+- On windows 800 px and wider the sidebar keeps to the window's height and scrolls on its own.
+
+## 2026-11-17 - Test records: TandemForge fixes for the PC's local-ci failures
+
+### Tests
+- TandemForge PR 164 (merged): Python suite 917 passed ([run](../HistoryTest/runs/2026-11-17_132438Z_tandemforge_b279d97/RUN.md)); desktop audit/lint/build fail then pass after the lint fix ([run](../HistoryTest/runs/2026-11-17_132635Z_tandemforge_b279d97/RUN.md), [run](../HistoryTest/runs/2026-11-17_132710Z_tandemforge_d410dc6/RUN.md)); `cargo fmt --check` ([run](../HistoryTest/runs/2026-11-17_132644Z_tandemforge_b279d97/RUN.md)).
 

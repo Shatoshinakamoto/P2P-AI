@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pn
 # nothing is installed at build time.
 # SECURITY: nothing is installed from the live package index, so the image is exactly the pinned
 # base plus the binary (NIST CM-2, CM-7 least functionality; scripts/check-dockerfile-pins.py).
-FROM node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 # SECURITY: remove what the node never runs: the package managers (npm, npx, corepack, yarn) and
 # their bundled modules, so no tool can install packages and their CVEs leave the image (CIS
 # Docker 4.3, NIST CM-7 least functionality); the base image's entrypoint script; and its unused

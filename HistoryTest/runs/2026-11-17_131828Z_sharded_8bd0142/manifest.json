@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "461b01b5548827e453a727dfec67972b17ebda0f3166555aadc06079644ba0fb",
+   "size": 2266
+  },
+  "command.txt": {
+   "sha256": "e12ff40ab3863977ab891a6918d321917b275f7c28aaa99a65167fbfede87859",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "18da9b22560acd449e9755d09803872b909ec0bc61717030643557ae21f94cb2",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "138d3b9f472778a22c63208dc2bed300ff0b03b6434a6545904e1ec151fde653",
+   "size": 5772
+  },
+  "projects/input/make_tiny_qwen3moe.py": {
+   "sha256": "ddaedfe6a85e5a4629c96aa0d415306721bf83ac15ba1f49d2ba7e13cea831b2",
+   "size": 5079
+  },
+  "projects/input/s3brun.sh": {
+   "sha256": "81c0c7771bedb1c1e3f2e7af0c25a90044c4a6eee1050e71860fc48c43c002e8",
+   "size": 1932
+  },
+  "results/summary.txt": {
+   "sha256": "31aad6a623b2dad19d351f496f608b028a1e0878046363bab3a3ebc6ad172479",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e1be83073f9f9e4732b99e3901dd339200fab4c7379951098e5157e942f3b78",
+  "run_id": "2026-11-17_130355Z_distributed-cpp_7d4f082"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "8bd01424804ebb9e757b35d6cefbd39166e75713",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:18:28Z",
+  "dirty": true,
+  "duration_s": 239.9,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131828Z_sharded_8bd0142",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S3b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

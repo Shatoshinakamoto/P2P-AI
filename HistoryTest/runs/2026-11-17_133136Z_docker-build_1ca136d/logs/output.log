@@ -1,0 +1,78 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.directory
+#1 transferring dockerfile: 3.38kB done
+#1 DONE 0.0s
+
+#2 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] load metadata for mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 299B done
+#3 DONE 0.0s
+
+#4 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#4 resolve mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 0.0s done
+#4 DONE 0.0s
+
+#5 [build 1/8] WORKDIR /src
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 91.94kB 0.0s done
+#6 DONE 0.0s
+
+#7 [stage-1 1/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 CACHED
+
+#8 [stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p
+#8 ...
+
+#9 [build 2/8] COPY decentralized/directory/package*.json decentralized/directory/
+#9 DONE 0.2s
+
+#8 [stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p
+#8 0.340 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#8 DONE 0.4s
+
+#10 [build 3/8] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       cd decentralized/directory && npm ci --no-audit --no-fund'
+#10 0.733 
+#10 0.733 added 3 packages in 572ms
+#10 0.734 npm notice
+#10 0.734 npm notice New major version of npm available! 10.9.9 -> 12.2.2
+#10 0.734 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+#10 0.734 npm notice To update run: npm install -g npm@12.2.2
+#10 0.734 npm notice
+#10 DONE 1.0s
+
+#11 [build 4/8] COPY decentralized/protocol/package.json decentralized/protocol/
+#11 DONE 0.0s
+
+#12 [build 5/8] COPY decentralized/protocol/src/ decentralized/protocol/src/
+#12 DONE 0.0s
+
+#13 [build 6/8] COPY decentralized/directory/ decentralized/directory/
+#13 DONE 0.0s
+
+#14 [build 7/8] RUN cd decentralized/directory && npm run build &&     mkdir -p /out/dist/directory /out/dist/protocol && cp -r dist/directory/src /out/dist/directory/ && cp -r dist/protocol/src /out/dist/protocol/ && printf '{"type":"module"}\n' > /out/package.json
+#14 0.123 
+#14 0.123 > p2p-decentralized-directory@0.1.0 build
+#14 0.123 > tsc -p .
+#14 0.123 
+#14 DONE 1.2s
+
+#15 [stage-1 3/5] COPY --from=build /out /app
+#15 DONE 0.0s
+
+#16 [stage-1 4/5] WORKDIR /app
+#16 DONE 0.0s
+
+#17 exporting to image
+#17 exporting layers 0.0s done
+#17 exporting manifest sha256:fc66623ffbf3054ca6a5c4a16bc8c0dcfc731ee6e994ffd6a306885037da2150 done
+#17 exporting config sha256:10af1659e5a7da827a01be2f87927f3643567e475439272f773e0c6012eb41bc done
+#17 exporting attestation manifest sha256:125fd4ad05134c6cb5149847b1d989bac0ac55c6cd7b0dfc8a5eb0502a37859e done
+#17 exporting manifest list sha256:26702267e3d940c77821c5326e116c4d0ebd9c120f2e4a59176978eb237adf59 done
+#17 naming to docker.io/p2p-ai/check:dockerfile-directory done
+#17 unpacking to docker.io/p2p-ai/check:dockerfile-directory 0.0s done
+#17 DONE 0.1s

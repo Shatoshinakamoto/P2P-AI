@@ -1,0 +1,11 @@
+id: 2026-11-17_132529Z_sharded_8bd0142
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 203.0
+commit: 8bd01424804ebb9e757b35d6cefbd39166e75713
+machine: cloud

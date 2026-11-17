@@ -7,6 +7,30 @@
 - **Why it is secure now:** liveness is still decided by the gateway's clock and configuration (NIST SC-5); a node cannot stretch a grace beyond the heartbeat timeout; an idle silent node still leaves routing after about 6 s and a busy one after the heartbeat timeout. The node's fallback is its own earlier reading and the policy still checks every job against it (NIST AC-3); a dead backend still fails fast. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
 - **Verification:** see the CHANGELOG entry of the same date (busy-model mock before 0/12 and 0/12, after 12/12 and 12/12; real Ollama qwen2.5:0.5b on the cloud machine 10/10 for Python and Go nodes; gateway, Go node, Python node and mock unit suites pass). gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
 
+## 2026-11-17 — Account service on Windows: secret files created with their DACL (fix of the DACL change)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-732, CWE-367, CWE-377, CWE-59.
+- **Severity:** not scored. It was an availability defect: every write failed closed with "Access is denied.", so no file was ever left with loose access.
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{perms_windows.go,perms_unix.go,store.go,perms_windows_test.go}` from the DACL change until this fix, on Windows only.
+- **What changed:** `writeFileAtomic` gets its temporary file from `createPrivateTemp`. On Windows that calls `CreateFileW(CREATE_NEW)` with a protected DACL granting only the current user and SYSTEM, and no sharing. On POSIX it calls `os.CreateTemp` plus `Chmod 0600`. The old code set the DACL afterwards through a handle without `WRITE_DAC`.
+- **Why it is secure now:** the file is never visible with the folder's inherited access. `CREATE_NEW` never reuses a planted file, and the name has 64 random bits (CWE-367, CWE-377, CWE-59). Least privilege is unchanged (NIST AC-3, AC-6).
+- **Verification:** [Linux race run](../HistoryTest/runs/2026-11-17_135504Z_accounts_a5688df/RUN.md); [Windows vet and test build](../HistoryTest/runs/2026-11-17_135512Z_accounts_a5688df/RUN.md). Windows test execution is pending the next local-ci run on the PC (no Windows host in the cloud session).
+
+## 2026-11-17 — Sharded runtime: Qwen3 MoE stages, bounded expert metadata
+- **Type:** hardening (new compute path with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-129, CWE-190, CWE-617, CWE-770; NIST SI-10, SC-6.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp`; test fixture tool `P2P-AI-Distributed/CPP/tools/make_tiny_qwen3moe.py` (never shipped).
+- **What changed:**
+  - The stage executor's architecture allow-list grows to qwen2, qwen3 and qwen3moe. Everything else, including other MoE architectures such as mixtral, is still refused before a tensor is read.
+  - `expert_count` (1 to 512), `expert_used_count` (1 to min(count, 32)) and `expert_feed_forward_length` (1 to 262144) are bounded before any shape is derived from them; a negative or non-finite `expert_weights_scale` is refused. Each expert tensor must have exactly the 3D shape the metadata implies.
+  - Expert indices are produced by the router's top-k inside the graph and are never read from a peer, so `mul_mat_id` reads only inside the expert stacks.
+  - The graph node limit grows with the active-expert count, so a large `expert_used_count` cannot overflow the graph.
+  - On a GPU, each expert stack is probed with a `mul_mat_id` op before it is placed on the device; if the device cannot run it, it stays in host memory.
+- **Why it is secure now:** allow-listed architecture and bounded metadata (CWE-20, CWE-190, CWE-770, NIST SI-10), no peer-controlled indices (CWE-125, CWE-129), no reachable graph overflow abort (CWE-617), bounded resources (NIST SC-6).
+- **Dependencies:** no new runtime dependency and no version change (llama.cpp/ggml 8642541b). The fixture tool uses gguf-py from the same llama.cpp checkout and numpy; it is a test tool only. No live CVE lookup was run because no version moved.
+- **Verification:** `test_sharded` metadata refusal cases (10 refused, 1 accepted) in [run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md); MoE split against llama.cpp in [run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md), [run](../HistoryTest/runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md) and [run](../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md).
+
 ## 2026-11-17 — Go is the only gateway: Python, TypeScript and Rust gateways and NodeBridge removed (ADR-031)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Attack-surface reduction: NIST SP 800-53 CM-7, SA-8, SI-2; CWE-287, CWE-306 (one implementation of each authentication boundary).
@@ -28,6 +52,13 @@
 - **Verification:** cloud interop and suites ([run](../HistoryTest/runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md)); PC two-NAT test 93 of 93, including the check that no test address appears in any log ([run](../HistoryTest/runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md)).
 
 ## 2026-11-17 — Account service: owner-only file checks on Windows (DACL)
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-732, CWE-276, CWE-367 (none assigned)
+- **Severity:** no CVSS; availability defect (start-up refused) rather than an exposure, since the old check failed closed
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts` (`perms.go`, `perms_unix.go`, `perms_windows.go`, `store.go`, `tokens.go`, `server.go`); `go.mod` (`golang.org/x/sys` v0.48.0 now direct)
+- **What changed:** on Windows the checks of the data folder, `accounts.json`, `signing.key`, `pairwise.key`, the admin key and the hub key read the DACL: access may be allowed only to the running account, SYSTEM and Administrators (OpenSSH for Windows' rule for private keys); a NULL DACL is refused. Files are checked through the open handle. Files the service writes get a protected DACL (running account and SYSTEM) before any secret is written; a folder it creates gets the same, inherited by its files. POSIX keeps 0600/0700.
+- **Why it is secure now:** least privilege on secret files on both platforms (NIST AC-3, AC-6; CWE-732); protected DACLs cannot be widened by the parent folder's inherited entries; handle-based checks avoid a check/use race (CWE-367).
+- **Verification:** `go test -race ./internal/accounts`, `GOOS=windows go vet` and test build ([run](../HistoryTest/runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md)); the Windows run is local-ci on the PC. `golang.org/x/sys` v0.48.0: OSV query 2026-11-17 returned no advisories (latest is v0.50.0; kept at the version already in go.sum).
 
 ## 2026-11-17 — Desktop Files and history page: copy id pattern-checked, answers allow-listed
 - **Type:** hardening
@@ -602,10 +633,10 @@
 
 ## 2026-11-17 — TandemForge Windows sandbox: start fixes and a shared temp folder, found on Windows 11
 - **Type:** patch
-- **CVE / CWE / advisory:** CWE-732, CWE-276, CWE-367 (none assigned)
-- **Severity:** no CVSS; availability defect (start-up refused) rather than an exposure, since the old check failed closed
-- **Affected:** `P2P-AI-Gateways/Go/internal/accounts` (`perms.go`, `perms_unix.go`, `perms_windows.go`, `store.go`, `tokens.go`, `server.go`); `go.mod` (`golang.org/x/sys` v0.48.0 now direct)
-- **What changed:** on Windows the checks of the data folder, `accounts.json`, `signing.key`, `pairwise.key`, the admin key and the hub key read the DACL: access may be allowed only to the running account, SYSTEM and Administrators (OpenSSH for Windows' rule for private keys); a NULL DACL is refused. Files are checked through the open handle. Files the service writes get a protected DACL (running account and SYSTEM) before any secret is written; a folder it creates gets the same, inherited by its files. POSIX keeps 0600/0700.
-- **Why it is secure now:** least privilege on secret files on both platforms (NIST AC-3, AC-6; CWE-732); protected DACLs cannot be widened by the parent folder's inherited entries; handle-based checks avoid a check/use race (CWE-367).
-- **Verification:** `go test -race ./internal/accounts`, `GOOS=windows go vet` and test build ([run](../HistoryTest/runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md)); the Windows run is local-ci on the PC. `golang.org/x/sys` v0.48.0: OSV query 2026-11-17 returned no advisories (latest is v0.50.0; kept at the version already in go.sum).
+- **CVE / CWE / advisory:** none. CWE-459 (incomplete cleanup: data left between jobs), CWE-59; NIST SC-4, AC-6.
+- **Severity:** not scored. Before the fix the sandbox could not start any program, so `host-os` was never offered on Windows (fail closed held); the shared-folder issue would have let one job leave files for a later job of the same runner once jobs could start.
+- **Affected:** TandemForge `tandemforge.hostrun` (`winsandbox.py`, `runner.py`) up to `cc3073a` (separate repository).
+- **What changed:** found by the first run on a Windows 11 PC. (1) The job environment carries `LOCALAPPDATA`, without which `CreateProcessW` refuses an AppContainer process (error 203). (2) Jobs start with `DETACHED_PROCESS` instead of `CREATE_NO_WINDOW`: a hidden console needs a `conhost.exe` child, which the no-child-process policy refuses (exit `0xC0000142`); the policy stays on. (3) Windows points a contained job's `TEMP`, `TMP` and `LOCALAPPDATA` at the profile's own `AC` folder, which every job of the runner shares; the runner now empties it after each job and session and when it starts, removing links without following them.
+- **Why it is secure now:** the child-process policy and every other control are unchanged (NIST AC-6); nothing a job writes outside its own folder survives it (CWE-459, NIST SC-4); the cleanup cannot be pointed elsewhere by a link (CWE-59).
+- **Verification:** [first run, fail: probe could not start](../HistoryTest/runs/2026-11-17_035729Z_tandemforge-windows_cc3073a/RUN.md); [after the fixes, pass: self-test 11/11, 182 Windows and policy tests passed, 5 POSIX-only skipped, container folder empty after a job](../HistoryTest/runs/2026-11-17_041235Z_tandemforge-windows_c8e6cf2/RUN.md). TandemForge suite on Linux 801 passed, 6 skipped (recorded with the next TandemForge evidence run).
 

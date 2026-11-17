@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95507f72cfeb46d37e22a45a6c789ec1029d1a5428a3f394d381e25265bdcc09",
+   "size": 2080
+  },
+  "command.txt": {
+   "sha256": "86ce22f8f691dc9625f437afe6b0d0517e5a926d8cac699eb682a58076d77549",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "55f6ecec43276eab91d9c73261b0308186071da3f899d6d36986174278fcdbab",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "718f8cf51c7c5b1d48453b078664dd4df2a9c5b4df2326a22e7de086280e35de",
+   "size": 3626
+  },
+  "projects/input/make_tiny_qwen3moe.py": {
+   "sha256": "ddaedfe6a85e5a4629c96aa0d415306721bf83ac15ba1f49d2ba7e13cea831b2",
+   "size": 5079
+  },
+  "projects/input/s3brun.sh": {
+   "sha256": "81c0c7771bedb1c1e3f2e7af0c25a90044c4a6eee1050e71860fc48c43c002e8",
+   "size": 1932
+  },
+  "results/summary.txt": {
+   "sha256": "0e1727e3ea2be08121b4dc492a99382b5c19c20065d3c84cb3762c1c33bb4e3e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e567a36d8cac19552f89be96115b3513136fc3458c1a6bac7a6875aff6377828",
+  "run_id": "2026-11-17_132313Z_sharded_8bd0142"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "8bd01424804ebb9e757b35d6cefbd39166e75713",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:25:29Z",
+  "dirty": true,
+  "duration_s": 203.0,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132529Z_sharded_8bd0142",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S3b)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S3b Qwen3 MoE stages, Vulkan (llvmpipe): split vs llama.cpp on Qwen3 dense and tiny qwen3moe",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
