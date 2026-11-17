@@ -17,7 +17,7 @@ python3 scripts/load_test.py --model MODEL [--gateway URL] [--concurrency N] [--
                              [--keys N] [--stream off|on|mixed] [--max-tokens N] [--window S]
                              [--allow-status CODES] [--max-error-rate F] [--max-p95-ms MS] [--min-ok-rps R]
                              [--out FILE]
-scripts/load-soak.sh [--mode capacity|shedding] [--lang LANG] [--duration S] [--concurrency N] [--rate R]
+scripts/load-soak.sh [--mode capacity|shedding] [--lang LANG] [--real-model MODEL] [--duration S] [--concurrency N] [--rate R]
                      [--keys N] [--window S] [--sample S] [--out DIR] [--keep] [-- LOAD_TEST_ARGS...]
 ```
 
@@ -86,6 +86,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
 | `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
+| `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](../configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 ### Environment

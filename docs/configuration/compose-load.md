@@ -44,3 +44,25 @@ NODE_LANG=python
 LOAD_KEY_RATE_RPS=10000
 LOAD_MAX_CONCURRENT_PER_KEY=512
 ```
+
+## Real-model overlay
+
+`deploy/compose.load-real.yml` (added 2026-11-17) is the TEST ONLY overlay that `scripts/load-soak.sh --real-model MODEL`
+adds, so a load or soak run uses a real model on the host's Ollama instead of the two mocks.
+
+* **Load order:** `-f deploy/compose.yml -f deploy/compose.multi.yml -f deploy/compose.host-ollama.yml
+  -f deploy/compose.load.yml -f deploy/compose.load-real.yml`. `compose.host-ollama.yml` moves `node` to `ollama-guard`;
+  this file does the same for `node-b`.
+* **Secrets:** none.
+
+| Key | Type | Default | Required | What it does | Security impact |
+|---|---|---|---|---|---|
+| `services.mock-ollama-b.profiles` | list | `[mock]` | yes | keeps node-b's mock from starting | none |
+| `services.node-b.depends_on` | map (`!override`) | gateway healthy, ollama-guard healthy | yes | node-b waits for the guard instead of its mock | none |
+| `services.node-b.environment.P2P_NODE_OLLAMA_URL` | URL | `http://ollama-guard:11434` | yes | node-b's backend is the guard | the node never talks to the host directly; the guard forwards only chat, generate, embed, show, tags, version and ps, to `host.docker.internal` only (NIST SC-7) |
+| `services.node-b.environment.P2P_NODE_MODELS` | model name | `${P2P_MODEL}` (required) | yes | node-b serves only the real model | allow-listed by `load-soak.sh` and by the node entrypoint (CWE-20) |
+| `services.node-b.environment.P2P_NODE_RAM_GB` | number | 16 | no | RAM node-b advertises for models (the host Ollama's budget) | a claim only; grants nothing |
+| `services.node-b.environment.P2P_NODE_GPUS` | text | empty | no | host GPU claim, e.g. `amd:RX 7900 XT:20` | a claim only |
+
+`load-soak.sh` writes `P2P_MODEL=<model>` into its 0600 per-run env file. Both nodes share the one host Ollama, so the
+run measures real tokenizing and generation times through the gateway, not two independent backends.
