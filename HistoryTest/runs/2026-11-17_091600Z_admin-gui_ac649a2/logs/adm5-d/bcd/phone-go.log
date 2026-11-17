@@ -1,0 +1,10 @@
+PASS: connected with the admin key
+PASS: Activity tab draws 168 hourly bars (168)
+PASS: busiest keys table has rows (1)
+PASS: audit table has events (2)
+PASS: Replica column shown (When|Kind|Method|Path|Key|Address|Status|Replica)
+PASS: Data tab lists projects (1)
+PASS: no horizontal page scroll at 390 px on 12 tabs
+PASS: Disconnect clears the key field
+FAIL: no console error apart from 3 optional feature 404s (1: Failed to load resource: the server responded with a status of 404 (Not Found))
+INFO: failed requests: 404 GET /v1/admin/federation/hub, 404 GET /v1/admin/federation, 404 GET /v1/admin/discovery

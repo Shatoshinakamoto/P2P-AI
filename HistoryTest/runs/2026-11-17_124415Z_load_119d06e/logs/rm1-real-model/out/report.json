@@ -1,0 +1,225 @@
+{
+  "config": {
+    "concurrency": 2,
+    "duration_s": 900,
+    "rate": 0.5,
+    "keys": 2,
+    "stream": "mixed",
+    "max_tokens": 32,
+    "model": "qwen2.5-coder:7b",
+    "allow_status": [
+      429,
+      503
+    ],
+    "max_error_rate": 0.02,
+    "max_p95_ms": 0.0,
+    "min_ok_rps": 0.0,
+    "require_recovery": false,
+    "gateway": "http://127.0.0.1:18080"
+  },
+  "elapsed_s": 900.0,
+  "requests": 3917,
+  "ok": 9,
+  "expected_refusals": 3814,
+  "errors": 94,
+  "error_rate": 0.024,
+  "throughput_rps": 4.35,
+  "ok_rps": 0.01,
+  "by_status": {
+    "503": 3814,
+    "502": 94,
+    "200": 9
+  },
+  "latency_ok_total": {
+    "count": 9,
+    "mean_ms": 7628.2,
+    "p50_ms": 5055.8,
+    "p95_ms": 12700.3,
+    "p99_ms": 14111.7,
+    "max_ms": 14464.5
+  },
+  "latency_ok_first_chunk": {
+    "count": 5,
+    "mean_ms": 8712.4,
+    "p50_ms": 9650.7,
+    "p95_ms": 13581.3,
+    "p99_ms": 14287.1,
+    "max_ms": 14463.5
+  },
+  "windows": [
+    {
+      "window": 0,
+      "start_s": 0,
+      "requests": 240,
+      "errors": 3,
+      "rps": 4.0,
+      "latency_ok": {
+        "count": 7,
+        "mean_ms": 7025.9,
+        "p50_ms": 5055.8,
+        "p95_ms": 9997.2,
+        "p99_ms": 10042.6,
+        "max_ms": 10054.0
+      }
+    },
+    {
+      "window": 1,
+      "start_s": 60,
+      "requests": 168,
+      "errors": 7,
+      "rps": 2.8,
+      "latency_ok": {
+        "count": 2,
+        "mean_ms": 9736.2,
+        "p50_ms": 9736.2,
+        "p95_ms": 13991.7,
+        "p99_ms": 14369.9,
+        "max_ms": 14464.5
+      }
+    },
+    {
+      "window": 2,
+      "start_s": 120,
+      "requests": 267,
+      "errors": 6,
+      "rps": 4.45,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 3,
+      "start_s": 180,
+      "requests": 267,
+      "errors": 6,
+      "rps": 4.45,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 4,
+      "start_s": 240,
+      "requests": 257,
+      "errors": 8,
+      "rps": 4.28,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 5,
+      "start_s": 300,
+      "requests": 267,
+      "errors": 6,
+      "rps": 4.45,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 6,
+      "start_s": 360,
+      "requests": 267,
+      "errors": 6,
+      "rps": 4.45,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 7,
+      "start_s": 420,
+      "requests": 268,
+      "errors": 6,
+      "rps": 4.47,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 8,
+      "start_s": 480,
+      "requests": 266,
+      "errors": 6,
+      "rps": 4.43,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 9,
+      "start_s": 540,
+      "requests": 268,
+      "errors": 6,
+      "rps": 4.47,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 10,
+      "start_s": 600,
+      "requests": 256,
+      "errors": 8,
+      "rps": 4.27,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 11,
+      "start_s": 660,
+      "requests": 270,
+      "errors": 4,
+      "rps": 4.5,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 12,
+      "start_s": 720,
+      "requests": 278,
+      "errors": 6,
+      "rps": 4.63,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 13,
+      "start_s": 780,
+      "requests": 340,
+      "errors": 8,
+      "rps": 5.67,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 14,
+      "start_s": 840,
+      "requests": 238,
+      "errors": 8,
+      "rps": 3.97,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 15,
+      "start_s": 900,
+      "requests": 0,
+      "errors": 0,
+      "rps": 0.0,
+      "latency_ok": {
+        "count": 0
+      }
+    }
+  ],
+  "verdict": "fail",
+  "failed_checks": [
+    "error rate 0.0240 > 0.02"
+  ]
+}

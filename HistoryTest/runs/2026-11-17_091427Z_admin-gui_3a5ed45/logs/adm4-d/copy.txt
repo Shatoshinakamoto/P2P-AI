@@ -1,0 +1,4 @@
+        1 file(s) copied.
+SHA256 hash of D:\p2p-ai-ci\adm\src2\scripts\admin_replicas_e2e.py:
+c3e3a93336604610389aa28a3597e59bead013aa762ebe64a1237636e518d7e2
+CertUtil: -hashfile command completed successfully.

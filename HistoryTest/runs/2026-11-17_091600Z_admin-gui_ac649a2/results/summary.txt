@@ -1,0 +1,11 @@
+id: 2026-11-17_091600Z_admin-gui_ac649a2
+verdict: partial
+verdict_reason: not recorded
+passed: 15
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ac649a2
+machine: pc

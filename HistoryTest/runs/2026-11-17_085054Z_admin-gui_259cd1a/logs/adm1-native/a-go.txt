@@ -1,0 +1,8 @@
+start Tue 11/17/2026  3:50:54.03 
+go-vet-exit 0 
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.230s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.859s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	119.381s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.114s
+go-test-exit 0 

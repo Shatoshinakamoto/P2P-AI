@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77c75991d50ba1f9a09123e845d19c7a5000bc723f74cb27f42c20ae7cf23006",
+   "size": 2668
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4bb03dea036bb8d8a079e52fdf48725107fa4783906e1434dda214a32c077b37",
+   "size": 130
+  },
+  "logs/adm1-native/a-go-named.txt": {
+   "sha256": "d563933204bb62af1d1fa4c79f19c08c2b847c42bdba95d56fdb119521417cb7",
+   "size": 11979
+  },
+  "logs/adm1-native/a-go.txt": {
+   "sha256": "3997f7af2374345128ff1a982fc8f20d76b43316fcce86466a8e60bd9ac3cf4d",
+   "size": 435
+  },
+  "logs/adm1-native/a-govulncheck.txt": {
+   "sha256": "9f07ff57211809b3c4398ca6f056fab10a54807dc7bd53acee2c66aec732adab",
+   "size": 6171
+  },
+  "logs/adm1-native/a-python-adm2.txt": {
+   "sha256": "8aa1fd6a31a31e19e77e3c41838e9f13b2724e8900d944409454a2b171ad65f7",
+   "size": 7841
+  },
+  "logs/adm1-native/a-python.txt": {
+   "sha256": "3e10471d923dc4d91f375148e582d369c510e5df3551d8e37b3d7f86d1340d48",
+   "size": 1005
+  },
+  "logs/adm1-native/a-rust.txt": {
+   "sha256": "f5cb3b7a7c43366b1d662d5dacfd10e6affd0643794ca964156942b0b34d76ed",
+   "size": 10092
+  },
+  "logs/adm1-native/a-ts.txt": {
+   "sha256": "e1394e86292b978de7b2be9713492f7bdc7371967d4a9e21d5d2fd827bf654bd",
+   "size": 70010
+  },
+  "logs/adm1-native/hash.txt": {
+   "sha256": "b15640f85a453f89b524c9d401396e27328fb596294f1b9eea393e0e11b23c94",
+   "size": 177
+  },
+  "logs/adm1-native/venv-adm2.txt": {
+   "sha256": "d2a8e273a1bc158ddba0f429353e2b0e2510b8f3e4699b1ea34cd3086cfbaa53",
+   "size": 13
+  },
+  "results/summary.txt": {
+   "sha256": "0abe32b56dc79cf66f088f65deb9a5062a1bf79e175ac60c3f8608a52db7d92b",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b9c8b98b190533662051f92dbbd3f09336266adb8749b8164233127c0a2fcc9",
+  "run_id": "2026-11-17_084453Z_admin-gui_ddb634a"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T09:15:04Z",
+  "commit": "259cd1a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:50:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085054Z_admin-gui_259cd1a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/adm1-native/a-python.txt": {
+    "username": 1
+   }
+  },
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\logs, logs2",
+  "title": "Windows native tests of the four gateways (admin GUI checklist A) + govulncheck",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

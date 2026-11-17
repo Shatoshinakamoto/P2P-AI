@@ -1,0 +1,11 @@
+id: 2026-11-17_091427Z_admin-gui_3a5ed45
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3a5ed45
+machine: pc

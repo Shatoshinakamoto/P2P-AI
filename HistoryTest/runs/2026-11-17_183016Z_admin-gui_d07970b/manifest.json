@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d57eca41c697e20e15374a527a66e69fd6e791d3cae555a9954982e545d074ef",
+   "size": 1648
+  },
+  "command.txt": {
+   "sha256": "67c07a60b66fea96bfa1895f6391f90e6bdf840c520028148d9bde08809fc8b0",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "e1d8b824bb7a59395a7adca8cad1e570b37b9c7fa0938816692850c47e5757ff",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "d39b3c908b4f9b687adb265e0857a0583de83c2aa635e0e1be0331511f594537",
+   "size": 2218
+  },
+  "results/summary.txt": {
+   "sha256": "a779d3092d70229e1eb8e2683d3b305b1713d6955241c01756c93ed62533c0b4",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19e18eb3e61e07385a2dbf5f3b743b18cbcedb1bafbaa07fc9620584018870d7",
+  "run_id": "2026-11-17_135513Z_gateway_a5688df"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "PR #586 merged with main",
+  "collected_utc": "",
+  "commit": "d07970b6e7d109615773bf46db9ba819d94db976",
+  "count_unit": "",
+  "date_utc": "2026-11-17T18:30:16Z",
+  "dirty": false,
+  "duration_s": 58.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_183016Z_admin-gui_d07970b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Admin GUI B/C/D after merging main into PR 586",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -30,6 +30,9 @@
 #                     run and removed after it). Each step is written with its time to chaos.log. The per-window
 #                     report shows the dip and the recovery; pass the error budget with --max-error-rate
 #                     after --.
+#   --real-model M    (added 2026-11-17) both nodes serve model M from the HOST's Ollama through ollama-guard
+#                     (deploy/compose.host-ollama.yml + deploy/compose.load-real.yml) instead of the mocks. M must
+#                     already be pulled on the host; nothing is downloaded. --chaos backend needs the mocks.
 #   -- ARGS           passed on to load_test.py (for example --allow-status 429,503 --min-ok-rps 1.8)
 # Needs: Docker with Compose v2, Python 3.9+, bash (Git Bash on Windows works). Runs as a user that
 # may use Docker; no root.
@@ -50,7 +53,7 @@ export LC_ALL=C
 umask 077
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-mode=capacity lang=python duration=300 concurrency=4 rate=0 keys=2 window=60 sample=30 out="" keep=0 chaos=""
+mode=capacity lang=python duration=300 concurrency=4 rate=0 keys=2 window=60 sample=30 out="" keep=0 chaos="" real_model=""
 extra=()
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -65,6 +68,7 @@ while [ "$#" -gt 0 ]; do
         --out) out="${2:?}"; shift 2 ;;
         --keep) keep=1; shift ;;
         --chaos) chaos="${2:?}"; shift 2 ;;
+        --real-model) real_model="${2:?}"; shift 2 ;;
         --) shift; extra=("$@"); break ;;
         -h | --help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
@@ -78,6 +82,12 @@ for v in "$duration" "$concurrency" "$keys" "$window" "$sample"; do
     [[ "$v" =~ ^[0-9]{1,6}$ ]] || { echo "durations and counts must be whole numbers" >&2; exit 2; }
 done
 [[ "$rate" =~ ^[0-9]{1,5}(\.[0-9]{1,3})?$ ]] || { echo "--rate must be a number" >&2; exit 2; }
+# SECURITY: Ollama-style model names only (the same allow-list as load_test.py --model, CWE-20, CWE-78).
+if [ -n "$real_model" ]; then
+    [[ "$real_model" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}(:[A-Za-z0-9._-]{1,64})?$ ]] || { echo "--real-model: an Ollama model name" >&2; exit 2; }
+    [ "$chaos" != backend ] || { echo "--chaos backend needs the mock backends (no --real-model)" >&2; exit 2; }
+fi
+model="${real_model:-mock-model:1b}"
 command -v docker >/dev/null || { echo "missing tool: docker" >&2; exit 3; }
 py="$(command -v python3 || command -v python || true)"
 [ -n "$py" ] || { echo "missing tool: python3" >&2; exit 3; }
@@ -88,6 +98,12 @@ mkdir -p "$out"
 env_file="$work/load.env"
 compose=(docker compose -p p2p-load -f "$repo/deploy/compose.yml" -f "$repo/deploy/compose.multi.yml"
     -f "$repo/deploy/compose.load.yml" --env-file "$env_file")
+if [ -n "$real_model" ]; then
+    # The host-Ollama overlays go before the env file option; order matters for !override.
+    compose=(docker compose -p p2p-load -f "$repo/deploy/compose.yml" -f "$repo/deploy/compose.multi.yml"
+        -f "$repo/deploy/compose.host-ollama.yml" -f "$repo/deploy/compose.load.yml"
+        -f "$repo/deploy/compose.load-real.yml" --env-file "$env_file")
+fi
 sampler="" chaos_pid=""
 # TEST ONLY image with `tc` for --chaos delay (deploy/Dockerfile.netem); removed at cleanup.
 netem_img="p2p-load/netem:local"
@@ -113,12 +129,15 @@ import secrets, sys
 v = lambda: secrets.token_urlsafe(32)
 lines = ["GATEWAY_ADMIN_KEY=" + v(), "GATEWAY_ENROLL_TOKEN=" + v(), "GATEWAY_SIGNING_KEY=" + v(),
          "GATEWAY_METRICS_TOKEN=" + v(), "NODE_LANG=" + sys.argv[2]]
+if sys.argv[4]:
+    # The real model both nodes serve (already checked against the name allow-list above).
+    lines += ["P2P_MODEL=" + sys.argv[4]]
 if sys.argv[1] == "capacity":
     # SECURITY-WARNING: TEST ONLY flood limits for the throwaway stack (NIST SC-5).
     lines += ["LOAD_KEY_RATE_RPS=10000", "LOAD_KEY_RATE_BURST=20000", "LOAD_IP_RATE_RPS=10000",
               "LOAD_IP_RATE_BURST=20000", "LOAD_MAX_CONCURRENT_PER_KEY=512", "LOAD_MAX_CONCURRENT_GLOBAL=1024"]
 open(sys.argv[3], "w").write("\n".join(lines) + "\n")
-' "$mode" "$lang" "$env_file"
+' "$mode" "$lang" "$env_file" "$real_model"
 
 "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
 if [ "$chaos" = delay ]; then
@@ -210,7 +229,7 @@ set +e
     . "$env_file"
     set +a
     exec "$py" -I "$repo/scripts/load_test.py" --gateway "http://127.0.0.1:${LOAD_API_PORT:-18080}" \
-        --model mock-model:1b --duration "$duration" --concurrency "$concurrency" --rate "$rate" \
+        --model "$model" --duration "$duration" --concurrency "$concurrency" --rate "$rate" \
         --keys "$keys" --window "$window" --out "$out/report.json" "${extra[@]}"
 ) | tee "$out/load.log"
 rc="${PIPESTATUS[0]}"

@@ -1,0 +1,21 @@
+load: 2 clients, 2 keys, 900s, stream=mixed, model=qwen2.5-coder:7b
+requests 3917  ok 9  expected refusals 3814  errors 94  error rate 0.0240  4.35 req/s
+latency ok: p50 5055.8 ms  p95 12700.3 ms  p99 14111.7 ms  max 14464.5 ms
+by status: 200=9, 502=94, 503=3814
+  window   0 +     0s     240 req     3 err  p95 9997.2 ms
+  window   1 +    60s     168 req     7 err  p95 13991.7 ms
+  window   2 +   120s     267 req     6 err  p95 None ms
+  window   3 +   180s     267 req     6 err  p95 None ms
+  window   4 +   240s     257 req     8 err  p95 None ms
+  window   5 +   300s     267 req     6 err  p95 None ms
+  window   6 +   360s     267 req     6 err  p95 None ms
+  window   7 +   420s     268 req     6 err  p95 None ms
+  window   8 +   480s     266 req     6 err  p95 None ms
+  window   9 +   540s     268 req     6 err  p95 None ms
+  window  10 +   600s     256 req     8 err  p95 None ms
+  window  11 +   660s     270 req     4 err  p95 None ms
+  window  12 +   720s     278 req     6 err  p95 None ms
+  window  13 +   780s     340 req     8 err  p95 None ms
+  window  14 +   840s     238 req     8 err  p95 None ms
+  window  15 +   900s       0 req     0 err  p95 None ms
+VERDICT fail: error rate 0.0240 > 0.02

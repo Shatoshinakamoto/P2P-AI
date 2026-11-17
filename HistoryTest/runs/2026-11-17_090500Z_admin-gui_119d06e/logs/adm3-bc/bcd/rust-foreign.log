@@ -1,0 +1,3 @@
+p2p-gateway listening on 127.0.0.1:59482
+2026-11-17T09:07:26Z WARN request request_id=req-cb093ac789375df9 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+2026-11-17T09:07:26Z INFO request request_id=req-e774563b0953f474 method=GET route=ui path=/admin status=200 duration_ms=0 client_ip=127.0.0.1

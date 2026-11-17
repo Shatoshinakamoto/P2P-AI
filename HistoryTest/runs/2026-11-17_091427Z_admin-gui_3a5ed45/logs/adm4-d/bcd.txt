@@ -1,0 +1,5 @@
+== D: admin page at 390 px
+FAIL: go: browser run: Error: browserType.launch: Target page, context or browser has been closed
+FAIL: python: browser run: Error: browserType.launch: Target page, context or browser has been closed
+summary: 0 passed, 2 failed, 0 skipped
+bcd-exit 1 

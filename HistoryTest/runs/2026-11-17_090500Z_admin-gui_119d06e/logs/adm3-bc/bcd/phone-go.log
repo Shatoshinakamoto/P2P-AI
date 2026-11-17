@@ -1,0 +1,2 @@
+FAIL: browser run: Error: browserType.launch: Chromium distribution 'msedge' is not found at C:\Users\[REDACTED:username]\AppData\Local\Temp\admin-replicas-qcn_4yw_\Microsoft\Edge\Application\msedge.exe
+Run "npx playwright install msedge"

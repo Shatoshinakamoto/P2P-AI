@@ -1,0 +1,11 @@
+id: 2026-11-17_090500Z_admin-gui_119d06e
+verdict: partial
+verdict_reason: not recorded
+passed: 28
+failed: 2
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 119d06e
+machine: pc

@@ -1,0 +1,120 @@
+{
+  "config": {
+    "concurrency": 2,
+    "duration_s": 300,
+    "rate": 0.5,
+    "keys": 2,
+    "stream": "mixed",
+    "max_tokens": 32,
+    "model": "qwen2.5-coder:7b",
+    "allow_status": [
+      429,
+      503
+    ],
+    "max_error_rate": 0.02,
+    "max_p95_ms": 0.0,
+    "min_ok_rps": 0.0,
+    "require_recovery": false,
+    "gateway": "http://127.0.0.1:18080"
+  },
+  "elapsed_s": 302.0,
+  "requests": 1487,
+  "ok": 2,
+  "expected_refusals": 1437,
+  "errors": 48,
+  "error_rate": 0.03228,
+  "throughput_rps": 4.92,
+  "ok_rps": 0.01,
+  "by_status": {
+    "200": 2,
+    "502": 48,
+    "503": 1437
+  },
+  "latency_ok_total": {
+    "count": 2,
+    "mean_ms": 7387.5,
+    "p50_ms": 7387.5,
+    "p95_ms": 7416.2,
+    "p99_ms": 7418.8,
+    "max_ms": 7419.4
+  },
+  "latency_ok_first_chunk": {
+    "count": 1,
+    "mean_ms": 7419.1,
+    "p50_ms": 7419.1,
+    "p95_ms": 7419.1,
+    "p99_ms": 7419.1,
+    "max_ms": 7419.1
+  },
+  "windows": [
+    {
+      "window": 0,
+      "start_s": 0,
+      "requests": 221,
+      "errors": 10,
+      "rps": 3.68,
+      "latency_ok": {
+        "count": 2,
+        "mean_ms": 7387.5,
+        "p50_ms": 7387.5,
+        "p95_ms": 7416.2,
+        "p99_ms": 7418.8,
+        "max_ms": 7419.4
+      }
+    },
+    {
+      "window": 1,
+      "start_s": 60,
+      "requests": 348,
+      "errors": 8,
+      "rps": 5.8,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 2,
+      "start_s": 120,
+      "requests": 306,
+      "errors": 10,
+      "rps": 5.1,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 3,
+      "start_s": 180,
+      "requests": 318,
+      "errors": 8,
+      "rps": 5.3,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 4,
+      "start_s": 240,
+      "requests": 292,
+      "errors": 10,
+      "rps": 4.87,
+      "latency_ok": {
+        "count": 0
+      }
+    },
+    {
+      "window": 5,
+      "start_s": 300,
+      "requests": 2,
+      "errors": 2,
+      "rps": 0.03,
+      "latency_ok": {
+        "count": 0
+      }
+    }
+  ],
+  "verdict": "fail",
+  "failed_checks": [
+    "error rate 0.0323 > 0.02"
+  ]
+}

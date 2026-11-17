@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "070428d3fafc0cb81fbde37f6708167edbdca925d2d6055bb9cc2bcacda7ab59",
+   "size": 2991
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "40803696a2e4793333bd9544f26152f925c05d7754643065a4ce16e6ed679632",
+   "size": 125
+  },
+  "logs/rm2-real-model-go/out/load.log": {
+   "sha256": "8b53cbcac64b111dede67feb5ac38126fb86407d17ddd666cde4c813e9a3576b",
+   "size": 654
+  },
+  "logs/rm2-real-model-go/out/metrics-end.txt": {
+   "sha256": "f67eff1f92550a375438de0651997add5ff0430e0638c38c54bccc2c0b7c9ce1",
+   "size": 561
+  },
+  "logs/rm2-real-model-go/out/report.json": {
+   "sha256": "e5f42c6bfae24eefaaa33c2baca5e295baf669112be39c40338666f74eda3820",
+   "size": 2247
+  },
+  "logs/rm2-real-model-go/out/stack.log": {
+   "sha256": "50b2ebe6ae2f515f865d5088e5583ce2f64079722d1c552c1d7a575526d87342",
+   "size": 425572
+  },
+  "logs/rm2-real-model-go/out/stats.csv": {
+   "sha256": "5ac66e3ff1462981564e46b17a0739702975bd0efa94595bed25e1230388fca3",
+   "size": 2963
+  },
+  "logs/rm2-real-model-go/out/up.log": {
+   "sha256": "877878c4f11e7a9713d71dec3df97bd4ae8e7a0f789b65ad0d85fa17cbe985bc",
+   "size": 11120
+  },
+  "logs/rm2-real-model-go/run.txt": {
+   "sha256": "7e49dfa5be26289b998623329318f1d56fbb621249510419acbc06e68d8604f7",
+   "size": 801
+  },
+  "results/summary.txt": {
+   "sha256": "14ba5757b896cf0495a4e8f9a5abf3310692262013084eef44dbaeb4bd9c639a",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd135dcb10cb37c167ce9a9ff5c061a9ad2ae9da0ae0bb8183e60022a58d7e75",
+  "run_id": "2026-11-17_124415Z_load_119d06e"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T13:19:03Z",
+  "commit": "119d06e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:07:30Z",
+  "dirty": false,
+  "duration_s": 330.0,
+  "exit_code": null,
+  "failed": 48,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130730Z_load_119d06e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/rm2-real-model-go/out/stack.log": {
+    "private-ip": 1493
+   }
+  },
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\rm2",
+  "title": "Real-model load run 2: two Go nodes, qwen2.5-coder:7b on the host Ollama, 5 minutes",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
