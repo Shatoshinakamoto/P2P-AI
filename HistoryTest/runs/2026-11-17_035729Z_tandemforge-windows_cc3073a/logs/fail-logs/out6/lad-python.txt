@@ -1,0 +1,6 @@
+RESULT {"rc": 3221225794, "last_error": 0}
+
+--stderr--
+createprocess ok=1 err=0
+
+rc=0

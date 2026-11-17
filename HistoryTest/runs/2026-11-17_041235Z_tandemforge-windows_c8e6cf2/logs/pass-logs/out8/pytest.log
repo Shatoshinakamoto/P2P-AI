@@ -1,0 +1,578 @@
+........................................................................ [ 39%]
+................................F...........F..FF.FF.......F..........FF [ 78%]
+FF.....................................                                  [100%]
+================================== FAILURES ===================================
+___________________ test_allow_entry_canonical_and_checked ____________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_allow_entry_canonical_and0')
+
+    def test_allow_entry_canonical_and_checked(tmp_path):
+        exe = make_exe(tmp_path / "tool")
+        link = tmp_path / "tool-link"
+        link.symlink_to(exe)
+>       got = hp.check_command(hp.AllowEntry(str(link)), [])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_hostrun_policy.py:130: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+entry = AllowEntry(path='C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_allow_entry_canonical_and0\\tool-link', sha256='', name='')
+writable_roots = []
+
+    def check_command(entry: AllowEntry, writable_roots: list[str]) -> AllowEntry:
+        """Validate one allow entry and return it with its canonical path.
+    
+        Raises:
+            PolicyError: not an absolute path to an executable regular file; on the
+                deny floor; writable by group or others; owned by another account
+                (other than root); inside a folder a job can change; or the pin is
+                malformed or does not match.
+    
+        Security: a job can only start files it cannot replace (CWE-732, CWE-367).
+        """
+        given = entry.path
+        canonical = _canonical_abs(given, "allow path")
+        alias = entry.name or os.path.basename(given)
+        if not isinstance(alias, str) or not _NAME_RE.match(alias):
+            raise PolicyError("allow name must be a plain file name")
+        for name in (alias, os.path.basename(given), os.path.basename(canonical)):
+            if on_deny_floor(name):
+                raise PolicyError(
+                    f"{os.path.basename(given)} is on the deny floor (shells, privilege and network tools)"
+                )
+        try:
+            info = os.stat(canonical)
+        except OSError:
+            raise PolicyError(
+                f"allow path {os.path.basename(given)} does not exist"
+            ) from None
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+>           raise PolicyError(
+                f"allow path {os.path.basename(given)} is not an executable file"
+            )
+E           tandemforge.hostrun.policy.PolicyError: allow path tool-link is not an executable file
+
+src\tandemforge\hostrun\policy.py:571: PolicyError
+________________ test_protected_paths_cover_keys_and_app_data _________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_protected_paths_cover_key0/home')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000293125BC9E0>
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_protected_paths_cover_key0')
+
+    def test_protected_paths_cover_keys_and_app_data(home, monkeypatch, tmp_path):
+        monkeypatch.setenv("TANDEMFORGE_DB", str(tmp_path / "data" / "tf.db"))
+        got = hp.protected_paths((str(tmp_path / "node"),))
+        for rel in (
+            ".ssh",
+            ".gnupg",
+            ".aws",
+            ".config/gcloud",
+            ".kube",
+            ".docker",
+            ".mozilla",
+            ".config/google-chrome",
+            ".password-store",
+            ".local/share/keyrings",
+            "Library/Keychains",
+        ):
+>           assert os.path.realpath(home / rel) in got
+E           AssertionError: assert 'C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_protected_paths_cover_key0\\home\\.ssh' in ['C:\\Users\\<user>\\.aws', 'C:\\Users\\<user>\\.azure', 'C:\\Users\\<user>\\.cargo\\credentials', 'C:\\Users\\<user>\\.cargo\\credentials.toml', 'C:\\Users\\<user>\\.config\\BraveSoftware', 'C:\\Users\\<user>\\.config\\chromium', ...]
+E            +  where 'C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_protected_paths_cover_key0\\home\\.ssh' = <function realpath at 0x000002930F949A80>((WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_protected_paths_cover_key0/home') / '.ssh'))
+E            +    where <function realpath at 0x000002930F949A80> = <module 'ntpath' (frozen)>.realpath
+E            +      where <module 'ntpath' (frozen)> = os.path
+
+tests\test_hostrun_policy.py:203: AssertionError
+__________________________ test_scope_refused[home] ___________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_home_0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_home_0')
+case = 'home'
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            "root",
+            "home",
+            "above_home",
+            "etc",
+            "ssh",
+            "inside_ssh",
+            "has_env",
+            "has_key",
+            "env_variant",
+            "bad_access",
+            "missing",
+            "file",
+        ],
+    )
+    def test_scope_refused(home, tmp_path, case):
+        d = home / "work"
+        d.mkdir()
+        path, access = str(d), "read"
+        if case == "root":
+            path = "/"
+        elif case == "home":
+            path = str(home)
+        elif case == "above_home":
+            path = str(tmp_path)
+        elif case == "etc":
+            path = "/etc"
+        elif case == "ssh":
+            (home / ".ssh").mkdir()
+            path = str(home / ".ssh")
+        elif case == "inside_ssh":
+            (home / ".ssh" / "sub").mkdir(parents=True)
+            path = str(home / ".ssh" / "sub")
+        elif case == "has_env":
+            (d / "app").mkdir()
+            (d / "app" / ".env").write_text("TOKEN=x")
+        elif case == "has_key":
+            (d / "id_ed25519").write_text("k")
+        elif case == "env_variant":
+            (d / ".env.production").write_text("x")
+        elif case == "bad_access":
+            access = "write"
+        elif case == "missing":
+            path = str(d / "nope")
+        elif case == "file":
+            (d / "f").write_text("x")
+            path = str(d / "f")
+>       with pytest.raises(hp.PolicyError):
+E       Failed: DID NOT RAISE PolicyError
+
+tests\test_hostrun_policy.py:267: Failed
+_______________________ test_scope_refused[above_home] ________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_above_home_0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_above_home_0')
+case = 'above_home'
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            "root",
+            "home",
+            "above_home",
+            "etc",
+            "ssh",
+            "inside_ssh",
+            "has_env",
+            "has_key",
+            "env_variant",
+            "bad_access",
+            "missing",
+            "file",
+        ],
+    )
+    def test_scope_refused(home, tmp_path, case):
+        d = home / "work"
+        d.mkdir()
+        path, access = str(d), "read"
+        if case == "root":
+            path = "/"
+        elif case == "home":
+            path = str(home)
+        elif case == "above_home":
+            path = str(tmp_path)
+        elif case == "etc":
+            path = "/etc"
+        elif case == "ssh":
+            (home / ".ssh").mkdir()
+            path = str(home / ".ssh")
+        elif case == "inside_ssh":
+            (home / ".ssh" / "sub").mkdir(parents=True)
+            path = str(home / ".ssh" / "sub")
+        elif case == "has_env":
+            (d / "app").mkdir()
+            (d / "app" / ".env").write_text("TOKEN=x")
+        elif case == "has_key":
+            (d / "id_ed25519").write_text("k")
+        elif case == "env_variant":
+            (d / ".env.production").write_text("x")
+        elif case == "bad_access":
+            access = "write"
+        elif case == "missing":
+            path = str(d / "nope")
+        elif case == "file":
+            (d / "f").write_text("x")
+            path = str(d / "f")
+>       with pytest.raises(hp.PolicyError):
+E       Failed: DID NOT RAISE PolicyError
+
+tests\test_hostrun_policy.py:267: Failed
+___________________________ test_scope_refused[ssh] ___________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_ssh_0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_ssh_0')
+case = 'ssh'
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            "root",
+            "home",
+            "above_home",
+            "etc",
+            "ssh",
+            "inside_ssh",
+            "has_env",
+            "has_key",
+            "env_variant",
+            "bad_access",
+            "missing",
+            "file",
+        ],
+    )
+    def test_scope_refused(home, tmp_path, case):
+        d = home / "work"
+        d.mkdir()
+        path, access = str(d), "read"
+        if case == "root":
+            path = "/"
+        elif case == "home":
+            path = str(home)
+        elif case == "above_home":
+            path = str(tmp_path)
+        elif case == "etc":
+            path = "/etc"
+        elif case == "ssh":
+            (home / ".ssh").mkdir()
+            path = str(home / ".ssh")
+        elif case == "inside_ssh":
+            (home / ".ssh" / "sub").mkdir(parents=True)
+            path = str(home / ".ssh" / "sub")
+        elif case == "has_env":
+            (d / "app").mkdir()
+            (d / "app" / ".env").write_text("TOKEN=x")
+        elif case == "has_key":
+            (d / "id_ed25519").write_text("k")
+        elif case == "env_variant":
+            (d / ".env.production").write_text("x")
+        elif case == "bad_access":
+            access = "write"
+        elif case == "missing":
+            path = str(d / "nope")
+        elif case == "file":
+            (d / "f").write_text("x")
+            path = str(d / "f")
+>       with pytest.raises(hp.PolicyError):
+E       Failed: DID NOT RAISE PolicyError
+
+tests\test_hostrun_policy.py:267: Failed
+_______________________ test_scope_refused[inside_ssh] ________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_inside_ssh_0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_refused_inside_ssh_0')
+case = 'inside_ssh'
+
+    @pytest.mark.parametrize(
+        "case",
+        [
+            "root",
+            "home",
+            "above_home",
+            "etc",
+            "ssh",
+            "inside_ssh",
+            "has_env",
+            "has_key",
+            "env_variant",
+            "bad_access",
+            "missing",
+            "file",
+        ],
+    )
+    def test_scope_refused(home, tmp_path, case):
+        d = home / "work"
+        d.mkdir()
+        path, access = str(d), "read"
+        if case == "root":
+            path = "/"
+        elif case == "home":
+            path = str(home)
+        elif case == "above_home":
+            path = str(tmp_path)
+        elif case == "etc":
+            path = "/etc"
+        elif case == "ssh":
+            (home / ".ssh").mkdir()
+            path = str(home / ".ssh")
+        elif case == "inside_ssh":
+            (home / ".ssh" / "sub").mkdir(parents=True)
+            path = str(home / ".ssh" / "sub")
+        elif case == "has_env":
+            (d / "app").mkdir()
+            (d / "app" / ".env").write_text("TOKEN=x")
+        elif case == "has_key":
+            (d / "id_ed25519").write_text("k")
+        elif case == "env_variant":
+            (d / ".env.production").write_text("x")
+        elif case == "bad_access":
+            access = "write"
+        elif case == "missing":
+            path = str(d / "nope")
+        elif case == "file":
+            (d / "f").write_text("x")
+            path = str(d / "f")
+>       with pytest.raises(hp.PolicyError):
+E       Failed: DID NOT RAISE PolicyError
+
+tests\test_hostrun_policy.py:267: Failed
+___________________ test_scope_link_to_protected_is_refused ___________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_scope_link_to_protected_i0/home')
+
+    def test_scope_link_to_protected_is_refused(home):
+        (home / ".ssh").mkdir()
+        (home / "keys").symlink_to(home / ".ssh")
+>       with pytest.raises(hp.PolicyError):
+E       Failed: DID NOT RAISE PolicyError
+
+tests\test_hostrun_policy.py:281: Failed
+________________________________ test_resolver ________________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_resolver0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_resolver0')
+
+    def test_resolver(home, tmp_path):
+        bindir = tmp_path / "bin"
+        bindir.mkdir()
+        tool = make_exe(bindir / "tool")
+        pinned = make_exe(bindir / "pinned", body=b"#!/bin/false\n#pinned\n")
+        py = make_exe(bindir / "python3")
+        sha = hashlib.sha256((bindir / "pinned").read_bytes()).hexdigest()
+>       pol = hp.validate(
+            hp.ExecPolicy.from_json(
+                {
+                    "enabled": True,
+                    "allow": [tool, {"path": pinned, "sha256": sha}, py],
+                    "deny": ["blocked"],
+                }
+            )
+        )
+
+tests\test_hostrun_policy.py:324: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\tandemforge\hostrun\policy.py:704: in validate
+    allow = [check_command(a, writable) for a in policy.allow]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+entry = AllowEntry(path='C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_resolver0\\bin\\tool', sha256='', name='')
+writable_roots = []
+
+    def check_command(entry: AllowEntry, writable_roots: list[str]) -> AllowEntry:
+        """Validate one allow entry and return it with its canonical path.
+    
+        Raises:
+            PolicyError: not an absolute path to an executable regular file; on the
+                deny floor; writable by group or others; owned by another account
+                (other than root); inside a folder a job can change; or the pin is
+                malformed or does not match.
+    
+        Security: a job can only start files it cannot replace (CWE-732, CWE-367).
+        """
+        given = entry.path
+        canonical = _canonical_abs(given, "allow path")
+        alias = entry.name or os.path.basename(given)
+        if not isinstance(alias, str) or not _NAME_RE.match(alias):
+            raise PolicyError("allow name must be a plain file name")
+        for name in (alias, os.path.basename(given), os.path.basename(canonical)):
+            if on_deny_floor(name):
+                raise PolicyError(
+                    f"{os.path.basename(given)} is on the deny floor (shells, privilege and network tools)"
+                )
+        try:
+            info = os.stat(canonical)
+        except OSError:
+            raise PolicyError(
+                f"allow path {os.path.basename(given)} does not exist"
+            ) from None
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+>           raise PolicyError(
+                f"allow path {os.path.basename(given)} is not an executable file"
+            )
+E           tandemforge.hostrun.policy.PolicyError: allow path tool is not an executable file
+
+src\tandemforge\hostrun\policy.py:571: PolicyError
+____________________ test_bare_name_as_given_and_canonical ____________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_bare_name_as_given_and_ca0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_bare_name_as_given_and_ca0')
+
+    def test_bare_name_as_given_and_canonical(home, tmp_path):
+        real = make_exe(tmp_path / "python3.13")
+        (tmp_path / "python3").symlink_to(real)
+>       pol = hp.validate(
+            hp.ExecPolicy.from_json({"enabled": True, "allow": [str(tmp_path / "python3")]})
+        )
+
+tests\test_hostrun_policy.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\tandemforge\hostrun\policy.py:704: in validate
+    allow = [check_command(a, writable) for a in policy.allow]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+entry = AllowEntry(path='C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_bare_name_as_given_and_ca0\\python3', sha256='', name='')
+writable_roots = []
+
+    def check_command(entry: AllowEntry, writable_roots: list[str]) -> AllowEntry:
+        """Validate one allow entry and return it with its canonical path.
+    
+        Raises:
+            PolicyError: not an absolute path to an executable regular file; on the
+                deny floor; writable by group or others; owned by another account
+                (other than root); inside a folder a job can change; or the pin is
+                malformed or does not match.
+    
+        Security: a job can only start files it cannot replace (CWE-732, CWE-367).
+        """
+        given = entry.path
+        canonical = _canonical_abs(given, "allow path")
+        alias = entry.name or os.path.basename(given)
+        if not isinstance(alias, str) or not _NAME_RE.match(alias):
+            raise PolicyError("allow name must be a plain file name")
+        for name in (alias, os.path.basename(given), os.path.basename(canonical)):
+            if on_deny_floor(name):
+                raise PolicyError(
+                    f"{os.path.basename(given)} is on the deny floor (shells, privilege and network tools)"
+                )
+        try:
+            info = os.stat(canonical)
+        except OSError:
+            raise PolicyError(
+                f"allow path {os.path.basename(given)} does not exist"
+            ) from None
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+>           raise PolicyError(
+                f"allow path {os.path.basename(given)} is not an executable file"
+            )
+E           tandemforge.hostrun.policy.PolicyError: allow path python3 is not an executable file
+
+src\tandemforge\hostrun\policy.py:571: PolicyError
+_____________________________ test_deny_list_wins _____________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_deny_list_wins0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_deny_list_wins0')
+
+    def test_deny_list_wins(home, tmp_path):
+        tool = make_exe(tmp_path / "tool")
+>       pol = hp.validate(
+            hp.ExecPolicy.from_json({"enabled": True, "allow": [tool], "deny": [tool]})
+        )
+
+tests\test_hostrun_policy.py:380: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\tandemforge\hostrun\policy.py:704: in validate
+    allow = [check_command(a, writable) for a in policy.allow]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+entry = AllowEntry(path='C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_deny_list_wins0\\tool', sha256='', name='')
+writable_roots = []
+
+    def check_command(entry: AllowEntry, writable_roots: list[str]) -> AllowEntry:
+        """Validate one allow entry and return it with its canonical path.
+    
+        Raises:
+            PolicyError: not an absolute path to an executable regular file; on the
+                deny floor; writable by group or others; owned by another account
+                (other than root); inside a folder a job can change; or the pin is
+                malformed or does not match.
+    
+        Security: a job can only start files it cannot replace (CWE-732, CWE-367).
+        """
+        given = entry.path
+        canonical = _canonical_abs(given, "allow path")
+        alias = entry.name or os.path.basename(given)
+        if not isinstance(alias, str) or not _NAME_RE.match(alias):
+            raise PolicyError("allow name must be a plain file name")
+        for name in (alias, os.path.basename(given), os.path.basename(canonical)):
+            if on_deny_floor(name):
+                raise PolicyError(
+                    f"{os.path.basename(given)} is on the deny floor (shells, privilege and network tools)"
+                )
+        try:
+            info = os.stat(canonical)
+        except OSError:
+            raise PolicyError(
+                f"allow path {os.path.basename(given)} does not exist"
+            ) from None
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+>           raise PolicyError(
+                f"allow path {os.path.basename(given)} is not an executable file"
+            )
+E           tandemforge.hostrun.policy.PolicyError: allow path tool is not an executable file
+
+src\tandemforge\hostrun\policy.py:571: PolicyError
+_____________________________ test_save_and_load ______________________________
+
+home = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_save_and_load0/home')
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-213/test_save_and_load0')
+
+    def test_save_and_load(home, tmp_path):
+        folder = tmp_path / "node"
+        folder.mkdir(mode=0o700)
+        tool = make_exe(tmp_path / "tool")
+        data = home / "data"
+        data.mkdir()
+>       saved = hp.save(
+            str(folder),
+            hp.ExecPolicy.from_json(
+                {
+                    "enabled": True,
+                    "allow": [tool],
+                    "scopes": [{"path": str(data), "access": "read-write"}],
+                }
+            ),
+        )
+
+tests\test_hostrun_policy.py:392: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\tandemforge\hostrun\policy.py:823: in save
+    checked = validate(policy, (folder,))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\tandemforge\hostrun\policy.py:704: in validate
+    allow = [check_command(a, writable) for a in policy.allow]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+entry = AllowEntry(path='C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_save_and_load0\\tool', sha256='', name='')
+writable_roots = ['C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-213\\test_save_and_load0\\home\\data']
+
+    def check_command(entry: AllowEntry, writable_roots: list[str]) -> AllowEntry:
+        """Validate one allow entry and return it with its canonical path.
+    
+        Raises:
+            PolicyError: not an absolute path to an executable regular file; on the
+                deny floor; writable by group or others; owned by another account
+                (other than root); inside a folder a job can change; or the pin is
+                malformed or does not match.
+    
+        Security: a job can only start files it cannot replace (CWE-732, CWE-367).
+        """
+        given = entry.path
+        canonical = _canonical_abs(given, "allow path")
+        alias = entry.name or os.path.basename(given)
+        if not isinstance(alias, str) or not _NAME_RE.match(alias):
+            raise PolicyError("allow name must be a plain file name")
+        for name in (alias, os.path.basename(given), os.path.basename(canonical)):
+            if on_deny_floor(name):
+                raise PolicyError(
+                    f"{os.path.basename(given)} is on the deny floor (shells, privilege and network tools)"
+                )
+        try:
+            info = os.stat(canonical)
+        except OSError:
+            raise PolicyError(
+                f"allow path {os.path.basename(given)} does not exist"
+            ) from None
+        if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o111:
+>           raise PolicyError(
+                f"allow path {os.path.basename(given)} is not an executable file"
+            )
+E           tandemforge.hostrun.policy.PolicyError: allow path tool is not an executable file
+
+src\tandemforge\hostrun\policy.py:571: PolicyError
+11 failed, 172 passed in 2.39s

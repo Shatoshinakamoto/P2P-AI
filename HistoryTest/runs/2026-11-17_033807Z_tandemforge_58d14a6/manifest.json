@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26221db1f18fb8fb7d60909404b15b81bff243e5fbee9705a50fd5440a109660",
+   "size": 2279
+  },
+  "artifacts/session_e2e_as_nobody.sh": {
+   "sha256": "07c15b3db628ac1880f1dd0b650ad82a77d8ec5d7d8a21dd2dbf3348fe24f18e",
+   "size": 1035
+  },
+  "artifacts/tf_session_e2e.py": {
+   "sha256": "e80a9d803e692bb0e0ace0926ce549eb98987f4729c488b5edbecaee7f6e4946",
+   "size": 7580
+  },
+  "command.txt": {
+   "sha256": "c6c2f95ccc51ada7931f74854ef05f10147b51b096128aeca0a17540154ba079",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "775572a59a50f308b321308ce7fd3ffe8c96b948adb9291c4fe92e2e11977b3f",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "4c506c89ab1708598f7aecc0b57549c083b45383075a3d90a3026d4637e7ec78",
+   "size": 877
+  },
+  "results/summary.txt": {
+   "sha256": "6aad36f21a674a04c58784022e561611004cc4b158aa46f9c9f7d627b1bbbca6",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43e97ae309c582f056f092a22bf307ba3d05c6d44944287aa751b31316f35903",
+  "run_id": "2026-11-17_033735Z_tandemforge_e2874b5"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "58d14a6",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:38:07Z",
+  "dirty": false,
+  "duration_s": 5.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "e2874b5",
+  "id": "2026-11-17_033807Z_tandemforge_58d14a6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_session_e2e.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "TandemForge interop thread: phase 5a process sessions",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Process sessions end to end through the embedded P2P-AI node (host-os, as an ordinary user)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -139,7 +139,7 @@ nodes; below).
 `model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
-(process sessions; Go node only so far; below).
+(process sessions; Go and Python nodes; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -191,7 +191,7 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
-`run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
+`run_job` (all five nodes; the Python node lists `inputs_v1` and `sessions_v1` in `node_features` and refuses `workspace` with `failed_precondition`; the TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
 (`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
@@ -264,7 +264,7 @@ running; the runner then remembers the id for 2 minutes, so a `run_job` that arr
 with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
 carries `evidence.status: "cancelled"`.
 
-`session_open` / `session_op` (Go node only so far; `docs/features/sandbox-sessions.md`): process sessions in the
+`session_open` / `session_op` (Go and Python nodes; `docs/features/sandbox-sessions.md`): process sessions in the
 sandbox runner. Without `sandbox_socket` both answer `permission_denied` / `sandbox_disabled`. With it the node passes
 the **SignedEnvelope unchanged** to `POST /v1/sandbox/session/open` (adding `input_data` and `workspace_files` exactly
 as for a `run_job`) or `POST /v1/sandbox/session/op`, and answers `command_result{ok:true, result:{session}}` or

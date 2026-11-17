@@ -1,14 +1,86 @@
 ## 2026-11-17 - Plan for an agentic IDE (docs only)
 
-Requested by Pheonix on 2026-11-17. Nothing is built; four decisions are pending.
+Requested by Pheonix on 2026-11-17. Nothing is built. Pheonix answered D1-D4 the same day (ADR-029): Monaco with
+VS Code / VSCodium extension support in Tauri, a side VSCodium / VS Code extension, a new `P2P-AI-IDE` repository,
+configurable local or gateway agent tools, key-per-gateway sign-in now and universal accounts sketched for later.
 
 ### Added
 - `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
   chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
-  gateways, TandemForge reach through gateways, threat model, phases I0-I6 and decisions D1-D4. Linked from `docs/README.md`.
+  gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
 
 ### Test evidence
 - Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing).
+
+## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
+
+Changes are in the TandemForge repository (commit `c8e6cf2`); this repository gets the test evidence and docs.
+
+### Fixed
+- TandemForge's Windows host runner could not start any sandboxed program (missing `LOCALAPPDATA`, and a hidden
+  console the no-child-process policy refuses); jobs now start detached with `LOCALAPPDATA` set.
+- The AppContainer's own folder (a job's `TEMP` on Windows) is emptied after each job and session.
+
+### Security
+- SECURITY-LOG 2026-11-17 (TandemForge Windows sandbox start fixes and shared temp folder).
+
+## 2026-11-17 - TandemForge process sessions (ADR-028 phase 5a)
+
+Changes are in the TandemForge repository (commit `06bc376`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runners offer `sessions_v1` (policy setting `max_session_s`, default 600 s); its embedded Python
+  node forwards sessions (this repository, PR #528).
+
+### Security
+- SECURITY-LOG 2026-11-17 (process sessions).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6` (end to end, 16/16; `..._033735Z_..._e2874b5` is kept and
+  marked invalid), `..._033932Z_..._06bc376` (suite), `..._034053Z_...` (as an ordinary user), `..._034127Z_...` and
+  `..._034128Z_...` (Bandit, Semgrep), `..._033923Z_...` (desktop type check).
+
+## 2026-11-17 - Python node forwards process sessions (sessions_v1)
+
+### Added
+- The Python node (`P2P-AI-Nodes/Python/p2pnode`) forwards `session_open` and `session_op` to its sandbox runner
+  unchanged, as the Go node does, and lists `sessions_v1` in `sandbox.node_features`. A `session_open` gets
+  `input_data` for inputs by reference exactly as a `run_job`. `close` and `stop` are accepted in every mode; other
+  operations follow the mode and origin rule; a workspace snapshot is refused (`failed_precondition`).
+- The node passes through the runner codes `not_found`, `aborted` and `failed_precondition` too (as the Go node).
+- Used by TandemForge, which embeds this node (ADR-028 phase 5).
+
+## 2026-11-17 - TandemForge macOS sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `1378d00`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on macOS: a deny-by-default Seatbelt profile per step (no network or shared memory; reads,
+  writes and execute by path), a 12-check self-test before `host-os`. Written and unit-tested on Linux; not yet run on
+  a Mac.
+
+### Security
+- SECURITY-LOG 2026-11-17 (macOS sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00` (suite), `..._032001Z_...` (as an ordinary user),
+  `..._032030Z_...` and `..._032031Z_...` (Bandit, Semgrep, with triage notes).
+
+## 2026-11-17 - TandemForge Windows sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `f940b5a`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on Windows: AppContainer without capabilities, Job Object limits, no child processes,
+  recorded and revoked folder grants, an 11-check self-test before `host-os`. Written and unit-tested on Linux; not yet
+  run on Windows.
+
+### Security
+- SECURITY-LOG 2026-11-17 (Windows sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a` (suite), `..._031025Z_...` (as an ordinary user),
+  `..._031109Z_...` and `..._031111Z_...` (Bandit, Semgrep, with triage notes).
 
 ## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
 

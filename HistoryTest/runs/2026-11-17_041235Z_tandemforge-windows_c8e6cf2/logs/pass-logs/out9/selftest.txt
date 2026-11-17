@@ -1,0 +1,5 @@
+{"ok": true, "namespaces": false, "landlock_abi": 0, "checks": {"write_workspace": true, "read_workspace": true, "write_outside": true, "read_protected": true, "list_protected": true, "tcp_connect": true, "exec_denied": true, "signal_runner": true, "app_container": true, "memory_limit": true, "kill_on_close": true}, "reason": ""}
+
+--stderr--
+
+rc=0

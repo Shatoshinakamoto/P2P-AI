@@ -1,0 +1,11 @@
+id: 2026-11-17_041235Z_tandemforge-windows_c8e6cf2
+verdict: pass
+verdict_reason: Self-test 11/11 and all Windows and policy tests pass on Windows 11; the container-folder cleanup removes what a job wrote.
+passed: 182
+failed: not recorded
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 252.0
+commit: c8e6cf2
+machine: pc

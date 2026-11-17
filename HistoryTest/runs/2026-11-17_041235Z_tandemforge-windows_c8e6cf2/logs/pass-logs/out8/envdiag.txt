@@ -1,0 +1,10 @@
+TEMP set outside
+TMP set outside
+LOCALAPPDATA set outside
+USERPROFILE unset outside
+temp_write ok
+rc 0
+
+--stderr--
+
+rc=0

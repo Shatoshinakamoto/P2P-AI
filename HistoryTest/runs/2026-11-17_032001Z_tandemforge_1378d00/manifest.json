@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e229df6926a664daf0ce672cbbd3954c285c0a04e0c7f1d423b511cf06b43d94",
+   "size": 1671
+  },
+  "command.txt": {
+   "sha256": "b18df69d3fd1e95d5d43b7594c9d22e67efbeb5adef10c307157fbaa8742a1b6",
+   "size": 306
+  },
+  "environment.md": {
+   "sha256": "904c8d3cef439efc4a7d8e7a303f60f86bc67bee649f8208ff39d535c28acdcd",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5c71fbcaa4b2e452cc86ec5cf489249c2ed4b84f4dc08adf5b003ad0b32f7e2e",
+   "size": 503
+  },
+  "results/summary.txt": {
+   "sha256": "107df288b47abd0085f6b3a5641865cec1bdcfa2457def7177e644b3e737364d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb99f3e28a0d54a4d0a00771b51d218d93983e66ad7984f464e7cd6af987db9f",
+  "run_id": "2026-11-17_031855Z_tandemforge_1378d00"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "1378d00",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:20:01Z",
+  "dirty": false,
+  "duration_s": 19.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_032001Z_tandemforge_1378d00",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread: macOS sandbox adapter",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge host-runner tests as an ordinary user (macOS adapter change)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

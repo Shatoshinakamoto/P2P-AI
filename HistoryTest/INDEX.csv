@@ -851,4 +851,25 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_020432Z_tandemforge_2341627,2026-11-17T02:04:32Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"P2P-AI node page UI flow (Playwright, real backend, fresh node folder)"
 2026-11-17_020441Z_tandemforge_2341627,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the host runner and node code
 2026-11-17_020441Z_tandemforge_2341627-2,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"Semgrep (p/python, p/security-audit) on the host runner and node code"
+<<<<<<< HEAD
 2026-11-17_025908Z_docs_4e61a2b,2026-11-17T02:59:08Z,docs,4e61a2b,claude/project-thread-dfop2y,cloud container,pass,,,,Link check of the agentic IDE plan page
+=======
+2026-11-17_030911Z_tandemforge_f940b5a,2026-11-17T03:09:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the Windows sandbox adapter
+2026-11-17_031025Z_tandemforge_f940b5a,2026-11-17T03:10:25Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (Windows adapter change)
+2026-11-17_031109Z_tandemforge_f940b5a,2026-11-17T03:11:09Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the Windows adapter
+2026-11-17_031111Z_tandemforge_f940b5a,2026-11-17T03:11:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the Windows adapter
+2026-11-17_031855Z_tandemforge_1378d00,2026-11-17T03:18:55Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the macOS sandbox adapter
+2026-11-17_032001Z_tandemforge_1378d00,2026-11-17T03:20:01Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (macOS adapter change)
+2026-11-17_032030Z_tandemforge_1378d00,2026-11-17T03:20:30Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the macOS adapter
+2026-11-17_032031Z_tandemforge_1378d00,2026-11-17T03:20:31Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the macOS adapter
+2026-11-17_033218Z_node-python_7f7e526,2026-11-17T03:32:18Z,node-python,7f7e526,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with session forwarding
+2026-11-17_033735Z_tandemforge_e2874b5,2026-11-17T03:37:35Z,tandemforge,e2874b5,claude/project-thread-c44h2m,cloud container,invalid,0,5,0,"INVALID (Mislabelled and not a test of the intended code: the commit field is the P2P-AI commit e2874b5, not a TandemForge commit, because the step that committed the TandemForge change did not run (a"
+2026-11-17_033807Z_tandemforge_58d14a6,2026-11-17T03:38:07Z,tandemforge,58d14a6,claude/project-thread-c44h2m,cloud container,pass,,,,"Process sessions end to end through the embedded P2P-AI node (host-os, as an ordinary user)"
+2026-11-17_033923Z_tandemforge_06bc376,2026-11-17T03:39:23Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop app type check after the session setting
+2026-11-17_033932Z_tandemforge_06bc376,2026-11-17T03:39:32Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with process sessions
+2026-11-17_034053Z_tandemforge_06bc376,2026-11-17T03:40:53Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner and session tests as an ordinary user
+2026-11-17_034127Z_tandemforge_06bc376,2026-11-17T03:41:27Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with process sessions
+2026-11-17_034128Z_tandemforge_06bc376,2026-11-17T03:41:28Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with process sessions
+2026-11-17_035729Z_tandemforge-windows_cc3073a,2026-11-17T03:57:29Z,tandemforge-windows,cc3073a,TandemForge main cc3073a,user PC (Windows),fail,172,11,,TandemForge Windows sandbox on Windows 11: first run (probe cannot start)
+2026-11-17_041235Z_tandemforge-windows_c8e6cf2,2026-11-17T04:12:35Z,tandemforge-windows,c8e6cf2,TandemForge claude/project-thread-c44h2m (c8e6cf2),user PC (Windows),pass,182,,5,TandemForge Windows sandbox on Windows 11 after the start fixes: self-test 11/11
+>>>>>>> origin/main

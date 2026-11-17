@@ -1,0 +1,198 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1adf7c93b39839f162d770f683b720357bea752f6ad9ac52ca735118ec90900",
+   "size": 5403
+  },
+  "artifacts/fail-scripts/wincheck_tf.py": {
+   "sha256": "69c5b0c4524e5c77cdc8939182c6c7281394b2fcb79d34f833fb802e8e3b9bdd",
+   "size": 2697
+  },
+  "artifacts/fail-scripts/wincheck_tf2.py": {
+   "sha256": "4b650f4ae2b9b14a6af560af2e40854a1cb58131d82606c126fb0b32269baf65",
+   "size": 2397
+  },
+  "artifacts/fail-scripts/wincheck_tf3.py": {
+   "sha256": "467e53a444b324a4a5b9a05dba94c7c8941a8eb425b2005b3b069e00d04e81b9",
+   "size": 3211
+  },
+  "artifacts/fail-scripts/wincheck_tf4.py": {
+   "sha256": "a98a243910069d44b9c5e5cce8704281840deac14161999e25d10335401a2f58",
+   "size": 3256
+  },
+  "artifacts/fail-scripts/wincheck_tf5.py": {
+   "sha256": "91e06f24570561dd52670fba2911948e89e703f5a9b2b0c59327bfc2700439f6",
+   "size": 3324
+  },
+  "artifacts/fail-scripts/wincheck_tf6.py": {
+   "sha256": "96de3da747fc1aed035a60be5c827dace960bea3e971d3f52ade22650b3f2c43",
+   "size": 3406
+  },
+  "artifacts/fail-scripts/wincheck_tf7.py": {
+   "sha256": "741b6b7c928676e4412dc67e68a5884c1cd9cab2129afb884fea9d33ea9bd3ad",
+   "size": 3971
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e6baf0bcac405795473538af7fe19db2298d657c6b6f2c2f1cc5e968b29c89fe",
+   "size": 201
+  },
+  "logs/fail-logs/out/pytest.log": {
+   "sha256": "19acbdb26c707ba3db0fc45f43fedbfe88864a544a0078e6fd3e901a992a1cde",
+   "size": 84
+  },
+  "logs/fail-logs/out/selftest.json": {
+   "sha256": "f3c5e8a4de5dc3740b474e5528dd0d21397539dc7974a3726298c4d580fef726",
+   "size": 449
+  },
+  "logs/fail-logs/out/steps.log": {
+   "sha256": "e5fcf25835ac60f7f5be46bb520520b1ec68520fce187709d9a106c978c2a521",
+   "size": 130
+  },
+  "logs/fail-logs/out2/pytest.log": {
+   "sha256": "19acbdb26c707ba3db0fc45f43fedbfe88864a544a0078e6fd3e901a992a1cde",
+   "size": 84
+  },
+  "logs/fail-logs/out2/selftest.json": {
+   "sha256": "5bfa3ba80c148f3dcca6dadd29754bf8ff8f34d68b9eb49df8c688fdc373bb1c",
+   "size": 3278
+  },
+  "logs/fail-logs/out2/steps.log": {
+   "sha256": "4cf74f9c5657d3883aacd51410feaccf8c2a25f4a6774c2b16466bd0222df581",
+   "size": 82
+  },
+  "logs/fail-logs/out3/diag.txt": {
+   "sha256": "033087fba60190caf86375222b3f042e10b0076b535195e21bfcd5e8ac1ef215",
+   "size": 276
+  },
+  "logs/fail-logs/out3/pytest.log": {
+   "sha256": "2180279d5866f63bd66bcc159c96a343d118626da76e949cb5b19323ea87c46d",
+   "size": 25340
+  },
+  "logs/fail-logs/out3/steps.log": {
+   "sha256": "2e50f50e3aa54589fcd3a3e97c6416f1e38e2b0c1733111641e622c88c3bebed",
+   "size": 74
+  },
+  "logs/fail-logs/out4/steps.log": {
+   "sha256": "9e12d91b0c2a0cc6a71337528c2dd5d9c52ba0425243da9b6d84b7eaefb4d2bc",
+   "size": 3264
+  },
+  "logs/fail-logs/out5/buffer-python.txt": {
+   "sha256": "e4243f688eb587aa8288742a918430aef548d565461926673d143653503fb397",
+   "size": 48
+  },
+  "logs/fail-logs/out5/buffer-whoami.txt": {
+   "sha256": "3514236bb2e525e819e70b34805263b2512e4e7332ce0a67fe662bbc3347a3b2",
+   "size": 20
+  },
+  "logs/fail-logs/out5/clean.txt": {
+   "sha256": "c6da862d5c3425f1c9d72d5dba040027a836c65e8b475cbdbe8b38b147043de3",
+   "size": 9
+  },
+  "logs/fail-logs/out5/none-python.txt": {
+   "sha256": "1f5637204877466392eb378932dc53ffdb9b55405bd2c7af85f4ed5aa89d5848",
+   "size": 46
+  },
+  "logs/fail-logs/out5/none-whoami.txt": {
+   "sha256": "1f5637204877466392eb378932dc53ffdb9b55405bd2c7af85f4ed5aa89d5848",
+   "size": 46
+  },
+  "logs/fail-logs/out5/str-python.txt": {
+   "sha256": "e4243f688eb587aa8288742a918430aef548d565461926673d143653503fb397",
+   "size": 48
+  },
+  "logs/fail-logs/out5/str-whoami.txt": {
+   "sha256": "3514236bb2e525e819e70b34805263b2512e4e7332ce0a67fe662bbc3347a3b2",
+   "size": 20
+  },
+  "logs/fail-logs/out6/both-python.txt": {
+   "sha256": "2c656bac9a05aeaa2cce4e130c487528f6cf9cb85f5ab1104df2c02e6aa4dcf0",
+   "size": 87
+  },
+  "logs/fail-logs/out6/clean.txt": {
+   "sha256": "c6da862d5c3425f1c9d72d5dba040027a836c65e8b475cbdbe8b38b147043de3",
+   "size": 9
+  },
+  "logs/fail-logs/out6/lad-python.txt": {
+   "sha256": "2c656bac9a05aeaa2cce4e130c487528f6cf9cb85f5ab1104df2c02e6aa4dcf0",
+   "size": 87
+  },
+  "logs/fail-logs/out6/up-python.txt": {
+   "sha256": "dd3eec286fc644c29460f56038e9f17c9f6725e0473212d8b63e0db785fd75c9",
+   "size": 131
+  },
+  "logs/fail-logs/out7/all-whoami.txt": {
+   "sha256": "73d685d005a89e7a5f00d22c89fa6ac8c4841080153e6b3b00df9f1df881facb",
+   "size": 84
+  },
+  "logs/fail-logs/out7/child-whoami.txt": {
+   "sha256": "73d685d005a89e7a5f00d22c89fa6ac8c4841080153e6b3b00df9f1df881facb",
+   "size": 84
+  },
+  "logs/fail-logs/out7/clean.txt": {
+   "sha256": "c6da862d5c3425f1c9d72d5dba040027a836c65e8b475cbdbe8b38b147043de3",
+   "size": 9
+  },
+  "logs/fail-logs/out7/hlist-whoami.txt": {
+   "sha256": "c4384e71ba22facf1373ab44870eb47a465fcdf1c4ad5a5efdf60628a4b06327",
+   "size": 85
+  },
+  "logs/fail-logs/out7/none-whoami.txt": {
+   "sha256": "c4384e71ba22facf1373ab44870eb47a465fcdf1c4ad5a5efdf60628a4b06327",
+   "size": 85
+  },
+  "logs/fail-logs/out7/nowin-whoami.txt": {
+   "sha256": "73d685d005a89e7a5f00d22c89fa6ac8c4841080153e6b3b00df9f1df881facb",
+   "size": 84
+  },
+  "logs/fail-logs/out7/ui-whoami.txt": {
+   "sha256": "c4384e71ba22facf1373ab44870eb47a465fcdf1c4ad5a5efdf60628a4b06327",
+   "size": 85
+  },
+  "results/summary.txt": {
+   "sha256": "6db43fd52166d1e5f706cedc00a3dcf04b32da3773f71a4d660e8a2d21585e62",
+   "size": 330
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cdadd208a4932924d9a23807ec213126a54caa03779a0358aeb1935d5c9c9a4",
+  "run_id": "2026-11-17_034128Z_tandemforge_06bc376"
+ },
+ "run": {
+  "area": "tandemforge-windows",
+  "branch_or_pr": "TandemForge main cc3073a",
+  "collected_utc": "2026-11-17T04:20:58Z",
+  "commit": "cc3073a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:57:29Z",
+  "dirty": false,
+  "duration_s": 960.0,
+  "exit_code": null,
+  "failed": 11,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_035729Z_tandemforge-windows_cc3073a",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 172,
+  "record": "imported",
+  "redactions": {
+   "artifacts/fail-scripts/wincheck_tf.py": {
+    "username": 1
+   }
+  },
+  "requested_by": "Join P2P-AI as a node thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Windows sandbox on Windows 11: first run (probe cannot start)",
+  "verdict": "fail",
+  "verdict_reason": "The sandbox could not start any program on Windows 11 at this commit; fail closed held (no host-os offered)."
+ },
+ "schema": 1
+}
