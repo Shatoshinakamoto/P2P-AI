@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bce7088f0ebb5486dd3c3806c10fe005e439a612fdf041ddc2383eaeceaa6b95",
+   "size": 1606
+  },
+  "command.txt": {
+   "sha256": "707062eee0a30a80f383a9971bf1af747cfbcf0acfba2c12c4df93c580ed6c26",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "1773dab6ca78e192e59ebee0ed6e9a65deb5c3405e9aa6b65268948fa246fc43",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e53e4674f3d013db10bc069003255f4214f8e446340e0e13c004c79052ec5760",
+   "size": 581
+  },
+  "results/summary.txt": {
+   "sha256": "626f907a59026ee9adb3e5ef60c4724bf4c0aa7508ba0812c6000bbac6a696bb",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ecd7482c1c89ac7b69d38ff342c22ba143ecde820f74e50d0dd7d05c7dc77304",
+  "run_id": "2026-11-17_194116Z_accounts_76ed3dd"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "76ed3dded692fd8fa55cf3c41ee48b9faf3f1811",
+  "count_unit": "",
+  "date_utc": "2026-11-17T19:42:19Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_194219Z_accounts_76ed3dd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Passkey sign-in in headless Chromium with a virtual authenticator, real p2p-accounts binary",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

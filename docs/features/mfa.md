@@ -90,7 +90,9 @@ None added (Node `crypto`).
 
 ## Limitations and known risks
 * **TOTP is phishable.** A real-time phishing proxy can relay a code. WebAuthn/passkeys would resist that
-  (AAL3-capable). `TODO(security)`: add WebAuthn as a second method.
+  (AAL3-capable). `TODO(security)`: add WebAuthn as a second method. The universal account service has passkeys
+  since 2026-11-17 ([account-service.md](account-service.md#passkeys-webauthn)); this web app gets them when it signs in
+  through the account service (phase A3) or by its own build.
 * **No QR code.** The setup screen shows the key and an `otpauth://` link; most apps accept either. A QR code
   needs a renderer (a dependency or a small encoder) and was left out.
 * **API keys bypass the second factor** by design (they are a separate credential). Revoke them when MFA is

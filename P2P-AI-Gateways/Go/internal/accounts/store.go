@@ -41,6 +41,21 @@ type Account struct {
 	TOTPLastStep int64  `json:"totp_last_step,omitempty"`
 	// MustChange is set on operator-created accounts until the person picks their own password.
 	MustChange bool `json:"must_change,omitempty"`
+	// Passkeys are the account's WebAuthn credentials (passkeys.go), at most maxPasskeys.
+	Passkeys []*Passkey `json:"passkeys,omitempty"`
+}
+
+// Passkey is one registered WebAuthn credential. Only public data is stored: the private key never
+// leaves the authenticator, so a stolen state file cannot sign anyone in with it.
+type Passkey struct {
+	ID        string `json:"id"`         // credential id, base64url without padding
+	PublicKey string `json:"public_key"` // SubjectPublicKeyInfo DER, base64url
+	Alg       int64  `json:"alg"`        // COSE algorithm: -7 ES256, -8 EdDSA, -257 RS256
+	SignCount uint32 `json:"sign_count"`
+	Synced    bool   `json:"synced"` // backup eligible (synced by a platform or password manager)
+	Name      string `json:"name"`
+	Created   int64  `json:"created"`
+	LastUsed  int64  `json:"last_used"`
 }
 
 // Session is one signed-in app install (a "device" in the design): it holds one refresh token.
@@ -80,6 +95,7 @@ type Store struct {
 	byEmail  map[string]*Account
 	sessions map[string]*Session // by id
 	byDigest map[string]*Session // current and previous digests
+	byCred   map[string]*Account // passkey credential id -> account
 	revoked  []Revocation
 }
 
@@ -89,7 +105,7 @@ func OpenStore(dir string) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{path: filepath.Join(dir, "accounts.json"), accounts: map[string]*Account{}, byEmail: map[string]*Account{},
-		sessions: map[string]*Session{}, byDigest: map[string]*Session{}}
+		sessions: map[string]*Session{}, byDigest: map[string]*Session{}, byCred: map[string]*Account{}}
 	f, err := os.Open(s.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return s, s.saveLocked()
@@ -117,6 +133,17 @@ func OpenStore(dir string) (*Store, error) {
 		}
 		s.accounts[a.ID] = a
 		s.byEmail[a.Email] = a
+		// SECURITY: every stored passkey must be well formed and unique; a damaged entry stops start-up
+		// rather than leaving a credential that might verify the wrong way (fail closed, CWE-636).
+		if len(a.Passkeys) > maxPasskeys {
+			return nil, fmt.Errorf("%s is damaged: too many passkeys", s.path)
+		}
+		for _, pk := range a.Passkeys {
+			if pk == nil || !validStoredPasskey(pk) || s.byCred[pk.ID] != nil {
+				return nil, fmt.Errorf("%s is damaged: bad or duplicate passkey", s.path)
+			}
+			s.byCred[pk.ID] = a
+		}
 	}
 	for _, x := range st.Sessions {
 		if x == nil || s.accounts[x.AccountID] == nil || len(x.Digest) != 64 {

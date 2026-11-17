@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a6d8beb20faa66f4ce83986149d3b7e601e304c4746cb1e8fde42e84f4f4d37",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "2f9aea1539117f07de2cdca3576c0153f68ee059d4ed518084a6446ee5a195b0",
+   "size": 376
+  },
+  "environment.md": {
+   "sha256": "8106b68cc9f1c17daf58738fcd03d73c2b77004ac0e99815469892eeac9aa378",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "5e904ffb74ac9d9f6533db948ef08ca33908fee40048f6cc80d9b42025bd1594",
+   "size": 1605
+  },
+  "results/summary.txt": {
+   "sha256": "d492dfa5d609a3a4854493a66b022866ee0243131bb3fb4aaf2b150cf88238b8",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d8a5ecc674c354af46510d21f03f8d1fae93425eac4cd5290eae8cd0610b098",
+  "run_id": "2026-11-17_185041Z_node-python_7d1c3e0"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "76ed3dded692fd8fa55cf3c41ee48b9faf3f1811",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T19:41:16Z",
+  "dirty": false,
+  "duration_s": 61.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_194116Z_accounts_76ed3dd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service unit and attack tests with passkeys, race detector, 30 s CBOR fuzz",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

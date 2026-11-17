@@ -24,7 +24,9 @@ you can open (for example under `%USERPROFILE%`); a share or an "Everyone" entry
  "version": 1,
  "accounts": [{"id": "acct_<26 base32>", "email": "person@example.org", "name": "Person",
    "hash": "pbkdf2-sha256$600000$<salt b64>$<hash b64>", "created": 1800000000, "last_login": 0, "disabled": false,
-   "totp": "<base32, only when on>", "totp_pending": "<during setup>", "totp_last_step": 0, "must_change": true}],
+   "totp": "<base32, only when on>", "totp_pending": "<during setup>", "totp_last_step": 0, "must_change": true,
+   "passkeys": [{"id": "<credential id, base64url>", "public_key": "<SubjectPublicKeyInfo DER, base64url>", "alg": -7,
+     "sign_count": 0, "synced": true, "name": "phone", "created": 1800000000, "last_used": 0}]}],
  "sessions": [{"id": "ses_<16 base32>", "account_id": "acct_...", "client": "p2p-ai-ide", "device": "laptop",
    "created": 1800000000, "last_used": 1800000000, "expires": 1802592000, "digest": "<sha256 hex of refresh token>",
    "retired": ["<sha256 hex of earlier refresh tokens, at most 16>"], "scopes": ["chat", "account"]}],
@@ -32,7 +34,10 @@ you can open (for example under `%USERPROFILE%`); a share or an "Everyone" entry
 }
 ```
 
-Unknown fields, duplicate ids or emails, bad ids and sessions of missing accounts are refused on load.
+Unknown fields, duplicate ids or emails, bad ids and sessions of missing accounts are refused on load. So are
+passkeys with a bad or duplicate credential id, a public key that does not parse, an algorithm other than -7 (ES256),
+-8 (EdDSA) or -257 (RS256 with RSA 3072+), or more than 10 per account. Passkeys hold only public keys: a copy of the
+file cannot sign anyone in with them.
 
 ## Security
 
