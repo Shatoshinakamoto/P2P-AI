@@ -105,6 +105,11 @@ def scenario(name: str, args) -> Run:
             return run
         run.check(run.wait_log("relay", rf"kind=register gateway={gid} outcome=ok", 30),
                   "the gateway agent behind NAT A registered at the relay")
+        if args.capture:
+            # Diagnostics only: the routers' UDP packets (documentation-range test addresses) into their tmpfs.
+            for svc in ("router-a", "router-b"):
+                run.dc("exec", "-d", svc, "sh", "-c", "tcpdump -n -l -i any -c 400 udp > /run/udp.txt 2>&1", timeout=60)
+            time.sleep(2)
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
@@ -138,7 +143,8 @@ def scenario(name: str, args) -> Run:
             # Diagnostics: each router's NAT rules with packet counters and its UDP connection-tracking entries.
             for svc in ("router-a", "router-b"):
                 r = run.dc("exec", "-T", svc, "sh", "-c",
-                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; conntrack -L -p udp 2>&1",
+                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; conntrack -L -p udp 2>&1; "
+                           "cat /run/udp.txt 2>/dev/null",
                            timeout=60)
                 (d / f"{svc}-nat.txt").write_text(r.stdout + r.stderr)
         if not args.keep:
@@ -151,6 +157,7 @@ def main() -> int:
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
+    ap.add_argument("--capture", action="store_true", help="record the routers' UDP packets (tcpdump) into --out")
     args = ap.parse_args()
     if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
         print("docker compose is required", file=sys.stderr)
