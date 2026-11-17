@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48e938e84cc98f1b5feb8462044befca8fd45512df078328f954c81ec00fa849",
+   "size": 1507
+  },
+  "command.txt": {
+   "sha256": "283fe02623713617d8083ee936698b02a12d23d619fff1bc4600350e5bfdf02d",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "90e78bd4ed92d072e641b11b2790710abaa29f7cc6d17fdb5a8e17016fa0cbd8",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6daff8c1e082e98905f9cac0ccd68795e0cbc667294dd1b71ed8a27ea6df4afa",
+   "size": 1585
+  },
+  "results/summary.txt": {
+   "sha256": "ed2e929bec6707922b844fa962f4613ccbb1db6ece129a69789c22ff67e93ea6",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1b7b824d2cbbb518a31cc7a9a65cdf79c50e3dec095a23be26e05f495cc673a8",
+  "run_id": "2026-11-17_192805Z_installers_728f134"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3017a969ce66bc9d9ac7776823e369c1e435891b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:06:27Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_200627Z_release_3017a96",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 41,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py tests after verify --images gets registry pull credentials",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

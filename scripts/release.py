@@ -1272,18 +1272,29 @@ def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
     listing = out / "published.txt"
     if not listing.is_file():
         raise ReleaseError("no published.txt in the release (images were not published)")
+    lines = listing.read_text(encoding="utf-8").splitlines()
     tmp = Path(tempfile.mkdtemp(prefix="p2p-verify-"))
+    auth: Path | None = None
     try:
         shutil.copyfile(pub, tmp / "cosign.pub")
-        for line in listing.read_text(encoding="utf-8").splitlines():
+        mounts: list[tuple[Path, str, bool]] = [(tmp, "/key", True)]
+        env_values: dict[str, str] | None = None
+        # Private packages (GHCR makes new packages private) need pull credentials. They are optional:
+        # public images verify without them. SECURITY: same owner-only temporary Docker config as publish,
+        # mounted read-only and deleted in the finally block; the token never reaches argv (CWE-214, CWE-312).
+        if os.environ.get("REGISTRY_USERNAME") and os.environ.get("REGISTRY_PASSWORD") and lines:
+            auth = registry_auth_dir(lines[0].split()[-1].split("/")[0])
+            mounts.append((auth, "/auth", True))
+            env_values = {"DOCKER_CONFIG": "/auth"}
+        extra = [] if a.tlog else ["--insecure-ignore-tlog=true"]
+        for line in lines:
             parts = line.split()
             if len(parts) != 2 or not re.fullmatch(r"[a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}", parts[1]):
                 raise ReleaseError("published.txt has a malformed line")
-            extra = [] if a.tlog else ["--insecure-ignore-tlog=true"]
             tool_run("cosign", ["verify", "--key", "/key/cosign.pub"] + extra + [parts[1]],
-                     [(tmp, "/key", True)], network=True)
+                     mounts, network=True, env_values=env_values)
             tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", "spdxjson"]
-                     + extra + [parts[1]], [(tmp, "/key", True)], network=True)
+                     + extra + [parts[1]], mounts, network=True, env_values=env_values)
             print(f"PASS signature and SBOM attestation {parts[1]}")
         # Multi-arch releases: every platform manifest carries a signed SLSA provenance and SBOM.
         plats = out / "published-platforms.txt"
@@ -1294,10 +1305,12 @@ def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
                     raise ReleaseError("published-platforms.txt has a malformed line")
                 for ptype in (m.group(4), "spdxjson"):
                     tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", ptype]
-                             + extra + [m.group(3)], [(tmp, "/key", True)], network=True)
+                             + extra + [m.group(3)], mounts, network=True, env_values=env_values)
                 print(f"PASS provenance and SBOM attestations {m.group(1)} {m.group(2)}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        if auth is not None:
+            shutil.rmtree(auth, ignore_errors=True)
 
 
 def main(argv: list[str] | None = None) -> int:

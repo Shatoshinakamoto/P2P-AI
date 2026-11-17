@@ -1,0 +1,11 @@
+id: 2026-11-17_194142Z_installers_3017a96
+verdict: partial
+verdict_reason: not recorded
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3017a969
+machine: pc

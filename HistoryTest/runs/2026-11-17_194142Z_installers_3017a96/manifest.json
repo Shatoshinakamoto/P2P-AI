@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "193b2fc63fc1e398f6860e3e769eaae259a1e4f34ee83dd925f8763519bbce8b",
+   "size": 1549
+  },
+  "command.txt": {
+   "sha256": "b3464029c7703bc716f22b52c45bcb9f410761997120d313776ee4e3c22f4cd8",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "856f7293ef0f968c5fc97c21457a225e45a17f076817eda3c03af5c560d8a0e4",
+   "size": 131
+  },
+  "results/pc-run2.txt": {
+   "sha256": "aa724582bf05fff84a28f5207c5376fc5a8c4a2fe283a2d315c52b155dcbb46e",
+   "size": 1836
+  },
+  "results/summary.txt": {
+   "sha256": "58681e19defcea06ffdc2677bd165e26872757e6b95a90899a2ecc2fa2a0cfcf",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf5b4c7d71d9c0e04b06abacaf5ea2c2878034d4006d2cb636bb16fde3ff8fb7",
+  "run_id": "2026-11-17_200627Z_release_3017a96"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "594",
+  "collected_utc": "2026-11-17T20:07:20Z",
+  "commit": "3017a969",
+  "count_unit": "",
+  "date_utc": "2026-11-17T19:41:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_194142Z_installers_3017a96",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Ship signed installers and releases",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC release run 2: all installers built and signed; images published, registry verify failed on auth",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

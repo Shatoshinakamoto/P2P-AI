@@ -70,7 +70,7 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | Variable | Used by | Secret | Description |
 |---|---|---|---|
 | `COSIGN_PASSWORD` | keygen, publish, sign | **yes** | Passphrase of `cosign.key`, at least 16 characters. Passed to the cosign container by name only (`-e COSIGN_PASSWORD`), so its value is not in any command line or `docker inspect` output. Keep it in a password manager; set it in the shell only for the signing session. |
-| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
+| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish; verify `--images` (optional) | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). `verify --images` uses them, when set, to pull private packages (new GHCR packages are private); public images verify without them. Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
 | `SOURCE_DATE_EPOCH` | build (set by the script) | no | The commit time, so the images' creation time comes from the source, not the build clock. |
 
 ### Third-party tools used

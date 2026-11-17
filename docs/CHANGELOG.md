@@ -4,6 +4,9 @@
 - `scripts/release-pc.ps1 -FromEnv`: the `sign`, `publish` and `rotate-key` stages read `COSIGN_PASSWORD` and `GHCR_TOKEN` from the process or the current user's environment instead of prompting, so the operator can leave a run unattended ([commands/release-pc.md](commands/release-pc.md)). With `rotate-key`, `COSIGN_PASSWORD` is the new key's passphrase (16 characters or more, unchanged rule).
 - `release-pc.ps1 -Stage delete-test-images`: deletes the `p2p-ai-test-*` GHCR packages left by test publishes (only names that match `^p2p-ai-test[a-z0-9-]*$`; a missing package is reported, not an error).
 
+### Fixed
+- `release.py verify --images` failed with `UNAUTHORIZED` on private GHCR packages: it now pulls with `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` when they are set, through the same owner-only temporary Docker config as `publish` (token never on a command line). Tests: [run](../HistoryTest/runs/2026-11-17_200627Z_release_3017a96/RUN.md), 41 of 41 pass.
+
 ### Changed
 - New release signing key in `docs/files/release-signing-key.pub` (rotated on the PC; the old key's passphrase was too short to use). No public release was signed with the old key.
 

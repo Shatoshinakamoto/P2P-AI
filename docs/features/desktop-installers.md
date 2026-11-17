@@ -142,6 +142,6 @@ No new library dependency. The licence results are in [files/licence-review.md](
 * Cloud, 2026-11-17: unit tests for `release_app.py`, `third_party_notices.py` and the new `release.py`
   checks; licence gate on both apps; real `tauri build --bundles deb,rpm` of both apps with the new bundle
   settings ([HistoryTest runs](../../HistoryTest/README.md), listed in the CHANGELOG entry of this date).
-* PC, 2026-11-17: desktop Windows and Linux installers built unattended
+* PC, 2026-11-17: all eight installers (both apps, Windows and Linux) built and signed, `verify` PASS ([run 2](../../HistoryTest/runs/2026-11-17_194142Z_installers_3017a96/RUN.md)); first run: desktop only
   ([run](../../HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md)); IDE builds, signing and the draft
-  upload still to run.
+  upload still to run (needs the release tags).
