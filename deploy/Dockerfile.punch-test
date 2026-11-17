@@ -5,7 +5,7 @@
 # hole-punching test. It never ships in a deployment; the agents in that test run the real p2p-ai/reach image.
 #
 # Security: pinned base image by digest (SLSA, NIST SP 800-161), the same Alpine 3.24 digest as the other images
-# here; two packages from Alpine's signed repository (apk verifies their signatures). The compose file gives
+# here; four packages from Alpine's signed repository (apk verifies their signatures). The compose file gives
 # NET_ADMIN only to the router and namespace containers, which need it to route, and runs everything else as a
 # non-root user with no capabilities.
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
