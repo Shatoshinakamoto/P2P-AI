@@ -21,7 +21,7 @@ offers the tools, that a read comes back marked untrusted and that a path out of
 
 Inputs: --python (the Python that runs the node; needs the node's requirements), --tools, --node (the Node.js binary
 for --tools; default: the first "node" on PATH, resolved to an absolute path), --keep. No environment variable is
-read. Outputs: PASS/FAIL lines, a summary line and exit 0 (all passed), 1 (a check failed) or 2 (setup error).
+read. Linux, macOS or Windows. Outputs: PASS/FAIL lines, a summary line and exit 0 (all passed), 1 (a check failed) or 2 (setup error).
 Trust boundaries: every listener is on 127.0.0.1 with an ephemeral port.
 
 Security notes:
@@ -31,7 +31,8 @@ Security notes:
     (CWE-526).
   - SECURITY: editing the node's copy directly stands in for a workspace tool; it is the input the node must
     distrust, and the gateway re-hashes every uploaded file.
-Dependencies: Python standard library; the Go toolchain; the node's Python requirements in --python. Linux or macOS.
+Dependencies: Python standard library; the Go toolchain; the node's Python requirements in --python. Linux, macOS
+or Windows.
 """
 from __future__ import annotations
 

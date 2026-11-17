@@ -449,6 +449,10 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Python node: the network namespace needs a kernel that allows unprivileged user namespaces (the same as the Go
   node); the set-up runs between fork and exec in a threaded process and uses system calls only. The PyInstaller
   build of the Python node ships the toolkit files, but Node.js itself is not bundled.
+- Python node: when the node process is killed hard (Task Manager, `TerminateProcess`, `SIGKILL`) its tool host
+  cannot clean up, so the extracted toolkit folder (`p2p-toolkit-*`, public toolkit code only, files 0400) stays in
+  the temporary folder; the child itself exits when its stdin closes. Checked on Windows 2026-11-17: no toolkit
+  process was left. Delete old `p2p-toolkit-*` folders while no node runs.
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
 - There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
   directly through these routes. In agent runs every write call waits for an approval ([agent-runs.md](agent-runs.md#approvals)). Nothing reaches the project until an editor runs the delta.
