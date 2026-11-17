@@ -300,6 +300,13 @@ flowchart LR
 With `--dev-tools`, setup sets `GATEWAY_EXEC=admin` also when `--windows` is the only environment (`--linux off`),
 so admin keys can start runs on the Windows node (part 3a; before, only a Linux environment turned it on).
 
+### Saved gateway settings (`gateway-settings.env`, added 2026-11-17)
+
+The gateway service loads an optional `gateway-settings.env` from this folder (`env_file`, `required: false`). The
+desktop app's Gateway settings page writes it with settings that passed the gateway's own check; every key in the
+gateway's `environment:` block wins over it, and the app refuses to save those keys or any secret. `setup.sh --force`
+keeps it. Every rule: [gateway-settings-env.md](gateway-settings-env.md).
+
 ### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |

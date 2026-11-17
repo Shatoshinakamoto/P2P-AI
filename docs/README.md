@@ -230,6 +230,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |

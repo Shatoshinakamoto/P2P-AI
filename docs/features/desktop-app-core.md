@@ -126,6 +126,19 @@ list capped at 1000; a feature that is off on the gateway (404 or 503) comes bac
 | `insight::federation(&admin)` | `GET /v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/federation/members`, `/v1/admin/discovery` | Member link, hub with its members, discovery; each part `None` when off. No session, token or key material is read |
 | `insight::settings(&admin)` | `GET /v1/admin/config/schema` | Every setting (key, group, type, default, range, options, help) and the presets. Never current values |
 | `insight::check_settings(&admin, pairs)` | `POST /v1/admin/config/validate` | Saves nothing. 1 to 128 `(name, value)` pairs; names with or without `GATEWAY_`, then `GATEWAY_[A-Z0-9_]{1,64}`; one-line values up to 4096 characters. Settings of type `secret` in the gateway's own schema are refused before sending. A 400 (unknown setting) is reported as a failed check |
+| `insight::agent_runs(&admin)` | `GET /v1/admin/agents/runs?limit=200` | Go gateway from 2026-11-17. Every key's runs (id, key id, state, model, steps, tool calls, approvals waiting, times) and counts per state; `enabled: false` on 404 or 503. No result or tool arguments are read |
+
+### Saved gateway settings (`gwsettings`, added 2026-11-17)
+
+Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
+([configuration/gateway-settings-env.md](../configuration/gateway-settings-env.md)).
+
+| Call | What it does |
+|---|---|
+| `gwsettings::read(dir)` | The saved `(name, value)` pairs and the names `compose.yml` sets for the gateway. A missing file is an empty list; a missing `compose.yml` or gateway block fails closed |
+| `gwsettings::save(&admin, dir, changes)` | Merges the changes (an empty value removes one), refuses Compose-managed names and unsafe values, has the gateway validate the whole merged set (`check_settings`, which also refuses secret-type names), and only then writes the file atomically (new temp file, rename; `0600` on Unix). Returns the verdict and the file's pairs |
+| `gwsettings::managed_keys(compose_text)` | The `GATEWAY_*` names in the gateway service block, from `  gateway:` to the next service |
+| `gwsettings::value_ok(v)` | One line, at most 512 characters, no edge spaces, none of `"` `'` `` ` `` `\` `#` `$` (Compose would read them differently) |
 
 ### Reading an existing setup back (added 2026-11-16)
 

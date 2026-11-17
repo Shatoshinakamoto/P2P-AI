@@ -1,0 +1,11 @@
+id: 2026-11-17_020203Z_desktop_c226d6f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.6
+commit: c226d6f24ef7322f5bc688412dfd5c1fdacd341c
+machine: cloud

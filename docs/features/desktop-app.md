@@ -41,7 +41,15 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   rates per model and environment. Shows state only; it changes nothing.
 * **Gateway settings** (Both, Gateway): every `GATEWAY_*` setting with its group, type, default, range and help, with
   search and a group filter; the presets; and **Check a change**, where `NAME=value` lines are run through the gateway's
-  own start-up rules. Nothing is saved, current values are never shown, and secret settings cannot be typed there.
+  own start-up rules. **Save to this setup** (added 2026-11-17) keeps settings that pass in the setup folder's
+  `gateway-settings.env`, which `compose.yml` loads into the gateway; they apply on the next Start. The gateway checks
+  the whole merged set first and nothing is written unless it passes. **Saved in this setup** lists the file with a
+  Remove button each, and the settings `compose.yml` sets itself, which cannot be saved here. Current running values are
+  never shown, and secret settings cannot be typed there
+  ([configuration/gateway-settings-env.md](../configuration/gateway-settings-env.md)).
+* **Agent runs** (Both, Gateway; added 2026-11-17, G-5): every key's agent runs with state, model, steps, tool calls and
+  approvals waiting, plus counts per state. Reads the Go gateway's admin route `GET /v1/admin/agents/runs`; a run's
+  result and tool arguments are never shown. Says so when agent runs are off.
 * **Start and Stop** stream Docker's output into the live log line by line, like Set up.
 * **Home** shows its own container table. It used to show the shared Setup log, so after Show command it showed the
   command (found in the R1 window check on the PC).
@@ -93,7 +101,7 @@ sequenceDiagram
 | Components and look | `src/components/ui/index.tsx`, `src/components/ui/confirm.tsx`, `src/styles.css` | Our own Button, Panel, Field, Select, Checkbox, Badge, Hint (Radix Tooltip) and a native `<dialog>` confirmation; Tailwind CSS 4 with light and dark colour tokens |
 | Read-only views (R2) | `core/src/observe.rs`, `src/pages/Containers.tsx`, `src/pages/Gateway.tsx`, `src/live.ts` | Parse and bound Docker's container list and the gateway's status, usage, jobs and audit answers; the pages that show them; Start and Stop with the live log |
 | More read-only views (R2 slice 3) | `core/src/insight.rs`, `src/pages/Insight.tsx` | Scheduler explain, missions, experimental features, federation and the settings schema; the settings check; the five pages that show them |
-| Shell | `src-tauri/src/main.rs` | Twenty-eight commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `update_key` (R2), `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models`, and since R2 slice 3 `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` |
+| Shell | `src-tauri/src/main.rs` | Thirty-one commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `update_key` (R2), `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models`, and since R2 slice 3 `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings`, and since 2026-11-17 `gateway_agent_runs`, `gateway_saved_settings`, `save_gateway_settings` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](../configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
@@ -104,7 +112,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twenty-eight typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-one typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -131,6 +139,10 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A secret is typed into the settings check (R2 slice 3) | Rust reads the gateway's schema and refuses every setting of type `secret` before anything is sent; secrets are set in Setup only. The settings page shows defaults and help, never current values | CWE-522, CWE-602 |
 | A dry run changes the gateway (R2 slice 3) | Only `POST /v1/admin/scheduler/explain` (reserves nothing) and `POST /v1/admin/config/validate` (saves nothing) are sent; the federation, missions and experimental pages only read, their switches stay in the gateway's own tools | NIST AC-6 |
 | Hostile member labels or mission goals (R2 slice 3) | Cut and stripped of control characters in Rust, shown as text (the UI smoke test uses `<u>` in a node name, `<s>` in a goal and `<em>` in a member label) | CWE-79, CWE-117 |
+| A saved setting turns off a stack security setting (2026-11-17) | Rust reads `compose.yml` and refuses every name its gateway block sets (TLS, secret files, P2P-only, private nodes, dev tools); Compose's own values also win over the file, which the volunteer compose check confirms | CWE-693, NIST CM-6 |
+| A saved value is read differently by Compose (2026-11-17) | Values are one line with no quote, backslash, backtick, `#` or `$`, so no quoting, comment cut or `${}` substitution applies | CWE-74, CWE-20 |
+| An unchecked or half-written settings file (2026-11-17) | The gateway validates the whole merged set before the write; the file is a new temp file renamed into place, owner-only on Unix; secret-type settings are refused by the gateway's schema | NIST CM-3, CWE-367, CWE-732, CWE-522 |
+| The Agent runs page leaks run contents (G-5) | The admin route returns state, counts and ids only, never a result or tool arguments (a Go test checks for a leaked argument); strings are cut in Rust and shown as text | CWE-200, CWE-79 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
 This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
@@ -200,7 +212,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 ## 6. Limitations and known risks
 
 * React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
-* R2 slice 3: **Gateway settings** is a reference and a check; it does not save changes to the gateway's environment yet (a later step, through Setup's `.env`). **Agent runs** (G-5) is not built: the gateway lists only the runs made with the calling key, so an operator's view of every run needs an admin-wide list route first. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
+* R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
 * Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
@@ -224,6 +236,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
+* Agent runs and Save to this setup (cloud, 2026-11-17): core fmt, clippy and 54 Rust tests (6 new in `gwsettings.rs`) ([run](../../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, `npm audit` 0, UI smoke 32 of 32 with the saved list, a refused save, a good save and Remove ([run](../../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite with `TestAdminAgentRunsList` ([run](../../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose loads `gateway-settings.env` and keeps its own values on top ([run](../../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)).
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](../../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](../../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](../../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](../../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 * R2 slice 3 (cloud, 2026-11-17): core fmt, clippy and 47 Rust tests (8 new in `insight.rs`) ([run](../../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, `npm audit` 0 and UI smoke 32 of 32 with screenshots of the five new pages ([run](../../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). On the PC: full build, clippy, 51 Rust tests and the release exe ([run](../../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)); real window check pending.
 * R2 real window check on the PC (2026-11-17): every R2 page against a real gateway started from the app, 18 of 21 steps passed; three findings (Home not refreshed after header Start, header buttons wrapping, Why this node? wording with no nodes) fixed in 02be839e ([window run](../../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md), [UI smoke 32 of 32 after the fixes](../../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)).

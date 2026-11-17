@@ -1,3 +1,16 @@
+## 2026-11-17 - Desktop app: Agent runs page and saving gateway settings (redesign R2)
+
+The next steps of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-5, G-14). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Go gateway: `GET /v1/admin/agents/runs?limit=N` (admin only) lists every key's agent runs, newest first, with counts per state and approvals waiting; never a run's result or tool arguments. 404 when agent runs are off ([api/gateway.md](api/gateway.md)).
+- Desktop app page **Agent runs** on that route, and **Save to this setup** plus **Saved in this setup** on Gateway settings: settings that pass the gateway's check are kept in `deploy/volunteer/gateway-settings.env` and apply on the next Start ([configuration/gateway-settings-env.md](configuration/gateway-settings-env.md)).
+- Core module `gwsettings.rs`; Rust commands `gateway_agent_runs`, `gateway_saved_settings`, `save_gateway_settings` (31 commands in all).
+- `deploy/volunteer/compose.yml`: the gateway loads the optional `gateway-settings.env` (`env_file`, `required: false`); its own `environment:` entries still win. `.gitignore` and `.dockerignore` list the file.
+
+### Tests
+- Cloud: core fmt, clippy, 54 Rust tests ([run](../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite ([run](../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose precedence check ([run](../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Why this node?, Missions, Federation, Experimental and Gateway settings (redesign R2, slice 3)
 
 More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-4, G-8, G-13, G-14, G-16). Guide: [features/desktop-app.md](features/desktop-app.md).
