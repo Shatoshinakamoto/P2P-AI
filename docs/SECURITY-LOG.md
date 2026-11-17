@@ -8,6 +8,33 @@
 - **Dependency check:** no new dependency in the node or the app.
 - **Verification:** [Go node run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md) (activity tests: metadata only, hostile strings, bounds, unverified envelopes, POST refused; all Go packages pass), [desktop run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md) (core, shell, UI smoke 50 of 50 with hostile names and paths).
 
+## 2026-11-17 — Hub link through a CONNECT proxy (hubs behind NAT, ADR-026 phase 3a)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-93, CWE-295, CWE-319, CWE-522, CWE-532, CWE-918; NIST SC-7, SC-8, SC-23, AC-4, AU-3.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:**
+  - `P2P-AI-Gateways/Go/internal/gateway/{config.go,federation_member.go,admin_ui.go}`;
+  - `decentralized/gateway/src/{connect_proxy.ts,config.ts,federation.ts,hub_view.ts}`;
+  - `deploy/fed_init.py`, `deploy/compose.federation-reach.yml`, `scripts/p2p.py`.
+- **What changed:**
+  - A member gateway, or the hub site, can send its hub link through a CONNECT proxy, the reach sidecar for a hub behind NAT.
+  - The proxy setting accepts `http://host:port` only, with no user info, path or query.
+  - TLS to the hub runs inside the tunnel with the same CA, pin, client certificate and server name (the hub URL's host), so the proxy and relay see ciphertext only.
+  - The TypeScript agent reads at most 8 KiB and 10 s of the proxy's answer and opens the tunnel only on a 200.
+  - `DGW_HUB_PROXY` needs an https hub URL, so the monitor key never crosses the proxy in clear.
+  - In the test, the hub's agent forwards the member port only, never the admin API.
+  - The sidecar's only target is the hub's relay name.
+  - The runner accepts the reach id only as exactly 40 lowercase hex before it goes into the env file.
+- **Why it is secure now:**
+  - Verification is unchanged end to end (CWE-295, NIST SC-8, SC-23).
+  - No credentials in settings (CWE-522).
+  - Strict parsing and fail-closed errors (CWE-20); no injected lines in the env file or the CONNECT line (CWE-93).
+  - A sidecar that can reach only one target (CWE-918, SC-7) and an admin API kept on the hub's LAN (AC-4).
+  - The relay path logs no addresses (CWE-532). The hub's request log keeps client addresses on purpose (AU-3).
+- **Dependency check:** no new dependency (Go and Node standard libraries).
+- **Verification:**
+  - [PC two-NAT run, pass 56/56](../HistoryTest/runs/2026-11-17_071337Z_federation_ea821d2/RUN.md), after a [first run](../HistoryTest/runs/2026-11-17_071139Z_federation_f38719f/RUN.md) whose only failure was an over-broad log check.
+  - [Cloud unit suites](../HistoryTest/runs/2026-11-17_071343Z_federation_ea821d2/RUN.md).
 ## 2026-11-17 — TandemForge gateway missions: offered tools only, bounded retries (client side C4c)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-400, CWE-250 (none)

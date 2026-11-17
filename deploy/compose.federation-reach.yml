@@ -1,0 +1,191 @@
+# deploy/compose.federation-reach.yml -- TEST ONLY overlay on deploy/compose.yml + deploy/compose.federation.yml: the
+# federation hub sits behind one NAT, both member gateways behind another, and the members reach the hub only through a
+# relay, with no port forwarded anywhere (ADR-026 phase 3, docs/features/nat-traversal-design.md section 4.8). Run it with
+# scripts/p2p.py docker-federation --via-reach (docs/commands/p2p-docker-federation.md).
+#
+#   "internet" fedwan 198.18.1.0/24 (RFC 2544 benchmark range: not private, never routed on the real internet)
+#     relay        198.18.1.10  p2preach relay (STUN on the same port)
+#     fed-router-a 198.18.1.21  the hub's home router: MASQUERADE plus a home router's firewall
+#     fed-router-b 198.18.1.22  the members' home router: the same
+#   hub-lan 10.82.1.0/24: hub-ns 10.82.1.10 (alias "hub") routes through fed-router-a; the hub and its agent
+#     hub-reach (p2preach serve, forwarding the member port 8443) share that network namespace
+#   member-lan 10.82.2.0/24: member-ns 10.82.2.10 routes through fed-router-b and is also on the stack's p2p network
+#     as "reach-egress"; reach-egress (p2pegress in gateway mode with the relay) shares it and is the members'
+#     GATEWAY_FEDERATION_PROXY
+#
+#   gateway, gateway-b --CONNECT--> reach-egress --TLS--> relay <--TLS tunnel-- hub-reach --> hub:8443
+#   (after the first connection a hole punch through both NATs may carry new connections over QUIC)
+#
+# The members are on the p2p network only, which has no route to hub-lan or fedwan, so the relay (or the punched path)
+# is the only way to the hub. fed-setup and smoke-fed are the hub operator's tools and join hub-lan to reach its API.
+#
+# Inputs: FED_HUB_REACH_ID (the hub's reach id, printed by reach-keygen; the runner writes it into the env file).
+# It defaults to empty only so that the runner can call reach-keygen before the id exists; with it empty, fed-init
+# adds no relay name, p2pegress refuses its target and the members cannot verify the hub, so nothing works by accident
+# (fail closed).
+#
+# Security:
+#   - The reach services run the real p2p-ai/reach image: non-root (UID 10008), no capabilities, read-only root, no
+#     new privileges (CIS Docker 5.3, 5.12, 5.25). Only the routers and namespace holders get NET_ADMIN (routing and
+#     NAT inside their own network namespace; TEST ONLY).
+#   - The members' TLS to the hub is verified end to end inside the tunnel with the run's CA, for the hub's relay name,
+#     which fed-init adds to the hub's certificate (CWE-295, NIST SC-8); the relay and the proxy see ciphertext only.
+#     TLS to the relay is verified against a throw-away certificate made inside a volume.
+#   - The hub's reach key is made by p2preach keygen in a container with no network, owner-only, in its own volume;
+#     the relay certificate and the hub key never touch the host (CWE-312, CWE-732).
+#   - Nothing is published on the host.
+x-reach-hardening: &reach-hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  mem_limit: 128m
+  memswap_limit: 128m
+  pids_limit: 64
+  restart: "no"
+
+x-reach-helper: &reach-helper
+  image: p2p-ai/punch-test:dev
+  build: { context: .., dockerfile: deploy/Dockerfile.punch-test }
+  restart: "no"
+
+services:
+  # ---- step 0 (one-shot): the hub's reach key and the relay's throw-away certificate --------------------------------
+  reach-keygen:
+    <<: *reach-hardening
+    image: p2p-ai/reach:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress, target: reach }
+    profiles: [test-fed]
+    network_mode: none
+    volumes: ["hub_reach_key:/key"]
+    command: ["keygen", "--out", "/key/gw.key"]
+
+  # chmod before chown: root has CAP_CHOWN here but not CAP_FOWNER. TEST ONLY.
+  reach-tls-init:
+    <<: *reach-helper
+    profiles: [test-fed]
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    network_mode: none
+    volumes: ["reach_tls:/tls"]
+    entrypoint: ["sh", "-c", "test -s /tls/relay.pem || { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=relay.test -addext subjectAltName=DNS:relay.test -days 1 -keyout /tls/relay.key -out /tls/relay.pem && chmod 600 /tls/relay.key && chmod 644 /tls/relay.pem && chown 10008:10008 /tls/relay.key; }"]
+
+  # The hub's certificate also holds its relay name.
+  fed-init:
+    environment:
+      FED_INIT_HUB_REACH_ID: ${FED_HUB_REACH_ID:-}
+
+  # ---- the "internet": relay and two home routers -------------------------------------------------------------------
+  relay:
+    <<: *reach-hardening
+    image: p2p-ai/reach:dev
+    command: ["relay", "--listen", ":8443", "--name", "relay.test", "--cert", "/t/relay.pem", "--key", "/t/relay.key"]
+    volumes: ["reach_tls:/t:ro"]
+    networks: { fedwan: { ipv4_address: 198.18.1.10 } }
+
+  # Like a home router's firewall: unsolicited packets from the wan side are dropped, for the router itself and for the
+  # LAN; only replies to what the LAN sent (and punched) get through (see deploy/compose.punch-test.yml for why the
+  # INPUT drop matters).
+  fed-router-a:
+    <<: *reach-helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls: { net.ipv4.ip_forward: "1" }
+    tmpfs: [/run]
+    read_only: true
+    networks: { fedwan: { ipv4_address: 198.18.1.21 }, hub-lan: { ipv4_address: 10.82.1.2 } }
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.82.1.0/24 -d 198.18.1.0/24 -j MASQUERADE && iptables -A INPUT -s 198.18.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.1.0/24 -d 10.82.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && exec sleep 2147483647"]
+
+  fed-router-b:
+    <<: *reach-helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls: { net.ipv4.ip_forward: "1" }
+    tmpfs: [/run]
+    read_only: true
+    networks: { fedwan: { ipv4_address: 198.18.1.22 }, member-lan: { ipv4_address: 10.82.2.2 } }
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.82.2.0/24 -d 198.18.1.0/24 -j MASQUERADE && iptables -A INPUT -s 198.18.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.1.0/24 -d 10.82.2.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && exec sleep 2147483647"]
+
+  # ---- the hub's side: behind NAT A -----------------------------------------------------------------------------------
+  hub-ns:
+    <<: *reach-helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    depends_on: [fed-router-a]
+    extra_hosts: ["relay.test:198.18.1.10"]
+    networks: { hub-lan: { ipv4_address: 10.82.1.10, aliases: [hub] } }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.82.1.2 && exec sleep 2147483647"]
+
+  hub:
+    # !reset: the hub leaves the p2p network and lives in hub-ns's namespace, so members cannot reach it directly.
+    networks: !reset {}
+    network_mode: service:hub-ns
+    depends_on: [hub-ns]
+
+  hub-reach:
+    <<: *reach-hardening
+    image: p2p-ai/reach:dev
+    depends_on: [hub-ns, relay]
+    network_mode: service:hub-ns
+    volumes: ["hub_reach_key:/key:ro", "reach_tls:/t:ro"]
+    # Only the member port is forwarded: the hub's admin API (8080) stays on the hub's own LAN (NIST AC-4, SC-7).
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/key/gw.key", "--ca", "/t/relay.pem",
+              "--forward", "8443=127.0.0.1:8443"]
+
+  # ---- the members' side: behind NAT B --------------------------------------------------------------------------------
+  member-ns:
+    <<: *reach-helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    depends_on: [fed-router-b]
+    extra_hosts: ["relay.test:198.18.1.10"]
+    networks:
+      member-lan: { ipv4_address: 10.82.2.10 }
+      p2p: { aliases: [reach-egress] }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.82.2.2 && exec sleep 2147483647"]
+
+  reach-egress:
+    <<: *reach-hardening
+    image: p2p-ai/egress:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress }
+    depends_on: [member-ns, relay]
+    network_mode: service:member-ns
+    volumes: ["reach_tls:/t:ro"]
+    environment:
+      P2P_EGRESS_MODE: gateway
+      P2P_EGRESS_LISTEN: ":3128"
+      # SECURITY: the only target is the hub's member port by its relay name (CWE-918: nothing else is reachable).
+      P2P_EGRESS_GATEWAY_TARGETS: ${FED_HUB_REACH_ID:-}.reach.p2p-ai.invalid:8443
+      P2P_EGRESS_REACH_RELAYS: https://relay.test:8443/
+      P2P_EGRESS_REACH_CA: /t/relay.pem
+
+  gateway:
+    depends_on: [reach-egress]
+    environment:
+      GATEWAY_FEDERATION_URL: https://${FED_HUB_REACH_ID:-}.reach.p2p-ai.invalid:8443
+      GATEWAY_FEDERATION_PROXY: http://reach-egress:3128
+
+  gateway-b:
+    depends_on: [reach-egress]
+    environment:
+      GATEWAY_FEDERATION_URL: https://${FED_HUB_REACH_ID:-}.reach.p2p-ai.invalid:8443
+      GATEWAY_FEDERATION_PROXY: http://reach-egress:3128
+
+  # The hub operator's tools reach its API on the hub's LAN.
+  fed-setup:
+    networks: !override [hub-lan]
+  smoke-fed:
+    networks: !override [hub-lan, p2p]
+
+networks:
+  fedwan: { ipam: { config: [{ subnet: 198.18.1.0/24 }] } }
+  # Not `internal`: Docker's isolation rules for internal networks would also drop the bridged packets that go to the
+  # router. The namespace holders replace Docker's default route with their router.
+  hub-lan: { ipam: { config: [{ subnet: 10.82.1.0/24 }] } }
+  member-lan: { ipam: { config: [{ subnet: 10.82.2.0/24 }] } }
+
+volumes:
+  hub_reach_key: {}
+  reach_tls: {}

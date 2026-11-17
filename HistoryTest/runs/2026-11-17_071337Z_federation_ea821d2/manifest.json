@@ -1,0 +1,79 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1466d4059c334a8347c50687bc5d531ed0d677743a6e3fd679595ef4615e2afc",
+   "size": 2713
+  },
+  "command.txt": {
+   "sha256": "9a7d3b34eff14b1f792de46bcb5338f9380b899ff29397021517273fc72b34cb",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "a4de8dc135cbbba0c363a43b901eef3ec081b096591ae34267a8f591857f2402",
+   "size": 131
+  },
+  "logs/err.txt": {
+   "sha256": "349c3f20f9652e6663aa80fae82b5d721a3901fa0d665368ed18126788fe1d23",
+   "size": 15974
+  },
+  "logs/logs/p2p-ai-fed-1e566452837c.log": {
+   "sha256": "ee81dbdd87e63dd9f231aa0b3c0883803c471dc394bd94f054617325d82a8bce",
+   "size": 36772
+  },
+  "logs/out.txt": {
+   "sha256": "c214575e39db281a9ddffa6c7a2c86c2a616ca4030b040aae1a754d714fdf1fc",
+   "size": 27026
+  },
+  "results/report.json": {
+   "sha256": "07ce8f091014a8353c9ba1d99d29c4c1c6b8c4a161fb4b901227b245a464def6",
+   "size": 5871
+  },
+  "results/summary.txt": {
+   "sha256": "9fc3d128d13f67cf0aaaf6d2fd79a75c9ffb1fa5fc4ee595ff0ca765f6e6ddf9",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1ce89c315d202ea503ea459eeaf25c18a09ffdcdd603f3f81fdc6a32c858d02",
+  "run_id": "2026-11-17_071139Z_federation_f38719f"
+ },
+ "run": {
+  "area": "federation",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T07:13:37Z",
+  "commit": "ea821d2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T07:13:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_071337Z_federation_ea821d2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 56,
+  "record": "imported",
+  "redactions": {
+   "logs/logs/p2p-ai-fed-1e566452837c.log": {
+    "private-ip": 79,
+    "secret": 2
+   },
+   "logs/out.txt": {
+    "secret": 1,
+    "username": 14
+   }
+  },
+  "requested_by": "ADR-026 phase 3a: hubs behind NAT",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC D:\\p2p-ai-ci\\fedreach",
+  "title": "docker-federation --via-reach: hub behind one NAT, members behind another, member links through a relay (pass)",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

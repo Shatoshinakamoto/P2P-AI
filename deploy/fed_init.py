@@ -5,7 +5,9 @@ docs/commands/p2p-docker-federation.md). The hub's API and member listener are H
 needs a certificate the two member gateways and the smoke can verify. This script makes:
 
   <out_dir>/hub.key   the hub's private key (ECDSA P-256, PKCS#8 PEM), mode 0600
-  <out_dir>/hub.crt   the hub's certificate (SAN DNS:hub, serverAuth, 2 days), mode 0644
+  <out_dir>/hub.crt   the hub's certificate (SAN DNS:hub, serverAuth, 2 days), mode 0644; with
+                      FED_INIT_HUB_REACH_ID also DNS:<id>.reach.p2p-ai.invalid, the relay name of a hub
+                      behind NAT (ADR-026 phase 3, deploy/compose.federation-reach.yml)
   <ca_dir>/ca.pem     the CA certificate the members and the smoke trust, mode 0644
   <site_dir>/site.key, site.crt  only when FED_INIT_SITE_OUT is set: the Federation Hub site's key (0600)
                       and certificate (SAN DNS:site), for deploy/compose.hub-site.yml
@@ -13,7 +15,7 @@ needs a certificate the two member gateways and the smoke can verify. This scrip
                       directory's key (0600) and certificate (SAN DNS:directory), same compose file
 
 Inputs: FED_INIT_OUT (default /data, the hub's TLS volume), FED_INIT_CA (default /pub, the shared CA
-volume) and the optional FED_INIT_SITE_OUT and FED_INIT_DIRECTORY_OUT (the site's and the directory's TLS volumes); each must be an absolute existing directory. Output: the three files and one line "fed-init: ok".
+volume) and the optional FED_INIT_SITE_OUT and FED_INIT_DIRECTORY_OUT (the site's and the directory's TLS volumes); each must be an absolute existing directory. Optional FED_INIT_HUB_REACH_ID: 40 lowercase hex, the hub's reach id. Output: the three files and one line "fed-init: ok".
 
 Security:
   - Only vetted primitives from the pinned `cryptography` package (node image lock, docs/files/
@@ -21,7 +23,7 @@ Security:
     (NIST SP 800-57, SP 800-131A, FIPS 186-5; CWE-327, CWE-338).
   - The CA's private key exists only in this process's memory and is never written, so nothing that
     runs later can issue another certificate the members would trust (NIST SC-12, SC-17).
-  - The CA is limited to path length 0 and each leaf to serverAuth for a single name ("hub", "site" or "directory"), valid
+  - The CA is limited to path length 0 and each leaf to serverAuth for a single name ("hub", "site" or "directory"; the hub's leaf may add its relay name), valid
     for two days, so a leaked test certificate is useless outside this run (CWE-295, CWE-298).
   - The key file is created owner-only with O_EXCL semantics (os.open 0600), never readable by others,
     and existing files are not overwritten: a re-run on an old volume fails closed instead of mixing
@@ -30,6 +32,7 @@ Security:
 """
 import datetime
 import os
+import re
 import sys
 
 from cryptography import x509
@@ -42,6 +45,9 @@ HUB_NAME = "hub"
 SITE_NAME = "site"
 DIRECTORY_NAME = "directory"
 VALID_FOR = datetime.timedelta(days=2)
+# ADR-026: a gateway or hub behind NAT is named <40 hex>.reach.p2p-ai.invalid (".invalid" never resolves, RFC 6761).
+REACH_ID_RE = re.compile(r"[0-9a-f]{40}")
+REACH_SUFFIX = ".reach.p2p-ai.invalid"
 
 
 def target_dir(env_name: str, default: str) -> str:
@@ -94,8 +100,8 @@ def main() -> int:
         .sign(ca_key, hashes.SHA256())
     )
 
-    def leaf(name: str):
-        """Return (key PEM, certificate PEM) of a serverAuth leaf for the single DNS name ``name``."""
+    def leaf(name: str, extra: tuple[str, ...] = ()):
+        """Return (key PEM, certificate PEM) of a serverAuth leaf for the DNS name ``name`` (plus ``extra`` names)."""
         key = ec.generate_private_key(ec.SECP256R1())
         cert = (
             x509.CertificateBuilder()
@@ -105,7 +111,7 @@ def main() -> int:
             .serial_number(x509.random_serial_number())
             .not_valid_before(start).not_valid_after(end)
             # SECURITY: the single DNS name clients connect to; they check it (CWE-297).
-            .add_extension(x509.SubjectAlternativeName([x509.DNSName(name)]), critical=False)
+            .add_extension(x509.SubjectAlternativeName([x509.DNSName(n) for n in (name, *extra)]), critical=False)
             .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
             .add_extension(x509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False,
                                          data_encipherment=False, key_agreement=False, key_cert_sign=False,
@@ -123,8 +129,13 @@ def main() -> int:
     site_dir = target_dir("FED_INIT_SITE_OUT", "/") if os.environ.get("FED_INIT_SITE_OUT", "").strip() else None
     # And for the discovery directory, again on its own volume.
     dir_dir = target_dir("FED_INIT_DIRECTORY_OUT", "/") if os.environ.get("FED_INIT_DIRECTORY_OUT", "").strip() else None
+    # SECURITY: only an exact 40-hex reach id becomes a certificate name, so the setting cannot add any other name (CWE-20).
+    reach_id = os.environ.get("FED_INIT_HUB_REACH_ID", "").strip()
+    if reach_id and not REACH_ID_RE.fullmatch(reach_id):
+        print("FED_INIT_HUB_REACH_ID must be 40 lowercase hex characters (the hub's reach id)", file=sys.stderr)
+        return 2
     try:
-        hub_key_pem, hub_cert_pem = leaf(HUB_NAME)
+        hub_key_pem, hub_cert_pem = leaf(HUB_NAME, (reach_id + REACH_SUFFIX,) if reach_id else ())
         # SECURITY: owner-only private keys (CWE-732); the certificates are public.
         write_new(os.path.join(out_dir, "hub.key"), hub_key_pem, 0o600)
         write_new(os.path.join(out_dir, "hub.crt"), hub_cert_pem, 0o644)

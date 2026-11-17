@@ -25,6 +25,7 @@ import { checkOptions, capOutput } from "p2p-gateway/options";
 import { meetsTrust, stricterTrust, modelBase, MODEL_NAME_RE, type ApiKey, type Json, type Trust } from "p2p-gateway/core";
 import type { Gateway } from "p2p-gateway";
 import { loadOrCreateKey } from "./advertiser.js";
+import { ConnectProxyAgent, type ConnectProxy } from "./connect_proxy.js";
 
 export const HEARTBEAT_MS = 5000;
 export const MAX_BACKOFF_MS = 60000;
@@ -36,6 +37,8 @@ const INFER_FIELDS = ["request_id", "model", "messages", "options", "min_trust",
 
 export interface FederationConfig {
   hubUrl: string; tokenFile: string; keyFile: string; hubKeys: string[]; caFile: string;
+  /** DGW_FEDERATION_PROXY (ADR-026 phase 3): CONNECT proxy for the hub link only, e.g. the reach sidecar for a hub behind NAT. */
+  proxy?: ConnectProxy | null;
   minNodeTrust: Trust; maxConcurrent: number; monthlyTokens: number; models: string[];
 }
 
@@ -184,7 +187,10 @@ export class FederationMember {
     this.hubKeys = cfg.hubKeys.map((h) => { const b = hexBytes(h, 32); if (!b) throw new Error("DGW_FEDERATION_HUB_KEYS entries must be 64 hex characters"); return b; });
     this.verifier = new EnvelopeVerifier(this.hubKeys, gw.cfg.maxBodyBytes + 4096);
     this.base = cfg.hubUrl.replace(/\/+$/, "");
-    this.agent = new https.Agent({ minVersion: "TLSv1.2", keepAlive: true, ...(cfg.caFile ? { ca: readFileSync(cfg.caFile) } : {}) });
+    // SECURITY: with DGW_FEDERATION_PROXY the same TLS options (CA, TLS 1.2+, the hub host as servername) apply inside the
+    // CONNECT tunnel, so verification is unchanged and the proxy and relay see only ciphertext (CWE-295, NIST SC-8).
+    const agentOpts: https.AgentOptions = { minVersion: "TLSv1.2", keepAlive: true, ...(cfg.caFile ? { ca: readFileSync(cfg.caFile) } : {}) };
+    this.agent = cfg.proxy ? new ConnectProxyAgent(cfg.proxy, agentOpts) : new https.Agent(agentOpts);
     // The operator left earlier: stay out across restarts until the marker file is removed (NIST AC-2(3)).
     if (existsSync(cfg.keyFile + ".left")) this.state = "left";
   }

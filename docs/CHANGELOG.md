@@ -12,6 +12,21 @@ Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missin
 - Go node: activity tests and every Go package pass ([run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)); a first attempt stopped on an unformatted file already on main and is kept with a note ([run](../HistoryTest/runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md)).
 - Desktop: core and shell tests, UI smoke 50 of 50 ([run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). A live check against a running node stack is still to do.
 
+<<<<<<< HEAD
+## 2026-11-17 - Hubs behind NAT: members reach a hub through a relay (ADR-026 phase 3a)
+
+Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-traversal-design.md](features/nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat).
+
+### Added
+- `GATEWAY_FEDERATION_PROXY` (Go member gateway), `DGW_FEDERATION_PROXY` (TypeScript member) and `DGW_HUB_PROXY` (Federation Hub site): an `http://host:port` CONNECT proxy for the hub link only. With the reach sidecar (`p2pegress` gateway mode with relays) as the proxy, a member reaches a hub behind NAT at `https://<hub id>.reach.p2p-ai.invalid:8443` with no port forwarded at the hub. TLS to the hub is still verified inside the tunnel.
+- `decentralized/gateway/src/connect_proxy.ts`: the CONNECT agent for Node's https (standard library only).
+- `deploy/fed_init.py`: `FED_INIT_HUB_REACH_ID` adds the hub's relay name to its test certificate.
+- `deploy/compose.federation-reach.yml` and `scripts/p2p.py docker-federation --via-reach`. The hub is behind one NAT and both members behind another, with a relay between them. All federation phases run through the relay, then checks prove the relay path was used ([command page](commands/p2p-docker-federation.md#through-a-relay---via-reach), [config page](configuration/compose-federation-reach.md)).
+
+### Tests
+- PC: [first run](../HistoryTest/runs/2026-11-17_071139Z_federation_f38719f/RUN.md) failed one over-broad log check (the hub's audit log records client addresses by design), with everything else passing. [Rerun](../HistoryTest/runs/2026-11-17_071337Z_federation_ea821d2/RUN.md): 56/56 pass. The hole punch to the hub succeeded and later links went over QUIC.
+- Cloud: Go gateway, TypeScript gateway and runner suites ([run](../HistoryTest/runs/2026-11-17_071343Z_federation_ea821d2/RUN.md)).
+=======
 ## 2026-11-17 - TandemForge missions checked on a real gateway, node and sandbox (ADR-028 C4c)
 
 ### Added
@@ -28,6 +43,7 @@ Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missin
   [Bandit, no issues](../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md);
   [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md);
   [Bandit on the script, fail on a triaged false positive](../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
+>>>>>>> origin/main
 
 ## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
 

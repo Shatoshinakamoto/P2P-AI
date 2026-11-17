@@ -1,0 +1,11 @@
+id: 2026-11-17_071343Z_federation_ea821d2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 44
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 124.1
+commit: ea821d2f9d2df2de1c477632be7605128b3d42ed
+machine: cloud

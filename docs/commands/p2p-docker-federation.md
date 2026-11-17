@@ -33,7 +33,7 @@ Files:
 
 ## Synopsis
 ```
-python scripts/p2p.py docker-federation [--node-lang LANG] [--no-build] [--keep] [--report FILE] [--logs DIR]
+python scripts/p2p.py docker-federation [--node-lang LANG] [--no-build] [--via-reach] [--keep] [--report FILE] [--logs DIR]
 bash scripts/p2p.sh docker-federation [--node-lang LANG] [--no-build] [--keep] [--report FILE] [--logs DIR]     # Linux/macOS wrapper
 ```
 
@@ -48,6 +48,7 @@ bash scripts/p2p.sh docker-federation [--node-lang LANG] [--no-build] [--keep] [
 |---|---|---|---|---|
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node implementation of both members' nodes (`deploy/Dockerfile.node.<lang>`, image `p2p-ai/node:<lang>`). Allow-listed because it becomes part of a Dockerfile path and an image tag (CWE-22, CWE-73). |
 | `--no-build` | flag | off | | Skip `docker compose build` and use the `p2p-ai/gateway:dev`, `p2p-ai/node:dev` and `p2p-ai/node:<lang>` images already on the host. The gateway image must contain the `federation-hub` binary (it does since this test was added). The report records `build: false`. |
+| `--via-reach` | flag | off | | ADR-026 phase 3: add `deploy/compose.federation-reach.yml` ([compose-federation-reach.md](../configuration/compose-federation-reach.md)). The hub sits behind one NAT and both members behind another, and the members reach the hub only through a relay. See [Through a relay](#through-a-relay---via-reach). Builds the `p2p-ai/reach`, `p2p-ai/egress` and `p2p-ai/punch-test` images too. The routers and namespace holders get `NET_ADMIN` inside their own network namespaces (TEST ONLY). |
 | `--keep` | flag | off | | Leave the containers, volumes and the private env file in place. The env file holds every secret of the run (see below). The runner prints its path and the exact `down` command. |
 | `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report: commit, host, Docker, every step with its exit code and time, the project name, `backend: mock`. The secrets and the env file path are redacted. See [p2p-test-report.md](p2p-test-report.md). |
 | `--logs` | directory path | none | a directory, not a symbolic link | Save every container log of the run to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. See [p2p-test-report.md](p2p-test-report.md). |
@@ -127,6 +128,37 @@ docker compose -p p2p-ai-fed-<hex> -f deploy/compose.yml -f deploy/compose.feder
 * **Fail-closed federation is asserted, not assumed** (NIST SP 800-53 AC-3, AC-4, SC-7, SI-10 as a test): pending and revoked members get no work; a request never reaches a member below its required level; a request with tools never leaves the hub; the hub records effective trust, not the typed level.
 * **The hub has no execution and no nodes.** `federation-hub` refuses `GATEWAY_EXEC` other than `off`; `GATEWAY_P2P_ONLY` leaves it without an Ollama; only approved members serve its clients.
 * **The members speak plain HTTP to their own nodes and the smoke (INSECURE — DEV ONLY),** inside the compose network only, as in `deploy/compose.yml`. Real deployments use TLS ([P2P-AI-Gateways/docs/TLS.md](../../P2P-AI-Gateways/docs/TLS.md)).
+
+## Through a relay (`--via-reach`)
+
+ADR-026 phase 3 ([nat-traversal-design.md](../features/nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat)): the same five phases, with the hub at home behind NAT and no port forwarded.
+
+```mermaid
+flowchart LR
+  subgraph B["members' LAN (NAT B)"]
+    GA[gateway] -->|CONNECT| RE[reach-egress]
+    GB[gateway-b] -->|CONNECT| RE
+  end
+  RE -->|TLS| R[(relay)]
+  subgraph A["hub's LAN (NAT A)"]
+    HR[hub-reach: p2preach serve] --> H[hub :8443]
+  end
+  HR -->|TLS tunnel, outbound| R
+  RE -. "QUIC after a punch" .- HR
+```
+
+Extra steps, before step 3: **`run reach-keygen`** makes the hub's reach key (no network, owner-only, its own volume) and prints its id. The runner accepts exactly one line of exactly 40 lowercase hex, optionally followed by the matching relay name, and stops with exit 1 otherwise. It appends `FED_HUB_REACH_ID` to the env file. **`run reach-tls-init`** makes the relay's throw-away certificate. **`fed-init`** then adds `DNS:<id>.reach.p2p-ai.invalid` to the hub's certificate. Step 4 also starts the relay, both routers, the namespace holders, the hub's agent and the members' sidecar. The members use `GATEWAY_FEDERATION_URL=https://<id>.reach.p2p-ai.invalid:8443` and `GATEWAY_FEDERATION_PROXY=http://reach-egress:3128`.
+
+After the `restart` phase (the hub restart closes the open links, so the relay logs them), four more checks run:
+
+* the relay saw the hub's agent register;
+* the sidecar carried a link to the hub's relay name;
+* the relay carried a finished member link to the hub;
+* no address of the test networks is in the logs of the relay, the agents or the member gateways. The hub's own request log is left out: it records each client's address by design (audit, NIST AU-3), and its clients here are the operator's tools on its LAN.
+
+The runner also prints whether a hole punch moved later links onto QUIC (expected with these cone NATs). That line is informational only: the relay path is what must work.
+
+Members are on the stack's `p2p` network only, which has no route to the hub's LAN or the "internet" network, so the relay (or a punched path) is the only way to the hub.
 
 ## Verification (2026-11-09)
 * Docker in the cloud Linux container (Docker 29.9.2), images built offline from the repository's Dockerfiles with the same pinned base digests, `--no-build`:

@@ -1,0 +1,65 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.022s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.170s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	89.914s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.088s
+# tests 80
+# pass 80
+# fail 0
+..Test report written: /tmp/tmpvp8n3h64/r.json
+.ERROR: could not write the test report: disk full
+.
+$ /usr/local/bin/python3 -I -c pass
+Test report written: /tmp/tmp7a2_akp2/r.json
+.Isolated federation Docker project: p2p-ai-fed-6c677b6d53ac (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-e3fb288d6656 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-549c31e024a5 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-99f9910d3c42 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-8c18004348fb (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+.Isolated federation Docker project: p2p-ai-fed-6735a874f929 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated Federation Hub site Docker project: p2p-ai-hubsite-f2fa04a1a7a5 (node language: python)
+.Isolated Federation Hub site Docker project: p2p-ai-hubsite-c4d4523e6237 (node language: python)
+.Isolated federation Docker project: p2p-ai-fed-9d1ded03465d (node language: python)
+.Isolated federation Docker project: p2p-ai-fed-a623a4677ef5 (node language: python)
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-18b82d7da163 (node language: python)
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-d8b7583c9154 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-5856092422ef (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-363b409c3776 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-ee2f38d9b9d4 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-e4650c77e1d2 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-67826e7e4a0a (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-319f5d9daee7 (node language: python)
+ERROR: the first phase did not print node B's PEER_B line
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated multi-node Docker project: p2p-ai-multi-d8b830be1e18 (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-38cb3215e57c (node language: python)
+.Isolated negative-test Docker project: p2p-ai-neg-c0737d37d61f (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated negative-test Docker project: p2p-ai-neg-182394509b2a (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-b2e8098aa9e1 (node language: python)
+ERROR: the first phase did not print the node's PEER line
+.Isolated restart-test Docker project: p2p-ai-restart-84a506ba0eb4 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated restart-test Docker project: p2p-ai-restart-5e11f0bd1588 (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-c27bba6131f6 (node language: rust)
+.--latency-baseline must be 0-200.
+--latency-baseline must be 0-200.
+..............Test report written: /tmp/tmpkwbr8j5r/r.json
+.Container logs saved: /tmp/tmpjjqgalmz/logs/proj-1.log
+Container logs saved: /tmp/tmpjjqgalmz/logs/proj-2.log
+..
+----------------------------------------------------------------------
+Ran 44 tests in 0.071s
+
+OK

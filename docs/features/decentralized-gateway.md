@@ -115,6 +115,7 @@ Add the discovery settings to advertise:
 | `DGW_HUB_USER_KEY_FILE` | none | Absolute path of an owner-only file with a hub key of role `user` (create it with `min_trust: "trusted"`). Its own file, not the monitor or admin key. |
 | `DGW_HUB_PROJECT_SECRET_FILE` | none | Absolute path of the pseudonym secret (64 hex), created owner-only on first start. Keep it: a new secret gives every project a new pseudonym at the hub. |
 | `DGW_HUB_CA_FILE` | none | Optional PEM file to trust when the hub uses a private certificate. TLS is always verified. |
+| `DGW_HUB_PROXY` | none | `http://host:port` of a CONNECT proxy for the hub calls of this page (ADR-026 phase 3: a hub behind NAT through the reach sidecar). Needs an https `DGW_HUB_ADMIN_URL`, so the key never crosses the proxy in clear. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
 | `DGW_DISCOVERY_KEY_FILE` | none | Discovery key (64 hex), created owner-only on first start. Keep it apart from other keys. |
@@ -155,6 +156,7 @@ commands `fed_infer` and `fed_cancel`. Code: `decentralized/gateway/src/federati
 | `DGW_FEDERATION_KEY_FILE` | none | owner-only Ed25519 seed (created on first start); must differ from the discovery key file |
 | `DGW_FEDERATION_HUB_KEYS` | none | one or two pinned hub public keys (64 hex each) |
 | `DGW_FEDERATION_CA_FILE` | none | optional private CA for the hub's certificate |
+| `DGW_FEDERATION_PROXY` | none | `http://host:port` of a CONNECT proxy for the hub link only, such as the reach sidecar for a hub behind NAT (ADR-026 phase 3, [nat-traversal-design.md](nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat)). No user info, path or query. TLS to the hub is still verified inside the tunnel. |
 | `DGW_FEDERATION_MIN_NODE_TRUST` | `trusted` | lowest node level that sees federated prompts |
 | `DGW_FEDERATION_MAX_CONCURRENT` | `2` | federation slots (1-64); one hub user holds at most half |
 | `DGW_FEDERATION_MONTHLY_TOKENS` | `1000000` | monthly token cap of the internal `federation` key |
