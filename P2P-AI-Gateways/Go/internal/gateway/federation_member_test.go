@@ -18,7 +18,9 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -343,6 +345,13 @@ func TestFederationConfigValidation(t *testing.T) {
 		"zero tokens":      func(c *Config) { c.FederationMonthlyTokens = 0 },
 		"bad level":        func(c *Config) { c.FederationMinNodeTrust = "Trusted" },
 		"bad model":        func(c *Config) { c.FederationModels = []string{"bad model"} },
+		"proxy https":      func(c *Config) { c.FederationProxy = "https://reach:3128" },
+		"proxy no port":    func(c *Config) { c.FederationProxy = "http://reach" },
+		"proxy user info":  func(c *Config) { c.FederationProxy = "http://u:p@reach:3128" },
+		"proxy path":       func(c *Config) { c.FederationProxy = "http://reach:3128/x" },
+		"proxy query":      func(c *Config) { c.FederationProxy = "http://reach:3128?x=1" },
+		"proxy port 0":     func(c *Config) { c.FederationProxy = "http://reach:0" },
+		"proxy space":      func(c *Config) { c.FederationProxy = "http://reach:3128 " + "x" },
 	}
 	for name, mod := range cases {
 		c := good()
@@ -362,14 +371,15 @@ func TestFederationConfigValidation(t *testing.T) {
 		"GATEWAY_FEDERATION_URL": "https://hub.example.org", "GATEWAY_FEDERATION_HUB_KEYS": strings.Repeat("AB", 32) + ", " + strings.Repeat("cd", 32),
 		"GATEWAY_FEDERATION_TOKEN_FILE": "/t", "GATEWAY_FEDERATION_KEY_FILE": "/k",
 		"GATEWAY_FEDERATION_TLS_PIN_SHA256": strings.Repeat("AA:", 31) + "AA", "GATEWAY_FEDERATION_MAX_CONCURRENT": "3",
-		"GATEWAY_FEDERATION_MONTHLY_TOKENS": "500", "GATEWAY_FEDERATION_MIN_NODE_TRUST": "public", "GATEWAY_FEDERATION_MODELS": "m, llama3"}
+		"GATEWAY_FEDERATION_MONTHLY_TOKENS": "500", "GATEWAY_FEDERATION_MIN_NODE_TRUST": "public", "GATEWAY_FEDERATION_MODELS": "m, llama3",
+		"GATEWAY_FEDERATION_PROXY": "http://reach-egress:3128"}
 	pc, err := parseEnv(func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if pc.Federation != "on" || len(pc.FederationHubKeys) != 2 || pc.FederationHubKeys[0] != strings.Repeat("ab", 32) ||
 		pc.FederationTLSPin != strings.Repeat("aa", 32) || pc.FederationMaxConcurrent != 3 || pc.FederationMonthlyTokens != 500 ||
-		pc.FederationMinNodeTrust != "public" || len(pc.FederationModels) != 2 {
+		pc.FederationMinNodeTrust != "public" || len(pc.FederationModels) != 2 || pc.FederationProxy != "http://reach-egress:3128" {
 		t.Fatalf("parsed: %+v", pc)
 	}
 	if err := pc.validateRules(); err != nil {
@@ -920,6 +930,73 @@ func TestFederationTLSSettings(t *testing.T) {
 		c.FederationURL, c.FederationCAFile = redir.URL, writeFile0600(t, dir, "redir-ca.pem", string(ca))
 	}); err == nil || err.Error() != "bad_hub_answer" {
 		t.Fatalf("redirect: %v", err)
+	}
+}
+
+// TestFederationProxy: with GATEWAY_FEDERATION_PROXY every hub request goes through the CONNECT proxy (the reach
+// sidecar of ADR-026 phase 3) and TLS is still verified for the hub URL's own name inside the tunnel.
+func TestFederationProxy(t *testing.T) {
+	h := newFakeHub(t)
+	dir := t.TempDir()
+	hubAddr := h.srv.Listener.Addr().String()
+	_, port, _ := net.SplitHostPort(hubAddr)
+	var mu sync.Mutex
+	var targets []string
+	// A minimal CONNECT proxy: it records the asked target and always connects to the fake hub, like the reach
+	// sidecar carrying <id>.reach.p2p-ai.invalid through a relay. The name never reaches DNS.
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodConnect {
+			http.Error(w, "connect only", http.StatusMethodNotAllowed)
+			return
+		}
+		mu.Lock()
+		targets = append(targets, r.Host)
+		mu.Unlock()
+		up, err := net.Dial("tcp", hubAddr)
+		if err != nil {
+			http.Error(w, "down", http.StatusBadGateway)
+			return
+		}
+		hj, _ := w.(http.Hijacker)
+		c, rw, err := hj.Hijack()
+		if err != nil {
+			_ = up.Close()
+			return
+		}
+		_, _ = c.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n"))
+		go func() { _, _ = io.Copy(up, rw); _ = up.Close() }()
+		_, _ = io.Copy(c, up)
+		_ = c.Close()
+	}))
+	defer proxy.Close()
+	try := func(hubURL string) error {
+		cfg := DefaultConfig()
+		cfg.AdminKey = adminKey
+		tmp := t.TempDir()
+		cfg.AttachmentDir, cfg.WorkspaceDir = filepath.Join(tmp, "a"), filepath.Join(tmp, "w")
+		fedConfig(t, h, dir)(&cfg)
+		cfg.FederationKeyFile = filepath.Join(tmp, "k")
+		cfg.FederationURL, cfg.FederationProxy = hubURL, proxy.URL
+		g := New(cfg)
+		defer g.Close()
+		if g.InitErr() != nil {
+			return g.InitErr()
+		}
+		return g.fed.connect(context.Background())
+	}
+	// example.com is in the test certificate and never resolves here: the link works only through the proxy.
+	if err := try("https://example.com:" + port); err != nil {
+		t.Fatalf("join through the proxy: %v", err)
+	}
+	mu.Lock()
+	got := append([]string(nil), targets...)
+	mu.Unlock()
+	if len(got) == 0 || got[0] != "example.com:"+port {
+		t.Fatalf("proxy targets: %v", got)
+	}
+	// SECURITY: a name the hub certificate does not hold is refused inside the tunnel (CWE-295).
+	if err := try("https://hub-test.reach.p2p-ai.invalid:" + port); err == nil {
+		t.Fatal("certificate for another name accepted through the proxy")
 	}
 }
 

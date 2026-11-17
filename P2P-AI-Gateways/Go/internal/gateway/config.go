@@ -385,14 +385,19 @@ type Config struct {
 	// (docs/features/public-offer-auto.md): it reads PublicOfferDirectories, keeps adverts that offer a
 	// hub, ranks them by latency it measures, and joins one of the best PublicOfferTop at random.
 	// It needs FederationOpen and no fixed hub address, hub keys, CA file or TLS pin.
-	PublicOffer             bool
-	PublicOfferDirectories  []string
-	PublicOfferProbes       int
-	PublicOfferTop          int
-	PublicOfferDenylist     []string
-	FederationKeyFile       string
-	FederationCAFile        string
-	FederationTLSPin        string
+	PublicOffer            bool
+	PublicOfferDirectories []string
+	PublicOfferProbes      int
+	PublicOfferTop         int
+	PublicOfferDenylist    []string
+	FederationKeyFile      string
+	FederationCAFile       string
+	FederationTLSPin       string
+	// FederationProxy (GATEWAY_FEDERATION_PROXY, ADR-026 phase 3): an http://host:port CONNECT proxy for the hub
+	// link only, usually the reach sidecar (p2pegress in gateway mode with relays) so a hub behind NAT with the URL
+	// https://<hub reach id>.reach.p2p-ai.invalid:<port>/ is reached through a relay. Empty: direct (or the
+	// standard HTTPS_PROXY environment). TLS to the hub is still verified end to end inside the tunnel.
+	FederationProxy         string
 	FederationClientCert    string
 	FederationClientKey     string
 	FederationMaxConcurrent int
@@ -921,6 +926,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.PublicOfferTop = int(num("PUBLIC_OFFER_TOP", 3))
 	c.FederationKeyFile = strings.TrimSpace(g("FEDERATION_KEY_FILE", ""))
 	c.FederationCAFile = strings.TrimSpace(g("FEDERATION_CA_FILE", ""))
+	c.FederationProxy = strings.TrimSpace(g("FEDERATION_PROXY", ""))
 	c.FederationTLSPin = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(g("FEDERATION_TLS_PIN_SHA256", "")), ":", ""))
 	c.FederationClientCert = strings.TrimSpace(g("FEDERATION_CLIENT_CERT", ""))
 	c.FederationClientKey = strings.TrimSpace(g("FEDERATION_CLIENT_KEY", ""))

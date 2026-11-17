@@ -540,6 +540,11 @@ FEDERATION_COMPOSE = ["-f", str(ROOT / "deploy/compose.yml"), "-f", str(ROOT / "
 FEDERATION_PHASES = ("pending", "routed", "revoke")
 # The Federation Hub site test (slice 7j): the federation stack plus deploy/compose.hub-site.yml.
 HUB_SITE_COMPOSE = [*FEDERATION_COMPOSE, "-f", str(ROOT / "deploy/compose.hub-site.yml")]
+# ADR-026 phase 3: the federation stack with the hub behind one NAT and the members behind another, joined only
+# through a relay (docker-federation --via-reach).
+FEDERATION_REACH_COMPOSE = [*FEDERATION_COMPOSE, "-f", str(ROOT / "deploy/compose.federation-reach.yml")]
+# The services that make up the relay path, started with the hub.
+FEDERATION_REACH_SERVICES = ["relay", "fed-router-a", "fed-router-b", "hub-ns", "hub-reach", "member-ns", "reach-egress"]
 # The federation phases the site test runs before its own (both members approved, nothing revoked).
 HUB_SITE_FED_PHASES = ("pending", "routed")
 # Per-run secrets of the hub and of member B (member A uses the three of isolated_project).
@@ -548,7 +553,7 @@ FEDERATION_SECRETS = ("FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_K
 # Variables that must not reach an isolated test project from the caller's environment.
 ISOLATED_ENV_DROP = ("GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY", "GATEWAY_NODE_REQUIRE_APPROVAL",
                      "NODE_LANG", "P2P_MODEL", "P2P_MODEL_B", "P2P_NODE_RAM_GB", "P2P_NODE_MAX_CPU_UTIL_PCT",
-                     "GATEWAY_EXEC", "FED_HUB_KEY", "SITE_ADMIN_KEY", *FEDERATION_SECRETS,
+                     "GATEWAY_EXEC", "FED_HUB_KEY", "FED_HUB_REACH_ID", "SITE_ADMIN_KEY", *FEDERATION_SECRETS,
                      "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES", "COMPOSE_PROJECT_NAME")
 
 
@@ -796,7 +801,7 @@ def docker_hub_site(keep: bool, node_lang: str = "python", logs_dir: Path | None
 
 
 def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
-                      build: bool = True) -> int:
+                      build: bool = True, via_reach: bool = False) -> int:
     """Run the federation test (docs/commands/p2p-docker-federation.md): a hub and two member gateways.
 
     deploy/compose.yml + deploy/compose.federation.yml. Order: fed-init makes the run's CA and the hub's
@@ -811,11 +816,18 @@ def docker_federation(keep: bool, node_lang: str = "python", logs_dir: Path | No
     credentials dropped). The hub key read from fed-setup's output is public information, but it is
     still checked to be exactly 64 lowercase hex before it is written to the env file, so the output of
     a container can never add another line or variable to it (CWE-20, CWE-93).
+
+    ``via_reach`` (ADR-026 phase 3) adds deploy/compose.federation-reach.yml: the hub behind one NAT, both members
+    behind another, every member link through a relay (p2preach) via the members' GATEWAY_FEDERATION_PROXY. The
+    hub's reach id that reach-keygen prints is checked to be exactly 40 lowercase hex before it reaches the env file
+    (CWE-20, CWE-93); after the phases the relay's and agents' logs must show the hub registered and members dialed
+    through it, and must hold no address of the test networks (CWE-532).
     """
-    return _federation_run(keep, node_lang, logs_dir, build, site=False)
+    return _federation_run(keep, node_lang, logs_dir, build, site=False, via_reach=via_reach)
 
 
-def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bool, site: bool) -> int:
+def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bool, site: bool,
+                    via_reach: bool = False) -> int:
     """The federation test steps; ``site`` adds the Federation Hub site (docker_hub_site)."""
     # SECURITY: allow-list; the value becomes part of an image tag and a Dockerfile path (CWE-22, CWE-73).
     if node_lang not in NODE_LANGS:
@@ -824,14 +836,16 @@ def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bo
     extra = (*FEDERATION_SECRETS, "SITE_ADMIN_KEY") if site else FEDERATION_SECRETS
     project, env_file, env = isolated_project("p2p-ai-hubsite-" if site else "p2p-ai-fed-", node_lang, extra)
     env["GATEWAY_EXEC"] = "off"
-    label = "Federation Hub site" if site else "federation"
+    label = "Federation Hub site" if site else ("federation (through a relay)" if via_reach else "federation")
     print(f"Isolated {label} Docker project: {project} (node language: {node_lang})", flush=True)
 
-    files = HUB_SITE_COMPOSE if site else FEDERATION_COMPOSE
+    files = HUB_SITE_COMPOSE if site else (FEDERATION_REACH_COMPOSE if via_reach else FEDERATION_COMPOSE)
     base = ["docker", "compose", "-p", project, *files, "--env-file", str(env_file)]
     test = base + ["--profile", "test-fed"]
     one_shot = test + ["run", "--rm", "--no-deps"]
     services = ["hub", "gateway", "gateway-b", "node", "node-b", "mock-ollama", "mock-ollama-b"] + (["site"] if site else [])
+    if via_reach:
+        services += FEDERATION_REACH_SERVICES
     try:
         code = run(test + ["config", "--quiet"], env=env)
         if code:
@@ -841,10 +855,27 @@ def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bo
             if code:
                 return code
         report_phase("test")
+        reach_id = ""
+        if via_reach:
+            # The hub's reach key (no network, owner-only, its own volume); its id names the hub behind NAT.
+            code, lines = run_capture(one_shot + ["reach-keygen"], env=env)
+            if code:
+                return code
+            # SECURITY: only exactly 40 lowercase hex characters are passed on (CWE-20, CWE-93).
+            ids = [ln.split()[0] for ln in lines if ln.split() and re.fullmatch(r"[0-9a-f]{40}", ln.split()[0])]
+            if len(ids) != 1:
+                print("ERROR: reach-keygen did not print exactly one reach id", file=sys.stderr, flush=True)
+                return 1
+            reach_id = ids[0]
+            with open(env_file, "a", encoding="ascii") as f:
+                f.write("FED_HUB_REACH_ID=" + reach_id + "\n")
+            code = run(one_shot + ["reach-tls-init"], env=env)
+            if code:
+                return code
         code = run(one_shot + ["fed-init"], env=env)
         if code:
             return code
-        code = run(base + ["up", "--no-build", "--no-deps", "-d", "hub"], env=env)
+        code = run(base + ["up", "--no-build", "--no-deps", "-d", *(FEDERATION_REACH_SERVICES if via_reach else []), "hub"], env=env)
         if code:
             return code
         code, lines = run_capture(one_shot + ["fed-setup"], env=env)
@@ -890,10 +921,50 @@ def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bo
         code = run(base + ["restart", "hub"], env=env)
         if code:
             return code
-        return phase("restart")
+        code = phase("restart")
+        if code or not via_reach:
+            return code
+        return _federation_reach_checks(base, env, reach_id)
     finally:
         isolated_teardown(base, env, project, env_file, "test-fed", logs_dir, keep,
                           "Federation Hub site stack" if site else "Federation stack")
+
+
+def _federation_reach_checks(base: list[str], env: dict, reach_id: str) -> int:
+    """After docker-federation --via-reach: the logs must show the relay path was used, and no test address.
+
+    Checks: the relay saw the hub's agent register (kind=register gateway=<id> outcome=ok); the members' sidecar
+    carried a tunnel to the hub's relay name (egress kind=relay ... outcome=ok); the relay carried a dial to the hub. The phases have
+    already proven federation works; these prove which path carried it. Returns 0 or 1.
+
+    Security: the logs of the agents, the relay and the gateways must hold none of the test networks' addresses
+    (CWE-532, CWE-200: candidates and peer addresses are never logged).
+    """
+    report_phase("test")
+
+    def logs(svc: str) -> str:
+        r = subprocess.run(base + ["logs", "--no-color", svc], env=env, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=120)
+        return r.stdout + r.stderr
+
+    relay, sidecar, agent = logs("relay"), logs("reach-egress"), logs("hub-reach")
+    gateways = logs("gateway") + logs("gateway-b") + logs("hub")
+    checks = [
+        (f"kind=register gateway={reach_id} outcome=ok" in relay, "the hub's agent registered at the relay"),
+        (re.search(rf"egress kind=relay target={reach_id}\.reach\.p2p-ai\.invalid:8443 outcome=ok", sidecar) is not None,
+         "the members' sidecar carried a hub link to the hub's relay name"),
+        (f"kind=dial gateway={reach_id} outcome=ok" in relay, "the relay carried a member link to the hub (a finished one; the hub restart closes them)"),
+        (re.search(r"10\.82\.|198\.18\.1\.", relay + sidecar + agent + gateways) is None,
+         "no test network address in the relay's, agents' or gateways' logs"),
+    ]
+    failed = 0
+    for ok, text in checks:
+        print(f"{'PASS' if ok else 'FAIL'}: [via-reach] {text}", flush=True)
+        failed += 0 if ok else 1
+    # Informational: whether the background punch moved new links onto a direct QUIC path (cone NATs: expected).
+    punched = f"kind=punch gateway={reach_id} outcome=ok" in sidecar
+    print(f"via-reach: hole punch to the hub {'succeeded (QUIC path)' if punched else 'not seen (relay path only)'}", flush=True)
+    return 1 if failed else 0
 
 
 def docker_negative(keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
@@ -1539,7 +1610,7 @@ def docker_command(a: argparse.Namespace) -> int:
         elif a.command == "docker-restart":
             code = docker_restart(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-federation":
-            code = docker_federation(a.keep, a.node_lang, logs_dir, build=not a.no_build)
+            code = docker_federation(a.keep, a.node_lang, logs_dir, build=not a.no_build, via_reach=a.via_reach)
         elif a.command == "docker-hub-site":
             code = docker_hub_site(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-selftrain":
@@ -1614,6 +1685,8 @@ def main() -> int:
                     help="node implementation of both members' nodes (default: python)")
     df.add_argument("--no-build", action="store_true",
                     help="use the p2p-ai/* images already on this host instead of building them")
+    df.add_argument("--via-reach", action="store_true",
+                    help="hub behind one NAT, members behind another, member links only through a relay (ADR-026 phase 3)")
     dh = sub.add_parser("docker-hub-site",
                         help="run the Federation Hub site Docker test (mock Ollama): the federation stack plus the site, pool requests, clusters")
     dh.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")

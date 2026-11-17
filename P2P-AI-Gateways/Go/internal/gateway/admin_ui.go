@@ -444,6 +444,7 @@ var configSchema = []configSetting{
 	{"FEDERATION_KEY_FILE", "federation", "string", "", nil, nil, nil, "The member's Ed25519 seed file (0600), created on first start. Must differ from NODE_KEY_FILE and PLAN_KEY_FILE."},
 	{"FEDERATION_CA_FILE", "federation", "string", "", nil, nil, nil, "PEM CA bundle for a hub with a private CA. Empty = system roots."},
 	{"FEDERATION_TLS_PIN_SHA256", "federation", "string", "", nil, nil, nil, "SHA-256 of the hub's leaf certificate (64 hex). Empty = no pin."},
+	{"FEDERATION_PROXY", "federation", "string", "", nil, nil, nil, "http://host:port of a CONNECT proxy for the hub link only, such as the reach sidecar for a hub behind NAT (ADR-026). Empty = direct."},
 	{"FEDERATION_CLIENT_CERT", "federation", "string", "", nil, nil, nil, "Client certificate for mutual TLS with the hub (set with FEDERATION_CLIENT_KEY)."},
 	{"FEDERATION_CLIENT_KEY", "federation", "string", "", nil, nil, nil, "Client private key for mutual TLS with the hub (owner-only file)."},
 	{"FEDERATION_MAX_CONCURRENT", "federation", "integer", "2", fp(1), fp(256), nil, "Federated requests in flight; at most MAX_CONCURRENT_PER_KEY."},
