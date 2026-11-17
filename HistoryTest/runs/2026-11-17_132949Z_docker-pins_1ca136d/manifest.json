@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "882167644a2bec680a1a9b1bf76eb49e21a3fdc43b8cc36c77e7a34f3c756e6f",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "75c2260f363cdb1401dc424648de927e64cfc6b1ddf6008eb4eae3b505be68c8",
+   "size": 255
+  },
+  "environment.md": {
+   "sha256": "17a146494569e3d90e07070e8c9b16916e8e912c60046e110a49b7d9ea5269d7",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5c3d7d175dbd0344bc55fcbf1ff0b50e74bd2405dc2d6db2dc7ee08ce5d390a6",
+   "size": 9158
+  },
+  "results/summary.txt": {
+   "sha256": "148e3f9566d9188157e9935b869472be514f93894e319d43d6a66d1cd149a879",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f85c4a9712b18399de2a66126207ce1b9cf61dea412ae7b4bdd4355f26f475be",
+  "run_id": "2026-11-17_132710Z_tandemforge_d410dc6"
+ },
+ "run": {
+  "area": "docker-pins",
+  "branch_or_pr": "587",
+  "collected_utc": "",
+  "commit": "1ca136d85dab8975ea7c39e409151edaa49cc443",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:29:49Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132949Z_docker-pins_1ca136d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependabot 587: Dockerfile pin checks",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
