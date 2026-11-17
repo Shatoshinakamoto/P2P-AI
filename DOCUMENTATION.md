@@ -12695,6 +12695,22 @@ Plan section 5.5, step 3. Every call goes through `Admin`; inputs are checked wi
 The Tauri shell exposes these as three commands: `federation_lists`, `federation_change` (one of seven fixed actions,
 anything else refused in Rust) and `create_federation_token`.
 
+#### Mission and experimental controls (`experimental_control`, added 2026-11-17)
+
+Plan section 5.5, step 4. Only what the gateway lets its admin key do; starting missions, project switches,
+proposals and step approvals belong to the project's owner or the run's own key (the gateway's least-privilege rule,
+NIST AC-6) and stay with the website and TandemForge.
+
+| Function | Route | Checks and notes |
+|---|---|---|
+| `experimental_control::mission_action(&admin, id, action)` | `POST /v1/missions/{id}/pause`, `/resume`, `/stop` | `action` one of the three, `id` matches `^msn_[0-9a-f]{16}$` (`action_route`), both before sending. 404 "no such mission"; 409 says why per action (not running, not paused or switched off, already ended); 503 "missions are not enabled" |
+| `experimental_control::dossier(&admin, id)` | `GET /v1/missions/{id}/dossier` | Read-only. At most 16 checks and 128 tasks; each check's output keeps its last 4000 characters, without control or text-direction characters; 404 "no completion dossier yet" |
+| `experimental_control::set_missions_on(&admin, on)` | `POST /v1/admin/experimental/enable` or `/disable` | Off stops every running or paused mission and answers how many; on restarts nothing |
+| `experimental_control::set_self_training_paused(&admin, paused)` | `POST /v1/admin/self-training/pause` or `/resume` | Admin-only route; the gateway keeps the choice across restarts. 503 "idle evaluations are not enabled" |
+
+The Tauri shell exposes these as three commands: `mission_action`, `mission_dossier` and `experimental_switch`
+(`missions` or `self_training`, anything else refused in Rust). Missions rows now carry `has_dossier`.
+
 #### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
 Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
@@ -12811,6 +12827,7 @@ this crate.
 
 ### 8. Test evidence
 
+* `experimental_control` (2026-11-17): unit tests for mission ids, actions, the switch answer and the bounded, cleaned dossier ([run](HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS, `tests/experimental_live.rs` passes ([run](HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)).
 * `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
 * `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
@@ -12868,6 +12885,12 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   node it left out with the reason. A dry run; nothing is reserved.
 * **Missions** (Both, Gateway): Autopilot and auto-improve missions with state, approvals waiting, checks passed, tasks
   done, cycles and tokens, plus the totals and the daily token cap. Says so when missions are off on the gateway.
+  **Mission controls** (added 2026-11-17, plan section 5.5 step 4): **Pause** a running mission, **Resume** a paused
+  one, **Stop** either for good (red), and **Dossier** shows an Autopilot mission's completion record (checks, their
+  output as plain text, which environment they ran on and which they did not). Only the buttons the mission's state
+  allows are shown; each change asks first. Starting a mission, a project's Autopilot and Auto Improve switches,
+  proposals and step approvals stay with the project's owner (website or TandemForge): the gateway does not let the
+  admin key do those, on purpose.
 * **Federation** (Both, Gateway): this gateway as a member of a hub (link state, limits, tokens served), as a hub (its
   member gateways, connected or not), and its discovery adverts. Parts that are off are left out.
   **Federation controls** (added 2026-11-17, ported from the website, plan section 5.5 step 3): on a hub, **Approve**
@@ -12879,7 +12902,10 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   `GATEWAY_FEDERATION_TOKEN_FILE`. On a member, **Leave hub** ends the link at once. Every change asks first;
   revoking and leaving are red.
 * **Experimental** (Both, Gateway): which experimental features are on, mission limits, and idle evaluation pass
-  rates per model and environment. Shows state only; it changes nothing.
+  rates per model and environment. **Switch every mission off** (red) stops every running or paused mission at once
+  and refuses new ones until **Switch missions on**; switching on restarts nothing. **Pause idle evaluations** and
+  **Resume idle evaluations** control the gateway's idle-time evaluations ("auto-train"; no model is trained), an
+  admin-only switch the gateway keeps across restarts. Each asks first (added 2026-11-17, step 4).
 * **Gateway settings** (Both, Gateway): every `GATEWAY_*` setting with its group, type, default, range and help, with
   search and a group filter; the presets; and **Check a change**, where `NAME=value` lines are run through the gateway's
   own start-up rules. **Save to this setup** (added 2026-11-17) keeps settings that pass in the setup folder's
@@ -13086,8 +13112,9 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
-* Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). Not yet run in the PC window.
+* Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). PC window check in the next line.
 * Federation controls (PC, 2026-11-17): build ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed in e05a099; smoke after the fix [run](HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)).
+* Mission and experimental controls (cloud, 2026-11-17): core and shell fmt, clippy and tests (4 new in `experimental_control.rs`), 16 view tests and UI smoke 42 of 42 with the new check ([run](HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS: a user key's Auto Improve mission paused, resumed and stopped by the admin switch, the refusals as plain messages, idle evaluations paused and resumed ([run](HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)). A real completion dossier was not run live (it needs an Autopilot mission with code execution). Not yet run in the PC window.
 * Load a model on nodes (cloud, 2026-11-17): core fmt, clippy and every Rust test (3 new in `control`), 16 view tests, build and UI smoke 38 of 38 with the new Load a model check ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); `pull_model` against a real Go gateway over TLS with a fake Ollama: a 14 s pull returned (past the old 10 s limit), a failed pull's 502 was read with its result, a second pull got the "another pull" message, 3 of 3 ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)). An earlier record of the first is **invalid** (a fmt failure skipped the core part) ([run](HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)). Not yet run on the PC or with a real attached node.
 * Agent runs and Save to this setup (cloud, 2026-11-17): core fmt, clippy and 54 Rust tests (6 new in `gwsettings.rs`) ([run](HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, `npm audit` 0, UI smoke 32 of 32 with the saved list, a refused save, a good save and Remove ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite with `TestAdminAgentRunsList` ([run](HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose loads `gateway-settings.env` and keeps its own values on top ([run](HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). PC real window check with dk14, 5 of 5: save, refusal of a Compose-managed setting, Start, the running gateway's environment, Remove ([run](HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)); the first try with dk13 found that the gateway judged one setting alone, fixed with the validate overlay ([Go run](HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)).
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
@@ -40572,7 +40599,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-nine commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's forty-two commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -52706,8 +52733,8 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Decentralized network: recommendations, attach a node, federation, other gateways | `/v1/admin/federation`, `/v1/admin/discovery` | read-only (Federation page); join files | add recommendations (step 3) |
 | Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | website's own model-slot table; gateway equivalent `POST /api/pull` (load a model on chosen nodes), revoke | load a model: yes (Nodes page); revoke: yes | step 2 built; auto-assign stays with the gateway's own auto-provisioning |
 | Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | yes (Federation page): approve, level, revoke, move, clusters, join tokens, leave | step 3 built; cluster relabel and the placement view not yet |
-| Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | read-only (Missions, Experimental) | port (step 4) |
-| Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | no | port (step 4); admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
+| Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | admin side yes: pause, resume, stop, dossier, missions switch (Missions, Experimental) | step 4 built; project switches, start, proposals and step approvals stay with the project's owner (the gateway refuses them to the admin key) |
+| Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | yes (Experimental) | step 4 built; admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
 
 Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
@@ -52720,6 +52747,11 @@ was already there.
 Step 3 **built 2026-11-17** (core `federation.rs`, Federation page): approve, change the level of, revoke and move member
 gateways; make and delete clusters; make join tokens (written straight to an owner-only file, never shown) and revoke
 them; leave a hub. Left for later: relabelling a cluster and the read-only placement view.
+Step 4 **built 2026-11-17** (core `experimental_control.rs`, Missions and Experimental pages): pause, resume and stop
+any mission, read an Autopilot mission's completion dossier, switch every mission off or on, and pause or resume idle
+evaluations (admin-only, as Pheonix set). The gateway gives a project's Autopilot and Auto Improve switches, starting a
+mission, proposals and step approvals to the project's owner, editor or the run's own key, never to the admin key, so
+those stay in the website and TandemForge.
 
 Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
 self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed

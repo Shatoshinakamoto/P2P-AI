@@ -1,3 +1,18 @@
+## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
+
+Pheonix's go-ahead of 2026-11-17 ("Continue on with the next steps"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Missions page: **Pause**, **Resume** and **Stop** any mission (only the actions its state allows; each asks first, Stop in red) and **Dossier**, an Autopilot mission's completion record with its check output shown as text.
+- Desktop app, Experimental page: **Switch every mission off** / **Switch missions on** (the gateway's kill switch) and **Pause** / **Resume idle evaluations** ("auto-train", admin-only).
+- Core module `experimental_control.rs`; Rust commands `mission_action`, `mission_dossier` and `experimental_switch` (42 commands in all); `has_dossier` on mission rows; the ignored live test `core/tests/experimental_live.rs`.
+
+### Not ported, on purpose
+- A project's Autopilot and Auto Improve switches, starting a mission, proposals and step approvals: the gateway gives them to the project's owner or editor or the run's own key, never the admin key, so they stay in the website and TandemForge.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 42 of 42 ([run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS ([run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)). An earlier run that skipped the core tests after a format failure is marked invalid ([run](../HistoryTest/runs/2026-11-17_063632Z_desktop_c90ddbe/RUN.md)).
+
 ## 2026-11-17 - Desktop app: federation controls (admin port step 3)
 
 Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).

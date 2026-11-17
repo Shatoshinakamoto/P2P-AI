@@ -162,6 +162,22 @@ Plan section 5.5, step 3. Every call goes through `Admin`; inputs are checked wi
 The Tauri shell exposes these as three commands: `federation_lists`, `federation_change` (one of seven fixed actions,
 anything else refused in Rust) and `create_federation_token`.
 
+### Mission and experimental controls (`experimental_control`, added 2026-11-17)
+
+Plan section 5.5, step 4. Only what the gateway lets its admin key do; starting missions, project switches,
+proposals and step approvals belong to the project's owner or the run's own key (the gateway's least-privilege rule,
+NIST AC-6) and stay with the website and TandemForge.
+
+| Function | Route | Checks and notes |
+|---|---|---|
+| `experimental_control::mission_action(&admin, id, action)` | `POST /v1/missions/{id}/pause`, `/resume`, `/stop` | `action` one of the three, `id` matches `^msn_[0-9a-f]{16}$` (`action_route`), both before sending. 404 "no such mission"; 409 says why per action (not running, not paused or switched off, already ended); 503 "missions are not enabled" |
+| `experimental_control::dossier(&admin, id)` | `GET /v1/missions/{id}/dossier` | Read-only. At most 16 checks and 128 tasks; each check's output keeps its last 4000 characters, without control or text-direction characters; 404 "no completion dossier yet" |
+| `experimental_control::set_missions_on(&admin, on)` | `POST /v1/admin/experimental/enable` or `/disable` | Off stops every running or paused mission and answers how many; on restarts nothing |
+| `experimental_control::set_self_training_paused(&admin, paused)` | `POST /v1/admin/self-training/pause` or `/resume` | Admin-only route; the gateway keeps the choice across restarts. 503 "idle evaluations are not enabled" |
+
+The Tauri shell exposes these as three commands: `mission_action`, `mission_dossier` and `experimental_switch`
+(`missions` or `self_training`, anything else refused in Rust). Missions rows now carry `has_dossier`.
+
 ### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
 Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
@@ -278,6 +294,7 @@ this crate.
 
 ## 8. Test evidence
 
+* `experimental_control` (2026-11-17): unit tests for mission ids, actions, the switch answer and the bounded, cleaned dossier ([run](../../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS, `tests/experimental_live.rs` passes ([run](../../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)).
 * `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
 * `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](../../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](../../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).

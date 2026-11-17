@@ -1,0 +1,34 @@
+gateway and app commit 31077f57
+True
+mission started by the user key
+
+running 1 test
+test controls ... mission msn_081119092afa4e4f starts running
+unknown mission: the gateway has no such mission
+pause twice: the mission is not running, so it cannot be paused
+after pause and resume: running
+dossier: this mission has no completion dossier yet
+switch off: Switched { disabled: true, stopped: 1.0 }
+stop an ended mission: the mission has already ended
+switch on: Switched { disabled: false, stopped: 0.0 }
+idle evaluations paused and resumed
+controls done
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+--- gateway log (missions and self-training lines)
+2026/11/17 06:38:03 missions: key k6579a918c5 set experimental flags of project <project-id> (auto_improve=true autopilot=false scope=own)
+2026/11/17 06:38:03 missions: key k6579a918c5 started msn_081119092afa4e4f (improve) on project <project-id>
+2026/11/17 06:38:03 missions: msn_081119092afa4e4f paused (paused_by_user) events=2 events_head=<project-id><project-id>
+2026/11/17 06:38:03 missions: key admin-root pause msn_081119092afa4e4f
+2026/11/17 06:38:03 missions: key admin-root resume msn_081119092afa4e4f
+2026/11/17 06:38:03 missions: msn_081119092afa4e4f stopped (admin_kill) events=4 events_head=<project-id><project-id>
+2026/11/17 06:38:03 missions: admin admin-root set disabled=true (1 mission(s) stopped)
+2026/11/17 06:38:03 INFO request request_id=req-ed4101b4e0a145ff method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 06:38:03 missions: admin admin-root set disabled=false (0 mission(s) stopped)
+2026/11/17 06:38:03 INFO request request_id=req-79d3c26d3ab8183d method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 06:38:03 INFO request request_id=req-c96e742c577ca6ee method=POST route=admin path=/v1/admin/self-training/pause status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 06:38:03 INFO request request_id=req-8ef24ad6e35a21b8 method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 06:38:03 INFO request request_id=req-2e09cb1de2ccb5c4 method=POST route=admin path=/v1/admin/self-training/resume status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 06:38:03 INFO request request_id=req-3d4236e8ce776b83 method=GET route=other path=/v1/experimental/self-training status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root

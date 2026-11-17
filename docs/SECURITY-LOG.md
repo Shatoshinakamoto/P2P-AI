@@ -1,3 +1,13 @@
+## 2026-11-17 — Desktop app: mission and experimental controls
+- **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-79, CWE-117, CWE-209, CWE-400, CWE-451, CWE-522; NIST AC-3, AC-6, AU-2.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/experimental_control.rs` (new), `core/src/insight.rs` (`has_dossier`), `core/tests/experimental_live.rs` (new, ignored); `app/src-tauri/src/main.rs` (three commands); `app/src/pages/Insight.tsx`, `ipc.ts`.
+- **What changed:** the app can pause, resume and stop any mission, read a completion dossier, switch every mission off or on, and pause or resume idle evaluations. Actions come from a fixed list and mission ids must match the gateway's pattern before anything is sent, so no path piece reaches a route. Dossier output is bounded (16 checks, 128 tasks, the last 4000 characters per output) and stripped of control and text-direction characters.
+- **Why it is secure now:** the admin key stays in Rust (CWE-522); input allow-listed (CWE-20, CWE-22); other people's text is cleaned and bounded (CWE-117, CWE-400, CWE-451) and rendered as text only (CWE-79); the operator confirms every change and Stop and the kill switch are marked as dangerous (AC-3); the app does not ask for what the gateway reserves to project owners and run keys (AC-6); the gateway logs each change (AU-2).
+- **Dependency check:** no new dependency.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md) (unit tests, shell clippy, UI smoke 42 of 42), [run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md) (live gateway over TLS, passes; the gateway's mission lines recorded).
+
 ## 2026-11-17 — Desktop app: federation controls
 - **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-117, CWE-209, CWE-400, CWE-522, CWE-532, CWE-732; NIST AC-2(3), AC-3, AU-2, SC-8.
