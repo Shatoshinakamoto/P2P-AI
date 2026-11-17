@@ -1,0 +1,21 @@
+{"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "gw_internal", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+{"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "gw_internal", "summary": true, "checks": 20, "failed": 0, "verdict": "isolated"}

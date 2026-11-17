@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f02a54a05c763213a11407512a83aebb28d022071104f85df3a901e81725f2c7",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "b56175c1610fc2cd4b11e827824235e5bf06b578d400e8184076c154743c4a48",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "c2429fa8a36edefafb559a8bfe03f7c40373947acc0a8531acefe8a59f95eaa2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "d8d38ae634345375ae3f860a8914f7a98602070a481fe2d116784f3654397c6c",
+   "size": 119
+  },
+  "results/summary.txt": {
+   "sha256": "04c67e76e2fcb7e2c54771039b1eb0e6df3287dc3a68e1a73dfa9206f65e4ad2",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac29de584f4c19572e1527f5b1525df56147f734d15467329a57a8d3838fa679",
+  "run_id": "2026-11-17_090920Z_sandbox-images_cc11aa0"
+ },
+ "run": {
+  "area": "test-matrix",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc11aa061e9dc99aa299a532f931d72f4498127e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:09:23Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 2,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090923Z_test-matrix_cc11aa0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "test_matrix real stack on the three dev-core images",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 2."
+ },
+ "schema": 1
+}

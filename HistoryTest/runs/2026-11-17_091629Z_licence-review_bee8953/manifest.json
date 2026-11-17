@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "390021c898d74dff2635ee832151e545770df5b0889205806723e973359c65ef",
+   "size": 1636
+  },
+  "artifacts/dependency-licences.md": {
+   "sha256": "ff19a8765f56eadb84b23aca16fb596e684dbb8824c330197a634fe55e2f4fd8",
+   "size": 13449
+  },
+  "command.txt": {
+   "sha256": "840c66769538755b65ae04d21852e5cddbd3518f72ef66ed1d449f601f74b4f7",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "29373eaf71e19d4d5f91802945606dc0eacd7fec7d730bf76c3f6d02ab904b72",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "623bb2e2f4a6b9438f1492eb94e796b7dc5a062f0a2a7be9f422a10c610a8d05",
+   "size": 90
+  },
+  "results/summary.txt": {
+   "sha256": "67acc7bc39d51bc81c19fa500c1ca247758eebce91b86c32c27f8baede3e15a9",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed2973ea004be820e86a4e762e840e7b10401aff80dafb6c9c0a959249bd3e03",
+  "run_id": "2026-11-17_091628Z_licence-review_bee8953"
+ },
+ "run": {
+  "area": "licence-review",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bee89530dcc39d515c415935b6848facaf4af4c0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:16:29Z",
+  "dirty": false,
+  "duration_s": 3.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091629Z_licence-review_bee8953",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependency licence report regenerated after Next.js 16.4.6",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

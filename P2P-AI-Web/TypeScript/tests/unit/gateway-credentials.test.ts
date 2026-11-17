@@ -11,7 +11,7 @@ import { all, get, now, run, uid } from "@/lib/db";
 import { hashPassword } from "@/lib/crypto";
 import { config } from "@/lib/config";
 import { open, parseDataKey, seal } from "@/lib/secretbox";
-import { gatewayKeyInfo, perUserKeysEnabled, processRevocations, resetGatewayCredentialState, userGatewayKey } from "@/lib/gateway-credentials";
+import { gatewayKeyInfo, perUserKeysEnabled, processRevocations, resetGatewayCredentialState, revokeUserGatewayKey, userGatewayKey } from "@/lib/gateway-credentials";
 import { startRun } from "@/lib/completion";
 import { resetQuotaState } from "@/lib/usage";
 import { resetRateLimits } from "@/lib/ratelimit";
@@ -20,8 +20,10 @@ import { createSession } from "@/lib/auth";
 
 // ---- fake gateway: issues keys, deletes keys, and answers chat only for keys it knows
 type FakeKey = { id: string; name: string; role: string; cap: number | null; secret: string };
-const fake = { keys: new Map<string, FakeKey>(), chats: [] as string[], failIssue: false, failDelete: false, adminCalls: 0 };
+const fake = { keys: new Map<string, FakeKey>(), chats: [] as string[], failIssue: false, failDelete: false, adminCalls: 0, lastAdminAuth: "" };
 const ADMIN = `adm-${randomBytes(16).toString("hex")}`;
+// A key_issuer key: the fake accepts it only on POST /v1/admin/keys and DELETE /v1/admin/keys/{id}, like the Go gateway.
+const ISSUER = `iss-${randomBytes(16).toString("hex")}`;
 let server: Server;
 
 function body(req: import("node:http").IncomingMessage): Promise<string> {
@@ -34,7 +36,10 @@ beforeAll(async () => {
     const send = (s: number, j: unknown) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(j)); };
     if (req.url?.startsWith("/v1/admin/")) {
       fake.adminCalls++;
-      if (auth !== ADMIN) return send(401, { error: { message: "no" } });
+      const keyRoute = (req.method === "POST" && req.url === "/v1/admin/keys") || (req.method === "DELETE" && /^\/v1\/admin\/keys\/[\w-]+$/.test(req.url));
+      if (auth === ISSUER && !keyRoute) return send(403, { error: { message: "key_issuer" } });
+      if (auth !== ADMIN && auth !== ISSUER) return send(401, { error: { message: "no" } });
+      fake.lastAdminAuth = auth;
       if (req.method === "POST" && req.url === "/v1/admin/keys") {
         if (fake.failIssue) return send(500, { error: { message: "internal detail that must not leak" } });
         const b = JSON.parse(await body(req)) as { name: string; role: string; monthly_token_cap?: number };
@@ -68,6 +73,7 @@ beforeAll(async () => {
 afterAll(async () => {
   config.gatewayUrl = "";
   config.gatewayAdminKey = "";
+  config.gatewayKeyIssuerKey = "";
   config.gatewayKey = "";
   config.gatewayPerUserKeys = "auto";
   delete process.env.WEB_DATA_KEY;
@@ -81,6 +87,7 @@ beforeEach(() => {
   fake.failIssue = false;
   fake.failDelete = false;
   config.gatewayAdminKey = ADMIN;
+  config.gatewayKeyIssuerKey = "";
   config.gatewayKey = "";
   config.gatewayPerUserKeys = "auto";
   process.env.WEB_DATA_KEY = randomBytes(32).toString("base64");
@@ -123,6 +130,27 @@ describe("secretbox (AES-256-GCM at rest)", () => {
 });
 
 describe("per-user gateway keys", () => {
+  it("with GATEWAY_KEY_ISSUER_KEY, issues and revokes with the issuer key and needs no admin key", async () => {
+    // SECURITY: least privilege (NIST AC-6): the web server can run per-user keys without the gateway admin key.
+    config.gatewayAdminKey = "";
+    config.gatewayKeyIssuerKey = ISSUER;
+    expect(perUserKeysEnabled()).toBe(true);
+    const u = mkUser("user", 1234);
+    const evs = await chat(u.ctx);
+    expect(evs.some((e) => e.type === "done")).toBe(true);
+    expect(fake.lastAdminAuth).toBe(ISSUER);
+    const row = get<{ key_id: string }>("SELECT key_id FROM gateway_credentials WHERE user_id=?", u.id)!;
+    expect(fake.keys.get(row.key_id)?.role).toBe("user");
+    // Revocation goes through the issuer key too.
+    await revokeUserGatewayKey(u.id, null);
+    expect(fake.keys.has(row.key_id)).toBe(false);
+    expect(fake.lastAdminAuth).toBe(ISSUER);
+    // With both set, the narrower issuer key is used.
+    config.gatewayAdminKey = ADMIN;
+    await chat(mkUser("user").ctx);
+    expect(fake.lastAdminAuth).toBe(ISSUER);
+  });
+
   it("auto mode is on only with an admin key and a data key; unknown values mean required", () => {
     expect(perUserKeysEnabled()).toBe(true);
     delete process.env.WEB_DATA_KEY;

@@ -1,0 +1,39 @@
+PASS: all 3 node + runner pairs attach
+PASS: a throw-away key
+PASS: a project with three committed files
+PASS: the project is copied to a node
+PASS: an unknown argument is refused
+PASS: a framework outside the table is refused
+PASS: a cwd outside the workspace is refused
+  environments: linux ubuntu 26.04 amd64 (image p2p-sandbox:dev-core-ubuntu2604) [copy] failed; linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12) [version 1] succeeded; linux rhel 9.8 amd64 (image p2p-sandbox:dev-core-ubi9) [version 1] succeeded
+PASS: test_matrix tests all 3 environments
+PASS: one entry per distribution, named
+PASS: the copy's entry first, the others on version 1
+PASS: ubuntu: the distribution test fails there, the two others pass
+PASS: debian: all three tests pass
+PASS: rhel: all three tests pass
+PASS: is_error follows the per-environment results; untrusted, self_reported
+PASS: the note asks for per-environment reporting
+PASS: no peer id in the answer
+PASS: write_file changes the copy
+PASS: after the change only the copy's environment is tested
+PASS: the other environments are listed with reason copy_has_changes
+PASS: the note says how to test the change everywhere
+== runner 0 log (last 5 lines)
+    2026/11/17 09:13:26 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/17 09:13:26 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/17 09:13:27 sandbox: job probe-d5c99c2606b0316b succeeded in 37 ms (6 steps)
+    2026/11/17 09:13:31 sandbox: job matrix-e115ca68c9e6409c succeeded in 652 ms (1 steps)
+== runner 1 log (last 5 lines)
+    2026/11/17 09:13:27 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/17 09:13:27 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/17 09:13:27 sandbox: job probe-07d855211bb9dc0d succeeded in 39 ms (6 steps)
+    2026/11/17 09:13:30 sandbox: job matrix-079709bc25b51671 succeeded in 191 ms (1 steps)
+== runner 2 log (last 5 lines)
+    2026/11/17 09:13:27 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/17 09:13:28 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/17 09:13:28 sandbox: job probe-a93513de383b5ebe succeeded in 34 ms (6 steps)
+    2026/11/17 09:13:30 sandbox: job tool-c110e972a2f52f67 failed in 243 ms (1 steps)
+    2026/11/17 09:13:31 sandbox: job tool-8f4960af67f189f6 failed in 188 ms (1 steps)
+
+20/20 checks passed

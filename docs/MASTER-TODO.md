@@ -185,7 +185,8 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 ## 9. Supply chain and release
 
 - [ ] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056)
-- [ ] Per-dependency licence review from the SBOM; CLA or DCO policy for contributors. (REQUIREMENTS R-017)
+- [x] Per-dependency licence review (2026-11-17): `scripts/licence_review.py` checks 2 283 packages from every shipped lockfile against [files/licence-policy.md](files/licence-policy.md); one open finding (`buffers` 0.1.1 in the Desktop Commander image has no licence). (REQUIREMENTS R-017)
+- [ ] CLA or DCO policy for contributors; decide on `buffers` 0.1.1 (see the licence policy's open findings). (REQUIREMENTS R-017)
 - [x] Pin or otherwise control OS packages installed in Dockerfiles. Debian/Ubuntu packages come from a dated archive snapshot (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`); the Go node installs nothing; `scripts/check-dockerfile-pins.py` in CI (2026-11-08; files/os-package-pinning.md)
 - [x] Review unfixed HIGH/CRITICAL image findings that `--ignore-unfixed` lets through. (docs/SECURITY-LOG.md accepted risk) Done 2026-11-09: [files/image-vulnerability-review.md](files/image-vulnerability-review.md); re-review at every release.
 - [x] Fix the fixable HIGH image findings before the first release (apt CVE-2026-109518 in every Debian/Ubuntu image, zlib1g in the Python images, pip and npm in the runtime stages). Done 2026-11-09 in PR #83: the rescan of all 15 images has no fixable HIGH or CRITICAL finding ([files/image-vulnerability-review.md](files/image-vulnerability-review.md)).

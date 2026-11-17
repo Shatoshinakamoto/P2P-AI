@@ -86,6 +86,10 @@ export const config = {
   gatewayKey: process.env.GATEWAY_API_KEY || "",
   // SECURITY: the gateway admin key may come from a secret file (GATEWAY_ADMIN_KEY_FILE; all-in-one setup).
   gatewayAdminKey: secretFromEnv("GATEWAY_ADMIN_KEY"),
+  // A gateway key of role "key_issuer" (Go gateway): may only create user keys and delete the ones it created.
+  // SECURITY: when set, per-user keys are issued and revoked with it instead of the admin key, so GATEWAY_ADMIN_KEY
+  // can be left out of the web server entirely (least privilege, NIST AC-6). GATEWAY_KEY_ISSUER_KEY_FILE works too.
+  gatewayKeyIssuerKey: secretFromEnv("GATEWAY_KEY_ISSUER_KEY"),
   gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
   // Per-user gateway keys (gateway-credentials.ts): "auto" (default: on when GATEWAY_ADMIN_KEY and WEB_DATA_KEY
   // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".

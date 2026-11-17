@@ -1,0 +1,18 @@
+#!/bin/bash
+set -uo pipefail
+cd /home/user/P2P-AI
+export GOTOOLCHAIN=go1.27.4
+GR=/root/go/pkg/mod/golang.org/[REDACTED:email]-amd64
+BY="Finish housekeeping and leftover work"
+H="python3 scripts/history_test.py"
+$H note 2026-11-17_090920Z_sandbox-images_cc11aa0 --text "gcc-11.5.0-14.el9 is no longer in the UBI 9 repos; the pin moved to 11.5.0-17.el9_9 in the three ubi9 Dockerfiles (commit bee89530) and the next run uses it."
+$H note 2026-11-17_090923Z_test-matrix_cc11aa0 --text "Exit 2 because the dev-core-ubi9 image had not been built (run 090920Z failed). Re-run after the ubi9 rebuild."
+$H run --area sandbox-images --kind build --machine cloud --title "Cloud build of sandbox dev-core-ubi9 (re-run 3, gcc 11.5.0-17.el9_9)" --by "$BY" --what "dev-core-ubi9 runner image after the gcc pin update" --how "scratch Dockerfile copy of the updated Dockerfile: proxy CA as a BuildKit secret written into ubi.repo for the install RUN only; base from registry.access.redhat.com by the same digest (projects/input)" --input /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/imgbuild --timeout 3600 -- bash /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/imgbuild/build.sh dev-core-ubi9 p2p-ai/sandbox:dev-core-ubi9
+$H run --area test-matrix --kind e2e --machine cloud --title "test_matrix real stack on the three dev-core images (re-run)" --by "$BY" --what "scripts/test_matrix_stack_e2e.py on real dev-core-debian12, -ubi9 and -ubuntu2604 images" --how "default images" --timeout 1800 -- python3 scripts/test_matrix_stack_e2e.py
+$H run --area gateway --kind unit --machine cloud --title "Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)" --by "$BY" --what "Full gateway and contextpool packages with the new net_lookup tools" --how "go test in P2P-AI-Gateways/Go, Go 1.27.4" --cwd P2P-AI-Gateways/Go --timeout 1800 -- go test -count=1 ./internal/gateway/ ./internal/contextpool/
+export CONTEXTPOOL_LARGE_REPO=$GR/src:/root/.cargo/registry/src
+$H run --area contextpool --kind integration --machine cloud --title "Context pool large-repo build (Go stdlib + cargo registry sources)" --by "$BY" --what "TestLargeRepoBuild on two large real source trees: caps, index size, load/search, speed, no-change rebuild" --how "CONTEXTPOOL_LARGE_REPO=GOROOT/src:cargo registry src" --cwd P2P-AI-Gateways/Go --env-name CONTEXTPOOL_LARGE_REPO --timeout 1800 -- go test -count=1 ./internal/contextpool -run LargeRepo -v
+$H run --area licence-review --kind unit --machine cloud --title "licence_review unit tests" --by "$BY" --what "SPDX evaluation, normalisation of hostile text, fingerprints, npm collector, exceptions, Markdown escaping" --how "unittest" --timeout 600 -- python3 scripts/test_licence_review.py -v
+$H run --area licence-review --kind scan --machine cloud --title "Dependency licence report regenerated after Next.js 16.4.6" --by "$BY" --what "Regenerate docs/files/dependency-licences.md over every lockfile" --how "scripts/licence_review.py --when 2026-11-17 (exit 1 expected while one package needs review)" --artifact docs/files/dependency-licences.md --timeout 1800 -- python3 scripts/licence_review.py --when 2026-11-17
+$H run --area secrets --kind scan --machine cloud --title "gitleaks 8.30.1 full-history scan with .gitleaksignore" --by "$BY" --what "Whole git history after the .env rotation; the five rotated values are ignored by fingerprint" --how "gitleaks git --redact -c .gitleaks.toml . (binary checksum verified)" --timeout 1800 -- /tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/gl/gitleaks git --redact -c .gitleaks.toml .
+echo QUEUE4-DONE

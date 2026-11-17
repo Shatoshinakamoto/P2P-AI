@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ecddc0585c1a4f5214db7c83b7a62b22712316dca7ae2559f44284467358389",
+   "size": 1500
+  },
+  "command.txt": {
+   "sha256": "96c52be045eee8e156c0419866630d31f4072944205a859e4aa6a8d53d7672c5",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "3a15791db03d943b23d67bd5f96d26e40e626bf4e37eafabd25d905adf752662",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f238d9f9690d8d6114b178c523339b8583ce3bb0976e3e7691354be78acb136f",
+   "size": 147
+  },
+  "results/summary.txt": {
+   "sha256": "d62f454fa66e63fa813af4082516efbcf2347be101ab3e3b81ae6dd52b44bc0e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "880020bcd7345b93f19597eee5f52848c85a05dfa50a5c7cff08cafe5cb1fa65",
+  "run_id": "2026-11-17_091317Z_test-matrix_bee8953"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bee89530dcc39d515c415935b6848facaf4af4c0",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T09:13:31Z",
+  "dirty": false,
+  "duration_s": 100.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091331Z_gateway_bee8953",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

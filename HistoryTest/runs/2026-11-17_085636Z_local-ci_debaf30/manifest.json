@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "782caf4aa30a6f89d650efcefeb14d49e89cb01050fe9ce49c1bb2b09bcacfc1",
+   "size": 3466
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d93b93cd8e248d212ffdd653bf1070e4db3b3564f91198b16f6448261543e3ef",
+   "size": 129
+  },
+  "results/summary.txt": {
+   "sha256": "431cf4c94f07a588cd62419490b01787f9a03ac387f34f47def40aa3b6e6bfc1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e0244aeb212b9ca8144e2453690f119c62df739192929e027a283fd1520171d1",
+  "run_id": "2026-11-17_091621Z_node-python_5bb4573"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T12:45:59Z",
+  "commit": "debaf30",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:56:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085636Z_local-ci_debaf30",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Restore automatic checks without Actions minutes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\local-ci\\runs",
+  "title": "local-ci first scheduled passes on the Windows PC (10 commits, 3 repos)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
