@@ -1,0 +1,17 @@
+PASS OS sandbox self-test passes (host-os)
+PASS both sides list workspace_v1 (features=['inputs_v1', 'sessions_v1', 'workspace_v1'] node_features=['inputs_v1', 'sessions_v1', 'workspace_v1'])
+PASS runner limits allow snapshots
+PASS node lists sync_v1 and prune_v1
+PASS copy made from the gateway's files (null)
+PASS copy files are owner-only
+PASS job ran on the snapshot (null)
+PASS evidence records the snapshot manifest ({"workspace_id": "prj-dddddddddddddddddddddddddddddddd", "files": 2, "bytes": 114, "manifest_sha256": "e3efc10050e0b1959cc9cff571c7ba53838ea4d7d11868e563370701b834faf8"})
+PASS the job's write stayed in the sandbox (copy unchanged)
+PASS session opened on the snapshot (null)
+PASS session closed
+PASS a file that does not match its signed digest is refused ({"code": "data_loss", "message": "file does not match its signed digest"})
+PASS the old copy is untouched
+PASS the total cap refuses a copy that does not fit ({"code": "resource_exhausted", "message": "workspace too large for this node"})
+PASS copy dropped
+PASS a job on a missing copy is refused by the node ({"code": "not_found", "message": "no copy of this workspace on this node"})
+PASS nothing reached the runner for it

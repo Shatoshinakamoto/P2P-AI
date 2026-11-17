@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4091a1a4478f706de593635c37c243e40feaea05f04418466f06a5f8156dcc0b",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "348420aa47790301aab3ffc187d11f8eb996369beff972b615d3cef9bdacaf93",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "0ed6d2a832d6d926bbc0cea7decae80be1e6b97120f5bcf6debf1c06167b92f7",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "37d9e4ac92fbe512e88c66fc5d1befa4518c8de5773168a918c1164c6e8335a2",
+   "size": 5273
+  },
+  "results/summary.txt": {
+   "sha256": "289ac4ddfe91588a67a2f7d6d947e6662bfd965df5bdd0da90b5b0d6c62e5844",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b29c0d404b946a82264f56f515cbfca969a4ea118a847c5e08d4584137efbb19",
+  "run_id": "2026-11-17_044132Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "686cee9984602ed3077f4133e83a78c15f12e26b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:41:36Z",
+  "dirty": false,
+  "duration_s": 80.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d16876d246e560841d121762bc7196bdbed6797b",
+  "id": "2026-11-17_044136Z_tandemforge_686cee9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge-interop-phase-5b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite with workspace snapshots and the copies setting",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
