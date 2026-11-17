@@ -1,0 +1,223 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b386b8c3cd5853c18e0dcd58cbbda3c6821acf0cd3a0aeec1f60b8e0339890a6",
+   "size": 4402
+  },
+  "artifacts/cone/agent-a.log": {
+   "sha256": "328aa36081c353a07e8e110869485a2a1ef072a39ba839a8b8770b38013b4b51",
+   "size": 712
+  },
+  "artifacts/cone/agent-b.log": {
+   "sha256": "c97c849c38620405aa5f74175a6f073b642beafd0e8357bcbc1fbd22f86ea158",
+   "size": 569
+  },
+  "artifacts/cone/relay.log": {
+   "sha256": "27906b452f80682536ac107ce304f6a9059b536145756380193c56933731ed41",
+   "size": 474
+  },
+  "artifacts/cone/router-a-nat.txt": {
+   "sha256": "649e0a898c9accd5b0b9a870b295712241603575b96e0c205d48e7cd08ca401b",
+   "size": 1030
+  },
+  "artifacts/cone/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/cone/router-b-nat.txt": {
+   "sha256": "17bd3e0504c70cc129e45ad5adf7abc07fd0183f071ca1892716268e6f80a578",
+   "size": 1031
+  },
+  "artifacts/cone/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/cone/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous-dir/agent-a.log": {
+   "sha256": "be8fcc16ab08e70ae2fb8cb523cbbdeedd1b0af4b3a4a75d7610b761440d1ca5",
+   "size": 747
+  },
+  "artifacts/rendezvous-dir/agent-b.log": {
+   "sha256": "6e7cf6a667bf30e2570f5eb35af99c2898c980189bf32911af4d590d1648f201",
+   "size": 568
+  },
+  "artifacts/rendezvous-dir/directory.log": {
+   "sha256": "cce36459cdeef7139f0750cbf83c36dbfdb410ac1b25161e47eaa662a2e61f0f",
+   "size": 509
+  },
+  "artifacts/rendezvous-dir/router-a-nat.txt": {
+   "sha256": "06c366d9b33b0ab62ea6043be859d0492d4857f3847930d359eca3b2acf65b2d",
+   "size": 1031
+  },
+  "artifacts/rendezvous-dir/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous-dir/router-b-nat.txt": {
+   "sha256": "350a9b96b9031dcdf7975a3ecb185d4892c0b915a66e36ecaff807d4fec0e438",
+   "size": 1030
+  },
+  "artifacts/rendezvous-dir/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous-dir/stun.log": {
+   "sha256": "0fc912a933f6cb13046130c40fe30304a09ac572e01e95bf0e3499cea179cd7e",
+   "size": 55
+  },
+  "artifacts/rendezvous-dir/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous/agent-a.log": {
+   "sha256": "baface92395a50e5ab9a4275da508c5b609443c1fe632c284a4c42a3df8507e9",
+   "size": 747
+  },
+  "artifacts/rendezvous/agent-b.log": {
+   "sha256": "54671c301371d10de1d68ff0c853eaa0ffd0b6e015b56af6f1dcd5d5667281da",
+   "size": 567
+  },
+  "artifacts/rendezvous/rendezvous.log": {
+   "sha256": "c8b40e6f2b6309a6ef21f5f77f312c288b0b428e2fc143f664d457f3baccc5bc",
+   "size": 455
+  },
+  "artifacts/rendezvous/router-a-nat.txt": {
+   "sha256": "e5d8eae138bc84821880b9e3be007c9e4f3be67006bb21be54d8032ad3b1c59b",
+   "size": 1031
+  },
+  "artifacts/rendezvous/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous/router-b-nat.txt": {
+   "sha256": "a4d50dcc407c42d895f7534c16edf7aa45187162bff3734ab9f872a1131232a9",
+   "size": 1030
+  },
+  "artifacts/rendezvous/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/rendezvous/stun.log": {
+   "sha256": "0fc912a933f6cb13046130c40fe30304a09ac572e01e95bf0e3499cea179cd7e",
+   "size": 55
+  },
+  "artifacts/rendezvous/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/symmetric/agent-a.log": {
+   "sha256": "6cde2721a20271539c3e78db3718be4b2022de36ef9cd2de901837502620f693",
+   "size": 648
+  },
+  "artifacts/symmetric/agent-b.log": {
+   "sha256": "a4c28768a8cdcb120e56e78590ad54fb01a0b5700b97cf0411a44f35081dd337",
+   "size": 610
+  },
+  "artifacts/symmetric/relay.log": {
+   "sha256": "7a828a3ac0a2a060f0aeca0fdd4a293648e7c72991ced4a3e18eb413687d18a5",
+   "size": 625
+  },
+  "artifacts/symmetric/router-a-nat.txt": {
+   "sha256": "bb2b05e48620d2a2bbea0e78249feaf7c7c7640e4201c0ba81ee2d5879efaf5c",
+   "size": 1031
+  },
+  "artifacts/symmetric/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/symmetric/router-b-nat.txt": {
+   "sha256": "66bd36e622cdcf7c22e13ede3344bd39ab4c6851b1e9a5c9218939a17022379f",
+   "size": 1045
+  },
+  "artifacts/symmetric/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "artifacts/symmetric/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "command.txt": {
+   "sha256": "eb24d9185d07f312181423b81182abe07fd37aa4aa2c44c59dd2077c596fb00d",
+   "size": 59
+  },
+  "environment.md": {
+   "sha256": "588a52aac52dbcbd59939ef93497b4f0c29b52903b80a7c72fa08040f845ca5c",
+   "size": 126
+  },
+  "logs/console.log": {
+   "sha256": "c821bfb8c2a435ae97fb9cf858c15c7aae50c4d1de75fa582b3049ce2d8b893a",
+   "size": 3351
+  },
+  "results/summary.json": {
+   "sha256": "c2f893f92d508f6612cc386e3b00e355b9e997dc6877a2233c83a1ae6782dfee",
+   "size": 5138
+  },
+  "results/summary.txt": {
+   "sha256": "6078fdc8397fcef15bbc19e814ec7d8f94ba54d8bd2a00f52ecd13673f257a2f",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4b730eb2e46bd3cb82240394e960b4cfe57699157609fb9ce6f44ffc966ac77a",
+  "run_id": "2026-11-17_075711Z_desktop_b34c26b"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T08:03:21Z",
+  "commit": "a773b6e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:03:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_080321Z_reach_a773b6e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 50,
+  "record": "imported",
+  "redactions": {
+   "artifacts/cone/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/cone/router-b-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/rendezvous-dir/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/rendezvous-dir/router-b-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/rendezvous/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/rendezvous/router-b-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/symmetric/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "artifacts/symmetric/router-b-nat.txt": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "ADR-026 phase 3b: rendezvous fallback",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC D:\\p2p-ai-ci\\rv-out",
+  "title": "punch_nat_e2e --scenario all: relay punch (cone, symmetric) and no-relay rendezvous punch (Go rendezvous, TypeScript dir",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

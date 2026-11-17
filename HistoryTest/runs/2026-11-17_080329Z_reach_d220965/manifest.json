@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0bc6fc87a8c8f61d4f196fd0f673bb98f8672ddb92f0af7e2b797e6d4342c64",
+   "size": 1944
+  },
+  "command.txt": {
+   "sha256": "b17c686b2e9686184e14208adcdc2e11883f14367192d2c1e94d76bcbfcc7e4a",
+   "size": 414
+  },
+  "environment.md": {
+   "sha256": "a3891f11b3d29267276f2c558301caa384fa1050891ab57787742da7960e4ff8",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "c7af8fd2bc93f28ad964b31c35d4adf1f050169b129d019c9aaf9a3697d99c68",
+   "size": 1527
+  },
+  "results/summary.txt": {
+   "sha256": "cd2520e0dfa977a929345cba1edcb9d16a6e59e03450855226dc1d767adcaae5",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "768294f13882ecf8f6ad3d898c5bc180a09e6bad0daa3de9338b70a1f94914d2",
+  "run_id": "2026-11-17_080321Z_reach_a773b6e"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "d2209655418fe1540c11edf774db0c6dc3d4ab56",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:03:29Z",
+  "dirty": false,
+  "duration_s": 159.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_080329Z_reach_d220965",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-026 phase 3b: rendezvous fallback",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 3b unit suites: Go reach agent and commands, Go gateway with the rendezvous, TypeScript directory",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

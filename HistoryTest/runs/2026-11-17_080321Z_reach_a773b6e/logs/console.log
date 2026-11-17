@@ -1,0 +1,51 @@
+PASS: [cone] images build (reach from this checkout, helper)
+PASS: [cone] keygen made the gateway key (id printed)
+PASS: [cone] stack up (relay, two NATs, two agents)
+PASS: [cone] the gateway agent behind NAT A registered at the relay
+PASS: [cone] first download (4 MiB) through the relay (0.2 s)
+PASS: [cone] the first connection used the relay
+PASS: [cone] the punch through both NATs succeeded
+PASS: [cone] second download (4 MiB) after the punch (0.2 s)
+PASS: [cone] the second connection used QUIC
+PASS: [cone] the gateway agent served a QUIC stream to its forwarded port
+PASS: [cone] the relay carried the signed offer and answer
+PASS: [cone] no address in the agents' or relay's logs
+PASS: [symmetric] images build (reach from this checkout, helper)
+PASS: [symmetric] keygen made the gateway key (id printed)
+PASS: [symmetric] stack up (relay, two NATs, two agents)
+PASS: [symmetric] the gateway agent behind NAT A registered at the relay
+PASS: [symmetric] first download (4 MiB) through the relay (0.2 s)
+PASS: [symmetric] the first connection used the relay
+PASS: [symmetric] the punch through a symmetric NAT failed cleanly
+PASS: [symmetric] second download (4 MiB) still works (0.2 s)
+PASS: [symmetric] the second connection used the relay again
+PASS: [symmetric] no address in the agents' or relay's logs
+PASS: [rendezvous] images build (reach from this checkout, helper)
+PASS: [rendezvous] keygen made the gateway key (id printed)
+PASS: [rendezvous] stack up (no relay; rendezvous and a STUN server, two NATs, two agents)
+PASS: [rendezvous] the gateway agent behind NAT A registered at the rendezvous (signed registration)
+PASS: [rendezvous] the gateway agent reports its registration
+PASS: [rendezvous] neither agent uses a relay
+PASS: [rendezvous] first download (4 MiB) with no relay (0.2 s)
+PASS: [rendezvous] the punch through both NATs succeeded on the first connection
+PASS: [rendezvous] the first connection used QUIC
+PASS: [rendezvous] the rendezvous carried the offer and the signed answer
+PASS: [rendezvous] the gateway agent served a QUIC stream to its forwarded port
+PASS: [rendezvous] second download (4 MiB) (0.2 s)
+PASS: [rendezvous] the second connection used QUIC too
+PASS: [rendezvous] no address in the agents' or rendezvous's logs
+PASS: [rendezvous-dir] images build (reach from this checkout, helper)
+PASS: [rendezvous-dir] keygen made the gateway key (id printed)
+PASS: [rendezvous-dir] stack up (no relay; directory and a STUN server, two NATs, two agents)
+PASS: [rendezvous-dir] the gateway agent behind NAT A registered at the directory (signed registration)
+PASS: [rendezvous-dir] the gateway agent reports its registration
+PASS: [rendezvous-dir] neither agent uses a relay
+PASS: [rendezvous-dir] first download (4 MiB) with no relay (0.2 s)
+PASS: [rendezvous-dir] the punch through both NATs succeeded on the first connection
+PASS: [rendezvous-dir] the first connection used QUIC
+PASS: [rendezvous-dir] the directory carried the offer and the signed answer
+PASS: [rendezvous-dir] the gateway agent served a QUIC stream to its forwarded port
+PASS: [rendezvous-dir] second download (4 MiB) (0.2 s)
+PASS: [rendezvous-dir] the second connection used QUIC too
+PASS: [rendezvous-dir] no address in the agents' or directory's logs
+punch-nat-e2e: 50 passed, 0 failed

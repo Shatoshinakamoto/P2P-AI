@@ -1,3 +1,22 @@
+## 2026-11-17 - Rendezvous for hole punching, beside the relays (ADR-026 phase 3b)
+
+Pheonix's choice of 2026-11-17 ("Both so there is fallbacks here"): relays keep carrying the punch signaling, and an HTTPS rendezvous is a second path, or the only one where no relay is set. Specification: [features/reach-rendezvous.md](features/reach-rendezvous.md).
+
+### Added
+- The `/v1/reach/*` rendezvous protocol (register, inbox long poll, answer, connect) in `P2P-AI-Nodes/Go/internal/reach/rendezvous.go`, with the client side for both agents. Shared vectors in `decentralized/protocol/vectors/reach-rendezvous.json`.
+- `p2preach rendezvous` (standalone service) and `--rendezvous`, `--stun` on `p2preach serve` and `dial`. `--relay` is now optional when a rendezvous is given ([commands/p2preach.md](commands/p2preach.md#rendezvous-punch-signaling-over-https-phase-3b)).
+- `P2P_EGRESS_REACH_RENDEZVOUS` and `P2P_EGRESS_REACH_STUN` for the reach sidecar ([commands/p2pegress.md](commands/p2pegress.md)).
+- Go gateway and hub: `GATEWAY_REACH_RENDEZVOUS`, `_HOST`, `_MAX` (off by default; needs TLS), on the API listener and the hub member listener, with admin settings rows.
+- TypeScript directory: `DIRECTORY_REACH_RENDEZVOUS`, `_HOST`, `_MAX` (off by default; needs HTTPS).
+- `deploy/compose.punch-rendezvous.yml` and `scripts/punch_nat_e2e.py --scenario rendezvous|rendezvous-dir|all`: two NATs with no relay at all ([config page](configuration/compose-punch-rendezvous.md)).
+
+### Fixed
+- `docs/CHANGELOG.md`: removed merge-conflict markers left at the top by an earlier merge on this branch.
+
+### Tests
+- PC, all four two-NAT scenarios: 50 of 50. With no relay, the first connection already went over the punched QUIC path, through the Go rendezvous and through the TypeScript directory ([run](../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md)).
+- Cloud: Go reach agent and commands (also `-race`), Go gateway, TypeScript directory 13 of 13 ([run](../HistoryTest/runs/2026-11-17_080329Z_reach_d220965/RUN.md)).
+
 ## 2026-11-17 - Desktop app: mission and experimental controls checked on the PC
 
 ### Tests

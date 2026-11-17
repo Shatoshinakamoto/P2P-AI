@@ -8,18 +8,20 @@ per scenario:
 |---|---|---|
 | `cone` | `MASQUERADE` (one public port per socket) | first 4 MiB download through the relay; the punch succeeds; the second download goes over QUIC (`path=quic`); the gateway agent serves a QUIC stream; the relay logs the punch |
 | `symmetric` | `MASQUERADE --random-fully` (a new port per destination) | the punch fails cleanly; both downloads go through the relay |
+| `rendezvous` (phase 3b) | `MASQUERADE` | no relay at all ([overlay](../configuration/compose-punch-rendezvous.md)): the gateway agent registers at `p2preach rendezvous` with a signed registration; the first download already goes over the punched QUIC path; the rendezvous logs a carried connect; the second download goes over QUIC too |
+| `rendezvous-dir` (phase 3b) | `MASQUERADE` | the same with the TypeScript discovery directory (`DIRECTORY_REACH_RENDEZVOUS=on`) as the rendezvous, which proves the Go agents and the TypeScript server interoperate |
 
-Both scenarios also check that no address appears in the agents' or the relay's logs (CWE-532).
+Every scenario also checks that no address appears in the agents' or the relay's logs (CWE-532).
 
 ## Synopsis
 
 ```
-python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both] [--no-build] [--out DIR] [--keep] [--capture]
+python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both|rendezvous|rendezvous-dir|all] [--no-build] [--out DIR] [--keep] [--capture]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
-| `--scenario` | `both` | `cone`, `symmetric`, `both` | Which scenarios run, each from a clean stack | none |
+| `--scenario` | `both` | `cone`, `symmetric`, `both` (the two relay scenarios), `rendezvous`, `rendezvous-dir`, `all` (all four) | Which scenarios run, each from a clean stack | none |
 | `--no-build` | off | | Uses `p2p-ai/reach:dev` and `p2p-ai/punch-test:dev` as they are | Make sure they are from this checkout |
 | `--out` | none | a folder | Writes each scenario's container logs, the routers' NAT rules, packet counters and UDP connection-tracking entries, and `summary.json` | Only the test networks' documentation-range addresses appear; no key is ever logged |
 | `--keep` | off | | Leaves the last stack running (`docker compose -p p2p-punch-test -f deploy/compose.punch-test.yml down -v` to remove it) | throw-away keys stay in its volumes until then |
@@ -28,7 +30,7 @@ python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both] [--no-build] [
 
 Exit codes: 0 every check passed, 1 a check failed, 2 setup error (no Docker Compose). Needs: Python 3.9+, Docker
 with Compose 2.24+ (Linux Docker Engine or Docker Desktop). No root on the host. Environment read: `PATH`, Docker's
-own settings. Each scenario sets `PUNCH_TEST_ID` and `PUNCH_TEST_NAT_B_FLAGS` for Compose itself.
+own settings. Each scenario sets `PUNCH_TEST_ID`, `PUNCH_TEST_NAT_B_FLAGS` and `PUNCH_TEST_RV` for Compose itself.
 
 ## Examples
 
@@ -39,6 +41,8 @@ python3 scripts/punch_nat_e2e.py
 python3 scripts/punch_nat_e2e.py --out ./punch-out
 # Advanced: diagnose a failing punch with a packet capture on both routers.
 python3 scripts/punch_nat_e2e.py --scenario cone --capture --out ./punch-out
+# Phase 3b: all four scenarios, including the two with no relay.
+python3 scripts/punch_nat_e2e.py --scenario all --out ./punch-out
 ```
 
 ## Security
@@ -61,3 +65,5 @@ Nothing is published on the host. See the Compose page for each container's priv
   Windows PC, Docker Desktop, both scenarios, 22 of 22.
 - [HistoryTest/runs/2026-11-17_054517Z_reach_a52477f](../../HistoryTest/runs/2026-11-17_054517Z_reach_a52477f/RUN.md):
   the diagnostic `--capture` run (fail) that found the test routers' missing firewall.
+- [HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e](../../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md):
+  Windows PC, phase 3b, all four scenarios (two with no relay), 50 of 50.

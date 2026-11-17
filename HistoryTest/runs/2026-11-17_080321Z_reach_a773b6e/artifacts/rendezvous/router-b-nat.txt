@@ -1,0 +1,10 @@
+Chain POSTROUTING (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 DOCKER_POSTROUTING  all  --  *      *       0.0.0.0/0            127.0.0.11          
+       3      137 MASQUERADE  all  --  *      *       [REDACTED:private-ip]/24         198.18.0.0/24       
+Chain FORWARD (policy ACCEPT 983 packets, 8634643 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 DROP       all  --  *      *       198.18.0.0/24        [REDACTED:private-ip]/24         ctstate INVALID,NEW
+udp      17 119 src=[REDACTED:private-ip] dst=198.18.0.21 sport=43225 dport=42039 src=198.18.0.21 dst=198.18.0.22 sport=42039 dport=43225 [ASSURED] mark=0 use=1
+conntrack v1.4.9 (conntrack-tools): 2 flow entries have been shown.
+udp      17 26 src=[REDACTED:private-ip] dst=198.18.0.12 sport=43225 dport=3478 src=198.18.0.12 dst=198.18.0.22 sport=3478 dport=43225 mark=0 use=1

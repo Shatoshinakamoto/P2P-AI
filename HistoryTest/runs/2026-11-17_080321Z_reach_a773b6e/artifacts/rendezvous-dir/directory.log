@@ -1,0 +1,4 @@
+directory-1  | {"level":"info","msg":"directory listening","host":"0.0.0.0","port":8787,"tls":true,"rendezvous":true}
+directory-1  | {"level":"info","msg":"reach rendezvous kind=register gateway=651f417db72ce533f9cb404e18962531c2605921 outcome=ok"}
+directory-1  | {"level":"info","msg":"reach rendezvous kind=inbox gateway=651f417db72ce533f9cb404e18962531c2605921 offers=1"}
+directory-1  | {"level":"info","msg":"reach rendezvous kind=connect gateway=651f417db72ce533f9cb404e18962531c2605921 outcome=ok"}
