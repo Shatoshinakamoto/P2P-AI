@@ -962,3 +962,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_061910Z_branding_2901128,2026-11-17T06:19:10Z,branding,2901128,claude/project-thread-de9owl,cloud container,pass,29,0,,Icon build check and icon verification (P2P-AI + IDE)
 2026-11-17_061922Z_node-manager_2901128,2026-11-17T06:19:22Z,node-manager,2901128,claude/project-thread-de9owl,cloud container,pass,,,,"Node Python suite with logo tray, app icon and dashboard logo"
 2026-11-17_062013Z_web_2901128,2026-11-17T06:20:13Z,web,2901128,claude/project-thread-de9owl,cloud container,pass,,,,Gateway website build picks up the logo icons
+2026-11-17_063055Z_tandemforge_bfb41ca,2026-11-17T06:30:55Z,tandemforge,bfb41ca,TandemForge claude/project-thread-de9owl,cloud container,pass,,,,TandemForge webview build with the new tab icon
+2026-11-17_063109Z_branding_ca04a40,2026-11-17T06:31:09Z,branding,ca04a40,#540,cloud container,pass,52,0,,"Icon build check and verification (P2P-AI, IDE, TandemForge)"

@@ -17,6 +17,8 @@ logo changes.
 | `P2P-AI-Nodes/Python/p2pmanager/static/logo-node.png` | PNG 256 RGBA | node badge | `tray.make_app_icon`, Node Manager `GET /static/logo-node.png` (allow-listed, session needed), packaging scripts | Program/installer icon, dashboard tab icon and header |
 | `P2P-AI-Nodes/Python/p2pmanager/static/logo-tray.png` | PNG 256 RGBA | Node badge upper-left | `tray.make_icon_image` | Tray background; not served over HTTP |
 | P2P-AI-IDE `app/src-tauri/icons/*` | as the desktop set | IDE badge | the IDE's Tauri build | Window, taskbar, installers (separate repository) |
+| `branding/variants/p2p-ai-tandemforge.png` | PNG 512 RGBA | TandemForge badge | people | Reference image (added 2026-11-17 when Pheonix said TandemForge gets the logo) |
+| TandemForge `apps/desktop/src-tauri/icons/*`, `apps/desktop/src/assets/logo.png` | Tauri set, 64x64, Store tiles 30-310, StoreLogo 50; tab icon 128 | TandemForge badge | TandemForge's Tauri build and Vite | Window, taskbar, installers, Store tiles, webview tab (separate repository) |
 
 Risks of getting it wrong: a hand-edited icon drifts from the source (caught by `--check`); adding a file to the Node
 Manager's `STATIC_FILES` exposes it to the signed-in browser, so add only files meant to be served; a much larger

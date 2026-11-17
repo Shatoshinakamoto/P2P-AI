@@ -9,6 +9,7 @@ shows the same brain, cut out onto a transparent background, with its own round 
 |---|---|---|---|
 | Desktop app (Tauri, `P2P-AI-Desktop/app`) | monitor | sky blue `#0EA5E9` | window, taskbar, installer, `.exe`/`.app` |
 | IDE (`P2P-AI-IDE`, separate repository) | `</>` | purple `#7C3AED` | window, taskbar, installer |
+| TandemForge (separate repository and product) | anvil | orange `#EA580C` | window, taskbar, installers, Store tiles, webview tab |
 | Website / gateway web (`P2P-AI-Web/TypeScript`) | globe | blue `#2563EB` | browser tab, bookmarks, phone home screen |
 | Node Manager and node installers (`P2P-AI-Nodes/Python`) | server stack | magenta `#C026D3` | `.exe`, macOS app, Linux menu entry, dashboard tab and header |
 | Node tray icon | Node badge in the **upper-left**, status light in the **lower-right** | green / amber / red / grey light | system tray / menu bar |
@@ -17,7 +18,7 @@ The tray keeps its job of showing node health: the light is in the lower-right c
 other icons, and the Node badge moved to the upper-left (Pheonix's ask, 2026-11-17). At 16 px the symbols are too
 small to read, so the badge colours are chosen to stay distinct on their own.
 
-TandemForge is a separate product and is not changed here unless Pheonix asks for it.
+TandemForge is a separate product; Pheonix said on 2026-11-17 that it gets the logo too, with its own badge.
 
 ## 2. How it works
 ```mermaid
@@ -27,6 +28,7 @@ flowchart LR
   M --> B[badge per app]
   B --> D[Desktop: src-tauri/icons<br/>png, ico, icns]
   B --> I[IDE: app/src-tauri/icons<br/>--ide-root]
+  B --> TF[TandemForge: apps/desktop icons<br/>and src/assets/logo.png<br/>--tandemforge-root]
   B --> W[Web: src/app favicon.ico,<br/>icon.png, apple-icon.png]
   B --> N[Node: p2pmanager/static<br/>logo-node.png, logo-tray.png]
   N --> TR[tray.py draws the status light<br/>at run time]
@@ -67,9 +69,9 @@ nobody can review or rebuild, a new file served by the Node Manager, and image p
 ## 4. How to use it
 Rebuild every icon after changing the logo or a badge:
 ```bash
-python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE   # writes P2P-AI and P2P-AI-IDE icons
+python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE --tandemforge-root ../TandemForge   # all three repos
 python3 -I branding/make_icons.py --check                    # exit 1 if a committed icon is out of date
-python3 -I branding/verify_icons.py . ../P2P-AI-IDE          # sizes, formats, transparency, badge colours
+python3 -I branding/verify_icons.py . ../P2P-AI-IDE ../TandemForge   # sizes, formats, transparency, badge colours
 ```
 Options and outputs: [commands/make-icons.md](../commands/make-icons.md). Every file it writes:
 [files/branding-assets.md](../files/branding-assets.md).
@@ -100,5 +102,7 @@ outputs of both repositories together.
 
 ## 8. Test evidence
 * [Icons up to date and verified, P2P-AI and IDE, 29 of 29](../../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)
+* [Icons for P2P-AI, IDE and TandemForge, 52 of 52](../../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)
+* [TandemForge webview build emits the new tab icon](../../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)
 * [Website build emits favicon.ico, icon.png, apple-icon.png](../../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)
 * Node Python suite (tray light over the logo, fallback, app icon, served logo): [912 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)

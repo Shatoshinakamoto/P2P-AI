@@ -7,9 +7,10 @@ status light takes the lower-right. Guides: [features/branding.md](features/bran
 
 ### Added
 - `branding/p2p-ai-logo.png` (the official logo), a transparent cut-out and per-app reference images.
-- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` also writes
-  the P2P-AI-IDE icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
+- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` and
+  `--tandemforge-root` also write the P2P-AI-IDE and TandemForge icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
 - Website: `favicon.ico`, `icon.png` and `apple-icon.png` with the globe badge (Next.js app-router conventions).
+- TandemForge (Pheonix said yes, 2026-11-17): the logo with an orange anvil badge, in the TandemForge repository.
 - Node Manager: the dashboard shows the logo with the Node badge in its tab and header (`/static/logo-node.png`,
   allow-listed, needs a session).
 
@@ -26,6 +27,9 @@ status light takes the lower-right. Guides: [features/branding.md](features/bran
 ### Tests
 - Icons up to date and verified for P2P-AI and the IDE, 29 of 29
   ([run](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)).
+- Icons for P2P-AI, the IDE and TandemForge, 52 of 52
+  ([run](../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)); TandemForge webview build emits the new
+  tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
 - Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
 - Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
 ## 2026-11-17 - TandemForge saves gateway usage counters (ADR-028 C3 follow-up)
