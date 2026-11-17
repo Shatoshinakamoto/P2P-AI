@@ -1,3 +1,19 @@
+## 2026-11-17 — Passkey sign-in for universal accounts; sign-in page Origin fix
+- **Type:** hardening (new phishing-resistant authenticator) and patch (sign-in form refused by real browsers)
+- **CVE / CWE / advisory:** none. CWE-294, CWE-347, CWE-327, CWE-326, CWE-400, CWE-20, CWE-352, CWE-287, CWE-1021; NIST IA-2(1), IA-2(8), IA-5, AC-7; SP 800-63B AAL2/AAL3 verifier-impersonation resistance.
+- **Severity:** not scored. The Origin issue made sign-in fail closed in browsers (no exposure, the form was refused).
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{webauthn.go,passkeys.go,server.go,service.go,store.go}` (new and changed).
+- **What changed:** passkeys can be added after a password (and TOTP) sign-in and then used alone to sign in. The
+  service checks the origin and RP ID (phishing resistance), a 32-byte single-use challenge, user presence and
+  verification, the signature (Go standard library), a growing sign counter, the user handle, and allows only ES256,
+  EdDSA and RSA 3072+. CBOR is read by a bounded reader that was fuzzed. Only public keys are stored. The sign-in
+  pages now send `Referrer-Policy: same-origin`, so browsers include the real Origin on the form POST.
+- **Why it is secure now:** a look-alike site cannot use a passkey made for the real host (WebAuthn origin binding),
+  and a passkey with user verification is multi-factor (SP 800-63B 5.1.9). Implemented controls, not an assessment.
+- **Accepted risk:** passwords stay usable on accounts with passkeys (phishable); synced passkeys have no counter, so
+  clone detection covers device-bound passkeys only; attestation is not checked by design (no vendor trust).
+- **Verification:** [unit, attack and fuzz](../HistoryTest/runs/2026-11-17_194116Z_accounts_76ed3dd/RUN.md), [browser 12/12](../HistoryTest/runs/2026-11-17_194219Z_accounts_76ed3dd/RUN.md), [smoke 25/25](../HistoryTest/runs/2026-11-17_194223Z_accounts_76ed3dd/RUN.md).
+
 ## 2026-11-17 — Busy keep-alive: busy nodes are no longer taken for gone; bounded Ollama status reads
 - **Type:** patch (availability)
 - **CVE / CWE / advisory:** none. CWE-400 (a slow backend held the heartbeat loop), CWE-636 (fail-closed rule fired on a healthy node); NIST SC-5, SI-17.

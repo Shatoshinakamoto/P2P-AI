@@ -1,0 +1,47 @@
+=== RUN   TestConfig
+--- PASS: TestConfig (0.00s)
+=== RUN   TestPasswordRules
+--- PASS: TestPasswordRules (0.02s)
+=== RUN   TestTOTP
+--- PASS: TestTOTP (0.00s)
+=== RUN   TestTokens
+--- PASS: TestTokens (0.03s)
+=== RUN   TestFullFlowAndRotation
+--- PASS: TestFullFlowAndRotation (0.04s)
+=== RUN   TestReplayOfPreviousTokenKillsSession
+--- PASS: TestReplayOfPreviousTokenKillsSession (0.03s)
+=== RUN   TestAuthorizeAttacks
+--- PASS: TestAuthorizeAttacks (0.03s)
+=== RUN   TestCodeAndPKCE
+--- PASS: TestCodeAndPKCE (0.03s)
+=== RUN   TestLockoutAndSameAnswer
+--- PASS: TestLockoutAndSameAnswer (0.06s)
+=== RUN   TestAccountAPI
+--- PASS: TestAccountAPI (0.08s)
+=== RUN   TestAdminAndSignup
+--- PASS: TestAdminAndSignup (0.57s)
+=== RUN   TestStoreFiles
+--- PASS: TestStoreFiles (0.02s)
+=== RUN   TestHubAPI
+--- PASS: TestHubAPI (0.03s)
+=== RUN   TestHubConfig
+--- PASS: TestHubConfig (0.00s)
+=== RUN   TestPasskeyAddAndSignIn
+--- PASS: TestPasskeyAddAndSignIn (0.09s)
+=== RUN   TestPasskeySignInAttacks
+--- PASS: TestPasskeySignInAttacks (0.08s)
+=== RUN   TestPasskeyRegistrationAttacks
+--- PASS: TestPasskeyRegistrationAttacks (0.18s)
+=== RUN   TestPasskeyAccountAPIAndStore
+--- PASS: TestPasskeyAccountAPIAndStore (0.08s)
+=== RUN   TestPasskeyDamagedStateRefused
+--- PASS: TestPasskeyDamagedStateRefused (0.03s)
+=== RUN   TestCBORHostileInput
+--- PASS: TestCBORHostileInput (0.15s)
+=== RUN   FuzzCBOR
+=== RUN   FuzzCBOR/seed#0
+--- PASS: FuzzCBOR (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	2.586s
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	30.105s

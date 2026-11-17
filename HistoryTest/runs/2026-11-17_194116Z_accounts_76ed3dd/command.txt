@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -o pipefail -c gofmt -l internal/accounts | (! grep .) && go vet ./... && GOOS=windows go vet ./internal/accounts && go test -race -count=1 -v ./internal/accounts 2>&1 | grep -E "^(=== RUN|--- |ok|FAIL|PASS)" && go test -run x -fuzz FuzzCBOR -fuzztime 30s ./internal/accounts 2>&1 | tail -2
