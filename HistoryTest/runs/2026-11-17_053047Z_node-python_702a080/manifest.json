@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea477daa45328da297e691cacee2bb4e4fb18c3dd4f83b3b5f169e7ba9f185d5",
+   "size": 1493
+  },
+  "command.txt": {
+   "sha256": "14a98f06d37fe761df3985cbae6e5a65655ec71e93f4db158bd4b43ab5ae9a65",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "552b84ddc4601483ce0b10e6972d4c1dbe9878d2c94b55dfcdb0a56c68557296",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "400f23c89673c0888cb02fc74013d89803edfe00097672f177777d198ad7e04b",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e9f5648f387d0198c3bd82511f04510265930fa63d50a679cd0c083989f214b",
+  "run_id": "2026-11-17_053046Z_node-python_702a080"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "702a080b3684d66b19124db560593335554434c0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:30:47Z",
+  "dirty": true,
+  "duration_s": 3.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_053047Z_node-python_702a080",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Semgrep p/python on discovery.py (discover_clients)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -935,3 +935,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_052058Z_node-ts_bfb5d13,2026-11-17T05:20:58Z,node-ts,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,327,0,0,TypeScript node suite with client_access parsing
 2026-11-17_052113Z_node-rust_bfb5d13,2026-11-17T05:21:13Z,node-rust,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Rust node suite with client_access parsing
 2026-11-17_052133Z_node-cpp_bfb5d13,2026-11-17T05:21:33Z,node-cpp,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,C++ node suite with client_access parsing
+2026-11-17_052759Z_node-python_702a080,2026-11-17T05:27:59Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with discover_clients
+2026-11-17_053046Z_node-python_702a080,2026-11-17T05:30:46Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on discovery.py (discover_clients)
+2026-11-17_053047Z_node-python_702a080,2026-11-17T05:30:47Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep p/python on discovery.py (discover_clients)

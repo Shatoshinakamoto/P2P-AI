@@ -59,6 +59,13 @@ produces the reference bytes exactly.
 Nodes do not use the block: they only must not refuse a gateway that lists itself for users. The client side
 (TandemForge phase C2) reads it.
 
+**Client listing (added 2026-11-17, C2).** The Python node's `p2pnode.discovery.discover_clients(directories,
+probes=3)` is the reader for client apps. It fetches 1 to 4 public https directories, verifies every record like
+`discover` does, keeps only records that carry `client_access` (node enrollment does not matter), probes each gateway
+itself with fresh nonces and returns them fastest first, with `gateway_id`, `public_key`, `region`, `models`, `nodes`,
+`terms_url`, `contact`, `median_ms` and a copy of the block. Records without the block are left out without being
+counted as rejected. TandemForge uses it through its vendored copy of the node.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
