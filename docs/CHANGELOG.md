@@ -1,3 +1,9 @@
+## 2026-11-17 - Go node tests run on Windows: no p2preach hang, no POSIX mode checks there
+
+### Fixed
+- `cmd/p2preach` `TestRelayCommandArguments` hung on the Windows PC until the 10-minute `go test` timeout: Windows has no POSIX modes, so the "mode 0644 key" case loaded its key and `serve` started for real. That case now runs on POSIX only, and every argument case is bounded to 15 s, so a case that starts a command fails with a message instead of hanging. `TestKeygen`'s mode checks are POSIX-only too.
+- `internal/node` `TestHistoryFileBoundsLinksAndDrop` expected mode 0600, which Windows never reports; the mode check is POSIX-only, and the link checks are skipped (logged) when Windows refuses to create a symbolic link without Developer Mode. The product's checks are unchanged. Tests: [run](../HistoryTest/runs/2026-11-17_233305Z_node-go_858ff7d/RUN.md) (Linux; Windows test binaries compile, the PC run is still to do).
+
 ## 2026-11-17 - Release script reads its secrets from the environment; test image clean-up
 
 ### Added
