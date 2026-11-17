@@ -163,8 +163,8 @@ Step "Freeze (PyInstaller)"
 $ico = Join-Path $work "p2p-node.ico"
 # The Python code is built in its own variable first: inside @(...) the comma binds tighter than "+", so a
 # concatenation written in the array would be split into separate arguments.
-$iconCode = "import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_icon_image; " +
-    "make_icon_image('online', 256).save(sys.argv[2], sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(256,256)])"
+$iconCode = "import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_app_icon; " +
+    "make_app_icon(256).save(sys.argv[2], sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(256,256)])"
 Invoke-Checked $vpy @("-I", "-c", $iconCode, $src, $ico)
 $env:P2P_BUILD_VERSION = $numeric
 $env:P2P_BUILD_ICON = $ico

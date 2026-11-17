@@ -468,7 +468,29 @@ def test_tray_icon_image():
     pytest.importorskip("PIL")
     for state in tray.COLOURS:
         img = tray.make_icon_image(state)
-        assert img.size == (64, 64) and img.getpixel((32, 32))[:3] == tray.COLOURS[state]
+        # The status light sits in the lower-right corner over the packaged logo.
+        c = int((256 - 256 * 0.23 - 256 * 0.01) / 4)
+        assert img.size == (64, 64) and img.getpixel((c, c))[:3] == tray.COLOURS[state]
+        # The logo (not the old plain disc) is the background: the upper-left Node badge is magenta-ish, opaque.
+        assert img.getpixel((12, 12))[3] == 255
+
+
+def test_tray_icon_falls_back_without_logo(monkeypatch):
+    """A source checkout without the logo PNG still gets a usable status icon (centre pixel = state colour)."""
+    pytest.importorskip("PIL")
+    monkeypatch.setattr(tray, "TRAY_LOGO", "/nonexistent/logo-tray.png")
+    monkeypatch.setattr(tray, "APP_LOGO", "/nonexistent/logo-node.png")
+    for state in tray.COLOURS:
+        img = tray.make_icon_image(state)
+        assert img.getpixel((32, 32))[:3] == tray.COLOURS[state]
+    assert tray.make_app_icon(64).size == (64, 64)
+
+
+def test_app_icon_is_packaged_logo():
+    pytest.importorskip("PIL")
+    img = tray.make_app_icon(256)
+    assert img.size == (256, 256) and img.mode == "RGBA"
+    assert img.getpixel((0, 0))[3] == 0  # transparent background
 
 
 # ---- packaged-build helpers ----

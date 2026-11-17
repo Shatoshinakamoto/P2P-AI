@@ -242,7 +242,11 @@ def test_dns_rebinding_host_refused(mgr):
 def test_static_allow_list_and_methods(mgr):
     c = login(mgr)
     assert request(mgr, "GET", "/static/app.js", {"Cookie": c})[0] == 200
-    for path in ("/static/../server.py", "/static/index.html", "/static/%2e%2e/server.py", "/static/"):
+    # The logo is served as a PNG; the tray-only logo is not on the allow-list.
+    st, hdrs, body = request(mgr, "GET", "/static/logo-node.png", {"Cookie": c})
+    assert st == 200 and hdrs["content-type"] == "image/png" and body[:8] == b"\x89PNG\r\n\x1a\n"
+    assert request(mgr, "GET", "/static/logo-node.png")[0] == 401  # still needs a session
+    for path in ("/static/../server.py", "/static/index.html", "/static/logo-tray.png", "/static/%2e%2e/server.py", "/static/"):
         assert request(mgr, "GET", path, {"Cookie": c})[0] == 404
     for method in ("PUT", "DELETE", "PATCH", "OPTIONS"):
         assert request(mgr, method, "/api/status", {"Cookie": c})[0] == 405
