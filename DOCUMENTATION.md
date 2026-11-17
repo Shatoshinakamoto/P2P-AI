@@ -7079,7 +7079,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/projects` | admin | Every project's metadata, `?owner=&orphaned=1&limit=&offset=` | |
 | `POST` | `/v1/admin/projects/{id}/owner` | admin | Give a project to another user key `{owner_key_id}` | |
 | `GET` | `/v1/admin/usage` | admin | Usage per key | |
-| `GET` | `/v1/admin/usage/history` | admin | Hourly token and request buckets, top keys, `?hours=1..168` | [gateway-admin-gui.md](docs/features/gateway-admin-gui.md) |
+| `GET` | `/v1/admin/usage/history` | admin | Hourly token and request buckets, top keys, and (Go gateway, 2026-11-17) `top_models`, `?hours=1..168` | [gateway-admin-gui.md](docs/features/gateway-admin-gui.md) |
 | `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
 | `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](docs/features/gateway-presets.md) |
@@ -44260,7 +44260,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `GET /admin`, `/admin/app.js`, `/admin/app.css` | none (page asks for key) | operator GUI. **Go gateway:** tabs for overview, cluster map, live jobs, scheduler, node approvals, keys, federation, discovery, tool calls and a config wizard; strict CSP (`default-src 'none'`) and the key kept in page memory only. See `docs/features/gateway-admin-gui.md` |
 | `GET /metrics` | `METRICS_TOKEN` only (not API keys, not the admin key) | Prometheus text format 0.0.4, same metric names and labels in every gateway; 404 when `METRICS_TOKEN` is empty. See docs/features/gateway-metrics.md |
 | `GET /v1/admin/audit` | admin | **All four gateways** (in memory; the Go gateway can persist it, shares it through Redis and also records federation member events). `{events:[{at, kind: change|denied, method, path, key_id, ip, status}], replica_only}`, newest first, no bodies or secrets |
-| `GET /v1/admin/usage/history` | admin | **All four gateways.** `?hours=1..168` → `{bucket_s:3600, buckets:[{start, tokens, requests}], top_keys:[{key_id, tokens}], replica_only}` |
+| `GET /v1/admin/usage/history` | admin | **All four gateways.** `?hours=1..168` → `{bucket_s:3600, buckets:[{start, tokens, requests}], top_keys:[{key_id, tokens}], replica_only}`. The Go gateway adds `top_models:[{model, tokens}]` (2026-11-17; ten heaviest models in the window, at most 32 distinct models per hour, the rest and malformed names as `other`); clients treat it as optional |
 | `GET /v1/admin/jobs` | admin | **Go gateway.** Newest 100 jobs (all replicas with `GATEWAY_REDIS_URL`; `replica_only` says which) with `owner_key_id` and `age_s` |
 | `GET /v1/admin/config/schema` | admin | **Go gateway.** Every `GATEWAY_*` setting (type, default, range, help) and the presets |
 | `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}, overlay?: bool}` → `{valid, error?}`; runs the start-up rules without reading files the request names; never echoes values. `overlay: true` (2026-11-17) lays the proposal over the gateway's own running environment, its `*_FILE` secrets read as at start-up, so a single change is judged in context; other gateways ignore the field |
@@ -51926,7 +51926,8 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
 
 Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
-already had both routes). Top models needs per-model token counts in the gateway (it counts per key only) and follows.
+already had both routes). Top models **built 2026-11-17**: the Go gateway now counts tokens per model in its hourly history (`top_models` in
+`GET /v1/admin/usage/history`, kept in Redis and the history file too) and the overview shows the ten heaviest.
 
 Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
 self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed

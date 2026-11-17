@@ -6,7 +6,7 @@
 - **What changed:** each hourly bucket also counts tokens per model. The model name comes from the request, so only a name matching the gateway's model pattern is kept; anything else counts as `other`, as do models past 32 per hour. Redis gets a separate capped hash per hour (`<usage key>:m`, same script and expiry); the history file a `by_model` map. Names read back from Redis or the file are checked again. The answer stays admin-only.
 - **Why it is secure now:** no odd text reaches the admin view, logs or storage (CWE-20, CWE-117); memory and Redis fields are bounded (CWE-400); no new route, and the existing one stays behind the admin key.
 - **Dependency check:** no new dependency.
-- **Verification:** see the HistoryTest run linked in CHANGELOG (Go suite incl. `TestUsageHistoryTopModels` and the Redis round trip in `TestSharedAdminHistory`, with a planted `<script>` field never read back).
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_032041Z_gateway_5c6ee41/RUN.md) (Go suite incl. `TestUsageHistoryTopModels` and the Redis round trip in `TestSharedAdminHistory`, with a planted `<script>` field never read back).
 
 ## 2026-11-17 — Desktop app: rebalance and node drain, quarantine and ready
 - **Type:** hardening (two new admin write paths in the app; the gateway routes already existed)
