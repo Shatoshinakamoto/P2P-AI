@@ -9,7 +9,7 @@ Purpose
       1. cuts the brain out of its white background into a transparent master (alpha from "how much darker than the
          local background"; colours are un-blended so no white halo shows on dark taskbars),
       2. adds a coloured corner badge per app (desktop = monitor, IDE = </>, website/gateway = globe,
-         node = server stack), and
+         node = server stack, TandemForge = anvil), and
       3. writes the PNG/ICO/ICNS sets each app's build expects.
     The node tray icon is not written here as one picture per state: p2pmanager/tray.py draws the status light at run
     time on top of static/logo-tray.png (brain + node badge in the upper-left corner), so the light can keep changing.
@@ -22,6 +22,8 @@ Outputs (only inside the given repository roots; nothing is fetched or executed)
     P2P-AI-Web/TypeScript/src/app/{favicon.ico,icon.png,apple-icon.png}
     P2P-AI-Nodes/Python/p2pmanager/static/{logo-node.png,logo-tray.png}
     with --ide-root DIR: DIR/app/src-tauri/icons/{...same set as the desktop app...}
+    with --tandemforge-root DIR: DIR/apps/desktop/src-tauri/icons/{the Tauri set, 64x64.png, Square*Logo.png,
+        StoreLogo.png} and DIR/apps/desktop/src/assets/logo.png (the window/tab icon)
 Security
     - Reads one known file and writes fixed relative paths under the roots given; no user-controlled path pieces are
       joined (CWE-22). Paths are resolved and checked to stay inside their root before writing.
@@ -31,7 +33,7 @@ Dependencies
     Pillow (already pinned with hashes for the node tray: P2P-AI-Nodes/Python/requirements-gui.txt). Standard library
     otherwise. Pillow is used for drawing, resampling and ICO/ICNS encoding so no extra packages are needed.
 Run
-    python3 -I branding/make_icons.py [--ide-root ../P2P-AI-IDE] [--check]
+    python3 -I branding/make_icons.py [--ide-root ../P2P-AI-IDE] [--tandemforge-root ../TandemForge] [--check]
     --check rebuilds in memory and exits 1 if any committed icon differs (for CI / review).
 """
 import argparse
@@ -51,6 +53,7 @@ BADGE = {
     "ide": (124, 58, 237),       # purple, </>
     "web": (37, 99, 235),        # blue, globe
     "node": (192, 38, 211),      # magenta, server stack
+    "tandemforge": (234, 88, 12),  # orange, anvil (TandemForge, a separate product; Pheonix said yes 2026-11-17)
 }
 
 
@@ -118,6 +121,12 @@ def _glyph(kind, d, box, w):
             t = y0 + (.2 + i * .21) * s
             d.rounded_rectangle((x0 + .18 * s, t, x1 - .18 * s, t + .16 * s), radius=.03 * s, outline=white, width=w)
             d.ellipse((x1 - .32 * s, t + .05 * s, x1 - .26 * s, t + .11 * s), fill=white)
+    elif kind == "tandemforge":  # anvil (filled, so it stays readable small)
+        d.polygon([(x0 + .12 * s, y0 + .32 * s), (x1 - .14 * s, y0 + .32 * s), (x1 - .14 * s, y0 + .46 * s),
+                   (x1 - .3 * s, y0 + .52 * s), (x0 + .38 * s, y0 + .52 * s), (x0 + .3 * s, y0 + .44 * s),
+                   (x0 + .12 * s, y0 + .4 * s)], fill=white)                        # face and horn
+        d.rectangle((x0 + .42 * s, y0 + .52 * s, x1 - .36 * s, y0 + .64 * s), fill=white)  # waist
+        d.rounded_rectangle((x0 + .3 * s, y0 + .64 * s, x1 - .24 * s, y0 + .74 * s), radius=.02 * s, fill=white)
     else:
         raise ValueError(kind)
 
@@ -169,14 +178,24 @@ def tauri_set(img):
             "128x128@2x.png": _png(img, 256), "icon.ico": _ico(img), "icon.icns": _icns(img)}
 
 
-def plan(ide_root=None):
+def tandemforge_set(img):
+    """TandemForge's existing icon file names: the Tauri set plus 64x64 and the Windows Store tiles."""
+    files = tauri_set(img)
+    files["64x64.png"] = _png(img, 64)
+    for n in (30, 44, 71, 89, 107, 142, 150, 284, 310):
+        files[f"Square{n}x{n}Logo.png"] = _png(img, n)
+    files["StoreLogo.png"] = _png(img, 50)
+    return files
+
+
+def plan(ide_root=None, tf_root=None):
     """Return {absolute output path: bytes} for every icon file, without writing anything."""
     master = cut_out(SRC)
     v = {k: badge(master, k) for k in BADGE}
     tray = badge(master, "node", corner="tl", frac=.40)
     files = {ROOT / "branding" / "p2p-ai-logo-transparent.png": _png(master, 1024)}
     for k, img in v.items():
-        files[ROOT / "branding" / "variants" / f"p2p-ai-{k}.png"] = _png(img, 512)
+        files[ROOT / "branding" / "variants" / f"p2p-ai-{k}.png"] = _png(img, 512)  # tandemforge included
     files[ROOT / "branding" / "variants" / "p2p-ai-tray-base.png"] = _png(tray, 512)
     for name, blob in tauri_set(v["desktop"]).items():
         files[ROOT / "P2P-AI-Desktop/app/src-tauri/icons" / name] = blob
@@ -192,17 +211,23 @@ def plan(ide_root=None):
         ide = Path(ide_root).resolve()
         for name, blob in tauri_set(v["ide"]).items():
             files[ide / "app/src-tauri/icons" / name] = blob
+    if tf_root:
+        tf = Path(tf_root).resolve()
+        for name, blob in tandemforge_set(v["tandemforge"]).items():
+            files[tf / "apps/desktop/src-tauri/icons" / name] = blob
+        files[tf / "apps/desktop/src/assets/logo.png"] = _png(v["tandemforge"], 128)
     return files
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--ide-root", help="P2P-AI-IDE checkout to also write its icons into")
+    ap.add_argument("--tandemforge-root", help="TandemForge checkout to also write its icons into")
     ap.add_argument("--check", action="store_true", help="exit 1 if any committed icon differs from a fresh build")
     args = ap.parse_args(argv)
-    roots = [ROOT] + ([Path(args.ide_root).resolve()] if args.ide_root else [])
+    roots = [ROOT] + [Path(r).resolve() for r in (args.ide_root, args.tandemforge_root) if r]
     stale = []
-    for path, blob in plan(args.ide_root).items():
+    for path, blob in plan(args.ide_root, args.tandemforge_root).items():
         # SECURITY: every output must stay inside one of the given repository roots (CWE-22).
         if not any(path.resolve().is_relative_to(r) for r in roots):
             raise SystemExit(f"refusing to write outside the repositories: {path}")
