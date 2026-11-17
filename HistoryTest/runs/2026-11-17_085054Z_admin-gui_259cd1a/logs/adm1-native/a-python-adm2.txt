@@ -1,0 +1,59 @@
+aiohttp 3.14.5 3.14.10 (tags/v3.14.10:b703b2c, Oct 25 2026, 17:36:52) [MSC v.1944 64 bit (AMD64)]
+GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history
+.D:\p2p-ai-ci\adm\src2\P2P-AI-Gateways\Python\p2p_gateway\server.py:365: NotAppKeyWarning: It is recommended to use web.RequestKey instances for keys.
+https://docs.aiohttp.org/en/stable/web_advanced.html#request-s-storage
+  request["p2p_rid"] = new_request_id()  # SECURITY: generated here, never the client's value (CWE-117)
+D:\p2p-ai-ci\adm\src2\P2P-AI-Gateways\Python\p2p_gateway\server.py:369: NotAppKeyWarning: It is recommended to use web.RequestKey instances for keys.
+https://docs.aiohttp.org/en/stable/web_advanced.html#request-s-storage
+  request["p2p_t0"] = t0  # arrival time, for the latency metrics (time to first token, dispatch wait)
+D:\p2p-ai-ci\adm\src2\P2P-AI-Gateways\Python\p2p_gateway\server.py:414: NotAppKeyWarning: It is recommended to use web.RequestKey instances for keys.
+https://docs.aiohttp.org/en/stable/web_advanced.html#request-s-storage
+  request["p2p_err"] = e.code
+request request_id=req-d3763277473b5627 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+D:\p2p-ai-ci\adm\src2\P2P-AI-Gateways\Python\p2p_gateway\server.py:438: NotAppKeyWarning: It is recommended to use web.RequestKey instances for keys.
+https://docs.aiohttp.org/en/stable/web_advanced.html#request-s-storage
+  request["p2p_key_id"] = key.id  # the id, never the key (CWE-532)
+..request request_id=req-585cf5c99eaef11e method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-88272e8725042f2b method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kb28979c376 error_code=forbidden
+request request_id=req-c7c6569554930591 method=GET route=admin path=/v1/admin/usage/history status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-a899f8f0027e211d method=GET route=admin path=/v1/admin/audit status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kb28979c376 error_code=forbidden
+.request request_id=req-af06b7fbc0e0be8e method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-724b232a156f1c8f method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kc90fa29324 error_code=forbidden
+.request request_id=req-49573a3e123b876e method=POST route=inference path=/v1/chat/completions status=413 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=too_large
+...request request_id=req-34eeb37856ea2899 method=GET route=health path=/health status=429 duration_ms=0 client_ip=127.0.0.1 error_code=rate_limit_exceeded
+request request_id=req-7de1dc52ea332a31 method=GET route=health path=/health status=429 duration_ms=0 client_ip=127.0.0.1 error_code=rate_limit_exceeded
+request request_id=req-0303284212271660 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-2ab53eb855fc00bd method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-9f4e12d773dc600d method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-98245eed5ba459e1 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-3f53926f56190a77 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-aac6b5550545f8a9 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-f136a143a5c90652 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-e1cc5e8eb048f07e method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-bb068ac59ce9272d method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-bf7dec0b157c1a69 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-007724d53e3f38e2 method=GET route=models path=/v1/models status=429 duration_ms=0 client_ip=127.0.0.1 error_code=locked_out
+....request request_id=req-235c6cd5bfd6f084 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-4a0fc2a9449840fb method=POST route=inference path=/v1/chat/completions status=502 duration_ms=24 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+...request request_id=req-2207a7c0191cd25f method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k5d01540c50 error_code=quota_exceeded
+request request_id=req-d645d8f16b2a2d20 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k7a87d0f283 error_code=rate_limit_exceeded
+request request_id=req-583898aabe162cc1 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k7a87d0f283 error_code=rate_limit_exceeded
+.request request_id=req-c48f42fa0487f7c4 method=POST route=nodes path=/v1/nodes/register status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-5e937bd6c8b56e60 method=POST route=nodes path=/v1/nodes/register status=400 duration_ms=0 client_ip=127.0.0.1 error_code=invalid_request
+request request_id=req-080da5e4a8083529 method=POST route=nodes path=/v1/nodes/heartbeat status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+....request request_id=req-133f8b44fba0dbc9 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+.request request_id=req-1c892d14fedbf4ac method=GET route=other path=/v1/no-such-route status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+request request_id=req-b864f0ba333f3732 method=GET route=other path=/api/no-such-route status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+.request request_id=req-39c634ced99b76a9 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-847032f406f234b3 method=GET route=other path=/no/such/path status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+.request request_id=req-78e4251f78f75812 method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+request request_id=req-4ffff3b09783164b method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+..request request_id=req-d8909f5c7ed6f13a method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-273f0a46c28b4c9d method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-47c344b2a43bed3b method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+.................
+----------------------------------------------------------------------
+Ran 42 tests in 3.177s
+
+OK
+python-test-exit 0 

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a87dc1fa2e22809ef58d0d751bcaf47df54ff6a4712f15057a8b6f53224c63a6",
+   "size": 2001
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c0924151b1dfdb92dc8575f32c8cd0c42d4e9eb49c5183691a6bc197f0b6b220",
+   "size": 130
+  },
+  "logs/adm1-adm2-bcd-setup/adm1-bcd.txt": {
+   "sha256": "c8d183cab03e05c1da507e84ac2ca7f897a50b6d127b5ed65e1f3bbf468baae9",
+   "size": 84
+  },
+  "logs/adm1-adm2-bcd-setup/adm2-bcd.txt": {
+   "sha256": "ebd6722b521980628fe4797e6570963c7a13b74eba20147dc7a888ecf33f0504",
+   "size": 64
+  },
+  "logs/adm1-adm2-bcd-setup/adm2-mock-ollama.log": {
+   "sha256": "642318a3079898f049302908ce879240b91a03e163d08c2d01f55b03a1492eab",
+   "size": 382
+  },
+  "results/summary.txt": {
+   "sha256": "12941879213ae822d97df00936ce79fd9476293c7864baa5ec840c949bed5064",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "020a3c7ac881a2e1ea08825d5e6f730e99dc678e512bbc9d54fcd13f24d7e69c",
+  "run_id": "2026-11-17_085054Z_admin-gui_259cd1a"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T09:15:04Z",
+  "commit": "259cd1a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085500Z_admin-gui_259cd1a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\logs, logs2",
+  "title": "Admin script B-D on Windows, attempts 1-2: harness setup failures",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

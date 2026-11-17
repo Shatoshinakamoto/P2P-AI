@@ -1,0 +1,265 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling windows-link v0.2.1
+   Compiling pin-project-lite v0.2.17
+   Compiling bytes v1.12.1
+   Compiling futures-core v0.3.34
+   Compiling getrandom v0.4.3
+   Compiling itoa v1.0.18
+   Compiling stable_deref_trait v1.2.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling slab v0.4.12
+   Compiling smallvec v1.16.4
+   Compiling once_cell v1.21.4
+   Compiling fs_extra v1.3.0
+   Compiling dunce v1.0.5
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling percent-encoding v2.3.2
+   Compiling futures-task v0.3.34
+   Compiling futures-sink v0.3.34
+   Compiling windows-sys v0.61.2
+   Compiling serde_core v1.0.229
+   Compiling icu_properties_data v2.4.0
+   Compiling httparse v1.10.1
+   Compiling utf8_iter v1.1.0
+   Compiling tracing-core v0.1.36
+   Compiling tower-service v0.3.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling hashbrown v0.17.1
+   Compiling version_check v0.9.5
+   Compiling equivalent v1.0.3
+   Compiling atomic-waker v1.1.2
+   Compiling fnv v1.0.7
+   Compiling aws-lc-rs v1.19.0
+   Compiling try-lock v0.2.5
+   Compiling zeroize v1.9.1
+   Compiling libc v0.2.191
+   Compiling futures-channel v0.3.34
+   Compiling rustversion v1.0.23
+   Compiling memchr v2.8.3
+   Compiling want v0.3.2
+   Compiling httpdate v1.0.3
+   Compiling typenum v1.20.1
+   Compiling subtle v2.6.1
+   Compiling rustls-pki-types v1.15.1
+   Compiling sync_wrapper v1.0.2
+   Compiling http v1.5.0
+   Compiling generic-array v0.14.7
+   Compiling tracing v0.1.44
+   Compiling indexmap v2.14.2
+   Compiling ipnet v2.12.2
+   Compiling tower-layer v0.3.3
+   Compiling zmij v1.0.23
+   Compiling native-tls v0.2.18
+   Compiling serde v1.0.229
+   Compiling zerocopy v0.8.63
+   Compiling base64 v0.23.1
+   Compiling form_urlencoded v1.2.2
+   Compiling rustls v0.23.46
+   Compiling serde_json v1.0.154
+   Compiling untrusted v0.9.0
+   Compiling jobserver v0.1.35
+   Compiling http-body v1.1.0
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.2.17
+   Compiling crc32fast v1.5.3
+   Compiling cc v1.10.0
+   Compiling http-body-util v0.1.5
+   Compiling aho-corasick v1.1.5
+   Compiling bitflags v2.13.2
+   Compiling simd-adler32 v0.3.10
+   Compiling rand_core v0.6.4
+   Compiling mime v0.3.17
+   Compiling regex-syntax v0.8.11
+   Compiling ryu v1.0.23
+   Compiling adler2 v2.0.1
+   Compiling log v0.4.34
+   Compiling base64 v0.22.1
+   Compiling either v1.19.0
+   Compiling fs-err v3.3.2
+   Compiling miniz_oxide v0.9.1
+   Compiling cpufeatures v0.2.17
+   Compiling matchit v0.7.3
+   Compiling hex v0.4.3
+   Compiling syn v3.0.9
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling arc-swap v1.9.3
+   Compiling flate2 v1.1.10
+   Compiling sha2 v0.10.9
+   Compiling hmac v0.12.1
+   Compiling cmake v0.1.58
+   Compiling aws-lc-sys v0.47.0
+   Compiling regex-automata v0.4.18
+   Compiling serde_path_to_error v0.1.20
+   Compiling regex v1.13.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling mio v1.2.4
+   Compiling socket2 v0.6.5
+   Compiling schannel v0.1.30
+   Compiling synstructure v0.14.0
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling tokio-macros v2.7.2
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling futures-macro v0.3.34
+   Compiling serde_derive v1.0.229
+   Compiling async-trait v0.1.92
+   Compiling futures-util v0.3.34
+   Compiling tokio v1.54.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling axum-core v0.4.5
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.8
+   Compiling tokio-util v0.7.20
+   Compiling tower v0.5.3
+   Compiling tokio-native-tls v0.3.1
+   Compiling h2 v0.4.20
+   Compiling tower-http v0.6.11
+   Compiling hyper v1.12.0
+   Compiling rustls-webpki v0.103.16
+   Compiling hyper-util v0.1.21
+   Compiling hyper-tls v0.6.0
+   Compiling axum v0.7.9
+   Compiling reqwest v0.12.28
+   Compiling tokio-rustls v0.26.6
+   Compiling axum-server v0.8.0
+   Compiling p2p-gateway v1.0.0 (D:\p2p-ai-ci\adm\src\P2P-AI-Gateways\Rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 32s
+     Running unittests src\lib.rs (target\debug\deps\p2p_gateway-04519a4df5e99a92.exe)
+
+running 12 tests
+test metrics::tests::status_class_and_float ... ok
+test admin_observe::tests::allow_list_parsing_and_matching ... ok
+test server::api_routes::tests::vectors_are_validated ... ok
+test server::api_routes::tests::percent_decoding_is_strict ... ok
+test server::api_routes::tests::requirements_param_is_found_in_any_spelling ... ok
+test options::tests::cap_output_bounds_every_request ... ok
+test metrics::tests::route_classes_are_fixed ... ok
+test server::api_routes::tests::rejected_local_names ... ok
+test options::tests::check_options_accepts_and_refuses ... ok
+test metrics::tests::error_codes_capped_and_histogram_cumulative ... ok
+test metrics::tests::latency_bounds_buckets_and_series_cap ... ok
+test admin_observe::tests::history_persists_with_retention_and_survives_damage ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs (target\debug\deps\p2p_gateway-6510fa5a4685b2ff.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\api_routes.rs (target\debug\deps\api_routes-409ea3f09b16e0bd.exe)
+
+running 13 tests
+test max_output_tokens_config_is_validated ... ok
+test allow_list_helpers_and_fail_closed_state_loading ... ok
+test show_filters_local_metadata_and_answers_for_remote_models ... ok
+test trust_levels_catalog_and_embeddings_use_only_nodes_at_or_above_the_level ... ok
+test requirements_find_no_peer_here ... ok
+test stale_and_failing_nodes_leave_the_catalog_local_ollama_recovers_and_etag ... ok
+test embeddings_failover_skip_nodes_without_embeddings_and_reject_bad_vectors ... ok
+test completions_non_stream_stream_and_refused_fields ... ok
+test catalog_is_filtered_by_the_keys_allow_list_and_refused_equals_unknown ... ok
+test embeddings_formats_metering_signing_and_validation ... ok
+test every_inference_api_caps_the_output_and_refuses_invalid_options ... ok
+test pull_is_admin_only_digest_checked_and_rejected_models_never_route ... ok
+test a_pull_finishes_its_digest_check_when_the_admin_disconnects ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+
+     Running tests\e2e.rs (target\debug\deps\e2e-239b72672ec91a36.exe)
+
+running 36 tests
+test cluster_parsing ... ok
+test config_validation ... ok
+test limiter_and_lockout_with_fake_clock ... ok
+test metrics_config_refuses_weak_or_reused_tokens ... ok
+test log_settings_must_be_explicit_and_lines_are_escaped ... ok
+test invalid_tls_files_fail_startup ... ok
+test admin_source_allow_list ... ok
+test metrics_off_by_default_and_only_the_metrics_token_opens_it ... ok
+test admin_audit_and_usage_history ... ok
+test trust_order_parse_and_config ... ok
+test auth_health_and_registration_security ... ok
+test flood_lockout_and_body_limit ... ok
+test trust_distributed_cluster_honours_level ... ok
+test helpers_vram_endpoint_compress_sign ... ok
+test tool_result_messages_convert_to_ollama_form ... ok
+test openai_nonstream_metering_signature_and_credential_isolation ... ok
+test openai_sse_with_status_and_usage ... ok
+test tool_calls_are_filtered_and_client_executed ... ok
+test every_response_has_a_request_id_and_one_access_line_without_secrets ... ok
+test ollama_chat_generate_ndjson ... ok
+test climb_failover_upstream_reject_and_no_capacity ... ok
+test metrics_count_requests_without_request_data ... ok
+test trust_tiered_drafts_and_failover_stay_at_level ... ok
+test distributed_cluster_status_rebalance_and_keys ... ok
+test trust_only_admin_raises_and_reregistration_resets ... ok
+test trust_static_ollama_node_is_private ... ok
+test keystore_hash_only_and_persistence ... ok
+test metrics_latency_histograms_and_untrusted_node_timings ... ok
+test tiered_synthesis_with_untrusted_notes_and_gzip ... ok
+test trust_public_nodes_never_serve_trusted_keys ... ok
+test quota_rate_limit_and_admin_unrestricted ... ok
+test trust_min_trust_persists_and_old_keys_get_default ... ok
+test access_log_off_writes_nothing_and_text_format_is_one_line ... ok
+test native_tls_negotiation ... ok
+test stalled_tls_handshake_is_cut_off ... ok
+test slow_request_headers_are_cut_off ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.04s
+
+     Running tests\model_catalog.rs (target\debug\deps\model_catalog-038b62c746021c33.exe)
+
+running 10 tests
+test gateway_refuses_to_start_with_a_bad_file - should panic ... ok
+test parses_a_valid_file ... ok
+test configuration ... ok
+test refuses_bad_files ... ok
+test file_checks ... ok
+test http_and_distributed_nodes_cannot_prove_a_digest ... ok
+test unlisted_model_is_404_everywhere ... ok
+test pull_only_catalog_models_with_the_pin ... ok
+test pinned_model_and_tag_swap ... ok
+test admin_route_sizes_and_off ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\secret_files.rs (target\debug\deps\secret_files-2f486d0e5b36538d.exe)
+
+running 2 tests
+test bad_inputs_are_refused_without_leaking ... ok
+test file_supplies_value ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests p2p_gateway
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+rust-test-exit 0 
