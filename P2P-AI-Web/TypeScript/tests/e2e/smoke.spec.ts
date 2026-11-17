@@ -387,3 +387,30 @@ test.describe("phone layout", () => {
     expect(w.scroll, `welcome is ${w.scroll}px wide on a ${w.inner}px screen`).toBeLessThanOrEqual(w.inner);
   });
 });
+
+test.describe("no inline style attributes (CSP style-src-attr 'none')", () => {
+  // SECURITY regression (ASVS V14.4.3): the page CSP refuses style="…" attributes, so progress bars and charts are SVG
+  // attributes. Every signed-in page must render with no CSP violation and no style attribute in the server HTML.
+  const PAGES = ["/app/welcome", "/app", "/app/usage", "/app/projects", "/app/keys", "/app/security", "/app/experimental"];
+  test("pages with bars render without CSP violations or style attributes", async ({ page }) => {
+    const violations: string[] = [];
+    page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violations.push(m.text()); });
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(ADMIN.email);
+    await page.getByLabel("Password").fill(ADMIN.password);
+    await page.getByRole("button", { name: /Sign in|Log in/ }).click();
+    await expect(page).toHaveURL(/\/app/);
+    expect((await page.request.get("/login")).headers()["content-security-policy"]).toContain("style-src-attr 'none'");
+    for (const p of PAGES) {
+      await page.goto(p);
+      await page.waitForLoadState("networkidle");
+      const html = await (await page.request.get(p)).text();
+      expect(html, `${p} server HTML has a style attribute`).not.toMatch(/<[a-z][^>]*\sstyle="/i);
+    }
+    // The getting-started bar is drawn: an SVG rect whose width is the progress (0-100).
+    await page.goto("/app/welcome");
+    const w = await page.locator("[role=progressbar] svg rect").first().getAttribute("width");
+    expect(Number(w)).toBeGreaterThanOrEqual(0); expect(Number(w)).toBeLessThanOrEqual(100);
+    expect(violations).toEqual([]);
+  });
+});
