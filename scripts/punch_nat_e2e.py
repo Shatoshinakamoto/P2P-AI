@@ -10,6 +10,11 @@ Scenarios (each from a clean stack):
                over QUIC; the relay saw the punch; the gateway agent served a QUIC stream.
     symmetric  router B uses MASQUERADE --random-fully (a new port per destination): the punch must fail; the
                download still works through the relay.
+    rendezvous      ADR-026 phase 3b, overlay deploy/compose.punch-rendezvous.yml: no relay at all; the agents signal
+                    through `p2preach rendezvous` (Go) and get their public address from `p2preach stun-serve`. The
+                    first connection must already go over the punched QUIC path.
+    rendezvous-dir  the same with the TypeScript discovery directory as the rendezvous (DIRECTORY_REACH_RENDEZVOUS=on),
+                    which proves the Go agents and the TypeScript server speak the same protocol.
 
 Inputs: the checkout (images are built from it unless --no-build), Docker with Compose 2.24+, --scenario, --out.
 Outputs: PASS/FAIL lines and a summary; with --out, each scenario's container logs and summary.json.
@@ -34,6 +39,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
+RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
+# Rendezvous scenarios: (service, URL). Fixed values (no user input reaches Compose, CWE-78).
+RV_SCENARIOS = {"rendezvous": ("rendezvous", "https://rv.test:8444/"), "rendezvous-dir": ("directory", "https://dir.test:8787/")}
 PROJECT = "p2p-punch-test"
 ID_RE = re.compile(r"^[0-9a-f]{40}$")
 
@@ -44,11 +52,13 @@ class Run:
     def __init__(self, scenario: str, build: bool):
         self.scenario, self.build = scenario, build
         self.env = {**os.environ, "PUNCH_TEST_ID": "0" * 40,
-                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario == "symmetric" else ""}
+                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario == "symmetric" else "",
+                    "PUNCH_TEST_RV": RV_SCENARIOS.get(scenario, ("", "https://rv.test:8444/"))[1]}
+        self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else [])
         self.passed, self.failed, self.checks = 0, 0, []
 
     def dc(self, *a: str, timeout: int = 600) -> subprocess.CompletedProcess:
-        return subprocess.run(["docker", "compose", "-p", PROJECT, "-f", str(COMPOSE), *a], env=self.env,
+        return subprocess.run(["docker", "compose", "-p", PROJECT, *self.files, *a], env=self.env,
                               capture_output=True, text=True, timeout=timeout)
 
     def check(self, ok: bool, text: str) -> bool:
@@ -98,6 +108,9 @@ def scenario(name: str, args) -> Run:
             print((r.stdout + r.stderr)[-2000:])
             return run
         run.env["PUNCH_TEST_ID"] = gid
+        if name in RV_SCENARIOS:
+            rendezvous_checks(run, name, gid)
+            return run
         r = run.dc("up", "-d", "relay", "router-a", "router-b", "netns-a", "web-a", "agent-a", "netns-b", "agent-b",
                    timeout=600)
         if not run.check(r.returncode == 0, "stack up (relay, two NATs, two agents)"):
@@ -138,7 +151,10 @@ def scenario(name: str, args) -> Run:
         if args.out is not None:
             d = args.out / name
             d.mkdir(parents=True, exist_ok=True)
-            for svc in ("relay", "agent-a", "agent-b", "router-a", "router-b", "web-a"):
+            svcs = ("relay", "agent-a", "agent-b", "router-a", "router-b", "web-a")
+            if name in RV_SCENARIOS:
+                svcs = (RV_SCENARIOS[name][0], "stun", "agent-a", "agent-b", "router-a", "router-b", "web-a")
+            for svc in svcs:
                 (d / f"{svc}.log").write_text(run.logs(svc))
             # Diagnostics: each router's NAT rules with packet counters and its UDP connection-tracking entries.
             for svc in ("router-a", "router-b"):
@@ -151,9 +167,40 @@ def scenario(name: str, args) -> Run:
             run.dc("down", "-v", "--remove-orphans", timeout=300)
 
 
+def rendezvous_checks(run: Run, name: str, gid: str) -> None:
+    """Phase 3b: no relay; the rendezvous is the only signaling and the punched QUIC path the only path."""
+    rv = RV_SCENARIOS[name][0]
+    r = run.dc("up", "-d", "stun", rv, "router-a", "router-b", "netns-a", "web-a", "agent-a", "netns-b", "agent-b",
+               timeout=600)
+    if not run.check(r.returncode == 0, f"stack up (no relay; {rv} and a STUN server, two NATs, two agents)"):
+        print((r.stdout + r.stderr)[-3000:])
+        return
+    run.check(run.wait_log(rv, rf"kind=register gateway={gid} outcome=ok", 40),
+              f"the gateway agent behind NAT A registered at the {rv} (signed registration)")
+    run.check(run.wait_log("agent-a", rf"reach rendezvous kind=register n=1 outcome=ok gateway={gid}", 10),
+              "the gateway agent reports its registration")
+    run.check(not re.search(r"relay\.test", run.logs("agent-a") + run.logs("agent-b")), "neither agent uses a relay")
+    ok, took = run.fetch()
+    run.check(ok, f"first download (4 MiB) with no relay ({took:.1f} s)")
+    run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=ok", 15),
+              "the punch through both NATs succeeded on the first connection")
+    run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=quic", 10), "the first connection used QUIC")
+    run.check(run.wait_log(rv, rf"kind=connect gateway={gid} outcome=ok", 10),
+              f"the {rv} carried the offer and the signed answer")
+    run.check(run.wait_log("agent-a", r"reach quic kind=stream port=8090 outcome=ok", 10),
+              "the gateway agent served a QUIC stream to its forwarded port")
+    ok, took = run.fetch()
+    run.check(ok, f"second download (4 MiB) ({took:.1f} s)")
+    run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=quic(?s:.*)path=quic", 10),
+              "the second connection used QUIC too")
+    # SECURITY: no key material or private address in the agents' or the rendezvous's logs (CWE-532).
+    text = run.logs("agent-a") + run.logs("agent-b") + run.logs(rv)
+    run.check(not re.search(r"10\.81\.|198\.18\.0\.", text), f"no address in the agents' or {rv}'s logs")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--scenario", choices=("cone", "symmetric", "both"), default="both")
+    ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "all"), default="both")
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
@@ -162,7 +209,8 @@ def main() -> int:
     if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
         print("docker compose is required", file=sys.stderr)
         return 2
-    runs = [scenario(s, args) for s in (("cone", "symmetric") if args.scenario == "both" else (args.scenario,))]
+    sets = {"both": ("cone", "symmetric"), "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir")}
+    runs = [scenario(s, args) for s in sets.get(args.scenario, (args.scenario,))]
     passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)
     print(f"punch-nat-e2e: {passed} passed, {failed} failed")
     if args.out is not None:
