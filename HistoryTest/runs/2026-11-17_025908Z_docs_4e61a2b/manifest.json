@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "067b185891aac2275a666e75966a689a9200689ea345a9681ee6209a7c0c011a",
+   "size": 1563
+  },
+  "artifacts/linkcheck.py": {
+   "sha256": "3e618fefd08059a6f0549edb1bcde1b92388c11e94dcf7838e9509dffe6b610f",
+   "size": 560
+  },
+  "command.txt": {
+   "sha256": "4ea87da9e4265cbd969f6df838063dc653279199b7fdcdb01c317326c46b9046",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "5dca3680aca7fe07339de0db503db097c3bd4abdacd96129d80ff504ebd4ea35",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "320251ffd64123ba32caa3700f92a6190327b7b668fab4564826a718184a4759",
+   "size": 15840
+  },
+  "results/summary.txt": {
+   "sha256": "8e7dd1dca531d1c3e98df9e8817bae6f7586a4b0e3af5c5c2cbdc3373082f03a",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b9124dd2c5163a4c11734187db3a5be2bfbb4801c80577fa33011945aa295c5",
+  "run_id": "2026-11-17_020441Z_tandemforge_2341627-2"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-dfop2y",
+  "collected_utc": "",
+  "commit": "4e61a2b064a9c690a7f78347c35956d5bc48d795",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:59:08Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_025908Z_docs_4e61a2b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan an agentic IDE for the network",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the agentic IDE plan page",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

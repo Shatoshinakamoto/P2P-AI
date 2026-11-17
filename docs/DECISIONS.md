@@ -615,3 +615,31 @@ No protocol fork: TandemForge passes the same vectors as the other nodes. The ga
 ### Security notes
 
 Deny-by-default execution (NIST CM-7), canonical-path command lists with a deny floor (CWE-78, CWE-184), file scopes with OS enforcement (CWE-22, CWE-59, CWE-367; NIST AC-3, AC-6), no network for jobs on `host-os` (NIST SC-7, CWE-918), isolation-aware routing (NIST AC-4), resource limits (CWE-400, CWE-770), separate keys (CWE-732). The public-code-on-`policy-only` risk is accepted and logged in SECURITY-LOG with its safeguards.
+
+## ADR-029 — An End-User Agentic IDE: Monaco With VS Code Extension Support in Tauri, Its Own Repository
+
+* **Status:** Accepted 2026-11-17 by the maintainer's answers to D1 to D4. Design only; nothing built. Numbered 029 because ADR-027 is expected for the desktop visibility plan (PR #512).
+* **Deciders:** the maintainer; thread "Plan an agentic IDE for the network".
+* **Sources:** maintainer request 2026-11-17; [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md); ADR-022, ADR-025, ADR-026, ADR-028.
+
+### Context
+
+End users reach the network through a gateway's web app. The maintainer wants an agentic IDE instead: a real editor with chat, chat history, Autopilot and Auto Improve switches and a gateway picker, in a VS Code-style layout, built in Rust + React (Tauri), not Electron, and interoperable with TandemForge.
+
+### Decision
+
+1. The editor is Monaco inside a Tauri + React app with a VS Code-style layout, with VS Code / VSCodium extension support through `@codingame/monaco-vscode-api` and Open VSX; Node-based extensions run in a separate sidecar process (D1).
+2. A VSCodium / VS Code extension is built as a side track, sharing one TypeScript gateway client with the IDE (D1).
+3. The app lives in a new repository, `P2P-AI-IDE`; the plan and ADR stay here (D2).
+4. Chat tools run locally on the open folder by default, with a setting to run them on the gateway; missions always run on the gateway (D3).
+5. Sign-in is a key per gateway plus email sign-in where the gateway offers accounts; universal accounts on the gateway of gateways get their own design later (D4).
+6. The IDE never holds an admin key and has no Auto Train control.
+
+### Consequences
+
+A third app to maintain, smaller than the desktop app. A Node runtime ships inside the IDE only for extensions. Missions and server runs need a Go gateway until the other gateways catch up.
+
+### Security notes
+
+Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); keys in the OS keychain (CWE-522); signed adverts verified client-side (CWE-345); edits only as reviewed patches; extensions only from Open VSX by user action, in a separate process with workspace trust (CWE-829, CWE-494, NIST SA-12); strict CSP in the web view (CWE-79).
+

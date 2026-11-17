@@ -883,6 +883,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_024151Z_desktop_a9dd70e,2026-11-17T02:41:51Z,desktop,a9dd70e,,cloud container,pass,,,,Desktop core tests and UI smoke after live logs and Linux list
 2026-11-17_024201Z_web_a9dd70e,2026-11-17T02:42:01Z,web,a9dd70e,,cloud container,pass,,,,Web secret-file config tests
 2026-11-17_024827Z_volunteer_a9dd70e,2026-11-17T02:48:27Z,volunteer,a9dd70e,,user PC (Windows),partial,,,,"PC dk16: website overlay for real (Gateway role, --website)"
+2026-11-17_025908Z_docs_4e61a2b,2026-11-17T02:59:08Z,docs,4e61a2b,claude/project-thread-dfop2y,cloud container,pass,,,,Link check of the agentic IDE plan page
 2026-11-17_030419Z_volunteer_16e1629,2026-11-17T03:04:19Z,volunteer,16e1629,,cloud container,pass,16,0,0,"Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check"
 2026-11-17_030423Z_volunteer_16e1629,2026-11-17T03:04:23Z,volunteer,16e1629,,cloud container,pass,,,,fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused
 2026-11-17_030424Z_desktop_16e1629,2026-11-17T03:04:24Z,desktop,16e1629,,cloud container,pass,,,,"Desktop view: model tests, type check, build, UI smoke with Select all"
@@ -918,6 +919,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_042949Z_node-python_9465a2d,2026-11-17T04:29:49Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Python node test suite with project copies and snapshots
 2026-11-17_043344Z_node-python_9465a2d,2026-11-17T04:33:44Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the Python node's changed files
 2026-11-17_043345Z_node-python_9465a2d,2026-11-17T04:33:45Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the Python node's changed files
+2026-11-17_043350Z_docs_c64d52c,2026-11-17T04:33:50Z,docs,c64d52c,525,cloud container,pass,,,,"Link check of the IDE plan, ADR-029 and docs index after the answers"
 2026-11-17_044132Z_tandemforge_686cee9,2026-11-17T04:41:32Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,"Project copies end to end: mock gateway, embedded node, host runner (host-os)"
 2026-11-17_044136Z_tandemforge_686cee9,2026-11-17T04:41:36Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with workspace snapshots and the copies setting
 2026-11-17_044308Z_tandemforge_686cee9,2026-11-17T04:43:08Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the phase 5b TandemForge files
@@ -925,3 +927,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
 2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
+2026-11-17_051127Z_docs_7266343,2026-11-17T05:11:27Z,docs,7266343,525,cloud container,pass,,,,"Link check of the IDE plan, DECISIONS and docs index after merging main"

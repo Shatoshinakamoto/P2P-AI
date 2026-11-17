@@ -1,3 +1,17 @@
+## 2026-11-17 - Plan for an agentic IDE (docs only)
+
+Requested by Pheonix on 2026-11-17. Nothing is built. Pheonix answered D1-D4 the same day (ADR-029): Monaco with
+VS Code / VSCodium extension support in Tauri, a side VSCodium / VS Code extension, a new `P2P-AI-IDE` repository,
+configurable local or gateway agent tools, key-per-gateway sign-in now and universal accounts sketched for later.
+
+### Added
+- `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
+  chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
+  gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
+
+### Test evidence
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
+
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 
 Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).
