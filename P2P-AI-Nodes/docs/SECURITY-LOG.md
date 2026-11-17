@@ -1,5 +1,11 @@
 # Security log
 
+## 2026-11-17 — Go node: workspace toolkit in a Windows AppContainer
+- **Type:** hardening, CWE-250, CWE-732, CWE-636, NIST SC-7.
+  - On Windows the toolkit runs in an AppContainer with no capabilities: no network, only its two folders, no child processes.
+  - Under `auto`, a toolkit refused at the handshake is no longer retried without isolation.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-17, "Windows: workspace toolkit in an AppContainer").
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch, CWE-400.
   - On Windows a socket shutdown does not wake a blocked read, so the eval worker's backend request in the Python, Rust and C++ nodes waited for the backend's next byte at its deadline, on preemption and on shutdown. Now every wait is 100 ms at most before the abort flag is checked.

@@ -1,0 +1,6 @@
+# Summary of r4-c.txt (go test -count=1 -v -run "ToolHost|Workspace" ./internal/node/), kept on the PC.
+# r4-b.txt: 645 bytes, SHA-256 872D4B9B46D3121DCA27CE4DEE15C758B94A6C9B00C9FA69CC4D887C857E735A (PowerShell 7 redirect, CRLF; this copy is LF)
+# r4-c.txt: 12913 bytes, SHA-256 2D3FD7CEB30C4845EEE8D163AE06C783C88B6D03BA53312ED4E05B585662C169
+exit code 0; last line: ok github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node 15.316s
+"--- PASS": 27   "--- FAIL": 0   "network isolated true": 11 (every toolkit ready line)
+"did not start with network isolation" or "EPERM": 0

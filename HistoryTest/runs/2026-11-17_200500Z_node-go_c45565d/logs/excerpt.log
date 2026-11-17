@@ -1,0 +1,17 @@
+# Excerpt relayed from the Windows PC (commit c45565d), P2P-AI-Nodes/Go.
+go vet ./internal/node/ -> exit 0
+go test -count=1 -v -run "TestStartContainedRawChild|TestToolHostAppContainerRequired" ./internal/node/ -> exit 1
+=== RUN   TestStartContainedRawChild
+    toolhost_windows_test.go:122: contained child: map[inside:true write:true]
+--- PASS: TestStartContainedRawChild (1.19s)
+=== RUN   TestToolHostAppContainerRequired
+workspace tools: toolkit: Error: EPERM: operation not permitted, lstat 'C:\'
+workspace tools: toolkit:     at Object.realpathSync (node:fs:2820:25)
+workspace tools: toolkit:     at toRealPath (node:internal/modules/helpers:67:13)
+workspace tools: toolkit:     at Module._findPath (node:internal/modules/cjs/loader:850:22)
+workspace tools: toolkit: Node.js v24.21.0
+    toolhost_windows_test.go:155: toolkit with required isolation: workspace tools: the toolkit did not complete initialize
+--- FAIL: TestToolHostAppContainerRequired (0.12s)
+go test -run TestToolHostSupervision -> PASS (fell back to no isolation, network result connected:true)
+go test -run "ToolHost|Workspace" -> exit 1, only TestToolHostAppContainerRequired failed
+Main clone 5343372: TestHistoryFileBoundsLinksAndDrop FAIL (history mode -rw-rw-rw-); p2preach TestRelayCommandArguments timeout after 3m. Both pre-existing.

@@ -1198,3 +1198,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_194116Z_accounts_76ed3dd,2026-11-17T19:41:16Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,21,0,0,"Account service unit and attack tests with passkeys, race detector, 30 s CBOR fuzz"
 2026-11-17_194219Z_accounts_76ed3dd,2026-11-17T19:42:19Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,,,,"Passkey sign-in in headless Chromium with a virtual authenticator, real p2p-accounts binary"
 2026-11-17_194223Z_accounts_76ed3dd,2026-11-17T19:42:23Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,,,,Account service smoke test after the passkey change
+2026-11-17_195600Z_node-go_ed5ecfe,2026-11-17T19:56:00Z,node-go,ed5ecfe,claude/project-thread-1x3ij1,user PC (Windows),fail,7,2,,"Windows PC round 1: AppContainer launcher, go test ./..."
+2026-11-17_200500Z_node-go_c45565d,2026-11-17T20:05:00Z,node-go,c45565d,claude/project-thread-1x3ij1,user PC (Windows),fail,1,1,,Windows PC round 2: AppContainer tests after the error 203 fix
+2026-11-17_201348Z_node-go_93d41c3,2026-11-17T20:13:48Z,node-go,93d41c3,claude/project-thread-1x3ij1,user PC (Windows),partial,26,0,,Windows PC round 3: --preserve-symlinks fix
+2026-11-17_201651Z_node-go_787ab81,2026-11-17T20:16:51Z,node-go,787ab81,claude/project-thread-1x3ij1,cloud container,pass,1,0,0,"Go node internal/node on Linux plus Windows vet, after the AppContainer launcher"
+2026-11-17_201658Z_node-go_787ab81,2026-11-17T20:16:58Z,node-go,787ab81,claude/project-thread-1x3ij1,user PC (Windows),pass,27,0,,"Windows PC round 4: AppContainer isolation, final"

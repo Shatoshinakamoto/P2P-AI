@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31dd79368cecf2ee5819fd206368f0b84a73bc2e8c49e394c6455e92351327af",
+   "size": 1728
+  },
+  "command.txt": {
+   "sha256": "aa3d14bda2e3911155e3d79ef6bcd79f0495f1904fbdb3261246564c60290fe9",
+   "size": 63
+  },
+  "environment.md": {
+   "sha256": "f1ddfcc742e9a3c2d7384611177a7f48edc5c6eccb531b7050b940402620c83a",
+   "size": 248
+  },
+  "logs/excerpt.log": {
+   "sha256": "ec2ace0af57e174dbb69d1a93b8528f8d3f7084ac124184245558ed21b8941dd",
+   "size": 1151
+  },
+  "results/summary.txt": {
+   "sha256": "f76819630bb63369507764913bfc74ca5a5744cf8b4dc57c28b57b1d846cd3fc",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26c3c2019e0b597f648ddc7eb48d9b789bb1ebfb6d7e3624894efdc99b9181a5",
+  "run_id": "2026-11-17_201651Z_node-go_787ab81"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "2026-11-17T20:18:37Z",
+  "commit": "93d41c3",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:13:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "787ab819",
+  "id": "2026-11-17_201348Z_node-go_93d41c3",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 26,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "security to-do sweep: Windows toolkit isolation",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC round 3: --preserve-symlinks fix",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-17_201348Z_node-go_93d41c3
+verdict: partial
+verdict_reason: not recorded
+passed: 26
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 93d41c3
+machine: pc

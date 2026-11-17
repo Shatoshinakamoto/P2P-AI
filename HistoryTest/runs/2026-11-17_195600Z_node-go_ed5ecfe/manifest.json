@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72e1d80875dc1ca785a124e17be500424615a1ec8a26fdae3fb91040647d6cb7",
+   "size": 1829
+  },
+  "command.txt": {
+   "sha256": "c0a49acb4301c97efaaeec70d48193978e42875bda42f75c6f2df90c864e12e7",
+   "size": 14
+  },
+  "environment.md": {
+   "sha256": "f1f3b100d42658cc52c03be37f622665e08db05389bb60206953a9e3e6cf04f8",
+   "size": 248
+  },
+  "logs/excerpt.log": {
+   "sha256": "3a50836d7c7b55d8356a8dc12e06f96c6a64f33243aac5f79944eabbb00ba138",
+   "size": 969
+  },
+  "results/summary.txt": {
+   "sha256": "c510779f19aad6a63615e29aaba2d28f183bfcec9aa5ba0adde7ac5b2866a75e",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26c3c2019e0b597f648ddc7eb48d9b789bb1ebfb6d7e3624894efdc99b9181a5",
+  "run_id": "2026-11-17_201651Z_node-go_787ab81"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "2026-11-17T20:18:37Z",
+  "commit": "ed5ecfe",
+  "count_unit": "",
+  "date_utc": "2026-11-17T19:56:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "787ab819",
+  "id": "2026-11-17_195600Z_node-go_ed5ecfe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "security to-do sweep: Windows toolkit isolation",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC round 1: AppContainer launcher, go test ./...",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

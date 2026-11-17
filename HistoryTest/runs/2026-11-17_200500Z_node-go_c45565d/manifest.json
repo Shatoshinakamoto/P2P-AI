@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "faaa3486d9a6458d7933be9828051e05057726f3d541fb67d6a375e84857ed44",
+   "size": 1773
+  },
+  "command.txt": {
+   "sha256": "33d91772cff629f9e8e2009521c77217cbd7a6913298859d52ca4626ac0200c3",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "2cd2c65c3149dc8935932e779024ab833f161f6ec84da62a375de0b0bc765711",
+   "size": 248
+  },
+  "logs/excerpt.log": {
+   "sha256": "5b505180ce68741ce1b5404efb40c4543903552f6d01c159aa62e8e7d0a4a1ca",
+   "size": 1317
+  },
+  "results/summary.txt": {
+   "sha256": "f2c3ed917d65ce8dff19f7cbfcea3366e61531a16c772eea407def953039e347",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26c3c2019e0b597f648ddc7eb48d9b789bb1ebfb6d7e3624894efdc99b9181a5",
+  "run_id": "2026-11-17_201651Z_node-go_787ab81"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "2026-11-17T20:18:37Z",
+  "commit": "c45565d",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "787ab819",
+  "id": "2026-11-17_200500Z_node-go_c45565d",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "security to-do sweep: Windows toolkit isolation",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC round 2: AppContainer tests after the error 203 fix",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

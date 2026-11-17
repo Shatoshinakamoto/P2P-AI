@@ -95,6 +95,7 @@ capabilities (`toolhost_windows.go`), so it can open no connection at all, loopb
 - The environment adds `APPDATA`, `LOCALAPPDATA`, `TEMP`, `TMP` and `USERPROFILE` (Windows refuses an AppContainer
   start without them, error 203), and node.exe gets `--preserve-symlinks --preserve-symlinks-main`. Without these
   flags, Node's module loader lstat()s every folder from `C:\` down, which an AppContainer may not read (EPERM).
+- Verified on a Windows 11 PC (Node.js 24.21.0): [Linux and Windows vet](../../HistoryTest/runs/2026-11-17_201651Z_node-go_787ab81/RUN.md), Windows PC rounds [1](../../HistoryTest/runs/2026-11-17_195600Z_node-go_ed5ecfe/RUN.md) (fail), [2](../../HistoryTest/runs/2026-11-17_200500Z_node-go_c45565d/RUN.md) (fail), [3](../../HistoryTest/runs/2026-11-17_201348Z_node-go_93d41c3/RUN.md) (partial) and [4](../../HistoryTest/runs/2026-11-17_201658Z_node-go_787ab81/RUN.md) (pass).
 - With `auto`, an AppContainer start that fails, or a child that never answers `initialize`, is logged and the toolkit
   runs without the AppContainer. A toolkit that answers and is refused (wrong server, version, MCP version or
   manifest) is refused at once and never gets a second run outside the AppContainer. With `required`, the node
