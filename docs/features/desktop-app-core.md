@@ -128,6 +128,16 @@ list capped at 1000; a feature that is off on the gateway (404 or 503) comes bac
 | `insight::check_settings(&admin, pairs)` | `POST /v1/admin/config/validate` | Saves nothing. 1 to 128 `(name, value)` pairs; names with or without `GATEWAY_`, then `GATEWAY_[A-Z0-9_]{1,64}`; one-line values up to 4096 characters. Settings of type `secret` in the gateway's own schema are refused before sending. A 400 (unknown setting) is reported as a failed check |
 | `insight::agent_runs(&admin)` | `GET /v1/admin/agents/runs?limit=200` | Go gateway from 2026-11-17. Every key's runs (id, key id, state, model, steps, tool calls, approvals waiting, times) and counts per state; `enabled: false` on 404 or 503. No result or tool arguments are read |
 
+### Admin actions (`control`, added 2026-11-17)
+
+Ported from the website's admin pages (plan section 5.5, step 1). Each goes through `Admin`, so the admin key stays in
+Rust and TLS is checked.
+
+| Function | What it does |
+|---|---|
+| `control::rebalance(&admin)` | `POST /v1/admin/rebalance`; returns the nodes that moved (node, from, to), at most 500, each string cut and cleaned. An unexpected answer fails closed |
+| `control::set_node_state(&admin, node, state)` | `POST /v1/admin/nodes/state`; the node name must match the gateway's `nameRe` (`^[\w .@-]{1,64}$`, ASCII) and the state must be `draining`, `quarantined` or `ready`, checked before sending (CWE-20) |
+
 ### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
 Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway

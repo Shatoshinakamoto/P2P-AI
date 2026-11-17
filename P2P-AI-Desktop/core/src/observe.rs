@@ -126,6 +126,10 @@ pub struct StatusNode {
     pub inflight: f64,
     pub models: Vec<String>,
     pub last_seen_s: f64,
+    /// The scheduler's state: ready, draining, quarantined, cooling and so on (empty on an older gateway).
+    pub state: String,
+    /// The cluster the node is in (by its VRAM; Rebalance re-evaluates it).
+    pub cluster: String,
 }
 
 /// One hour of token use.
@@ -182,6 +186,8 @@ pub fn parse_overview(status: &str, usage: &str) -> Result<Overview, AdminError>
                 })
                 .unwrap_or_default(),
             last_seen_s: f(n, "last_seen_s"),
+            state: s(n, "state", 24),
+            cluster: s(n, "cluster", 64),
         })
         .collect();
     let hours = list(&us, "buckets")

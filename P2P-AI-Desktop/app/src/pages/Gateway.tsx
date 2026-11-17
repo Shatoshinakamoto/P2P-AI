@@ -16,6 +16,7 @@ import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
 import { compact, duration, localTime } from "../view.ts";
 import { Badge, Button, Checkbox, Panel } from "../components/ui/index.tsx";
+import { useConfirm } from "../components/ui/confirm.tsx";
 
 /**
  * Loads one read with an opt-in 5 s refresh. Returns the value (null until the first answer), a reload function, and
@@ -102,15 +103,39 @@ function HourBars({ hours }: { hours: ipc.UsageHour[] }) {
   );
 }
 
+/** What each node action does, for its confirmation (NIST AC-3: the operator sees the effect before it happens). */
+const NODE_ACTIONS: { state: "draining" | "quarantined" | "ready"; label: string; effect: string }[] = [
+  { state: "draining", label: "Drain", effect: "It finishes the work it has but gets no new work." },
+  { state: "quarantined", label: "Quarantine", effect: "It gets no work at all until you set it ready again." },
+  { state: "ready", label: "Ready", effect: "Drain and quarantine are cleared, and it gets work again." },
+];
+
 export function OverviewPage() {
+  const app = useApp();
+  const ask = useConfirm();
   const { dir, value: o, load, auto, setAuto } = useRead(ipc.gatewayOverview);
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  // Admin actions ported from the website (redesign R2b step 1). Each asks first; the gateway audits it.
+  const rebalance = async () => {
+    if (!(await ask({ title: "Rebalance the nodes?", body: "The gateway puts every node in the cluster its memory fits and removes nodes that have sent no heartbeat for a long time. Running jobs keep going.", yes: "Rebalance" }))) return;
+    const r = await ipc.gatewayRebalance(dir);
+    if (!r.ok) return app.fail(r.error);
+    app.say(r.value.length === 0 ? "Rebalanced: every node was already in the right cluster." : `Rebalanced: ${r.value.map((m) => `${m.node} from ${m.from || "none"} to ${m.to}`).join("; ")}.`);
+    await load();
+  };
+  const setState = async (node: string, a: (typeof NODE_ACTIONS)[number]) => {
+    if (!(await ask({ title: `${a.label} ${node}?`, body: a.effect, yes: a.label }))) return;
+    const r = await ipc.setNodeState(dir, node, a.state);
+    if (!r.ok) return app.fail(r.error);
+    app.say(`${node}: ${a.state}.`);
+    await load();
+  };
   const online = o ? o.nodes.filter((n) => n.online).length : 0;
   const tokens = o ? o.hours.reduce((a, h) => a + h.tokens, 0) : 0;
   const requests = o ? o.hours.reduce((a, h) => a + h.requests, 0) : 0;
   return (
     <>
-      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      <div className="flex flex-wrap justify-end gap-2"><Button onClick={() => void rebalance()}>Rebalance</Button><Controls auto={auto} setAuto={setAuto} load={load} /></div>
       {o && (
         <>
           <div className="flex flex-wrap gap-3">
@@ -128,15 +153,18 @@ export function OverviewPage() {
                 <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
                   <table className="w-full min-w-[520px] border-collapse text-[13px]">
                     <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
-                      <th className="px-4 py-2.5">Node</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5">Trust</th><th className="px-4 py-2.5">Models</th>
+                      <th className="px-4 py-2.5">Node</th><th className="px-4 py-2.5">State</th><th className="px-4 py-2.5">Trust</th><th className="px-4 py-2.5">Models</th><th className="px-4 py-2.5">Actions</th>
                     </tr></thead>
                     <tbody>
                       {o.nodes.map((n, i) => (
                         <tr key={`${n.name}-${i}`} className="border-t border-line">
                           <td className="px-4 py-2.5 font-medium" title={`${n.kind}, last seen ${duration(n.last_seen_s)} ago`}>{n.name || "(no name)"}</td>
-                          <td className="px-4 py-2.5"><Badge round tone={n.online ? "ok" : "muted"}>{n.online ? `online, ${n.inflight} busy` : "offline"}</Badge></td>
-                          <td className="px-4 py-2.5 text-muted">{n.trust}</td>
+                          <td className="px-4 py-2.5"><Badge round tone={n.online ? "ok" : "muted"}>{n.online ? `online, ${n.inflight} busy` : "offline"}</Badge>{n.state && n.state !== "ready" && <span className="ml-1.5"><Badge round tone="warn">{n.state}</Badge></span>}</td>
+                          <td className="px-4 py-2.5 text-muted">{n.trust}{n.cluster && <span className="block text-xs">{n.cluster}</span>}</td>
                           <td className="px-4 py-2.5 font-mono text-xs">{n.models.join(", ") || "none"}</td>
+                          <td className="px-4 py-2.5"><div className="flex gap-1 whitespace-nowrap">{NODE_ACTIONS.filter((a) => a.state !== (n.state || "ready")).map((a) => (
+                            <Button key={a.state} className="px-2 py-0.5 text-xs" onClick={() => void setState(n.name, a)} aria-label={`${a.label} ${n.name}`}>{a.label}</Button>
+                          ))}</div></td>
                         </tr>
                       ))}
                     </tbody>

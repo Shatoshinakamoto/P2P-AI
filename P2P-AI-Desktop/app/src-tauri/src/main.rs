@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirty-three commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-five commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, current, gwsettings, host, insight, issue, keys, observe, Admin, Attached, Catalog,
-    Current, JoinFile, KeyRow, Request,
+    build_args, control, current, gwsettings, host, insight, issue, keys, observe, Admin, Attached,
+    Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -813,6 +813,28 @@ async fn gateway_models(dir: String) -> Result<observe::ModelCatalog, String> {
     admin_read(dir, observe::model_catalog).await
 }
 
+/// Re-evaluates the nodes' clusters and prunes long-dead nodes (Gateway overview's Rebalance button, ported from the
+/// website). The view asks first; the gateway audits it (NIST AC-3, AU-2).
+#[tauri::command]
+async fn gateway_rebalance(dir: String) -> Result<Vec<control::Moved>, String> {
+    admin_read(dir, control::rebalance).await
+}
+
+/// Drains, quarantines or readies one node (Gateway overview's node table, ported from the website).
+///
+/// Security: the name and state are allow-listed in Rust before sending (CWE-20); the view asks first (NIST AC-3).
+#[tauri::command]
+async fn set_node_state(dir: String, node: String, state: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| control::set_node_state(&a, &node, &state))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
 /// Every key's agent runs, summaries only (Agent runs page). Read-only; needs the Go gateway from 2026-11-17.
 #[tauri::command]
 async fn gateway_agent_runs(dir: String) -> Result<insight::AgentRuns, String> {
@@ -935,6 +957,8 @@ fn main() {
             gateway_tools,
             gateway_models,
             gateway_agent_runs,
+            gateway_rebalance,
+            set_node_state,
             gateway_saved_settings,
             save_gateway_settings,
             gateway_missions,

@@ -1,3 +1,13 @@
+## 2026-11-17 — Desktop app: rebalance and node drain, quarantine and ready
+- **Type:** hardening (two new admin write paths in the app; the gateway routes already existed)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-209, CWE-400, CWE-522; NIST AC-3, AU-2, SC-8.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/control.rs` (new), `observe.rs` (state and cluster fields); `app/src-tauri/src/main.rs` (two commands); `app/src/pages/Gateway.tsx`, `ipc.ts`.
+- **What changed:** the app can rebalance the gateway's clusters and drain, quarantine or ready one node. The node name is checked against the gateway's own name pattern and the state against its three values before anything is sent; the answer is bounded and cleaned; each action needs a confirmation in the view.
+- **Why it is secure now:** the admin key never leaves Rust (CWE-522); input allow-listed (CWE-20); operator confirms every change (AC-3), which the gateway logs and audits (AU-2); errors carry no internals (CWE-209).
+- **Dependency check:** no new dependency.
+- **Verification:** core tests incl. `control` (hostile names, three states only, bounded answer) and UI smoke 36 of 36 with Cancel-then-confirm for both actions; see the HistoryTest runs linked in CHANGELOG.
+
 ## 2026-11-17 — Windows VM toolkits from pinned, hash-checked installers
 - **Type:** hardening (a new supply-chain input, opt-in)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-319, CWE-426, CWE-494; NIST SP 800-218 PS.3, SI-7, SC-7; SLSA.

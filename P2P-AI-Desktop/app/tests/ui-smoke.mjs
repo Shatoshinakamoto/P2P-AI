@@ -98,11 +98,13 @@ function mock(optionsText) {
         case "container_logs": return `2026-11-16T22:00:01Z ${args.service} listening on :8080\n2026-11-16T22:00:05Z error: upstream answered 429\n2026-11-16T22:00:09Z <script>alert(1)</script> ok`;
         case "gateway_overview": return {
           version: "1.9.0", routing_mode: "auto", uptime_s: 7260, replica_only: true,
-          nodes: [{ name: "blue-falcon", kind: "gpu", trust: "trusted", online: true, inflight: 1, models: ["qwen2.5:7b"], last_seen_s: 2 },
-                  { name: "<b>bold</b>", kind: "cpu", trust: "public", online: false, inflight: 0, models: [], last_seen_s: 900 }],
+          nodes: [{ name: "blue-falcon", kind: "gpu", trust: "trusted", online: true, inflight: 1, models: ["qwen2.5:7b"], last_seen_s: 2, state: "ready", cluster: "large" },
+                  { name: "<b>bold</b>", kind: "cpu", trust: "public", online: false, inflight: 0, models: [], last_seen_s: 900, state: "draining", cluster: "small" }],
           hours: Array.from({ length: 24 }, (_, i) => ({ start: 1794800000 + i * 3600, tokens: i % 5 === 0 ? 0 : (i * 731) % 9000, requests: i % 7 })),
           top_keys: [{ key_id: "k0123456789", tokens: 52000 }],
         };
+        case "gateway_rebalance": return [{ node: "blue-falcon", from: "small", to: "large" }];
+        case "set_node_state": return null;
         case "gateway_jobs": return { running: 1, replica_only: true, jobs: [
           { id: "job-01", state: "running", stage: "generating", progress: 0.42, eta_s: 12, tier: "gpu", model: "qwen2.5:7b", trust: "trusted", owner_key_id: "k0123456789", age_s: 8 },
           { id: "job-00", state: "done", stage: "done", progress: 1, eta_s: 0, tier: "cpu", model: "qwen2.5:3b", trust: "public", owner_key_id: "k0123456789", age_s: 300 },
@@ -318,6 +320,29 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
   });
   if (scheme === "dark") await page.screenshot({ path: join(shots, "audit-dark.png"), fullPage: true });
+  await check(`${scheme}: Rebalance and node Drain ask first, then call the gateway (R2b)`, async () => {
+    await page.getByRole("button", { name: "Gateway overview" }).click();
+    await page.getByText("1 of 2").waitFor();
+    await page.getByRole("button", { name: "Rebalance" }).click();
+    await page.getByRole("heading", { name: "Rebalance the nodes?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "gateway_rebalance"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Rebalance" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Rebalance" }).click();
+    await page.getByText("Rebalanced: blue-falcon from small to large.").waitFor();
+    // A draining node offers Quarantine and Ready, not Drain again; a ready node offers Drain and Quarantine.
+    assert.equal(await page.getByRole("button", { name: "Ready blue-falcon" }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Drain <b>bold</b>" }).count(), 0);
+    await page.getByRole("button", { name: "Drain blue-falcon" }).click();
+    await page.getByRole("heading", { name: "Drain blue-falcon?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "set_node_state"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Drain blue-falcon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Drain" }).click();
+    await page.getByText("blue-falcon: draining.").waitFor();
+    const c = (await calls()).find((x) => x.cmd === "set_node_state").args;
+    assert.deepEqual({ node: c.node, state: c.state }, { node: "blue-falcon", state: "draining" });
+  });
   await check(`${scheme}: Toolkit calls and Model catalog render; hostile tool name stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Toolkit calls" }).click();
     await page.getByRole("cell", { name: "fs_write" }).waitFor();

@@ -9,7 +9,8 @@
 //! Ollama ([`host`]). For the R2 pages it reads this setup's containers and a gateway's overview, live jobs and audit log
 //! ([`observe`]), read-only, and more read-only gateway views: scheduler explanations, missions, federation, the
 //! settings reference and experimental features ([`insight`]), and keeps checked gateway settings in the setup
-//! folder's `gateway-settings.env` ([`gwsettings`]).
+//! folder's `gateway-settings.env` ([`gwsettings`]), and runs the admin actions ported from the website
+//! (rebalance, node drain/quarantine/ready: [`control`]).
 //! It has no GUI, so it builds and is tested on every platform; the Tauri shell calls it through typed commands.
 //!
 //! Inputs and trust boundaries:
@@ -31,6 +32,7 @@
 
 pub mod admin;
 pub mod args;
+pub mod control;
 pub mod current;
 pub mod gwsettings;
 pub mod host;

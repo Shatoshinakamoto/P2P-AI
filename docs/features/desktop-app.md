@@ -29,6 +29,9 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   app closes.
 * **Gateway overview** (Both, Gateway): version and uptime, nodes online, tokens and requests of the last 24 hours with
   an hourly bar chart, the nodes table and the ten heaviest keys.
+  **Rebalance** and each node's **Drain**, **Quarantine** and **Ready** (added 2026-11-17, ported from the website's
+  admin pages, plan section 5.5 step 1): each asks first, the admin key stays in Rust, the node name and state are
+  allow-listed before sending, and the gateway audits the change. The table also shows a node's scheduler state and cluster.
 * **Live jobs** (Both, Gateway): the newest jobs with state, stage, model, progress, time left and the sending key id.
 * **Audit log** (Both, Gateway): every admin change, refused admin request and federation event, filterable by kind.
 * **Toolkit calls** (Both, Gateway): calls, errors, refusals, approvals and timings per tool, and the newest calls
@@ -116,7 +119,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-three typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-five typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |

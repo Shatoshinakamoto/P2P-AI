@@ -94,7 +94,7 @@ export function followLogs(dir: string, service: string, onLine: (line: string) 
 /** Stops the running log stream, if any. */
 export const stopLogs = () => call<null>("stop_logs", {});
 
-export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number }
+export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number; state: string; cluster: string }
 export interface UsageHour { start: number; tokens: number; requests: number }
 export interface Overview {
   version: string; routing_mode: string; uptime_s: number; nodes: StatusNode[];
@@ -111,6 +111,13 @@ export interface AuditRow {
 export interface Audit { events: AuditRow[]; replica_only: boolean }
 /** The gateway at a glance (status, nodes, 24 hours of tokens). Read-only; the admin key stays in Rust. */
 export const gatewayOverview = (dir: string) => call<Overview>("gateway_overview", { dir });
+/** A node a rebalance moved to another cluster. */
+export interface Moved { node: string; from: string; to: string }
+/** Re-evaluates every node's cluster and prunes long-dead nodes (admin action, ported from the website). */
+export const gatewayRebalance = (dir: string) => call<Moved[]>("gateway_rebalance", { dir });
+/** Drains, quarantines or readies one node (admin action; Rust allow-lists both values). */
+export const setNodeState = (dir: string, node: string, state: "draining" | "quarantined" | "ready") =>
+  call<null>("set_node_state", { dir, node, state });
 /** The gateway's newest jobs. Read-only. */
 export const gatewayJobs = (dir: string) => call<Jobs>("gateway_jobs", { dir });
 /** The gateway's admin audit log. Read-only. */
