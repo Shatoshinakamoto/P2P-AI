@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2d40a9d9eeb437be43800d62276798e43208227424fe37acfe663d9d77e822f",
+   "size": 2662
+  },
+  "command.txt": {
+   "sha256": "3535cbade31a471083168598fe65612d6322fe025dbaf7ff9ffe92c95fd3a37f",
+   "size": 63
+  },
+  "environment.md": {
+   "sha256": "6c6f748aa2be86b731f03b9467ec8d2c6d934fc46c2bb6d32e9e0d711d8e4e37",
+   "size": 126
+  },
+  "logs/portmap-agent-a.log": {
+   "sha256": "9e5d1bcb9e17e3bc120994475ef3425bc1ba3871458baff274c5266be4bf6bc8",
+   "size": 810
+  },
+  "logs/portmap-agent-b.log": {
+   "sha256": "97cae83aca85b85418ea0227bda5986b1e467c984a47bf2d97b57fd2ce34972d",
+   "size": 610
+  },
+  "logs/portmap-relay.log": {
+   "sha256": "d96af442bdee9dd04632637ece0cbd9c2651968807db4a8a435285403524b8fc",
+   "size": 734
+  },
+  "logs/portmap-router-a.log": {
+   "sha256": "c9b450037fe6dec2ad7464fb39308c0532e2a5906330ab591185656cca8f2125",
+   "size": 2024
+  },
+  "logs/runner-output.txt": {
+   "sha256": "cf434a11eb10a944ba71906c812f7139f8b7058a8eec830de4eb96f0ef08f58e",
+   "size": 1098
+  },
+  "results/summary.txt": {
+   "sha256": "85585d5a3575c73cd9d0a7546fa6a9572fb3b4e6bbdf90ae5e5e69117bf2599e",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56b296703977360b7ec30e02ce4349affbef5677c89dec2ffd72b857af81dcf5",
+  "run_id": "2026-11-17_081831Z_reach_705d292"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T08:43:44Z",
+  "commit": "8691cfd",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:29:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_082900Z_reach_8691cfd",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {
+   "logs/portmap-router-a.log": {
+    "private-ip": 5
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 4 router mapping, first PC run of the portmap scenario: mapping works, punch fails",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

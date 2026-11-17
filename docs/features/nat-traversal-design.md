@@ -327,7 +327,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **1** Relay | `p2preach` with `dial` (relay and direct TCP) and `serve` (relay tunnel); relay role; `.reach.p2p-ai.invalid` names in the local CA; volunteer and peer-node Compose use it instead of `gateway-relay` | via agent | via agent | **via agent, no code change** | **via agent, no code change** | via agent |
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
 | **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
-| **4** Router mapping (opt-in) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so | via agent | - | - | via agent | via agent |
+| **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](reach-portmap.md); the volunteer Docker setup waits for the native agent) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
 | **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
@@ -348,7 +348,7 @@ for, none reachable from our code):
 | `github.com/quic-go/quic-go` | v0.65.0 (latest on proxy.golang.org, published 2026-11-03), **added 2026-11-17** | QUIC transport in the agent | 2 | Re-checked 2026-11-17: OSV.dev no advisory for v0.65.0, govulncheck clean, CISA KEV (catalog 2026.11.13) no entry. OSV.dev 2026-11-16: no advisory affects v0.65.0. Eight past advisories, all fixed in earlier versions, mostly DoS and panics (CVE-2023-46239, CVE-2023-49295, CVE-2024-22189, CVE-2024-53259, CVE-2025-29785, CVE-2025-59530, CVE-2025-64702, CVE-2026-40898, the last fixed in 0.59.1). Not in CISA KEV (catalog 2026.11.13). Re-check when the phase starts |
 | `golang.org/x/crypto`, `x/net`, `x/sys` | v0.59.0, v0.62.0, v0.50.0, **added 2026-11-17** (indirect, through quic-go) | crypto helpers, UDP options | 2 | 2026-11-17: OSV.dev no advisory for these versions; govulncheck clean |
 | STUN codec | standard library | Binding request and response, XOR-MAPPED-ADDRESS | 0 | none (own code, fuzzed; `pion/stun` is the fallback if Pheonix prefers a library) |
-| PCP / NAT-PMP client | standard library | router mapping | 4 | none |
+| PCP / NAT-PMP client | standard library (`internal/reach/portmap.go`, **built 2026-11-17**) | router mapping | 4 | none; the e2e test's miniupnpd 2.3.10-r0 (TEST ONLY) checked on OSV.dev and KEV, see [reach-portmap.md](reach-portmap.md#5-dependencies) |
 
 Everything else (TLS, Ed25519, HTTP, JSON) is the Go standard library already used by `p2pegress`. The agent's HTTP/3
 module (`quic-go/http3`) is **not** needed: the agent carries raw TCP streams over QUIC streams, so the QPACK-related
@@ -412,7 +412,8 @@ that plan:
 
 * A relay costs its operator bandwidth; volunteers offering relays need clear quotas and a usage view.
 * Relays and rendezvous services learn who talks to whom and when (metadata), not what.
-* Symmetric NAT on both sides, and networks that block UDP, always use the relay.
+* Symmetric NAT on both sides, and networks that block UDP, always use the relay. Since phase 4 one symmetric side
+  is fine when the gateway's router maps its port (`--portmap`), as the `portmap` test scenario shows.
 * Hole punching depends on NAT behaviour that varies by router; the 80 to 90 % figure is still an estimate: the
   container test proves the mechanism (cone NATs punch, symmetric NATs fall back), not the share of real routers.
 * A NAT that accepts unsolicited packets to itself can remap the punch (connection-tracking collision); such pairs

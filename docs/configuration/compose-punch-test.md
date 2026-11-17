@@ -42,6 +42,14 @@ The LAN networks are not `internal`: Docker's isolation rules for internal netwo
 packets to the router. Their containers cannot change the route back (no capability). Nothing is published on the
 host.
 
+The `wan` network has `com.docker.network.bridge.enable_ip_masquerade: "false"` (since 2026-11-17, phase 4). With
+Docker's default host rule `-s 198.18.0.0/24 ! -o <wan bridge> -j MASQUERADE`, every **new** flow that a router
+forwarded into its LAN (a port mapping, see [compose-punch-portmap.md](compose-punch-portmap.md)) reached the agent
+from the LAN bridge's own address, so the agent answered the Docker host instead of the peer. Replies to flows the
+LAN had started were not affected, which is why the earlier scenarios passed. Nothing on `wan` needs the real
+internet. The helper image also carries `miniupnpd-nftables` and `nftables` for the portmap overlay; they run only
+there.
+
 ## Keys
 
 | Key | Type | Default | Allowed | Required | Description | Security |
