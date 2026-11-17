@@ -1012,10 +1012,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084107Z_release_4e3786b,2026-11-17T08:41:07Z,release,4e3786b,,cloud container,partial,,,,release.py and setup image tests after the deprecation lines
 2026-11-17_084109Z_desktop_63c480c,2026-11-17T08:41:09Z,desktop,63c480c,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)"
 2026-11-17_084117Z_release_56e497b,2026-11-17T08:41:17Z,release,56e497b,,cloud container,fail,,,,Baseline: peer-node sandbox-image test on main
+2026-11-17_084148Z_local-ci_2a606ae,2026-11-17T08:41:48Z,local-ci,2a606ae,,cloud container,pass,23,0,0,"local_ci.py unit + end-to-end tests (fake gh, local origin)"
 2026-11-17_084353Z_node-python_24eb9fd,2026-11-17T08:43:53Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node delta_v1 on a real Go gateway
 2026-11-17_084400Z_node-python_24eb9fd,2026-11-17T08:44:00Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node full suite with delta_v1 and the flat workspace results
 2026-11-17_084400Z_reach_b73cc5f,2026-11-17T08:44:00Z,reach,b73cc5f,claude/project-thread-vldxj2,user PC (Windows),pass,66,0,,"Phase 4 router mapping: all five two-NAT scenarios on the PC, 66 of 66"
 2026-11-17_084404Z_reach_b73cc5f,2026-11-17T08:44:04Z,reach,b73cc5f,claude/project-thread-vldxj2,cloud container,invalid,0,1,0,INVALID (The recorder saw exit code 0 only because the command piped go test into grep and govulncheck into tail without pipefail. The log shows a race-detector failure in internal/node TestBackendBre
+2026-11-17_084518Z_local-ci_c32d57f,2026-11-17T08:45:18Z,local-ci,c32d57f,,cloud container,pass,23,0,0,local_ci.py tests after CA/proxy env and dry-run state fix
 2026-11-17_084520Z_reach_b73cc5f,2026-11-17T08:45:20Z,reach,b73cc5f,claude/project-thread-vldxj2,cloud container,fail,0,1,0,"Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), rerun with p"
+2026-11-17_084533Z_local-ci_c32d57f,2026-11-17T08:45:33Z,local-ci,c32d57f,,cloud container,pass,,,,"local_ci.py dry-run pass on the real P2P-AI-IDE repo (main + open PR), no statuses posted"
 2026-11-17_084638Z_node-python_24eb9fd,2026-11-17T08:46:38Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit and Semgrep on the Python node delta change and its e2e script
 2026-11-17_084755Z_reach_26eb878,2026-11-17T08:47:55Z,reach,26eb878,claude/project-thread-vldxj2,cloud container,pass,9,0,0,"Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), after the br"
+2026-11-17_085129Z_tandemforge_5234ad3,2026-11-17T08:51:29Z,tandemforge,5234ad3,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)
