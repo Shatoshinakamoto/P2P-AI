@@ -137,6 +137,10 @@ def scenario(name: str, args) -> Run:
             run.check(run.wait_log("agent-a", r"reach portmap kind=map outcome=ok proto=(pcp|natpmp)", 20),
                       "the gateway agent mapped its punch port on router A (PCP or NAT-PMP)")
             run.check(portmap_rules(run) == ["udp"], "router A holds exactly one mapping, UDP, to the agent (R9)")
+        # The dialer must listen before the first download: the Go agent does at once, the Python dialer (phase 2b)
+        # after its interpreter has started. Both log one line when their loopback listener is up.
+        run.check(run.wait_log("agent-b", r"reaches .* \(connect with TLS server name|in-process", 30),
+                  "the dialer behind NAT B is listening")
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")

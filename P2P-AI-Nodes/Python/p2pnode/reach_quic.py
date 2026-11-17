@@ -579,6 +579,9 @@ class PunchDialer:
             for f, pr in waits.items():
                 f.cancel()
                 if pr is not won:
+                    w = getattr(pr, "_connected_waiter", None)
+                    if w is not None:  # its handshake is abandoned: consume the error it ends with
+                        w.add_done_callback(lambda fut: fut.cancelled() or fut.exception())
                     pr.close()
                     pr.transmit()
                     for k, v in list(sh.conns.items()):
