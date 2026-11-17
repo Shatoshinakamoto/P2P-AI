@@ -33,6 +33,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
+| [features/local-ci.md](features/local-ci.md) | Automatic checks without GitHub Actions: `scripts/local_ci.py` runs the old CI checks on the owner's PC and posts commit statuses to PRs in all three repos |
 | [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |
 | [features/gateway-presets.md](features/gateway-presets.md) | Opt-in env presets for the peer gateway (exec, workspace, context pool, agents, all-dev) and the language gateway images |
 | [restructure/README.md](restructure/README.md) | **Next goal**: restructure around one volunteer Docker setup (host Ollama first) and one universal Rust + TypeScript desktop app; steps and the 2026-11-15 decisions (ADR-025) |
@@ -211,6 +212,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/password-hashing.md](features/password-hashing.md) | Web app: Argon2id evaluation, hash migration, FIPS option |
 | [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md) | Web app: one gateway key per web user, encrypted at rest, rotated and revoked |
 | [configuration/web-env.md](configuration/web-env.md) | Web app: every environment variable, defaults and security impact |
+| [configuration/local-ci.md](configuration/local-ci.md) | `scripts/local-ci.json`: repositories, allowed authors and checks for the local checker, key by key |
 | [features/project-instructions.md](features/project-instructions.md) | Web app: project instructions and defaults on the OpenAI- and Ollama-compatible APIs (`X-P2P-Project`) |
 | [features/onboarding.md](features/onboarding.md) | Web app: the Getting started page for new accounts and its progress API |
 | [features/support-page.md](features/support-page.md) | Web app: the public "Support the network" page for compute contributors |
@@ -284,6 +286,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
 | [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, product archives, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
+| [commands/local-ci.md](commands/local-ci.md) | `scripts/local_ci.py`: one pass over main and open PRs, check the config, show results, print the Task Scheduler line |
 | [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
 | [commands/smoke-web.md](commands/smoke-web.md) | `deploy/smoke_web.py` (service `web-e2e`, profile `webtest`): real-stack check of `web_fetch` through the gateway, the Go node, the web runner and the egress proxy; switch per key role, a page as untrusted text, refusals, chat completions, optional agent run with an approval |
 | [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |

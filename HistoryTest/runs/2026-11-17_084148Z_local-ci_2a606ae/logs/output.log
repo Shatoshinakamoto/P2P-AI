@@ -1,0 +1,31 @@
+test_bad_repo_and_check_names (test_local_ci.ConfigTests.test_bad_repo_and_check_names) ... ok
+test_git_url_must_be_https_or_file (test_local_ci.ConfigTests.test_git_url_must_be_https_or_file) ... ok
+test_packages_must_be_exact_pins (test_local_ci.ConfigTests.test_packages_must_be_exact_pins) ... ok
+test_program_must_be_tool_name (test_local_ci.ConfigTests.test_program_must_be_tool_name) ... ok
+test_rejects_newlines_in_argv (test_local_ci.ConfigTests.test_rejects_newlines_in_argv) ... ok
+test_rejects_path_traversal_and_absolute_paths (test_local_ci.ConfigTests.test_rejects_path_traversal_and_absolute_paths) ... ok
+test_rejects_secret_env_names (test_local_ci.ConfigTests.test_rejects_secret_env_names) ... ok
+test_rejects_unknown_keys (test_local_ci.ConfigTests.test_rejects_unknown_keys) ... ok
+test_relative_workdir_and_bad_authors_refused (test_local_ci.ConfigTests.test_relative_workdir_and_bad_authors_refused) ... ok
+test_shipped_config_is_valid (test_local_ci.ConfigTests.test_shipped_config_is_valid) ... ok
+test_valid_config_loads (test_local_ci.ConfigTests.test_valid_config_loads) ... ok
+test_cli_exit_codes (test_local_ci.EndToEndTests.test_cli_exit_codes) ... config error: cannot read missing.json: FileNotFoundError
+--sha must be a 40-character lowercase hex commit
+--max must be 1-50
+ok
+test_dry_run_posts_nothing (test_local_ci.EndToEndTests.test_dry_run_posts_nothing) ... ok
+test_pass_posts_statuses_for_main_and_pr (test_local_ci.EndToEndTests.test_pass_posts_statuses_for_main_and_pr) ... ok
+test_second_pass_skips_checked_commits_and_force_rechecks (test_local_ci.EndToEndTests.test_second_pass_skips_checked_commits_and_force_rechecks) ... ok
+test_untracked_files_are_cleaned_between_commits (test_local_ci.EndToEndTests.test_untracked_files_are_cleaned_between_commits) ... ok
+test_child_env_drops_tokens (test_local_ci.FilterAndEnvTests.test_child_env_drops_tokens) ... ok
+test_drafts_follow_config (test_local_ci.FilterAndEnvTests.test_drafts_follow_config) ... ok
+test_inside_refuses_escape (test_local_ci.FilterAndEnvTests.test_inside_refuses_escape) ... ok
+test_lock_is_exclusive_and_stale_lock_clears (test_local_ci.FilterAndEnvTests.test_lock_is_exclusive_and_stale_lock_clears) ... ok
+test_only_same_repo_allowed_authors (test_local_ci.FilterAndEnvTests.test_only_same_repo_allowed_authors) ... ok
+test_safe_log_text_blocks_line_forgery (test_local_ci.FilterAndEnvTests.test_safe_log_text_blocks_line_forgery) ... ok
+test_timeout_kills_process_tree (test_local_ci.FilterAndEnvTests.test_timeout_kills_process_tree) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 8.711s
+
+OK
