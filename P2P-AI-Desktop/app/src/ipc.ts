@@ -95,10 +95,11 @@ export function followLogs(dir: string, service: string, onLine: (line: string) 
 export const stopLogs = () => call<null>("stop_logs", {});
 
 export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number; state: string; cluster: string }
+export interface ModelUse { model: string; tokens: number }
 export interface UsageHour { start: number; tokens: number; requests: number }
 export interface Overview {
   version: string; routing_mode: string; uptime_s: number; nodes: StatusNode[];
-  hours: UsageHour[]; top_keys: { key_id: string; tokens: number }[]; replica_only: boolean;
+  hours: UsageHour[]; top_models: ModelUse[]; top_keys: { key_id: string; tokens: number }[]; replica_only: boolean;
 }
 export interface JobRow {
   id: string; state: string; stage: string; progress: number; eta_s: number; tier: string; model: string;

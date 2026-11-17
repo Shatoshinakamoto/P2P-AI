@@ -2608,7 +2608,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.addJob(j)
 	pt, ct := 0, 0
-	defer func() { g.Keys.Record(key.ID, pt, ct) }()
+	defer func() { g.Keys.RecordModel(key.ID, c.Model, pt, ct) }()
 	ctx := r.Context() // cancelled when the client disconnects
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 

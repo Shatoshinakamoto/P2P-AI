@@ -172,7 +172,17 @@ export function OverviewPage() {
                 </div>
               )}
             </Panel>
-            <Panel title="Heaviest keys, 24 h" className="min-w-[240px] flex-[1_1_240px]">
+            <div className="flex min-w-[240px] flex-[1_1_240px] flex-col gap-5">
+            <Panel title="Top models, 24 h" note="Tokens per model on this gateway (ported from the website's admin page).">
+              {o.top_models.length === 0 ? <p className="m-0 text-[13px] text-muted">No use yet, or a gateway from before 2026-11-17.</p> : (
+                <ol className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
+                  {o.top_models.map((m) => (
+                    <li key={m.model} className="flex justify-between gap-3"><span className="font-mono text-xs">{m.model}</span><span>{compact(m.tokens)}</span></li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
+            <Panel title="Heaviest keys, 24 h">
               {o.top_keys.length === 0 ? <p className="m-0 text-[13px] text-muted">No use yet.</p> : (
                 <ol className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
                   {o.top_keys.map((k) => (
@@ -181,6 +191,7 @@ export function OverviewPage() {
                 </ol>
               )}
             </Panel>
+            </div>
           </div>
         </>
       )}

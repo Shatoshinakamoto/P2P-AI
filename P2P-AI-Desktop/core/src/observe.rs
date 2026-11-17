@@ -148,6 +148,13 @@ pub struct KeyUse {
     pub tokens: f64,
 }
 
+/// A model's tokens in the window (the gateway's ten heaviest; Go gateway from 2026-11-17, empty before).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ModelUse {
+    pub model: String,
+    pub tokens: f64,
+}
+
 /// The gateway at a glance.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Overview {
@@ -158,6 +165,7 @@ pub struct Overview {
     /// The last 24 hours, oldest first.
     pub hours: Vec<UsageHour>,
     pub top_keys: Vec<KeyUse>,
+    pub top_models: Vec<ModelUse>,
     /// True when the numbers are this gateway replica's only (no shared state).
     pub replica_only: bool,
 }
@@ -204,6 +212,13 @@ pub fn parse_overview(status: &str, usage: &str) -> Result<Overview, AdminError>
             tokens: f(k, "tokens"),
         })
         .collect();
+    let top_models = list(&us, "top_models")
+        .take(10)
+        .map(|m| ModelUse {
+            model: s(m, "model", 120),
+            tokens: f(m, "tokens"),
+        })
+        .collect();
     Ok(Overview {
         version: s(gw, "version", 40),
         routing_mode: s(gw, "routing_mode", 40),
@@ -211,6 +226,7 @@ pub fn parse_overview(status: &str, usage: &str) -> Result<Overview, AdminError>
         nodes,
         hours,
         top_keys,
+        top_models,
         replica_only: b(&us, "replica_only"),
     })
 }
@@ -563,6 +579,12 @@ mod tests {
         assert_eq!(o.hours[0].tokens, 10.0);
         assert_eq!(o.top_keys[0].key_id, "k0123456789");
         assert!(o.replica_only);
+        // An older gateway sends no top_models: an empty list, not an error.
+        assert!(o.top_models.is_empty());
+        let us2 = "{\"buckets\":[],\"top_keys\":[],\"top_models\":[{\"model\":\"qwen2.5:7b\\u001b[2J\",\"tokens\":150}],\"replica_only\":false}";
+        let o2 = parse_overview(&st, us2).unwrap();
+        assert_eq!(o2.top_models[0].tokens, 150.0);
+        assert!(!o2.top_models[0].model.contains('\u{1b}'));
         assert_eq!(parse_overview("{}", us), Err(AdminError::Answer));
         assert_eq!(parse_overview(&st, "<html>"), Err(AdminError::Answer));
     }

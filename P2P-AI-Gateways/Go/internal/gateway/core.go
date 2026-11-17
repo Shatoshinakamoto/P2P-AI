@@ -505,8 +505,12 @@ func (k *KeyStore) Authenticate(token string) *APIKey {
 	return key
 }
 
-func (k *KeyStore) Record(id string, p, c int) {
-	k.hist.add(id, p+c)
+func (k *KeyStore) Record(id string, p, c int) { k.RecordModel(id, "", p, c) }
+
+// RecordModel is Record that also counts the tokens for model in the hourly history (top models on the admin
+// overview). An empty model counts for the key only.
+func (k *KeyStore) RecordModel(id, model string, p, c int) {
+	k.hist.add(id, model, p+c)
 	k.mu.Lock()
 	s := k.shared
 	k.mu.Unlock()

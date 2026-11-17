@@ -102,6 +102,7 @@ function mock(optionsText) {
                   { name: "<b>bold</b>", kind: "cpu", trust: "public", online: false, inflight: 0, models: [], last_seen_s: 900, state: "draining", cluster: "small" }],
           hours: Array.from({ length: 24 }, (_, i) => ({ start: 1794800000 + i * 3600, tokens: i % 5 === 0 ? 0 : (i * 731) % 9000, requests: i % 7 })),
           top_keys: [{ key_id: "k0123456789", tokens: 52000 }],
+          top_models: [{ model: "qwen2.5:7b", tokens: 48000 }, { model: "<i>m</i>", tokens: 4000 }],
         };
         case "gateway_rebalance": return [{ node: "blue-falcon", from: "small", to: "large" }];
         case "set_node_state": return null;
@@ -306,7 +307,9 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Gateway overview" }).click();
     await page.getByText("1 of 2").waitFor();
     await page.screenshot({ path: join(shots, `overview-${scheme}.png`), fullPage: true });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), true, "the hidden table adds no height");
+    // The chart's screen-reader table sits in an sr-only wrapper and must take no space (a bare <table> ignores the
+    // 1 px height). Measured directly since 2026-11-17: the page itself may now scroll (node actions, top models).
+    assert.equal(await page.evaluate(() => { const els = [...document.querySelectorAll("main .sr-only")]; return els.length > 0 && els.every((e) => e.getBoundingClientRect().height <= 1); }), true, "the hidden table adds no height");
     await page.getByText("<b>bold</b>").waitFor();
     assert.equal(await page.locator("main b").count(), 0);
     assert.equal(await page.locator("svg[aria-label='Tokens per hour, last 24 hours'] rect.fill-accent").count() > 10, true);
@@ -330,6 +333,9 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Rebalance" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Rebalance" }).click();
     await page.getByText("Rebalanced: blue-falcon from small to large.").waitFor();
+    await page.getByText("Top models, 24 h").waitFor();
+    await page.getByText("<i>m</i>").waitFor(); // hostile model name stays text
+    assert.equal(await page.locator("main i").count(), 0);
     // A draining node offers Quarantine and Ready, not Drain again; a ready node offers Drain and Quarantine.
     assert.equal(await page.getByRole("button", { name: "Ready blue-falcon" }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "Drain <b>bold</b>" }).count(), 0);
