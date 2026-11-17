@@ -1,3 +1,16 @@
+## 2026-11-17 - Python node brings copy changes back (delta_v1)
+
+### Added
+- Python node: `workspace_delta` (`delta_v1`). It sends the files that changed in a project copy back to the gateway, as the Go node does. Copies now save their manifest (`entries` in `.meta-<id>.json`) ([feature](features/node-workspace-sync.md#python-node)).
+- `scripts/python_node_delta_e2e.py`: the Python node and a real Go gateway, copy, edit, delta, copy back ([command](commands/python-node-delta-e2e.md)).
+
+### Fixed
+- Python node: the results of workspace commands go at the top level of the command result, as the Go node sends them. Before, they were nested under `result`, so a real Go gateway refused every copy from a Python node (`manifest_mismatch`). Unit tests with the mock gateway had not caught it; the new real-stack check did.
+
+### Tests
+- Real Go gateway: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)).
+- Python node suite: 923 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)).
+
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 
 ### Added
