@@ -69,6 +69,7 @@ The hub operator issues a **member enrollment token** (one per member, revocable
 | `GATEWAY_FEDERATION_TOKEN_FILE` | file holding the member enrollment token (a file, never an environment value) |
 | `GATEWAY_FEDERATION_KEY_FILE` | the member's own Ed25519 federation identity, created owner-only on first start |
 | `GATEWAY_FEDERATION_CA_FILE`, `GATEWAY_FEDERATION_TLS_PIN_SHA256`, `GATEWAY_FEDERATION_CLIENT_CERT/KEY` | private CA, leaf pin and optional mutual TLS, as nodes have (NODE-SPEC section 10) |
+| `GATEWAY_FEDERATION_PROXY` | `http://host:port` of a CONNECT proxy for the hub link only, usually the reach sidecar for a hub behind NAT (ADR-026 phase 3, [nat-traversal-design.md](nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat)); TLS stays verified inside the tunnel |
 
 The member then speaks the node attachment protocol's shape to the hub (`hello` with the token, `auth` with a
 challenge signed by its federation key, then heartbeats), on a separate hub listener and with separate keys. Reusing

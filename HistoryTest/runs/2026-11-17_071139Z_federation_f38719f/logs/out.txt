@@ -1,0 +1,499 @@
+Isolated federation (through a relay) Docker project: p2p-ai-fed-3d978c897b69 (node language: python)
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed config --quiet
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed build
+#1 [internal] load local bake definitions
+#1 reading from stdin 6.49kB done
+#1 DONE 0.0s
+
+#2 [mock-ollama-b internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.54kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node internal] load build definition from Dockerfile.node.python
+#3 transferring dockerfile: 2.92kB 0.0s done
+#3 DONE 0.1s
+
+#4 [fed-router-a internal] load build definition from Dockerfile.punch-test
+#4 transferring dockerfile: 1.30kB 0.1s done
+#4 DONE 0.1s
+
+#5 [gateway internal] load build definition from Dockerfile.gateway
+#5 transferring dockerfile: 2.05kB 0.0s done
+#5 DONE 0.1s
+
+#6 [reach-egress internal] load build definition from Dockerfile.egress
+#6 transferring dockerfile: 3.71kB 0.0s done
+#6 DONE 0.1s
+
+#7 [hub internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 ...
+
+#8 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#8 DONE 0.0s
+
+#9 [reach-egress internal] load .dockerignore
+#9 transferring context: 313B 0.0s done
+#9 DONE 0.0s
+
+#10 [reach-egress build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#10 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#10 DONE 0.0s
+
+#11 [reach-egress internal] load build context
+#11 transferring context: 71.09kB 0.0s done
+#11 DONE 0.0s
+
+#12 [reach-keygen build 2/4] WORKDIR /src
+#12 CACHED
+
+#13 [reach-egress build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#13 DONE 0.1s
+
+#14 [reach-keygen build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach  && mkdir -p /out/keydir && chmod 700 /out/keydir
+#14 ...
+
+#9 [member-ns internal] load .dockerignore
+#9 transferring context: 313B 0.0s done
+#9 DONE 0.0s
+
+#10 [hub build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#10 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#10 DONE 0.0s
+
+#12 [hub build 2/4] WORKDIR /src
+#12 CACHED
+
+#15 [mock-ollama-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 DONE 0.6s
+
+#7 [member-ns internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 DONE 0.6s
+
+#16 [mock-ollama internal] load build context
+#16 transferring context: 42.98kB 0.0s done
+#16 DONE 0.0s
+
+#17 [node-b 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#17 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#17 DONE 0.0s
+
+#18 [mock-ollama-b 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#18 CACHED
+
+#19 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#19 CACHED
+
+#20 [mock-ollama-b 3/8] WORKDIR /app
+#20 CACHED
+
+#21 [mock-ollama-b 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#21 CACHED
+
+#22 [gateway 1/2] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#22 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#22 DONE 0.1s
+
+#23 [fed-router-a 2/2] RUN apk add --no-cache iptables openssl busybox-extras conntrack-tools tcpdump
+#23 CACHED
+
+#24 [node internal] load build context
+#24 transferring context: 334.76kB 0.1s done
+#24 DONE 0.1s
+
+#25 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#25 DONE 0.1s
+
+#26 [node-b stage-0 3/9] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#26 CACHED
+
+#27 [node-b stage-0 4/9] WORKDIR /app
+#27 CACHED
+
+#28 [node-b stage-0 2/9] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#28 CACHED
+
+#29 [node-b stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#29 CACHED
+
+#30 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#30 CACHED
+
+#31 [hub internal] load build context
+#31 ...
+
+#32 [node-b stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#32 DONE 0.3s
+
+#31 [hub internal] load build context
+#31 ...
+
+#33 [mock-ollama-b 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#33 DONE 0.4s
+
+#31 [hub internal] load build context
+#31 ...
+
+#34 [hub-ns] exporting to image
+#34 exporting layers done
+#34 exporting manifest sha256:4ead8e095becf0916cbcde45beef3613ee2ad6092e49e1e04d61b5b0b3679914 0.1s done
+#34 exporting config sha256:296baa418f059fda308ed9711c11373bbb52db4b6b655e7b9beb6820ff22c1ba 0.1s done
+#34 exporting attestation manifest sha256:c289636170d645b0cbd015526ac86906963faac1fe0b847f03aea17e19191840 0.2s done
+#34 exporting manifest list sha256:0023bb5631e4a8a8bc2f279d7f52728f118ecae23316a5299b9ec6a03bafa330 0.1s done
+#34 naming to docker.io/p2p-ai/punch-test:dev 0.0s done
+#34 unpacking to docker.io/p2p-ai/punch-test:dev 0.0s done
+#34 DONE 0.6s
+
+#35 [node-b stage-0 8/9] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#35 DONE 0.3s
+
+#36 [reach-tls-init] exporting to image
+#36 exporting layers done
+#36 exporting manifest sha256:71d598d110566d4642134d281dd44e810b38bb0978c48d058bf828269172ec03 0.1s done
+#36 exporting config sha256:05d227e53ede9437f3fda35731c2bf6877f903ac8726c3290117d101e12076bc 0.1s done
+#36 exporting attestation manifest sha256:35e879395eea37e5a7ae48ca99778c516381a4228d6101de81b5fb6bfd61eb64 0.1s done
+#36 exporting manifest list sha256:203fa0ea54f2fe07d3e88ab4e620545c056ebdb74753d24431a4d2242d0c4d2d 0.1s done
+#36 naming to docker.io/p2p-ai/punch-test:dev 0.0s done
+#36 unpacking to docker.io/p2p-ai/punch-test:dev 0.0s done
+#36 DONE 0.7s
+
+#37 [fed-router-b] exporting to image
+#37 exporting layers done
+#37 exporting manifest sha256:0ddd2dfbef05cd30d6da94e17defecf4ecebbb4ce8241d9467733b0344e42d3b 0.1s done
+#37 exporting config sha256:6fc66beaecdc4300c0cccd28f9b968fdfe317f289e6ab7a64d9e53179e2f49c8 0.1s done
+#37 exporting attestation manifest sha256:74bf79d4546d5204c59c2ec8dd9553f868ee690d49c9b713924f1f5017462ee4 0.1s done
+#37 exporting manifest list sha256:1a8068691750a10b7990b40adf1d8b2d80c5d51c13a3f8bd014f67dea825ffb2 0.1s done
+#37 naming to docker.io/p2p-ai/punch-test:dev 0.0s done
+#37 unpacking to docker.io/p2p-ai/punch-test:dev 0.0s done
+#37 DONE 0.7s
+
+#31 [hub internal] load build context
+#31 ...
+
+#38 [member-ns] exporting to image
+#38 exporting layers done
+#38 exporting manifest sha256:1b81b5403c57abbeaebbe7054d0f31472a4e38f9e2bbeb618042ae118981fd99 0.1s done
+#38 exporting config sha256:eca2475c3ad3eeaa6ef4f867245cef3b032d2531c3eae052e621ea9ba03bbd44 0.1s done
+#38 exporting attestation manifest sha256:f425318f041e09f040455b1d9bc90b4c265b904ca3d4cf86323b72af58be359b 0.1s done
+#38 exporting manifest list sha256:b69ae3b8ceb81b4dd9f0d4f626b6aa1b9b1372d8394011075e0545f9e9142675 0.1s done
+#38 naming to docker.io/p2p-ai/punch-test:dev 0.0s done
+#38 unpacking to docker.io/p2p-ai/punch-test:dev 0.0s done
+#38 DONE 0.7s
+
+#39 [fed-router-a] exporting to image
+#39 exporting layers done
+#39 exporting manifest sha256:2f24f20da1ea014f1ecfea75f66b669404b740d4b117706e72ed875258cecc56 0.1s done
+#39 exporting config sha256:8b77815903c16cd1b3ddb18807a48ddc25cea100abcdf517f767c1e1aefcc555 0.1s done
+#39 exporting attestation manifest sha256:8cc2809fb561b3d925c43f2493409396109f0bff14897f4ee2023c79d73e473d 0.1s done
+#39 exporting manifest list sha256:24e2819ddcca4103bb6bd68d143eb6aa162767e2072506289ad7da677465ef3d 0.1s done
+#39 naming to docker.io/p2p-ai/punch-test:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/punch-test:dev 0.0s done
+#39 DONE 0.7s
+
+#31 [hub internal] load build context
+#31 transferring context: 4.11MB 1.1s done
+#31 DONE 1.1s
+
+#40 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+#40 DONE 0.6s
+
+#41 [hub build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#41 ...
+
+#42 [node stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 DONE 0.5s
+
+#41 [hub build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#41 DONE 0.2s
+
+#43 [hub build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#43 0.727 go: downloading github.com/redis/go-redis/v9 v9.23.0
+#43 0.727 go: downloading go.yaml.in/yaml/v3 v3.0.6
+#43 ...
+
+#44 [node] exporting to image
+#44 exporting layers 0.4s done
+#44 exporting manifest sha256:04aa6962bef58d64f5ee0fe4fb9cb0a89719f4ba968aa7ef80005c9fb5bb46ac 0.1s done
+#44 exporting config sha256:a11e72104cfbfcb401a964f08faa8b54686f923d621889476768d4711d7028e0 0.1s done
+#44 exporting attestation manifest sha256:732c8a89e0099e486111fe76d1d13b3d270aa2b3093c6a762275e5561dd0288a 0.1s done
+#44 exporting manifest list sha256:0b7bdc617702d702a88224f2183258e213cb3765d67ab598e55eaf4bdd46bdf9 0.1s done
+#44 naming to docker.io/p2p-ai/node:python 0.0s done
+#44 unpacking to docker.io/p2p-ai/node:python 0.2s done
+#44 DONE 1.1s
+
+#45 [mock-ollama] exporting to image
+#45 exporting layers 0.5s done
+#45 exporting manifest sha256:ce2d8d3eb1b003ca1e060d3d5f35260e5ef192a63021f56e82bb21c896ffd0ad 0.1s done
+#45 exporting config sha256:25dbdf8cc2bac811464dd378f89bd0c8a8d55ea199595bb658cbe2e944f4a0b9 0.1s done
+#45 exporting attestation manifest sha256:0cbb7d634cb8034e414a0bc8bf651b3a3e1a98efff3742f2e0de30696588cdc7 0.1s done
+#45 exporting manifest list sha256:6a174a2fbcd7f89cfc1c7e3f1d83f37a98cc3619e405cc6e436c7da861cccd15 0.1s done
+#45 naming to docker.io/p2p-ai/node:dev 0.0s done
+#45 unpacking to docker.io/p2p-ai/node:dev 0.2s done
+#45 DONE 1.2s
+
+#46 [mock-ollama-b] exporting to image
+#46 exporting layers 0.5s done
+#46 exporting manifest sha256:86be4e4eb4e4583265266eacf31b566909b311eda75c2282f0b14d06a98e25fb 0.1s done
+#46 exporting config sha256:335ccf9b7eeeb92c6ab6c37ad54a91765e4bc43c0551e9d99f80e1006f92dd49 0.1s done
+#46 exporting attestation manifest sha256:fc27a685021a0dc582dea46a11cf52f3823b25499fe7ed6b8a950262cb90c544 0.1s done
+#46 exporting manifest list sha256:d680b08e57a1564a89f2e588aa17b5498bd98bd21f99d52a8ad0bc9c176ec2ab 0.1s done
+#46 naming to docker.io/p2p-ai/node:dev 0.0s done
+#46 unpacking to docker.io/p2p-ai/node:dev 0.2s done
+#46 DONE 1.3s
+
+#47 [node-b] exporting to image
+#47 exporting layers 0.4s done
+#47 exporting manifest sha256:932c53940905c5c88f238aff2d0ec855c313700a5652f1990549dd2bc8dbf98b 0.1s done
+#47 exporting config sha256:6df93050c2f34e2aa23ed06f3590c7f89d2b32635e4593c9a78e4d11088df72c 0.1s done
+#47 exporting attestation manifest sha256:0597ad76c38c24adf3e5ed6a2f77d27b277ad896de6d89a864084b3298496ce9 0.1s done
+#47 exporting manifest list sha256:27ca43323919a2c4593a0aa2adf61a5a4685606900868b180f28f5a7d0653be8 0.1s done
+#47 naming to docker.io/p2p-ai/node:python 0.0s done
+#47 unpacking to docker.io/p2p-ai/node:python 0.2s done
+#47 DONE 1.2s
+
+#48 [hub-ns] resolving provenance for metadata file
+#48 DONE 0.5s
+
+#49 [reach-tls-init] resolving provenance for metadata file
+#49 DONE 0.4s
+
+#50 [member-ns] resolving provenance for metadata file
+#50 DONE 0.1s
+
+#51 [fed-router-b] resolving provenance for metadata file
+#51 DONE 0.2s
+
+#52 [fed-router-a] resolving provenance for metadata file
+#52 DONE 0.3s
+
+#53 [mock-ollama] resolving provenance for metadata file
+#53 DONE 0.1s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.3s
+
+#55 [mock-ollama-b] resolving provenance for metadata file
+#55 DONE 0.2s
+
+#56 [node-b] resolving provenance for metadata file
+#56 DONE 0.1s
+
+#43 [hub build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#43 1.377 go: downloading go.uber.org/atomic v1.12.0
+#43 1.377 go: downloading golang.org/x/sys v0.48.0
+#43 1.377 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#43 ...
+
+#14 [reach-keygen build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach  && mkdir -p /out/keydir && chmod 700 /out/keydir
+#14 0.462 go: downloading github.com/quic-go/quic-go v0.65.0
+#14 1.365 go: downloading golang.org/x/crypto v0.59.0
+#14 1.365 go: downloading golang.org/x/net v0.62.0
+#14 1.365 go: downloading golang.org/x/sys v0.50.0
+#14 DONE 12.9s
+
+#57 [reach-keygen reach 1/3] COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+#57 CACHED
+
+#58 [reach-keygen reach 2/3] COPY --from=build /out/p2preach /p2preach
+#58 CACHED
+
+#59 [reach-keygen reach 3/3] COPY --from=build --chown=10008:10008 /out/keydir/ /key/
+#59 CACHED
+
+#60 [reach-egress stage-3 2/2] COPY --from=build /out/p2pegress /p2pegress
+#60 DONE 0.1s
+
+#61 [reach-keygen] exporting to image
+#61 exporting layers done
+#61 exporting manifest sha256:f54028dddddd58d2c83edcaa08cdb300fac7957eab2ecd4de8b102d57164a737 0.0s done
+#61 exporting config sha256:43cf2e607d714ad992eb6da16f939e0167d07f9dc5e3086a6f1e00a02f871427 0.0s done
+#61 exporting attestation manifest sha256:6a33885cc715eac037fa668527d33be8c0a317f2e2fca5340ef5617c8186c426 0.0s done
+#61 exporting manifest list sha256:a3d62a2d5ea66539a6beb41f33e6b1c683d76f158266142e6cbd222d0981664d
+#61 exporting manifest list sha256:a3d62a2d5ea66539a6beb41f33e6b1c683d76f158266142e6cbd222d0981664d 0.0s done
+#61 naming to docker.io/p2p-ai/reach:dev done
+#61 unpacking to docker.io/p2p-ai/reach:dev 0.0s done
+#61 DONE 0.2s
+
+#62 [reach-keygen] resolving provenance for metadata file
+#62 DONE 0.0s
+
+#63 [reach-egress] exporting to image
+#63 exporting layers 0.5s done
+#63 exporting manifest sha256:d95c7c335acc3cd26cc1fcade536ed156609ab4f66b4b305c98874f543881af4 0.0s done
+#63 exporting config sha256:be9515284d9bfe33b345fc9e9b4f3e693929376e20a26378b943a3f65db4040e 0.0s done
+#63 exporting attestation manifest sha256:c4449f679a52af05ce34a09c5aaa4e44672c5712be6c4e3f9f3cf4330c59b673 0.0s done
+#63 exporting manifest list sha256:b92a40cbbceeda0ebae3f04ea784f224657eb90361216b0c1f1414fd19a352b1 0.0s done
+#63 naming to docker.io/p2p-ai/egress:dev
+#63 naming to docker.io/p2p-ai/egress:dev done
+#63 unpacking to docker.io/p2p-ai/egress:dev 0.1s done
+#63 DONE 0.7s
+
+#43 [hub build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#43 ...
+
+#64 [reach-egress] resolving provenance for metadata file
+#64 DONE 0.0s
+
+#43 [hub build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#43 DONE 18.8s
+
+#65 [hub build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#65 DONE 1.1s
+
+#66 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#66 CACHED
+
+#67 [gateway-b stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#67 DONE 0.1s
+
+#68 [hub] exporting to image
+#68 exporting layers
+#68 exporting layers 1.1s done
+#68 exporting manifest sha256:566a3cd446b2ca75c25917b5f8f21864280f79b865661dd20fec4f8c92032741 0.1s done
+#68 exporting config sha256:0ec0681e915efa52387d22e1b58ae95abb3d4de0541b07ca907261e39d15f8a5 0.0s done
+#68 exporting attestation manifest sha256:89af84db7a92c56238596ad7338d7905e8a57dab43150da79c3bf3f704a542dc 0.0s done
+#68 exporting manifest list sha256:17e969799ceb4a80bc97fef3f7e858b3c134b6f1e87386158b7c4984a28aaae2 0.0s done
+#68 naming to docker.io/p2p-ai/gateway:dev
+#68 naming to docker.io/p2p-ai/gateway:dev done
+#68 unpacking to docker.io/p2p-ai/gateway:dev
+#68 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#68 DONE 1.6s
+
+#69 [gateway-b] exporting to image
+#69 exporting layers 1.1s done
+#69 exporting manifest sha256:6a0b8c1760e9bddfa1acf152b4a97d6197be4e7f1b7a042079916b28d4628761 0.0s done
+#69 exporting config sha256:5f719b4b9b9cbea6b5c9e5430621a26ecd19834e2c1721ac742e5832bf9be505 0.0s done
+#69 exporting attestation manifest sha256:b64d7d169e8fe2c248ff3363be5b041b1c957f85d0cd515a8e468a82f42967c0 0.1s done
+#69 exporting manifest list sha256:8fe3fe9927efe8b583d08e4262bbbe2dfb4d196b05a7df375d2eb68e31c0cf57 0.0s done
+#69 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#69 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#69 DONE 1.5s
+
+#70 [gateway] exporting to image
+#70 exporting layers 1.1s done
+#70 exporting manifest sha256:b7b5b0b7ef937bc63cce4991ad0a833ff86a3fe4fc9589d580ec77e5753f1f83 0.0s done
+#70 exporting config sha256:58a4e47bfa2f079125905d815677f8337687df3713f9f67b78131de098cb921e 0.0s done
+#70 exporting attestation manifest sha256:e0aef45c3b3d1e8e9b52143d063b61e1a603e84e0cc491ccb355bb7e37504c24 0.1s done
+#70 exporting manifest list sha256:676ffeb716b57cb7404ea005badd64492ef7a1b86fa4fb1d0b492a4715fd2e56 0.0s done
+#70 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#70 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#70 DONE 1.5s
+
+#71 [gateway-b] resolving provenance for metadata file
+#71 DONE 0.1s
+
+#72 [gateway] resolving provenance for metadata file
+#72 DONE 0.1s
+
+#73 [hub] resolving provenance for metadata file
+#73 DONE 0.0s
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps reach-keygen
+ Volume p2p-ai-fed-3d978c897b69_hub_reach_key Creating 
+ Volume p2p-ai-fed-3d978c897b69_hub_reach_key Creating 
+ Volume p2p-ai-fed-3d978c897b69_hub_reach_key Created 
+ Volume p2p-ai-fed-3d978c897b69_hub_reach_key Created 
+ Container p2p-ai-fed-3d978c897b69-reach-keygen-run-a144c2990fee Creating 
+ Container p2p-ai-fed-3d978c897b69-reach-keygen-run-a144c2990fee Created 
+p2preach: created a new key
+fa805a925b3f31705b509cedc29de063dd2e4fcb
+fa805a925b3f31705b509cedc29de063dd2e4fcb.reach.p2p-ai.invalid
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps reach-tls-init
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps fed-init
+fed-init: ok
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env up --no-build --no-deps -d relay fed-router-a fed-router-b hub-ns hub-reach member-ns reach-egress hub
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps fed-setup
+ Volume p2p-ai-fed-3d978c897b69_fed_token_b Creating 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_b Creating 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_a Creating 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_a Creating 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_a Created 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_a Created 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_b Created 
+ Volume p2p-ai-fed-3d978c897b69_fed_token_b Created 
+ Container p2p-ai-fed-3d978c897b69-fed-setup-run-3c3f01eea525 Creating 
+ Container p2p-ai-fed-3d978c897b69-fed-setup-run-3c3f01eea525 Created 
+PASS hub admin answers over HTTPS verified with the run's CA
+PASS hub id and a 64-hex command key
+PASS no members and no tokens yet
+PASS hub admin route without a key is 401
+PASS hub admin route with a wrong key is 401
+PASS plain HTTP to the hub API gets no hub answer
+PASS plain HTTP to the hub member listener gets no hub answer
+PASS member listener identity matches the admin view (hub id and key)
+PASS member hello with an unknown token is refused (401)
+PASS token for member-a issued once (201, p2pfed_ format)
+PASS token for member-b issued once (201, p2pfed_ format)
+PASS token listing shows both, never the token itself
+PASS member tokens written owner-only (0600), one per member volume
+FED_HUB_KEY=[REDACTED:secret]
+13/13 checks passed
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env up --no-build --wait --wait-timeout 180 -d
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=pending smoke-fed
+PASS both members have a 40-hex member id, and they differ
+PASS the hub lists both members as connected and pending
+PASS each member joined with its own token
+PASS pending members have no routing entries
+PASS member A and B report state connected
+PASS hub admin creates a user key
+PASS model A through the hub is refused while members are pending (503), no member Ollama used
+PASS user key revoked
+PASS admin approves a member at level trusted
+PASS admin approves a member at level trusted
+PASS approving an unknown member id is 404
+PASS approving at level private is refused (400)
+12/12 checks passed
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=routed smoke-fed
+PASS A has one trusted entry, B one public entry (B's nodes are public), nothing else
+PASS the hub records B's approval as trusted while its entry is public (effective trust)
+PASS capacity is labelled self_reported
+PASS hub admin creates a user key
+PASS model A at level trusted: 3 answers, every one from member A's Ollama
+PASS model A streamed through the hub ends with [DONE]
+PASS model B at level public: 3 answers, every one from member B's Ollama
+PASS model B at level trusted is refused (503) and never reaches member B
+PASS a request with tools is not sent to any member (plain chat only)
+PASS an unknown model is not served
+PASS user key revoked
+PASS member A counts the requests it completed
+PASS member B counts the requests it completed
+13/13 checks passed
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=revoke smoke-fed
+PASS admin revokes member B
+PASS B's entry leaves routing, A's stays
+PASS hub admin creates a user key
+PASS model B gets 503 after the revocation, member B's Ollama unused
+PASS model A is still served by member A
+PASS user key revoked
+PASS member B's link is no longer connected
+PASS the hub lists B as revoked and A as approved
+8/8 checks passed
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env restart hub
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=restart smoke-fed
+PASS after the hub restart A is routed again with its approval kept
+PASS the members file kept A approved (trusted) and B revoked
+PASS hub admin creates a user key
+PASS model A is served by member A after the restart
+PASS model B still gets 503 (B stays revoked)
+PASS user key revoked
+6/6 checks passed
+PASS: [via-reach] the hub's agent registered at the relay
+PASS: [via-reach] the members' sidecar carried a hub link to the hub's relay name
+PASS: [via-reach] the relay carried a member link to the hub (a finished one; the hub restart closes them)
+FAIL: [via-reach] no test network address in the relay's, agents' or gateways' logs
+via-reach: hole punch to the hub succeeded (QUIC path)
+Container logs saved: D:\p2p-ai-ci\fedreach\logs\p2p-ai-fed-3d978c897b69.log
+
+$ docker compose -p p2p-ai-fed-3d978c897b69 -f D:\p2p-ai-ci\reach2\deploy\compose.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation.yml -f D:\p2p-ai-ci\reach2\deploy\compose.federation-reach.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-3d978c897b69-ybd3pkxe.env --profile test-fed down --volumes --remove-orphans
+Test report written: D:\p2p-ai-ci\fedreach\report.json

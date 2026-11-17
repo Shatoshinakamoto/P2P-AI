@@ -1,0 +1,11 @@
+id: 2026-11-17_071337Z_federation_ea821d2
+verdict: pass
+verdict_reason: Every check passed.
+passed: 56
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ea821d2
+machine: pc

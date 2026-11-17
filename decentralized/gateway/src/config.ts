@@ -13,6 +13,7 @@ import { defaultMissionConfig, type MissionConfig } from "./missions.js";
 import { defaultAccountsConfig, type AccountsConfig } from "./accounts.js";
 import type { HubConfig } from "./hub_view.js";
 import type { HubPoolConfig, PoolMode } from "./hub_pool.js";
+import { parseConnectProxy, type ConnectProxy } from "./connect_proxy.js";
 
 export class DConfigError extends Error {}
 
@@ -154,7 +155,10 @@ function hubFromEnv(g: (k: string) => string): HubConfig | null {
     if (userKeyFile === keyFile || userKeyFile === adminKeyFile) throw new DConfigError("DGW_HUB_USER_KEY_FILE must be its own file (a hub key with role user)");
     pool = { mode: mode as PoolMode, userKeyFile, secretFile };
   }
-  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(adminKeyFile ? { adminKeyFile } : {}), ...(caFile ? { caFile } : {}), ...(pool ? { pool } : {}) };
+  // ADR-026 phase 3: a hub behind NAT is reached through the reach sidecar (a CONNECT proxy); https only, so the key never crosses it in clear.
+  const proxy = proxyFromEnv(g("HUB_PROXY"), "DGW_HUB_PROXY");
+  if (proxy && u.protocol !== "https:") throw new DConfigError("DGW_HUB_PROXY needs an https DGW_HUB_ADMIN_URL");
+  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(adminKeyFile ? { adminKeyFile } : {}), ...(caFile ? { caFile } : {}), ...(pool ? { pool } : {}), ...(proxy ? { proxy } : {}) };
 }
 
 /** DGW_NODE_* (off by default). Fails closed on a missing key file, a bad listen address or a bad peer id. */
@@ -172,6 +176,11 @@ function nodeAttachFromEnv(g: (k: string) => string): NodeAttachConfig | null {
   const tlsCert = g("NODE_TLS_CERT"), tlsKey = g("NODE_TLS_KEY");
   if (!!tlsCert !== !!tlsKey) throw new DConfigError("DGW_NODE_TLS_CERT and DGW_NODE_TLS_KEY must be set together");
   return { listen, keyFile, allowedPeers, tlsCert, tlsKey, allowInsecureHttp: g("NODE_ALLOW_INSECURE_HTTP").toLowerCase() === "true" };
+}
+
+/** A CONNECT proxy setting as a config error on failure (fail closed, CWE-20). */
+function proxyFromEnv(raw: string, name: string): ConnectProxy | null {
+  try { return parseConnectProxy(raw, name); } catch (e) { throw new DConfigError((e as Error).message); }
 }
 
 const TRUSTS = ["private", "trusted", "public"] as const;
@@ -196,7 +205,8 @@ function federationFromEnv(g: (k: string) => string, allowPrivate: boolean): Fed
   if (!Number.isInteger(monthlyTokens) || monthlyTokens < 1 || monthlyTokens > 1e12) throw new DConfigError("DGW_FEDERATION_MONTHLY_TOKENS must be a positive whole number");
   const models = g("FEDERATION_MODELS").split(",").map((x) => x.trim()).filter(Boolean);
   if (models.length > 64) throw new DConfigError("DGW_FEDERATION_MODELS lists at most 64 models");
-  return { hubUrl, tokenFile, keyFile, hubKeys, caFile: g("FEDERATION_CA_FILE"), minNodeTrust: minNodeTrust as FederationConfig["minNodeTrust"], maxConcurrent, monthlyTokens, models };
+  const proxy = proxyFromEnv(g("FEDERATION_PROXY"), "DGW_FEDERATION_PROXY");
+  return { hubUrl, tokenFile, keyFile, hubKeys, caFile: g("FEDERATION_CA_FILE"), proxy, minNodeTrust: minNodeTrust as FederationConfig["minNodeTrust"], maxConcurrent, monthlyTokens, models };
 }
 
 /** DGW_AUTO_IMPROVE (off by default) and the DGW_MISSION_* caps. Out-of-range values are errors, never "unlimited" (CWE-770, CWE-20). */

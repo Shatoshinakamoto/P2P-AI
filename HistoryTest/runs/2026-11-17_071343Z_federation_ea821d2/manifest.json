@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3063ee87c6e183b671ea4aaf1f44515a6bb6c008099cfadd2be7da0e78547b1",
+   "size": 1703
+  },
+  "command.txt": {
+   "sha256": "bc8acf12ab037f0cec042753963d98a360c9b6e3232677a711066b1bbe8bed2f",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "22a8a797fc2ad815619b642a17b5d6db8ffc038d4aab2e95922b39def1269d22",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "4af307efaa32d7b4738692f5c0fa031a9531417af5990394ee1c64b76b47f02c",
+   "size": 4276
+  },
+  "results/summary.txt": {
+   "sha256": "a5eea8f2a26ba6fb74f8a18e9dbffa7bf0a22b98c0408047198c02f37878d6ba",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fb89b8f8e4751ad32dfbcffbe34144ec7dc48063ec22de77819aed0d19489bd",
+  "run_id": "2026-11-17_071337Z_federation_ea821d2"
+ },
+ "run": {
+  "area": "federation",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ea821d2f9d2df2de1c477632be7605128b3d42ed",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T07:13:43Z",
+  "dirty": true,
+  "duration_s": 124.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_071343Z_federation_ea821d2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 44,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub link through a CONNECT proxy: Go gateway, TypeScript gateway and runner tests (phase 3a)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

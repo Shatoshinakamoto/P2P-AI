@@ -79,6 +79,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -188,6 +189,11 @@ func validFederationConfig(c *Config) error {
 			return errors.New("GATEWAY_FEDERATION_TLS_PIN_SHA256 must be the SHA-256 of the hub's certificate (64 hex characters)")
 		}
 	}
+	if c.FederationProxy != "" {
+		if _, err := parseFedProxy(c.FederationProxy); err != nil {
+			return err
+		}
+	}
 	if (c.FederationClientCert == "") != (c.FederationClientKey == "") {
 		return errors.New("GATEWAY_FEDERATION_CLIENT_CERT and GATEWAY_FEDERATION_CLIENT_KEY must be set together")
 	}
@@ -227,6 +233,30 @@ func validHubURL(raw string) error {
 		return bad
 	}
 	return nil
+}
+
+// parseFedProxy checks GATEWAY_FEDERATION_PROXY: http://host:port with nothing else (ADR-026 phase 3).
+//
+// The proxy is a CONNECT tunnel (the reach sidecar, p2pegress in gateway mode), so the hop to it is plain HTTP on the
+// private network while the hub's own TLS runs inside the tunnel and is verified as usual.
+//
+// SECURITY: no user info (a password in a setting the admin wizard shows, CWE-522), no path, query or fragment, and
+// an explicit port, so the value can only mean one proxy (CWE-20). https:// proxies are not offered: the tunnel
+// already carries verified TLS to the hub, and a second TLS layer would need its own trust settings.
+func parseFedProxy(raw string) (*url.URL, error) {
+	bad := errors.New("GATEWAY_FEDERATION_PROXY must be http://host:port (a CONNECT proxy such as the reach sidecar; no user info, path or query)")
+	if len(raw) > 512 || strings.ContainsAny(raw, " \t\r\n") {
+		return nil, bad
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Hostname() == "" || u.Port() == "" ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		return nil, bad
+	}
+	if p, err := strconv.Atoi(u.Port()); err != nil || p < 1 || p > 65535 {
+		return nil, bad
+	}
+	return &url.URL{Scheme: "http", Host: u.Host}, nil
 }
 
 // fedEnvelope is a signed hub command in the NODE-SPEC 3.1 layout. GatewayID holds the hub id.
@@ -563,7 +593,18 @@ func fedHTTPClient(c Config) (*http.Client, error) {
 			return nil
 		}
 	}
-	tr := &http.Transport{TLSClientConfig: cfg, Proxy: http.ProxyFromEnvironment, ForceAttemptHTTP2: true,
+	proxy := http.ProxyFromEnvironment
+	if c.FederationProxy != "" {
+		// ADR-026 phase 3: every hub request goes through this CONNECT proxy (the reach sidecar for a hub behind
+		// NAT). SECURITY: the TLS config above (CA, pin, client certificate) still applies inside the tunnel, and the
+		// server name stays the hub URL's host, so the proxy and the relay see only ciphertext (NIST SC-8, CWE-295).
+		pu, err := parseFedProxy(c.FederationProxy)
+		if err != nil {
+			return nil, err
+		}
+		proxy = http.ProxyURL(pu)
+	}
+	tr := &http.Transport{TLSClientConfig: cfg, Proxy: proxy, ForceAttemptHTTP2: true,
 		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: fedCallTimeout, IdleConnTimeout: 90 * time.Second,
 		MaxIdleConnsPerHost: 4}
 	return &http.Client{Transport: tr, Timeout: fedCallTimeout,

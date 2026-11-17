@@ -26,9 +26,11 @@ import http from "node:http";
 import https from "node:https";
 import { place, placeEligible, type PlaceMember } from "p2p-decentralized-protocol";
 import type { HubPoolConfig } from "./hub_pool.js";
+import { ConnectProxyAgent, type ConnectProxy } from "./connect_proxy.js";
 
 /** url: hub API; keyFile: monitor key; adminKeyFile: optional hub admin key (cluster changes); caFile: optional PEM; pool: optional pool requests. */
-export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string; pool?: HubPoolConfig }
+/** proxy: DGW_HUB_PROXY (ADR-026 phase 3), a CONNECT proxy for a hub behind NAT reached through the reach sidecar. */
+export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string; pool?: HubPoolConfig; proxy?: ConnectProxy }
 export interface HubMember {
   member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; software: string;
   kind: string; cluster: string; gateways: number; depth: number;
@@ -153,12 +155,15 @@ export class HubClient {
   private key: string;
   private adminKey?: string;
   private ca?: Buffer;
+  private agent?: https.Agent;
   private cache?: { at: number; view: HubView };
   /** @throws Error when a key file is unsafe (fail closed at start-up). */
   constructor(private cfg: HubConfig, private clock: () => number = () => Date.now()) {
     this.key = loadHubKey(cfg.keyFile);
     if (cfg.adminKeyFile) this.adminKey = loadHubKey(cfg.adminKeyFile, "DGW_HUB_ADMIN_KEY_FILE");
     if (cfg.caFile) this.ca = readFileSync(cfg.caFile); // a missing CA file stops start-up (fail closed)
+    // SECURITY: TLS options of each request (ca, servername) still apply inside the tunnel (CWE-295).
+    if (cfg.proxy) this.agent = new ConnectProxyAgent(cfg.proxy, { keepAlive: false });
   }
 
   /** True when DGW_HUB_ADMIN_KEY_FILE is set, so the web admin may change clusters. */
@@ -173,7 +178,7 @@ export class HubClient {
       // always verified, optionally against the operator's CA file (CWE-295, CWE-522).
       const headers: Record<string, string | number> = { ...extra, Authorization: "Bearer " + key, Accept: "application/json" };
       if (data) { headers["Content-Type"] = "application/json"; headers["Content-Length"] = data.length; }
-      const req = lib.request(u, { method, headers, timeout: timeoutMs, ...(this.ca ? { ca: this.ca } : {}) }, (res) => {
+      const req = lib.request(u, { method, headers, timeout: timeoutMs, ...(this.ca ? { ca: this.ca } : {}), ...(this.agent && lib === https ? { agent: this.agent } : {}) }, (res) => {
         const st = res.statusCode ?? 0;
         if (st === 401 || st === 403) { res.resume(); reject(new Error("the hub refused the key")); return; }
         const chunks: Buffer[] = []; let n = 0;

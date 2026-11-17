@@ -244,6 +244,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |
 | [configuration/compose-hub-site.md](configuration/compose-hub-site.md) | `deploy/compose.hub-site.yml`: the hub mode test overlay (site, site keys, site smoke), every key and its security effect |
 | [configuration/compose-federation.md](configuration/compose-federation.md) | `deploy/compose.federation.yml`: the federation test overlay (hub, two members, test PKI and token services, smoke), every key and its security effect |
+| [configuration/compose-federation-reach.md](configuration/compose-federation-reach.md) | `deploy/compose.federation-reach.yml`: TEST ONLY overlay for `docker-federation --via-reach`. The hub is behind one NAT and the members behind another, joined only through a relay (ADR-026 phase 3a). |
 | [configuration/compose-negative.md](configuration/compose-negative.md) | `deploy/compose.negative.yml`: the negative test overlay (rogue gateway, node pointed at it, smoke), every key |
 | [configuration/compose-restart.md](configuration/compose-restart.md) | `deploy/compose.restart.yml`: the restart and key-rotation test overlay (gateway state file, per-phase smoke, keytool), every key |
 | [commands/peer-node-setup.md](commands/peer-node-setup.md) | `deploy/peer-node/setup.sh` / `setup.ps1`: one-command setup of a peer node; every option, files, exit codes |
