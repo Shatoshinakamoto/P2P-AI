@@ -82,7 +82,7 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 ## 6. Limitations and known risks
 
 - `environments` reports what nodes say about themselves; a node can lie. Routing still enforces trust levels.
-- Agent runs can call sandbox-kind tools since 2026-11-10 (approval policy in [agent-runs.md](agent-runs.md#sandbox-tools-in-runs-t4-policy)); the planned OS toolkits still need runners. MCP sessions cannot call them.
+- Agent runs can call sandbox-kind tools since 2026-11-10 (approval policy in [agent-runs.md](agent-runs.md#sandbox-tools-in-runs-t4-policy)); the planned OS toolkits still need runners. MCP sessions can call them only when opened with `?access=exec` under `GATEWAY_MCP_EXEC`, with the same per-call approval ([remote-mcp-endpoint.md](remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)).
 - `os-linux` is implemented (`os_linux_tools.go`: `os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`, fixed read-only scripts in the sandbox runner). Version 0.2.0 (2026-11-12) adds a fixed Windows PowerShell build of each for a project copy on the Windows VM's runner (`os_windows_tools.go`). `os-windows` 0.1.0 (2026-11-12) adds the Windows-only `services_status` and `event_log_tail` (`os_windows_tools.go`), which run only on a Windows copy.
 - Statistics are per gateway process and reset on restart.
 

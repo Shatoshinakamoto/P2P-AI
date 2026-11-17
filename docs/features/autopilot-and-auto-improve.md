@@ -347,7 +347,7 @@ Cloud unit runs of the 2026-11-12 changes: [minute limit](../../HistoryTest/runs
 |---|---|---|
 | X0 | this design + ADR-022 | |
 | X1 | tool orchestrator (parallel reads, cache, loop detection, budgets, menus) and tool ledger; stats shared with the toolkit thread | agent runs |
-| X2 | *toolkit thread:* T4 `test-runner`, `lang-tools`, `git_commit`; model access to sandbox tools with per-call approval. Autopilot verifies with its own gateway-run checks, so it does not wait for this | #107 |
+| X2 | *toolkit thread:* T4 `test-runner`, `lang-tools`, `git_commit`; model access to sandbox tools with per-call approval (agent runs 2026-11-10; MCP exec sessions 2026-11-17, [remote-mcp-endpoint.md](remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals); `git_commit` still needs a design). Autopilot verifies with its own gateway-run checks, so it does not wait for this | #107 |
 | X3 | mission engine core (state machine, caps, store, events, kill switch, `/v1/experimental`) + Auto Improve + proposals | X1 |
 | X4 | Autopilot: task board, cycles, acceptance checks, dossier | X3 |
 | X5 | Go gateway: admin operator switches/kill; Next.js project page Experimental section (toggles, status, tools, stats, proposals, approvals) | X3 (stub ok), X4 |

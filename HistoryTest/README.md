@@ -162,6 +162,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:44:00 | reach | `b73cc5f` | pass | [Phase 4 router mapping: all five two-NAT scenarios on the PC, 66 of 66](runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md) |
 | 2026-11-17 08:44:00 | node-python | `24eb9fd` | pass | [Python node full suite with delta_v1 and the flat workspace results](runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:53 | node-python | `24eb9fd` | pass | [Python node delta_v1 on a real Go gateway](runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) |
+| 2026-11-17 08:43:46 | gateway | `6e68237` | pass | [Go gateway vet + full race test suite with MCP exec sessions](runs/2026-11-17_084346Z_gateway_6e68237/RUN.md) |
 | 2026-11-17 08:41:48 | local-ci | `2a606ae` | pass | [local_ci.py unit + end-to-end tests (fake gh, local origin)](runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md) |
 | 2026-11-17 08:41:09 | desktop | `63c480c` | pass | [Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)](runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) |
 | 2026-11-17 08:29:27 | tandemforge | `2a94c32` | pass | [TandemForge desktop: type check, i18n check and build with the Stop button](runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md) |
