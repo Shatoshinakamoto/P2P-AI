@@ -264,7 +264,7 @@ For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
   counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
   address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
 
-The shell's `reach_status(dir)` reads `.env` (at most 256 KiB) and the last 2000 log lines of the agent containers;
+The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file, not a link, at most 64 KB) and the last 2000 log lines of the agent containers;
 `nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
 "No such image" into a plain hint.
 

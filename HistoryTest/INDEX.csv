@@ -1046,3 +1046,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090736Z_desktop_dc53265,2026-11-17T09:07:36Z,desktop,dc53265,claude/project-thread-vldxj2,user PC (Windows),pass,1,0,,Connectivity NAT check live with Docker and the real reach image (PC)
 2026-11-17_090854Z_desktop_412d9d9,2026-11-17T09:08:54Z,desktop,412d9d9,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Security page: core security.rs, two Tauri commands, page and UI smoke"
 2026-11-17_091151Z_desktop_b26bdac,2026-11-17T09:11:51Z,desktop,b26bdac,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke"
+2026-11-17_091208Z_desktop_25e6672,2026-11-17T09:12:08Z,desktop,25e6672,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)"

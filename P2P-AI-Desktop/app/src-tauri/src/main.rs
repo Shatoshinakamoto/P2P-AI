@@ -878,15 +878,6 @@ struct ReachStatus {
     node: Option<connectivity::AgentStatus>,
 }
 
-fn read_env(d: &Path) -> String {
-    // .env is the operator's own file; read at most 256 KiB of it (CWE-400).
-    std::fs::read_to_string(d.join(".env"))
-        .unwrap_or_default()
-        .chars()
-        .take(256 * 1024)
-        .collect()
-}
-
 #[tauri::command]
 async fn reach_status(dir: String) -> Result<ReachStatus, String> {
     let d = setup_dir(&dir)?;
