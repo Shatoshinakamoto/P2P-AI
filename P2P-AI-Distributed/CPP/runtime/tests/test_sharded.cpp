@@ -604,6 +604,9 @@ int main() {
             CHECK(!g.value().tokens.empty());
           }
         }
+        // Free the first pair before loading a second: on GPUs a 32B stage pair does not fit twice (S2 PC run).
+        head.value().reset();
+        tail.value().reset();
         // tamper on the real model path: signature rejects, node B computes nothing past the tampered frame
         {
           GgmlStageConfig tc2 = tc;
