@@ -135,6 +135,10 @@ func TestRelayCommandArguments(t *testing.T) {
 		{"serve", "--relay", "https://r.example.org/", "--stun", "s.example.org", "--key-file", loose, "--forward", "1=a:1"}, // no port
 		{"serve", "--relay", "https://r.example.org/", "--stun", "a:1,b:1,c:1,d:1,e:1", "--key-file", loose, "--forward", "1=a:1"},
 		{"serve", "--relay", "https://r.example.org/", "--rendezvous", "https://a.org/,https://b.org/,https://c.org/,https://d.org/,https://e.org/", "--key-file", loose, "--forward", "1=a:1"},
+		// phase 4: --portmap takes off, auto or a private IPv4 router only, and needs --punch
+		{"serve", "--relay", "https://r.example.org/", "--portmap", "8.8.8.8", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--portmap", "on", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--portmap", "192.168.1.1", "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
 		{"dial", "--rendezvous", "https://h.example.org/", "--to", reach.RelayName(id) + ":8090"}, // no STUN
 		{"dial", "--rendezvous", "https://h.example.org/", "--stun", "s.example.org:3478", "--punch=false", "--to", reach.RelayName(id) + ":8090"},
 		{"dial", "--rendezvous", "https://h.example.org/x?y=1", "--stun", "s.example.org:3478", "--to", reach.RelayName(id) + ":8090"},
