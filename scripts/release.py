@@ -133,6 +133,11 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-data-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-data-ubuntu2604"),
     "sandbox-dev-data-ubi9": (".", "deploy/Dockerfile.sandbox.dev-data-ubi9"),
 }
+# setup.sh --sandbox choices that are built on the volunteer's machine and never published: the opt-in
+# Desktop Commander runner (docs/features/dev-images.md, "not a release image yet"; its npm tree still has one
+# package without a declared licence, docs/files/dependency-licences.md). setup.sh builds it when the release
+# lists no image for it.
+SETUP_ONLY_SANDBOXES = ("desktop-commander-debian12",)
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
 VERSION_RE = re.compile(r"^v(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})(-rc\.[1-9]\d{0,2})?$")

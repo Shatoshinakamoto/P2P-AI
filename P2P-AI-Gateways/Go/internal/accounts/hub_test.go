@@ -139,7 +139,7 @@ func TestHubConfig(t *testing.T) {
 	if _, err := LoadHubKey(p, hubKey); err == nil {
 		t.Fatal("hub key equal to the admin key accepted")
 	}
-	_ = os.Chmod(p, 0o644)
+	loosen(t, p)
 	if _, err := LoadHubKey(p, adminKey); err == nil {
 		t.Fatal("world-readable hub key accepted")
 	}

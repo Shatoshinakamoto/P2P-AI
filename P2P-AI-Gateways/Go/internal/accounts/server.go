@@ -31,7 +31,6 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"html/template"
 	"net"
 	"net/http"
@@ -68,8 +67,9 @@ func LoadAdminKey(path string) (string, error) {
 		return "", err
 	}
 	defer f.Close()
-	if st, err := f.Stat(); err != nil || st.Mode().Perm()&0o077 != 0 {
-		return "", fmt.Errorf("%s must be owner-only (chmod 600)", path)
+	// SECURITY: an admin key others can read is refused (CWE-732; DACL on Windows, perms.go).
+	if err := checkPrivateFile(f); err != nil {
+		return "", err
 	}
 	buf := make([]byte, 512)
 	n, _ := f.Read(buf)

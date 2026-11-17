@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8782e22ee995c688c74fbeac5d3d59121c8be1bc49115e9ae9d4e553a1088aad",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "ac22bc4013e1669f9e79449cf89af8be6b1d855e6924dead63a6598e2e04c6f8",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "181ca73b8134b6cba2d5515e85ef05162596f033c8f5b2d0444f33388ccf9bbd",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "67117a41d6a08be123a6fbbc3328b764ba711d6632dc7464debd801b96c8143b",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "af305b9d1c31e8f03d953f054d17a3e5cd541220521e7e63b541d39d6224e622",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b33641fda0d5b63551fbd93ae7352df277145262ca5e680cfd5afd1726a4fed",
+  "run_id": "2026-11-17_131158Z_accounts_2cf072d"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2cf072d066c73987b2104f5eea3947139d18b9cc",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:12:02Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131202Z_release_2cf072d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release tests with SETUP_ONLY_SANDBOXES",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
