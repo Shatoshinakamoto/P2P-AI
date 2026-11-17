@@ -153,11 +153,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 13:00:05 | node-go | `b21c1a0` | pass | [Go node file history (GET /changes): new tests and every Go package](runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md) |
+| 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
+| 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |
 | 2026-11-17 12:52:47 | desktop | `f6b2b81` | pass | [Network page live: node link read from a .env setup.sh wrote on the PC](runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md) |
+| 2026-11-17 12:51:53 | node-python | `ddcfc2b` | pass | [Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite](runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md) |
 | 2026-11-17 12:51:34 | gateway | `e64f39d` | pass | [Go gateway and contextpool after merging main (key_issuer role)](runs/2026-11-17_125134Z_gateway_e64f39d/RUN.md) |
 | 2026-11-17 12:51:23 | desktop | `f6b2b81` | pass | [Network page: core network.rs, node_link command, page and UI smoke](runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md) |
 | 2026-11-17 12:48:31 | gateway | `3aaf665` | pass | [Go gateway and contextpool after merging main (A2a account tokens)](runs/2026-11-17_124831Z_gateway_3aaf665/RUN.md) |
 | 2026-11-17 12:47:54 | gateway | `529e5fa` | pass | [Go gateway suite after merging main (account tokens) into the key_issuer branch](runs/2026-11-17_124754Z_gateway_529e5fa/RUN.md) |
+| 2026-11-17 12:47:17 | node-python | `8703dd3` | pass | [Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent](runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md) |
 | 2026-11-17 12:46:05 | local-ci | `dcf890c` | pass | [local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)](runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md) |
 | 2026-11-17 12:45:56 | tandemforge | `1f81834` | pass | [TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)](runs/2026-11-17_124556Z_tandemforge_1f81834/RUN.md) |
 | 2026-11-17 12:44:09 | contextpool | `1f024b5` | pass | [Context pool unit tests and large-repo build after the rebuild fix](runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md) |
