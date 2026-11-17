@@ -12,6 +12,43 @@
 - **Dependency check:** no new Go module. TEST ONLY image: `miniupnpd-nftables` 2.3.10-r0 (Alpine 3.24), checked 2026-11-17 on OSV.dev (six Alpine advisories, all fixed at or before 2.3.10-r0, newest CVE-2026-5720, CVSS 4.0 `AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:H/SC:N/SI:N/SA:N`, in the UPnP HTTP part, which the test keeps off) and CISA KEV (catalog 2026.11.13, no entry). govulncheck on the Nodes Go module: no vulnerabilities.
 - **Verification:** [PC two-NAT e2e, 66 of 66](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md); [first PC try, fail, test network cause](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md); [cloud Go suite](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md).
 
+## 2026-11-17 — Python node: delta_v1 with the Go node's controls; workspace results fixed
+- **Type:** hardening (new feature with its controls) and a patch (wrong result shape)
+- **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-178, CWE-345, CWE-362, CWE-367, CWE-400, CWE-532, CWE-770; NIST SI-7, AC-3.
+- **Severity:** not scored. The result-shape bug failed closed: every copy was refused, and no data was exposed.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/{workspace.py,node.py,httpx.py}` and, through the vendored copy, TandemForge's embedded node.
+- **What changed:**
+  - `workspace_delta` only runs on a copy whose saved manifest names exactly the signed version and digest.
+  - The walk never follows links. It refuses special files, names that are not portable, names that differ only in case, and a file that is also a folder.
+  - Limits apply: the node's own for the walk, and the command's, capped by the node's, for what is sent.
+  - Each changed file is re-read as the same regular file and re-hashed before upload, and the gateway hashes it again.
+  - The copy's lock is held, so no other command changes it meanwhile.
+  - The session token and grant go in headers only. Logs carry ids and counts.
+  - Separately, workspace results are now sent at the top level, as the gateway expects.
+- **Why it is secure now:** the delta's integrity is bound to the signed version (CWE-345, NIST SI-7). File access is confined to regular files inside the copy (CWE-22, CWE-59, CWE-367). Resources are bounded (CWE-400, CWE-770), and secrets stay out of logs (CWE-532).
+- **Verification:** real Go gateway, 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)); 9 new unit tests in a suite of 923 passed ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)); Bandit and Semgrep, triaged ([run](../HistoryTest/runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md)).
+
+## 2026-11-17 — Desktop app shows setup's secrets on request
+- **Type:** hardening (a new way to read secrets, with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-73, CWE-79, CWE-117, CWE-200, CWE-209, CWE-400, CWE-532; ASVS V8.3.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/setup_info.rs` (new), `core/src/current.rs`, `core/src/options.rs` (`overlays`); `app/src-tauri/src/main.rs` (`setup_details`, `reveal_secret`); `app/src/components/SetupDetails.tsx` (new), `pages/Setup.tsx`, `ipc.ts`.
+- **What changed:** the app lists what setup made and can show or copy four secrets (website admin password, gateway admin key, enrollment token, Windows VM password) from the setup's own `secrets/` folder. The signing key and the website data key are never handed to the page.
+- **Why it is secure now:** the page names a secret by a fixed id, never a path (CWE-22, CWE-73); links, files over 4 KiB and non-printable files are refused (CWE-59, CWE-400, CWE-20); the listing carries no value, a value crosses to the page only on Show or Copy and leaves it after 30 s or on Hide (CWE-200); errors never hold a value (CWE-209, CWE-532); text from `.env` is cleaned and rendered as text (CWE-117, CWE-79). The person reading them is the operator on their own computer, who can already open the folder; the app adds no new reader.
+- **Dependency check:** no new dependency.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) (unit tests incl. path, link, damaged-file and hidden-key refusals; UI smoke checks nothing is read before Show).
+
+## 2026-11-17 — TandemForge gateway missions: Stop cancels the gateway run; e2e key out of argv
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-214, CWE-400, CWE-532; NIST AC-12, SC-5.
+- **Severity:** not scored (no released vulnerability; the argv case was a loopback throw-away key in a developer script).
+- **Affected:** TandemForge `p2pai_missions.py`, `api/gateway_mission_routes.py`, `MissionGatewayPanel.tsx` (client side of ADR-028); P2P-AI `scripts/tandemforge_gateway_mission_e2e.py`, `scripts/tandemforge_gateway_mission_ui.mjs`.
+- **What changed:**
+  - TandemForge's Stop for a running gateway step cancels the task and also cancels the agent run on the gateway, so the volunteer node stops working on the copy and no further tool call is approved. A Stop that lands while the run is being started still learns the run's id and cancels it, so no run is left working unattended. The cancel waits at most 10 s, and nothing from a stopped run is proposed.
+  - The e2e script no longer puts the gateway key in a child's argv, where other local users could read it through the process list. The key goes through an owner-only file; the browser script gets the TandemForge token the same way.
+- **Why it is secure now:** a stopped step ends on both sides (fail closed, NIST AC-12 style). The cancel is time-bounded (CWE-400). Secrets stay out of argv (CWE-214) and out of output (CWE-532).
+- **Verification:** browser click-through on the real stack, 36 of 36, including "the run is cancelled on the gateway too" ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). TandemForge unit tests cover Stop before the run, during the start, during the run and with a dead gateway; the suite passed with 911 tests ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)). Semgrep found the argv key ([run](../HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md)); after the fix, one accepted false positive remains ([run](../HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md)).
+
 ## 2026-11-17 — Rendezvous options in the volunteer setup and join files (ADR-026 phase 3b)
 - **Type:** hardening (new options with their controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-295, CWE-319, CWE-345, CWE-918.

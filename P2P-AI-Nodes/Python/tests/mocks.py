@@ -1,10 +1,12 @@
 """In-process mock Ollama and mock gateway used by integration tests."""
 import base64
+import hashlib
 import json
 import os
 import secrets
 import threading
 import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -215,7 +217,19 @@ class GatewayHandler(_H):
         return None
 
     def do_POST(self):
-        g, b = self.server.owner, self.body()
+        g = self.server.owner
+        if self.path == "/v1/node/files":
+            # A workspace_delta upload (raw bytes, session token + grant + digest + path headers), as the Go gateway
+            # takes it: the digest is checked against the body; uploads records (path, grant, data).
+            if self.headers.get("Authorization") != "Bearer " + str(g.token):
+                return self.reply({}, 401)
+            data = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            if hashlib.sha256(data).hexdigest() != self.headers.get("X-Content-SHA256"):
+                return self.reply({}, 409)
+            g.uploads.append((urllib.parse.unquote(self.headers.get("X-P2P-Path", "")), self.headers.get("X-P2P-Grant"),
+                              data))
+            return self.reply({"file_id": "%032x" % len(g.uploads)})
+        b = self.body()
         p = self.path
         if p == "/v1/node/hello":
             g.sn = secrets.token_bytes(32)
@@ -285,6 +299,7 @@ class MockGateway(_Srv):
         # Run inputs by reference: file_id -> bytes served to the holder of file_grant; file_status = statuses to
         # answer first (retry tests); file_requests records (file_id, grant) of every download.
         self.files, self.file_grant, self.file_status, self.file_requests = {}, None, [], []
+        self.uploads = []  # workspace_delta uploads: (path, grant, data)
         super().__init__(GatewayHandler)
 
     def envelope(self, cmd, issued=None, expires=None, key=None, nonce=None, gateway_id=None):

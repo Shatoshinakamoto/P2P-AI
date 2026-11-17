@@ -210,6 +210,27 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+### Sign-ins and keys (`setup_info`, added 2026-11-17)
+
+`setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
+`WEBSITE_ADMIN_EMAIL` when `compose.website.yml` is in `COMPOSE_FILE`; gateway API, `P2P_GATEWAY_ID` and
+`https://P2P_PUBLIC_HOST:8090` with the gateway profile; the joined gateway for a node; node name and models; the
+Windows VM user) and one row per secret file it should have made or that exists, with no value. Each value is cleaned
+of control characters and cut to 300 characters. `setup_info::read_secret(dir, id)` reads one secret for Show or Copy:
+
+| id (file in `secrets/`) | Shown | Made when |
+|---|---|---|
+| `website_admin_password` | yes | Website |
+| `admin_key` | yes | gateway profile |
+| `enroll_token` | yes | gateway profile |
+| `windows_password` | yes | Windows VM |
+| `signing_key` | never | gateway profile |
+| `website_data_key` | never | Website |
+
+The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
+errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
+(46 commands in all).
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -313,6 +334,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
 * `node_local` (2026-11-17): unit tests for the fixed probe arguments, the `.env` address allow-list and the bounded, cleaned parsers, including the activity list ([run](../../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)).
 

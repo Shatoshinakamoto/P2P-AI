@@ -491,7 +491,7 @@ def test_workspace_copy_and_snapshot_through_the_node(sbx):
     root = os.path.join(os.path.dirname(r.path), "ws")
     n = make(workspace_root=root, workspace_max_bytes=1 << 20)
     n.cycle()
-    assert gw.capabilities["workspace"]["features"] == ["sync_v1", "prune_v1"]
+    assert gw.capabilities["workspace"]["features"] == ["sync_v1", "prune_v1", "delta_v1"]
     assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1", "sessions_v1", "workspace_v1"]
     gw.files, gw.file_grant = {"1" * 32: b"print(1)\n", "2" * 32: b"hi"}, WS_GRANT
     gw.send(cmd("m1", "workspace_materialize", **materialize_body({"src/a.py": ("1" * 32, b"print(1)\n"),
@@ -499,7 +499,7 @@ def test_workspace_copy_and_snapshot_through_the_node(sbx):
     n.cycle()
     wait_for(lambda: "m1" in gw.results)
     assert gw.results["m1"]["ok"] is True, gw.results["m1"]
-    assert gw.results["m1"]["result"]["fetched"] == 2
+    assert gw.results["m1"]["fetched"] == 2 and "result" not in gw.results["m1"]  # flat, as the Go node sends it
     # SECURITY: the grant travels in its header, not the URL (CWE-598).
     assert sorted(gw.file_requests) == [("1" * 32, WS_GRANT), ("2" * 32, WS_GRANT)]
 
@@ -518,6 +518,19 @@ def test_workspace_copy_and_snapshot_through_the_node(sbx):
     wait_for(lambda: "o1" in gw.results)
     assert gw.results["o1"]["ok"] is True
     assert [f["path"] for f in r.seen[1][1]["workspace_files"]] == ["b.txt", "src/a.py"]
+
+    # delta_v1: a change in the copy goes back to the gateway with the grant and its path (percent-encoded).
+    with open(os.path.join(root, WID, "src", "a.py"), "wb") as f:
+        f.write(b"print(2)\n")
+    mb = materialize_body({"src/a.py": ("1" * 32, b"print(1)\n"), "b.txt": ("2" * 32, b"hi")})
+    gw.send(cmd("x1", "workspace_delta", workspace_id=WID, project_id="p1", version=1,
+                manifest_sha256=mb["manifest_sha256"], grant=WS_GRANT, max_changes=10, max_bytes=1 << 20,
+                max_file_bytes=1 << 20, origin="admin"))
+    n.cycle()
+    wait_for(lambda: "x1" in gw.results)
+    assert gw.results["x1"]["ok"] is True, gw.results["x1"]
+    assert gw.results["x1"]["changes"] == [{"path": "src/a.py", "file_id": "%032x" % 1}]
+    assert gw.uploads == [("src/a.py", WS_GRANT, b"print(2)\n")]
 
     gw.send(cmd("d1", "workspace_drop", workspace_id=WID, origin="admin"))
     n.cycle()

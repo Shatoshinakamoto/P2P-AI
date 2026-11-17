@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "192bae6bcfb4c53b6176cf9b9f945b6080024c1d4cf20b9733422958eaf64bad",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "12592ea681b6f6516805870d6193c5f62204f6cc19d6c182730ab57ca0eb57b0",
+   "size": 752
+  },
+  "environment.md": {
+   "sha256": "e04ba1c775bcbdf96e70d9385e74ceb9217f3e3fa9114d09b5cc050692b6ec94",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e55a6b3b6c46396e8a444ef40bb37abc7c0f544f0df9c30d9b26ea8b80b86427",
+   "size": 15226
+  },
+  "results/summary.txt": {
+   "sha256": "1c45ec1caeb2900cb0311b7a3e23b22e14343ac2ec0bc695a2ee7125ae0c727c",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1cdb29fbec8da9e71aae7c5ed1883c077561efdf16b095844133250731093ca8",
+  "run_id": "2026-11-17_082521Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2a94c32",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:27:35Z",
+  "dirty": false,
+  "duration_s": 12.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "44499a8b",
+  "id": "2026-11-17_082735Z_tandemforge_2a94c32",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit and Semgrep on the gateway-mission Stop change and the UI check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

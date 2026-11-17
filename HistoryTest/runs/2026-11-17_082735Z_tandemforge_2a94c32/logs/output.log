@@ -1,0 +1,247 @@
+Run started:2026-11-17 08:27:36.670133+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:44:0
+43	import shutil
+44	import subprocess
+45	import sys
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: 'False'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:173:47
+172	    with open(work / "client-done.json", "w") as fh:
+173	        json.dump({"project_id": r.project_id, "secret_sent": False}, fh)
+174	    assert secret  # read before the mission, compared by the parent after it
+
+--------------------------------------------------
+>> Issue: [B101:assert_used] Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:174:4
+173	        json.dump({"project_id": r.project_id, "secret_sent": False}, fh)
+174	    assert secret  # read before the mission, compared by the parent after it
+175	    print(json.dumps({"passed": c.passed, "failed": c.failed}))
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:193:4
+192	    git = ["git", "-C", str(root), "-c", "user.email=[REDACTED:email]", "-c", "user.name=e2e"]
+193	    subprocess.run(git + ["init", "-q"], check=True)
+194	    subprocess.run(git + ["add", "."], check=True)
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:194:4
+193	    subprocess.run(git + ["init", "-q"], check=True)
+194	    subprocess.run(git + ["add", "."], check=True)
+195	    subprocess.run(git + ["commit", "-qm", "start"], check=True)
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:195:4
+194	    subprocess.run(git + ["add", "."], check=True)
+195	    subprocess.run(git + ["commit", "-qm", "start"], check=True)
+196	
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:234:10
+233	    pw_env = {k: os.environ[k] for k in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH") if os.environ.get(k)}
+234	    out = subprocess.run([node_js, str(UI_SCRIPT), str(ui / "ui.json")], cwd=ui, env=child_env(work, pw_env),
+235	                         capture_output=True, text=True, timeout=900)
+236	    print(out.stdout, end="", flush=True)
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:292:16
+291	                              (node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode")):
+292	            r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
+293	            if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:292:16
+291	                              (node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode")):
+292	            r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
+293	            if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:297:16
+296	        if not args.no_build:
+297	            r = subprocess.run(["docker", "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
+298	                                str(ROOT)], capture_output=True, text=True)
+299	            if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:297:16
+296	        if not args.no_build:
+297	            r = subprocess.run(["docker", "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
+298	                                str(ROOT)], capture_output=True, text=True)
+299	            if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:311:16
+310	            logs.append(log)
+311	            p = subprocess.Popen(argv, cwd=work, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+312	            procs.append(p)
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:347:12
+346	            os.chown(sock_dir, uid, gid)
+347	        r = subprocess.run([
+348	            "docker", "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
+349	            "--security-opt", "no-new-privileges:true", "--read-only", "--user", f"{uid}:{gid}", "--pids-limit", "256",
+350	            "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--ulimit", "core=0",
+351	            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
+352	            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+353	            "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
+354	            "-v", f"{key_dir}:/gateway:ro", "-v", f"{sock_dir}:/run/p2p-sandbox", args.image], capture_output=True, text=True)
+355	        if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:347:12
+346	            os.chown(sock_dir, uid, gid)
+347	        r = subprocess.run([
+348	            "docker", "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
+349	            "--security-opt", "no-new-privileges:true", "--read-only", "--user", f"{uid}:{gid}", "--pids-limit", "256",
+350	            "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--ulimit", "core=0",
+351	            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
+352	            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+353	            "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
+354	            "-v", f"{key_dir}:/gateway:ro", "-v", f"{sock_dir}:/run/p2p-sandbox", args.image], capture_output=True, text=True)
+355	        if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:352:25
+351	            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
+352	            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+353	            "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: '100000'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:373:87
+372	
+373	        st, d, _ = call(G, "POST", "/v1/admin/keys", admin, {"name": "tf-mission-e2e", "monthly_token_cap": 100000})
+374	        key = d.get("key", "")
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:384:14
+383	        tf_env = child_env(work, {"PYTHONPATH": str(tf_src), "TANDEMFORGE_P2PAI_CONNECTIONS_DIR": str(work / "tf-conns")})
+384	        out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G, key],
+385	                             cwd=work, env=tf_env, capture_output=True, text=True, timeout=900)
+386	        print(out.stdout, end="", flush=True)
+
+--------------------------------------------------
+>> Issue: [B607:start_process_with_partial_path] Starting a process with a partial executable path
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b607_start_process_with_partial_path.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:417:12
+416	        if not args.keep:
+417	            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+418	            shutil.rmtree(work, ignore_errors=True)
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: ./scripts/tandemforge_gateway_mission_e2e.py:417:12
+416	        if not args.keep:
+417	            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+418	            shutil.rmtree(work, ignore_errors=True)
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 1274
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 18
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 3
+		High: 16
+Files skipped (0):
+bandit_exit=1
+                  
+                  
+┌────────────────┐
+│ 1 Code Finding │
+└────────────────┘
+                                              
+    scripts/tandemforge_gateway_mission_e2e.py
+   ❯❯❱ python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
+          ❰❰ Blocking ❱❱
+          Detected subprocess function 'run' with user controlled data. A malicious actor could leverage this
+          to perform command injection. You may consider using 'shlex.quote()'.                              
+          Details: https://sg.run/pLGg                                                                       
+                                                                                                             
+          384┆ out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G,
+               key],                                                                                      
+
+semgrep_exit=0

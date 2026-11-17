@@ -18,6 +18,7 @@ import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
 import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "../components/ui/index.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
+import { SetupDetails } from "../components/SetupDetails.tsx";
 
 /** The Docker and Ollama line, checked when the window opens and on every Open. */
 export function HostLine() {
@@ -86,6 +87,8 @@ export function SetupPage() {
   const [joinPath, setJoinPath] = useState("");
   const logBox = useRef<HTMLPreElement>(null);
   const dir = app.dir.trim();
+  // Bumped after Open and Set up so "Sign-ins and keys" reads the folder again.
+  const [infoRev, setInfoRev] = useState(0);
 
   const refreshHost = async () => {
     const h = await ipc.checkHost();
@@ -102,6 +105,7 @@ export function SetupPage() {
       return app.fail(String(e));
     }
     app.setList(list);
+    setInfoRev((n) => n + 1);
     void refreshHost(); // Open checks this computer again (for example after Docker was started)
     // An existing setup in this folder: show its choices instead of the defaults (read back from .env in Rust, each
     // value already checked against the options list).
@@ -168,6 +172,7 @@ export function SetupPage() {
       app.setLog(live.push(line));
       follow();
     });
+    setInfoRev((n) => n + 1); // setup may have made new secrets, even when it failed later
     if (!r.ok) return app.fail(r.error);
     app.setLog(runText(r.value));
   };
@@ -238,6 +243,8 @@ export function SetupPage() {
           <pre ref={logBox} aria-live="polite" className="m-0 max-h-[280px] min-h-[140px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{app.log}</pre>
         </div>
       </Panel>
+
+      {app.list && <SetupDetails rev={infoRev} />}
     </>
   );
 }

@@ -17,6 +17,44 @@ Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q4a (PCP and
 - PC, all five two-NAT scenarios: 66 of 66; with the router mapping, the punch succeeded through a symmetric NAT and the mapping was gone after the agent stopped ([run](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md)). The first try failed on the test network's masquerade ([run](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md)).
 - Cloud: Nodes Go module with `-race`, vet, gofmt, govulncheck clean ([run](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md)).
 
+## 2026-11-17 - Python node brings copy changes back (delta_v1)
+
+### Added
+- Python node: `workspace_delta` (`delta_v1`). It sends the files that changed in a project copy back to the gateway, as the Go node does. Copies now save their manifest (`entries` in `.meta-<id>.json`) ([feature](features/node-workspace-sync.md#python-node)).
+- `scripts/python_node_delta_e2e.py`: the Python node and a real Go gateway, copy, edit, delta, copy back ([command](commands/python-node-delta-e2e.md)).
+
+### Fixed
+- Python node: the results of workspace commands go at the top level of the command result, as the Go node sends them. Before, they were nested under `result`, so a real Go gateway refused every copy from a Python node (`manifest_mismatch`). Unit tests with the mock gateway had not caught it; the new real-stack check did.
+
+### Tests
+- Real Go gateway: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)).
+- Python node suite: 923 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)).
+
+## 2026-11-17 - Desktop app: Sign-ins and keys; Open keeps the website and Windows choices
+
+Pheonix's ask of 2026-11-17: the values the setup makes, such as the website admin e-mail and password, should be visible in the desktop app. Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Setup page, **Sign-ins and keys**: the website address and admin e-mail, gateway API, id and address for nodes, node name and models, Windows VM user, and the secrets setup made (website admin password, gateway admin key, node enrollment token, Windows VM password) masked until **Show**, with **Copy**. The signing key and website data key are listed as never shown.
+- Core module `setup_info.rs`; Rust commands `setup_details` and `reveal_secret` (46 in all).
+
+### Fixed
+- Open read back only seven settings, so an existing setup's Website box, its admin e-mail and the Windows VM choices showed as defaults and Set up again with Replace dropped them. They now come back from `.env` (`COMPOSE_FILE`, `WEBSITE_ADMIN_EMAIL`, `P2P_WINDOWS_*`).
+
+### Tests
+- Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
+## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
+
+### Added
+- `scripts/tandemforge_gateway_mission_e2e.py --ui [--shots DIR]`: TandemForge's backend serves its built UI with a per-launch token, and the new `scripts/tandemforge_gateway_mission_ui.mjs` clicks through the mission's gateway panel in Chromium on the real Go gateway, Go node and sandbox runner, including Stop ([command](commands/tandemforge-gateway-mission-e2e.md)).
+
+### Changed
+- The e2e script hands the gateway key to its TandemForge child through an owner-only file instead of argv (`--client WORK URL KEY_FILE`).
+
+### Tests
+- Cloud, real stack with the browser: 36 of 36 ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). The first browser run failed and found a TandemForge Stop gap, fixed in TandemForge `2a94c32` ([run](../HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md)). TandemForge suite 911 passed, 6 skipped ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)).
+
 ## 2026-11-17 - Volunteer setup points gateways and nodes at a rendezvous (ADR-026 phase 3b)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17).

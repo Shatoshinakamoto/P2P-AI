@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+bash -c npx tsc --noEmit -p . && node scripts/check-i18n.mjs && npx vite build 2>&1 | tail -3
