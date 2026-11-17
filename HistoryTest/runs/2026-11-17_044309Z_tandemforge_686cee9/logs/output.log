@@ -1,0 +1,57 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 6 files tracked by git with 151 Code rules:
+  Scanning 6 files with 151 python rules.
+                   
+                   
+┌─────────────────┐
+│ 5 Code Findings │
+└─────────────────┘
+                                     
+    src/tandemforge/hostrun/runner.py
+    ❯❱ python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+          ❰❰ Blocking ❱❱
+          These permissions `0o700` are widely permissive and grant access to more people than may be       
+          necessary. A good default is `0o644` which gives read and write access to yourself and read access
+          to everyone else.                                                                                 
+          Details: https://sg.run/AXY4                                                                      
+                                                                                                            
+          419┆ os.chmod(root, 0o700)
+            ⋮┆----------------------------------------
+          767┆ os.chmod(os.path.dirname(path), 0o700)
+            ⋮┆----------------------------------------
+          768┆ os.chmod(path, 0o700)
+   
+   ❯❯❱ python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
+          ❰❰ Blocking ❱❱
+          Detected subprocess function 'run' with user controlled data. A malicious actor could leverage this
+          to perform command injection. You may consider using 'shlex.quote()'.                              
+          Details: https://sg.run/pLGg                                                                       
+                                                                                                             
+          1148┆ command + [json.dumps(spec), "--", py] + argv,
+                                 
+    src/tandemforge/p2pai_node.py
+    ❯❱ python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+          ❰❰ Blocking ❱❱
+          These permissions `0o700` are widely permissive and grant access to more people than may be       
+          necessary. A good default is `0o644` which gives read and write access to yourself and read access
+          to everyone else.                                                                                 
+          Details: https://sg.run/AXY4                                                                      
+                                                                                                            
+          1205┆ os.chmod(folder, 0o700)
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 5 (5 blocking)
+ • Rules run: 151
+ • Targets scanned: 6
+ • Parsed lines: ~100.0%
+ • No ignore information available
+Ran 151 rules on 6 files: 5 findings.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a76db526713cae5909924aef20ea59fbf3c33e40d4a5daec60390e081a7a77a",
+   "size": 1512
+  },
+  "command.txt": {
+   "sha256": "8cb8157ed2ea080be0cf18abf009415fa9afdd15e3a38c9e6e0206868f03d99e",
+   "size": 241
+  },
+  "environment.md": {
+   "sha256": "8b35b9ba29e4f96ae04011964a169ab36714fa99ccdd1760733b580e43b23570",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "39ba0c8b2f5debecefbf04e5e1610f2d6de55dee065894786768129c9f60b2ee",
+   "size": 1752
+  },
+  "results/summary.txt": {
+   "sha256": "739ad5f682bb36035f999d533163f4cd84bde2ec962ae95c6daada417da5075c",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e09dcc457ee47525796f660d154c364f6b64c1236c74ca140904732989c03bbb",
+  "run_id": "2026-11-17_024201Z_web_a9dd70e"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "16e16294c85043a108f3847816b6c2148522711c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T03:04:19Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030419Z_volunteer_16e1629",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

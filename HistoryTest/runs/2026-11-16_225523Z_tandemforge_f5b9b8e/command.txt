@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+python -m pytest -q -p no:warnings

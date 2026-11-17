@@ -1,0 +1,11 @@
+PASS start disabled without consent
+PASS unsaved marker shown
+PASS policy saved enabled
+PASS allow entry saved
+PASS deny list saved
+PASS scope saved
+PASS exec consent now asked
+PASS protected folder refused - execution policy refused: a scope cannot contain or be inside a protected folder
+PASS self-test result shown - The OS sandbox is not usable here: the host runner does not run as root
+PASS no page errors
+10 passed, 0 failed

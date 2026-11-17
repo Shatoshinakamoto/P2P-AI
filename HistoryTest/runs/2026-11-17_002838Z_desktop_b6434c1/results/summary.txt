@@ -1,0 +1,11 @@
+id: 2026-11-17_002838Z_desktop_b6434c1
+verdict: pass
+verdict_reason: every step exited 0
+passed: 58
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b6434c1f
+machine: pc

@@ -1,0 +1,4 @@
+TIMEOUT
+
+--stderr--
+createprocess ok=1 err=0

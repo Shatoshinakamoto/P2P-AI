@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/core`, as an argument list (no shell)
+bash -c cargo fmt --check && cargo test --offline 2>&1 && cargo clippy --offline --all-targets -- -D warnings 2>&1

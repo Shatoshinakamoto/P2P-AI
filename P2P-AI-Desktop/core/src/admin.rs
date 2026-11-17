@@ -271,6 +271,13 @@ impl Admin {
                 .delete(&url)
                 .header("Authorization", &auth)
                 .call(),
+            // PATCH: a user key's limits (keys::update, redesign R2).
+            ("PATCH", Some(b)) => self
+                .agent
+                .patch(&url)
+                .header("Authorization", &auth)
+                .header("Content-Type", "application/json")
+                .send(b),
             (_, Some(b)) => self
                 .agent
                 .post(&url)
@@ -291,6 +298,46 @@ impl Admin {
             .limit(MAX_BODY)
             .read_to_string()
             .map_err(|_| AdminError::Answer)
+    }
+
+    /// Sends one long-running POST (a model pull, [`crate::control::pull_model`]) and returns the status and body
+    /// when the status is 2xx or one of `accept` (for a pull, 502 still carries every target's result).
+    ///
+    /// `timeout` replaces the agent's 10 s limit for this one request only.
+    /// Security: the same agent, so the same TLS roots, no proxy and no redirects (NIST SC-8, CWE-295); the body is
+    /// still capped at `MAX_BODY` (CWE-400); any other status becomes [`AdminError::Status`] without its body
+    /// (CWE-209).
+    pub(crate) fn post_long(
+        &self,
+        path: &str,
+        body: String,
+        timeout: Duration,
+        accept: &[u16],
+    ) -> Result<(u16, String), AdminError> {
+        let url = format!("{}{}", self.base, path);
+        let auth = format!("Bearer {}", self.key);
+        let res = self
+            .agent
+            .post(&url)
+            .config()
+            .timeout_global(Some(timeout))
+            .build()
+            .header("Authorization", &auth)
+            .header("Content-Type", "application/json")
+            .send(body);
+        // SECURITY: one message for every transport error (CWE-209).
+        let mut res = res.map_err(|_| AdminError::Unreachable)?;
+        let status = res.status().as_u16();
+        if !(200..300).contains(&status) && !accept.contains(&status) {
+            return Err(AdminError::Status(status));
+        }
+        let text = res
+            .body_mut()
+            .with_config()
+            .limit(MAX_BODY)
+            .read_to_string()
+            .map_err(|_| AdminError::Answer)?;
+        Ok((status, text))
     }
 
     /// Lists the nodes attached to this gateway, with their claims and approval state.

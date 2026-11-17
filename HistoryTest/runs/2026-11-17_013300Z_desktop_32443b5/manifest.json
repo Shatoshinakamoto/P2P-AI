@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27fa28b9d4fe44cb99c1edd827fd0dbce353784b01c0d86263be98cafdf6d88d",
+   "size": 2181
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b344150bcc24dc46cdf0d916fbcffd263dd0f132e3405535247d210674cc7bc8",
+   "size": 104
+  },
+  "logs/r2-window.md": {
+   "sha256": "2bcd0352ec4779d2075bc0240b4df0e99aca5449fa01910732eafeef06eefb0b",
+   "size": 2734
+  },
+  "results/summary.txt": {
+   "sha256": "da5058665e67525a318f10bc4e8722f14acb81445e09ff510b338781067413f9",
+   "size": 336
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79cf449d7694d9c42110c1ea8fbc4159246b355fa491d61d6efd695d2c2e94a8",
+  "run_id": "2026-11-17_013706Z_desktop_02be839"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-17T01:37:34Z",
+  "commit": "32443b5b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T01:33:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_013300Z_desktop_32443b5",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 18,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 window check",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R2: real window check of every R2 page on the PC",
+  "verdict": "partial",
+  "verdict_reason": "three UI findings, fixed in the next commit; the fixes themselves were checked in the cloud, not yet in the PC window"
+ },
+ "schema": 1
+}

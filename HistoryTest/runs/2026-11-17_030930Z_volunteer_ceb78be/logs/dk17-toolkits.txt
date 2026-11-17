@@ -1,0 +1,96 @@
+== date Mon 11/16/2026 22:08:56.56
+== toolkits stage, all four
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.windows-vm
+#1 transferring dockerfile: 5.22kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 174B done
+#3 DONE 0.0s
+
+#4 [toolkits 1/3] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#4 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 6.94kB 0.0s done
+#5 DONE 0.0s
+
+#6 [toolkits 2/3] COPY deploy/volunteer/windows/toolkits.lock deploy/volunteer/windows/fetch-toolkits.sh /in/
+#6 DONE 0.0s
+
+#7 [toolkits 3/3] RUN sh /in/fetch-toolkits.sh "git,python,node,pwsh" /in/toolkits.lock /out/toolkits
+#7 0.210 mkdir: can't create directory '/out/toolkits': No such file or directory
+#7 ERROR: process "/bin/sh -c sh /in/fetch-toolkits.sh \"$WINDOWS_TOOLKITS\" /in/toolkits.lock /out/toolkits" did not complete successfully: exit code: 1
+------
+ > [toolkits 3/3] RUN sh /in/fetch-toolkits.sh "git,python,node,pwsh" /in/toolkits.lock /out/toolkits:
+0.210 mkdir: can't create directory '/out/toolkits': No such file or directory
+------
+Dockerfile.windows-vm:42
+--------------------
+  40 |     ARG WINDOWS_TOOLKITS=""
+  41 |     COPY deploy/volunteer/windows/toolkits.lock deploy/volunteer/windows/fetch-toolkits.sh /in/
+  42 | >>> RUN sh /in/fetch-toolkits.sh "$WINDOWS_TOOLKITS" /in/toolkits.lock /out/toolkits
+  43 |     
+  44 |     FROM ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sh /in/fetch-toolkits.sh \"$WINDOWS_TOOLKITS\" /in/toolkits.lock /out/toolkits" did not complete successfully: exit code: 1
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/xjp4gwbh9sk8ga13syyde1gjd
+toolkits-build-exit 1
+Unable to find image 'p2p-ai/windows-toolkits-check:dk17' locally
+docker: Error response from daemon: pull access denied for p2p-ai/windows-toolkits-check, repository does not exist or may require 'docker login'
+
+Run 'docker run --help' for more information
+toolkits-list-exit 125
+== a wrong list is refused by the build
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.windows-vm
+#1 transferring dockerfile: 5.22kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 174B done
+#3 DONE 0.0s
+
+#4 [toolkits 1/3] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#4 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 228B done
+#5 DONE 0.0s
+
+#6 [toolkits 2/3] COPY deploy/volunteer/windows/toolkits.lock deploy/volunteer/windows/fetch-toolkits.sh /in/
+#6 CACHED
+
+#7 [toolkits 3/3] RUN sh /in/fetch-toolkits.sh "git;id" /in/toolkits.lock /out/toolkits
+#7 0.198 fetch-toolkits: LIST must be names from git, python, node, pwsh separated by commas
+#7 ERROR: process "/bin/sh -c sh /in/fetch-toolkits.sh \"$WINDOWS_TOOLKITS\" /in/toolkits.lock /out/toolkits" did not complete successfully: exit code: 2
+------
+ > [toolkits 3/3] RUN sh /in/fetch-toolkits.sh "git;id" /in/toolkits.lock /out/toolkits:
+0.198 fetch-toolkits: LIST must be names from git, python, node, pwsh separated by commas
+------
+Dockerfile.windows-vm:42
+--------------------
+  40 |     ARG WINDOWS_TOOLKITS=""
+  41 |     COPY deploy/volunteer/windows/toolkits.lock deploy/volunteer/windows/fetch-toolkits.sh /in/
+  42 | >>> RUN sh /in/fetch-toolkits.sh "$WINDOWS_TOOLKITS" /in/toolkits.lock /out/toolkits
+  43 |     
+  44 |     FROM ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sh /in/fetch-toolkits.sh \"$WINDOWS_TOOLKITS\" /in/toolkits.lock /out/toolkits" did not complete successfully: exit code: 2
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/okki7s13m23blge7g6s4l0tbz
+bad-list-exit 1
+Error response from daemon: No such image: p2p-ai/windows-toolkits-check:dk17
+toolkits-done

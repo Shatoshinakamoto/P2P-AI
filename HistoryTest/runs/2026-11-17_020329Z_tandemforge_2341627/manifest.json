@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9d861fcaabece6d1a2216a91656a26f30e34560a3a5082d52d9491f4377e0d3",
+   "size": 1830
+  },
+  "artifacts/dashboard-banner.png": {
+   "sha256": "96748d83afb62d06e70449f07fad8ce696bccf1d1feff105b945c36784af8e90",
+   "size": 53201
+  },
+  "artifacts/node-exec.png": {
+   "sha256": "77291a2c2be94c61a5120cc5ab7990594609021d348d560c4029a64470d12a28",
+   "size": 177980
+  },
+  "artifacts/node-insecure.png": {
+   "sha256": "7b4111c724da13620145bb7f58c1939d307b0b22e99e87e0696c864cc5faeb62",
+   "size": 150404
+  },
+  "artifacts/ui_flow.cjs": {
+   "sha256": "a472f67d52a73fdcae4fb883900ba08ab3a87f1bf25d62f632061013cf8ed002",
+   "size": 2970
+  },
+  "command.txt": {
+   "sha256": "ab0861407c2fc1cf1059bf86bb9100e266522f43b6bd882506388dd8b456f9e6",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "226a00cc55937b15cfde478d85d51c5e899b4256e476f02c32d73ba2fa2a4c0e",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "57fdf762f5939b9bb927fe72b8f5fbd87e76e75d2aa30a2a5e4b0705c0edc474",
+   "size": 1210
+  },
+  "results/summary.txt": {
+   "sha256": "18f79dc15b899f8aa19b6c94ff7eb2d783109f387a59de88907f22270943d799",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63e5d8b62a37ac288db1a9f3e71e2bdb15eb38ad84954440f980809294aa9485",
+  "run_id": "2026-11-17_020309Z_tandemforge_2341627"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "tandemforge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2341627",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:03:29Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020329Z_tandemforge_2341627",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-AI node page UI flow (Playwright, real backend)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

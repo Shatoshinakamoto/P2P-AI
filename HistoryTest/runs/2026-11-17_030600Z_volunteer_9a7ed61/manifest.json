@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6837c44f9da3ca47231b47a2ddd402a8c660fd7dc7043bc232b1dd98f3e9f1c",
+   "size": 1554
+  },
+  "command.txt": {
+   "sha256": "cb80821fc42642cf3d72ed612e7278febfe8063e64f04d54930851da47ef7651",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "41bbed8868174abe9cfd8750cb56d5a4b1905bb9b584d06c07167989c9b22d82",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "69a3fc725b7a2d4ddb427c2a180722a5038ea1b4838bacc107937c17ff3a745d",
+   "size": 313
+  },
+  "results/summary.txt": {
+   "sha256": "f34d1cdb48ffc1dfa23373134a0339d292d5d1ea0d45f0eb4cc3460346ba23a8",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d304fd17f4e96ef0164a143b5e0f500a16cc66952c97d609f866df9852b549be",
+  "run_id": "2026-11-17_030424Z_desktop_16e1629"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9a7ed613b6322bdfa675261c9882f1916afd4d58",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:06:00Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030600Z_volunteer_9a7ed61",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Website overlay keeps the Compose project valid under setup's probe profile",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

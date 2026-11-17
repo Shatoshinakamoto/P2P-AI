@@ -124,6 +124,7 @@ def test_discover_ranks_filters_and_probes(monkeypatch):
     cfg = {"discovery": "suggest", "discovery_directories": ["https://dir.example.org"], "discovery_probes": 3}
     ranked, rejected = d.discover(cfg, now=lambda: NOW)
     assert [e["gateway_id"] for e in ranked] == [gf, gs]
+    assert all(e["relays"] == [] for e in ranked)  # no reach in these adverts (ADR-026: relays only with reach)
     assert rejected[gc] == "enrollment closed (no token)"
     assert "garbage" not in json.dumps(rejected)
     ranked, rejected = d.discover({**cfg, "discovery_denylist": [gf]}, now=lambda: NOW)

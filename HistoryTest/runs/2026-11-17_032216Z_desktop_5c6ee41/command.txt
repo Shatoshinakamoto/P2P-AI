@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd P2P-AI-Desktop/core && cargo fmt --check && cargo clippy --offline --all-targets -- -D warnings 2>&1 | tail -1 && cargo test --offline 2>&1 | grep -E "^test result|FAILED"; cd ../app && npm test 2>&1 | grep -E "^# (pass|fail)"; npm run check && npm run build >/dev/null && node tests/ui-smoke.mjs | tail -1

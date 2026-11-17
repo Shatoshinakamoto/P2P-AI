@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54974f123734fb6963692b9101d45d4e907417682fc774a04fc4965e432954f3",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "44a799f629fd3b2c7a4d0e77e5714c079217158c2b38b6168ef6f92e8c33f821",
+   "size": 415
+  },
+  "environment.md": {
+   "sha256": "7a545d45e0b2c41d7e4658dd4b12e7e9f37fc5ab2eccc88d440a14beb99a9ea5",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "b91a4528dd3d6eed1793224db853b9e7bcf7d116f0b900c00f1a95c1dcaa46fb",
+   "size": 1052
+  },
+  "results/summary.txt": {
+   "sha256": "312456088ac7a12c5f8549d3fb688fb07feb51446f21976d171d90d64029e5e1",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1f80b2fa0e3ab8792bc510ed31b5ef0cec6c6c49cecff057d5aa2b8777401b9",
+  "run_id": "2026-11-17_033123Z_desktop_3064ea8"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #512",
+  "collected_utc": "",
+  "commit": "3cf65141176f3721bb4ab729266eeb552962f4f3",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:31:48Z",
+  "dirty": false,
+  "duration_s": 15.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_033148Z_desktop_3cf6514",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: Load a model on nodes (admin port step 2), core + app + UI smoke (rerun after fmt)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

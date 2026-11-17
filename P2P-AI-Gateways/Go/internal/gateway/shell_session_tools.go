@@ -353,7 +353,8 @@ func (a *nodeAttach) sessionGoneLocked(s *procSession, c *toolCall, origin strin
 	switch {
 	case p == nil || p.tokenHash != s.peerSess || a.now().Sub(p.lastSeen) > offline:
 		return newErr(409, "the node of the process session left or restarted; start the process again", "session_ended")
-	case !a.approved(p.peerID) || p.node == nil || !p.node.Trust().Meets(c.need) || !peerServesOrigin(p.caps, origin):
+	case !a.approved(p.peerID) || p.node == nil || !p.node.Trust().Meets(c.need) || !peerServesOrigin(p.caps, origin) ||
+		!hostCodeAllowed(&a.g.Cfg, p, origin):
 		return newErr(409, "the node of the process session no longer takes this key's work; start the process again", "session_ended")
 	case a.now().After(s.deadline) || a.now().Sub(s.lastOp) >= s.idle:
 		return newErr(409, "the process session ended (idle or time limit); start the process again", "session_ended")

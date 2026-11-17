@@ -570,7 +570,7 @@ func (a *nodeAttach) sandboxPeerLocked(c *toolCall, st *projectSync, origin stri
 			"("+sandboxTools[c.tool.Name].needTool+"); it needs the desktop-commander-debian12 runner image", "tool_unavailable")
 	case sessions && !p.sandbox.Sessions:
 		return nil, newErr(409, "the node that holds the copy has no sandbox runner that keeps process sessions", "tool_unavailable")
-	case !peerServesOrigin(p.caps, origin):
+	case !peerServesOrigin(p.caps, origin) || !hostCodeAllowed(&a.g.Cfg, p, origin):
 		return nil, newErr(403, "the node that holds the copy does not run jobs for this key", "origin_denied")
 	case p.runs > 0:
 		// A runner takes one job or session at a time (a run, a probe, another project's tool call or

@@ -128,6 +128,14 @@ code. It reads nothing from outside the VM.
 The rule groups are named by their resource strings, not their display names, so the commands work in every display
 language of Windows.
 
+## The toolkit install script (`oem/p2p/install-toolkits.ps1`, added 2026-11-17)
+
+install.bat step 4a runs it before the runner is set up. It reads `C:\OEM\toolkits\toolkits.lock` (the chosen lines
+of [toolkits.lock](windows-toolkits-lock.md), empty when none was chosen), checks each installer's SHA-256 again,
+installs it silently with a fixed argument list, logs each exit code to `C:\OEM\install.log`, and deletes the
+installers afterwards. A failure is logged and the prepare step goes on. `config.ps1` then adds the toolkit folders
+that exist to the runner's `P2P_SANDBOX_PATH` (a fixed list, never read from a file).
+
 ## The runner's install script (`oem/p2p/setup-runner.ps1`, part 2b)
 
 **Format.** Windows PowerShell 5.1, comment-based help, `Set-StrictMode -Version 3.0`, stop on the first error. Each

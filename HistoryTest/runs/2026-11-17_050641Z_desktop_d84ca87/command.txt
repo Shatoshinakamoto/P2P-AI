@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -eo pipefail; (cd P2P-AI-Desktop/core && cargo test --offline 2>&1 | grep -E "^test result|FAILED"); (cd P2P-AI-Desktop/app && npm test 2>&1 | grep -E "^# (pass|fail)" && npm run build >/dev/null 2>&1 && node tests/ui-smoke.mjs | tail -1); (cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/gateway/ && go test ./... 2>&1 | tail -4)

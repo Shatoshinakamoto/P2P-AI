@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "930a4861e94c0236f029365590ef1d999bf3dd02de4faa5937744459ea463308",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "d0be966ec79bdfb5a2de04a8c585ea0d1f72007137ee7a0155542d2b293cf9ec",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a656724db96c99084da71f96ecde8c43398310302129d987723375dec8ac6173",
+   "size": 130
+  },
+  "logs/dk17-site.txt": {
+   "sha256": "2d8cd005634bbaf64bf72eda5481a66bf5ab14b1837df9e4e9b6769b28abe642",
+   "size": 18247
+  },
+  "results/summary.txt": {
+   "sha256": "d002b44d0a07760f677d2fac24b6c99662241140861db572b9665fc378f93e37",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c05181bdcfc25f535423d9255f6cb77e0bc08dbbcb2b42117a1ca8fc6a8720c5",
+  "run_id": "2026-11-17_032216Z_desktop_5c6ee41"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T03:23:22Z",
+  "commit": "ceb78beb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:08:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030830Z_volunteer_ceb78be",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dk17-site.txt": {
+    "email": 2,
+    "private-ip": 14
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC dk17: website overlay after the profile fix",
+  "verdict": "pass",
+  "verdict_reason": "Website opt-in checkbox; check the dk16 fix"
+ },
+ "schema": 1
+}

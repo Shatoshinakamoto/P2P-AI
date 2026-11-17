@@ -720,6 +720,12 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if serr != nil {
 		log.Printf("node attach: peer %s sent an invalid sandbox record (%s); no runs go to it", p.peerID, serr)
 	}
+	// SECURITY: a host runner this gateway does not accept is treated as no runner, so no code
+	// path (runs, probes, workspace tools, sessions) can send it code (NIST AC-4, ADR-028).
+	if sb != nil && !runnerAccepted(&a.g.Cfg, sb) {
+		log.Printf("node attach: peer %s runs code with isolation %s, which this gateway does not accept; no code goes to it", p.peerID, sb.Isolation)
+		sb = nil
+	}
 	// The web runner's record: invalid, or a runner that is not confined to the egress proxy, means
 	// "no web access" (net_tools.go, NIST SC-7).
 	nt, nerr := parseNetCaps(b["net"])

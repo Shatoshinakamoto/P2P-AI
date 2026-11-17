@@ -150,6 +150,14 @@ try {
 
     $logPath = if ($NoSystem) { Join-Path $ConfigDir 'runner.log' } else { 'C:\p2p\log\runner.log' }
     $workDir = if ($NoSystem) { Join-Path $ConfigDir 'work' } else { 'C:\p2p\work' }
+    # The jobs' PATH: the runner's default system folders, plus each toolkit folder that exists
+    # (oem\p2p\install-toolkits.ps1). SECURITY: a fixed list of absolute folders under Program Files, which only
+    # administrators can change; nothing is read from the CD or any file for it (CWE-426, CWE-20).
+    $jobPath = @('C:\Windows\System32', 'C:\Windows', 'C:\Windows\System32\WindowsPowerShell\v1.0')
+    foreach ($t in 'Git\cmd', 'Python314', 'Python314\Scripts', 'nodejs', 'PowerShell\7') {
+        $full = Join-Path $env:ProgramFiles $t
+        if (Test-Path -LiteralPath $full -PathType Container) { $jobPath += $full }
+    }
     # The runner's settings (p2psandbox.exe --env-file; docs/commands/p2psandbox.md section "Windows").
     $lines = @(
         '# Written by config.ps1 at every start of the VM. Do not edit: the next start replaces it.',
@@ -159,7 +167,8 @@ try {
         "P2P_SANDBOX_WORK_DIR=$workDir",
         'P2P_SANDBOX_KILL_ALL=1',
         "P2P_SANDBOX_LOG_FILE=$logPath",
-        'P2P_SANDBOX_PLATFORM=auto'
+        'P2P_SANDBOX_PLATFORM=auto',
+        ('P2P_SANDBOX_PATH=' + ($jobPath -join ';'))
     )
     # Write to a temporary name, then replace, so the runner never reads half a file.
     Set-Content -Encoding ASCII -Path "$pubFile.tmp" -Value $pub

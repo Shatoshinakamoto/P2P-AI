@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10f653416dbe0bf1b7e0a2cf97181ccbb0c5a94d00e51f802d181f6b0fc08ca6",
+   "size": 3034
+  },
+  "artifacts/shots/01-setup-dark-start.jpg": {
+   "sha256": "7f2bf20ccb1c60ce56185e066b1666c9d34771698be0a4b9f3071df47901f5c0",
+   "size": 41658
+  },
+  "artifacts/shots/02-open-wrong-folder-refused.jpg": {
+   "sha256": "46c0102e290c7027fe45b81ab0b432dd3d2333c59565a8ba28f9d0e2f125944c",
+   "size": 46218
+  },
+  "artifacts/shots/03-open-setup-folder.jpg": {
+   "sha256": "dcfaaef61f352ac5913ee08f903f5c67fef718c420deb6d63663ecdefcc2591a",
+   "size": 54829
+  },
+  "artifacts/shots/04-show-command.jpg": {
+   "sha256": "2a496ed866d20c3f4da58904db2c32ed636697ff6b13df482025047c66d7e906",
+   "size": 34865
+  },
+  "artifacts/shots/05-nodes.jpg": {
+   "sha256": "ade5d34cf80b8550f07f5ede4a06283f7abd7ebcc962cc5bfabca6ca6750779b",
+   "size": 26220
+  },
+  "artifacts/shots/06-keys-light.jpg": {
+   "sha256": "425adfabde5b182a4131b7a5b7fe84dcc1c90a796175e1365fc091066fc87954",
+   "size": 22739
+  },
+  "artifacts/shots/07-node-role-home.jpg": {
+   "sha256": "d34a47d7f814db1aeaa7c69ee9f7d3f1540505f40ac1a2174ad0e6384e7d3475",
+   "size": 18575
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "72e9e16e35db1f829edaba38fbb6d9fcd02cd1b8165f9e09d436fc605e953a60",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "6f44ea07dd332b5964f59e553324d1162e73642e876b40374effe3e65617a0c4",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87b966d81f3290a3aeeee385b5cb152ce9200ed3c4bcb1df8e2598a208112945",
+  "run_id": "2026-11-16_162414Z_desktop_93ba9bd"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-16T21:42:26Z",
+  "commit": "93ba9bd0",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:40:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_164000Z_desktop_93ba9bd",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 7,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "desktop redesign R1 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "screenshots of the app window taken by screen control, 2026-11-16 ~16:40Z",
+  "title": "Desktop app R1: real window checked on the PC",
+  "verdict": "pass",
+  "verdict_reason": "every path behaved as before, in the new look"
+ },
+ "schema": 1
+}

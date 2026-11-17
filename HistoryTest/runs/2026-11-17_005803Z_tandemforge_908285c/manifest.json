@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31685874d3081a9eb420b85ec351c781495907dddd66768d1d3dcef08bb5065e",
+   "size": 2214
+  },
+  "artifacts/e2e_as_nobody.sh": {
+   "sha256": "9417ec4c257a671256f40353114add1457c65e2f1457307c04242b9b1e2c8af2",
+   "size": 919
+  },
+  "artifacts/tf_hostrun_e2e.py": {
+   "sha256": "665190ab89a546f6371d13971742bb8311eb3fde4b51e7be25240ff04f0b95bc",
+   "size": 13097
+  },
+  "command.txt": {
+   "sha256": "cd08a434964dac11ab1f45c5eb3e08b2c7daac419c77611bf76b7e0a41c1cd9b",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "8d660b173c7de19228eb1aa066987fceecf28ac6fb3618fb44c716df4c1e1f8d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "88cf42fb6bf0bbdd98dc5df301eed3604932c17cb1d53854c9e856b7d632c3a3",
+   "size": 1135
+  },
+  "results/summary.txt": {
+   "sha256": "ca0c0a57b029cbf93f7399dd095dbccef9eccc133800d28625914ffeb1b96091",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5eb2e03ee44a02a3881caf2810260ff54cfe9fe446b116ddf495caf9ba089977",
+  "run_id": "2026-11-17_005733Z_tandemforge_908285c"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "908285c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:58:03Z",
+  "dirty": false,
+  "duration_s": 7.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_005803Z_tandemforge_908285c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_hostrun_e2e.py": {
+    "secret": 4
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host runner end to end through a real P2P-AI gateway (ADR-0006 phase 4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

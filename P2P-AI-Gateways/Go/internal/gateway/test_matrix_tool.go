@@ -250,7 +250,8 @@ func (a *nodeAttach) matrixDistros(c *toolCall, skip string) (list []string, mor
 	now := a.now()
 	for _, p := range a.peers {
 		if p.node == nil || p.sandbox == nil || !p.sandbox.Inputs || now.Sub(p.lastSeen) > offline ||
-			!peerServesOrigin(p.caps, origin) || !p.node.Trust().Meets(c.need) || runnerFamily(p) != runOSLinux {
+			!peerServesOrigin(p.caps, origin) || !hostCodeAllowed(&a.g.Cfg, p, origin) || !p.node.Trust().Meets(c.need) ||
+			runnerFamily(p) != runOSLinux {
 			continue
 		}
 		plat, _ := a.routingPlatform(p, linux)

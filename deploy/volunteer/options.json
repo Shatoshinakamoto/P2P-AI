@@ -15,6 +15,10 @@
       "label": "Your own gateway"
     },
     {
+      "id": "extras",
+      "label": "Extra containers"
+    },
+    {
       "id": "join",
       "label": "Join someone else's gateway"
     },
@@ -28,7 +32,8 @@
     },
     {
       "id": "windows",
-      "label": "Windows VM"
+      "label": "Windows VM",
+      "select_all": true
     },
     {
       "id": "advanced",
@@ -43,7 +48,8 @@
     "models": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$",
     "gpus": "^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\\.[0-9]{1,2})?|none)$",
     "host": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$",
-    "https_list": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$"
+    "https_list": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$",
+    "email": "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}$"
   },
   "options": [
     {
@@ -375,6 +381,51 @@
       "needs": []
     },
     {
+      "id": "website",
+      "flag": "--website",
+      "type": "bool",
+      "group": "extras",
+      "default": false,
+      "label": "Website",
+      "hint": "Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.website.yml"
+      ],
+      "needs": [],
+      "cost": "about 1 GB of memory"
+    },
+    {
+      "id": "website-admin-email",
+      "flag": "--website-admin-email",
+      "type": "text",
+      "group": "extras",
+      "default": "",
+      "label": "Website admin e-mail",
+      "hint": "The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder.",
+      "pattern": "email",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "website",
+          "is": true
+        }
+      ]
+    },
+    {
       "id": "gateway-url",
       "flag": "--gateway-url",
       "type": "text",
@@ -506,7 +557,7 @@
       "group": "environments",
       "default": "base",
       "label": "Linux environment",
-      "hint": "The sandbox where code jobs run: a hardened container with no network, a non-root user and a read-only root. The dev-core images add compilers and tools (1 to 3 GB each).",
+      "hint": "Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB).",
       "choices": [
         {
           "value": "base",
@@ -523,6 +574,26 @@
         {
           "value": "dev-core-ubuntu2604",
           "label": "Developer tools, Ubuntu 26.04"
+        },
+        {
+          "value": "dev-data-debian12",
+          "label": "Data tools (numpy, pandas, pyarrow), Debian 12"
+        },
+        {
+          "value": "dev-systems-debian12",
+          "label": "Compiled languages (Go, Rust, clang, cmake), Debian 12"
+        },
+        {
+          "value": "dev-web-debian12",
+          "label": "Web testing (Chromium, Playwright), Debian 12"
+        },
+        {
+          "value": "desktop-commander-debian12",
+          "label": "Desktop Commander MCP server, Debian 12"
+        },
+        {
+          "value": "dev-all-debian12",
+          "label": "Everything in one image (about 5 GB), Debian 12"
         },
         {
           "value": "off",
@@ -787,6 +858,98 @@
         "min": 30,
         "max": 1440
       },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-git",
+      "flag": "--windows-git",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Git in the VM",
+      "hint": "Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-python",
+      "flag": "--windows-python",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Python in the VM",
+      "hint": "Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-node",
+      "flag": "--windows-node",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Node.js in the VM",
+      "hint": "Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-pwsh",
+      "flag": "--windows-pwsh",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "PowerShell 7 in the VM",
+      "hint": "Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there.",
       "roles": [
         "both",
         "node"

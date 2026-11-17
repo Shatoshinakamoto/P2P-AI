@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73c4141b6081699360739da6ffc3f51489da64ee87b5d00b0ab2178739f5e78d",
+   "size": 1464
+  },
+  "command.txt": {
+   "sha256": "48f7b451cfa901b29649dc34b9a0cc3582a5794f0ec2b66a0b2c6ea18bd41cd8",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "74feaf6ae7b32314ce9990b9e7343649c6adeb7ff61693852f9f160ad302d250",
+   "size": 128
+  },
+  "logs/dk17.txt": {
+   "sha256": "1159208f7930be0cce1f4fd347ab7e04d30e496f970c0f1aa3c2d34359320ed6",
+   "size": 37562
+  },
+  "results/summary.txt": {
+   "sha256": "67172520930d35b8fe460c0168395897601270b9429f2dc6fce9748cb176405c",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c05181bdcfc25f535423d9255f6cb77e0bc08dbbcb2b42117a1ca8fc6a8720c5",
+  "run_id": "2026-11-17_032216Z_desktop_5c6ee41"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T03:23:22Z",
+  "commit": "ceb78beb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:10:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031000Z_desktop_ceb78be",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC dk17: desktop app build (Linux list, toolkits, Select all, live logs, website option)",
+  "verdict": "pass",
+  "verdict_reason": "Build check of everything since dk14"
+ },
+ "schema": 1
+}

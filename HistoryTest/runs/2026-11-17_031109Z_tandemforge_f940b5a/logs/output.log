@@ -1,0 +1,261 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.18
+Run started:2026-11-17 03:11:10.995579+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: ./src/tandemforge/p2pai_node.py:82:0
+81	import stat
+82	import subprocess
+83	import sys
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: '[REDACTED:secret]'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: ./src/tandemforge/p2pai_node.py:130:13
+129	GATEWAY_FILE = "gateway.json"
+130	TOKEN_FILE = "[REDACTED:secret]"
+131	CA_FILE = "gateway-ca.pem"
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
+   Location: ./src/tandemforge/p2pai_node.py:1274:12
+1273	                )
+1274	            except Exception:  # noqa: BLE001 — status is best effort
+1275	                pass
+1276	        return out
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/confine.py:379:16
+378	            # SECURITY: only the job's own tmpfs, never the user's shared /dev/shm (CWE-668).
+379	            add("/dev/shm", write_tree, True)
+380	        for f in DEV_FILES:
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/confine.py:677:25
+676	    """
+677	    if not os.path.isdir("/dev/shm"):
+678	        return False
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:826:16
+825	    out["exec_denied"] = refused(
+826	        lambda: os.execv(p["denied_exec"], [p["denied_exec"], "-c", "exit 0"])
+827	    )
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:901:12
+900	                os._exit(EXIT_CONFINE)
+901	            os.execve(fd, argv, env)
+902	        os.execve(target, argv, env)
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:902:8
+901	            os.execve(fd, argv, env)
+902	        os.execve(target, argv, env)
+903	    except ConfineError:
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: src/tandemforge/hostrun/runner.py:46:0
+45	import stat
+46	import subprocess
+47	import sys
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:468:27
+467	                try:
+468	                    proc = subprocess.Popen(
+469	                        self.command + [json.dumps(spec), "--", resolved.path] + argv,
+470	                        stdin=subprocess.DEVNULL,
+471	                        stdout=subprocess.PIPE,
+472	                        stderr=subprocess.PIPE,
+473	                        cwd=ws,
+474	                        env=_windows_trampoline_env(),
+475	                        close_fds=True,
+476	                        creationflags=winsandbox.CREATE_NEW_PROCESS_GROUP
+477	                        | winsandbox.CREATE_NO_WINDOW,
+478	                    )
+479	                except OSError:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:488:27
+487	                try:
+488	                    proc = subprocess.Popen(
+489	                        self.command + [json.dumps(spec), "--", resolved.path] + argv,
+490	                        stdin=subprocess.DEVNULL,
+491	                        stdout=subprocess.PIPE,
+492	                        stderr=subprocess.PIPE,
+493	                        cwd=ws,
+494	                        env={"LANG": "C.UTF-8"},
+495	                        close_fds=True,
+496	                        pass_fds=(wfd,),
+497	                        start_new_session=True,
+498	                    )
+499	                except OSError:
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/runner.py:803:25
+802	        # A file in the user's shared /dev/shm that a job must not be able to read.
+803	        if os.path.isdir("/dev/shm"):
+804	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/runner.py:804:71
+803	        if os.path.isdir("/dev/shm"):
+804	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+805	            os.write(fd, b"not for jobs")
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:841:16
+840	        try:
+841	            r = subprocess.run(
+842	                command + [json.dumps(spec), "--", true, "true"],
+843	                capture_output=True,
+844	                timeout=_SELFTEST_TIMEOUT_S,
+845	                stdin=subprocess.DEVNULL,
+846	                env={"LANG": "C.UTF-8"},
+847	                start_new_session=True,
+848	            )
+849	        except (OSError, subprocess.TimeoutExpired):
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:978:16
+977	        try:
+978	            r = subprocess.run(
+979	                command + [json.dumps(spec), "--", py] + argv,
+980	                capture_output=True,
+981	                timeout=_SELFTEST_TIMEOUT_S,
+982	                stdin=subprocess.DEVNULL,
+983	                env=_windows_trampoline_env(),
+984	                creationflags=winsandbox.CREATE_NO_WINDOW,
+985	            )
+986	        except (OSError, subprocess.TimeoutExpired):
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: src/tandemforge/hostrun/winsandbox.py:60:0
+59	import socket
+60	import subprocess
+61	import sys
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/winsandbox.py:507:16
+506	            if g["sid"].startswith("S-1-15-2-"):
+507	                subprocess.run(revoke_args(g["path"], g["sid"]), capture_output=True, timeout=300, check=False)
+508	        try:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/winsandbox.py:519:16
+518	            self._write(done)
+519	            r = subprocess.run(grant_args(g, self.sid), capture_output=True, timeout=600, check=False)
+520	            if r.returncode != 0:
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/winsandbox.py:657:16
+656	            check_target(target)
+657	            r = subprocess.run([target] + argv[1:], executable=target, env=env, cwd=spec["cwd"], stdin=subprocess.DEVNULL, check=False)
+658	            return r.returncode
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/winsandbox.py:713:41
+712	    # The child-process policy refuses every new process, a shell first of all.
+713	    out["exec_denied"] = refused(lambda: subprocess.run([p["denied_exec"], "/c", "exit 0"], check=False, capture_output=True))
+714	    api = _api()
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 4847
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 16
+		Medium: 4
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 8
+		High: 12
+Files skipped (0):

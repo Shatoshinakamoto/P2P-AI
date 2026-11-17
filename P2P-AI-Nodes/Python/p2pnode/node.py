@@ -17,6 +17,7 @@ Model commands (NODE-SPEC section 3.2): ``load_model`` and ``unload_model`` run 
 order received, so a long download never stops the heartbeat loop (the gateway would otherwise take the node out of
 routing until it ended). At most ``MAX_MODEL_QUEUE`` wait (CWE-770); the policy check runs when a command's turn comes.
 """
+import http.client
 import json
 import logging
 import os
@@ -26,8 +27,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
-from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
+from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval, workspace
+from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
 from .models import DEFAULT_CATALOG, select_models
@@ -42,6 +43,10 @@ MAX_MODEL_QUEUE = 8
 MAX_WAIT_MS = 10000
 
 
+# Project-copy commands (NODE-SPEC 3.4) this node answers when workspace_root is set.
+WORKSPACE_COMMANDS = ("workspace_materialize", "workspace_drop", "workspace_prune")
+
+
 def wait_ms(interval_s):
     """The hold ``run`` asks the gateway for: the heartbeat interval in whole milliseconds, at most MAX_WAIT_MS."""
     return int(min(round(float(interval_s) * 1000), MAX_WAIT_MS))
@@ -54,7 +59,8 @@ class Node:
         self.cfg = cfg
         self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
         self.ollama = ollama or OllamaClient(cfg["ollama_url"], allow_remote=cfg["ollama_allow_remote"])
-        self.gw = Http(cfg["gateway_url"], cfg["tls"])
+        # gateway_dial: a loopback forwarder (p2preach dial) for a gateway behind NAT; TLS stays end to end (config.py).
+        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None)
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
         # Sent only on hello; never logged (CWE-532).
@@ -67,6 +73,9 @@ class Node:
         # Set while a run_job is forwarded (one at a time); sandbox_up is whether the last capabilities had a
         # sandbox record, sandbox_check when the runner was last asked (monotonic seconds; refresh_sandbox).
         self._sandbox_busy = threading.Lock()
+        # Project copies (workspace.py, NODE-SPEC 3.4): only with workspace_root set (off by default, NIST CM-7).
+        self.workspaces = (workspace.Manager(cfg["workspace_root"], cfg["workspace_max_bytes"])
+                           if cfg.get("workspace_root") else None)
         self._sandbox_up = False
         self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
@@ -213,11 +222,17 @@ class Node:
                 "self_training": selftrain.caps(self.cfg)}
         if self.platform is not None:
             caps["platform"] = self.platform
+        if self.workspaces is not None:
+            # NODE-SPEC 3.4: the gateway sends workspace_* commands only to a node that lists them here.
+            caps["workspace"] = self.workspaces.caps()
         sb = self.sandbox.info() if self.sandbox is not None else None
         if sb is not None:
             # The runner's own limits and platform record: the gateway routes run_job by these. This node downloads
-            # inputs by reference (inputs_v1); it has no workspace copies, so no workspace_v1 and no snapshots.
-            sb["node_features"] = [sandbox.RUN_INPUTS_FEATURE]
+            # inputs by reference (inputs_v1), forwards process sessions (sessions_v1) and, with project copies on,
+            # sends snapshots of them (workspace_v1).
+            sb["node_features"] = [sandbox.RUN_INPUTS_FEATURE, sandbox.SESSIONS_FEATURE]
+            if self.workspaces is not None:
+                sb["node_features"].append(workspace.SNAPSHOT_FEATURE)
             caps["sandbox"] = sb
         self._sandbox_up = sb is not None
         return caps
@@ -338,6 +353,14 @@ class Node:
             # Also forwarded unchanged: the runner checks the gateway's signature and the job id.
             self.handle_cancel_run(env, cmd)
             return
+        if ctype in ("session_open", "session_op"):
+            # Process sessions: forwarded unchanged; the runner verifies them and holds the session.
+            self.handle_session(env, cmd, ctype, body)
+            return
+        if ctype in WORKSPACE_COMMANDS and self.workspaces is not None:
+            # Project copies (NODE-SPEC 3.4); without workspace_root these end as unknown_op below.
+            self.handle_workspace(cmd, ctype, body)
+            return
         if ctype in ("load_model", "unload_model"):
             # A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
             self.enqueue_model(cmd)
@@ -409,7 +432,8 @@ class Node:
             return
         try:
             inputs, grant = sandbox.parse_run_inputs(body)
-        except sandbox.SandboxError as e:
+            ref = self._snapshot_ref(body)
+        except (sandbox.SandboxError, workspace.WorkspaceError) as e:
             self._result(cid, False, e.code, e.message)
             return
         if self.stop.is_set():
@@ -426,8 +450,9 @@ class Node:
             try:
                 data = (sandbox.fetch_run_inputs(self.gw, self._auth_headers, inputs, grant, self.stop, unauthorized)
                         if inputs else None)
-                out = self.sandbox.run(env, sandbox.wall_timeout(body), data)
-            except sandbox.SandboxError as e:
+                files = self.workspaces.snapshot(ref) if ref is not None else None
+                out = self.sandbox.run(env, sandbox.wall_timeout(body), data, files)
+            except (sandbox.SandboxError, workspace.WorkspaceError) as e:
                 self._result(cid, False, e.code, e.message)
             except Exception:
                 log.exception("run_job forward failed")
@@ -438,6 +463,122 @@ class Node:
                 self._sandbox_busy.release()
 
         threading.Thread(target=work, name="run-job", daemon=True).start()
+
+    def handle_session(self, env, cmd, ctype, body):
+        """Apply the node's own policy to a verified session_open or session_op, then forward it in the background.
+
+        Security: sandbox.session_refusal (deny by default, mode and origin rule except for close and stop; NIST CM-7,
+        AC-3); no new session once shutdown has begun; inputs by reference checked before any download, as for
+        run_job. The runner allows one session or job at a time (it answers resource_exhausted), so the node holds no
+        lock of its own and a close is never queued behind other work.
+        """
+        cid = str(cmd.get("command_id", ""))
+        refusal = sandbox.session_refusal(self.cfg, ctype, body)
+        if refusal:
+            self._result(cid, False, *refusal)
+            return
+        inputs, grant, ref = [], "", None
+        if ctype == "session_open":
+            if self.stop.is_set():
+                self._result(cid, False, "unavailable", "shutting down")
+                return
+            try:
+                inputs, grant = sandbox.parse_run_inputs(body)
+                ref = self._snapshot_ref(body)
+            except (sandbox.SandboxError, workspace.WorkspaceError) as e:
+                self._result(cid, False, e.code, e.message)
+                return
+
+        def unauthorized():
+            self.registered = False  # register again on the next cycle
+
+        def work():
+            try:
+                if ctype == "session_op":
+                    out = {"result": self.sandbox.session_op(env)}
+                else:
+                    data = (sandbox.fetch_run_inputs(self.gw, self._auth_headers, inputs, grant, self.stop,
+                                                     unauthorized) if inputs else None)
+                    files = self.workspaces.snapshot(ref) if ref is not None else None
+                    out = {"result": self.sandbox.session_open(env, data, files)}
+            except (sandbox.SandboxError, workspace.WorkspaceError) as e:
+                self._result(cid, False, e.code, e.message)
+            except Exception:
+                log.exception("%s forward failed", ctype)
+                self._result(cid, False, "internal", "sandbox call failed")
+            else:
+                self._result(cid, True, **out)
+
+        threading.Thread(target=work, name=ctype.replace("_", "-"), daemon=True).start()
+
+    def _snapshot_ref(self, body):
+        """The checked ``workspace`` field of a run_job or session_open, or None when it has none.
+
+        Raises:
+            workspace.WorkspaceError: a malformed field (``invalid_argument``). Refused before any download or lock.
+        Security: only reached with project copies on (run_job_refusal / session_refusal refuse a snapshot
+        otherwise; NIST CM-7).
+        """
+        raw = body.get("workspace")
+        if raw is None or self.workspaces is None:
+            return None
+        return workspace.parse_snapshot_ref(raw)
+
+    def handle_workspace(self, cmd, ctype, body):
+        """Run one verified workspace_materialize, workspace_drop or workspace_prune (NODE-SPEC 3.4).
+
+        Security: policy op WORKSPACE first: refused when the node is DISABLED or the origin is not served by its
+        mode, as for run_inference, because a copy holds the same kind of user data as a prompt (NIST AC-3). A
+        materialize downloads, so it runs in the background; drop and prune run at once, so a prune finishes before
+        any later command of the same heartbeat. Errors carry fixed codes and texts only (CWE-209).
+        """
+        cid = str(cmd.get("command_id", ""))
+        mode = self.cfg.get("mode", "PUBLIC")
+        if mode == "DISABLED":
+            self._result(cid, False, "permission_denied", "disabled")
+            return
+        allowed = sandbox.ORIGIN_ALLOWED.get(mode)
+        if allowed is not None and (body.get("origin") or "public") not in allowed:
+            self._result(cid, False, "permission_denied", "origin_denied")
+            return
+
+        def run(fn):
+            try:
+                res = fn()
+            except workspace.WorkspaceError as e:
+                self._result(cid, False, e.code, e.message)
+            except Exception:
+                log.exception("%s failed", ctype)
+                self._result(cid, False, "internal", "workspace command failed")
+            else:
+                self._result(cid, True, result=res)
+
+        if ctype == "workspace_materialize":
+            if self.stop.is_set():
+                self._result(cid, False, "unavailable", "shutting down")
+                return
+            threading.Thread(target=run, args=(lambda: self.workspaces.materialize(body, self._fetch_file, self.stop),),
+                             name="workspace-sync", daemon=True).start()
+        elif ctype == "workspace_drop":
+            run(lambda: self.workspaces.drop(body))
+        else:
+            run(lambda: self.workspaces.prune(body))
+
+    def _fetch_file(self, file_id, grant, size, timeout):
+        """One granted file from the gateway's node listener: ``(status, data, retry_after)``.
+
+        Security: the session token and the grant go in headers to the configured gateway only, never in a URL or a
+        log; the read stops at ``size`` + 1 bytes (CWE-400). A 401 makes the node register again.
+        """
+        hdr = dict(self._auth_headers())
+        hdr["X-P2P-Grant"] = grant
+        try:
+            status, data, wait = self.gw.download("/v1/node/files/" + file_id, hdr, size, timeout)
+        except http.client.HTTPException as e:  # a broken answer counts as an unreachable gateway
+            raise OSError("gateway answer unreadable") from e
+        if status == 401:
+            self.registered = False
+        return status, data, wait
 
     def handle_cancel_run(self, env, cmd):
         """Forward a verified cancel_run to the runner in the background; reports {"cancelled": bool}.

@@ -35,6 +35,8 @@ build-*/
 target/
 node_modules/
 dist/
+# The desktop app's UI smoke screenshots (P2P-AI-Desktop/app/tests/ui-smoke.mjs); archive them in HistoryTest instead.
+ui-smoke-shots/
 
 # Peer-node deployment files supplied by the gateway operator (token is a secret).
 deploy/peer-node/secrets/
@@ -51,6 +53,8 @@ deploy/volunteer/gateway/
 deploy/volunteer/.env
 # The volunteer's own Ollama settings saved by setup.sh --apply-ollama-settings, put back later.
 deploy/volunteer/host-ollama-settings.saved
+# Gateway settings the desktop app saved for this setup (Gateway settings page); this machine's own choices.
+deploy/volunteer/gateway-settings.env
 
 # Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
 enroll.token

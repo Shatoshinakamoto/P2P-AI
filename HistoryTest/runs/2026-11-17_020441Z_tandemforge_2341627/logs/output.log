@@ -1,0 +1,174 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.18
+Run started:2026-11-17 02:04:41.671217+00:00
+
+Test results:
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: ./src/tandemforge/p2pai_node.py:82:0
+81	import stat
+82	import subprocess
+83	import sys
+
+--------------------------------------------------
+>> Issue: [B105:hardcoded_password_string] Possible hardcoded password: '[REDACTED:secret]'
+   Severity: Low   Confidence: Medium
+   CWE: CWE-259 (https://cwe.mitre.org/data/definitions/259.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b105_hardcoded_password_string.html
+   Location: ./src/tandemforge/p2pai_node.py:130:13
+129	GATEWAY_FILE = "gateway.json"
+130	TOKEN_FILE = "[REDACTED:secret]"
+131	CA_FILE = "gateway-ca.pem"
+
+--------------------------------------------------
+>> Issue: [B110:try_except_pass] Try, Except, Pass detected.
+   Severity: Low   Confidence: High
+   CWE: CWE-703 (https://cwe.mitre.org/data/definitions/703.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b110_try_except_pass.html
+   Location: ./src/tandemforge/p2pai_node.py:1266:12
+1265	                )
+1266	            except Exception:  # noqa: BLE001 — status is best effort
+1267	                pass
+1268	        return out
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/confine.py:372:16
+371	            # SECURITY: only the job's own tmpfs, never the user's shared /dev/shm (CWE-668).
+372	            add("/dev/shm", write_tree, True)
+373	        for f in DEV_FILES:
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/confine.py:670:25
+669	    """
+670	    if not os.path.isdir("/dev/shm"):
+671	        return False
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:819:16
+818	    out["exec_denied"] = refused(
+819	        lambda: os.execv(p["denied_exec"], [p["denied_exec"], "-c", "exit 0"])
+820	    )
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:894:12
+893	                os._exit(EXIT_CONFINE)
+894	            os.execve(fd, argv, env)
+895	        os.execve(target, argv, env)
+
+--------------------------------------------------
+>> Issue: [B606:start_process_with_no_shell] Starting a process without a shell.
+   Severity: Low   Confidence: Medium
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b606_start_process_with_no_shell.html
+   Location: src/tandemforge/hostrun/confine.py:895:8
+894	            os.execve(fd, argv, env)
+895	        os.execve(target, argv, env)
+896	    except ConfineError:
+
+--------------------------------------------------
+>> Issue: [B404:blacklist] Consider possible security implications associated with the subprocess module.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess
+   Location: src/tandemforge/hostrun/runner.py:46:0
+45	import stat
+46	import subprocess
+47	import sys
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:418:23
+417	            try:
+418	                proc = subprocess.Popen(
+419	                    self.command + [json.dumps(spec), "--", resolved.path] + argv,
+420	                    stdin=subprocess.DEVNULL,
+421	                    stdout=subprocess.PIPE,
+422	                    stderr=subprocess.PIPE,
+423	                    cwd=ws,
+424	                    env={"LANG": "C.UTF-8"},
+425	                    close_fds=True,
+426	                    pass_fds=(wfd,),
+427	                    start_new_session=True,
+428	                )
+429	            except OSError:
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/runner.py:699:25
+698	        # A file in the user's shared /dev/shm that a job must not be able to read.
+699	        if os.path.isdir("/dev/shm"):
+700	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: src/tandemforge/hostrun/runner.py:700:71
+699	        if os.path.isdir("/dev/shm"):
+700	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+701	            os.write(fd, b"not for jobs")
+
+--------------------------------------------------
+>> Issue: [B603:subprocess_without_shell_equals_true] subprocess call - check for execution of untrusted input.
+   Severity: Low   Confidence: High
+   CWE: CWE-78 (https://cwe.mitre.org/data/definitions/78.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html
+   Location: src/tandemforge/hostrun/runner.py:737:16
+736	        try:
+737	            r = subprocess.run(
+738	                command + [json.dumps(spec), "--", true, "true"],
+739	                capture_output=True,
+740	                timeout=_SELFTEST_TIMEOUT_S,
+741	                stdin=subprocess.DEVNULL,
+742	                env={"LANG": "C.UTF-8"},
+743	                start_new_session=True,
+744	            )
+745	        except (OSError, subprocess.TimeoutExpired):
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 4143
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 9
+		Medium: 4
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 8
+		High: 5
+Files skipped (0):

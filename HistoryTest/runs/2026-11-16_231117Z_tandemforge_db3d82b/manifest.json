@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b769096eccdb73d96e5547258991f6f95f7b0f43f43713cddee4f8f2ac261b88",
+   "size": 2283
+  },
+  "artifacts/tf_node_e2e.py": {
+   "sha256": "128853331077b824bd497aac69d9bf812301aba9db13f082264c4768fccd46a8",
+   "size": 9769
+  },
+  "command.txt": {
+   "sha256": "4490b9578f828e9057fd9cf635d588b99053b4f93d6f77f7db543630c32216d3",
+   "size": 320
+  },
+  "environment.md": {
+   "sha256": "61dad496fbe95b57629267eecdb83cb15f1efec78febabf2aa130c2fe844551a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "6a6e2d548ff9e46cf2fdd53816917c987636d7d3698d4f21dcdc6839115b2cbd",
+   "size": 685
+  },
+  "results/summary.txt": {
+   "sha256": "3d6e051865e203fb520c1fe9e32b20b63689d69210a6accb0d0d0c8a3dc4837c",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "09839298048d0bafb710507bca264f6cb1e4d9f4b8ffb749ccfdaf92e2c51f20",
+  "run_id": "2026-11-16_231002Z_tandemforge_db3d82b"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "db3d82b",
+  "count_unit": "",
+  "date_utc": "2026-11-16T23:11:17Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "1940ab2",
+  "id": "2026-11-16_231117Z_tandemforge_db3d82b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_node_e2e.py": {
+    "secret": 4
+   }
+  },
+  "requested_by": "TandemForge interop thread, phase 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge inference-only node against a real Go gateway with TLS, pin and approval (ADR-0006 phase 2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

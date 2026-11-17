@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86afc4ab2627cfbe07c8ca40911b63a7b30ceb5708f8ed3a01bd8c7fc857772b",
+   "size": 2528
+  },
+  "artifacts/ui-smoke-shots/audit-dark.png": {
+   "sha256": "0d32bf4d477e623211d5d75197595ee22ca12a935f97d351d7119d29479e3ceb",
+   "size": 85952
+  },
+  "artifacts/ui-smoke-shots/containers-light.png": {
+   "sha256": "304b277ab82d5180dcea9afdf7443dbed95fa2c50ed67a3f41de25b60c0b4f45",
+   "size": 119482
+  },
+  "artifacts/ui-smoke-shots/home-light.png": {
+   "sha256": "0757631d0dd0d286d0fb45623e4703d627360bf568b087d82f341a082719600f",
+   "size": 59343
+  },
+  "artifacts/ui-smoke-shots/keys-dark.png": {
+   "sha256": "baec99705a661aba82f286db908c24ce884cebfdc994bb8fdb1c75669ba15986",
+   "size": 107011
+  },
+  "artifacts/ui-smoke-shots/nodes-dark.png": {
+   "sha256": "67f46227c65ac4ee4fb63ad82ab51fdacda8986df1e3cb5d3fc709114989fc68",
+   "size": 126967
+  },
+  "artifacts/ui-smoke-shots/nodes-light.png": {
+   "sha256": "8a7141c19701cc6d224a616acb1bca129c4765a8902ad54e6168674b460554f2",
+   "size": 125104
+  },
+  "artifacts/ui-smoke-shots/overview-dark.png": {
+   "sha256": "68b14935c94c8543ffb66e6492b1bb2d6d6dd470eefce5099d1298a51b45cc31",
+   "size": 108834
+  },
+  "artifacts/ui-smoke-shots/overview-light.png": {
+   "sha256": "f0f309441f727a5063b30842f78cf0d14cb0577fd914f242fd3cc80d0bcaad35",
+   "size": 107481
+  },
+  "artifacts/ui-smoke-shots/setup-light.png": {
+   "sha256": "94b6ceef5da5e78e52e48ae298584935caee1b910d044c626e0f08c7c23033ff",
+   "size": 180646
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e9227e00eb32651b4809bf7c394a51de10a58e486be2e7d23fdac2b04621a117",
+   "size": 121
+  },
+  "logs/smoke.txt": {
+   "sha256": "6e489107b731a2c9d28dfc7adccc47085282c40fa3b04987d1a64d72595ce2f2",
+   "size": 1797
+  },
+  "results/summary.txt": {
+   "sha256": "2a5a3614a731ee4df1dc6fcdad072245361f0bc5c49034f35fec7534889ee246",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5a6b3255a5a1c84d0e7c0e10a40abca9b57f20931c5c904cbfd21d7e513a44d1",
+  "run_id": "2026-11-16_225735Z_desktop_cfaf0c2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-16T22:57:35Z",
+  "commit": "cfaf0c21",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:57:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_225735Z_desktop_cfaf0c2-2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R2: UI smoke test, 26 of 26 (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "all checks pass in both themes"
+ },
+ "schema": 1
+}

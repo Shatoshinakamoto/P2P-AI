@@ -1,0 +1,17 @@
+PASS mock Ollama up
+PASS p2preach keygen gave a relay name (03bcbb558b74...)
+PASS gateway started (TLS names the relay name, approval on)
+PASS relay listening
+PASS relay join file imported
+PASS node and relay agent started
+PASS gateway sees the node attached through the relay
+PASS no work before approval (HTTP 503)
+PASS operator approved the peer id (HTTP 200)
+PASS chat through the gateway answered by the node behind the relay ('hi there')
+PASS relay log has no token or prompt
+PASS node and relay agent stopped
+cycle failed: ('certificate pin mismatch',)
+cycle failed: ('certificate pin mismatch',)
+cycle failed: ('certificate pin mismatch',)
+PASS wrong pin through the relay: never registered
+work folder: <tmp>/tf-reach-e2e-9vmrm5_b

@@ -1,0 +1,17 @@
+PASS start disabled without consent
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.fill: Error: strict mode violation: getByLabel('Program path') resolved to 2 elements:
+    1) <input aria-label="Program path" value="/usr/bin/python3.13" placeholder="/usr/bin/python3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-tandem-500/50 focus:border-transparent transition-all disabled:opacity-50"/> aka getByRole('textbox', { name: 'Program path' }).first()
+    2) <input value="" aria-label="Program path" placeholder="/usr/bin/python3" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-tandem-500/50 focus:border-transparent transition-all disabled:opacity-50"/> aka getByRole('textbox', { name: 'Program path' }).nth(1)
+
+Call log:
+[2m  - waiting for getByLabel('Program path')[22m
+
+    at /tmp/claude-0/-home-user/7297304c-2bc3-5632-87fd-05ab92061700/scratchpad/ui_flow.cjs:16:38 {
+  log: [ "  - waiting for getByLabel('Program path')" ]
+}
+
+Node.js v22.23.4

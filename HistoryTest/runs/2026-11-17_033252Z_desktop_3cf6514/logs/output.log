@@ -1,0 +1,19 @@
+gateway and app commit 3cf65141
+
+running 3 tests
+test failed_pull_returns_each_target ... status=failed results=[PullTarget { target: "local", ok: false, error: "pull_failed" }]
+ok
+test second_pull_while_one_runs_gets_a_plain_message ... second pull: another pull is still running on this gateway; try again when it ends
+ok
+test slow_local_pull_outlasts_the_short_timeout ... status=success results=[PullTarget { target: "local", ok: true, error: "" }] after 14.0 s
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.02s
+
+--- gateway log (pull lines)
+2026/11/17 03:32:54 pull: admin key admin-root requested model refuse-me:1b on 0 node(s), local=true
+2026/11/17 03:32:54 pull: model refuse-me:1b on local ok=false error=pull_failed
+2026/11/17 03:32:54 pull: admin key admin-root requested model live-test:1b on 0 node(s), local=true
+2026/11/17 03:33:08 pull: model live-test:1b on local ok=true error=
+2026/11/17 03:33:08 pull: admin key admin-root requested model live-test:1b on 0 node(s), local=true
+2026/11/17 03:33:22 pull: model live-test:1b on local ok=true error=

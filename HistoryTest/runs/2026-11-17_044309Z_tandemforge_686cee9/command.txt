@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+semgrep scan --config p/python --error --metrics=off src/tandemforge/hostrun/spec.py src/tandemforge/hostrun/server.py src/tandemforge/hostrun/runner.py src/tandemforge/hostrun/session.py src/tandemforge/p2pai_node.py src/tandemforge/api/p2pai_node_routes.py

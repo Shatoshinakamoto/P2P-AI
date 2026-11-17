@@ -42,6 +42,13 @@ cd deploy/volunteer
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
 
+## Extra containers
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Website | `--website` | off | on or off | **Experimental.** Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory. **Cost:** about 1 GB of memory. Roles: both, gateway. |
+| Website admin e-mail | `--website-admin-email` | none | text | **Experimental.** The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder. Roles: both, gateway. |
+
 ## Join someone else's gateway
 
 | Choice | Flag | Default | Values | What it does |
@@ -58,7 +65,7 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | The sandbox where code jobs run: a hardened container with no network, a non-root user and a read-only root. The dev-core images add compilers and tools (1 to 3 GB each). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
+| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
 | Docker compose tests | `--docker-tests` | off | on or off | **Experimental.** A broker starts tested compose stacks on this computer's Docker with no network and removes them afterwards. It is the one container that holds the Docker socket. **Opens:** A broker container gets this computer's Docker socket (no network, runs only signed tests). **Needs:** linux-engine, docker-26. Roles: both, node. |
 
 ## Internet tools
@@ -78,6 +85,10 @@ cd deploy/volunteer
 | VM cores | `--windows-cpus` | `4` | 1 to 64 | **Experimental.** CPU cores for the Windows VM. Roles: both, node. |
 | VM disk (GB) | `--windows-disk` | `64` | 64 to 2048 | **Experimental.** The VM's disk. It grows as Windows writes, up to this size. Roles: both, node. |
 | Install time limit (minutes) | `--windows-prepare-minutes` | `240` | 30 to 1440 | **Experimental.** How long the one-time download and install may take before setup gives up. Roles: both, node. |
+| Git in the VM | `--windows-git` | off | on or off | **Experimental.** Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256. Roles: both, node. |
+| Python in the VM | `--windows-python` | off | on or off | **Experimental.** Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
+| Node.js in the VM | `--windows-node` | off | on or off | **Experimental.** Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
+| PowerShell 7 in the VM | `--windows-pwsh` | off | on or off | **Experimental.** Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there. Roles: both, node. |
 
 ## Advanced
 

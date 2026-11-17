@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "460a323ff72c7c0fefa428a4d8381c2d299845ce2f4a17da2af1e0e0c4ff35f4",
+   "size": 2152
+  },
+  "artifacts/run_as_nobody.sh": {
+   "sha256": "9a3e460988c550c8cbedad2371cbcd8c50241909e347fdd39b939ecc87ca6180",
+   "size": 870
+  },
+  "command.txt": {
+   "sha256": "01da8f2b8af047f5415351beea34245de615db9699e612c641cd2c2d63cbc298",
+   "size": 238
+  },
+  "environment.md": {
+   "sha256": "511c53086b225d2e71fc708265439026ba18c9316432855aaee4bd85234c3594",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "bde2856985654dd9e176002bbd47ca5f8a855750c2b1f28d3101cb6eb38da26c",
+   "size": 423
+  },
+  "results/summary.txt": {
+   "sha256": "4c42bae8e6a5a754631af4cdf9c8e4749c05d92b703afed24c1fc95a9253f33d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b6e2879eb348f273087163e13ff4f68097788dd060680c3a31cda69ddbbd91c",
+  "run_id": "2026-11-17_005613Z_tandemforge_908285c"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "908285c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:57:33Z",
+  "dirty": false,
+  "duration_s": 19.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_005733Z_tandemforge_908285c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host runner tests as an ordinary user: OS sandbox escape tests (ADR-0006 phase 4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

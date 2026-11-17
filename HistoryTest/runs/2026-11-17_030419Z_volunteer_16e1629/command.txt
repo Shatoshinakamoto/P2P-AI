@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/volunteer_options.py check && python3 scripts/test_volunteer_roles.py && python3 scripts/check-dockerfile-pins.py | grep -E "windows-vm|check-dockerfile"

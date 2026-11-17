@@ -1,0 +1,6 @@
+<host>\<user>
+RESULT {"rc": 0, "rc_hex": "0x0", "last_error": 0}
+
+--stderr--
+
+rc=0

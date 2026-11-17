@@ -1,0 +1,11 @@
+id: 2026-11-17_031109Z_tandemforge_f940b5a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.5
+commit: f940b5a
+machine: cloud

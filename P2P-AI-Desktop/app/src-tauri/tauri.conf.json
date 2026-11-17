@@ -14,9 +14,11 @@
     "windows": [
       {
         "title": "P2P-AI",
-        "width": 1000,
-        "height": 760,
-        "resizable": true
+        "width": 1200,
+        "height": 820,
+        "resizable": true,
+        "minWidth": 900,
+        "minHeight": 600
       }
     ],
     "security": {

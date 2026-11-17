@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "463d15eef207c6ba4b7f2b603c78c6213af0fe2899218baca664d64190d1a775",
+   "size": 1773
+  },
+  "command.txt": {
+   "sha256": "16fc220fcdfd8de0d8523df2581f29997d3bb4973e75010cd7c0b502e8c90192",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "54ffb4a1d63ef52274c9f33748f5b13cddf605561beb998dd0fd9c713a28394c",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "dccb720d7dc0422c12a0eeea5c07086fc069507df55d3a636b440e7e068b13c9",
+   "size": 1083
+  },
+  "results/summary.txt": {
+   "sha256": "91770335f2f547d64a5fc931e92959c9b52533bbe8945e9e8072bbca8c2fd54a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12c96c6a1f1164ebe31bb7e88c81e3fe5a37e5ce32424ee1fe5cde9ae0b1584a",
+  "run_id": "2026-11-16_231117Z_tandemforge_db3d82b"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "d26ae899a1d7089ca64e489fd6479bbec686253c",
+  "count_unit": "",
+  "date_utc": "2026-11-16T23:49:40Z",
+  "dirty": false,
+  "duration_s": 150.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_234940Z_node-python_d26ae89",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 869,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread, phase 3",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite with gateway_dial and relays in discovery entries",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

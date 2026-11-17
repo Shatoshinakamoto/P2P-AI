@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69ee06f809a65529b97b85ef0c0bf07604734bc4412edf477ec5ed95b473ae85",
+   "size": 1577
+  },
+  "artifacts/doc_linkcheck.py": {
+   "sha256": "804cf6148a1cb7d41a155b477f3f1574aa34bee75c7ec257109d139f44e9ba5e",
+   "size": 828
+  },
+  "command.txt": {
+   "sha256": "1752f1c50113728f76b8bb998a4817a0d902384065055d98b7e9d0d4b7812f7b",
+   "size": 258
+  },
+  "environment.md": {
+   "sha256": "2a68490be02b1b9ef48f6a59cfadc5803d702855d77ef1cbb7ad5ea269822237",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "24b9e6c36c0dff0c675ef1cd1304848292eb5297ab41c74b349694566f1b1cc9",
+   "size": 27
+  },
+  "results/summary.txt": {
+   "sha256": "8312d5e486857742cb4e52087d3e7c762e75310d11f4fddc8108fd46ad936082",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca40b52492bc5b1ddf3fd89d4cfc208079568ed3b7da5a38b42ee53fce88d1bb",
+  "run_id": "2026-11-16_151549Z_docs_86dc692"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "PR 512",
+  "collected_utc": "",
+  "commit": "013145c45e3ffbeafc3684df298fb1ee9e55bd65",
+  "count_unit": "",
+  "date_utc": "2026-11-16T15:44:08Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_154408Z_docs_013145c",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check after recording ADR-026",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b37dcafafc3ea56c3f3df1d99ae6bd82143876091a1f2047e21c2ace0c8a3dd7",
+   "size": 1824
+  },
+  "command.txt": {
+   "sha256": "8bd0d964f5aef4f3361ddbfd29e00eb2340d35d5e84707f21fb0ddcc2d6abe40",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "81450c26f11d7af12b1ef57f1e0054486762ef08229f02c999a4cdf53faf6988",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "9183fcd0a83c6d9936f900ad27672cde71c823971ef649073ca81b0c3acf9dd2",
+   "size": 271
+  },
+  "projects/input/compose-precedence.sh": {
+   "sha256": "3a5ae5ca466e30777324972657f48d5889cbfd3b8f941715d5522b16e303ef4e",
+   "size": 959
+  },
+  "results/summary.txt": {
+   "sha256": "3383233319694aaaa743fb99e33dd4086f0f594440c72e921ad91a702a29112b",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c7a473a284cc7c292390e165cf32cc0d2878d57c6d49720a0067558621f2236",
+  "run_id": "2026-11-17_020245Z_gateway_c226d6f"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c226d6f24ef7322f5bc688412dfd5c1fdacd341c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:04:46Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020446Z_volunteer_c226d6f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "compose.yml loads gateway-settings.env and keeps its own settings on top",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

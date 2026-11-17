@@ -1,0 +1,244 @@
+/**
+ * ipc.ts -- one typed wrapper per Rust command of the desktop app (src-tauri/src/main.rs).
+ *
+ * Purpose: the React views call these functions instead of `invoke` with loose strings, so a command name or argument
+ * name cannot be mistyped in a view. The Rust core is the authority: it checks every argument against its allow-lists
+ * before anything runs (CWE-20, ASVS V5.1), so nothing here is a security check.
+ * Trust boundary: the webview and the Rust core (Tauri IPC, limited by capabilities/default.json to these commands).
+ * Security: no secret ever comes back through these calls. The join file's token and new API keys stay in Rust and in
+ * owner-only files (CWE-522, CWE-532); errors from Rust name the problem, never a secret.
+ * Dependencies: @tauri-apps/api (pinned in package.json) for invoke and Channel.
+ */
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type { RequestDto, Value } from "./model.ts";
+import type { RunResult } from "./view.ts";
+
+/** The outcome of one command: its value, or the error text from Rust. */
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+/** Runs one command and turns a thrown error into an Outcome, so views never see an unhandled rejection. */
+async function call<T>(cmd: string, args: Record<string, unknown>): Promise<Outcome<T>> {
+  try {
+    return { ok: true, value: await invoke<T>(cmd, args) };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+export interface HostReport { docker: string | null; ollama: string | null }
+export interface CurrentSetup { role: string; values: Record<string, Value> }
+export interface IssuedJoin { gateway_id: string; gateway_url: string; expires: string; path: string }
+export interface AttachedNode {
+  peer_id: string; node_name: string; routed: boolean; approved: boolean | null;
+  claimed: { vram_gb: number; ram_gb: number; cpu_cores: number }; models: string[]; last_seen_s: number;
+}
+export interface NodeList { approval_required: boolean; nodes: AttachedNode[] }
+export interface KeyRow { id: string; name: string; role: string; monthly_cap: number | null; min_trust: string; total_tokens: number; requests: number }
+
+/** Reads deploy/volunteer/options.json from the setup folder (checked in Rust). */
+export const loadOptions = (dir: string) => call<string>("load_options", { dir });
+/** An existing setup's role and choices, read back from its .env, or null for a new folder. */
+export const currentSetup = (dir: string) => call<CurrentSetup | null>("current_setup", { dir });
+/** Docker's and a local Ollama's versions. */
+export const checkHost = () => call<HostReport>("check_host", {});
+/** The setup argument list the request would run (no token in it; the token goes on standard input). */
+export const previewCommand = (dir: string, request: RequestDto) => call<string[]>("preview_command", { dir, request });
+/** Imports a join file; the token is kept in Rust and only non-secret fields come back. */
+export const importJoin = (path: string) => call<Record<string, Value>>("import_join", { path });
+/** Writes a join file for a volunteer (owner-only), valid for `hours`. */
+export const issueJoin = (dir: string, hours: number, path: string) => call<IssuedJoin>("issue_join", { dir, hours, path });
+/** The nodes attached to this setup's gateway. */
+export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
+/** Approves or revokes one node, with an optional trust level for approvals. */
+export const setApproval = (dir: string, peerId: string, approve: boolean, trust: string) =>
+  call<null>("set_approval", { dir, peerId, approve, trust });
+/** One target of a model pull: `peer:<id>` or `local`, and a short error code when it failed. */
+export interface PullTarget { target: string; ok: boolean; error: string }
+/** A model pull's answer: success, partial or failed, with every target. */
+export interface Pulled { status: "success" | "partial" | "failed"; model: string; digest: string; results: PullTarget[] }
+/** Loads a model on chosen attached nodes (and the gateway's own Ollama when `local`); can take many minutes. */
+export const pullModel = (dir: string, model: string, digest: string, peerIds: string[], local: boolean) =>
+  call<Pulled>("pull_model", { dir, model, digest, peerIds, local });
+/** The gateway's API keys with this month's use. */
+export const listKeys = (dir: string) => call<KeyRow[]>("keys", { dir });
+/** Makes a user key and writes it to `path` (owner-only); the key itself never comes back. */
+export const createKey = (dir: string, name: string, cap: number | null, trust: string, path: string) =>
+  call<KeyRow>("create_key", { dir, name, cap, trust, path });
+/** Deletes one user key. */
+export const deleteKey = (dir: string, id: string) => call<null>("delete_key", { dir, id });
+/** Changes a user key's monthly cap (null: the gateway's default) and lowest node trust ("" for the default). */
+export const updateKey = (dir: string, id: string, cap: number | null, trust: string) =>
+  call<null>("update_key", { dir, id, cap, trust });
+/** Container status of this setup. */
+export const status = (dir: string) => call<RunResult>("status", { dir });
+/** Starts or stops this setup's containers. */
+/**
+ * Starts or stops this setup's containers; `onLine` gets each output line as Docker prints it (masked in Rust).
+ * Security: lines are shown as React text only (CWE-79); the caller keeps a bounded number (CWE-400).
+ */
+export function compose(dir: string, action: "start" | "stop", onLine: (line: string) => void): Promise<Outcome<RunResult>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<RunResult>("compose", { dir, action, onLine: lines });
+}
+
+/** One container of this setup (`docker compose ps`), names allow-listed in Rust. */
+export interface ContainerRow { service: string; state: string; status: string; health: string; image: string }
+/** This setup's containers. Read-only. */
+export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
+/** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */
+export const containerLogs = (dir: string, service: string, lines: number) =>
+  call<string>("container_logs", { dir, service, lines });
+/**
+ * Streams one service's log as it grows: the newest 200 lines, then each new line to `onLine` (masked and bounded in
+ * Rust). One stream at a time; it stops on `stopLogs`, a new `followLogs`, the container's end or after 30 minutes.
+ */
+export function followLogs(dir: string, service: string, onLine: (line: string) => void): Promise<Outcome<number>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<number>("follow_logs", { dir, service, onLine: lines });
+}
+/** Stops the running log stream, if any. */
+export const stopLogs = () => call<null>("stop_logs", {});
+
+export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number; state: string; cluster: string }
+export interface ModelUse { model: string; tokens: number }
+export interface UsageHour { start: number; tokens: number; requests: number }
+export interface Overview {
+  version: string; routing_mode: string; uptime_s: number; nodes: StatusNode[];
+  hours: UsageHour[]; top_models: ModelUse[]; top_keys: { key_id: string; tokens: number }[]; replica_only: boolean;
+}
+export interface JobRow {
+  id: string; state: string; stage: string; progress: number; eta_s: number; tier: string; model: string;
+  trust: string; owner_key_id: string; age_s: number;
+}
+export interface Jobs { jobs: JobRow[]; running: number; replica_only: boolean }
+export interface AuditRow {
+  at: number; kind: string; method: string; path: string; key_id: string; ip: string; status: number; subject: string; replica: string;
+}
+export interface Audit { events: AuditRow[]; replica_only: boolean }
+/** The gateway at a glance (status, nodes, 24 hours of tokens). Read-only; the admin key stays in Rust. */
+export const gatewayOverview = (dir: string) => call<Overview>("gateway_overview", { dir });
+/** A node a rebalance moved to another cluster. */
+export interface Moved { node: string; from: string; to: string }
+/** Re-evaluates every node's cluster and prunes long-dead nodes (admin action, ported from the website). */
+export const gatewayRebalance = (dir: string) => call<Moved[]>("gateway_rebalance", { dir });
+/** Drains, quarantines or readies one node (admin action; Rust allow-lists both values). */
+export const setNodeState = (dir: string, node: string, state: "draining" | "quarantined" | "ready") =>
+  call<null>("set_node_state", { dir, node, state });
+/** The gateway's newest jobs. Read-only. */
+export const gatewayJobs = (dir: string) => call<Jobs>("gateway_jobs", { dir });
+/** The gateway's admin audit log. Read-only. */
+export const gatewayAudit = (dir: string) => call<Audit>("gateway_audit", { dir });
+
+export interface ToolRow {
+  tool: string; toolkit: string; kind: string; calls: number; ok: number; tool_errors: number; refused: number;
+  approved: number; rejected: number; expired: number; avg_ms: number; max_ms: number; last_at: number;
+}
+export interface ToolCall { at: number; tool: string; outcome: string; ms: number; source: string }
+export interface ToolStats { since: number; calls: number; tool_errors: number; refused: number; tools: ToolRow[]; recent: ToolCall[] }
+export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number }
+export interface ModelCatalog {
+  enabled: boolean; auto_provision: boolean; models: CatalogModel[]; allowed_sources: string[];
+  provisioning: { peer_id: string; model: string }[];
+}
+/** The gateway's toolkit call counters and newest calls (no arguments). Read-only. */
+export const gatewayTools = (dir: string) => call<ToolStats>("gateway_tools", { dir });
+/** The gateway's model catalog and pulls in progress. Read-only. */
+export const gatewayModels = (dir: string) => call<ModelCatalog>("gateway_models", { dir });
+
+// ---- R2 slice 3: more read-only gateway views (core insight.rs). Strings are bounded and cleaned in Rust.
+
+/** One node the scheduler could use, with its score broken down. */
+export interface Candidate {
+  node: string; cluster: string; state: string; score: number; affinity: number; headroom: number; queue: number;
+  speed: number; health: number; latency: number; resident: boolean; free_after_gb: number; inflight: number;
+  tokens_per_s: number; evicts: string[];
+}
+/** The scheduler's explanation for one model. */
+export interface Explain {
+  model: string; need_gb: number; trust: string; candidates: Candidate[];
+  excluded: { node: string; cluster: string; trust: string; reason: string }[]; order: string;
+}
+/** Asks which node the scheduler would use and why; a dry run. `trust` is "", private, trusted or public. */
+export const gatewayExplain = (dir: string, model: string, trust: string) =>
+  call<Explain>("gateway_explain", { dir, model, trust });
+
+export interface MissionRow {
+  id: string; kind: string; project_id: string; key_id: string; state: string; reason: string; goal: string; model: string;
+  cycle: number; max_cycles: number; tokens: number; checks_passed: number; checks_total: number; tasks_done: number;
+  tasks_total: number; waiting_approval: boolean; updated_at: number;
+}
+export interface Missions {
+  enabled: boolean; disabled: boolean; states: { name: string; n: number }[]; cycles: number; tokens: number;
+  tokens_today: number; tokens_per_day_cap: number; missions: MissionRow[];
+}
+export interface AgentRunRow {
+  id: string; key_id: string; project_id: string; model: string; state: string; error: string; steps: number; max_steps: number;
+  tool_calls: number; tokens: number; tools: string[]; waiting_tool: string; created_at: number; finished_at: number;
+}
+export interface AgentRuns { enabled: boolean; states: { name: string; n: number }[]; waiting_approval: number; runs: AgentRunRow[] }
+/** Every key's agent runs, summaries only (no prompt, result or arguments). Read-only. */
+export const gatewayAgentRuns = (dir: string) => call<AgentRuns>("gateway_agent_runs", { dir });
+
+/** Every mission on the gateway. Read-only. */
+export const gatewayMissions = (dir: string) => call<Missions>("gateway_missions", { dir });
+
+export interface SelfTraining {
+  paused: boolean; eval_hours: number; in_flight: number; sent: number; completed: number; refused: number; timeouts: number;
+  scores: { model: string; environment: string; trust: string; tasks: number; passed: number; pass_rate: number; last_at: number }[];
+}
+export interface Experimental {
+  missions_available: boolean; autopilot_available: boolean; disabled: boolean; max_active: number; max_cycles: number;
+  max_hours: number; tokens_per_day: number; self_training: SelfTraining | null;
+}
+/** The experimental features and their state. Read-only. */
+export const gatewayExperimental = (dir: string) => call<Experimental>("gateway_experimental", { dir });
+
+export interface MemberLink {
+  state: string; hub_url: string; hub_id: string; member_id: string; in_flight: number; last_error: string;
+  last_heartbeat_at: string; monthly_tokens: number; max_concurrent: number; prompt_tokens: number;
+  completion_tokens: number; requests: number;
+}
+export interface HubMember {
+  member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; cluster: string;
+  entries: number; in_flight: number;
+}
+export interface Federation {
+  member: MemberLink | null;
+  hub: { hub_id: string; listen: string; pending: number; approved: number; revoked: number; connected: number; tokens: number; members: HubMember[] } | null;
+  discovery: { gateway_id: string; enrollment: string; directories: number } | null;
+}
+/** How this gateway is linked to others. Read-only. */
+export const gatewayFederation = (dir: string) => call<Federation>("gateway_federation", { dir });
+
+export interface Setting {
+  key: string; group: string; kind: string; default: string; min: number | null; max: number | null; options: string[]; help: string;
+}
+export interface Settings { settings: Setting[]; presets: { id: string; name: string; help: string; values: [string, string][] }[] }
+/** Every gateway setting with help text, and the presets. Never current values. */
+export const gatewaySettings = (dir: string) => call<Settings>("gateway_settings", { dir });
+export interface Check { valid: boolean; key: string; error: string; note: string }
+/** Runs the gateway's own rules on proposed settings; saves nothing. Secrets are refused in Rust. */
+export const checkSettings = (dir: string, pairs: [string, string][]) => call<Check>("check_settings", { dir, pairs });
+
+/** This setup's saved gateway settings, and the names compose.yml sets itself (those cannot be saved). */
+export interface SavedSettings { values: [string, string][]; managed: string[] }
+export const gatewaySavedSettings = (dir: string) => call<SavedSettings>("gateway_saved_settings", { dir });
+export interface SaveResult { saved: boolean; check: Check; values: [string, string][] }
+/**
+ * Saves checked settings to this setup's gateway-settings.env (an empty value removes one); they apply on the next Start.
+ * Security: the gateway checks the merged set first, and Rust refuses secret, Compose-managed and unsafe values.
+ */
+export const saveGatewaySettings = (dir: string, pairs: [string, string][]) =>
+  call<SaveResult>("save_gateway_settings", { dir, pairs });
+
+/**
+ * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).
+ * Security: the lines are shown as React text only (CWE-79); the view keeps a bounded number (CWE-400).
+ */
+export function runSetup(dir: string, request: RequestDto, onLine: (line: string) => void): Promise<Outcome<RunResult>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<RunResult>("run_setup", { dir, request, onLine: lines });
+}

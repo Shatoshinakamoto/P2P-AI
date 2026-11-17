@@ -822,13 +822,106 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-16_075155Z_desktop_29da40f,2026-11-16T07:51:55Z,desktop,29da40f,,cloud container,pass,,,,"Desktop core 26 tests (current_setup new), clippy, fmt; view 9 tests and build"
 2026-11-16_144948Z_desktop_e7d43f8,2026-11-16T14:49:48Z,desktop,e7d43f8,claude/project-thread-ewve7w,user PC (Windows),pass,,,,Desktop app on Windows: Check this computer shows Docker and Ollama (dk13)
 2026-11-16_144953Z_desktop_e7d43f8,2026-11-16T14:49:53Z,desktop,e7d43f8,claude/project-thread-ewve7w,cloud container,pass,,,,Desktop core and view checks for the host check (cloud)
+2026-11-16_151549Z_docs_86dc692,2026-11-16T15:15:49Z,docs,86dc692,claude/project-thread-1y6zcp,cloud container,pass,,,,Link check of the desktop visibility and redesign plan
 2026-11-16_151904Z_reach-design_66e7b44,2026-11-16T15:19:04Z,reach-design,66e7b44,,cloud container,pass,,,,CVE lookup for quic-go proposed by the NAT traversal design (ADR-026)
+2026-11-16_154408Z_docs_013145c,2026-11-16T15:44:08Z,docs,013145c,PR 512,cloud container,pass,,,,Link check after recording ADR-026
 2026-11-16_160124Z_reach_9f4b823,2026-11-16T16:01:24Z,reach,9f4b823,,cloud container,pass,17,0,0,"p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser"
 2026-11-16_160252Z_reach_9f4b823,2026-11-16T16:02:52Z,reach,9f4b823,,user PC (Windows),pass,2,0,,p2preach natcheck on the Windows PC against public STUN servers
 2026-11-16_160606Z_reach_64df4fa,2026-11-16T16:06:06Z,reach,64df4fa,,cloud container,pass,,,,govulncheck on p2preach and internal/reach
+2026-11-16_161518Z_docs_6b21756,2026-11-16T16:15:18Z,docs,6b21756,claude/project-thread-c44h2m,cloud container,pass,,,,Link check of the TandemForge interop design (ADR-028)
+2026-11-16_162202Z_desktop_80a7335,2026-11-16T16:22:02Z,desktop,80a7335,PR 512,cloud container,pass,10,0,0,"Desktop app R1: type check, view tests, build, npm audit"
+2026-11-16_162218Z_desktop_80a7335,2026-11-16T16:22:18Z,desktop,80a7335,PR 512,cloud container,pass,20,0,,Desktop app R1: UI smoke test under the app CSP (light and dark)
 2026-11-16_162323Z_reach_130cf66,2026-11-16T16:23:23Z,reach,130cf66,,cloud container,pass,13,0,0,"Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites"
+2026-11-16_162414Z_desktop_93ba9bd,2026-11-16T16:24:14Z,desktop,93ba9bd,512,user PC (Windows),pass,14,0,,"Desktop app R1 (React view): full PC build, checks and release exe"
+2026-11-16_164000Z_desktop_93ba9bd,2026-11-16T16:40:00Z,desktop,93ba9bd,512,user PC (Windows),pass,7,0,,Desktop app R1: real window checked on the PC
 2026-11-16_164130Z_reach_a211f5d,2026-11-16T16:41:30Z,reach,a211f5d,claude/project-thread-vldxj2,user PC (Windows),pass,4,0,,"Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end"
 2026-11-16_164136Z_reach_a211f5d,2026-11-16T16:41:36Z,reach,a211f5d,,cloud container,fail,24,1,0,"p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)"
 2026-11-16_164258Z_reach_a211f5d,2026-11-16T16:42:58Z,reach,a211f5d,,cloud container,pass,,,,govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)
 2026-11-16_222402Z_reach_1856a21,2026-11-16T22:24:02Z,reach,1856a21,claude/project-thread-vldxj2,user PC (Windows),pass,6,0,,"Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)"
 2026-11-16_222413Z_reach_1856a21,2026-11-16T22:24:13Z,reach,1856a21,,cloud container,pass,33,0,0,"Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)"
+2026-11-16_225523Z_tandemforge_f5b9b8e,2026-11-16T22:55:23Z,tandemforge,f5b9b8e,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with the P2P-AI provider (phase 1)
+2026-11-16_225603Z_desktop_cfaf0c2,2026-11-16T22:56:03Z,desktop,cfaf0c2,512,user PC (Windows),pass,54,0,,"Desktop app R2: full PC build, checks and release exe"
+2026-11-16_225631Z_tandemforge_f5b9b8e,2026-11-16T22:56:31Z,tandemforge,f5b9b8e,TandemForge claude/project-thread-c44h2m,cloud container,pass,7,0,,TandemForge chats through a real P2P-AI Go gateway (phase 1 e2e)
+2026-11-16_225735Z_desktop_cfaf0c2,2026-11-16T22:57:35Z,desktop,cfaf0c2,512,cloud container,pass,48,0,,Desktop app R2: core and view checks (cloud)
+2026-11-16_225735Z_desktop_cfaf0c2-2,2026-11-16T22:57:35Z,desktop,cfaf0c2,512,cloud container,pass,26,0,,"Desktop app R2: UI smoke test, 26 of 26 (cloud)"
+2026-11-16_230702Z_desktop_aa2a4a6,2026-11-16T23:07:02Z,desktop,aa2a4a6,512,cloud container,pass,78,0,,Desktop app R2 slice 2: Toolkit calls and Model catalog (cloud)
+2026-11-16_231002Z_tandemforge_db3d82b,2026-11-16T23:10:02Z,tandemforge,db3d82b,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with the inference-only P2P-AI node (ADR-0006 phase 2)
+2026-11-16_231117Z_tandemforge_db3d82b,2026-11-16T23:11:17Z,tandemforge,db3d82b,TandemForge claude/project-thread-c44h2m,cloud container,pass,12,0,,"TandemForge inference-only node against a real Go gateway with TLS, pin and approval (ADR-0006 phase 2)"
+2026-11-16_234940Z_node-python_d26ae89,2026-11-16T23:49:40Z,node-python,d26ae89,claude/project-thread-c44h2m,cloud container,pass,869,0,7,Python node suite with gateway_dial and relays in discovery entries
+2026-11-16_235457Z_tandemforge_d188007,2026-11-16T23:54:57Z,tandemforge,d188007,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge Python suite with relay join files, p2preach supervision and discovery (ADR-0006 phase 3)"
+2026-11-16_235607Z_tandemforge_d188007,2026-11-16T23:56:07Z,tandemforge,d188007,TandemForge claude/project-thread-c44h2m,cloud container,pass,15,0,,TandemForge node behind a real p2preach relay to a NAT-style Go gateway (ADR-0006 phase 3)
+2026-11-17_002559Z_desktop_6c76892,2026-11-17T00:25:59Z,desktop,6c76892,512,cloud container,pass,81,0,,Desktop app R2: Edit limits on API keys (cloud)
+2026-11-17_002559Z_gateway_6c76892,2026-11-17T00:25:59Z,gateway,6c76892,512,cloud container,pass,775,0,,"Go gateway: PATCH /v1/admin/keys/{id} (edit a key's cap and trust), full Go suite"
+2026-11-17_002838Z_desktop_b6434c1,2026-11-17T00:28:38Z,desktop,b6434c1,512,user PC (Windows),pass,58,0,,"Desktop app R2 (all slices so far, main merged): full PC build"
+2026-11-17_004444Z_desktop_32443b5,2026-11-17T00:44:44Z,desktop,32443b5,512,cloud container,pass,,,,Desktop core tests and clippy with the insight module (R2 slice 3)
+2026-11-17_004454Z_desktop_32443b5,2026-11-17T00:44:54Z,desktop,32443b5,512,cloud container,pass,15,0,0,"Desktop view tests, build and UI smoke 32/32 with the five new gateway pages (R2 slice 3)"
+2026-11-17_004554Z_desktop_32443b5,2026-11-17T00:45:54Z,desktop,32443b5,512,user PC (Windows),pass,66,0,,Desktop app R2 slice 3 (five new gateway pages): full PC build
+2026-11-17_005428Z_gateway_078432e,2026-11-17T00:54:28Z,gateway,078432e,,cloud container,pass,4,0,1,Go gateway suite with the host runner switches (ADR-028 phase 4)
+2026-11-17_005613Z_tandemforge_908285c,2026-11-17T00:56:13Z,tandemforge,908285c,,cloud container,pass,,,,"TandemForge suite with the host runner (ADR-0006 phase 4), as root"
+2026-11-17_005733Z_tandemforge_908285c,2026-11-17T00:57:33Z,tandemforge,908285c,,cloud container,pass,,,,Host runner tests as an ordinary user: OS sandbox escape tests (ADR-0006 phase 4)
+2026-11-17_005803Z_tandemforge_908285c,2026-11-17T00:58:03Z,tandemforge,908285c,,cloud container,pass,,,,Host runner end to end through a real P2P-AI gateway (ADR-0006 phase 4)
+2026-11-17_013300Z_desktop_32443b5,2026-11-17T01:33:00Z,desktop,32443b5,512,user PC (Windows),partial,18,3,,Desktop app R2: real window check of every R2 page on the PC
+2026-11-17_013706Z_desktop_02be839,2026-11-17T01:37:06Z,desktop,02be839,512,cloud container,pass,15,0,0,UI smoke 32/32 after the fixes from the R2 window check
+2026-11-17_015600Z_desktop_e072fff,2026-11-17T01:56:00Z,desktop,e072fff,,user PC (Windows),pass,51,0,,"PC build dk12: the window-check fixes (Windows, release exe)"
+2026-11-17_020145Z_tandemforge_2341627,2026-11-17T02:01:45Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite after the private /dev/shm fix
+2026-11-17_020203Z_desktop_c226d6f,2026-11-17T02:02:03Z,desktop,c226d6f,,cloud container,pass,,,,"Desktop core: fmt, clippy and Rust tests with saved gateway settings (gwsettings) and Agent runs"
+2026-11-17_020224Z_desktop_c226d6f,2026-11-17T02:02:24Z,desktop,c226d6f,,cloud container,pass,32,0,0,"Desktop view: tests, build, audit and UI smoke with Save to this setup and Agent runs"
+2026-11-17_020245Z_gateway_c226d6f,2026-11-17T02:02:45Z,gateway,c226d6f,,cloud container,pass,4,0,1,Go gateway suite with the admin-wide agent run list (GET /v1/admin/agents/runs)
+2026-11-17_020309Z_tandemforge_2341627,2026-11-17T02:03:09Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,Host runner and escape tests as an unprivileged user (private /dev/shm)
+2026-11-17_020329Z_tandemforge_2341627,2026-11-17T02:03:29Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,invalid,,,,"INVALID (Harness state, not the product: the backend's node folder still held the policy saved by an earlier manual run of the same script, so the script's 'add a command' step found two rows (strict-"
+2026-11-17_020330Z_tandemforge_2341627,2026-11-17T02:03:30Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,16,0,0,"Desktop UI smoke test, all 16 pages incl. P2P-AI node"
+2026-11-17_020432Z_tandemforge_2341627,2026-11-17T02:04:32Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"P2P-AI node page UI flow (Playwright, real backend, fresh node folder)"
+2026-11-17_020441Z_tandemforge_2341627,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the host runner and node code
+2026-11-17_020441Z_tandemforge_2341627-2,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"Semgrep (p/python, p/security-audit) on the host runner and node code"
+2026-11-17_020446Z_volunteer_c226d6f,2026-11-17T02:04:46Z,volunteer,c226d6f,,cloud container,pass,3,0,,compose.yml loads gateway-settings.env and keeps its own settings on top
+2026-11-17_020500Z_desktop_c226d6f,2026-11-17T02:05:00Z,desktop,c226d6f,,user PC (Windows),pass,58,0,,"PC build dk13: Agent runs and saving gateway settings (Windows, release exe)"
+2026-11-17_021545Z_desktop_d7f1d7f,2026-11-17T02:15:45Z,desktop,d7f1d7f,,user PC (Windows),pass,58,0,,"PC build dk14: validate overlay fix, test gateway image rebuilt (Windows, release exe)"
+2026-11-17_021606Z_gateway_d7f1d7f,2026-11-17T02:16:06Z,gateway,d7f1d7f,,cloud container,pass,4,0,1,Go gateway suite with validate overlay mode
+2026-11-17_021745Z_desktop_d7f1d7f,2026-11-17T02:17:45Z,desktop,d7f1d7f,,cloud container,pass,,,,Desktop core with validate overlay and removals checked
+2026-11-17_022200Z_desktop_d7f1d7f,2026-11-17T02:22:00Z,desktop,d7f1d7f,,user PC (Windows),pass,5,0,,"PC window check: save a gateway setting, Start, the running gateway gets it"
+2026-11-17_024149Z_volunteer_a9dd70e,2026-11-17T02:41:49Z,volunteer,a9dd70e,,cloud container,pass,13,0,0,"Linux list, Website overlay: options check, setup tests, Dockerfile pins"
+2026-11-17_024151Z_desktop_a9dd70e,2026-11-17T02:41:51Z,desktop,a9dd70e,,cloud container,pass,,,,Desktop core tests and UI smoke after live logs and Linux list
+2026-11-17_024201Z_web_a9dd70e,2026-11-17T02:42:01Z,web,a9dd70e,,cloud container,pass,,,,Web secret-file config tests
+2026-11-17_024827Z_volunteer_a9dd70e,2026-11-17T02:48:27Z,volunteer,a9dd70e,,user PC (Windows),partial,,,,"PC dk16: website overlay for real (Gateway role, --website)"
+2026-11-17_030419Z_volunteer_16e1629,2026-11-17T03:04:19Z,volunteer,16e1629,,cloud container,pass,16,0,0,"Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check"
+2026-11-17_030423Z_volunteer_16e1629,2026-11-17T03:04:23Z,volunteer,16e1629,,cloud container,pass,,,,fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused
+2026-11-17_030424Z_desktop_16e1629,2026-11-17T03:04:24Z,desktop,16e1629,,cloud container,pass,,,,"Desktop view: model tests, type check, build, UI smoke with Select all"
+2026-11-17_030600Z_volunteer_9a7ed61,2026-11-17T03:06:00Z,volunteer,9a7ed61,,cloud container,pass,,,,Website overlay keeps the Compose project valid under setup's probe profile
+2026-11-17_030830Z_volunteer_ceb78be,2026-11-17T03:08:30Z,volunteer,ceb78be,,user PC (Windows),pass,,,,PC dk17: website overlay after the profile fix
+2026-11-17_030911Z_tandemforge_f940b5a,2026-11-17T03:09:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the Windows sandbox adapter
+2026-11-17_030930Z_volunteer_ceb78be,2026-11-17T03:09:30Z,volunteer,ceb78be,,user PC (Windows),fail,,,,PC dk17: Windows toolkits stage build (found a bug)
+2026-11-17_031000Z_desktop_ceb78be,2026-11-17T03:10:00Z,desktop,ceb78be,,user PC (Windows),pass,,,,"PC dk17: desktop app build (Linux list, toolkits, Select all, live logs, website option)"
+2026-11-17_031025Z_tandemforge_f940b5a,2026-11-17T03:10:25Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (Windows adapter change)
+2026-11-17_031109Z_tandemforge_f940b5a,2026-11-17T03:11:09Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the Windows adapter
+2026-11-17_031111Z_tandemforge_f940b5a,2026-11-17T03:11:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the Windows adapter
+2026-11-17_031305Z_desktop_5273a22,2026-11-17T03:13:05Z,desktop,5273a22,,cloud container,pass,,,,"Rebalance and node states: core tests, clippy, view tests, UI smoke"
+2026-11-17_031400Z_volunteer_e6f6814,2026-11-17T03:14:00Z,volunteer,e6f6814,,user PC (Windows),pass,,,,"PC dk18: Windows toolkits stage build, all four downloaded and hash-checked"
+2026-11-17_031855Z_tandemforge_1378d00,2026-11-17T03:18:55Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the macOS sandbox adapter
+2026-11-17_032001Z_tandemforge_1378d00,2026-11-17T03:20:01Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (macOS adapter change)
+2026-11-17_032030Z_tandemforge_1378d00,2026-11-17T03:20:30Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the macOS adapter
+2026-11-17_032031Z_tandemforge_1378d00,2026-11-17T03:20:31Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the macOS adapter
+2026-11-17_032041Z_gateway_5c6ee41,2026-11-17T03:20:41Z,gateway,5c6ee41,,cloud container,pass,4,0,1,Go gateway suite with per-model usage history (top_models)
+2026-11-17_032216Z_desktop_5c6ee41,2026-11-17T03:22:16Z,desktop,5c6ee41,,cloud container,pass,,,,Desktop core and view after top models
+2026-11-17_033123Z_desktop_3064ea8,2026-11-17T03:31:23Z,desktop,3064ea8,PR #512,cloud container,invalid,,,,"INVALID (cargo fmt --check failed (control.rs test and pull_live.rs not formatted), so the && chain skipped clippy and the core tests; the recorder saw exit 0 from the last command and the verdict pas"
+2026-11-17_033148Z_desktop_3cf6514,2026-11-17T03:31:48Z,desktop,3cf6514,PR #512,cloud container,pass,,,,"Desktop app: Load a model on nodes (admin port step 2), core + app + UI smoke (rerun after fmt)"
+2026-11-17_033218Z_node-python_7f7e526,2026-11-17T03:32:18Z,node-python,7f7e526,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with session forwarding
+2026-11-17_033252Z_desktop_3cf6514,2026-11-17T03:32:52Z,desktop,3cf6514,PR #512,cloud container,pass,3,0,0,"Desktop core pull_model against a live Go gateway (TLS, fake slow Ollama)"
+2026-11-17_033735Z_tandemforge_e2874b5,2026-11-17T03:37:35Z,tandemforge,e2874b5,claude/project-thread-c44h2m,cloud container,invalid,0,5,0,"INVALID (Mislabelled and not a test of the intended code: the commit field is the P2P-AI commit e2874b5, not a TandemForge commit, because the step that committed the TandemForge change did not run (a"
+2026-11-17_033807Z_tandemforge_58d14a6,2026-11-17T03:38:07Z,tandemforge,58d14a6,claude/project-thread-c44h2m,cloud container,pass,,,,"Process sessions end to end through the embedded P2P-AI node (host-os, as an ordinary user)"
+2026-11-17_033923Z_tandemforge_06bc376,2026-11-17T03:39:23Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop app type check after the session setting
+2026-11-17_033932Z_tandemforge_06bc376,2026-11-17T03:39:32Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with process sessions
+2026-11-17_034053Z_tandemforge_06bc376,2026-11-17T03:40:53Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner and session tests as an ordinary user
+2026-11-17_034127Z_tandemforge_06bc376,2026-11-17T03:41:27Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with process sessions
+2026-11-17_034128Z_tandemforge_06bc376,2026-11-17T03:41:28Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with process sessions
+2026-11-17_035729Z_tandemforge-windows_cc3073a,2026-11-17T03:57:29Z,tandemforge-windows,cc3073a,TandemForge main cc3073a,user PC (Windows),fail,172,11,,TandemForge Windows sandbox on Windows 11: first run (probe cannot start)
+2026-11-17_041235Z_tandemforge-windows_c8e6cf2,2026-11-17T04:12:35Z,tandemforge-windows,c8e6cf2,TandemForge claude/project-thread-c44h2m (c8e6cf2),user PC (Windows),pass,182,,5,TandemForge Windows sandbox on Windows 11 after the start fixes: self-test 11/11
+2026-11-17_042949Z_node-python_9465a2d,2026-11-17T04:29:49Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Python node test suite with project copies and snapshots
+2026-11-17_043344Z_node-python_9465a2d,2026-11-17T04:33:44Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the Python node's changed files
+2026-11-17_043345Z_node-python_9465a2d,2026-11-17T04:33:45Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the Python node's changed files
+2026-11-17_044132Z_tandemforge_686cee9,2026-11-17T04:41:32Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,"Project copies end to end: mock gateway, embedded node, host runner (host-os)"
+2026-11-17_044136Z_tandemforge_686cee9,2026-11-17T04:41:36Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with workspace snapshots and the copies setting
+2026-11-17_044308Z_tandemforge_686cee9,2026-11-17T04:43:08Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the phase 5b TandemForge files
+2026-11-17_044309Z_tandemforge_686cee9,2026-11-17T04:43:09Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep on the phase 5b TandemForge files
+2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
+2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
+2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"

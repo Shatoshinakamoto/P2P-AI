@@ -1,0 +1,11 @@
+id: 2026-11-17_021545Z_desktop_d7f1d7f
+verdict: pass
+verdict_reason: not recorded
+passed: 58
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d7f1d7f9
+machine: pc
