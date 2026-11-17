@@ -102,7 +102,9 @@ var (
 // sandboxCaps is the validated "sandbox" record a node sends in its capabilities: the runner's
 // GET /v1/sandbox/info (version, network, limits, platform).
 type sandboxCaps struct {
-	Version       string
+	Version string
+	// Isolation is where the peer runs code: isoContainer, isoHostOS or isoPolicyOnly (ADR-028).
+	Isolation     string
 	MaxWallS      int
 	MaxSteps      int
 	MaxFiles      int   // input files per job (inline and by reference)
@@ -134,11 +136,46 @@ func listHas(v any, want string) bool {
 	return false
 }
 
+// Runner isolation values of a sandbox record (NODE-SPEC section 3, ADR-028).
+const (
+	isoContainer  = "container"
+	isoHostOS     = "host-os"
+	isoPolicyOnly = "policy-only"
+)
+
+// runnerAccepted reports whether this gateway sends code to a runner with s's isolation.
+//
+// SECURITY: deny by default (NIST AC-4, CM-7): "container" always; "host-os" only with
+// GATEWAY_ACCEPT_HOST_RUNNERS; "policy-only" only with GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS as
+// well. Anything else was already refused by parseSandboxCaps.
+func runnerAccepted(c *Config, s *sandboxCaps) bool {
+	switch s.Isolation {
+	case isoContainer:
+		return true
+	case isoHostOS:
+		return c.AcceptHostRunners
+	case isoPolicyOnly:
+		return c.AcceptHostRunners && c.AcceptPolicyOnlyRunners
+	}
+	return false
+}
+
+// hostCodeAllowed reports whether code with this signed origin may go to p's runner: code from
+// the public network (origin public_network) reaches a host runner only with
+// GATEWAY_PUBLIC_HOST_CODE. Every peer choice for code calls it next to peerServesOrigin.
+// SECURITY: NIST AC-4; a container runner is not affected. Caller holds a.mu.
+func hostCodeAllowed(c *Config, p *attachedPeer, origin string) bool {
+	return p.sandbox == nil || p.sandbox.Isolation == isoContainer || origin != originPublicNetwork || c.PublicHostCode
+}
+
 // parseSandboxCaps validates a node's "sandbox" capabilities record.
 //
 // Returns (nil, nil) when v is absent, or an error naming the field (never its value) when the
 // record is malformed. SECURITY: a runner that does not report network "none" is refused, so a
-// dev-mode runner with network (P2P_SANDBOX_ALLOW_NETWORK=1) never receives jobs (CWE-20).
+// dev-mode runner with network (P2P_SANDBOX_ALLOW_NETWORK=1) never receives jobs (CWE-20). The
+// one exception is isolation "policy-only", which must report network "host" (it has no OS
+// sandbox, so claiming "none" would be false); whether such a runner gets code at all is
+// runnerAccepted's decision. An unknown isolation makes the record invalid (fail closed).
 func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	if v == nil {
 		return nil, nil
@@ -151,11 +188,23 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	if !runVersionRe.MatchString(ver) {
 		return nil, errors.New("sandbox.version is invalid")
 	}
-	if m["network"] != "none" {
+	iso := isoContainer
+	if v, has := m["isolation"]; has && v != nil {
+		str, _ := v.(string)
+		if str != isoContainer && str != isoHostOS && str != isoPolicyOnly {
+			return nil, errors.New("sandbox.isolation is invalid")
+		}
+		iso = str
+	}
+	if iso == isoPolicyOnly {
+		if m["network"] != "host" {
+			return nil, errors.New("sandbox.network of a policy-only runner is not host")
+		}
+	} else if m["network"] != "none" {
 		return nil, errors.New("sandbox.network is not none")
 	}
 	lim, _ := m["limits"].(Map)
-	s := &sandboxCaps{Version: ver, MaxWallS: int(clampNum(lim["max_wall_s"], runMaxWallS)), MaxSteps: int(clampNum(lim["max_steps"], runMaxSteps)),
+	s := &sandboxCaps{Version: ver, Isolation: iso, MaxWallS: int(clampNum(lim["max_wall_s"], runMaxWallS)), MaxSteps: int(clampNum(lim["max_steps"], runMaxSteps)),
 		MaxFiles: int(clampNum(lim["max_files"], runMaxFiles)), MaxFilesBytes: int64(clampNum(lim["max_files_bytes"], runMaxUnzipBytes)),
 		Inputs: listHas(m["features"], "inputs_v1") && listHas(m["node_features"], "inputs_v1")}
 	if s.MaxWallS < 1 || s.MaxSteps < 1 {
@@ -556,7 +605,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
 		// that serves this origin (deny by default, NIST AC-3).
-		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) {
+		if p.node == nil || p.sandbox == nil || a.now().Sub(p.lastSeen) > offline || !peerServesOrigin(p.caps, origin) ||
+			!hostCodeAllowed(&a.g.Cfg, p, origin) {
 			continue
 		}
 		if rr.wallS > p.sandbox.MaxWallS || rr.steps > p.sandbox.MaxSteps {
