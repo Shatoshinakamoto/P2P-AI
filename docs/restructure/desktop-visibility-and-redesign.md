@@ -198,7 +198,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Gateway: cluster status, distributed nodes, nodes, usage caps per key | status, usage, keys | yes (Gateway overview, API keys) | done |
 | Decentralized network: recommendations, attach a node, federation, other gateways | `/v1/admin/federation`, `/v1/admin/discovery` | read-only (Federation page); join files | add recommendations (step 3) |
 | Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | website's own model-slot table; gateway equivalent `POST /api/pull` (load a model on chosen nodes), revoke | load a model: yes (Nodes page); revoke: yes | step 2 built; auto-assign stays with the gateway's own auto-provisioning |
-| Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | read-only | port (step 3), each with a confirmation |
+| Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | yes (Federation page): approve, level, revoke, move, clusters, join tokens, leave | step 3 built; cluster relabel and the placement view not yet |
 | Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | read-only (Missions, Experimental) | port (step 4) |
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | no | port (step 4); admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
@@ -210,6 +210,9 @@ Step 2 **built 2026-11-17**: the website's model slots are rows in the website's
 the gateway's equivalent is `POST /api/pull`, which loads a model on chosen attached nodes (each node checks its own
 allow-list and the signed digest). The Nodes page has **Load a model on nodes** on it; removing a node is Revoke, which
 was already there.
+Step 3 **built 2026-11-17** (core `federation.rs`, Federation page): approve, change the level of, revoke and move member
+gateways; make and delete clusters; make join tokens (written straight to an owner-only file, never shown) and revoke
+them; leave a hub. Left for later: relabelling a cluster and the read-only placement view.
 
 Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
 self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed

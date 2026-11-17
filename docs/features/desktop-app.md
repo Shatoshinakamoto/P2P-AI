@@ -44,6 +44,14 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
   done, cycles and tokens, plus the totals and the daily token cap. Says so when missions are off on the gateway.
 * **Federation** (Both, Gateway): this gateway as a member of a hub (link state, limits, tokens served), as a hub (its
   member gateways, connected or not), and its discovery adverts. Parts that are off are left out.
+  **Federation controls** (added 2026-11-17, ported from the website, plan section 5.5 step 3): on a hub, **Approve**
+  a waiting member gateway at the level picked above the table (trusted or public, never private), **Make public** or
+  **Make trusted** to change it, **Revoke** to cut it off at once, and a **Cluster** list per member to move it.
+  **Clusters** lists the hub's clusters with **Make cluster** and **Delete** (only an empty one). **Join tokens** lists
+  the tokens (never the token itself) with **Revoke**, and **Write token file** makes a new one: the token goes from
+  Rust straight into a new file you name, readable only by you, which the member gateway's operator uses as
+  `GATEWAY_FEDERATION_TOKEN_FILE`. On a member, **Leave hub** ends the link at once. Every change asks first;
+  revoking and leaving are red.
 * **Experimental** (Both, Gateway): which experimental features are on, mission limits, and idle evaluation pass
   rates per model and environment. Shows state only; it changes nothing.
 * **Gateway settings** (Both, Gateway): every `GATEWAY_*` setting with its group, type, default, range and help, with
@@ -119,7 +127,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-six typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-nine typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -252,6 +260,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
+* Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). Not yet run in the PC window.
 * Load a model on nodes (cloud, 2026-11-17): core fmt, clippy and every Rust test (3 new in `control`), 16 view tests, build and UI smoke 38 of 38 with the new Load a model check ([run](../../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); `pull_model` against a real Go gateway over TLS with a fake Ollama: a 14 s pull returned (past the old 10 s limit), a failed pull's 502 was read with its result, a second pull got the "another pull" message, 3 of 3 ([run](../../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)). An earlier record of the first is **invalid** (a fmt failure skipped the core part) ([run](../../HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)). Not yet run on the PC or with a real attached node.
 * Agent runs and Save to this setup (cloud, 2026-11-17): core fmt, clippy and 54 Rust tests (6 new in `gwsettings.rs`) ([run](../../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, `npm audit` 0, UI smoke 32 of 32 with the saved list, a refused save, a good save and Remove ([run](../../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite with `TestAdminAgentRunsList` ([run](../../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose loads `gateway-settings.env` and keeps its own values on top ([run](../../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). PC real window check with dk14, 5 of 5: save, refusal of a Compose-managed setting, Start, the running gateway's environment, Remove ([run](../../HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)); the first try with dk13 found that the gateway judged one setting alone, fixed with the validate overlay ([Go run](../../HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)).
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](../../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](../../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](../../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](../../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).

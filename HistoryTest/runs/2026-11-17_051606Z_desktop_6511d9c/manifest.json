@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a4bb9e352f9852894a086e1d54f20b5de260291361b1374d854bf9eef928430",
+   "size": 1856
+  },
+  "command.txt": {
+   "sha256": "0d90ed31dc7d40524dcb9b49a666bdd4bc7a25d841b0423724ebe1b19884ad78",
+   "size": 570
+  },
+  "environment.md": {
+   "sha256": "2c8c820422849d21d5e80b208f249ac0d43e1467b940cf82f063862af1b83deb",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "8c759958f680505b2a36114e9b45ceae69b357235c490809dbd1817409783372",
+   "size": 1312
+  },
+  "results/summary.txt": {
+   "sha256": "21081040333ebc4d22b8ec9cf5bdff07ea870fab4d3caf6e3fe45c2f6d94eb3e",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "45d13286fe3dfbfe9ac5dee3e33c938b2573cf67c92c0dcc30569a0b48e10285",
+  "run_id": "2026-11-17_050641Z_desktop_d84ca87"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "6511d9c4f14f3901d79aedc8a056e56c05d89746",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:16:06Z",
+  "dirty": false,
+  "duration_s": 73.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_051606Z_desktop_6511d9c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,14 @@
+## 2026-11-17 - Desktop app: federation controls (admin port step 3)
+
+Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
+
+### Added
+- Desktop app, Federation page: on a hub, **Approve**, change the level of, **Revoke** and move member gateways between clusters; **Clusters** with **Make cluster** and **Delete** (empty only); **Join tokens** with **Revoke** and **Write token file** (the token goes from Rust into a new owner-only file and never reaches the page). On a member, **Leave hub**. Each change asks first.
+- Core module `federation.rs`; Rust commands `federation_lists`, `federation_change` and `create_federation_token` (39 commands in all); the ignored live test `core/tests/federation_live.rs`.
+
+### Tests
+- Cloud: core and shell tests, UI smoke 40 of 40 ([run](../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and member gateway over TLS, the member joining with the token file the app wrote ([run](../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
+
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 
 Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).

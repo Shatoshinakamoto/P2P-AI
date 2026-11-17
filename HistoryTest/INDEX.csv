@@ -925,3 +925,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
 2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
+2026-11-17_051606Z_desktop_6511d9c,2026-11-17T05:16:06Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,,,,"Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke"
+2026-11-17_051719Z_desktop_6511d9c,2026-11-17T05:17:19Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,2,0,0,Desktop core federation controls against a live Go hub and member gateway (TLS)
