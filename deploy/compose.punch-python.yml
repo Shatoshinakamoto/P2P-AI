@@ -1,0 +1,15 @@
+# deploy/compose.punch-python.yml -- TEST ONLY override of deploy/compose.punch-test.yml: agent-b behind NAT B is the
+# Python node's own dialer (ADR-026 phase 2b) instead of `p2preach dial`. Used by scripts/punch_nat_e2e.py for the
+# scenarios python-cone and python-symmetric (docs/commands/punch-nat-e2e.md). Everything else (relay, routers, the
+# gateway agent behind NAT A) is the real Go stack, so this proves interop through two real NATs.
+#
+# Security: the same hardening as the Go agent (non-root 10008, no capabilities, read-only root, no new privileges,
+# memory and pid limits; CIS Docker 5.3, 5.12, 5.25); TLS to the relay is verified with the throw-away CA; QUIC is
+# verified against the gateway's own key. Nothing is published on the host.
+services:
+  agent-b:
+    image: p2p-ai/punch-python:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.punch-python }
+    # Replaces the Go agent's command; the arguments mean the same as `p2preach dial`'s.
+    command: ["--relay", "https://relay.test:8443/", "--to", "${PUNCH_TEST_ID:?run keygen first}.reach.p2p-ai.invalid:8090",
+              "--listen-port", "18090", "--ca", "/t/relay.pem"]

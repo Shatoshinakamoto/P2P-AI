@@ -1,0 +1,11 @@
+id: 2026-11-17_085151Z_scripts_5110a8c
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 141
+failed: 3
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 7.9
+commit: 5110a8c3a2b4a9a76afe3e7fe44f06ebf81c7927
+machine: cloud

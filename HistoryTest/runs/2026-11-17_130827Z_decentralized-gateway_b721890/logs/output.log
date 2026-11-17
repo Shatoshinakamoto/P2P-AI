@@ -1,0 +1,761 @@
+== decentralized/gateway-core
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+npm notice To update run: npm install -g npm@12.2.2
+npm notice
+
+> p2p-gateway@1.0.0 test
+> tsc -p . && node --test dist/tests/gateway.test.js dist/tests/api_routes.test.js dist/tests/model_catalog.test.js dist/tests/secret_files.test.js
+
+TAP version 13
+# 2026-11-17T13:08:30Z INFO request request_id=req-57fc8387e8776887 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=2 client_ip=127.0.0.1
+# 2026-11-17T13:08:30Z ERROR request request_id=req-c1a590edb47d8105 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:30Z INFO request request_id=req-23b29051a6de34db method=POST route=inference path=/v1/chat/completions status=200 duration_ms=18 client_ip=127.0.0.1 key_id=admin-root job_id=job-1f1d5c72889a358a model=mock:7b node=6bd472d0c83ce916 tier=mid node_attempts=1
+# 2026-11-17T13:08:30Z ERROR request request_id=req-25babb56cbd3265f method=POST route=inference path=/api/chat status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:30Z INFO request request_id=req-1f633c848d173481 method=POST route=inference path=/api/chat status=200 duration_ms=7 client_ip=127.0.0.1 key_id=admin-root job_id=job-48b31ddc41269e80 model=mock:7b node=6bd472d0c83ce916 tier=mid node_attempts=1
+# 2026-11-17T13:08:30Z ERROR request request_id=req-cdd688101d2b5b05 method=POST route=inference path=/api/generate status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:30Z INFO request request_id=req-da085b4cd60929ed method=POST route=inference path=/api/generate status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-54c87fff3c486a75 model=mock:7b node=6bd472d0c83ce916 tier=mid node_attempts=1
+# 2026-11-17T13:08:30Z INFO request request_id=req-658d879fb0da47ef method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:30Z INFO request request_id=req-98749c14c75a73cf method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: requirements find no peer here: chat 503, filtered model list empty, null is plain
+ok 1 - requirements find no peer here: chat 503, filtered model list empty, null is plain
+  ---
+  duration_ms: 167.700943
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-021ee7e348b0abae method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-2f70fc22a513ecdd method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-312d6b111ca0ee34 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-366760fb461d952e method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k43583f44ae
+# 2026-11-17T13:08:31Z INFO request request_id=req-e04271147e16b8de method=GET route=models path=/api/tags status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k43583f44ae
+# 2026-11-17T13:08:31Z INFO request request_id=req-92b37cfe0b2b3f78 method=GET route=models path=/v1/models/mock:7b status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k43583f44ae
+# 2026-11-17T13:08:31Z WARN request request_id=req-624ab754f38e8bbd method=GET route=models path=/v1/models/local:1b status=404 duration_ms=1 client_ip=127.0.0.1 key_id=k43583f44ae error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-1cc847970798e4ba method=GET route=models path=/v1/models/nope:1b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k43583f44ae error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-6b33849365b86291 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k43583f44ae error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-dd439a5264fe3f4f method=POST route=models path=/api/show status=404 duration_ms=1 client_ip=127.0.0.1 key_id=k43583f44ae error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-953f1229ebc037fa method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-202c3318c8f374a4 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-655e206190656541 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-468e52faf68fcb83 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-4d54a1051756ebc8 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-16a4b6df27731bfd method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# skipping key k9c53285aa3 in state file: invalid model allow-list
+# Subtest: catalog is filtered by the key's allow-list; refused = unknown
+ok 2 - catalog is filtered by the key's allow-list; refused = unknown
+  ---
+  duration_ms: 78.787894
+  type: 'test'
+  ...
+# Subtest: allow-list helpers and fail-closed state loading
+ok 3 - allow-list helpers and fail-closed state loading
+  ---
+  duration_ms: 1.885234
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-6f74263f10910410 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-fc8004f1142ee4e1 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-9a2d2278cfaddc1e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-d10f5752e3688060 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-298cb1d6e03b9897 method=GET route=models path=/api/ps status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-a95fe5829672cb54 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-f1bfe14ad75d0845 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-4a02530c3b99bbd6 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-5eaf41def745b41f method=GET route=models path=/v1/models status=304 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-7b095ecca08709ff method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: stale and failing nodes leave the catalog; the local Ollama recovers; ETag
+ok 4 - stale and failing nodes leave the catalog; the local Ollama recovers; ETag
+  ---
+  duration_ms: 29.596361
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-1528ba08ee395c54 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-28470c1ccfc209b7 method=POST route=models path=/api/show status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-74f6d7fb82d97cba method=POST route=models path=/api/show status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-c9084ef239c516ce method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-1878f15260f82207 method=POST route=models path=/api/show status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# Subtest: /api/show filters local metadata and answers for remote models
+ok 5 - /api/show filters local metadata and answers for remote models
+  ---
+  duration_ms: 14.836588
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-df128e2c0f397c90 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-0ff96aff8f2e28b1 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-06e78fbc42be95f4 method=POST route=inference path=/v1/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kc0c7eccf56 job_id=job-829d92e7d5e98ac7 model=mock:7b node=07a254bc790bbdc9 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-24039f9a5cbe3b03 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kc0c7eccf56
+# 2026-11-17T13:08:31Z INFO request request_id=req-1c42b51b63bab62a method=POST route=inference path=/v1/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kc0c7eccf56 job_id=job-6c297ee01b0aa93f model=mock:7b node=07a254bc790bbdc9 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z WARN request request_id=req-159b3eef9efb4fa0 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-748d2b9d62aab6ed method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-8cbd7012539117ab method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-c39145907f8f09ff method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-680d73070c98edaf method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-ce9af0e28771068d method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-2f2cbcdd7506bd18 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-79a0c294ae185cc3 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-2b04014810741c9f method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-1579f58f456ce7a7 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-9800ab187f9fad52 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-465d2be71edeb0c2 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-ee4eb686f57938e0 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-7ff952c8c1a4867f method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# Subtest: /v1/completions: non-stream, stream and refused fields
+ok 6 - /v1/completions: non-stream, stream and refused fields
+  ---
+  duration_ms: 45.746588
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-15ff10a760d34347 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-0f10c4849cc9c710 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-a735efdb10dca582 method=POST route=inference path=/v1/embeddings status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k13b1fd4f66
+# 2026-11-17T13:08:31Z INFO request request_id=req-d0bc469b9d3e1038 method=POST route=inference path=/v1/embeddings status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k13b1fd4f66
+# 2026-11-17T13:08:31Z INFO request request_id=req-c650d1e0691248b8 method=POST route=inference path=/api/embed status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k13b1fd4f66
+# 2026-11-17T13:08:31Z INFO request request_id=req-318d3eb21fe889ba method=POST route=inference path=/api/embeddings status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k13b1fd4f66
+# 2026-11-17T13:08:31Z INFO request request_id=req-01e804bf0862978f method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k13b1fd4f66
+# 2026-11-17T13:08:31Z WARN request request_id=req-3ac8f1df38c1d87b method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-c8acc4793c470710 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-7e0d520c108c5ca5 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-f2521db254a529ac method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-f65152bd0c31af99 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-f336cc6b756adde8 method=POST route=inference path=/api/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-923464d857431c9c method=POST route=inference path=/api/embed status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-2a0a94170abfbf94 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z INFO request request_id=req-67e2fb26e03e6d2c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-228b6a33d74a4bf5 method=POST route=inference path=/v1/embeddings status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k48d9b3b961 error_code=model_not_found
+# Subtest: embeddings: formats, metering, signing and validation
+ok 7 - embeddings: formats, metering, signing and validation
+  ---
+  duration_ms: 42.030328
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-ebe30bb9278b3650 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-729d1d3e2522df95 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-1711c6da9a38714b method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-bc35b2fcd1f73514 method=POST route=inference path=/v1/embeddings status=200 duration_ms=7 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-b189d7abf73eeb4b method=POST route=inference path=/v1/embeddings status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+# 2026-11-17T13:08:31Z INFO request request_id=req-3250e60bfa828bca method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z ERROR request request_id=req-07126c3988ca74d4 method=POST route=inference path=/v1/embeddings status=502 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+# Subtest: embeddings: failover, skip nodes without embeddings, reject bad vectors
+ok 8 - embeddings: failover, skip nodes without embeddings, reject bad vectors
+  ---
+  duration_ms: 27.554628
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-8747704766b2b840 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-e1a6ad2578d83c05 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-7c51736f00510cd7 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k5f808a9983
+# 2026-11-17T13:08:31Z ERROR request request_id=req-4164e41a45f63185 method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k5f808a9983 error_code=no_eligible_node
+# 2026-11-17T13:08:31Z INFO request request_id=req-53f7c47efa3f79cc method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-21a51bfa66da1183 method=GET route=models path=/v1/models status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k181f07495a
+# 2026-11-17T13:08:31Z INFO request request_id=req-7638d9ddcc5e4b68 method=POST route=inference path=/v1/embeddings status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k181f07495a
+# 2026-11-17T13:08:31Z ERROR request request_id=req-08a06e7721273c52 method=POST route=inference path=/v1/embeddings status=503 duration_ms=1 client_ip=127.0.0.1 key_id=k181f07495a error_code=no_eligible_node
+# 2026-11-17T13:08:31Z WARN request request_id=req-18087ac40854e5b8 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k181f07495a error_code=invalid_request
+# 2026-11-17T13:08:31Z ERROR request request_id=req-d64612fba79302ce method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k5f808a9983 error_code=no_capacity
+# Subtest: trust levels: catalog and embeddings use only nodes at or above the required level
+ok 9 - trust levels: catalog and embeddings use only nodes at or above the required level
+  ---
+  duration_ms: 42.892297
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-86a65c757c231a64 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-3f2827c3de010f5d method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kac2760b526 error_code=forbidden
+# 2026-11-17T13:08:31Z WARN request request_id=req-1b51cc0d580077dd method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-a29a85fa65c0bd4a method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-701b2e10a58379c6 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-104b10d6ef84e4ae method=POST route=admin path=/api/pull status=404 duration_ms=7 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+# pull: admin key admin-root requested model new:1b, local=true
+# pull: model new:1b on local ok=true error=
+# 2026-11-17T13:08:31Z INFO request request_id=req-88c11eb5e32fcb4e method=POST route=admin path=/api/pull status=200 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-bde57d3057c53cd5 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# pull: admin key admin-root requested model evil:1b, local=true
+# pull: model evil:1b on local ok=false error=digest_mismatch
+# 2026-11-17T13:08:31Z ERROR request request_id=req-36d08e0c4bd1b179 method=POST route=admin path=/api/pull status=502 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-d505b7354e4e5c93 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# pull: admin key admin-root requested model evil2:1b, local=true
+# pull: model evil2:1b on local ok=false error=digest_mismatch_not_removed
+# 2026-11-17T13:08:31Z ERROR request request_id=req-16deefe9e14a17ed method=POST route=admin path=/api/pull status=502 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-6d2c12dcdf87e71b method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-0f3e90c84b0dcac8 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# pull: admin key admin-root requested model unv, local=true
+# pull: SECURITY: model evil2:1b could not be verified or deleted from the local Ollama (digest_mismatch_not_removed); it is not routed, check and remove it by hand
+# pull: SECURITY: model unv could not be verified or deleted from the local Ollama (digest_unverified); it is not routed, check and remove it by hand
+# pull: model unv on local ok=false error=digest_unverified
+# 2026-11-17T13:08:31Z ERROR request request_id=req-61e3acbc272c45ca method=POST route=admin path=/api/pull status=502 duration_ms=9 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-e6fd1b093329be32 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# pull: admin key admin-root requested model evil2:1b, local=true
+# pull: model evil2:1b on local ok=true error=
+# 2026-11-17T13:08:31Z INFO request request_id=req-2e4caee22095d49e method=POST route=admin path=/api/pull status=200 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-a586fda060bc57c2 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-c352c0a612d42b0c method=POST route=admin path=/api/pull status=409 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=conflict
+# Subtest: /api/pull: admin only, digest checked, rejected model never routed, one at a time
+ok 10 - /api/pull: admin only, digest checked, rejected model never routed, one at a time
+  ---
+  duration_ms: 63.666987
+  type: 'test'
+  ...
+# Subtest: checkOptions and capOutput
+ok 11 - checkOptions and capOutput
+  ---
+  duration_ms: 0.448996
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-259acf306cb7dc20 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-62bbe1a0ec8ab866 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-009a7a719c2f48fb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-7af55ae191d1e513 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-c202588b5bfe5c4d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-5eec61dad37cd973 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-428ebf0ea0800c53 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-c96e484b9f362151 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-226fa4124447f92f method=POST route=inference path=/api/chat status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-2eabfe5904477f95 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-4a1ed53904403f5f method=POST route=inference path=/api/generate status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-c5e5b8aac488b743 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-daed9a026b2d5872 method=POST route=inference path=/v1/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k7b464e5991 job_id=job-addd8286af2e38f5 model=m node=7d254efd33b53f99 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-d6d0edf6a13655e4 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-0db55579fe4164da method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-203cd236cca49ad0 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-7740d53a483fda00 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-1c1e75f5cc77ebfe method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-5523d035bdf4a8ff method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-88a5964e77ffb963 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-7b6bab5ed6c01045 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-bdc4269f0e6e09ff method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-f177ea376eede8b1 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-9112618f4338b495 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-6b5025de9f1b2497 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-a375204e2cefa9f6 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-1c984f1c582543e8 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-0a43a02b5cc72781 method=POST route=inference path=/api/generate status=400 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-d006ce2181c85968 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-798110afd040e54d method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-271430f227b454e3 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-c72a7c024fbccdda method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# Subtest: every inference API caps the output and refuses invalid options
+ok 12 - every inference API caps the output and refuses invalid options
+  ---
+  duration_ms: 54.941703
+  type: 'test'
+  ...
+# Subtest: token bucket refills
+ok 13 - token bucket refills
+  ---
+  duration_ms: 1.029477
+  type: 'test'
+  ...
+# Subtest: rate limiter bounded
+ok 14 - rate limiter bounded
+  ---
+  duration_ms: 0.325557
+  type: 'test'
+  ...
+# Subtest: auth lockout
+ok 15 - auth lockout
+  ---
+  duration_ms: 0.195441
+  type: 'test'
+  ...
+# Subtest: config validation
+ok 16 - config validation
+  ---
+  duration_ms: 1.354819
+  type: 'test'
+  ...
+# Subtest: native TLS negotiates HTTPS
+not ok 17 - native TLS negotiates HTTPS
+  ---
+  duration_ms: 1.22594
+  type: 'test'
+  location: '/tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/pr/project-thread-et91s1/decentralized/gateway-core/dist/tests/gateway.test.js:153:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/pr/project-thread-et91s1/decentralized/gateway-core/tests/fixtures/tls-test-cert.pem'"
+  code: 'ENOENT'
+  stack: |-
+    Object.openSync (node:fs:560:18)
+    readFileSync (node:fs:444:35)
+    Gateway.listen (file:///tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/pr/project-thread-et91s1/decentralized/gateway-core/dist/src/server.js:268:42)
+    TestContext.<anonymous> (file:///tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/pr/project-thread-et91s1/decentralized/gateway-core/dist/tests/gateway.test.js:160:27)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: compression
+ok 18 - compression
+  ---
+  duration_ms: 0.316479
+  type: 'test'
+  ...
+# Subtest: tool validation and filtering
+ok 19 - tool validation and filtering
+  ---
+  duration_ms: 0.322413
+  type: 'test'
+  ...
+# Subtest: model vram and ssrf
+ok 20 - model vram and ssrf
+  ---
+  duration_ms: 0.554145
+  type: 'test'
+  ...
+# Subtest: signature format
+ok 21 - signature format
+  ---
+  duration_ms: 0.643399
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z WARN request request_id=req-ef7555ee59a67cf1 method=GET route=models path=/v1/models status=401 duration_ms=1 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z INFO request request_id=req-8647041075398e73 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-4bb3b31a8b4bf436 method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k5e272c9dfb error_code=forbidden
+# 2026-11-17T13:08:31Z WARN request request_id=req-1c19a30bdcfd2b96 method=POST route=nodes path=/v1/nodes/register status=401 duration_ms=3 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-c7ddf3b706748392 method=POST route=nodes path=/v1/nodes/register status=400 duration_ms=1 client_ip=127.0.0.1 error_code=invalid_request
+# 2026-11-17T13:08:31Z INFO request request_id=req-64e0d1abcf589e06 method=GET route=ui path=/admin status=200 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-772ea74be6e6fd60 method=GET route=ui path=/admin/app.js status=200 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-99b44cbd714ad1a7 method=GET route=ui path=/admin/app.css status=200 duration_ms=0 client_ip=127.0.0.1
+# Subtest: auth, health, node registration security
+ok 22 - auth, health, node registration security
+  ---
+  duration_ms: 180.549348
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-019d6fad322d885f method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-af27fbabdfa4e05a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-166a1e17689ad32e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k039e3d1d03 job_id=job-772acccad1cbfaab model=m node=096af057afeb84c9 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-efc8041334eccb43 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k039e3d1d03
+# 2026-11-17T13:08:31Z INFO request request_id=req-4093b8a803d5479a method=GET route=jobs path=/v1/jobs/job-772acccad1cbfaab status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k039e3d1d03
+# Subtest: openai non-stream, metering, node never sees client credentials
+ok 23 - openai non-stream, metering, node never sees client credentials
+  ---
+  duration_ms: 51.349422
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-e29b7d8678f5055e method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-568d1a7c2c78a1d8 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=9 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-1e03cd865078ef98 method=POST route=inference path=/api/chat status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kfb5b00da7b job_id=job-931a7d4762264893 model=m node=7a661c4c81bc9d05 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-8b589ce93b8592e4 method=POST route=inference path=/api/generate status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kfb5b00da7b job_id=job-e2a8c28b6621d080 model=m node=7a661c4c81bc9d05 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-3d16faf7b6506838 method=POST route=inference path=/api/chat status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kfb5b00da7b job_id=job-9be432562655aebc model=m node=7a661c4c81bc9d05 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-e87e19655c17ad86 method=GET route=models path=/api/tags status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kfb5b00da7b
+# 2026-11-17T13:08:31Z INFO request request_id=req-c7e00627cc5bb6af method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kfb5b00da7b
+# Subtest: ollama endpoints and streaming
+ok 24 - ollama endpoints and streaming
+  ---
+  duration_ms: 42.775878
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-dfa28ae7a1ac41eb method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-cb956518b430922d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-4b22d89243a3a379 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k6263c1295a job_id=job-9a47c99b04bdfcdf model=m node=51c7a7828239a726 tier=mid node_attempts=1
+# Subtest: SSE stream with status comments and usage
+ok 25 - SSE stream with status comments and usage
+  ---
+  duration_ms: 11.547861
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-6b349771c7950eeb method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-b0a00611c2555dc9 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-d4c3d056cb5efd85 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k8d32f7af87 job_id=job-e567b2576a112417 model=m node=f7c0c8ca45877f1b tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-21338545d2343f03 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k8d32f7af87 job_id=job-c8de9d32c16846fd model=m node=f7c0c8ca45877f1b tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z WARN request request_id=req-75e6047c2ab36167 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k8d32f7af87 error_code=invalid_request
+# Subtest: tool call round trip; undeclared calls dropped; client executes
+ok 26 - tool call round trip; undeclared calls dropped; client executes
+  ---
+  duration_ms: 13.603544
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-7efc52ae946eed0e method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-65a87a590316c91a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-0230bcf433865d74 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k53991ddbaf job_id=job-f50e603412287242 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z WARN request request_id=req-a89652da9e456010 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k53991ddbaf error_code=quota_exceeded
+# 2026-11-17T13:08:31Z INFO request request_id=req-83a9fc27bedabd55 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-f8f1daaac62cae76 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-d69f479716b3ccb7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root job_id=job-d07c8058a515fef5 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-c70b1f71054da33b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-000cc1287bab892c model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-71c10495020574e1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-b0390710d1260328 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-87556caafe7cc7c4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-f8425eae41c5ab32 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-bcb1bce66a96046a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-b5f82a4bf91edf48 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k373b9215a8 job_id=job-3429be7dc122f432 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-e4fc1ec35c0ef2dd method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k373b9215a8 job_id=job-ca726c29a013aa39 model=m node=b1112ad53c764830 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z WARN request request_id=req-dcf216a28a1c3af0 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k373b9215a8 error_code=rate_limit_exceeded
+# 2026-11-17T13:08:31Z WARN request request_id=req-a3d1e135e7bc0f55 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k373b9215a8 error_code=rate_limit_exceeded
+# 2026-11-17T13:08:31Z WARN request request_id=req-2b6a0e87d3cf925a method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k373b9215a8 error_code=rate_limit_exceeded
+# 2026-11-17T13:08:31Z WARN request request_id=req-785a015632c9c856 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k373b9215a8 error_code=rate_limit_exceeded
+# Subtest: quota, admin unrestricted, per-key rate limit
+ok 27 - quota, admin unrestricted, per-key rate limit
+  ---
+  duration_ms: 41.893812
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-f647eecb93032ce8 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z WARN request request_id=req-3ec104849b7decfc method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-d547351625a5ef3b method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-a12e78864032dd1e method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-8a8333f2b22ab756 method=GET route=models path=/v1/models status=429 duration_ms=0 client_ip=127.0.0.1 error_code=locked_out
+# 2026-11-17T13:08:31Z INFO request request_id=req-a1fa921f1a3ebbd7 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z WARN request request_id=req-9f924f86bf55c728 method=POST route=inference path=/v1/chat/completions status=413 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=too_large
+# Subtest: flood lockout and body limit
+ok 28 - flood lockout and body limit
+  ---
+  duration_ms: 15.004499
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-afcedf9e6a45e846 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-abd5363666a365e0 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-455142454e7ad8c7 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-28d651d03e4153af method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kcb944778f1 job_id=job-c369bfec2afb7b6e model=m node=e21265544655b43d tier=edge node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-a3faf20011caf327 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kcb944778f1 job_id=job-b028faf0072878a0 model=big:70b node=1c486af69c8b0e21 tier=apex node_attempts=1
+# 2026-11-17T13:08:31Z ERROR request request_id=req-4fa7f09d8305c5ed method=POST route=inference path=/v1/chat/completions status=502 duration_ms=7 client_ip=127.0.0.1 key_id=kcb944778f1 error_code=upstream_error job_id=job-d939d60bb0e457bc model=m node=1c486af69c8b0e21 tier=apex node_attempts=2
+# 2026-11-17T13:08:31Z INFO request request_id=req-22ed60f23aaba5bb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kcb944778f1 job_id=job-cf9506842fee6af8 model=m node=1c486af69c8b0e21 tier=apex node_attempts=2
+# 2026-11-17T13:08:31Z ERROR request request_id=req-aae09963d04b7ffa method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kcb944778f1 error_code=no_capacity
+# Subtest: tier climb by model size, failover and errors
+ok 29 - tier climb by model size, failover and errors
+  ---
+  duration_ms: 26.072995
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-0c3275bc01abf52e method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-150df2f60596c78a method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-8b17d5618032c579 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-76cec3925d3c2175 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k574d0bc9c1 job_id=job-89599fc45f8a5361 model=m node=fd412cef7019ace5 tier=apex node_attempts=2
+# 2026-11-17T13:08:31Z INFO request request_id=req-501fbb77a615e01d method=GET route=jobs path=/v1/jobs/job-89599fc45f8a5361 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k574d0bc9c1
+# Subtest: tiered synthesis with compression
+ok 30 - tiered synthesis with compression
+  ---
+  duration_ms: 39.055785
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-168d169b4bd64eca method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-2f6a2728b6d5f1b3 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-1732a1c06dd6ae02 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k9124b1077b job_id=job-3289b6350ec93abe model=dist:405b node=5ffbb6ba85336123 tier=distributed node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-e5c33250fbf5fb9b method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-f99a22d2342dfd1b method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: distributed cluster, status and rebalance
+ok 31 - distributed cluster, status and rebalance
+  ---
+  duration_ms: 14.657766
+  type: 'test'
+  ...
+# Subtest: metrics: fixed route classes, status classes, bounded error codes (CWE-400)
+ok 32 - metrics: fixed route classes, status classes, bounded error codes (CWE-400)
+  ---
+  duration_ms: 1.058141
+  type: 'test'
+  ...
+# Subtest: metrics: config refuses weak or reused tokens
+ok 33 - metrics: config refuses weak or reused tokens
+  ---
+  duration_ms: 0.402423
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z WARN request request_id=req-9e99d0fd7056def8 method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-15704fc7a630beba method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-bb68cd7942f0fd0f method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-780120a56f274845 method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-4d6edbff8f62b8d9 method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# Subtest: metrics: off by default, only the metrics token opens it
+ok 34 - metrics: off by default, only the metrics token opens it
+  ---
+  duration_ms: 29.619497
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-86d65a0583aa03c5 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-6a9c502c94c0c824 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root job_id=job-d4e5c9a72fe8fc9d model=m node=56fcb9a4b6714531 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z ERROR request request_id=req-ec66ede0cdcd5dfd method=POST route=inference path=/v1/chat/completions status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:31Z WARN request request_id=req-0d149e6ec02fb841 method=GET route=other path=/no/such/path status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# Subtest: metrics: counts requests, never request data (CWE-200)
+ok 35 - metrics: counts requests, never request data (CWE-200)
+  ---
+  duration_ms: 40.577879
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-f701116b47fe897b method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-4fba2bc29952e253 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-e5ccb9340cf465f9 model=m node=8ab5e179c76a1ec5 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-cf14b14b201b1048 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-3d6a4b30469d5748 model=m node=8ab5e179c76a1ec5 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-471a4f9ef4b2d192 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=127.0.0.1 key_id=admin-root job_id=job-918a896ff572b3fd model=m node=8ab5e179c76a1ec5 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-83f5093dbf37ce83 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-1458345bbeadcce1 model=m node=8ab5e179c76a1ec5 tier=mid node_attempts=1
+# Subtest: metrics: latency histograms; node-reported values out of range are ignored (CWE-20)
+ok 36 - metrics: latency histograms; node-reported values out of range are ignored (CWE-20)
+  ---
+  duration_ms: 24.26542
+  type: 'test'
+  ...
+# Subtest: metrics: latency samples are bounded (CWE-400)
+ok 37 - metrics: latency samples are bounded (CWE-400)
+  ---
+  duration_ms: 0.647476
+  type: 'test'
+  ...
+# Subtest: trust: level order, allow-list parse, header can only raise
+ok 38 - trust: level order, allow-list parse, header can only raise
+  ---
+  duration_ms: 0.144426
+  type: 'test'
+  ...
+# Subtest: trust: config refuses private enrollment and unknown levels
+ok 39 - trust: config refuses private enrollment and unknown levels
+  ---
+  duration_ms: 0.983282
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-18577e71f0a7a692 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-131b41ffab5f1375 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-44ca71cabd774ccf method=POST route=admin path=/v1/admin/keys status=201 duration_ms=6 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-9b52ece86f6b87c8 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=1 client_ip=127.0.0.1 key_id=k76684367d3 error_code=no_eligible_node
+# 2026-11-17T13:08:31Z ERROR request request_id=req-a5f12121022b6eed method=POST route=inference path=/api/chat status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k76684367d3 error_code=no_eligible_node
+# 2026-11-17T13:08:31Z ERROR request request_id=req-0cc9972669551055 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k76684367d3 error_code=no_eligible_node
+# 2026-11-17T13:08:31Z INFO request request_id=req-b753f1d0737e8403 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k76684367d3
+# 2026-11-17T13:08:31Z INFO request request_id=req-096f211cf6f95f2d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-5c2a486484dcf87e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k4d611e5b41
+# 2026-11-17T13:08:31Z INFO request request_id=req-57ca493ef0b85005 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k4d611e5b41 job_id=job-498bfee4064e9cd8 model=m node=daa1d28e75fcacbd tier=edge node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-4d11763c2cfb7e08 method=GET route=jobs path=/v1/jobs/job-498bfee4064e9cd8 status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k4d611e5b41
+# 2026-11-17T13:08:31Z ERROR request request_id=req-8c447e4b938f4ec4 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k4d611e5b41 error_code=no_eligible_node
+# 2026-11-17T13:08:31Z WARN request request_id=req-3e6ddf1b1a10c972 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k4d611e5b41 error_code=invalid_request
+# 2026-11-17T13:08:31Z ERROR request request_id=req-bec5f19c6ba9a3ab method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k76684367d3 error_code=no_capacity
+# 2026-11-17T13:08:31Z WARN request request_id=req-c56731050ae70b1f method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-70f2756009e8ab65 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-85d18cb6f00a8fef method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-dd813b6503985af2 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# Subtest: trust: public nodes never serve trusted keys; fail closed with no_eligible_node
+ok 40 - trust: public nodes never serve trusted keys; fail closed with no_eligible_node
+  ---
+  duration_ms: 43.788113
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-6245b173a8dcacac method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-abc496acc3a0ff4e method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-afa8ccf9c2376b9d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-63c7499e2a1a1ef7 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-3fc544ca7fd166b0 method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k95545de5ca error_code=forbidden
+# 2026-11-17T13:08:31Z WARN request request_id=req-df0b9999ada53912 method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-129114d35b9408ea method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-c62646e36f1ae17f method=POST route=admin path=/v1/admin/nodes/nope/trust status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+# node trust changed: node_id=caff4c1c9ffc459c name="contrib" from=public to=trusted
+# 2026-11-17T13:08:31Z INFO request request_id=req-66ff7ac1a401c4ab method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-92f2b1499a6e3cdd method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k34b999549c job_id=job-6f3e58fea608e930 model=m node=caff4c1c9ffc459c tier=edge node_attempts=1
+# 2026-11-17T13:08:31Z ERROR request request_id=req-f92f2841447f3083 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k34b999549c error_code=no_eligible_node
+# node trust changed: node_id=caff4c1c9ffc459c name="contrib" from=trusted to=public
+# 2026-11-17T13:08:31Z INFO request request_id=req-857dc738461a0064 method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-6131d016047388b7 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k34b999549c error_code=no_eligible_node
+# node trust changed: node_id=caff4c1c9ffc459c name="contrib" from=public to=trusted
+# 2026-11-17T13:08:31Z INFO request request_id=req-66be789e1665bbde method=POST route=admin path=/v1/admin/nodes/caff4c1c9ffc459c/trust status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-e9ab192d78c76246 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-12965c5aa3a96e44 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: trust: only an admin raises a node; re-registration resets it
+ok 41 - trust: only an admin raises a node; re-registration resets it
+  ---
+  duration_ms: 40.898133
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-06385467ed64b61f method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-ffcf3dfb01b52e14 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-6d3180a5d21087be method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-326b9ace4002a397 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k1240d5e09a job_id=job-6a9304070bcf2716 model=m node=adb8d51c44fa5162 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-d5c76fcf611f0980 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k1240d5e09a job_id=job-c93eb9a3f10f0b68 model=m node=adb8d51c44fa5162 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-0bbaa5ea0339653b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k1240d5e09a job_id=job-e8573ccf219096b1 model=m node=adb8d51c44fa5162 tier=mid node_attempts=1
+# 2026-11-17T13:08:31Z INFO request request_id=req-b2f61f2fdc9eb2f2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-4ddfd716e988dc67 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=keb18e9a0eb job_id=job-b0837188f0c50ef6 model=m node=adb8d51c44fa5162 tier=mid node_attempts=1
+# Subtest: trust: the static GATEWAY_OLLAMA_URL node is private
+ok 42 - trust: the static GATEWAY_OLLAMA_URL node is private
+  ---
+  duration_ms: 22.585592
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-337307a748fefbfe method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-92ea8a9fed2bdf20 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-c4ef61a12cd6f3f9 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-1531acb19c4305a2 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# node trust changed: node_id=edffbbfd3448ea60 name="mid" from=public to=trusted
+# 2026-11-17T13:08:31Z INFO request request_id=req-91e273f2713c44f7 method=POST route=admin path=/v1/admin/nodes/edffbbfd3448ea60/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-24cb88247f5a80f5 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# node trust changed: node_id=95fd40720bd81933 name="top" from=public to=trusted
+# 2026-11-17T13:08:31Z INFO request request_id=req-16c940c1e9c9b78c method=POST route=admin path=/v1/admin/nodes/95fd40720bd81933/trust status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-05001e35158b37d5 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-7683109c8b1f41a3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k9e24d97a48 job_id=job-22f35e390145d26b model=m node=95fd40720bd81933 tier=apex node_attempts=2
+# 2026-11-17T13:08:31Z ERROR request request_id=req-732e67f49ead1abc method=POST route=inference path=/v1/chat/completions status=502 duration_ms=3 client_ip=127.0.0.1 key_id=k9e24d97a48 error_code=upstream_error job_id=job-cb694cc4f2a17a55 model=m node=95fd40720bd81933 tier=apex node_attempts=2
+# Subtest: trust: tiered drafts and failover stay at the required level
+ok 43 - trust: tiered drafts and failover stay at the required level
+  ---
+  duration_ms: 26.871912
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-39bbfa933c1c6bcb method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-af0a35d048a9317d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-a1eb4d68a49ec6dc method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k84042d7e6e error_code=no_eligible_node
+# Subtest: trust: distributed cluster honours the level
+ok 44 - trust: distributed cluster honours the level
+  ---
+  duration_ms: 6.78531
+  type: 'test'
+  ...
+# Subtest: trust: min_trust persists; keys saved before trust levels get the default
+ok 45 - trust: min_trust persists; keys saved before trust levels get the default
+  ---
+  duration_ms: 6.362542
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-0daa6825da48ae10 method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-87bcc8f712c8d51d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-32984b3b1599774d method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z WARN request request_id=req-34dfffbeb2c6ca5b method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k076b59b356 error_code=forbidden
+# 2026-11-17T13:08:31Z INFO request request_id=req-689806c7c99ca92e method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-351332680b943ccb method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-b87c1a16cba7126e method=GET route=admin path=/v1/admin/usage/history status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# 2026-11-17T13:08:31Z WARN request request_id=req-165bfee9e721ff62 method=GET route=admin path=/v1/admin/audit status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k076b59b356 error_code=forbidden
+# Subtest: admin audit trail and usage history
+ok 46 - admin audit trail and usage history
+  ---
+  duration_ms: 17.664
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z WARN request request_id=req-44c180b39e067b69 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+# 2026-11-17T13:08:31Z INFO request request_id=req-2419b25199448da7 method=GET route=admin path=/v1/admin/keys status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history
+# Subtest: admin source allow-list
+ok 47 - admin source allow-list
+  ---
+  duration_ms: 9.513843
+  type: 'test'
+  ...
+# Subtest: admin history persists across restarts
+ok 48 - admin history persists across restarts
+  ---
+  duration_ms: 1.633462
+  type: 'test'
+  ...
+# Subtest: log settings: format and access log must be explicit
+ok 49 - log settings: format and access log must be explicit
+  ---
+  duration_ms: 0.435915
+  type: 'test'
+  ...
+# Subtest: access line format: escaping, levels, probes
+ok 50 - access line format: escaping, levels, probes
+  ---
+  duration_ms: 0.515667
+  type: 'test'
+  ...
+# {"time":"2026-11-17T13:08:31Z","level":"INFO","msg":"request","request_id":"req-bb113ba348ec0524","method":"POST","route":"nodes","path":"/v1/nodes/register","status":201,"duration_ms":0,"client_ip":"127.0.0.1"}
+# {"time":"2026-11-17T13:08:31Z","level":"INFO","msg":"request","request_id":"req-9108ecc007dda195","method":"POST","route":"admin","path":"/v1/admin/keys","status":201,"duration_ms":0,"client_ip":"127.0.0.1","key_id":"admin-root"}
+# Subtest: request id on every response and one access line per request, without secrets
+ok 51 - request id on every response and one access line per request, without secrets
+  ---
+  duration_ms: 34.943957
+  type: 'test'
+  ...
+# Subtest: access log can be turned off; text format is one line
+ok 52 - access log can be turned off; text format is one line
+  ---
+  duration_ms: 49.743786
+  type: 'test'
+  ...
+# Subtest: catalog: a valid file
+ok 53 - catalog: a valid file
+  ---
+  duration_ms: 3.372492
+  type: 'test'
+  ...
+# Subtest: catalog: bad files are refused (fail closed)
+ok 54 - catalog: bad files are refused (fail closed)
+  ---
+  duration_ms: 2.003176
+  type: 'test'
+  ...
+# Subtest: catalog: file checks
+ok 55 - catalog: file checks
+  ---
+  duration_ms: 7.064277
+  type: 'test'
+  ...
+# Subtest: catalog: configuration
+ok 56 - catalog: configuration
+  ---
+  duration_ms: 2.884574
+  type: 'test'
+  ...
+# 2026-11-17T13:08:30Z INFO request request_id=req-10af1fe5e8796c3f method=GET route=models path=/v1/models status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:30Z INFO request request_id=req-e3d59193e719404e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=10 client_ip=127.0.0.1 key_id=admin-root job_id=job-6257c4e3339ab089 model=local:1b node=7a1295cf2f00a6d4 tier=edge node_attempts=1
+# 2026-11-17T13:08:30Z INFO request request_id=req-0da1d7b1832e6d08 method=POST route=models path=/api/show status=200 duration_ms=7 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:30Z INFO request request_id=req-0d2eae1a7d4248d7 method=GET route=models path=/v1/models/local:1b status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:30Z INFO request request_id=req-2095a8472c08efd7 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:30Z ERROR request request_id=req-74ddfd2746a1816d method=POST route=inference path=/v1/chat/completions status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:30Z WARN request request_id=req-86df825881b3a863 method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z INFO request request_id=req-d0c720a90315c3e5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=127.0.0.1 key_id=admin-root job_id=job-5d9232ef1d5a4554 model=local:1b node=7a1295cf2f00a6d4 tier=edge node_attempts=1
+# Subtest: catalog routes: a pinned model from the local Ollama; a tag swap gets no work
+ok 57 - catalog routes: a pinned model from the local Ollama; a tag swap gets no work
+  ---
+  duration_ms: 112.319596
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-9a1c300ad1c33458 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-57965a36ff3ffa0a method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-24514b311d198cd0 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-5506c84199fc35e3 method=POST route=inference path=/v1/completions status=404 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-ac5a093cf55a5cc6 method=POST route=inference path=/api/embed status=404 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-bf11646d340afebb method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-c2c2485a7bbb0c7f method=GET route=models path=/v1/models/other:7b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# Subtest: catalog routes: an unlisted model is 404 everywhere
+ok 58 - catalog routes: an unlisted model is 404 everywhere
+  ---
+  duration_ms: 37.665117
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-90858922ae41c5c7 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-9817a0550744945f method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-7092fabb0148b2f2 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z ERROR request request_id=req-34d2568b7f11c3c8 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# 2026-11-17T13:08:31Z ERROR request request_id=req-11e76e17e73a6820 method=POST route=inference path=/api/embed status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+# Subtest: catalog routes: HTTP and distributed nodes cannot prove a digest
+ok 59 - catalog routes: HTTP and distributed nodes cannot prove a digest
+  ---
+  duration_ms: 22.170724
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-420a6856526c19e6 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-58d444f75038f787 method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k137759b722 error_code=forbidden
+# 2026-11-17T13:08:31Z WARN request request_id=req-44bb32c33cd7290c method=POST route=admin path=/api/pull status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+# 2026-11-17T13:08:31Z WARN request request_id=req-d33f9a012bc43755 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+# pull: admin key admin-root requested model new:1b, local=true
+# pull: model new:1b on local ok=true error=
+# 2026-11-17T13:08:31Z INFO request request_id=req-e72920cb4f7f5bc4 method=POST route=admin path=/api/pull status=200 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-8850c7551b97bd30 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# pull: admin key admin-root requested model new:1b, local=true
+# pull: model new:1b on local ok=false error=digest_mismatch
+# 2026-11-17T13:08:31Z ERROR request request_id=req-138fc5bbf5c4d86d method=POST route=admin path=/api/pull status=502 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-5628add113fd3b4f method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: catalog routes: /api/pull only for catalog models, always the pinned digest
+ok 60 - catalog routes: /api/pull only for catalog models, always the pinned digest
+  ---
+  duration_ms: 25.194327
+  type: 'test'
+  ...
+# 2026-11-17T13:08:31Z INFO request request_id=req-a7254435c6c5d25e method=GET route=admin path=/v1/admin/models/catalog status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-272eec88b29f223e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z WARN request request_id=req-7487a1fb91926028 method=GET route=admin path=/v1/admin/models/catalog status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k33e476d91a error_code=forbidden
+# 2026-11-17T13:08:31Z WARN request request_id=req-a7437434833b8bbf method=GET route=admin path=/v1/admin/models/catalog status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-17T13:08:31Z INFO request request_id=req-898a1bbfc2f0dbd0 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-38e379a30da3e6ba method=GET route=admin path=/v1/admin/models/catalog status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-4e428df5142b92af method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+# 2026-11-17T13:08:31Z INFO request request_id=req-42bf7d20dd084cf8 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-17T13:08:31Z INFO request request_id=req-3efbad611946f9c1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-ef97612e45fa867a model=mock:7b node=8f41cd92effbf685 tier=mid node_attempts=1
+# Subtest: catalog routes: the admin route; sizes; off without a file
+ok 61 - catalog routes: the admin route; sizes; off without a file
+  ---
+  duration_ms: 42.937135
+  type: 'test'
+  ...
+# Subtest: file supplies the value and validates
+ok 62 - file supplies the value and validates
+  ---
+  duration_ms: 8.600226
+  type: 'test'
+  ...
+# Subtest: bad inputs are refused without leaking content
+ok 63 - bad inputs are refused without leaking content
+  ---
+  duration_ms: 0.963681
+  type: 'test'
+  ...
+1..63
+# tests 63
+# suites 0
+# pass 62
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 986.189497

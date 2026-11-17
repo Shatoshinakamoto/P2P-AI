@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1378cc71300e7da0a6a62c58b023cfcdff9bdd1110eff4bed8fa0a4d8540b5f",
+   "size": 1596
+  },
+  "command.txt": {
+   "sha256": "b0e9733bfc16ce567e379b1587f0644fdd81f9e1de305652731a79cd704d7767",
+   "size": 330
+  },
+  "environment.md": {
+   "sha256": "a38dc7265c0a814fc6f8444689f25014702e6b51b6aadbc879964c7aa2459f9a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "93d901a0c1e1730ab9b4440dd428362c7d082e87e85d201650114df5b4263a15",
+   "size": 101
+  },
+  "results/summary.txt": {
+   "sha256": "a8bdcbf80610f440f6c2349d6f761391ff91cefbce66e8e705d1277aabd54c0d",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cf79870bad36c54bff5499686639eee44aca282d14e1c1838fac1fdcc0f9fad",
+  "run_id": "2026-11-17_130439Z_accounts_4cfc1f1"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2cf072d066c73987b2104f5eea3947139d18b9cc",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:11:58Z",
+  "dirty": false,
+  "duration_s": 3.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131158Z_accounts_2cf072d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service tests with platform-aware owner-only checks; Windows build of the tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

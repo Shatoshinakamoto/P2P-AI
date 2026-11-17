@@ -1,0 +1,116 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.site
+#1 transferring dockerfile: 5.48kB done
+#1 DONE 0.0s
+
+#2 [context node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6] load metadata for mirror.gcr.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 299B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 1.12MB 0.0s done
+#4 DONE 0.0s
+
+#5 [context node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6] mirror.gcr.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+#5 resolve mirror.gcr.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 0.0s done
+#5 sha256:59e6ca3ea0c43a19faa772b589884d05148616255b1c6bf190373853c5dfe982 0B / 1.72MB 0.2s
+#5 sha256:1ddc851c88d6460e1a9e63bb0d95ca86c1f2b4e8f1a4e2cf7cb5d84989b3b857 0B / 450B 0.2s
+#5 sha256:1ddc851c88d6460e1a9e63bb0d95ca86c1f2b4e8f1a4e2cf7cb5d84989b3b857 450B / 450B 0.2s done
+#5 sha256:e16f1931662865b43245e19b999c6a730d85921ad7145991c07cadbd636abe80 0B / 49.93MB 0.2s
+#5 sha256:830bd8c35270707df8e38c4ea4559a336ad15a9e46593255a6b9f697a2baf804 0B / 3.31kB 0.2s
+#5 sha256:59e6ca3ea0c43a19faa772b589884d05148616255b1c6bf190373853c5dfe982 1.72MB / 1.72MB 0.4s done
+#5 sha256:830bd8c35270707df8e38c4ea4559a336ad15a9e46593255a6b9f697a2baf804 3.31kB / 3.31kB 0.4s done
+#5 sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41 0B / 29.86MB 0.2s
+#5 sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41 29.86MB / 29.86MB 0.4s done
+#5 sha256:e16f1931662865b43245e19b999c6a730d85921ad7145991c07cadbd636abe80 39.85MB / 49.93MB 0.8s
+#5 extracting sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41
+#5 sha256:e16f1931662865b43245e19b999c6a730d85921ad7145991c07cadbd636abe80 49.93MB / 49.93MB 0.8s done
+#5 extracting sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41 0.6s done
+#5 DONE 1.2s
+
+#5 [context node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6] mirror.gcr.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+#5 extracting sha256:830bd8c35270707df8e38c4ea4559a336ad15a9e46593255a6b9f697a2baf804 done
+#5 extracting sha256:e16f1931662865b43245e19b999c6a730d85921ad7145991c07cadbd636abe80
+#5 extracting sha256:e16f1931662865b43245e19b999c6a730d85921ad7145991c07cadbd636abe80 0.7s done
+#5 extracting sha256:59e6ca3ea0c43a19faa772b589884d05148616255b1c6bf190373853c5dfe982
+#5 extracting sha256:59e6ca3ea0c43a19faa772b589884d05148616255b1c6bf190373853c5dfe982 0.0s done
+#5 extracting sha256:1ddc851c88d6460e1a9e63bb0d95ca86c1f2b4e8f1a4e2cf7cb5d84989b3b857 done
+#5 DONE 2.0s
+
+#6 [build  1/13] WORKDIR /src
+#6 DONE 0.3s
+
+#7 [stage-1 1/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 ...
+
+#8 [build  2/13] COPY decentralized/gateway-core/package*.json decentralized/gateway-core/
+#8 DONE 0.0s
+
+#9 [build  3/13] COPY decentralized/protocol/package*.json decentralized/protocol/
+#9 DONE 0.0s
+
+#10 [build  4/13] COPY decentralized/gateway/package*.json decentralized/gateway/
+#10 DONE 0.0s
+
+#11 [build  5/13] COPY decentralized/web/package*.json decentralized/web/
+#11 DONE 0.0s
+
+#7 [stage-1 1/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 0.460 Get:1 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie InRelease [140 kB]
+#7 0.496 Get:2 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates InRelease [47.3 kB]
+#7 0.512 Get:3 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security InRelease [43.4 kB]
+#7 0.585 Get:4 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie/main amd64 Packages [9678 kB]
+#7 0.667 Get:5 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates/main amd64 Packages [1108 B]
+#7 0.681 Get:6 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 Packages [301 kB]
+#7 1.293 Fetched 10.2 MB in 1s (9215 kB/s)
+#7 1.293 Reading package lists...
+#7 1.775 Reading package lists...
+#7 2.242 Building dependency tree...
+#7 2.335 Reading state information...
+#7 2.368 Calculating upgrade...
+#7 2.539 The following packages will be upgraded:
+#7 2.539   zlib1g
+#7 2.617 1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+#7 2.617 Need to get 88.7 kB of archives.
+#7 2.617 After this operation, 1024 B disk space will be freed.
+#7 2.617 Get:1 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+#7 3.137 N: Ignoring file 'debian.sources.p2p-orig' in directory '/etc/apt/sources.list.d/' as it has an invalid filename extension
+#7 3.170 Fetched 88.7 kB in 0s (1046 kB/s)
+#7 3.186 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5036 files and directories currently installed.)
+#7 3.192 Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+#7 3.194 Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+#7 3.213 Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+#7 3.219 Processing triggers for libc-bin (2.41-12+deb13u4) ...
+#7 3.239 apt-install-pinned: snapshot 20261109T000000Z: 79 packages installed in total
+#7 DONE 3.3s
+
+#12 [stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data
+#12 0.177 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#12 DONE 0.2s
+
+#13 [build  6/13] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
+#13 70.39 npm error code SELF_SIGNED_CERT_IN_CHAIN
+#13 70.39 npm error errno SELF_SIGNED_CERT_IN_CHAIN
+#13 70.39 npm error request to https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz failed, reason: self-signed certificate in certificate chain
+#13 70.39 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-17T13_12_23_132Z-debug-0.log
+#13 ERROR: process "/bin/sh -c sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd \"$d\" && npm ci --no-audit --no-fund) || exit 1; done'" did not complete successfully: exit code: 1
+------
+ > [build  6/13] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done':
+70.39 npm error code SELF_SIGNED_CERT_IN_CHAIN
+70.39 npm error errno SELF_SIGNED_CERT_IN_CHAIN
+70.39 npm error request to https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz failed, reason: self-signed certificate in certificate chain
+70.39 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-17T13_12_23_132Z-debug-0.log
+------
+Dockerfile.site:28
+--------------------
+  27 |     # SECURITY: lockfile installs only; the optional proxy CA is read from a build secret for this step only.
+  28 | >>> RUN --mount=type=secret,id=build_ca,required=false \
+  29 | >>>     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi; \
+  30 | >>>       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
+  31 |     COPY decentralized/gateway-core/ decentralized/gateway-core/
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd \"$d\" && npm ci --no-audit --no-fund) || exit 1; done'" did not complete successfully: exit code: 1

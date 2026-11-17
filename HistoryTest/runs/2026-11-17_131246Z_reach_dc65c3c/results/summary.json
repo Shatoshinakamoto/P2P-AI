@@ -1,0 +1,413 @@
+{
+ "passed": 93,
+ "failed": 0,
+ "runs": [
+  {
+   "scenario": "cone",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "the dialer behind NAT B is listening"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.4 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) after the punch (0.2 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "the relay carried the signed offer and answer"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "symmetric",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "the dialer behind NAT B is listening"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through a symmetric NAT failed cleanly"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) still works (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used the relay again"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "rendezvous",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (no relay; rendezvous and a STUN server, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the rendezvous (signed registration)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent reports its registration"
+    },
+    {
+     "ok": true,
+     "check": "neither agent uses a relay"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) with no relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded on the first connection"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the rendezvous carried the offer and the signed answer"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC too"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or rendezvous's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "rendezvous-dir",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (no relay; directory and a STUN server, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the directory (signed registration)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent reports its registration"
+    },
+    {
+     "ok": true,
+     "check": "neither agent uses a relay"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) with no relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded on the first connection"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the directory carried the offer and the signed answer"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC too"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or directory's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "portmap",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent mapped its punch port on router A (PCP or NAT-PMP)"
+    },
+    {
+     "ok": true,
+     "check": "router A holds exactly one mapping, UDP, to the agent (R9)"
+    },
+    {
+     "ok": true,
+     "check": "the dialer behind NAT B is listening"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded (NAT B symmetric)"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) after the punch (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "the relay carried the signed offer and answer"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent deleted its mapping when it stopped"
+    },
+    {
+     "ok": true,
+     "check": "router A holds no mapping after the agent stopped (R9)"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "python-cone",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "the dialer behind NAT B is listening"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) after the punch (0.4 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "the relay carried the signed offer and answer"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "python-symmetric",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "the dialer behind NAT B is listening"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through a symmetric NAT failed cleanly"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) still works (0.3 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used the relay again"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  }
+ ]
+}

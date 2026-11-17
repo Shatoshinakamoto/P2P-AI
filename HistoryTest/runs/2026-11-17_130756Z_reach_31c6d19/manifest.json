@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b6716524932eea6b2b705d76f5ddb65377b1aa6a0017f8f012a83e73cb90f7d",
+   "size": 2602
+  },
+  "command.txt": {
+   "sha256": "34f2dba7f73260d7e8740e38a4c8c415860f35203e51c914110510cfb47a3c7a",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "ef9cbce2030a7d85123d21330b50b45522a65173238737f865257b80867a6f01",
+   "size": 126
+  },
+  "logs/agent-a.log": {
+   "sha256": "a19175ca93a98899482baa75dc7d58ec6217b8c6f8c075670f1c1049edc79e24",
+   "size": 532
+  },
+  "logs/agent-b.log": {
+   "sha256": "db02ca220e2847df1ab5441822e85b7ecf3659f18d0fb8c9a3b0bb29a73fb6a6",
+   "size": 566
+  },
+  "logs/punch-py-1.log": {
+   "sha256": "46a1041b4676ee7db1bfc77ba93220ff092f7c4aaf76457f7e015d7dbfc43a5e",
+   "size": 5996
+  },
+  "logs/relay.log": {
+   "sha256": "6142c42f828fa717d6a9fa9fdac15b19843e580fab4ddf5a11a75fbb56908548",
+   "size": 474
+  },
+  "results/summary.json": {
+   "sha256": "861af95713906564214084532fcba719263200e8a386e04505f6080d1c8f95b9",
+   "size": 2273
+  },
+  "results/summary.txt": {
+   "sha256": "3174f6008a440f04a0364c351fddd0ebbe21d63519a1479882db1b94a8a883eb",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58dbfd8042f154f5ab3d1ec183fa7ef3881583ad4a20315eab4de8891d737505",
+  "run_id": "2026-11-17_125247Z_desktop_f6b2b81"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T13:07:56Z",
+  "commit": "31c6d192",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:07:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 9,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130756Z_reach_31c6d19",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 2b part 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Two-NAT punch test with the Python node's dialer (python-cone, python-symmetric), first try",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

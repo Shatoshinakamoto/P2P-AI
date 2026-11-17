@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python scripts/e2e-matrix.py --nodes python,go,ts --ollama-url http://127.0.0.1:11499

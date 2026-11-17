@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce83924e5b0bbf3f8c2307d59ffb0d8ffc8bd3781160a676882e8ec273461649",
+   "size": 1696
+  },
+  "artifacts/dependency-licences.md": {
+   "sha256": "335944d402edb976768047418e23b1dc8ffbf2e639002e58f88d35586861fe7b",
+   "size": 12436
+  },
+  "command.txt": {
+   "sha256": "840c66769538755b65ae04d21852e5cddbd3518f72ef66ed1d449f601f74b4f7",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "afe7bb4936fc4b6ea2d8155266679e0ffd93cd53bb97084a9590ecfbee1585f5",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "05ef46067eb71c994352a081070cfe51108f75649eaa187af4c3968ed25467f6",
+   "size": 90
+  },
+  "results/summary.txt": {
+   "sha256": "d227dcd72068fa6b41845eff17e0a5e9b5c2cb348a812bf5722632143ed50f4c",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c7982e188c9e1970b83d9f9e2fb8ada05a96951791122c98377f6ff33254bd7c",
+  "run_id": "2026-11-17_130831Z_site-image_b721890"
+ },
+ "run": {
+  "area": "licence-review",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "b72189057071a797af1bfde9a3d8f147e97be841",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:08:34Z",
+  "dirty": true,
+  "duration_s": 4.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130834Z_licence-review_b721890",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559: licence report without the retired gateways",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -30,6 +30,8 @@ reverse proxy or use a port above 1024. Do not run it as root.
 | `ACCOUNTS_SESSION_DAYS` | int | `30` | 1-365 | no | Lifetime of a signed-in app install. Shorter is safer. Every use rotates the refresh token |
 | `ACCOUNTS_WEB_CLIENTS` | list | empty | `id=https://host/path,...`; id is 3-64 of `a-z0-9-` | no | Web apps allowed to sign people in, each with one exact redirect (no query, fragment or user info). Built-in ids cannot be reused |
 | `ACCOUNTS_TRUST_PROXY` | on/off | `off` | `on`, `off` | no | Take the client IP from the last `X-Forwarded-For` hop. Turn it on only behind exactly one reverse proxy you run. Otherwise clients can fake their IP and get around the per-IP limits |
+| `ACCOUNTS_HUB_KEY_FILE` | path | none (hub API off) | 0600 file with a key of 32+ characters, not the admin key | with `ACCOUNTS_AUDIENCES=hub` | ADR-030 A2b: turns on `/v1/hub/*` for the federation hub beside the service (list its gateways, read revocations). Put the same key in the hub's `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY_FILE`. The key can do nothing else (least privilege, NIST AC-6) |
+| `ACCOUNTS_AUDIENCES` | enum | `any` | `any`, `hub` | no | `hub`: gateway tokens only for the gateways the hub last listed, and none until the hub's first list after a restart (fail closed). `any`: any well-formed gateway id. Recommended: `hub` beside a hub |
 
 The access-token lifetime is fixed at 5 minutes by ADR-030 and is not a setting.
 
@@ -44,7 +46,8 @@ Standard output carries JSON audit records, one per line (`log/slog`):
 `{"time":...,"level":"INFO","msg":"account_event","event":"sign_in","account":"acct_...","ip":"..."}`. Events:
 `service_started`, `account_created`, `sign_in`, `sign_in_failed`, `sign_in_refused`, `account_locked`,
 `session_created`, `session_ended`, `refresh_reuse_detected`, `pkce_failed`, `csrf_refused`, `password_changed`,
-`totp_enabled`, `totp_disabled`, `account_disabled`, `account_enabled`, `account_deleted`, `admin_refused`. They never
+`totp_enabled`, `totp_disabled`, `account_disabled`, `account_enabled`, `account_deleted`, `admin_refused`,
+`hub_audiences` (count only), `hub_refused`. They never
 contain emails, passwords, codes or tokens. Errors at start-up go to standard error.
 
 ## Examples
@@ -84,3 +87,11 @@ curl -sS -X POST -H "Authorization: Bearer $K" https://accounts.example.org/v1/a
 
 The desktop app and the volunteer setup do not offer this service yet. When they do (A2/A3), every setting above must
 be shown there with a hover hint.
+
+Beside a federation hub (ADR-030 A2b), with the hub API on and tokens only for the hub's gateways:
+
+```sh
+ACCOUNTS_HUB_KEY_FILE=/run/secrets/accounts_hub_key ACCOUNTS_AUDIENCES=hub \
+ACCOUNTS_ISSUER=https://accounts.example.org ACCOUNTS_LISTEN=0.0.0.0:8443 ACCOUNTS_TLS_CERT=... ACCOUNTS_TLS_KEY=... \
+ACCOUNTS_DATA_DIR=/var/lib/p2p-accounts ACCOUNTS_ADMIN_KEY_FILE=/run/secrets/accounts_admin_key ./p2p-accounts
+```

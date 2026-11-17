@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "56571cb8f8569096d30b23d25f4c3bd79b862674c97da8bef0f9b0b5343ede98",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "3ec3be850b797067471391c153f6c4fa4a405a1a543eb6b9c2397cb536c8708e",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "a34e091916d0181706c0ec91dc4f228b08ecbea4bf184f06b0db559584dc4015",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "34a0fae1d29d5cc7b530e9c92618326bf65614e8b3b4d6e0a33113ac1cfd7659",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "a92af6e8a0680132ab2d29e2e5363db13bffedd46f2024565aff6489ae983d7d",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6da0e8fc30fbfec36a5809addd6f856c9f78e0f42941dae015ff68d392e43d41",
+  "run_id": "2026-11-17_131246Z_reach_dc65c3c"
+ },
+ "run": {
+  "area": "licences",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1194595fc54d71cfe21bbb38c6d76099f5c1a9ff",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:17:11Z",
+  "dirty": false,
+  "duration_s": 3.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131711Z_licences_1194595",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Licence review with the node-punch lockfile",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

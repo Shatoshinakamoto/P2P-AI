@@ -1,0 +1,4 @@
+agent-b-1  | 2026-11-17 13:09:58,595 reach dial: gateway 208af4196bfabe6087d96407ff1224d0e85265c1 port 8090 through 1 relay(s), in-process
+agent-b-1  | 2026-11-17 13:09:58,930 p2preach dial outcome=ok path=relay bytes_up=95 bytes_down=4194497 ms=104
+agent-b-1  | 2026-11-17 13:09:58,943 reach dial kind=punch gateway=208af4196bfabe6087d96407ff1224d0e85265c1 outcome=ok ms=63
+agent-b-1  | 2026-11-17 13:09:59,725 p2preach dial outcome=ok path=quic bytes_up=95 bytes_down=4194497 ms=257

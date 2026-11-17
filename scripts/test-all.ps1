@@ -20,12 +20,11 @@ function Step($name, $dir, [scriptblock]$cmd) {
 }
 
 Step "Gateway Go"     "P2P-AI-Gateways\Go"     { go vet ./...; if ($LASTEXITCODE -eq 0) { go test ./... } }
-Step "Gateway Rust"   "P2P-AI-Gateways\Rust"   { cargo test }
-Step "Gateway Python" "P2P-AI-Gateways\Python" { python -m pytest -q }
-Step "Gateway TS"     "P2P-AI-Gateways\TypeScript" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
-# Same requests against all four gateways on 127.0.0.1 with a mock node (docs/commands/gateway-conformance.md).
+# The Go gateway is the only gateway (ADR-031); the Python, TypeScript and Rust gateways and NodeBridge were removed.
+# Its TypeScript core lives on as a library of the decentralized gateway (decentralized\gateway-core).
+Step "Gateway core TS (decentralized)" "decentralized\gateway-core" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
+# The gateway contract checked on 127.0.0.1 with a mock node (docs/commands/gateway-conformance.md).
 Step "Gateway conformance" "P2P-AI-Gateways\conformance" { python -m unittest test_run.py; if ($LASTEXITCODE -eq 0) { python run.py } }
-Step "NodeBridge"     "P2P-AI-Gateways\NodeBridge" { python -m pytest -q }
 # Deterministic node tests: do not probe the host GPU (NVIDIA/AMD/WMI); mocked nvidia-smi/rocm-smi/WMI output is tested.
 $env:P2P_NODE_GPU_PROBE = "0"
 Step "Node Go"        "P2P-AI-Nodes\Go"        { go test ./... }
@@ -53,8 +52,7 @@ if ($E2e) {
     Write-Host "==> E2E matrix"
     & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-matrix.ps1")
     if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e matrix" }
-    Write-Host "==> E2E tiers + web live (Playwright)"
-    & powershell -NoProfile -File (Join-Path $PSScriptRoot "e2e-tiers.ps1") -Gateways python,go -Web
-    if ($LASTEXITCODE -ne 0) { throw "FAILED: e2e tiers/web" }
+    # TODO: the tier + web live run (e2e-tiers.ps1) needed NodeBridge's fake hardware profiles and was removed
+    # with it (ADR-031); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
 }
 Write-Host "All component tests passed."

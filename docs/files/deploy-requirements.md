@@ -6,15 +6,16 @@ The exact Python packages installed into the two Python images built from `deplo
 | File | Read by | Contents |
 |---|---|---|
 | `node.in` | maintainers, Dependabot | Direct runtime dependencies of the Python node image (`cryptography`). |
+| `node-punch.in` | maintainers | The Python node's optional direct-path dependency (`aioquic==1.8.0`) on top of `node.in` (ADR-026 phase 2b, [python-node-reach.md](../features/python-node-reach.md)). |
+| `node-punch.txt` | `deploy/Dockerfile.punch-python` (TEST ONLY two-NAT test), operators who install the direct path | Lock: aioquic and its tree, exact versions and SHA-256 hashes. |
 | `node.txt` | `deploy/Dockerfile.node`, CI `pip-audit` | Lock: `cryptography`, `cffi`, `pycparser`, each with an exact version and SHA-256 hashes. |
 | `bridge.in` | maintainers, Dependabot | Direct runtime dependencies of the NodeBridge image (`aiohttp`, `cryptography`). |
-| `bridge.txt` | `deploy/Dockerfile.bridge`, CI `pip-audit` | Lock: 13 packages (aiohttp and its dependencies, cryptography, cffi, pycparser, typing-extensions, and so on). |
 | `sandbox-dev-core.in` | maintainers, Dependabot | Python packages for jobs in the dev-core sandbox images (`pytest`). |
 | `sandbox-dev-data.in` | maintainers, Dependabot | Python packages for jobs in the dev-data sandbox image (numpy, pandas, pyarrow). |
 | `sandbox-dev-data.txt` | `deploy/Dockerfile.sandbox.dev-data-debian12`, `-ubuntu2604`, `-ubi9`, CI `pip-audit` | Lock: numpy, pandas, pyarrow, python-dateutil, tzdata. Only the cp312, cp313 and cp314 manylinux x86_64/aarch64 wheels and pure-Python wheels are hashed, so only Python 3.12 to 3.14 on Linux can install it (UBI 9, Debian 12, Ubuntu 26.04). |
 | `sandbox-dev-core.txt` | `deploy/Dockerfile.sandbox.dev-core-debian12`, `deploy/Dockerfile.sandbox.dev-core-ubi9`, CI `pip-audit` | Lock: pytest, iniconfig, packaging, pluggy, pygments. All pure Python, so one lock serves Python 3.13 (Debian) and 3.12 (UBI). |
 
-The project `requirements.txt` files (for example `P2P-AI-Gateways/NodeBridge/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into a node, gateway or bridge image. The one exception is on purpose: the dev-core sandbox images install pytest for the users' jobs, which have no network to fetch it ([features/dev-images.md](../features/dev-images.md)).
+The project `requirements.txt` files (for example `P2P-AI-Nodes/Python/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into a node, gateway or bridge image. The one exception is on purpose: the dev-core sandbox images install pytest for the users' jobs, which have no network to fetch it ([features/dev-images.md](../features/dev-images.md)).
 
 ## Format
 pip requirements syntax, as produced by `pip-compile --generate-hashes`:
@@ -37,12 +38,13 @@ pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt
 | cryptography | 50.0.2 | Ed25519 identity and signatures (node and bridge) | 2026-11-02 |
 | cffi | 2.1.1 | required by cryptography | 2026-11-02 |
 | pycparser | 3.12 | required by cffi | 2026-11-02 |
-| aiohttp | 3.14.5 | NodeBridge HTTP server and client. Same pin as `P2P-AI-Gateways/NodeBridge/requirements.txt` | 2026-11-02 |
 | aiohappyeyeballs, aiosignal, attrs, frozenlist, multidict, propcache, yarl, idna | see `bridge.txt` | required by aiohttp | 2026-11-02 |
 | typing-extensions | 4.16.0 | required by aiohttp and aiosignal on Python < 3.13 | 2026-11-02 |
 | pytest | 9.2.0 | `sandbox-dev-core.txt`: lets a job run a project's tests offline. Requested by the platform roadmap (section 5, the dev-core toolkit; phase 4) | 2026-11-08 |
 | iniconfig, packaging, pluggy, pygments | 2.3.1, 26.3, 1.7.0, 2.21.0 | required by pytest | 2026-11-08 |
 | numpy, pandas, pyarrow | 2.5.4, 3.1.1, 26.0.1 | `sandbox-dev-data.txt`: data jobs offline (arrays, data frames, Parquet/Arrow files). Requested by the platform roadmap (toolkit presets, `dev-data`) | 2026-11-11 |
+| aioquic | 1.8.0 | `node-punch.txt`: QUIC for the Python node's direct path through both NATs (ADR-026 phase 2b; Pheonix, D8 "both"). OSV.dev 2026-11-17: no advisory has ever been published for aioquic; CISA KEV 2026.11.13: none | 2026-11-17 |
+| pylsqpack, pyopenssl, service-identity, certifi, attrs | 1.1.1, 26.4.0, 26.1.0, 2026.10.23, 26.1.0 | required by aioquic (QPACK, certificate chain check, host name check, CA bundle). OSV.dev 2026-11-17: no advisory for these versions | 2026-11-17 |
 | python-dateutil, tzdata | 4.0.0, 2026.6 | required by pandas (python-dateutil needs tzdata) | 2026-11-11 |
 
 The versions were resolved on 2026-11-02 for CPython 3.12 on Linux with `pip install --dry-run --report`, and the hashes were taken from the PyPI JSON API. Both locks were checked to resolve completely under `--require-hashes` for x86_64 and aarch64.

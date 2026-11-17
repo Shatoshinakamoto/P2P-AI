@@ -210,6 +210,15 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+### Files and history page (`file_history`, added 2026-11-17)
+
+`changes_args(None)` asks `http://127.0.0.1:8081/changes` and `changes_args(Some(id))` asks
+`.../changes?workspace=<id>&limit=500` through the node container, only when `copy_id_ok(id)` (`prj-` and 32 lowercase
+hex; CWE-20, CWE-88). `parse_copies` keeps only copy ids; `parse_changes` allow-lists `kind` (else `other`) and `source`
+(`tool`, `sync`, else `other`), cuts paths to 512 characters without control characters and clamps numbers (CWE-117,
+CWE-400). Shell command `file_history(dir, workspace?)`; when the node does not answer, the status probe tells an older
+node ("update the node image") from a stopped one.
+
 ### Network page (`network`, added 2026-11-17)
 
 `link_from_env(env)` reads the node's gateway link: `P2P_GATEWAY_ID` and `P2P_NODE_NAME` (1 to 64 of letters, digits,
@@ -381,6 +390,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `file_history` (2026-11-17): unit tests for ids and arguments, copy lists and allow-listed, cleaned, clamped changes ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
 
 * `network` (2026-11-17): unit tests for a local and a remote link, role gateway, and dropped malformed values ([run](../../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); `tests/network_live.rs` on a real setup's `.env` ([run](../../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
 

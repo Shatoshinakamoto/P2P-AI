@@ -7,7 +7,7 @@
 #   Behind a TLS-inspecting proxy, give its CA as a build secret (never baked into a layer):
 #   docker build -f deploy/Dockerfile.site --secret id=build_ca,src=/path/to/ca.pem --build-arg HTTPS_PROXY -t p2p-ai/site:dev .
 # Security:
-#   - Base image pinned by digest (the same node:22-trixie-slim as Dockerfile.gateway.typescript; SLSA, NIST CM-2).
+#   - Base image pinned by digest (node:22-trixie-slim; SLSA, NIST CM-2).
 #   - Dependencies from the committed lockfiles with `npm ci` (integrity hashes, CWE-494); the web app is built here, so the
 #     image holds only static files for it. The runtime has no package manager (CIS Docker 4.3, NIST CM-7).
 #   - Runs as uid 10001 with state under /data only; keys come from mounted files (owner-only) or secrets, never from the
@@ -18,29 +18,30 @@
 ARG APT_SNAPSHOT=20261109T000000Z
 FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS build
 WORKDIR /src
-# Same relative layout as the repository, because the gateway depends on its siblings through file: links.
-COPY P2P-AI-Gateways/TypeScript/package*.json P2P-AI-Gateways/TypeScript/
+# Same relative layout as the repository, because the gateway depends on its siblings through file: links
+# (decentralized/gateway-core is the base gateway library, moved from P2P-AI-Gateways/TypeScript by ADR-031).
+COPY decentralized/gateway-core/package*.json decentralized/gateway-core/
 COPY decentralized/protocol/package*.json decentralized/protocol/
 COPY decentralized/gateway/package*.json decentralized/gateway/
 COPY decentralized/web/package*.json decentralized/web/
 # SECURITY: lockfile installs only; the optional proxy CA is read from a build secret for this step only.
 RUN --mount=type=secret,id=build_ca,required=false \
     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi; \
-      for d in P2P-AI-Gateways/TypeScript decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
-COPY P2P-AI-Gateways/TypeScript/ P2P-AI-Gateways/TypeScript/
+      for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
+COPY decentralized/gateway-core/ decentralized/gateway-core/
 COPY decentralized/protocol/ decentralized/protocol/
 COPY decentralized/gateway/ decentralized/gateway/
 COPY decentralized/web/ decentralized/web/
-RUN cd P2P-AI-Gateways/TypeScript && npm run build && cd /src/decentralized/protocol && npm run build && \
+RUN cd decentralized/gateway-core && npm run build && cd /src/decentralized/protocol && npm run build && \
     cd /src/decentralized/gateway && npm run build && cd /src/decentralized/web && npm run build
 # Runtime tree: compiled JavaScript, package.json files (for "exports") and the gateway's two file: links, nothing else.
-RUN mkdir -p /out/P2P-AI-Gateways/TypeScript /out/decentralized/protocol /out/decentralized/gateway/node_modules /out/decentralized/web && \
-    cp -r P2P-AI-Gateways/TypeScript/dist P2P-AI-Gateways/TypeScript/package.json /out/P2P-AI-Gateways/TypeScript/ && \
+RUN mkdir -p /out/decentralized/gateway-core /out/decentralized/protocol /out/decentralized/gateway/node_modules /out/decentralized/web && \
+    cp -r decentralized/gateway-core/dist decentralized/gateway-core/package.json /out/decentralized/gateway-core/ && \
     cp -r decentralized/protocol/dist decentralized/protocol/package.json /out/decentralized/protocol/ && \
     cp -r decentralized/gateway/dist decentralized/gateway/package.json /out/decentralized/gateway/ && \
     cp -r decentralized/web/dist /out/decentralized/web/ && \
     ln -s ../../protocol /out/decentralized/gateway/node_modules/p2p-decentralized-protocol && \
-    ln -s ../../../P2P-AI-Gateways/TypeScript /out/decentralized/gateway/node_modules/p2p-gateway
+    ln -s ../../gateway-core /out/decentralized/gateway/node_modules/p2p-gateway
 
 FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
 ARG APT_SNAPSHOT

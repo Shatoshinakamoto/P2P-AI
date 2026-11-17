@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fifty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fifty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -819,6 +819,58 @@ async fn node_link(dir: String) -> Result<NodeLinkView, String> {
     .map_err(|_| "the node check stopped unexpectedly".to_string())
 }
 
+/// What changed in the project copies this computer's node holds (Files and history page, redesign R4 V5): with no
+/// `workspace`, the copies that have a history; with one, that copy's changes, newest first (NODE-SPEC 9.2).
+///
+/// Security: the workspace id must match the copy pattern before it reaches the URL (core file_history.rs; CWE-20,
+/// CWE-88); a fixed wget on the node container's loopback, our project only (CWE-78, NIST AC-6); read-only; the
+/// node keeps metadata only, never contents (CWE-200); answers are cleaned and capped in core (CWE-117, CWE-400).
+#[tauri::command]
+async fn file_history(
+    dir: String,
+    workspace: Option<String>,
+) -> Result<p2p_desktop_core::file_history::FileHistory, String> {
+    use p2p_desktop_core::file_history::{self as fh, FileHistory};
+    let d = setup_dir(&dir)?;
+    let ws = workspace.filter(|w| !w.is_empty());
+    let args = fh::changes_args(ws.as_deref()).ok_or("not a project copy id")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut out = FileHistory::default();
+        let mut cmd = compose_cmd(&d);
+        cmd.args(args);
+        match output_ok(cmd) {
+            Ok(body) => {
+                let parsed = match &ws {
+                    None => fh::parse_copies(&body).map(|c| out.copies = c),
+                    Some(id) => fh::parse_changes(&body).map(|c| {
+                        out.workspace = id.clone();
+                        out.changes = c;
+                    }),
+                };
+                if parsed.is_none() {
+                    out.error = "the node answered, but not with its file history".into();
+                }
+            }
+            // An older node answers 404 (wget fails); tell that apart from a stopped node by asking its status.
+            Err(_) => {
+                let mut st = compose_cmd(&d);
+                st.args(node_local::exec_args(
+                    node_local::Probe::Status,
+                    "http://ollama:11434",
+                ));
+                out.error = if output_ok(st).is_ok() {
+                    "this node version keeps no file history yet; update the node image and press Start".into()
+                } else {
+                    "the node container is not running or not answering; press Start".into()
+                };
+            }
+        }
+        out
+    })
+    .await
+    .map_err(|_| "reading the file history stopped unexpectedly".to_string())
+}
+
 /// What this computer's own node and its Ollama report (Models page and Home, redesign R3): the node's loopback
 /// status, the models Ollama holds and the ones in memory, each asked through the node container with a fixed URL.
 /// Each part fails on its own and says why. Read-only.
@@ -1500,6 +1552,7 @@ fn main() {
             isolation_check,
             egress_log,
             node_link,
+            file_history,
             setup_details,
             reveal_secret,
             gateway_settings,

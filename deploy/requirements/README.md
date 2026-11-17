@@ -6,8 +6,6 @@ substituted package fails the build. Every entry and how to update: [deploy-requ
 
 | Lock | Image |
 |---|---|
-| `gateway.txt` | the Python gateway |
 | `node.in` / `node.txt` | the Python node |
-| `bridge.in` / `bridge.txt` | NodeBridge |
 | `sandbox-dev-core.in` / `.txt` | the dev-core sandbox images |
 | `sandbox-dev-data.in` / `.txt` | the dev-data sandbox images |

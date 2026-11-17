@@ -155,6 +155,20 @@ function mock(optionsText) {
           link: { has_node: true, gateway_id: "volunteer-gw", address: "https://gw.example.org:8090", path: "remote", tls: "pin",
             pin_short: "abcdef0123456789", node_name: "<i>alice</i>", node_scale: 2, notes: ["P2P_NODE_TLS_PIN_SHA256 in .env is not 64 hex characters, so it is not shown"] },
           node: { peer_id: "p-9f21c0", mode: "inference", registered: false, version: "0.9.0", cpu_cores: 16, ram_gb: 8, gpus: [], loaded: [], counters: [], active_jobs: 0 } };
+        // Files and history (R4 V5): two copies; one copy's changes with every kind and a hostile path.
+        case "file_history": {
+          const A = "prj-0123456789abcdef0123456789abcdef", B = "prj-fedcba9876543210fedcba9876543210";
+          if (!args.workspace) return { workspace: "", changes: [], error: "", copies: [{ workspace: A, last_time: 1794900300, bytes: 900 }, { workspace: B, last_time: 1794800000, bytes: 120 }] };
+          const base = { from: "", dir: false, bytes_before: 0, bytes_after: 0, added: 0, removed: 0, lines: false, files: 0, version: 0, source: "tool", tool: "write_file" };
+          if (args.workspace === B) return { workspace: B, copies: [], error: "", changes: [{ ...base, time: 1794800000, kind: "created", path: "only-in-b.txt", bytes_after: 3, added: 1, lines: true }] };
+          return { workspace: A, copies: [], error: "", changes: [
+            { ...base, time: 1794900300, kind: "deleted", path: "old.txt", bytes_before: 10, removed: 2, lines: true, tool: "delete_path" },
+            { ...base, time: 1794900200, kind: "moved", from: "src/a.go", path: "src/b.go", tool: "move_path" },
+            { ...base, time: 1794900100, kind: "changed", path: "src/<img src=x onerror=alert(4)>.go", bytes_before: 30, bytes_after: 58, added: 3, removed: 1, lines: true },
+            { ...base, time: 1794900050, kind: "created", path: "src/a.go", bytes_after: 30, added: 3, lines: true },
+            { ...base, time: 1794900040, kind: "mkdir", path: "src", dir: true, tool: "make_directory" },
+            { ...base, time: 1794800000, kind: "synced", path: "", files: 12, version: 3, source: "sync", tool: "" }] };
+        }
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -436,6 +450,26 @@ for (const scheme of ["light", "dark"]) {
     if (scheme === "light") await page.screenshot({ path: join(shots, "network-node-light.png"), fullPage: true });
     await page.getByRole("main").getByRole("button", { name: "Connectivity" }).click();
     await page.getByRole("heading", { name: "Connectivity" }).first().waitFor();
+  });
+  await check(`${scheme}: Node: Files and history lists copies and a day-grouped timeline; filter; hostile paths stay text (R4)`, async () => {
+    await page.getByRole("button", { name: "Files and history" }).click();
+    const tl = page.getByRole("list", { name: "File history" });
+    await tl.getByText("src/<img src=x onerror=alert(4)>.go").waitFor();
+    await tl.getByText("copied from the gateway").waitFor();
+    await tl.getByText("version 3, 12 file(s)").waitFor();
+    await tl.getByText("+3").first().waitFor();
+    await page.getByText("+6 −3").waitFor(); // lines over the whole list
+    assert.equal(await page.locator("main img").count(), 0, "paths are text, never markup (CWE-79)");
+    await page.getByLabel("Filter").fill("src/");
+    assert.equal(await tl.getByRole("listitem").filter({ hasText: "old.txt" }).count(), 0);
+    await page.getByLabel("Filter").fill("");
+    // The second copy: its id goes back to Rust exactly as the node listed it.
+    await page.getByRole("listitem").filter({ hasText: "prj-fedcba98" }).click();
+    await tl.getByText("only-in-b.txt").waitFor();
+    assert.equal((await calls()).filter((c) => c.cmd === "file_history").at(-1).args.workspace, "prj-fedcba9876543210fedcba9876543210");
+    await page.getByRole("listitem").filter({ hasText: "prj-01234567" }).click();
+    await tl.getByText("old.txt").waitFor();
+    if (scheme === "light") await page.screenshot({ path: join(shots, "files-light.png"), fullPage: true });
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
@@ -752,6 +786,12 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Open Federation" }).click();
     await page.getByRole("heading", { name: /hub/i }).first().waitFor();
   });
+  await check(`${scheme}: Gateway: Files and history asks no node and points to Toolkit calls`, async () => {
+    const before = (await calls()).filter((c) => c.cmd === "file_history").length;
+    await page.getByRole("button", { name: "Files and history" }).click();
+    await page.getByRole("heading", { name: "This computer runs a gateway only" }).waitFor();
+    assert.equal((await calls()).filter((c) => c.cmd === "file_history").length, before, "no node is asked");
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
@@ -797,12 +837,10 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(nc.args.public, true);
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
-  await check(`${scheme}: Home, planned pages and Settings render`, async () => {
+  await check(`${scheme}: Home and Settings render (no planned pages are left)`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();
     await page.getByText("1 of 2 container(s) running").waitFor(); // its own list, not the Setup log (R2 fix)
-    await page.getByRole("button", { name: /Files and history/ }).click();
-    await page.getByRole("heading", { name: "Coming in a later phase" }).waitFor();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("radio", { name: "Follow the system" }).waitFor();
   });

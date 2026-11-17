@@ -7,4 +7,4 @@ useDefault = true
 
 [allowlist]
 description = "Test-only TLS fixtures"
-paths = ['''P2P-AI-Gateways/Rust/tests/fixtures/tls-test-key\.pem''']
+paths = ['''decentralized/gateway-core/tests/fixtures/tls-test-key\.pem''']

@@ -1,0 +1,11 @@
+id: 2026-11-17_085018Z_e2e-matrix_8120fba
+verdict: partial
+verdict_reason: The command ended with exit code 1.
+passed: 51
+failed: 3
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 7.4
+commit: 8120fbab81b26f63890169fe4b3c392fd273b502
+machine: cloud

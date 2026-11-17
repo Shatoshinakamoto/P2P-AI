@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; for d in decentralized/gateway-core decentralized/gateway; do echo == $d; (cd $d && npm ci --no-audit --no-fund >/dev/null && npm test); done

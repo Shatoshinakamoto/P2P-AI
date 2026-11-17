@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; (cd decentralized/protocol && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null); (cd decentralized/gateway-core && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null); cd decentralized/gateway && npm ci --no-audit --no-fund >/dev/null && npm test

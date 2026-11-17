@@ -122,13 +122,12 @@ dependencies; record accepted moderate findings):
 
 ```bash
 (cd P2P-AI-Web/TypeScript && npm audit --omit=dev)
-(cd P2P-AI-Gateways/TypeScript && npm audit --omit=dev)
+(cd decentralized/gateway-core && npm audit --omit=dev)
 (cd P2P-AI-Nodes/TypeScript && npm audit --omit=dev)
 (cd P2P-AI-Gateways/Go && govulncheck ./...)
 (cd P2P-AI-Nodes/Go && govulncheck ./...)
-(cd P2P-AI-Gateways/Rust && cargo audit)
 (cd P2P-AI-Nodes/Rust && cargo audit)
-pip-audit -r deploy/requirements/node.txt -r deploy/requirements/bridge.txt -r deploy/requirements/gateway.txt
+pip-audit -r deploy/requirements/node.txt
 ```
 
 ### 4.4 Docker gates (what CI's `component-stack`, `compose-smoke` and P2P jobs did)

@@ -2,6 +2,7 @@
 
 Maps every requirement from the three design prompts (ChatGPT Next Prompt, Claude's Next Prompt, NemoTron) to its owning project/language, honest status and evidence.
 
+- **2026-11-17 note (ADR-031):** the Python, TypeScript and Rust gateways and NodeBridge were removed; the Go gateway is the only gateway. R-064 and R-065 now hold for nodes only (gateway evidence below is history). The TypeScript gateway code lives on in `decentralized/gateway-core`.
 - **Latest audit:** pass 3, 2026-11-01, against `main` @ `4afc793` (merge of PR #6). See [Audit log](#audit-log).
 - **Names:** Project A = **P2P-AI-Nodes** (compute suppliers). Project B = **P2P-AI-Gateways** (control plane). `P2P-AI-Web/TypeScript` = frontend. `P2P-AI-Distributed/CPP/` (was `distributed-ai-model-network/`) = C++ distributed runtime (4th cluster). `p2p-ai-model-network/gateway` was a legacy Go gateway that **never compiled**; it is superseded by `P2P-AI-Gateways/Go` and was removed on 2026-11-08.
 - **Status legend:** ✅ implemented and verified by a recorded test/e2e run · 🟡 partial, simulated or only mock-verified · 📄 design/docs only · ⬜ not started · ⛔ deferred by ADR.

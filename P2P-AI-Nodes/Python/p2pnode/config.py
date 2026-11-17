@@ -141,7 +141,7 @@ def validate(cfg):
         cfg["reach"] = reach.validate(cfg["reach"], cfg["gateway_url"])
     except reach.ReachError as e:
         raise ConfigError(str(e)) from e
-    if cfg["reach"]["relays"]:
+    if cfg["reach"]["relays"] or cfg["reach"]["rendezvous"]:
         if auto:
             raise ConfigError("reach.relays must be empty when discovery is auto")
         if gd:

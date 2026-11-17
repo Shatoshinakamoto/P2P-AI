@@ -496,6 +496,12 @@ type Config struct {
 	AccountsAccept string
 	AccountsHomes  []string
 	AccountsKey    string
+	// ADR-030 phase A2b (federation_hub_accounts.go): a federation hub announces the account service that
+	// runs beside it. GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME is that service as "https://host|<Ed25519 key>";
+	// GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY (secret, or _FILE) is the service's ACCOUNTS_HUB_KEY, used to
+	// list the hub's gateways there and read revocations. Both empty = off.
+	FederationHubAccountsHome string
+	FederationHubAccountsKey  string
 	// ADR-028 client side (2026-11-17, docs/features/discovery-client-access.md): list this gateway for users.
 	// GATEWAY_DISCOVERY_CLIENT_ACCESS off (default) | key (people ask the operator for a key) | signup (an open
 	// sign-up page). With key or signup the advert carries a signed client_access block: the API address, the sign-up
@@ -600,7 +606,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 }
 
 // secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
-var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY"}
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY", "FEDERATION_HUB_ACCOUNTS_KEY"}
 
 // maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
 const maxSecretFileBytes = 4096
@@ -1045,6 +1051,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
+	c.FederationHubAccountsHome = strings.TrimSpace(g("FEDERATION_HUB_ACCOUNTS_HOME", ""))
+	c.FederationHubAccountsKey = g("FEDERATION_HUB_ACCOUNTS_KEY", "")
 	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
 	c.DiscoveryClientAPIURL = strings.TrimSpace(g("DISCOVERY_CLIENT_API_URL", ""))
 	c.DiscoveryClientSignupURL = strings.TrimSpace(g("DISCOVERY_CLIENT_SIGNUP_URL", ""))
@@ -1288,6 +1296,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
+		return err
+	}
+	if err := validHubAccountsConfig(c); err != nil {
 		return err
 	}
 	if err := validAccountsConfig(c); err != nil {

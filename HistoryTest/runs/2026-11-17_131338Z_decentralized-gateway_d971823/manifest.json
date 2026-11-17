@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79cac36cddcf049b12a0d4981f090a6d455a9c7ccf2fc33792fd634cd50f941f",
+   "size": 1576
+  },
+  "command.txt": {
+   "sha256": "b28a40c66df2a814dd714ea29b57c1d5bd2b047716073419e25c1208bd2dd87f",
+   "size": 360
+  },
+  "environment.md": {
+   "sha256": "36b670df5505cd2cdac740a07c7a0068902fc2de90e7774ccf27cc2361c98034",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "ddd7931ac1d74c2b2327860c3e07315814f4dbac227c383bc26d6e00e7612160",
+   "size": 36489
+  },
+  "results/summary.txt": {
+   "sha256": "44df6d3497d71ccc0d7cd8b10523967ada7838093428dcf82d27b5b98da44a52",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "628657550faf49f9af2a17fec209383c0381e9abe6c3c249ae7a7fb6bbf4cf98",
+  "run_id": "2026-11-17_131333Z_docs_d971823"
+ },
+ "run": {
+  "area": "decentralized-gateway",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "d971823c403924604f66c663a6962a03ba5302bc",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:13:38Z",
+  "dirty": false,
+  "duration_s": 37.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131338Z_decentralized-gateway_d971823",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559 (re-run): decentralized gateway tests with protocol built",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
