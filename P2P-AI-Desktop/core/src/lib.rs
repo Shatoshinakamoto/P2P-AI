@@ -40,6 +40,7 @@ pub mod control;
 pub mod current;
 pub mod experimental_control;
 pub mod federation;
+pub mod file_history;
 pub mod gwsettings;
 pub mod host;
 pub mod insight;

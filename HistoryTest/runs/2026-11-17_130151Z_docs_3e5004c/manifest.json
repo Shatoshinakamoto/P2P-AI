@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c27f46e9e56b76439a0e7ce84749adc84c75b088185c754f6c1a743d7aadd2c",
+   "size": 1566
+  },
+  "command.txt": {
+   "sha256": "04ea0fdf562dc62ad9cc6f2bfd51fa43196fc7379b8a96db85bc60207418c241",
+   "size": 500
+  },
+  "environment.md": {
+   "sha256": "ccfab746776e3e744707f803fb7d9b338be5117df88665210e92abe84ad0a80e",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "5f26010eb6859d928d026973221cf9c54bd5fa279333959563d88f4c8a5782b8",
+   "size": 30
+  },
+  "results/summary.txt": {
+   "sha256": "f64446741c134e6b817b44c645b1e8faf230cbc2dd7a042d5ad18d5fdfdb8fc0",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a4e52872f05c4d5ae4f6cbef0cca0624d3501f1f275c5c41922aa2a4638ee760",
+  "run_id": "2026-11-17_125936Z_gateway_d17b0e0"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "3e5004cb3c4dec9637edf37c4215631d4265978a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:01:51Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130151Z_docs_3e5004c",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Relative links in the A2b docs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

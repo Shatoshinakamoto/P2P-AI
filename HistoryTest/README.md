@@ -157,18 +157,29 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 13:13:33 | docs | `d971823` | fail | [PR 559 (re-run): docs bundle and API docs checks](runs/2026-11-17_131333Z_docs_d971823/RUN.md) |
 | 2026-11-17 13:12:20 | site-image | `d971823` | fail | [PR 559 (re-run): docker build of deploy/Dockerfile.site (gateway-core moved)](runs/2026-11-17_131220Z_site-image_d971823/RUN.md) |
 | 2026-11-17 13:12:15 | decentralized-gateway | `d971823` | fail | [PR 559 (re-run): gateway-core and decentralized gateway tests](runs/2026-11-17_131215Z_decentralized-gateway_d971823/RUN.md) |
+| 2026-11-17 13:12:02 | release | `2cf072d` | pass | [release tests with SETUP_ONLY_SANDBOXES](runs/2026-11-17_131202Z_release_2cf072d/RUN.md) |
+| 2026-11-17 13:11:58 | accounts | `2cf072d` | pass | [Account service tests with platform-aware owner-only checks; Windows build of the tests](runs/2026-11-17_131158Z_accounts_2cf072d/RUN.md) |
 | 2026-11-17 13:10:34 | gateway | `d971823` | pass | [PR 559 (re-run) with main merged: Go module tests](runs/2026-11-17_131034Z_gateway_d971823/RUN.md) |
 | 2026-11-17 13:08:39 | docs | `b721890` | fail | [PR 559: docs bundle and API docs checks](runs/2026-11-17_130839Z_docs_b721890/RUN.md) |
 | 2026-11-17 13:08:34 | licence-review | `b721890` | fail | [PR 559: licence report without the retired gateways](runs/2026-11-17_130834Z_licence-review_b721890/RUN.md) |
 | 2026-11-17 13:08:31 | site-image | `b721890` | fail | [PR 559: docker build of deploy/Dockerfile.site (gateway-core moved)](runs/2026-11-17_130831Z_site-image_b721890/RUN.md) |
 | 2026-11-17 13:08:27 | decentralized-gateway | `b721890` | fail | [PR 559: gateway-core and decentralized gateway tests](runs/2026-11-17_130827Z_decentralized-gateway_b721890/RUN.md) |
 | 2026-11-17 13:06:45 | gateway | `b721890` | fail | [PR 559 (Go-only gateway) with main merged: Go module tests](runs/2026-11-17_130645Z_gateway_b721890/RUN.md) |
+| 2026-11-17 13:05:50 | desktop | `ac6eb53` | pass | [Files and history page: core file_history.rs, file_history command, page and UI smoke](runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md) |
+| 2026-11-17 13:04:39 | accounts | `4cfc1f1` | pass | [Hub carries accounts e2e on the merged tree (13 checks)](runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md) |
 | 2026-11-17 13:03:55 | distributed-cpp | `7d4f082` | invalid | [INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+](runs/2026-11-17_130355Z_distributed-cpp_7d4f082/RUN.md) |
+| 2026-11-17 13:02:49 | gateway | `4cfc1f1` | pass | [Go module full suite after merging main (tracing) into the A2b branch](runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md) |
 | 2026-11-17 13:02:05 | release | `2052686` | fail | [PR 564 (installers) with main merged: release tests](runs/2026-11-17_130205Z_release_2052686/RUN.md) |
+| 2026-11-17 13:01:51 | docs | `3e5004c` | pass | [Relative links in the A2b docs](runs/2026-11-17_130151Z_docs_3e5004c/RUN.md) |
 | 2026-11-17 13:00:05 | node-go | `b21c1a0` | pass | [Go node file history (GET /changes): new tests and every Go package](runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md) |
+| 2026-11-17 12:59:36 | gateway | `d17b0e0` | pass | [go vet and govulncheck v1.9.0 on the Go module after A2b](runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md) |
+| 2026-11-17 12:59:27 | accounts | `d17b0e0` | pass | [Account service smoke after the hub API (25 checks)](runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md) |
+| 2026-11-17 12:59:24 | accounts | `d17b0e0` | pass | [A2a regression: gateway with pinned homes accepts account tokens (14 checks)](runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md) |
+| 2026-11-17 12:59:05 | accounts | `d17b0e0` | pass | [Hub carries accounts to a member: real account service, hub and member (13 checks)](runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md) |
 | 2026-11-17 12:58:59 | sharded | `9ff9c55` | pass | [S3a: Qwen3 dense split, Vulkan build, both stages on Vulkan (llvmpipe), plus full ctest with Qwen2](runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md) |
 | 2026-11-17 12:57:29 | gateway | `69f8999` | pass | [PR 563 (tracing) with main merged: Go module tests with -race](runs/2026-11-17_125729Z_gateway_69f8999/RUN.md) |
 | 2026-11-17 12:57:20 | sharded | `9ff9c55` | pass | [S3a: Qwen3 dense split, CPU build (plus full ctest with Qwen2)](runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md) |
+| 2026-11-17 12:57:00 | gateway | `d17b0e0` | pass | [Go gateway module, full test suite, after A2b (hub carries accounts)](runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md) |
 | 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
 | 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |
 | 2026-11-17 12:52:47 | desktop | `f6b2b81` | pass | [Network page live: node link read from a .env setup.sh wrote on the PC](runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md) |

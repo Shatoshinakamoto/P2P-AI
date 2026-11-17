@@ -96,6 +96,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Files and history** (Node and Both, added 2026-11-17): the project copies this computer's node holds, newest
+  change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),
+  moved (old to new path) and deleted, new folders, snapshot restores and copies from the gateway (version and file
+  count), with lines added and removed for text files up to 1 MiB and the tool that made each change. A path filter
+  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17; an older node says to
+  update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
+  the page points to Toolkit calls.
 * **Network** (every role, added 2026-11-17): on a node, **The gateway your node works for**: joined or not (from
   the node's own status), the gateway's id, the address the node dials (scheme, host and port only), whether it is on
   this computer or reached through this setup's relay (linked to Connectivity), how the gateway's certificate is
@@ -304,7 +311,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 6. Limitations and known risks
 
-* React redesign: Files and history is still a placeholder (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: every planned page is built (2026-11-17); the gateway's per-project version history (G5) is not; the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -336,6 +343,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
+
+* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Not yet run against a live node with a project copy.
 
 * Network page (2026-11-17): core `network.rs` tests, shell, UI smoke 62 of 62 with two new checks ([run](../../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link read from the `.env` setup.sh wrote on the Windows PC, nothing dropped ([run](../../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)). The map was checked with mocked gateway answers only.
 

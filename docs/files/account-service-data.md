@@ -11,6 +11,11 @@ What reads and writes these files: only `p2p-accounts` ([command](../commands/p2
 | `.tmp-*` | any | short-lived file during an atomic write | removed at once |
 
 Permissions: the folder must be 0700 and every file 0600. Anything looser stops start-up.
+On Windows, where these bits do not exist, the service checks each file's access list (DACL) instead: access may be
+allowed only to the account running the service, SYSTEM and Administrators (the rule OpenSSH for Windows uses for
+private keys). A folder the service creates, and every file it writes, gets a protected DACL for the running account
+and SYSTEM only. An operator-written `admin.key` or hub key inherits its folder's DACL, so keep it in a folder only
+you can open (for example under `%USERPROFILE%`); a share or an "Everyone" entry stops start-up.
 
 ## `accounts.json`
 

@@ -18,7 +18,9 @@ a Go gateway that joins a hub. When `GATEWAY_FEDERATION=on`, the gateway:
 * accepts exactly three signed commands: `fed_infer` (run one chat request) and `fed_cancel` (stop one), which run
   as the internal API key `federation` under its own limits, through the gateway's normal scheduler, trust levels
   and model catalog; and `fed_experience` (store experience records another member shared: data only, refused
-  unless this gateway's operator opted in, section 2.6);
+  unless this gateway's operator opted in, section 2.6); and `fed_accounts` (ADR-030 A2b: the account service beside
+  the hub and revocations for this gateway's account subjects, refused unless `GATEWAY_ACCOUNTS_ACCEPT=on`;
+  [gateway-universal-accounts.md](gateway-universal-accounts.md) section 9);
 * lets the operator leave at once (`POST /v1/admin/federation/leave`) and remembers it across restarts.
 
 Federation is off by default, and there is no built-in hub: the operator sets the hub URL, the hub's key and the
@@ -110,6 +112,12 @@ An older hub never sees these fields.
 `fed_experience` body: exactly `{from, from_trust, records}` (section 2.6). An accepted command is not answered; a
 refused one answers `refused`.
 
+`fed_accounts` body: exactly `{home: {issuer, key}, revoked: [{sub, at}]}`; the home passes the same checks as a
+`GATEWAY_ACCOUNTS_HOMES` entry, at most 256 revocations, each a pairwise subject (`u_` and 26 base32 characters) and a
+whole Unix time not in the future. Not answered when accepted; `refused` with `accounts_off` or `invalid_request`
+otherwise. The member adds `accounts_audience` (its `GATEWAY_ID`) to its capacity record only when the hub's hello lists
+`accounts_v1` and this gateway accepts sign-ins.
+
 ### 2.4 Results
 
 | `status` | When | Other fields |
@@ -154,7 +162,7 @@ record again, lowers its `origin_trust` to `from_trust`, drops what is below its
 
 | Threat | Control | Reference |
 |---|---|---|
-| A stolen or rogue hub key takes over the member | Only `fed_infer`, `fed_cancel` and `fed_experience` exist; any other type is refused. The first two run as the capped `federation` key; no command touches keys, users, files, nodes or settings. `fed_experience` is refused unless the operator opted in; it carries records in a closed shape (menus, a label grammar, tool names from the member's own registry, counts), which are stored apart from the member's own records under caps and are read by nothing that acts | NIST AC-6, AC-3; CWE-269, CWE-20 |
+| A stolen or rogue hub key takes over the member | Only `fed_infer`, `fed_cancel`, `fed_experience` and `fed_accounts` exist; any other type is refused. `fed_accounts` can add one account service and revocations, never change keys, users or settings; an operator's pinned home for the same issuer wins (a rogue hub could sign people in through a home it controls, as any trusted home can, so join only hubs you trust). The first two run as the capped `federation` key; no command touches keys, users, files, nodes or settings. `fed_experience` is refused unless the operator opted in; it carries records in a closed shape (menus, a label grammar, tool names from the member's own registry, counts), which are stored apart from the member's own records under caps and are read by nothing that acts | NIST AC-6, AC-3; CWE-269, CWE-20 |
 | A hub or another member plants misleading or instruction-like records | Each record is checked again on the member (the hub is trusted for where a record came from, not for its shape); origin levels are lowered to the sender's level and filtered; counts are replaced, not added; caps per origin and in total with the oldest first; an admin can delete one origin's records; nothing reads them into a prompt | OWASP LLM01; CWE-20, CWE-807, CWE-770 |
 | Forged, altered or replayed commands | Strict envelope parser (missing, null, unknown or mistyped fields refused); pinned hub keys (one or two); lifetime at most 300 s, 30 s skew, overflow-safe TTL check; signature over the tagged layout; replay cache keyed on the decoded nonce, holding every nonce until its envelope expires; a full cache refuses commands | NIST SC-8, SC-13, IA-3; CWE-345, CWE-294, CWE-190 |
 | A node signature reused as a hub command (or the reverse) | Separate tags (`P2PFED-AUTH-V1`, `P2PFED-CMD-V1` against `P2PNODE-*`) and a member key that must differ from the node and plan keys | NIST SP 800-57; CWE-323 |
