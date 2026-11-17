@@ -58,7 +58,7 @@ function mock(optionsText) {
     // Federation: one approved member, one waiting member with a hostile label, one token, and a member link.
     fed: [
       { member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 },
-      { member_id: "m-9f8e7d6c5b4a", label: "new-gw", status: "pending", trust: "", connected: true, last_seen: "", cluster: "", entries: 0, in_flight: 0 },
+      { member_id: "m-9f8e7d6c5b4a", label: "new-gw", status: "pending", trust: "public", connected: true, last_seen: "", cluster: "", entries: 0, in_flight: 0 },
     ],
     fedTokens: [{ token_id: "t00000000000a", label: "lab", created_at: 1794800000, created_by: "admin-root", member_id: "m-0a1b2c3d4e5f", revoked: false }],
     fedMember: { state: "connected", hub_url: "https://hub.example.org:8444", hub_id: "hub-9", member_id: "ab".repeat(20), in_flight: 0, last_error: "",
@@ -143,7 +143,7 @@ function mock(optionsText) {
         case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
           missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
         case "gateway_federation": return { member: state.fedMember, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
-          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: state.fed.filter((m) => m.status === "pending").length, approved: 2, revoked: 0, connected: 1, tokens: 1,
+          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: state.fed.filter((m) => m.status === "pending").length, approved: 2, revoked: 0, connected: 1, tokens: state.fedTokens.filter((t) => !t.revoked).length,
             members: state.fed } };
         // Federation writes (admin port step 3): recorded; approve and move change the mock so the page reloads them.
         case "federation_lists": return { tokens: state.fedTokens, clusters: [
@@ -468,6 +468,7 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.locator("main b").count(), 0);
     const fed = async () => (await calls()).filter((c) => c.cmd === "federation_change");
     const before = (await fed()).length;
+    // A waiting member the hub already reports as "public" still gets Approve at level public (PC window check bug).
     await page.getByRole("button", { name: "Approve new-gw" }).click();
     await page.getByRole("heading", { name: "Approve new-gw?" }).waitFor();
     await page.getByRole("button", { name: "Cancel" }).click();
@@ -500,6 +501,8 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("dialog").getByRole("button", { name: "Make token" }).click();
     assert.match(await notice(), /Join token t00000000000b written to/);
     await page.getByRole("cell", { name: "t00000000000b", exact: true }).waitFor();
+    // The hub view's token count is read again too (PC window check bug).
+    await page.locator("span", { hasText: /^Join tokens$/ }).locator("..").getByText("2", { exact: true }).waitFor();
     const tk = (await calls()).find((x) => x.cmd === "create_federation_token").args;
     assert.deepEqual([tk.label, tk.path], ["east", "C:\\Users\\op\\east.p2pfedtoken"]);
     await page.getByRole("button", { name: "Leave hub" }).click();

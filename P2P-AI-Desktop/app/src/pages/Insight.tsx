@@ -276,7 +276,8 @@ export function FederationPage() {
     if (!r.ok) return app.fail(r.error);
     app.say(`Join token ${r.value.token_id} written to ${tPath.trim()}.\nSend the file privately to the member gateway's operator; it goes where GATEWAY_FEDERATION_TOKEN_FILE points. Delete your copy once it is sent.`);
     setTLabel(""); setTPath("");
-    await loadLists();
+    // Read both: the token table and the hub view, whose "Join tokens" count changes too.
+    await Promise.all([loadLists(), load()]);
   };
 
   return (
@@ -342,7 +343,9 @@ export function FederationPage() {
                     <td className={TD}>{x.entries}</td>
                     <td className={TD}>{x.in_flight}</td>
                     <td className={`${TD} whitespace-nowrap text-right`}>
-                      {x.status !== "revoked" && x.trust !== level && (
+                      {/* A waiting member always gets Approve, even when its reported trust already equals the chosen
+                          level (the hub shows "public" before approval); an approved one only when the level differs. */}
+                      {(x.status === "pending" || (x.status !== "revoked" && x.trust !== level)) && (
                         <Button className="mr-1.5" variant={x.status === "pending" ? "primary" : "default"} aria-label={`${x.status === "pending" ? "Approve" : "Set level"} ${who}`}
                           onClick={() => void change({
                             title: `${x.status === "pending" ? "Approve" : "Change the level of"} ${who}?`,
