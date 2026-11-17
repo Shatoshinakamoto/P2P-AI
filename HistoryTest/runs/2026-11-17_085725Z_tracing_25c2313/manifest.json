@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9e8b78e981aa3f32643901116c765526956f752be058dec5a6f8b9fa92aed02a",
+   "size": 1669
+  },
+  "command.txt": {
+   "sha256": "5b1af56ab512b880fc9e17ca07e141ca4f57b94c3247e461d8ef05f37de4871d",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "93b9ee407e05d69c8533e096fe24018ff39ffb3cf7b5c3b1dba4e1c22b30724d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "89f5a6392318f68b00e3383c73df1609f5e8969c7445930c7e5d8b4a3ebaf309",
+   "size": 101
+  },
+  "results/summary.txt": {
+   "sha256": "e36d5d9d697391e59d814a6073fc6d5b3aa9cb5075a019084e1479876c8ce6b5",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10cc8907d371f5fef56342d71037989d3d180b53476b3901bc41efac93714f84",
+  "run_id": "2026-11-17_085503Z_tracing_25c2313"
+ },
+ "run": {
+  "area": "tracing",
+  "branch_or_pr": "claude/project-thread-j5b45a",
+  "collected_utc": "",
+  "commit": "25c231379a53b860c4e752a131d8988365ee23f7",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:57:25Z",
+  "dirty": false,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085725Z_tracing_25c2313",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add end-to-end request tracing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: govulncheck (current release)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

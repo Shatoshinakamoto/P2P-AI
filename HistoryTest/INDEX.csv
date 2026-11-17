@@ -1007,3 +1007,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_082847Z_tandemforge_2a94c32,2026-11-17T08:28:47Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,pass,,,,"Gateway panel in Chromium plus client checks, after moving the key out of argv"
 2026-11-17_082913Z_tandemforge_2a94c32,2026-11-17T08:29:13Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep again on the e2e scripts after the argv fix
 2026-11-17_082927Z_tandemforge_2a94c32,2026-11-17T08:29:27Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop: type check, i18n check and build with the Stop button"
+2026-11-17_085503Z_tracing_25c2313,2026-11-17T08:55:03Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,fail,15,0,0,"Go gateway: tracing unit tests, full suite, vet, govulncheck"
+2026-11-17_085725Z_tracing_25c2313,2026-11-17T08:57:25Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Go gateway: govulncheck (current release)
+2026-11-17_085728Z_tracing_25c2313,2026-11-17T08:57:28Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Tracing against a real Jaeger 2.23.0
+2026-11-17_085734Z_tracing_25c2313,2026-11-17T08:57:34Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,32,0,0,"Volunteer --tracing option: setup, options list, compose hardening, desktop core"

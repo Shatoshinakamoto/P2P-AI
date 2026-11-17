@@ -104,6 +104,6 @@ The OpenTelemetry Go SDK was deliberately not added: the OTLP/HTTP JSON encoding
 | `p2p_gateway_trace_spans_dropped_total` rising | collector too slow or refusing | lower the sample or scale the collector |
 
 ## 8. Test evidence
-* Gateway unit tests (`tracing_test.go`, 15 tests) and the full Go gateway suite, plus `go vet`: [HistoryTest run](../../HistoryTest/runs/) (linked from the CHANGELOG entry of 2026-11-17).
-* Real Jaeger 2.23.0, two chat requests and a refused one, 14 of 14 checks: see the CHANGELOG entry of 2026-11-17.
-* Volunteer overlay: `compose-hardening-check.py` and `volunteer_options.py check`, same entry.
+* Gateway: `go vet`, the full Go gateway suite (4 packages ok) and the 15 tracing tests passed: [run](../../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md). Its verdict is fail only because its last step, a pinned old `govulncheck`, could not load a Go 1.26 module (test-setup fault, see its NOTES.md); the scan with the current release found no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md).
+* Real Jaeger 2.23.0, a streamed and a non-streamed chat and a refused request, 14 of 14 checks, no prompt, answer or secret in any span: [run](../../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md).
+* Volunteer `--tracing` (32 setup and options tests), `volunteer_options.py check` (39 options, 0 problems), compose hardening 45 of 45 for the overlay and the root stack, desktop core `cargo test` all passed: [run](../../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md).
