@@ -275,7 +275,15 @@ fn write_atomic(dir: &Path, text: &str) -> Result<(), AdminError> {
 pub fn save(a: &Admin, dir: &Path, changes: &[(String, String)]) -> Result<SaveResult, AdminError> {
     let cur = read(dir)?;
     let merged = merge(&cur.values, changes, &cur.managed)?;
-    let check = if merged.is_empty() {
+    // Removed settings go to the check as empty values, so the gateway judges the removal too (with overlay the
+    // running value would otherwise stand in for it).
+    let mut to_check = merged.clone();
+    for (k, _) in &cur.values {
+        if !merged.iter().any(|(m, _)| m == k) {
+            to_check.push((k.clone(), String::new()));
+        }
+    }
+    let check = if to_check.is_empty() {
         Check {
             valid: true,
             key: String::new(),
@@ -283,7 +291,7 @@ pub fn save(a: &Admin, dir: &Path, changes: &[(String, String)]) -> Result<SaveR
             note: String::new(),
         }
     } else {
-        check_settings(a, &merged)?
+        check_settings(a, &to_check)?
     };
     if !check.valid {
         return Ok(SaveResult {

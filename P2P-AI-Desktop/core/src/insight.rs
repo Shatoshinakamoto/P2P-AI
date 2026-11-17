@@ -811,7 +811,9 @@ pub fn check_body(
         }
         env.insert(k, Value::String(val.trim().to_string()));
     }
-    Ok(json!({ "env": env }).to_string())
+    // "overlay": the Go gateway (2026-11-17 and later) lays these values over its own running settings, so one
+    // change is judged against the real configuration instead of alone. Older gateways ignore the field.
+    Ok(json!({ "env": env, "overlay": true }).to_string())
 }
 
 /// Parses `POST /v1/admin/config/validate`.
@@ -950,7 +952,10 @@ mod tests {
         assert_eq!(st.presets[0].values[0].0, "A", "values sorted");
         let secrets = vec!["ADMIN_KEY".to_string()];
         let b = check_body(&[("ip_rate_rps".into(), " 30 ".into())], &secrets).unwrap();
-        assert_eq!(b, "{\"env\":{\"GATEWAY_IP_RATE_RPS\":\"30\"}}");
+        assert_eq!(
+            b,
+            "{\"env\":{\"GATEWAY_IP_RATE_RPS\":\"30\"},\"overlay\":true}"
+        );
         assert!(check_body(&[("ADMIN_KEY".into(), "x".into())], &secrets).is_err());
         assert!(check_body(&[("A".into(), "x\ny".into())], &secrets).is_err());
         assert!(check_body(&[], &secrets).is_err());
