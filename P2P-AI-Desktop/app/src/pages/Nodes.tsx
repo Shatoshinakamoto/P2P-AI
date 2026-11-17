@@ -7,13 +7,17 @@
  * it owner-only and this page never sees the token (CWE-522).
  * Security: approving lets a node receive users' prompts, so the operator confirms who and what first (NIST AC-3);
  * Cancel is the default. The trust level is one of four fixed values, checked again in Rust (CWE-20).
+ * "Load a model" (admin port step 2, from the website's model slots) asks chosen nodes to download and load one model
+ * through the gateway's POST /api/pull. Each node still decides: it pulls only when its own operator allows it and
+ * keeps the result only when the content has the signed digest (ADR-005, CWE-494). The operator confirms first
+ * (NIST AC-3); the name, digest and peer ids are checked again in Rust (CWE-20); results are React text (CWE-79).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useState } from "react";
 import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
 import { nodeState } from "../view.ts";
-import { Badge, Button, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
+import { Badge, Button, Checkbox, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
 
 const TRUST_HINT = "private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.";
@@ -38,6 +42,12 @@ export function NodesPage() {
   const [hours, setHours] = useState("24");
   const [trust, setTrust] = useState("");
   const [nodes, setNodes] = useState<ipc.NodeList | null>(null);
+  const [pullName, setPullName] = useState("");
+  const [pullDigest, setPullDigest] = useState("");
+  const [pullPeers, setPullPeers] = useState<string[]>([]);
+  const [pullLocal, setPullLocal] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const [pulled, setPulled] = useState<ipc.Pulled | null>(null);
 
   const writeJoin = async () => {
     const got = await ipc.issueJoin(dir, Number(hours), issuePath.trim());
@@ -75,6 +85,38 @@ export function NodesPage() {
   };
 
   const waiting = nodes ? nodes.nodes.filter((n) => n.approved === false).length : 0;
+  // Only nodes that may get work can load a model; the gateway refuses the others ("not_approved").
+  const loadable = nodes ? nodes.nodes.filter((n) => n.approved !== false) : [];
+  const nameOf = (target: string) => {
+    if (target === "local") return "this gateway's own Ollama";
+    const n = nodes?.nodes.find((x) => `peer:${x.peer_id}` === target);
+    return n?.node_name || target;
+  };
+
+  const loadModel = async () => {
+    const model = pullName.trim();
+    const digest = pullDigest.trim();
+    const count = pullPeers.length + (pullLocal ? 1 : 0);
+    if (!model) return app.fail("Type the model's name first, for example llama3.2:1b.");
+    if (count === 0) return app.fail("Choose at least one node, or this gateway's own Ollama.");
+    // SECURITY: a pull uses the nodes' disks and network for a long time, so the operator confirms (NIST AC-3).
+    if (!(await ask({
+      title: `Load ${model} on ${count} target(s)?`,
+      body: "Each node downloads the model only when its own operator allows pulls and that model, and keeps it only when its content has the signed digest. " +
+        "Large models take many minutes; the gateway runs one pull at a time.",
+      yes: "Load model",
+    }))) return;
+    setPulling(true);
+    setPulled(null);
+    app.say(`Loading ${model}. This can take up to 30 minutes per node; the page stays usable.`);
+    const r = await ipc.pullModel(dir, model, digest, pullPeers, pullLocal);
+    setPulling(false);
+    if (!r.ok) return app.fail(r.error);
+    setPulled(r.value);
+    const good = r.value.results.filter((x) => x.ok).length;
+    app.say(`${model}: loaded on ${good} of ${r.value.results.length} target(s).`);
+    void refresh(false);
+  };
 
   return (
     <>
@@ -125,6 +167,48 @@ export function NodesPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel title="Load a model on nodes" note="Asks chosen nodes to download and load one model, without logging in to each machine. A node only does it when its own operator allows pulls and that model. Press Refresh above to list the nodes.">
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Model" hint="The model's name as Ollama knows it, for example llama3.2:1b." className="min-w-[220px] flex-1">
+            <TextInput className="font-mono" value={pullName} onChange={(e) => setPullName(e.target.value)} placeholder="llama3.2:1b" />
+          </Field>
+          <Field label="Digest (optional)" hint="sha256 followed by 64 hex digits. Empty uses the gateway catalog's pin, or the digest another node already reports. Nodes refuse content with a different digest." className="min-w-[260px] flex-1">
+            <TextInput className="font-mono" value={pullDigest} onChange={(e) => setPullDigest(e.target.value)} placeholder="sha256:…" />
+          </Field>
+          <Button variant="primary" disabled={pulling} onClick={() => void loadModel()}>{pulling ? "Loading…" : "Load model"}</Button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-5">
+          {loadable.map((n) => (
+            <Checkbox
+              key={n.peer_id}
+              label={n.node_name || n.peer_id.slice(0, 12)}
+              hint={`${n.claimed.vram_gb} GB GPU · loaded now: ${n.models.join(", ") || "none"}`}
+              checked={pullPeers.includes(n.peer_id)}
+              onChange={(on) => setPullPeers((p) => (on ? [...p, n.peer_id] : p.filter((x) => x !== n.peer_id)))}
+            />
+          ))}
+          <Checkbox label="This gateway's own Ollama" checked={pullLocal} onChange={setPullLocal}
+            hint="The Ollama the gateway itself uses (GATEWAY_OLLAMA_URL). A model whose digest does not match is removed again." />
+        </div>
+        {pulled && (
+          <div className="mt-3">
+            <div className="text-[13px] text-muted">
+              {pulled.model} · <Badge round tone={pulled.status === "success" ? "ok" : pulled.status === "partial" ? "warn" : "err"}>{pulled.status}</Badge>
+              {pulled.digest && <span className="ml-2 font-mono text-xs">{pulled.digest.slice(0, 19)}…</span>}
+            </div>
+            <ul className="mt-1.5 space-y-1 text-[13px]" aria-label="Load results">
+              {pulled.results.map((x) => (
+                <li key={x.target} className="flex items-center gap-2">
+                  <Badge round tone={x.ok ? "ok" : "err"}>{x.ok ? "loaded" : "failed"}</Badge>
+                  <span>{nameOf(x.target)}</span>
+                  {x.error && <span className="font-mono text-xs text-muted">{x.error}</span>}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </Panel>

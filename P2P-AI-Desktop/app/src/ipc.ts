@@ -52,6 +52,13 @@ export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
 export const setApproval = (dir: string, peerId: string, approve: boolean, trust: string) =>
   call<null>("set_approval", { dir, peerId, approve, trust });
+/** One target of a model pull: `peer:<id>` or `local`, and a short error code when it failed. */
+export interface PullTarget { target: string; ok: boolean; error: string }
+/** A model pull's answer: success, partial or failed, with every target. */
+export interface Pulled { status: "success" | "partial" | "failed"; model: string; digest: string; results: PullTarget[] }
+/** Loads a model on chosen attached nodes (and the gateway's own Ollama when `local`); can take many minutes. */
+export const pullModel = (dir: string, model: string, digest: string, peerIds: string[], local: boolean) =>
+  call<Pulled>("pull_model", { dir, model, digest, peerIds, local });
 /** The gateway's API keys with this month's use. */
 export const listKeys = (dir: string) => call<KeyRow[]>("keys", { dir });
 /** Makes a user key and writes it to `path` (owner-only); the key itself never comes back. */

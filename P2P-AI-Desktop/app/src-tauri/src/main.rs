@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirty-five commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -835,6 +835,30 @@ async fn set_node_state(dir: String, node: String, state: String) -> Result<(), 
     .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
 }
 
+/// Loads a model on chosen attached nodes, and optionally the gateway's own Ollama (Nodes page, "Load a model",
+/// admin port step 2). Waits until every target answered, up to about an hour.
+///
+/// Security: the model name, digest and peer ids are allow-listed in Rust before sending (CWE-20); each node checks
+/// the signed digest and its own operator's allow-list before it pulls (ADR-005, CWE-494); the view asks first
+/// (NIST AC-3).
+#[tauri::command]
+async fn pull_model(
+    dir: String,
+    model: String,
+    digest: String,
+    peer_ids: Vec<String>,
+    local: bool,
+) -> Result<control::Pulled, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| control::pull_model(&a, &model, &digest, &peer_ids, local))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
 /// Every key's agent runs, summaries only (Agent runs page). Read-only; needs the Go gateway from 2026-11-17.
 #[tauri::command]
 async fn gateway_agent_runs(dir: String) -> Result<insight::AgentRuns, String> {
@@ -959,6 +983,7 @@ fn main() {
             gateway_agent_runs,
             gateway_rebalance,
             set_node_state,
+            pull_model,
             gateway_saved_settings,
             save_gateway_settings,
             gateway_missions,

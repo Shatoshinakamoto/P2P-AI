@@ -106,6 +106,10 @@ function mock(optionsText) {
         };
         case "gateway_rebalance": return [{ node: "blue-falcon", from: "small", to: "large" }];
         case "set_node_state": return null;
+        // A partial pull: the node loaded it, the gateway's Ollama failed with a hostile error code (must stay text).
+        case "pull_model": return { status: "partial", model: args.model, digest: "sha256:" + "d".repeat(64), results: [
+          ...args.peerIds.map((id) => ({ target: `peer:${id}`, ok: true, error: "" })),
+          ...(args.local ? [{ target: "local", ok: false, error: "<u>pull_failed</u>" }] : [])] };
         case "gateway_jobs": return { running: 1, replica_only: true, jobs: [
           { id: "job-01", state: "running", stage: "generating", progress: 0.42, eta_s: 12, tier: "gpu", model: "qwen2.5:7b", trust: "trusted", owner_key_id: "k0123456789", age_s: 8 },
           { id: "job-00", state: "done", stage: "done", progress: 1, eta_s: 0, tier: "cpu", model: "qwen2.5:3b", trust: "public", owner_key_id: "k0123456789", age_s: 300 },
@@ -267,6 +271,29 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
     await page.getByText("approved.").waitFor();
+  });
+  await check(`${scheme}: Load a model on nodes asks first, then shows each target (admin port step 2)`, async () => {
+    await page.getByRole("button", { name: "Load model" }).click();
+    assert.match(await notice(), /Type the model's name first/);
+    await page.getByPlaceholder("llama3.2:1b").fill("llama3.2:1b");
+    await page.getByRole("button", { name: "Load model" }).click();
+    assert.match(await notice(), /Choose at least one node/);
+    await page.getByLabel("blue-falcon").check();
+    await page.getByLabel("This gateway's own Ollama").check();
+    await page.getByRole("button", { name: "Load model" }).click();
+    await page.getByRole("heading", { name: "Load llama3.2:1b on 2 target(s)?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "pull_model"), "Cancel loads nothing");
+    await page.getByRole("button", { name: "Load model" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Load model" }).click();
+    await page.getByText("llama3.2:1b: loaded on 1 of 2 target(s).").waitFor();
+    const c = (await calls()).find((x) => x.cmd === "pull_model").args;
+    assert.deepEqual([c.model, c.digest, c.peerIds, c.local], ["llama3.2:1b", "", ["p-9f21c0"], true]);
+    const res = page.getByRole("list", { name: "Load results" });
+    await res.getByText("<u>pull_failed</u>").waitFor(); // node text stays text (CWE-79)
+    assert.equal(await res.locator("u").count(), 0);
+    await res.getByText("this gateway's own Ollama").waitFor();
+    await res.getByText("blue-falcon").waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "nodes-light.png"), fullPage: true });
   else await page.screenshot({ path: join(shots, "nodes-dark.png"), fullPage: true });
