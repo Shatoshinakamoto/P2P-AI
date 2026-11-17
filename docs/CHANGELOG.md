@@ -6,6 +6,17 @@ Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, t
 - [features/universal-accounts-design.md](features/universal-accounts-design.md): home account service beside a hub, browser sign-in with PKCE, 5-minute tokens for one gateway with pairwise subjects, encrypted temporary copies on visited gateways (key in memory, purged after 24 h), changes pushed back within seconds with conflicts kept as versions, git history with quotas, proposed gateway settings, threat model, phases A0-A7 and choices U1-U6.
 - ADR-030 in [DECISIONS.md](DECISIONS.md), accepted 2026-11-17 when Pheonix took the recommended answers to U1-U6; the IDE plan's section 13 links the design.
 
+## 2026-11-17 - MCP exec sessions: models call sandbox tools with per-call approvals (T4)
+
+Toolkit phase T4 (ADR-019): models could call sandbox tools only in agent runs. MCP clients such as the P2P-AI IDE (phase I5) can now too.
+
+### Added
+- `GATEWAY_MCP_EXEC` (default `false`; needs `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC`): MCP sessions opened with `?access=exec` by an editor whose key the exec policy covers. They list the write tools plus the sandbox tools (`run_command`, `run_tests`, `test_matrix`, `run_python`, git reads, `diagnostics`, `lookup_docs`, OS info, shell sessions where on) ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)).
+- Per-call approvals in exec sessions, with the same shape as agent-run approvals: a call that runs caller-chosen code answers the tool error `approval_pending` with `approval_id` and `arguments_sha256`; `GET`/`POST /v1/projects/{id}/mcp/approvals` (with `Mcp-Session-Id`) lists and decides; the same call again runs once.
+- `tools/list` gives each tool `_meta["p2p-ai/approval"]` (`auto`, `session`, `required`); `GET /v1/toolkits` gives `mcp_sessions` per tool.
+
+### Tests
+- Cloud: `go vet` and `go test ./... -race` of the Go gateway module ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)).
 ## 2026-11-17 - Automatic checks again, without GitHub Actions (local-ci)
 
 Pheonix: "We dont have github action usage available. But i have gh logged in on this pc if that helps" (2026-11-17). Every Actions job in all three repositories stops with "recent account payments have failed or your spending limit needs to be increased".
@@ -62,6 +73,21 @@ Pheonix's ask of 2026-11-17: the values the setup makes, such as the website adm
 
 ### Tests
 - Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
+## 2026-11-17 - Node Manager and the old Compose stacks are deprecated
+
+Pheonix's answers to the two calls ADR-025 left open: "Retire it, desktop app only" (Node Manager) and "Deprecate now, remove later" (`deploy/peer-node`, `deploy/everything`, `deploy/gateway`). Recorded as the ADR-025 follow-up in [DECISIONS.md](DECISIONS.md).
+
+### Deprecated
+- The Python Node Manager (`p2pmanager`): its dashboard shows a fixed notice, it logs one warning at start, and the Windows installer's welcome page says so. It still works; it is removed in a later release. Use the P2P-AI desktop app.
+- `deploy/peer-node`, `deploy/everything` and `deploy/gateway`: their setup scripts print a notice on stderr only (stdout and exit codes unchanged), their READMEs and `deploy/gateway/compose.yml` carry a banner, and the release archives' README-RELEASE.txt starts with a deprecation line. Removed after the next release; use `deploy/volunteer` and the desktop app.
+
+### Changed
+- The website's Support page lists the desktop app instead of the Node Manager.
+
+### Removed
+- Dependabot PR #62 closed: it bumped `@bufbuild/buf` in `p2p-ai-model-network/protocol`, a folder that no longer exists.
+
 
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 

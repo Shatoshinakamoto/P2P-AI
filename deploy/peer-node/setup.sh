@@ -222,6 +222,11 @@ write_file() {
     mv -f "$tmp" "$1"
 }
 
+# Deprecation notice (ADR-025, 2026-11-17): this stack is replaced by deploy/volunteer and the desktop app.
+# It still works and is still released until the release after 2026-11-17; the notice goes to stderr only, so
+# scripts that read stdout are unchanged and the exit code is not affected.
+echo "setup: NOTE deploy/peer-node is deprecated (ADR-025) and will be removed after the next release; use deploy/volunteer/setup.sh or the P2P-AI desktop app" >&2
+
 # Refuse to replace a working setup by accident, before anything is asked or contacted.
 if [ -f "$here/.env" ] && [ "$force" -eq 0 ]; then
     die 1 "$here/.env exists; rerun with --force to replace it (the node identity key is kept either way)"
