@@ -280,7 +280,7 @@ def collect_cargo(component: str, manifest: Path) -> list[Package]:
 def collect_go(component: str, gomod: Path) -> list[Package]:
     """Every module that is compiled into the Go module's packages (`go list -deps ./...`), not test-only or
     graph-only modules, classified from its licence file in the module cache."""
-    raw = _run(["go", "list", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}",
+    raw = _run(["go", "list", "-mod=readonly", "-deps", "-f", "{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}",
                 "./..."], gomod.parent)
     out, seen = [], set()
     for line in raw.splitlines():
