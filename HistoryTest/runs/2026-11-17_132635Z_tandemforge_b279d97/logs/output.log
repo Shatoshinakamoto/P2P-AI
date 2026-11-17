@@ -1,0 +1,433 @@
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting [REDACTED:email]
+npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+found 0 vulnerabilities
+
+> tandemforge-desktop@0.4.0 lint
+> eslint . --ext ts,tsx --report-unused-disable-directives
+
+
+/home/user/TandemForge/apps/desktop/src/api.ts
+    78:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    93:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   136:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   920:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   936:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1138:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1139:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1149:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1201:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1223:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1234:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1235:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1377:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1435:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1755:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1756:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1769:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2028:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2033:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2093:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2291:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2434:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/ClusterPicker.tsx
+  31:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  50:35  warning  Forbidden non-null assertion              @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/components/CommandPalette.tsx
+   36:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  116:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/DebugLogPanel.tsx
+    6:3   warning  Imports "DebugLogEntry" are only used as type                                                           @typescript-eslint/consistent-type-imports
+   51:6   warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array    react-hooks/exhaustive-deps
+   61:17  warning  Unexpected any. Specify a different type                                                                @typescript-eslint/no-explicit-any
+   82:6   warning  React Hook useMemo has a missing dependency: 'order'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   93:17  warning  Unexpected any. Specify a different type                                                                @typescript-eslint/no-explicit-any
+  177:71  warning  Forbidden non-null assertion                                                                            @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/components/ErrorBoundary.tsx
+  39:10  warning  Fast refresh only works when a file only exports components. Move your component(s) to a separate file  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/GettingStarted.tsx
+  30:78  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/MissionsNow.tsx
+  21:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  35:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  35:80  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  38:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/ModelScorecards.tsx
+  48:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/ProjectHealthPanel.tsx
+  41:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/ProjectSettingsPanel.tsx
+  49:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/SavedGoalsPanel.tsx
+  35:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  48:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/SettingsTransferPanel.tsx
+  32:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/TrustedChecksPanel.tsx
+  20:24  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/ChecksEditor.tsx
+   93:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  119:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  135:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  163:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionBranchPanel.tsx
+  29:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionEditPanel.tsx
+   42:66  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   64:47  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  112:54  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  121:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  130:55  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionGatewayPanel.tsx
+   47:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   98:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  123:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionLifecyclePanel.tsx
+  58:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  61:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionOptions.tsx
+  20:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  39:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  39:32  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  54:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionTimelinePanel.tsx
+  55:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionWizard.tsx
+  135:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  180:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  193:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  241:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  269:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/autopilot/MissionWorkPanel.tsx
+   27:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   49:51  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   62:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   75:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   88:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  102:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  114:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  125:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/chat/ChatHistorySearch.tsx
+  32:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/diagnostics/ResourceGraph.tsx
+  31:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/improve/ImproveFolderRun.tsx
+  43:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/mcp/CustomServers.tsx
+   29:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  123:17  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  152:19  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  162:19  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  175:19  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  186:17  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  199:17  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/mcp/McpCatalogue.tsx
+  29:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/mcp/ProjectToolPermissions.tsx
+  26:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/mcp/ToolRunner.tsx
+    9:31  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   23:25  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   28:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  176:40  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/models/ModelDownloads.tsx
+  47:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/models/ModelPresetEditor.tsx
+  38:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/monitoring/ActivityFeed.tsx
+   21:9   warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+   24:35  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+   67:7   warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  167:35  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/monitoring/ProjectStatusCard.tsx
+   69:42  warning  Unexpected any. Specify a different type                                                                      @typescript-eslint/no-explicit-any
+   80:17  warning  Unexpected any. Specify a different type                                                                      @typescript-eslint/no-explicit-any
+   89:6   warning  React Hook useEffect has a missing dependency: 'loadTasks'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  109:17  warning  Unexpected any. Specify a different type                                                                      @typescript-eslint/no-explicit-any
+  181:61  warning  Unexpected any. Specify a different type                                                                      @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/rooms/roomExtras.tsx
+   5:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  42:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/tasks/TaskBoard.tsx
+   9:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  17:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/tasks/TaskDetailsEditor.tsx
+   6:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  32:17  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+  35:34  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/tasks/taskBits.tsx
+   5:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  10:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  34:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/components/train/TrainCompare.tsx
+  24:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/train/TrainSchedulePanel.tsx
+  54:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  66:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/components/ui.tsx
+  67:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/lib/appearance.tsx
+   30:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   45:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   55:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   56:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   59:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   75:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   75:38  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   92:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  111:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  117:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  126:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  187:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/lib/chatModels.ts
+   6:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  24:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  50:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/lib/debugReport.ts
+  8:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/lib/desktopShell.ts
+  43:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/lib/i18n.tsx
+   60:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   73:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   80:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  134:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/lib/notifications.tsx
+   40:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+   88:40  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   92:35  warning  Unexpected any. Specify a different type                                                                                        @typescript-eslint/no-explicit-any
+   97:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  104:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  112:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  141:23  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+  226:17  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+/home/user/TandemForge/apps/desktop/src/lib/settingsTransfer.ts
+  66:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  78:37  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/main.tsx
+  31:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  38:21  warning  Forbidden non-null assertion              @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/pages/Approvals.tsx
+  57:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/AutoImprove.tsx
+  122:65   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  150:17   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:53   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  634:123  warning  Forbidden non-null assertion              @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/pages/AutoTrain.tsx
+   71:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   80:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   88:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   89:52  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  125:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  171:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  195:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  209:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  223:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  361:43  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Autopilot.tsx
+   95:44   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+   98:54   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  112:58   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  133:6    warning  React Hook useEffect has missing dependencies: 'loadClusters', 'loadMissions', and 'loadProjects'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  145:49   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  146:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  155:49   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  156:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  195:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  211:58   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  211:66   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  212:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  229:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  247:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  262:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  275:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  288:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  298:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  312:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  330:17   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  416:125  warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  547:81   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  614:50   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  645:56   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  676:35   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  780:45   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  780:87   warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  780:152  warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+  780:190  warning  Unexpected any. Specify a different type                                                                                                               @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Chat.tsx
+   61:44  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   81:19  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   82:73  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   86:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  107:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  124:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  151:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  165:51  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  171:19  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  185:6   warning  React Hook useEffect has missing dependencies: 'loadProject', 'searchParams', and 't'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  197:14  error    'e' is defined but never used                                                                                                              @typescript-eslint/no-unused-vars
+  283:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  307:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  488:46  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  546:61  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Clusters.tsx
+   57:44  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+   67:44  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+   85:6   warning  React Hook useEffect has a missing dependency: 'loadModels'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+   96:17  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  156:31  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  170:17  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  185:17  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  190:38  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  197:17  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  205:41  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  210:20  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  213:17  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  220:48  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  221:24  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+  225:24  warning  Unexpected any. Specify a different type                                                                       @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Dashboard.tsx
+   22:3   warning  Imports "AuditLogEntry", "HealthStatus", "SupervisorAuditEvent" and "Task" are only used as type      @typescript-eslint/consistent-type-imports
+  116:19  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+  130:19  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+  130:90  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+  133:25  warning  Unexpected any. Specify a different type                                                              @typescript-eslint/no-explicit-any
+  144:6   warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/user/TandemForge/apps/desktop/src/pages/Diagnostics.tsx
+  14:1  warning  Imports "CacheStats", "CircuitBreakerState", "HealthStatus", "MaintenanceState", "AuditLogEntry" and "SupervisorAuditEvent" are only used as type  @typescript-eslint/consistent-type-imports
+
+/home/user/TandemForge/apps/desktop/src/pages/MCP.tsx
+   58:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   98:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  113:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  127:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Models.tsx
+   46:56  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+   47:60  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+   48:46  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+   49:52  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+   83:22  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+   96:17  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  115:17  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  141:56  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  151:19  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  173:6   warning  React Hook useEffect has missing dependencies: 'loadAll' and 'loadExtras'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+  299:23  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  317:11  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+  318:11  warning  Unexpected any. Specify a different type                                                                                       @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/ProjectDetail.tsx
+  100:42  warning  Unexpected any. Specify a different type                                                                 @typescript-eslint/no-explicit-any
+  141:19  warning  Unexpected any. Specify a different type                                                                 @typescript-eslint/no-explicit-any
+  170:6   warning  React Hook useEffect has a missing dependency: 'task'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/user/TandemForge/apps/desktop/src/pages/Projects.tsx
+  80:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/TandemForge/apps/desktop/src/pages/Rooms.tsx
+  529:91  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/pages/Settings.tsx
+  62:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  77:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+/home/user/TandemForge/apps/desktop/src/pages/Tasks.tsx
+  190:76   warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+  486:114  warning  Forbidden non-null assertion  @typescript-eslint/no-non-null-assertion
+
+/home/user/TandemForge/apps/desktop/src/pages/Workspaces.tsx
+   158:6   warning  React Hook useEffect has missing dependencies: 'loadAllProjects' and 'loadWorkspaces'. Either include them or remove the dependency array  react-hooks/exhaustive-deps
+   165:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   176:39  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   183:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   192:14  error    'e' is defined but never used                                                                                                              @typescript-eslint/no-unused-vars
+   201:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   210:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   219:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   228:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   237:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   258:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   296:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   307:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   318:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   333:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   367:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   386:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   417:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   444:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   465:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   496:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   526:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   547:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   580:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   600:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+   622:17  warning  Unexpected any. Specify a different type                                                                                                   @typescript-eslint/no-explicit-any
+  1350:71  warning  Forbidden non-null assertion                                                                                                               @typescript-eslint/no-non-null-assertion
+
+✖ 290 problems (2 errors, 288 warnings)
+  0 errors and 3 warnings potentially fixable with the `--fix` option.
+

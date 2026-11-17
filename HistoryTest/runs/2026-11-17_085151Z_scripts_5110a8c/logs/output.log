@@ -1,0 +1,50 @@
+== branch test_release: exit 1
+FAIL: test_peer_node_lists_every_sandbox_image_with_the_setup_script_names (__main__.Products.test_peer_node_lists_every_sandbox_image_with_the_setup_script_names)
+Ran 30 tests in 0.199s
+FAILED (failures=1)
+   main test_release: exit 1
+   FAIL: test_peer_node_lists_every_sandbox_image_with_the_setup_script_names (__main__.Products.test_peer_node_lists_every_sandbox_image_with_the_setup_script_names)
+   Ran 30 tests in 0.194s
+   FAILED (failures=1)
+== branch test_check_api_docs: exit 1
+FAIL: test_real_repository_is_fully_documented (__main__.CliTest.test_real_repository_is_fully_documented)
+Ran 15 tests in 0.242s
+FAILED (failures=1)
+   main test_check_api_docs: exit 1
+   FAIL: test_real_repository_is_fully_documented (__main__.CliTest.test_real_repository_is_fully_documented)
+   Ran 15 tests in 0.248s
+   FAILED (failures=1)
+== branch test_build_docs_bundle: exit 0
+Ran 11 tests in 0.294s
+OK
+== branch test_check_dockerfile_pins: exit 1
+FAIL: test_repository_dockerfiles_pass (__main__.Repository.test_repository_dockerfiles_pass)
+Ran 12 tests in 0.360s
+FAILED (failures=1)
+   main test_check_dockerfile_pins: exit 1
+   FAIL: test_repository_dockerfiles_pass (__main__.Repository.test_repository_dockerfiles_pass)
+   Ran 12 tests in 0.320s
+   FAILED (failures=1)
+== branch test_sast_gate: exit 0
+Ran 7 tests in 0.433s
+OK
+== branch test_p2p_runner: exit 0
+Ran 44 tests in 0.050s
+OK
+== branch test_compose_hardening_check: exit 0
+Ran 16 tests in 0.002s
+OK
+== branch test_mock_ollama: exit 0
+Ran 9 tests in 4.034s
+OK
+== check_api_docs (branch)
+gateway-go: 153 routes, 5 missing  (docs/api/gateway.md, docs/api/node-port.md)
+web: 57 routes, 0 missing  (docs/api/web.md)
+decentralized: 117 routes, 5 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 371 routes, 10 missing
+== check_api_docs (main)
+total: 391 routes, 10 missing
+== docs bundle
+DOCUMENTATION.md is up to date

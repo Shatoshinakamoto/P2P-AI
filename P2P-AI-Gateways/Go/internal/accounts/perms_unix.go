@@ -10,8 +10,23 @@ import (
 
 var errLooseMode = errors.New("group or other permission bits are set")
 
-// restrictFile sets an open file to 0600 before anything secret is written to it.
-func restrictFile(f *os.File) error { return f.Chmod(0o600) }
+// createPrivateTemp creates a new temporary file in dir and sets it to 0600 before anything is written
+// (CreateTemp already uses 0600; the Chmod makes it explicit and independent of the umask).
+func createPrivateTemp(dir string) (*os.File, error) {
+	f, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return nil, err
+	}
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return nil, err
+	}
+	return f, nil
+}
+
+// restrictPath sets an existing file to 0600 (tests and repairs).
+func restrictPath(path string) error { return os.Chmod(path, 0o600) }
 
 // restrictDir sets a directory to 0700 (MkdirAll's mode is reduced by the umask, never widened).
 func restrictDir(dir string) error { return os.Chmod(dir, 0o700) }

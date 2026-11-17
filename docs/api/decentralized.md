@@ -13,7 +13,7 @@ Overview: [decentralized/README.md](../../decentralized/README.md). Step by step
 * **Source:** `decentralized/gateway/src/` (`dgateway.ts` adds the routes, `account_routes.ts`, `project_routes.ts`,
   `mission_routes.ts`). Guide: [decentralized-gateway.md](../features/decentralized-gateway.md).
 
-The gateway **is** the TypeScript reference gateway (`P2P-AI-Gateways/TypeScript`, package `p2p-gateway`) with routes added
+The gateway **is** the former TypeScript reference gateway (now `decentralized/gateway-core`, package `p2p-gateway`, ADR-031) with routes added
 on top. Every base route works unchanged: health, metrics, the OpenAI and Ollama APIs, keys, usage and admin. They are
 listed on [gateway.md](gateway.md#other-gateway-languages) under "TypeScript". This page lists only what is added.
 

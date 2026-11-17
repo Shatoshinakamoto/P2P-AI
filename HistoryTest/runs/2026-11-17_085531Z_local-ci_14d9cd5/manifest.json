@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83358cc683e2535b7a9b8463b9133fd20f390c1970a1e4d1e99b10f12e8bd8cd",
+   "size": 1497
+  },
+  "command.txt": {
+   "sha256": "d26358453e851c88a555df526f1960247cc139360a444c1821090dcacaee84ef",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "9296df6a23c931ac58cae5dd8ff01dfc3328ca7a3aef3a450be4714676816fe3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1d4d67c2eff3727f0fafcf7ead259834ae4660d7d4caa4629b6f8c228f18b416",
+   "size": 249
+  },
+  "results/summary.txt": {
+   "sha256": "c79234e8f777356ab1604c1842af9ad9cb113414389bf18401825b94ec90e61f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8879764d7b9353b474e4b8a2ed339e4f71a2f5612d72610ff08f89e8a3342078",
+  "run_id": "2026-11-17_085151Z_scripts_5110a8c"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "14d9cd5c5806fefea03d826bda21fe5b701b02f1",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:55:31Z",
+  "dirty": true,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085531Z_local-ci_14d9cd5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "decide-gateway-language-parity",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local-ci config after merging main into the Go-only branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-17_135504Z_accounts_a5688df
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 6.9
+commit: a5688df4d540e5a999248a157701e2f13856238a
+machine: cloud

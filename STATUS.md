@@ -2,6 +2,10 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-17 Go is the only gateway (ADR-031)
+
+The maintainer chose to ship the Go gateway only. The Python, TypeScript and Rust gateways and NodeBridge were removed (last commit with them: 56e497b); the TypeScript gateway's code moved to `decentralized/gateway-core`, the base library of the decentralized gateway. Nodes stay in five languages and attach to the Go node port, which `scripts/e2e-matrix.py` now uses directly. Rows below that name those gateways or NodeBridge are history. Details: [docs/DECISIONS.md](docs/DECISIONS.md) ADR-031 and [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
 ## 2026-11-09 All open thread pull requests merged; main audited
 
 Fourteen pull requests from the parallel threads were merged one at a time, each after its required test run (the Docker run on the maintainer's PC, or the shorter run agreed for it), between 2026-11-08 18:55 and 2026-11-09 04:20 UTC. In merge order they are: #71 (`17d1171`), #79 (`f9a007c`), #80 (`74cbdf8`), #52 (`2feddea`), #44 (`75aa79b`), #66 (`3edd974`), #65 (`625e45a`), #84 (`a92fcee`), #75 (`0f22627`), #76 (`dbcbeb7`), #81 (`02c3921`), #77 (`d8e2be9`), #82 (`52019f6`) and #83 (`8f528fd`). What each one changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
@@ -115,7 +119,7 @@ Branch `shatoshinakamoto-integration-validation`. Toolchains: Go 1.27, Rust 1.99
 | Nodes (Python, TypeScript, Go, Rust, C++) | `P2P-AI-Nodes/<Lang>/` + `spec/NODE-SPEC.md`, `vectors.json` | Implemented, tests pass, e2e-verified with Ollama; Rust https/mTLS/CA/pin via rustls (2026-11-08); C++ https/mTLS/pin on OpenSSL builds; Python GUI never launched |
 | Gateways (Go, Rust, Python, TypeScript) | `P2P-AI-Gateways/<Lang>/` + `SPEC.md` | Implemented: OpenAI + Ollama APIs, tool calls, metering, limits, tiers, `/admin` GUI; tests + e2e pass; Rust no native TLS |
 | NodeBridge | `P2P-AI-Gateways/NodeBridge/` | 15 tests pass; single-process, in-memory |
-| C++ distributed runtime | `P2P-AI-Distributed/CPP/` (moved from `distributed-ai-model-network/` on 2026-11-08) | cmake ctest 4/4; sharding only in `smoke_two_stage`; GPU stages via ggml since 2026-11-17 (Vulkan verified on a software driver only, real GPUs pending); mTLS unverified |
+| C++ distributed runtime | `P2P-AI-Distributed/CPP/` (moved from `distributed-ai-model-network/` on 2026-11-08) | cmake ctest 4/4; sharding only in `smoke_two_stage`; GPU stages via ggml since 2026-11-17 (Vulkan verified on a software driver only, real GPUs pending); stages run qwen2, qwen3 and qwen3moe (MoE checked on a tiny random model only); mTLS unverified |
 | Web frontend | `P2P-AI-Web/TypeScript/` | scrypt + server-side sessions + CSRF, caps, rate limits; vitest 11, build, Playwright 3/3 |
 | Worker | `p2p-ai-model-network/worker/` | go vet/test pass |
 | Legacy Go gateway | `p2p-ai-model-network/gateway/` | Does not compile; superseded; excluded |

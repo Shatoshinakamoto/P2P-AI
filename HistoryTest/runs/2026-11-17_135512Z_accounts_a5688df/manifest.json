@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea85c6434065df7a9ff56d48c99ece46fb0618109a619a436f18e4a86aa7cb00",
+   "size": 1701
+  },
+  "command.txt": {
+   "sha256": "99a2e554bc839852608c8b81f5a3c7094bd688bb085d7a1dc34c4f6412cbeb91",
+   "size": 230
+  },
+  "environment.md": {
+   "sha256": "4148a6bccaf73429f7123b2435891235825bd82d196063c074fdd2bf61bb63c5",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "db27a3651c75f60d4a789cf1c7e6e43b47f1ecebe3db1df84c346b0d2e3bb8a9",
+   "size": 17
+  },
+  "results/summary.txt": {
+   "sha256": "b5b53d9bff65f0ab8557d178f3531257568e5ba37ab806c60314e047f00f1008",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6838300cbf5ada6d810d1ffdec1961061898b1a875c432f716ffc5c766d186e",
+  "run_id": "2026-11-17_135504Z_accounts_a5688df"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "a5688df4d540e5a999248a157701e2f13856238a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:55:12Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_135512Z_accounts_a5688df",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, Windows test fix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows cross-check: go vet and test build of internal/accounts and cmd/p2p-accounts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

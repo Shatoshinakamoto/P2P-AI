@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec678197f363dbf5913daa470e224a39f54df3d4c79bd98e259cc62ece82973d",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "da726cfabb48d36fa4414998515282f1297b6f30ad3370edaa74a43f30a304fd",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "769f54cd490abafc74b8c9d38cd590b838a2b1e37825603557f4c7fc46bba601",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "a4ba6a0b833ef7026d4d291578c1a66aa7b84a732bb259d96dc88bdb89ae3418",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "e5fa4b8c640ab0e2e2d5a42a06187890f37d96d65b160f40106596c92e7f499f",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c00914d1689534d80bba6638c275ee40cd176b6c7217ca71deaab10eb1ffd3e",
+  "run_id": "2026-11-17_131926Z_licence-review_e04fd85"
+ },
+ "run": {
+  "area": "licence-review",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "e04fd858440608cb45d4ec1d6f2748bd951bef8c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:19:42Z",
+  "dirty": true,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131942Z_licence-review_e04fd85",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559: licence_review unit tests after the merge fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

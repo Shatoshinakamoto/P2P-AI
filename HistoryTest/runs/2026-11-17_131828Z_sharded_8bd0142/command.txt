@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/s3bin/s3brun.sh /tmp/claude-0/build-cpu cpu

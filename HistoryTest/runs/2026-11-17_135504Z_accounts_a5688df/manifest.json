@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bcc3e731d0a56be3a50d21dcc30ff5c0cc6ab1543c957e2eb5677afd82ab22b8",
+   "size": 1631
+  },
+  "command.txt": {
+   "sha256": "671a9cc12886e2f47ac033054b50d0741351c05a4437ff0000d1049a63e35507",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "f3fbaf256d96c2787360230201cd63076cbb65d5911cd7a53f5342f93b7d61aa",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "190d6d4d1f7aaab3634a6380341cd758b393d20d8d46488f74fb42781e7ab7a0",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "a2a92f3a79894ed60da146032314143c202871525656f0d21d51ddcebdcf5662",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7aa87db359b2e839d1f5d9be46e70ec512df0dcb5123e0f15eaec4538e003f19",
+  "run_id": "2026-11-17_133139Z_docker-build_1ca136d"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "a5688df4d540e5a999248a157701e2f13856238a",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:55:04Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_135504Z_accounts_a5688df",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, Windows test fix",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service unit tests (Linux, race) after the Windows temp-file fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

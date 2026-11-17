@@ -50,11 +50,7 @@ func tighten(t *testing.T, path string) {
 	if st.IsDir() {
 		err = restrictDir(path)
 	} else {
-		var f *os.File
-		if f, err = os.OpenFile(path, os.O_RDWR, 0); err == nil {
-			err = restrictFile(f)
-			f.Close()
-		}
+		err = restrictPath(path)
 	}
 	if err != nil {
 		t.Fatal(err)

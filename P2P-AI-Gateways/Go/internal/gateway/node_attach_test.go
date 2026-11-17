@@ -542,7 +542,7 @@ func TestNodeAttachIdentityEndpoint(t *testing.T) {
 // Regression: a valid TLS pair used to end Validate's switch early, so the checks after it
 // (attachment size, workspace dir, node listener token) were skipped whenever TLS was on.
 func TestValidateTLSDoesNotSkipLaterChecks(t *testing.T) {
-	fixture := filepath.Join("..", "..", "..", "Rust", "tests", "fixtures")
+	fixture := filepath.Join("..", "..", "..", "..", "decentralized", "gateway-core", "tests", "fixtures")
 	base := func() Config {
 		c := DefaultConfig()
 		c.AdminKey, c.EnrollToken, c.SigningKey = adminKey, enroll, signKey

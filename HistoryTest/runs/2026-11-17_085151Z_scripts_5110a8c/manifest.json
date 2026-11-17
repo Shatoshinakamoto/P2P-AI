@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "76a723746b467f5f412c9c6cf7a4c9ce9bf81919bd932568d16386d2c406e8e9",
+   "size": 2276
+  },
+  "artifacts/script_tests.sh": {
+   "sha256": "0b99c500e64256f67cb3dd61b08168fa023176ee2a84aa75d91d3cf6764c93af",
+   "size": 1032
+  },
+  "command.txt": {
+   "sha256": "3f56e3a8a934427a96d5b2f9d3fc61940d74001eee4260e1ebf50a11b1cb1b83",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "8353aab8c9eac097726a4ded36ccb7efbdce02d6bcdbeffe8b2afc23d12fde87",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "8d869104d5c48b1f16cf9fdfcf01e4645aad9eb9084c074b9f26afb884f83bf3",
+   "size": 2093
+  },
+  "results/summary.txt": {
+   "sha256": "1867df20025ea0cb0309073446891edfa8d88d6e70d096b4a3f549b0d21db5ba",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "385ac4a1b47127725743cf7d8a27f73ad2f4211a27337fc2c715605498c92ef6",
+  "run_id": "2026-11-17_085039Z_scripts_8120fba"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "claude/project-thread-et91s1",
+  "collected_utc": "",
+  "commit": "5110a8c3a2b4a9a76afe3e7fe44f06ebf81c7927",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:51:51Z",
+  "dirty": false,
+  "duration_s": 7.9,
+  "exit_code": 1,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085151Z_scripts_5110a8c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 141,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "decide-gateway-language-parity",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Script tests touched by the gateway retirement, compared with main",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

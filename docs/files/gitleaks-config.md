@@ -20,7 +20,7 @@ Path entries are Go regular expressions matched against the repo-relative path. 
 ## Entries
 | Entry | Why it is there | Requested by | Date added |
 |---|---|---|---|
-| `paths`: `P2P-AI-Gateways/Rust/tests/fixtures/tls-test-key\.pem` | Deliberately public, self-signed TLS key used only by the Rust gateway TLS tests. It is never referenced by any config, `.env.example` or runtime code path. | Release-gate hardening for the Rust gateway TLS tests (commit 765c775) | 2026-11-01 (documented here 2026-11-02) |
+| `paths`: `decentralized/gateway-core/tests/fixtures/tls-test-key\.pem` | Deliberately public, self-signed TLS key used only by the gateway-core TLS test (moved from `P2P-AI-Gateways/Rust/tests/fixtures/` on 2026-11-17 when the Rust gateway was removed, ADR-031). It is never referenced by any config, `.env.example` or runtime code path. | Release-gate hardening for the Rust gateway TLS tests (commit 765c775) | 2026-11-01 (documented here 2026-11-02) |
 | `.gitleaksignore`: five fingerprints `3a6d2fd0510a4b3d3b65b3e1f3ec9d3787c5335f:.env:generic-api-key:{1,2,3,5,6}` | The development `.env` committed in `3a6d2fd` (removed from the tree in `2d30100`; history is not rewritten). Every value in it was rotated on the owner's PC on 2026-11-17 (`GATEWAY_ADMIN_KEY`/`WEB_GATEWAY_API_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `WEB_ADMIN_PASSWORD`), so these are dead values. One finding per line, exact commit and line: a new secret anywhere, including a new `.env`, is still reported. | Pheonix ("rotate the env for me", 2026-11-17); rotation by the audit thread, entry by the housekeeping thread | 2026-11-17 |
 
 `.gitleaksignore` sits at the repository root; gitleaks reads it by itself. Each line is a finding's fingerprint

@@ -1,7 +1,7 @@
-# Node port, federation hub port and NodeBridge
+# Node port and federation hub port
 
 These are the routes machines use to join a gateway: P2P nodes on the **node port**, member gateways on the **federation
-hub port**, and the legacy **NodeBridge** adapter. People and apps never call them. The main API is on
+hub port**. (The legacy NodeBridge adapter was removed with ADR-031.) People and apps never call them. The main API is on
 [gateway.md](gateway.md).
 
 The direction matters: **the node always calls the gateway.** There is no route for "the gateway sends a job to the
@@ -14,7 +14,7 @@ rules). Plain-language walk-through: [DEPLOYMENT.md](../../DEPLOYMENT.md#how-a-n
 
 * **Address:** `GATEWAY_NODE_LISTEN`, `8090` in the Compose stacks. TLS is required off loopback.
 * **Served by:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`. The decentralized gateway serves the same steps on
-  `DGW_NODE_LISTEN` (default `127.0.0.1:8091`, `decentralized/gateway/src/node_attach.ts`), and NodeBridge serves them too.
+  `DGW_NODE_LISTEN` (default `127.0.0.1:8091`, `decentralized/gateway/src/node_attach.ts`).
 * **Called by:** all five nodes (`P2P-AI-Nodes/{Python,Go,Rust,TypeScript,CPP}`), with the same `node.json`.
 
 ```mermaid
@@ -47,6 +47,12 @@ sequenceDiagram
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
 | `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |
+
+The decentralized gateway also serves one internal loopback route of its own: `POST /n/{secret}/api/chat` on a
+`127.0.0.1` proxy port. Its base library (gateway-core) routes chats to HTTP nodes, so each attached node is registered
+there with this endpoint and a random 128-bit secret in the path (CWE-306); the proxy turns the Ollama-form request into a signed
+`run_inference` command for that node. Nothing outside the gateway process calls it, and an unknown secret answers 404
+(any other method or path also answers 404; `decentralized/gateway/src/node_attach.ts`). The removed NodeBridge had the same shape at `/n/{peer}/api/chat`.
 
 What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
 expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
@@ -112,23 +118,11 @@ The hub's admin routes (`/v1/admin/federation/*`) are on the main API: [gateway.
 session ends at once, and every command is signed by the hub (NIST AC-2, IA-3, CWE-345). Capacity a member reports is
 labelled `verification: self_reported`.
 
-## NodeBridge (legacy)
+## NodeBridge (removed)
 
-NodeBridge translates between NODE-SPEC nodes and the older gateway contract, for the Python, TypeScript and Rust gateways,
-which have no node port. No Compose file starts it any more (ADR-017). It is used by the host test matrix
-(`scripts/e2e-matrix.*`). Source: `P2P-AI-Gateways/NodeBridge/p2p_nodebridge/bridge.py`. Guide:
-[NodeBridge README](../../P2P-AI-Gateways/NodeBridge/README.md).
-
-| Method | Path | Auth | Called by | What it does |
-|---|---|---|---|---|
-| `GET` | `/health` | none | health checks | Liveness |
-| `POST` | `/v1/node/hello` · `/v1/node/auth` · `/v1/node/capabilities` · `/v1/node/heartbeat` · `/v1/node/events` · `/v1/node/command_result` | as on the node port | nodes | The node attachment steps above |
-| `POST` | `/n/{peer}/api/chat` | HMAC signature with timestamp and nonce | the gateway | Run a chat on one attached node: the bridge signs a `run_inference` command and replies as Ollama JSON or NDJSON |
-| `GET` | `/v1/bridge/requests` | enroll token as bearer | tests, operators | Content-free record of handled requests (tier routing and compression evidence), never prompt text |
-| `POST` | `/v1/nodes/register` · `/v1/nodes/heartbeat` | enroll token, node token | the bridge itself, as a client of the gateway | Registers each attached node with the gateway ([gateway.md](gateway.md#node-registration-over-http-older-gateway-contract)) |
-
-**Security:** HMAC with a timestamp window and nonce cache on gateway calls (CWE-345, CWE-294), Ed25519 node auth and
-signed commands, secrets only from the environment. **NodeBridge has no TLS:** put a TLS reverse proxy in front of it.
+NodeBridge translated between NODE-SPEC nodes and the older gateway contract for the Python, TypeScript and Rust
+gateways. It was removed with them on 2026-11-17 ([ADR-031](../DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge));
+nodes attach to the Go gateway's node port above. The last commit with its source is 56e497b.
 
 ## Test evidence
 

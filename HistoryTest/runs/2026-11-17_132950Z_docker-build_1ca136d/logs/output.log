@@ -1,0 +1,168 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.site
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile.site
+#1 transferring dockerfile: 5.48kB done
+#1 DONE 0.0s
+
+#2 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] load metadata for mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#2 DONE 0.5s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 299B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 1.12MB 0.0s done
+#4 DONE 0.0s
+
+#5 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#5 resolve mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 0.0s done
+#5 sha256:51cf0333599f5a4a5f8e12d5910e7effee93773dd35975189c39d6127d48df04 450B / 450B 0.1s done
+#5 sha256:fd36684071536edca365e57b31a016b8c0d87fba783668a1ebb913587c2c3528 0B / 1.72MB 0.3s
+#5 sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9 0B / 49.94MB 0.2s
+#5 sha256:830095a7942d445b5b6c1d465e7065bed96230545b142c561e1bab14f211cb84 0B / 3.31kB 0.2s
+#5 sha256:fd36684071536edca365e57b31a016b8c0d87fba783668a1ebb913587c2c3528 1.72MB / 1.72MB 0.4s done
+#5 sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9 9.44MB / 49.94MB 0.5s
+#5 sha256:830095a7942d445b5b6c1d465e7065bed96230545b142c561e1bab14f211cb84 3.31kB / 3.31kB 0.3s done
+#5 extracting sha256:830095a7942d445b5b6c1d465e7065bed96230545b142c561e1bab14f211cb84 done
+#5 sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9 42.99MB / 49.94MB 0.6s
+#5 sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9 49.94MB / 49.94MB 0.7s done
+#5 extracting sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9
+#5 extracting sha256:8bbfb0b422769f3fa49b1f300d77fd2983cd3c9be11fca4f0a66787266a658a9 0.8s done
+#5 DONE 1.6s
+
+#5 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#5 extracting sha256:fd36684071536edca365e57b31a016b8c0d87fba783668a1ebb913587c2c3528 0.0s done
+#5 extracting sha256:51cf0333599f5a4a5f8e12d5910e7effee93773dd35975189c39d6127d48df04 done
+#5 DONE 1.6s
+
+#6 [build  1/13] WORKDIR /src
+#6 DONE 0.2s
+
+#7 [stage-1 1/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 ...
+
+#8 [build  2/13] COPY decentralized/gateway-core/package*.json decentralized/gateway-core/
+#8 DONE 0.0s
+
+#9 [build  3/13] COPY decentralized/protocol/package*.json decentralized/protocol/
+#9 DONE 0.0s
+
+#10 [build  4/13] COPY decentralized/gateway/package*.json decentralized/gateway/
+#10 DONE 0.0s
+
+#11 [build  5/13] COPY decentralized/web/package*.json decentralized/web/
+#11 DONE 0.0s
+
+#7 [stage-1 1/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 0.250 Get:1 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie InRelease [140 kB]
+#7 0.290 Get:2 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates InRelease [47.3 kB]
+#7 0.309 Get:3 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security InRelease [43.4 kB]
+#7 0.390 Get:4 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie/main amd64 Packages [9678 kB]
+#7 0.515 Get:5 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates/main amd64 Packages [1108 B]
+#7 0.534 Get:6 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 Packages [301 kB]
+#7 1.180 Fetched 10.2 MB in 1s (9622 kB/s)
+#7 1.180 Reading package lists...
+#7 1.807 Reading package lists...
+#7 2.304 Building dependency tree...
+#7 2.426 Reading state information...
+#7 2.463 Calculating upgrade...
+#7 2.685 The following packages will be upgraded:
+#7 2.685   zlib1g
+#7 2.757 1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+#7 2.757 Need to get 88.7 kB of archives.
+#7 2.757 After this operation, 1024 B disk space will be freed.
+#7 2.757 Get:1 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+#7 3.338 N: Ignoring file 'debian.sources.p2p-orig' in directory '/etc/apt/sources.list.d/' as it has an invalid filename extension
+#7 3.374 Fetched 88.7 kB in 0s (1184 kB/s)
+#7 3.387 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5036 files and directories currently installed.)
+#7 3.391 Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+#7 3.394 Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+#7 3.412 Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+#7 3.420 Processing triggers for libc-bin (2.41-12+deb13u4) ...
+#7 3.441 apt-install-pinned: snapshot 20261109T000000Z: 79 packages installed in total
+#7 DONE 3.7s
+
+#12 [build  6/13] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in decentralized/gateway-core decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
+#12 0.665 
+#12 0.665 added 3 packages in 551ms
+#12 0.666 npm notice
+#12 0.666 npm notice New major version of npm available! 10.9.9 -> 12.2.2
+#12 0.666 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+#12 0.666 npm notice To update run: npm install -g npm@12.2.2
+#12 0.666 npm notice
+#12 1.055 
+#12 1.055 added 3 packages in 331ms
+#12 1.548 
+#12 1.548 added 5 packages in 425ms
+#12 3.596 
+#12 3.596 added 88 packages in 2s
+#12 DONE 3.6s
+
+#13 [build  7/13] COPY decentralized/gateway-core/ decentralized/gateway-core/
+#13 DONE 0.0s
+
+#14 [stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data
+#14 0.216 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#14 DONE 0.2s
+
+#15 [build  8/13] COPY decentralized/protocol/ decentralized/protocol/
+#15 DONE 0.0s
+
+#16 [build  9/13] COPY decentralized/gateway/ decentralized/gateway/
+#16 DONE 0.0s
+
+#17 [build 10/13] COPY decentralized/web/ decentralized/web/
+#17 DONE 0.0s
+
+#18 [build 11/13] RUN cd decentralized/gateway-core && npm run build && cd /src/decentralized/protocol && npm run build &&     cd /src/decentralized/gateway && npm run build && cd /src/decentralized/web && npm run build
+#18 0.158 
+#18 0.158 > p2p-gateway@1.0.0 build
+#18 0.158 > tsc -p .
+#18 0.158 
+#18 1.676 
+#18 1.676 > p2p-decentralized-protocol@0.1.0 build
+#18 1.676 > tsc -p .
+#18 1.676 
+#18 2.707 
+#18 2.707 > p2p-decentralized-gateway@0.1.0 build
+#18 2.707 > tsc -p .
+#18 2.707 
+#18 5.014 
+#18 5.014 > p2p-decentralized-web@0.1.0 build
+#18 5.014 > tsc --noEmit && vite build
+#18 5.014 
+#18 7.231 vite v8.3.7 building client environment for production...
+#18 7.243 transforming...
+#18 7.304 ✓ 28 modules transformed.
+#18 7.331 rendering chunks...
+#18 7.368 computing gzip size...
+#18 7.372 dist/index.html                   0.46 kB │ gzip:  0.29 kB
+#18 7.372 dist/assets/index-Ct-DISIa.css    4.92 kB │ gzip:  1.67 kB
+#18 7.372 dist/assets/index-BSattH06.js   280.27 kB │ gzip: 84.27 kB
+#18 7.372 
+#18 7.372 ✓ built in 140ms
+#18 DONE 7.4s
+
+#19 [build 12/13] RUN mkdir -p /out/decentralized/gateway-core /out/decentralized/protocol /out/decentralized/gateway/node_modules /out/decentralized/web &&     cp -r decentralized/gateway-core/dist decentralized/gateway-core/package.json /out/decentralized/gateway-core/ &&     cp -r decentralized/protocol/dist decentralized/protocol/package.json /out/decentralized/protocol/ &&     cp -r decentralized/gateway/dist decentralized/gateway/package.json /out/decentralized/gateway/ &&     cp -r decentralized/web/dist /out/decentralized/web/ &&     ln -s ../../protocol /out/decentralized/gateway/node_modules/p2p-decentralized-protocol &&     ln -s ../../gateway-core /out/decentralized/gateway/node_modules/p2p-gateway
+#19 DONE 0.1s
+
+#20 [stage-1 3/5] COPY --from=build /out /app
+#20 DONE 0.0s
+
+#21 [stage-1 4/5] WORKDIR /app/decentralized/gateway
+#21 DONE 0.0s
+
+#22 exporting to image
+#22 exporting layers 0.1s done
+#22 exporting manifest sha256:8011d76f694a368c20bf24d8373a2c12a868e1252962455501f1acd4a2845526 done
+#22 exporting config sha256:b97c204828a52601951b770c08eebdb9b41049cb83302af82d281e6c3e0a744d done
+#22 exporting attestation manifest sha256:f43480d61c734dc4a5bdc19337e7603044092656cf5e2560a3894c6326eaa766 done
+#22 exporting manifest list sha256:854646c57d82d4a22a3e35f20e9d609165ee88c2c33aec66af817d9168c9f88e done
+#22 naming to docker.io/p2p-ai/check:dockerfile-site done
+#22 unpacking to docker.io/p2p-ai/check:dockerfile-site
+#22 unpacking to docker.io/p2p-ai/check:dockerfile-site 0.8s done
+#22 DONE 0.9s

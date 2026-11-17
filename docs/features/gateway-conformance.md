@@ -140,7 +140,6 @@ the suite on all four gateways, and fix the gateways that fail. A case may be li
 | Symptom | Cause | Fix |
 |---|---|---|
 | Exit 2, `cases.json: ...` | The fixture file has an unknown key, a duplicate id or an unknown profile | Fix the file; the message names the case |
-| Exit 2, `Python gateway needs aiohttp` | Python dependencies missing | `pip install -r P2P-AI-Gateways/Python/requirements.txt` |
 | Exit 2, `build failed: cargo ...` without network | cargo cannot fetch crates | Set `CARGO_NET_OFFLINE=true` when the crates are already in the cargo cache |
 | `FAIL ... gateway exited at start` | The gateway refused its settings | Run with `-v` or `--keep-logs DIR` and read the log |
 | `variable x is not set (an earlier setup case failed)` | A case that saves `x` failed first | Fix the first failing case of that profile |

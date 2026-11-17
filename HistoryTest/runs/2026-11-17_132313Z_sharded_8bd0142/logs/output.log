@@ -1,0 +1,23 @@
+f877f8e08b9f43787a70ea727da1377bdfee6b18b098558b0e799a51a34642bb  /tmp/claude-0/models/tiny-qwen3moe-q8exp.gguf
+417f67b4b3f5998f38b4ae8f6d192ac8006c5113589d0534884f9a198dd4c925  /tmp/claude-0/models/tiny-qwen3moe-q8_0.gguf
+== test_sharded (f32-KV baseline): tiny qwen3moe q8_0 experts only
+baseline (single-node llama.cpp): " ét Ber drafted_registryFanprojectelectronics乍 brieflyȅ nanหุ้น" (12 tokens)
+stage devices: head CPU (cpu, 0 of 78612992 weight bytes in host memory), tail CPU (cpu, 0 of 78613504)
+layers=4 split=2 | node A loaded 78612992 bytes (layers [0,2) + embeddings), node B loaded 78613504 bytes (layers [2,4) + output) of a 163162464-byte file
+split generation: 12 tokens in 0.04 s (284.85 tokens/s, prompt 5 tokens, includes prefill)
+sharded  (A:[0,2) -> B:[2,4)):   " ét Ber drafted_registryFanprojectelectronics乍 brieflyȅ nanหุ้น" (12 tokens, 12 activation round-trips to node B)
+test_sharded: 138 passed, 0 failed
+== test_sharded (f32-KV baseline): tiny qwen3moe q8_0 all matrices
+baseline (single-node llama.cpp): " ét BerWeiularityכושר מידע甘肃 Hunмечапромышленн Hàn swingers" (12 tokens)
+stage devices: head CPU (cpu, 0 of 21190272 weight bytes in host memory), tail CPU (cpu, 0 of 21190784)
+layers=4 split=2 | node A loaded 21190272 bytes (layers [0,2) + embeddings), node B loaded 21190784 bytes (layers [2,4) + output) of a 48317024-byte file
+split generation: 12 tokens in 0.03 s (396.34 tokens/s, prompt 5 tokens, includes prefill)
+sharded  (A:[0,2) -> B:[2,4)):   " ét BerWeiularityכושר מידע甘肃 Hunмечапромышленн Hàn swingers" (12 tokens, 12 activation round-trips to node B)
+test_sharded: 138 passed, 0 failed
+== test_sharded (f32-KV baseline): tiny qwen3moe f32
+baseline (single-node llama.cpp): " ét Ber IPA PROC getContentPanecopyright أثن뒹 ..........不易佳Daemon" (12 tokens)
+stage devices: head CPU (cpu, 0 of 79768064 weight bytes in host memory), tail CPU (cpu, 0 of 79768576)
+layers=4 split=2 | node A loaded 79768064 bytes (layers [0,2) + embeddings), node B loaded 79768576 bytes (layers [2,4) + output) of a 165472608-byte file
+split generation: 12 tokens in 0.10 s (115.75 tokens/s, prompt 5 tokens, includes prefill)
+sharded  (A:[0,2) -> B:[2,4)):   " ét Ber IPA PROC getContentPanecopyright أثن뒹 ..........不易佳Daemon" (12 tokens, 12 activation round-trips to node B)
+test_sharded: 138 passed, 0 failed

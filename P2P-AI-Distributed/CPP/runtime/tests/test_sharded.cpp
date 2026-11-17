@@ -13,9 +13,16 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <thread>
+#ifndef _WIN32
+#include <unistd.h>
+#else
+#include <process.h>
+#define getpid _getpid
+#endif
 #include "p2pgpu/cli_args.hpp"
 #include "p2pgpu/ggml_stage.hpp"
 #include "p2pgpu/gguf_inference.hpp"
@@ -102,6 +109,49 @@ static Result<StageGeneration> run_head(const Rig& r, uint16_t port, const Execu
   auto ch = make_channel(std::move(t), p.session_id, cfg.limits);
   StageHead head(cfg);
   return head.generate(ch, prompt, n, [](int32_t) { return false; });
+}
+
+// Minimal GGUF v3 writer for metadata-only refusal tests: u32/f32/string keys plus one tiny f32 tensor (the
+// inference validator refuses a file with no tensors). Hyperparameters are checked by the stage executor before
+// any tensor is read, so the tensor's name and shape do not matter here.
+struct TinyGguf {
+  std::vector<uint8_t> kv;
+  uint64_t n_kv = 0;
+  void raw(const void* p, size_t n) { auto b = static_cast<const uint8_t*>(p); kv.insert(kv.end(), b, b + n); }
+  void str(const std::string& v) { uint64_t n = v.size(); raw(&n, 8); raw(v.data(), v.size()); }
+  void key(const std::string& k, uint32_t type) { str(k); raw(&type, 4); ++n_kv; }
+  void u32(const std::string& k, uint32_t v) { key(k, 4); raw(&v, 4); }
+  void f32(const std::string& k, float v) { key(k, 6); raw(&v, 4); }
+  void s(const std::string& k, const std::string& v) { key(k, 8); str(v); }
+  bool write(const fs::path& path) const {
+    std::vector<uint8_t> out;
+    auto put = [&](const void* p, size_t n) { auto b = static_cast<const uint8_t*>(p); out.insert(out.end(), b, b + n); };
+    const uint32_t ver = 3; const uint64_t n_t = 1;
+    put("GGUF", 4); put(&ver, 4); put(&n_t, 8); put(&n_kv, 8); put(kv.data(), kv.size());
+    const std::string tn = "dummy.weight"; const uint64_t tl = tn.size(); const uint32_t nd = 1, ty = 0;
+    const uint64_t ne = 8, off = 0;
+    put(&tl, 8); put(tn.data(), tn.size()); put(&nd, 4); put(&ne, 8); put(&ty, 4); put(&off, 8);
+    while (out.size() % 32) out.push_back(0);
+    out.insert(out.end(), 8 * sizeof(float), 0);
+    std::ofstream f(path, std::ios::binary | std::ios::trunc);
+    f.write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
+    return static_cast<bool>(f);
+  }
+};
+
+// A qwen3moe header with valid dense hyperparameters and the given expert values (0 = key left out).
+static TinyGguf moe_header(const std::string& arch, uint32_t n_exp, uint32_t n_used, uint32_t n_ff_exp, float scale) {
+  TinyGguf g;
+  g.s("general.architecture", arch);
+  const std::string p = arch + ".";
+  g.u32(p + "block_count", 4); g.u32(p + "embedding_length", 128); g.u32(p + "attention.head_count", 4);
+  g.u32(p + "attention.head_count_kv", 2); g.u32(p + "context_length", 4096);
+  g.u32(p + "attention.key_length", 32); g.u32(p + "attention.value_length", 32);
+  if (n_exp) g.u32(p + "expert_count", n_exp);
+  if (n_used) g.u32(p + "expert_used_count", n_used);
+  if (n_ff_exp) g.u32(p + "expert_feed_forward_length", n_ff_exp);
+  if (scale != 0.f) g.f32(p + "expert_weights_scale", scale);
+  return g;
 }
 
 static std::vector<int32_t> flip_payload_byte(std::vector<uint8_t> p) { (void)p; return {}; }
@@ -468,6 +518,39 @@ int main() {
     if (to_tail && f.header.type == MsgType::Activation && i == 1) f.header.sequence = 5;
     return std::vector<Frame>{f};
   }, ErrorCode::SequenceGap, true, true);
+
+  // --- qwen3moe metadata refusals (no model needed) ---
+  // SECURITY: hostile or broken MoE hyperparameters are refused before any tensor shape is derived from them
+  // (CWE-20, CWE-190, CWE-770); an architecture outside the allow-list is refused as not allowed (fail closed).
+  if (llama_build_info().llama_enabled) {
+    const fs::path dir = fs::temp_directory_path() / ("p2pgpu_moe_meta_" + std::to_string(::getpid()));
+    fs::create_directories(dir);
+    struct Case { const char* name; TinyGguf g; bool accept; ErrorCode want; };
+    const float inf = std::numeric_limits<float>::infinity();
+    std::vector<Case> cs = {
+        {"valid header", moe_header("qwen3moe", 8, 2, 64, 0.f), true, ErrorCode::InvalidArgument},
+        {"no expert_count", moe_header("qwen3moe", 0, 2, 64, 0.f), false, ErrorCode::InvalidArgument},
+        {"no expert_feed_forward_length", moe_header("qwen3moe", 8, 2, 0, 0.f), false, ErrorCode::InvalidArgument},
+        {"used > count", moe_header("qwen3moe", 8, 9, 64, 0.f), false, ErrorCode::InvalidArgument},
+        {"too many experts", moe_header("qwen3moe", 513, 2, 64, 0.f), false, ErrorCode::InvalidArgument},
+        {"too many active experts", moe_header("qwen3moe", 128, 33, 64, 0.f), false, ErrorCode::InvalidArgument},
+        {"expert ffn too large", moe_header("qwen3moe", 8, 2, 262145, 0.f), false, ErrorCode::InvalidArgument},
+        {"negative weight scale", moe_header("qwen3moe", 8, 2, 64, -1.f), false, ErrorCode::InvalidArgument},
+        {"infinite weight scale", moe_header("qwen3moe", 8, 2, 64, inf), false, ErrorCode::InvalidArgument},
+        {"other MoE architecture", moe_header("mixtral", 8, 2, 64, 0.f), false, ErrorCode::ModelNotAllowed},
+    };
+    int i = 0;
+    for (auto& c : cs) {
+      const fs::path f = dir / ("case" + std::to_string(i++) + ".gguf");
+      CHECK(c.g.write(f));
+      auto n = ggml_stage_layer_count(f, "");
+      const bool ok = c.accept ? (n.ok() && n.value() == 4) : (!n.ok() && n.error().code == c.want);
+      if (!ok) std::printf("moe metadata case '%s': %s\n", c.name, n.ok() ? "accepted" : n.error().detail.c_str());
+      CHECK(ok);
+    }
+    std::error_code ec;
+    fs::remove_all(dir, ec);
+  }
 
   // --- real model ---
   const char* mp = std::getenv("P2PGPU_TEST_MODEL");

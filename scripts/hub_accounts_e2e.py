@@ -39,7 +39,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import account_service_smoke as smoke  # noqa: E402
 import gateway_accounts_e2e as gwe  # noqa: E402  (build, secret_file, sign_in, FakeModel, check)
 
-FIXTURES = os.path.join(smoke.REPO, "P2P-AI-Gateways", "Rust", "tests", "fixtures")
+# TLS test pair, moved from the retired Rust gateway by ADR-031.
+FIXTURES = os.path.join(smoke.REPO, "decentralized", "gateway-core", "tests", "fixtures")
 CERT, KEY = os.path.join(FIXTURES, "tls-test-cert.pem"), os.path.join(FIXTURES, "tls-test-key.pem")
 HUB_ID, MEMBER_ID = "hub-accounts-e2e", "gw-member-e2e"
 

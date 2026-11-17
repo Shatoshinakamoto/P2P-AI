@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+/tmp/claude-0/-home-user/bec07e67-916e-588f-adf9-bba22786e1c5/scratchpad/tfvenv/bin/python -m pytest -q -p no:cacheprovider

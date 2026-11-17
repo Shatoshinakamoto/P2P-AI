@@ -47,7 +47,7 @@ updates:
       prefix: deps
     open-pull-requests-limit: 5
 
-  # SECURITY: hash-pinned runtime locks for the node and NodeBridge images
+  # SECURITY: hash-pinned runtime locks for the node and sandbox images
   # (deploy/requirements/*.txt, compiled from *.in). Updates arrive as reviewed PRs.
   - package-ecosystem: pip
     directory: "/deploy/requirements"

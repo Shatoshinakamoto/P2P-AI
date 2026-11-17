@@ -1,0 +1,11 @@
+id: 2026-11-17_130839Z_docs_b721890
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.3
+commit: b72189057071a797af1bfde9a3d8f147e97be841
+machine: cloud

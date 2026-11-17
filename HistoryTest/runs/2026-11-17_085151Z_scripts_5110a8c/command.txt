@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/bin/script_tests.sh /tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/main-wt

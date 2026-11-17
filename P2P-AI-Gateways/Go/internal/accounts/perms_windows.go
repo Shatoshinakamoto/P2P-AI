@@ -5,8 +5,12 @@
 package accounts
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -55,13 +59,64 @@ func privateACL(inherit uint32) (*windows.ACL, error) {
 // SECURITY: PROTECTED_DACL stops entries inherited from the parent folder from widening access.
 const setDACL = windows.DACL_SECURITY_INFORMATION | windows.PROTECTED_DACL_SECURITY_INFORMATION
 
-// restrictFile gives an open file a protected owner-only DACL before anything secret is written to it.
-func restrictFile(f *os.File) error {
+// createPrivateTemp creates a new temporary file in dir whose protected owner-only DACL is set by
+// CreateFile itself, before the file exists for anyone else.
+//
+// Why not set the DACL afterwards on the open handle: os.CreateTemp opens files with GENERIC_READ |
+// GENERIC_WRITE, which does not include WRITE_DAC, so SetSecurityInfo on that handle fails with
+// "Access is denied." (the bug this replaces), and setting it by path afterwards would leave a window
+// in which the file carries the folder's inherited access.
+//
+// SECURITY: CREATE_NEW never opens an existing file (no planted-file or symlink reuse, CWE-59,
+// CWE-367); no sharing while it is open; the name has 64 random bits (CWE-377).
+func createPrivateTemp(dir string) (*os.File, error) {
+	acl, err := privateACL(windows.NO_INHERITANCE)
+	if err != nil {
+		return nil, err
+	}
+	sd, err := windows.NewSecurityDescriptor()
+	if err != nil {
+		return nil, err
+	}
+	if err := sd.SetDACL(acl, true, false); err != nil {
+		return nil, err
+	}
+	// SECURITY: protected, so the parent folder's inheritable entries are not added (CWE-732).
+	if err := sd.SetControl(windows.SE_DACL_PROTECTED, windows.SE_DACL_PROTECTED); err != nil {
+		return nil, err
+	}
+	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
+	sa.Length = uint32(unsafe.Sizeof(sa))
+	for i := 0; i < 16; i++ {
+		b := make([]byte, 8)
+		if _, err := rand.Read(b); err != nil {
+			return nil, err
+		}
+		name := filepath.Join(dir, ".tmp-"+hex.EncodeToString(b))
+		p, err := windows.UTF16PtrFromString(name)
+		if err != nil {
+			return nil, err
+		}
+		h, err := windows.CreateFile(p, windows.GENERIC_READ|windows.GENERIC_WRITE, 0, &sa, windows.CREATE_NEW,
+			windows.FILE_ATTRIBUTE_NORMAL, 0)
+		if errors.Is(err, windows.ERROR_FILE_EXISTS) {
+			continue
+		}
+		if err != nil {
+			return nil, &os.PathError{Op: "create", Path: name, Err: err}
+		}
+		return os.NewFile(uintptr(h), name), nil
+	}
+	return nil, errors.New("could not create a temporary file")
+}
+
+// restrictPath gives an existing file a protected owner-only DACL by name (tests and repairs).
+func restrictPath(path string) error {
 	acl, err := privateACL(windows.NO_INHERITANCE)
 	if err != nil {
 		return err
 	}
-	return windows.SetSecurityInfo(windows.Handle(f.Fd()), windows.SE_FILE_OBJECT, setDACL, nil, nil, acl, nil)
+	return windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, setDACL, nil, nil, acl, nil)
 }
 
 // restrictDir gives a directory a protected owner-only DACL that its new files inherit.
