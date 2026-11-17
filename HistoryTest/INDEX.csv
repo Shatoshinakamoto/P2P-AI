@@ -1061,3 +1061,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091716Z_gateway_babbfc1,2026-11-17T09:17:16Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck of the whole Go gateway module with the pinned toolchain
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
+2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
