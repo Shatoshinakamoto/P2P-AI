@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa2aa764dc4f745827e9048db16f64114d540e53613d5e56baa2ef5c5da95877",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "45fd1007a2d61400ac23b5664acd14391736e582b6ea2097329079ed0375fecd",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "9925b642968b0bb112b135507250689067f9784c5473589e23cf76f2b7fa0ba2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "2ee4dcd989b56df4827d5f9388ed444cc6e3f5c3d3e2967894193ac449d5a11f",
+   "size": 1828
+  },
+  "results/summary.txt": {
+   "sha256": "aed8464334c83cea893241ead0e8124058c2ac40eef311214b8a09b5d917fe2d",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c3b41c61500dce637d9e14e050004cc74d8d73348f3bbcbabbcf3734679e41b",
+  "run_id": "2026-11-17_084353Z_node-python_24eb9fd"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "24eb9fd5",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:44:00Z",
+  "dirty": false,
+  "duration_s": 158.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084400Z_node-python_24eb9fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node full suite with delta_v1 and the flat workspace results",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
