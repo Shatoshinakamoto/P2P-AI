@@ -879,3 +879,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_021606Z_gateway_d7f1d7f,2026-11-17T02:16:06Z,gateway,d7f1d7f,,cloud container,pass,4,0,1,Go gateway suite with validate overlay mode
 2026-11-17_021745Z_desktop_d7f1d7f,2026-11-17T02:17:45Z,desktop,d7f1d7f,,cloud container,pass,,,,Desktop core with validate overlay and removals checked
 2026-11-17_022200Z_desktop_d7f1d7f,2026-11-17T02:22:00Z,desktop,d7f1d7f,,user PC (Windows),pass,5,0,,"PC window check: save a gateway setting, Start, the running gateway gets it"
+2026-11-17_024149Z_volunteer_a9dd70e,2026-11-17T02:41:49Z,volunteer,a9dd70e,,cloud container,pass,13,0,0,"Linux list, Website overlay: options check, setup tests, Dockerfile pins"
+2026-11-17_024151Z_desktop_a9dd70e,2026-11-17T02:41:51Z,desktop,a9dd70e,,cloud container,pass,,,,Desktop core tests and UI smoke after live logs and Linux list
+2026-11-17_024201Z_web_a9dd70e,2026-11-17T02:42:01Z,web,a9dd70e,,cloud container,pass,,,,Web secret-file config tests

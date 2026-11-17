@@ -61,6 +61,13 @@ It is a release image (`sandbox-dev-web-debian12`) with its own entry in the sig
 build fails unless the server's tool list has the reviewed digest. The probe lists `desktop-commander` as a javascript
 tool, which the gateway's `dc_*` tools need. Not a release image yet; `setup.sh --sandbox desktop-commander-debian12`
 builds and starts it (alone). See [desktop-commander-upstream.md](desktop-commander-upstream.md).
+`dev-all-debian12` (opt-in, 2026-11-17, Pheonix: "one combined image behind one checkbox") is every Debian 12 toolkit
+in one image: dev-core, dev-data, dev-systems, dev-web and Desktop Commander. Its Dockerfile repeats their steps with
+the same digests, hashes and snapshot (every SHA-256 in it appears in the five source files), so it adds no new input;
+keep it in step when one of them changes a pin. About 4 to 5 GB. The probe lists every toolchain it finds, so a run may
+ask for any of them. Not a release image yet; `setup.sh --linux dev-all-debian12` (the app's "Everything" choice)
+builds and starts it. Being the union, it also carries Desktop Commander's accepted risk and chromium's `--no-sandbox`
+warning above.
 `dev-systems-ubuntu2604` is the same toolkit on Ubuntu 26.04: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake from the
 dated snapshot and the same digest-pinned Go and Rust stages (built against an older glibc, which Ubuntu's newer glibc
 runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-systems-ubuntu2604` starts it (alone). Smoke:

@@ -307,6 +307,27 @@ desktop app's Gateway settings page writes it with settings that passed the gate
 gateway's `environment:` block wins over it, and the app refuses to save those keys or any secret. `setup.sh --force`
 keeps it. Every rule: [gateway-settings-env.md](gateway-settings-env.md).
 
+### Website overlay (`compose.website.yml`, `setup.sh --website`, added 2026-11-17)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Website** checkbox, off by default). Service `website`,
+image `p2p-ai/web:dev` built from `P2P-AI-Web/TypeScript`.
+
+| Name | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `WEBSITE_ADMIN_EMAIL` | e-mail | none | `email_re` in setup.sh | yes (Compose stops without it) | the first admin account | personal data, kept in `.env` on this machine only |
+| `WEBSITE_PORT` | port | `3000` | 1-65535 | no | port on 127.0.0.1 | never published on other addresses (CIS Docker 5.13) |
+| `WEBSITE_MFA_REQUIRE_ADMIN` | bool | `false` | `true`, `false` | no | require MFA for admin accounts | `true` recommended once the admin has enrolled (NIST SP 800-63B) |
+| `P2P_WEBSITE_IMAGE` | image | `p2p-ai/web:dev` | an image reference | no | use a prebuilt image | pin by digest when set |
+
+How it connects: the website calls `https://gateway:8080` over `site_internal` (internal, no host address; only the
+website and the gateway are on it) and checks the gateway's certificate against this setup's CA (`gateway/ca.pem`,
+mounted read-only; the CA key is never mounted). TLS is verified, never off (CWE-295). It reads the gateway admin key,
+its data key and the admin password from Compose secret files (`*_FILE`, CWE-526) and gives each person their own gateway
+key (`GATEWAY_PER_USER_KEYS=auto`), stored encrypted with the data key. The container runs as the image's non-root user
+with no capabilities, no-new-privileges, a read-only root, noexec tmpfs mounts, 1 GB memory, 2 CPUs and 512 processes.
+Browsers treat `http://localhost` as a secure context, so its Secure cookies work without TLS; serving it to other
+computers needs a TLS front end (deploy/gateway's `web-tls`), which this overlay does not include.
+
 ### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |
@@ -381,6 +402,8 @@ See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
 | `secrets/enroll_token` | setup (own gateway, 32 CSPRNG bytes) or the remote operator's token file | gateway and node |
 | `secrets/admin_key` | setup (own gateway) | gateway; the operator's admin key for the API |
 | `secrets/signing_key` | setup (own gateway) | gateway |
+| `secrets/website_data_key` | setup with `--website` (32 CSPRNG bytes, URL-safe base64; kept across `--force` so stored keys stay readable) | website: encrypts each person's gateway key at rest |
+| `secrets/website_admin_password` | setup with `--website` (CSPRNG; kept across `--force`; never printed) | website: the first admin's password |
 | `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
 Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps `secrets/windows_password`:

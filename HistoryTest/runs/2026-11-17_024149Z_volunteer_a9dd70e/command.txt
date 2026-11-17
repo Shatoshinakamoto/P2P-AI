@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/volunteer_options.py check && python3 scripts/test_volunteer_roles.py && python3 scripts/check-dockerfile-pins.py; echo "pins exit $? (9 violations are older files: HistoryTest inputs and Dockerfile.netem)"

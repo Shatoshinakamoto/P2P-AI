@@ -22,7 +22,11 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 **Phase R2 (2026-11-16): pages on data the app can already reach.** All read-only:
 
 * **Containers and logs** (every role): this setup's containers with state, health and image, and the newest 100 to
-  2000 log lines of one container with Docker's timestamps and a text filter. Opt-in refresh every 5 s.
+  2000 log lines of one container with Docker's timestamps and a text filter. Opt-in refresh every 5 s. **Follow**
+  (added 2026-11-17) streams one container's new lines as Docker writes them (`docker compose logs --follow`): one
+  stream at a time, every line masked in Rust before it reaches the page, the view keeps the newest 4000 lines, the
+  stream stops when the box is cleared, another container is picked, the page is left, after 30 minutes or when the
+  app closes.
 * **Gateway overview** (Both, Gateway): version and uptime, nodes online, tokens and requests of the last 24 hours with
   an hourly bar chart, the nodes table and the ten heaviest keys.
 * **Live jobs** (Both, Gateway): the newest jobs with state, stage, model, progress, time left and the sending key id.
@@ -112,7 +116,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-one typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-three typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |

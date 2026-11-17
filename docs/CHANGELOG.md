@@ -1,3 +1,16 @@
+## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
+
+Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).
+
+### Added
+- Desktop app, Containers page: **Follow** streams one container's new log lines live (`docker compose logs --follow`), masked, up to 4000 lines in the view, stopped after 30 minutes or on exit. Rust commands `follow_logs` and `stop_logs` (33 commands in all).
+- `deploy/volunteer/compose.website.yml` and `setup.sh --website --website-admin-email ADDRESS` (roles both and gateway): the website on `http://localhost:3000`, on an internal network with the gateway only, TLS checked against the setup's own CA, secrets as files. Setup page group **Extra containers** with the Website checkbox (off by default).
+- Web app: `GATEWAY_ADMIN_KEY_FILE` and `ADMIN_PASSWORD_FILE` (`secretFromEnv`, either the value or the file, never both).
+- `--linux` and the Setup page's Linux list: `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12` and `dev-all-debian12` ("Everything"), the new `deploy/Dockerfile.sandbox.dev-all-debian12` with every Debian 12 toolkit in one image.
+
+### Tests
+- Cloud: options check, 13 setup tests, Dockerfile pins (the new file passes; 9 older findings) ([run](../HistoryTest/runs/2026-11-17_024149Z_volunteer_a9dd70e/RUN.md)); core tests and UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md)); web secret-file tests 4 of 4 ([run](../HistoryTest/runs/2026-11-17_024201Z_web_a9dd70e/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Agent runs page and saving gateway settings (redesign R2)
 
 The next steps of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-5, G-14). Guide: [features/desktop-app.md](features/desktop-app.md).

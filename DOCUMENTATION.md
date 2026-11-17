@@ -6403,6 +6403,13 @@ cd deploy/volunteer
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
 
+### Extra containers
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Website | `--website` | off | on or off | **Experimental.** Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory. **Cost:** about 1 GB of memory. Roles: both, gateway. |
+| Website admin e-mail | `--website-admin-email` | none | text | **Experimental.** The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder. Roles: both, gateway. |
+
 ### Join someone else's gateway
 
 | Choice | Flag | Default | Values | What it does |
@@ -6419,7 +6426,7 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | The sandbox where code jobs run: a hardened container with no network, a non-root user and a read-only root. The dev-core images add compilers and tools (1 to 3 GB each). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
+| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
 | Docker compose tests | `--docker-tests` | off | on or off | **Experimental.** A broker starts tested compose stacks on this computer's Docker with no network and removes them afterwards. It is the one container that holds the Docker socket. **Opens:** A broker container gets this computer's Docker socket (no network, runs only signed tests). **Needs:** linux-engine, docker-26. Roles: both, node. |
 
 ### Internet tools
@@ -12768,7 +12775,11 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 **Phase R2 (2026-11-16): pages on data the app can already reach.** All read-only:
 
 * **Containers and logs** (every role): this setup's containers with state, health and image, and the newest 100 to
-  2000 log lines of one container with Docker's timestamps and a text filter. Opt-in refresh every 5 s.
+  2000 log lines of one container with Docker's timestamps and a text filter. Opt-in refresh every 5 s. **Follow**
+  (added 2026-11-17) streams one container's new lines as Docker writes them (`docker compose logs --follow`): one
+  stream at a time, every line masked in Rust before it reaches the page, the view keeps the newest 4000 lines, the
+  stream stops when the box is cleared, another container is picked, the page is left, after 30 minutes or when the
+  app closes.
 * **Gateway overview** (Both, Gateway): version and uptime, nodes online, tokens and requests of the last 24 hours with
   an hourly bar chart, the nodes table and the ten heaviest keys.
 * **Live jobs** (Both, Gateway): the newest jobs with state, stage, model, progress, time left and the sending key id.
@@ -12858,7 +12869,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-one typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-three typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -13221,6 +13232,13 @@ It is a release image (`sandbox-dev-web-debian12`) with its own entry in the sig
 build fails unless the server's tool list has the reviewed digest. The probe lists `desktop-commander` as a javascript
 tool, which the gateway's `dc_*` tools need. Not a release image yet; `setup.sh --sandbox desktop-commander-debian12`
 builds and starts it (alone). See [desktop-commander-upstream.md](docs/features/desktop-commander-upstream.md).
+`dev-all-debian12` (opt-in, 2026-11-17, Pheonix: "one combined image behind one checkbox") is every Debian 12 toolkit
+in one image: dev-core, dev-data, dev-systems, dev-web and Desktop Commander. Its Dockerfile repeats their steps with
+the same digests, hashes and snapshot (every SHA-256 in it appears in the five source files), so it adds no new input;
+keep it in step when one of them changes a pin. About 4 to 5 GB. The probe lists every toolchain it finds, so a run may
+ask for any of them. Not a release image yet; `setup.sh --linux dev-all-debian12` (the app's "Everything" choice)
+builds and starts it. Being the union, it also carries Desktop Commander's accepted risk and chromium's `--no-sandbox`
+warning above.
 `dev-systems-ubuntu2604` is the same toolkit on Ubuntu 26.04: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake from the
 dated snapshot and the same digest-pinned Go and Rust stages (built against an older glibc, which Ubuntu's newer glibc
 runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-systems-ubuntu2604` starts it (alone). Smoke:
@@ -38939,7 +38957,9 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | Option | Argument | Default | Allowed | What it does | Security note |
 |---|---|---|---|---|---|
 | `--role` | role | `both`, or `node` with `--gateway-url` | `both`, `node`, `gateway` | `both`: a node and its own gateway here. `node`: a node for the gateway in `--gateway-url`. `gateway` (added 2026-11-15): a gateway only, that other machines' nodes join; no node, Ollama, sandbox or web tools here (`P2P_NODE_SCALE=0`). Needs `--public-host`, implies `--serve-nodes`; with `--dev-tools` runs for admin keys go to the joined nodes (`GATEWAY_EXEC=admin`). After start it copies the gateway's public key to `gateway/` and prints what node operators need, without the token | `gateway` publishes the node port 8090 on all addresses with TLS and approval on; node-only options are refused, not ignored (NIST CM-7); the enrollment token is never printed |
-| `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | which Linux sandbox image runs (profile `linux`) | the sandbox has no network in every kind |
+| `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | which Linux sandbox image runs (profile `linux`); builds `deploy/Dockerfile.sandbox.<kind>`. `dev-all-debian12` (added 2026-11-17, the app's "Everything") is every Debian 12 toolkit in one image, about 4 to 5 GB ([features/dev-images.md](docs/features/dev-images.md)) | the sandbox has no network in every kind; `desktop-commander-debian12` and `dev-all-debian12` carry upstream Desktop Commander code (accepted risk, SECURITY-LOG 2026-11-14) |
+| `--website` | none | off | roles `both` and `gateway`, own gateway; needs `--website-admin-email` | adds `compose.website.yml`: the P2P-AI website (accounts, chat, results) on `http://localhost:${WEBSITE_PORT:-3000}`, talking to this setup's gateway over an internal network ([configuration/volunteer-compose.md](docs/configuration/volunteer-compose.md), "Website overlay"). Makes `secrets/website_data_key` and `secrets/website_admin_password` (kept across `--force`) and writes `WEBSITE_ADMIN_EMAIL` to `.env` | published on 127.0.0.1 only; secrets as files, never in `.env` or the log; the password is never printed (read it from the file) |
+| `--website-admin-email` | address | none | an e-mail address (`email_re` in setup.sh); only with `--website` | the website's first admin account | not a secret, but personal: it stays in this machine's `.env` |
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
 | `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](docs/features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
 | `--docker-tests` | none | off | own or remote gateway; a Linux Docker engine (Docker Desktop with Linux containers counts) 26.0 or later | compose tests ([features/compose-broker.md](docs/features/compose-broker.md)): adds `compose.docker-tests.yml` and the profile `docker-tests`, builds `p2p-ai/compose-broker:dev` (with `--no-build` the image must exist), reads the engine socket's group with `p2pcompose --socket-gid` in a throw-away container and writes `P2P_DOCKER_SOCKET_GID` and `P2P_COMPOSE_BROKER_IMAGE`; with `--dev-tools` and a Linux environment also `GATEWAY_COMPOSE_TESTS=true`, so the own gateway offers `compose_up_test` to admin keys (with `--linux off` it says why it does not) | **the broker holds the Docker socket** (root on the machine; accepted risk, SECURITY-LOG 2026-11-12): it has no network, no capabilities, a read-only root and runs only tests the gateway signed. Setup stops with exit 2 for a non-Linux engine or one older than 26.0 (CVE-2024-29018), and exit 3/4 when the image is missing or the group cannot be read. The group-reading container has no network, no capabilities, a read-only root, and the socket mounted read-only |
@@ -40000,7 +40020,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-one commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-three commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -41326,6 +41346,27 @@ desktop app's Gateway settings page writes it with settings that passed the gate
 gateway's `environment:` block wins over it, and the app refuses to save those keys or any secret. `setup.sh --force`
 keeps it. Every rule: [gateway-settings-env.md](docs/configuration/gateway-settings-env.md).
 
+#### Website overlay (`compose.website.yml`, `setup.sh --website`, added 2026-11-17)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Website** checkbox, off by default). Service `website`,
+image `p2p-ai/web:dev` built from `P2P-AI-Web/TypeScript`.
+
+| Name | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `WEBSITE_ADMIN_EMAIL` | e-mail | none | `email_re` in setup.sh | yes (Compose stops without it) | the first admin account | personal data, kept in `.env` on this machine only |
+| `WEBSITE_PORT` | port | `3000` | 1-65535 | no | port on 127.0.0.1 | never published on other addresses (CIS Docker 5.13) |
+| `WEBSITE_MFA_REQUIRE_ADMIN` | bool | `false` | `true`, `false` | no | require MFA for admin accounts | `true` recommended once the admin has enrolled (NIST SP 800-63B) |
+| `P2P_WEBSITE_IMAGE` | image | `p2p-ai/web:dev` | an image reference | no | use a prebuilt image | pin by digest when set |
+
+How it connects: the website calls `https://gateway:8080` over `site_internal` (internal, no host address; only the
+website and the gateway are on it) and checks the gateway's certificate against this setup's CA (`gateway/ca.pem`,
+mounted read-only; the CA key is never mounted). TLS is verified, never off (CWE-295). It reads the gateway admin key,
+its data key and the admin password from Compose secret files (`*_FILE`, CWE-526) and gives each person their own gateway
+key (`GATEWAY_PER_USER_KEYS=auto`), stored encrypted with the data key. The container runs as the image's non-root user
+with no capabilities, no-new-privileges, a read-only root, noexec tmpfs mounts, 1 GB memory, 2 CPUs and 512 processes.
+Browsers treat `http://localhost` as a secure context, so its Secure cookies work without TLS; serving it to other
+computers needs a TLS front end (deploy/gateway's `web-tls`), which this overlay does not include.
+
 #### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |
@@ -41400,6 +41441,8 @@ See [isolation-probe](docs/commands/isolation-probe.md) for the fixed targets.
 | `secrets/enroll_token` | setup (own gateway, 32 CSPRNG bytes) or the remote operator's token file | gateway and node |
 | `secrets/admin_key` | setup (own gateway) | gateway; the operator's admin key for the API |
 | `secrets/signing_key` | setup (own gateway) | gateway |
+| `secrets/website_data_key` | setup with `--website` (32 CSPRNG bytes, URL-safe base64; kept across `--force` so stored keys stay readable) | website: encrypts each person's gateway key at rest |
+| `secrets/website_admin_password` | setup with `--website` (CSPRNG; kept across `--force`; never printed) | website: the first admin's password |
 | `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
 Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps `secrets/windows_password`:
