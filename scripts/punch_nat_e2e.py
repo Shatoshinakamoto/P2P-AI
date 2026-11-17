@@ -135,6 +135,12 @@ def scenario(name: str, args) -> Run:
             d.mkdir(parents=True, exist_ok=True)
             for svc in ("relay", "agent-a", "agent-b", "router-a", "router-b", "web-a"):
                 (d / f"{svc}.log").write_text(run.logs(svc))
+            # Diagnostics: each router's NAT rules with packet counters and its UDP connection-tracking entries.
+            for svc in ("router-a", "router-b"):
+                r = run.dc("exec", "-T", svc, "sh", "-c",
+                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; conntrack -L -p udp 2>&1",
+                           timeout=60)
+                (d / f"{svc}-nat.txt").write_text(r.stdout + r.stderr)
         if not args.keep:
             run.dc("down", "-v", "--remove-orphans", timeout=300)
 

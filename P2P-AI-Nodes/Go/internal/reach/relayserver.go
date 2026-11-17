@@ -51,6 +51,8 @@ type RelayConfig struct {
 	AllowIDs map[string]bool
 	// AllowLoopback lets loopback punch candidates through (tests only).
 	AllowLoopback bool
+	// HandshakeWait bounds the TLS handshake and the first line (default 10 s).
+	HandshakeWait time.Duration
 	Logf          func(format string, args ...any)
 }
 
@@ -108,6 +110,9 @@ func NewRelay(cfg RelayConfig) (*Relay, error) {
 	if cfg.ConnectTimeout <= 0 {
 		cfg.ConnectTimeout = 10 * time.Second
 	}
+	if cfg.HandshakeWait <= 0 {
+		cfg.HandshakeWait = 10 * time.Second
+	}
 	if cfg.Logf == nil {
 		cfg.Logf = log.Printf
 	}
@@ -155,7 +160,7 @@ func (r *Relay) handle(ctx context.Context, raw net.Conn) {
 	c := tls.Server(raw, r.cfg.TLS)
 	defer c.Close()
 	// SECURITY: the handshake and the first line must arrive quickly (CWE-400, slow-loris).
-	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+	_ = c.SetDeadline(time.Now().Add(r.cfg.HandshakeWait))
 	if err := c.HandshakeContext(ctx); err != nil {
 		return
 	}
@@ -279,6 +284,9 @@ func (r *Relay) serveDial(c *tls.Conn, br *bufio.Reader, rest string, from net.A
 		_, _ = io.WriteString(c, "ERR bad_request\n")
 		return
 	}
+	// The handshake deadline must not cut the wait for the gateway: a write cut by a deadline leaves half a TLS
+	// record, which the dialer reads as "bad record MAC" instead of the relay's answer (found in the two-NAT test).
+	_ = c.SetDeadline(time.Now().Add(r.cfg.ConnectTimeout + 5*time.Second))
 	if !r.allowDial(from) {
 		_, _ = io.WriteString(c, "ERR rate_limited\n")
 		r.cfg.Logf("reach relay kind=dial gateway=%s outcome=refused:rate", id)
@@ -460,6 +468,7 @@ const maxPunchPerGW = 8
 // the dialer checks the gateway's signature.
 func (r *Relay) servePunch(c *tls.Conn, br *bufio.Reader, id string, from net.Addr) {
 	fail := func(code string) { _ = writeMsg(c, controlMsg{T: "error", Code: code}) }
+	_ = c.SetDeadline(time.Now().Add(r.cfg.HandshakeWait + 10*time.Second)) // offer, answer wait (5 s), write
 	if !gatewayIDRe.MatchString(id) {
 		fail("bad_request")
 		return

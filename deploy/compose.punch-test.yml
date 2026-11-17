@@ -101,7 +101,7 @@ services:
     user: "65534:65534"
     network_mode: service:netns-a
     tmpfs: ["/www:uid=65534,gid=65534"]
-    entrypoint: ["sh", "-c", "head -c 4194304 /dev/urandom > /www/blob && exec httpd -f -p 127.0.0.1:9000 -h /www"]
+    entrypoint: ["sh", "-c", "head -c 4194304 /dev/urandom > /www/blob && exec busybox-extras httpd -f -p 127.0.0.1:9000 -h /www"]
 
   agent-a:
     <<: *hardening
