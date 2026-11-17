@@ -10,7 +10,7 @@ configurable local or gateway agent tools, key-per-gateway sign-in now and unive
   gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
 
 ### Test evidence
-- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing).
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
 
 ## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
 
