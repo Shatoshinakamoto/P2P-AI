@@ -11,12 +11,12 @@ key can check that the images and files they got are the ones the maintainer rel
 | `build` | Builds the release images from a clean checkout at the release tag, with OCI labels, tagged `<prefix>-<image>:<version>`. |
 | `package` | Writes `dist/<version>/`: each image as a `docker save` tarball, an SPDX and a CycloneDX SBOM per image, the source archive, and `images.txt`. |
 | `scan` | Scans each saved image tarball with trivy. Writes a JSON report of every finding per image to `scan/`, and fails when a fixable HIGH or CRITICAL finding is present (the CI gate). |
-| `publish` | Optional. Pushes the images to a registry, signs each pushed digest with cosign and attaches its SPDX SBOM as a signed attestation. Writes `published.txt`. |
+| `publish` | Optional. Pushes the images to a registry, signs each pushed digest with cosign and attaches its SPDX SBOM as a signed attestation. Writes `published.txt`. With `--platforms linux/amd64,linux/arm64` (since 2026-11-17) it builds and pushes multi-arch images with buildx instead, signs the index and every manifest (`cosign sign --recursive`), and attaches a cosign-signed SLSA provenance and SPDX SBOM to each platform manifest (BuildKit's own `--provenance mode=max` and `--sbom` documents, saved under `provenance/` and `sbom/`). Also writes `published-platforms.txt`. |
 | `manifest` | After `publish`, before `sign`: runs `deploy/probe-platform.sh` inside each published sandbox image (no network, read-only, no capabilities), keeps the OS and toolchains it reports, adds the published digest, and writes `toolchain-manifest.json` plus its cosign bundle `toolchain-manifest.sigstore.json` into `dist/<version>/`. It checks its own result with the public key alone. A gateway that pins `cosign.pub` uses it to label runners of these images ([features/toolchain-manifests.md](../features/toolchain-manifests.md)). A strange value in the probe's output stops the step; nothing is dropped silently. |
 | `products` | After `publish`: writes `products/p2p-ai-peer-node-<version>.tar.gz` and `products/p2p-ai-peer-gateway-<version>.tar.gz` and `products/p2p-ai-everything-<version>.tar.gz` (single-host stack with local HTTPS, [features/everything-bundle.md](../features/everything-bundle.md)), each with its product's files from the release commit, its images pinned to the published digests (`RELEASE-IMAGES.env`) and the start commands (`README-RELEASE.txt`). Reproducible. See [features/release-products.md](../features/release-products.md). |
 | `binaries` | Cross-compiles the Go gateway, federation hub, node and sandbox runner (static, `CGO_ENABLED=0`, reproducible) in the digest-pinned golang container from the release commit. Writes `binaries/p2p-ai-<version>-<os>-<arch>.tar.gz` (`.zip` for Windows) for linux, windows and darwin on amd64 and arm64. The sandbox runner is Linux only. Run before `sign`. |
-| `sign` | Writes `SHA256SUMS` over every file in `dist/<version>/` and signs it (`SHA256SUMS.sigstore.json`). |
-| `verify` | Checks the signature on `SHA256SUMS` with a public key, then every file it lists; with `--images` also the registry signatures and attestations. |
+| `sign` | Writes `SHA256SUMS` over every file in `dist/<version>/` (or `--dir`, a folder inside `dist/`) and signs it (`SHA256SUMS.sigstore.json`). |
+| `verify` | Checks the signature on `SHA256SUMS` with a public key, then every file it lists; with `--images` also the registry signatures and attestations (and, for a multi-arch release, the provenance and SBOM attestation of every platform). |
 
 The whole procedure, with the tests to run first, is in
 [features/release-process.md](../features/release-process.md).
@@ -28,11 +28,11 @@ python3 -I scripts/release.py keygen  [--key-dir DIR]
 python3 -I scripts/release.py build   --version V [--images LIST] [--prefix P] [--allow-dirty]
 python3 -I scripts/release.py package --version V [--images LIST] [--prefix P] [--allow-dirty]
 python3 -I scripts/release.py scan    --version V [--images LIST] [--cache-dir DIR]
-python3 -I scripts/release.py publish --version V --prefix REGISTRY/OWNER/p2p-ai [--images LIST] [--key-dir DIR] [--tlog] [--allow-dirty]
+python3 -I scripts/release.py publish --version V --prefix REGISTRY/OWNER/p2p-ai [--images LIST] [--key-dir DIR] [--tlog] [--platforms LIST] [--allow-dirty]
 python3 -I scripts/release.py manifest --version V [--prefix P] [--key-dir DIR] [--tlog] [--allow-dirty]
 python3 -I scripts/release.py products --version V [--products LIST] [--allow-dirty]
 python3 -I scripts/release.py binaries --version V [--targets LIST] [--cache-dir DIR] [--allow-dirty]
-python3 -I scripts/release.py sign    --version V [--key-dir DIR] [--tlog]
+python3 -I scripts/release.py sign    --version V [--key-dir DIR] [--dir DIR] [--tlog]
 python3 -I scripts/release.py verify  --version V --public-key FILE [--dir DIR] [--images] [--tlog]
 ```
 
@@ -58,6 +58,8 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--products` | products | comma list | all | `peer-node`, `peer-gateway`, `everything` | Which product archives to write. A product whose images were not published is an error; node languages that were not published are left out of the peer-node archive with a note. |
 | `--cache-dir` | scan | directory | `~/.cache/p2p-ai-trivy` | any writable directory | trivy's vulnerability database cache, reused between runs. |
 | `--key-dir` | keygen, publish, manifest, sign | directory | `~/.p2p-ai-release` | must be outside the repository | Holds `cosign.key` and `cosign.pub`. The script refuses a directory inside the repository, so the key cannot be committed by mistake (CWE-540). |
+| `--platforms` | publish | comma list | none (push the local single-arch build) | `linux/amd64`, `linux/arm64` | **Added 2026-11-17.** Multi-arch publish: `docker buildx build --push` on a `docker-container` builder named `p2p-ai-release` (created once), with BuildKit SLSA provenance (`mode=max`) and SBOM attestations, then cosign signs and attests each platform. Other platforms are built through QEMU emulation, which is slow for the Rust and C++ images. Every base image pin must be a multi-arch index digest, and the Ubuntu-based images do not build for arm64 yet (`apt-install-pinned.sh` does not rewrite `ports.ubuntu.com`). Provenance `mode=max` records build arguments: never pass a secret as a build argument |
+| `--dir` | sign | folder | `dist/<version>` | a folder inside this repository's `dist/` | **Added 2026-11-17.** Sign another release folder, e.g. `dist/apps/desktop/v0.1.0` for [`release_app.py`](release-app.md). A folder outside `dist/` is refused (CWE-22) |
 | `--tlog` | publish, manifest, sign, verify | none | off | | Also record signatures in the public Rekor transparency log (and, in verify, require them). Off by default because a private project's artifact hashes and public key would become public. Turn it on for public releases: it gives users an independent, timestamped record of every signature. |
 | `--public-key` | verify | file | required | | The project's `cosign.pub`, obtained from a trusted place (see "Distributing the public key"). |
 | `--dir` | verify | directory | `dist/<version>` | | Where the downloaded release is. |
