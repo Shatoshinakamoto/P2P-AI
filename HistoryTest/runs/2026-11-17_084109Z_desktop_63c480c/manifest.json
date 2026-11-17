@@ -1,0 +1,75 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e20770f0acec5a7ea107586fb6a2963d916bd8d5cc110a1bda7772e1650e06d0",
+   "size": 2499
+  },
+  "command.txt": {
+   "sha256": "d805162eaf97af6e293b42ac6b368ad975596c48e6de48dce6a93709c1a6c6eb",
+   "size": 337
+  },
+  "environment.md": {
+   "sha256": "46907b3122334b154f7994ef44d6e41878bf73a32066ccd6ccc6a81a8f4e9247",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "57838ad62bae149fdd9f8ef0a528e3c3c0825ac0983895225726496cc597cc02",
+   "size": 23310
+  },
+  "projects/input/SetupDetails.tsx": {
+   "sha256": "c2a4c276ed5d95fdfd4ecfeb41e37b01fd99c1eadd42500a306a33c155746cf8",
+   "size": 5463
+  },
+  "projects/input/current.rs": {
+   "sha256": "d2343eae91018ade2d01d719b5393a027f9e5de1df578a9a923f3bb938bed0b4",
+   "size": 7466
+  },
+  "projects/input/setup_info.rs": {
+   "sha256": "ddf0859d5112cf5dcf3a1ff1dc3ceee8d6a2b06464bf3df15c52ea8dfd5d9b3c",
+   "size": 14962
+  },
+  "results/summary.txt": {
+   "sha256": "af2c51dfe8389006069d74a11baa3aad9e6c9fe372407582ae9046272d9105b4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "63c480ce7d967e3d97b048f147ac5facd9b00e33",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:41:09Z",
+  "dirty": true,
+  "duration_s": 19.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084109Z_desktop_63c480c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {
+   "projects/input/setup_info.rs": {
+    "email": 2,
+    "secret": 26
+   }
+  },
+  "requested_by": "desktop thread, Pheonix's env visibility ask",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

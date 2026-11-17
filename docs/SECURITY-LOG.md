@@ -6,6 +6,31 @@
 - **What changed:** MCP sessions can call sandbox tools only when opened with `?access=exec`, which needs `GATEWAY_MCP_EXEC` (start-up refuses it without `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC`), the editor role and the exec policy for the key. Every call that runs caller-chosen code (`run_command`, `run_tests`, `test_matrix`, `run_python`, `process_start`, `process_write`) waits for an approval of the session's key, bound to the tool and the SHA-256 of the checked arguments, used once, expiring after 10 minutes, at most 8 per session. Fixed read-only sandbox tools run at once. Read and write sessions are unchanged.
 - **Why it is secure now:** deny by default (NIST CM-7); role and exec policy re-checked at `initialize`, every call and every decision (NIST AC-3, CWE-613); no code runs without an approve of that exact call (OWASP LLM06, CWE-345), which cannot be spent twice (CWE-294) or decided twice (CWE-362); only the session's own key and session find its approvals (CWE-639); bounded in-memory state (CWE-770); decisions logged without arguments (NIST AU-2, AU-3, CWE-532). Accepted risk: the approver is the session's own key, as for agent runs, so the gateway proves the client asked for each call, not that a person pressed approve; documented in the feature page, and the switch stays off unless the client shows approvals to a person.
 - **Verification:** `TestMCPExecConfigAndAccess`, `TestMCPExecApprovalFlow`, `TestMCPExecApprovalLimitsAndReauth` and the whole gateway suite with `-race` ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)). No SAST scanner was available in the cloud session; run `semgrep --config p/golang P2P-AI-Gateways/Go/internal/gateway/mcp_exec_approvals.go` and `gosec ./internal/gateway/...` in the next PC batch.
+## 2026-11-17 — Python node: delta_v1 with the Go node's controls; workspace results fixed
+- **Type:** hardening (new feature with its controls) and a patch (wrong result shape)
+- **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-178, CWE-345, CWE-362, CWE-367, CWE-400, CWE-532, CWE-770; NIST SI-7, AC-3.
+- **Severity:** not scored. The result-shape bug failed closed: every copy was refused, and no data was exposed.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/{workspace.py,node.py,httpx.py}` and, through the vendored copy, TandemForge's embedded node.
+- **What changed:**
+  - `workspace_delta` only runs on a copy whose saved manifest names exactly the signed version and digest.
+  - The walk never follows links. It refuses special files, names that are not portable, names that differ only in case, and a file that is also a folder.
+  - Limits apply: the node's own for the walk, and the command's, capped by the node's, for what is sent.
+  - Each changed file is re-read as the same regular file and re-hashed before upload, and the gateway hashes it again.
+  - The copy's lock is held, so no other command changes it meanwhile.
+  - The session token and grant go in headers only. Logs carry ids and counts.
+  - Separately, workspace results are now sent at the top level, as the gateway expects.
+- **Why it is secure now:** the delta's integrity is bound to the signed version (CWE-345, NIST SI-7). File access is confined to regular files inside the copy (CWE-22, CWE-59, CWE-367). Resources are bounded (CWE-400, CWE-770), and secrets stay out of logs (CWE-532).
+- **Verification:** real Go gateway, 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)); 9 new unit tests in a suite of 923 passed ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)); Bandit and Semgrep, triaged ([run](../HistoryTest/runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md)).
+
+## 2026-11-17 — Desktop app shows setup's secrets on request
+- **Type:** hardening (a new way to read secrets, with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-73, CWE-79, CWE-117, CWE-200, CWE-209, CWE-400, CWE-532; ASVS V8.3.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/setup_info.rs` (new), `core/src/current.rs`, `core/src/options.rs` (`overlays`); `app/src-tauri/src/main.rs` (`setup_details`, `reveal_secret`); `app/src/components/SetupDetails.tsx` (new), `pages/Setup.tsx`, `ipc.ts`.
+- **What changed:** the app lists what setup made and can show or copy four secrets (website admin password, gateway admin key, enrollment token, Windows VM password) from the setup's own `secrets/` folder. The signing key and the website data key are never handed to the page.
+- **Why it is secure now:** the page names a secret by a fixed id, never a path (CWE-22, CWE-73); links, files over 4 KiB and non-printable files are refused (CWE-59, CWE-400, CWE-20); the listing carries no value, a value crosses to the page only on Show or Copy and leaves it after 30 s or on Hide (CWE-200); errors never hold a value (CWE-209, CWE-532); text from `.env` is cleaned and rendered as text (CWE-117, CWE-79). The person reading them is the operator on their own computer, who can already open the folder; the app adds no new reader.
+- **Dependency check:** no new dependency.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) (unit tests incl. path, link, damaged-file and hidden-key refusals; UI smoke checks nothing is read before Show).
 
 ## 2026-11-17 — TandemForge gateway missions: Stop cancels the gateway run; e2e key out of argv
 - **Type:** hardening

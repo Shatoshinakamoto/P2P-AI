@@ -24,6 +24,7 @@ import os
 import secrets
 import threading
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -44,7 +45,7 @@ MAX_WAIT_MS = 10000
 
 
 # Project-copy commands (NODE-SPEC 3.4) this node answers when workspace_root is set.
-WORKSPACE_COMMANDS = ("workspace_materialize", "workspace_drop", "workspace_prune")
+WORKSPACE_COMMANDS = ("workspace_materialize", "workspace_drop", "workspace_prune", "workspace_delta")
 
 
 def wait_ms(interval_s):
@@ -525,11 +526,11 @@ class Node:
         return workspace.parse_snapshot_ref(raw)
 
     def handle_workspace(self, cmd, ctype, body):
-        """Run one verified workspace_materialize, workspace_drop or workspace_prune (NODE-SPEC 3.4).
+        """Run one verified workspace_materialize, workspace_drop, workspace_prune or workspace_delta (NODE-SPEC 3.4).
 
         Security: policy op WORKSPACE first: refused when the node is DISABLED or the origin is not served by its
         mode, as for run_inference, because a copy holds the same kind of user data as a prompt (NIST AC-3). A
-        materialize downloads, so it runs in the background; drop and prune run at once, so a prune finishes before
+        materialize downloads and a delta uploads, so they run in the background; drop and prune run at once, so a prune finishes before
         any later command of the same heartbeat. Errors carry fixed codes and texts only (CWE-209).
         """
         cid = str(cmd.get("command_id", ""))
@@ -551,14 +552,20 @@ class Node:
                 log.exception("%s failed", ctype)
                 self._result(cid, False, "internal", "workspace command failed")
             else:
-                self._result(cid, True, result=res)
+                # The result fields go at the top level of the command result, next to command_id and ok, as the Go
+                # node sends them and the Go gateway reads them (checkSyncResult). Fixed 2026-11-17: they were
+                # nested under "result", so a real gateway refused every copy as manifest_mismatch.
+                self._result(cid, True, **res)
 
-        if ctype == "workspace_materialize":
+        if ctype in ("workspace_materialize", "workspace_delta"):
             if self.stop.is_set():
                 self._result(cid, False, "unavailable", "shutting down")
                 return
-            threading.Thread(target=run, args=(lambda: self.workspaces.materialize(body, self._fetch_file, self.stop),),
-                             name="workspace-sync", daemon=True).start()
+            if ctype == "workspace_materialize":
+                work = lambda: self.workspaces.materialize(body, self._fetch_file, self.stop)  # noqa: E731
+            else:
+                work = lambda: self.workspaces.delta(body, self._upload_file, self.stop)  # noqa: E731
+            threading.Thread(target=run, args=(work,), name="workspace-sync", daemon=True).start()
         elif ctype == "workspace_drop":
             run(lambda: self.workspaces.drop(body))
         else:
@@ -579,6 +586,25 @@ class Node:
         if status == 401:
             self.registered = False
         return status, data, wait
+
+    def _upload_file(self, path, data, sha256, grant, timeout):
+        """Send one changed file of a delta to the gateway's ``POST /v1/node/files``: ``(status, body, retry_after)``.
+
+        Security: the session token and the grant go in headers to the configured gateway only, never in a URL or a
+        log; the path is percent-encoded (it was validated as a portable relative path); the gateway hashes what it
+        receives against ``X-Content-SHA256`` (CWE-345). A 401 makes the node register again.
+        """
+        hdr = dict(self._auth_headers())
+        hdr["X-P2P-Grant"] = grant
+        hdr["X-Content-SHA256"] = sha256
+        hdr["X-P2P-Path"] = urllib.parse.quote(path, safe="")
+        try:
+            status, answer, wait = self.gw.upload("/v1/node/files", hdr, data, timeout)
+        except http.client.HTTPException as e:  # a broken answer counts as an unreachable gateway
+            raise OSError("gateway answer unreadable") from e
+        if status == 401:
+            self.registered = False
+        return status, answer, wait
 
     def handle_cancel_run(self, env, cmd):
         """Forward a verified cancel_run to the runner in the background; reports {"cancelled": bool}.

@@ -269,8 +269,9 @@ The read deadline grows with the file size like the write deadline above.
 
 ### Python node
 
-Code: `P2P-AI-Nodes/Python/p2pnode/workspace.py` (`Manager`: materialize, drop, prune, snapshot), `node.py` (dispatch,
-the `WORKSPACE` policy gate, downloads with the session token and the grant, capabilities), `config.py`
+Code: `P2P-AI-Nodes/Python/p2pnode/workspace.py` (`Manager`: materialize, drop, prune, snapshot, delta), `node.py`
+(dispatch, the `WORKSPACE` policy gate, downloads and delta uploads with the session token and the grant,
+capabilities), `httpx.py` (`upload`), `config.py`
 (`workspace_root`, `workspace_max_bytes`). Tests: `tests/test_workspace.py`, the two `test_workspace_*` tests in
 `tests/test_sandbox.py`. Added 2026-11-17 for TandemForge (ADR-028 phase 5b), whose embedded node keeps copies only
 when its user turns this on.
@@ -286,7 +287,17 @@ when its user turns this on.
   the signed `max_files` and `max_bytes` before reading content, and passes the files as `workspace_files` (base64, in
   path order) next to the unchanged envelope. The copy itself is never written. A missing copy answers `not_found`
   and nothing reaches the runner.
-- **Not implemented:** `workspace_delta`, `workspace_tool` and `archive_*`.
+- **Bringing changes back** (`delta_v1`, 2026-11-17): `workspace_delta` works as on the Go node (section "Bringing
+  changes back"): only the signed version and digest of a copy whose manifest the node saved (`entries` in
+  `.meta-<id>.json`; a copy made before this change is refused as `not_found` until it is copied again), a walk that
+  never follows links and refuses special files, names that are not portable and case-only duplicates, the command's
+  limits capped by the node's, each changed file re-read as the same file and re-hashed before it is sent to
+  `POST /v1/node/files` (grant, `X-Content-SHA256`, percent-encoded `X-P2P-Path`), and the Go node's status mapping.
+- **Result shape fixed (2026-11-17).** Workspace results now go at the top level of the command result, as the Go node
+  sends them. Before, they were nested under `result`, and a real Go gateway refused every copy from a Python node as
+  `manifest_mismatch`. The mock gateway in the unit tests had accepted the nested shape; the real-stack check
+  `scripts/python_node_delta_e2e.py` ([command](../commands/python-node-delta-e2e.md)) found it.
+- **Not implemented:** `workspace_tool` (`tools_v1`) and `archive_*`.
 
 ## 3. How it is secure
 
@@ -410,8 +421,8 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 
 ## 6. Limitations and known risks
 
-- **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies and sends snapshots, but
-  has no `delta_v1` (changes are not brought back from it) and no `tools_v1`. The Rust, TypeScript and C++ nodes do not
+- **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies, sends snapshots and brings
+  changes back (`delta_v1`), but has no `tools_v1`, so nothing on it writes to a copy unless a later feature does. The Rust, TypeScript and C++ nodes do not
   advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
@@ -469,6 +480,11 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 
 ## 8. Test evidence
 
+- Python node delta (`delta_v1`) and the result-shape fix (2026-11-17), cloud:
+  [real Go gateway, 14 passed, 0 failed](../../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) (copy, edit on the node,
+  delta committed with the edit, the new file and the deletion, copy back, a second delta unchanged);
+  [Python node suite, 923 passed, 9 skipped](../../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md);
+  [Bandit and Semgrep, triaged](../../HistoryTest/runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md).
 - Python node copies and snapshots (2026-11-17), cloud:
   [HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d](../../HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md), **pass**: the full Python node suite, 907 passed,
   7 skipped (existing platform skips), including `tests/test_workspace.py` and the node tests in `tests/test_sandbox.py`.
