@@ -26,7 +26,13 @@ A small TypeScript library with no runtime dependencies. It defines the **signed
 | Unknown fields, oversize and deep input rejected; verification never throws and fails closed | CWE-20, CWE-400, CWE-674 |
 | Endpoint rules against SSRF and credential leakage | CWE-918, CWE-522, CWE-319 |
 
-Known gap: a hostname that resolves to a private address is not caught here. TODO(security): the node and directory clients must check the resolved address at connect time (DNS rebinding).
+`validateEndpoint` checks a hostname by form only. The connect-time half is `connectLookup(allowPrivate)` in the same
+file (added 2026-11-17): a `lookup` function for `http`/`https`/`net` that fails with `EADDRNOTALLOWED` when any
+resolved address is loopback, private, link-local, metadata, multicast, IPv4-mapped private, NAT64, 6to4 or Teredo,
+so the address that is checked is the one the socket uses and a name that rebinds later is still refused (DNS
+rebinding, CWE-918, CWE-367). The gateway's directory POSTs use it; the peer reader (`peers.ts`) and the TypeScript
+node's discovery client (`discovery.ts`) have the same check of their own. Use it with `agent: false` so a pooled
+socket made without the check is not reused.
 
 ## 4. How to use it
 ```

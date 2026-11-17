@@ -6,7 +6,7 @@ import { Plus, Send, Square, Trash2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { api, setCsrf, useApi, fmt, fmtBytes } from "@/lib/client";
 import { useMe } from "@/components/session";
-import { Badge, Button, ErrorText } from "@/components/ui";
+import { Badge, Button, ErrorText, Fill } from "@/components/ui";
 import { STAGE_ORDER, type PipelineStage, type PipelineStats, type StreamEvent } from "@/lib/types";
 
 type Conv = { id: string; project_id: string | null; title: string; model: string | null; updated_at: number };
@@ -179,7 +179,7 @@ function LiveStatus({ l }: { l: Live }) {
       <div className="mb-2 flex flex-wrap gap-1">
         {STAGE_ORDER.map((s) => <Badge key={s} tone={s === l.stage ? "indigo" : STAGE_ORDER.indexOf(s) < STAGE_ORDER.indexOf(l.stage) ? "green" : "slate"}>{s}</Badge>)}
       </div>
-      <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full bg-indigo-400 transition-all" style={{ width: `${Math.round(l.progress * 100)}%` }} /></div>
+      <div className="h-1.5 overflow-hidden rounded bg-white/10"><Fill pct={Math.round(l.progress * 100)} className="fill-indigo-400" /></div>
       <div className="mt-1 flex justify-between text-slate-400"><span>{l.message}</span><span>ETA {(l.etaMs / 1000).toFixed(1)}s</span></div>
       {l.logs.length > 0 && <pre className="mt-2 max-h-24 overflow-auto text-slate-500">{l.logs.slice(-5).join("\n")}</pre>}
     </div>

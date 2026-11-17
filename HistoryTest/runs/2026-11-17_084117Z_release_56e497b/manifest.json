@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6d2b690f6321fcd421d2e251815012fbe67d88959e3bd076283cc19ad477ebb",
+   "size": 1475
+  },
+  "command.txt": {
+   "sha256": "9c52e9015fe1f1301e65eeb21816d48ae2ab65849115da8edf778f7fee44aeb0",
+   "size": 223
+  },
+  "environment.md": {
+   "sha256": "80d51eb9968f6ce2cd34f6afe9775d015e81754cdb0e07f7bc078bef8ab6379b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "0801c89c80dc3ab2b9483d76ffc66dc3929adf5900a7f020fb86a987eadacb34",
+   "size": 2132
+  },
+  "results/summary.txt": {
+   "sha256": "cf9582f867a0672d71ef311b9125f06f6bf233eb08d451d2987c9425f325f1e4",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ca1cdfd8fadb06e17e20c8b9a91a5930c3796d93ae7dd3f1c2992c847530510b",
+  "run_id": "2026-11-17_084107Z_release_4e3786b"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "56e497b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:41:17Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084117Z_release_56e497b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Baseline: peer-node sandbox-image test on main",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,0 +1,337 @@
+/tmp/claude-0/tfvenv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+....................................................................FF.. [ 31%]
+....FFF......ssss.........F.F.F..s...................................... [ 39%]
+..................................F...................................s. [ 47%]
+........................................................................ [ 54%]
+........................................................................ [ 62%]
+........................................................................ [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 86%]
+........................................................................ [ 94%]
+.....................................................                    [100%]
+=================================== FAILURES ===================================
+______________________ test_job_runs_and_returns_evidence ______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_runs_and_returns_evid0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_runs_and_returns_evid0/home')
+
+    def test_job_runs_and_returns_evidence(tmp_path, home):
+        gw = Gateway()
+        runner = make_runner(tmp_path)
+        srv = make_server(runner, gw)
+        script = b"import os\nos.makedirs('out', exist_ok=True)\nopen('out/r.txt','w').write('result')\nprint('hello')\n"
+        out = run(
+            srv,
+            gw,
+            [py_step()],
+            {"main.py": script},
+            collect=["out"],
+            env={"GREETING": "hi"},
+        )
+        ev = out["evidence"]
+>       assert ev["status"] == "succeeded" and ev["runner_version"]
+E       AssertionError: assert ('failed' == 'succeeded'
+E         
+E         - succeeded
+E         + failed)
+
+tests/test_hostrun_runner.py:272: AssertionError
+________________________ test_job_environment_is_clean _________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_environment_is_clean0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_environment_is_clean0/home')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2ac155a820>
+
+    def test_job_environment_is_clean(tmp_path, home, monkeypatch):
+        monkeypatch.setenv("SECRET_TOKEN", "do-not-leak")
+        gw = Gateway()
+        srv = make_server(make_runner(tmp_path), gw)
+        out = run(
+            srv,
+            gw,
+            [py_step()],
+            {"main.py": b"import os,json\nprint(json.dumps(dict(os.environ)))\n"},
+        )
+>       env = json.loads(out["evidence"]["steps"][0]["stdout"])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_hostrun_runner.py:310: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/json/__init__.py:352: in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/json/decoder.py:345: in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.decoder.JSONDecoder object at 0x7f2ac78c8ad0>, s = '', idx = 0
+
+    def raw_decode(self, s, idx=0):
+        """Decode a JSON document from ``s`` (a ``str`` beginning with
+        a JSON document) and return a 2-tuple of the Python
+        representation and the index in ``s`` where the document ended.
+    
+        This can be used to decode a JSON document from a string that may
+        have extraneous data at the end.
+    
+        """
+        try:
+            obj, end = self.scan_once(s, idx)
+        except StopIteration as err:
+>           raise JSONDecodeError("Expecting value", s, err.value) from None
+E           json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+/usr/local/lib/python3.13/json/decoder.py:363: JSONDecodeError
+________________________ test_failure_stops_and_timeout ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_failure_stops_and_timeout0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_failure_stops_and_timeout0/home')
+
+    def test_failure_stops_and_timeout(tmp_path, home):
+        gw = Gateway()
+        srv = make_server(make_runner(tmp_path), gw)
+        out = run(
+            srv,
+            gw,
+            [py_step("fail.py"), py_step("main.py")],
+            {"fail.py": b"raise SystemExit(3)\n", "main.py": b""},
+        )
+        assert out["evidence"]["status"] == "failed" and len(out["evidence"]["steps"]) == 1
+>       assert out["evidence"]["steps"][0]["exit_code"] == 3
+E       assert 1 == 3
+
+tests/test_hostrun_runner.py:348: AssertionError
+____________________________ test_output_is_capped _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_output_is_capped0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_output_is_capped0/home')
+
+    def test_output_is_capped(tmp_path, home):
+        gw = Gateway()
+        runner = make_runner(tmp_path)
+        runner.limits = Limits(max_output_bytes=1000)
+        out = run(
+            make_server(runner, gw), gw, [py_step()], {"main.py": b"print('x' * 100000)\n"}
+        )
+        st = out["evidence"]["steps"][0]
+>       assert (
+            len(st["stdout"]) == 1000 and st["stdout_bytes"] == 100001 and st["truncated"]
+        )
+E       AssertionError: assert (0 == 1000)
+E        +  where 0 = len('')
+
+tests/test_hostrun_runner.py:379: AssertionError
+_________________________________ test_cancel __________________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_cancel0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_cancel0/home')
+
+    def test_cancel(tmp_path, home):
+        gw = Gateway()
+        runner = make_runner(tmp_path)
+        srv = make_server(runner, gw)
+        req = gw.run_job(
+            [py_step("sleep.py", timeout=30)],
+            {"sleep.py": b"import time\ntime.sleep(30)\n"},
+            job_id="job-c",
+        )
+        result = {}
+        t = threading.Thread(
+            target=lambda: result.update(out=srv.handle("POST", "/v1/sandbox/run", req))
+        )
+        t.start()
+        for _ in range(100):
+            if runner._cur_job == "job-c":
+                break
+            time.sleep(0.05)
+        time.sleep(0.3)
+        st, out = srv.handle(
+            "POST",
+            "/v1/sandbox/cancel",
+            {
+                "envelope": gw.envelope(
+                    {"type": "cancel_run", "cancel_run": {"job_id": "job-c"}}
+                )
+            },
+        )
+>       assert st == 200 and out["cancelled"] is True
+E       assert (200 == 200 and False is True)
+
+tests/test_hostrun_runner.py:412: AssertionError
+____________________________ test_session_lifecycle ____________________________
+
+rig = (<test_hostrun_runner.Gateway object at 0x7f2ac15bff70>, <tandemforge.hostrun.runner.HostRunner object at 0x7f2ac433fd40>, <tandemforge.hostrun.server.RunnerServer object at 0x7f2ac14ffd10>)
+
+    def test_session_lifecycle(rig):
+        gw, runner, srv = rig
+        st, out = srv.handle("POST", "/v1/sandbox/session/open", open_req(gw, files={"echo.py": ECHO}))
+        assert st == 200, out
+        info = out["session"]
+        assert info["session_id"] == "s1" and info["limits"]["max_running"] == 3
+        ws = runner._session.ws
+        assert os.path.isfile(os.path.join(ws, "echo.py"))
+        # SECURITY: a session holds the runner: no job beside it (NIST SC-4).
+        st, out = srv.handle("POST", "/v1/sandbox/run", gw.run_job([{"argv": ["true"]}]))
+        assert st == 429
+        st, out = srv.handle("POST", "/v1/sandbox/session/open", open_req(gw, sid="s2"))
+        assert st == 429
+        st, out = start(srv, gw, "s1", "echo.py")
+        assert st == 200, out
+        pid = out["result"]["proc"]["proc_id"]
+        assert pid == "p1" and out["result"]["proc"]["state"] == "running"
+        st, out = op(srv, gw, "s1", "write", proc_id=pid, data="hello\n")
+        assert st == 200 and out["result"]["written"] == 6 and out["result"]["stdin_open"] is True
+>       assert "HELLO" in read_until(srv, gw, "s1", pid, "HELLO")
+E       assert 'HELLO' in "/tmp/claude-0/tfvenv/bin/python: Error while finding module specification for 'tandemforge.hostrun.confine' (ModuleNotFoundError: No module named 'tandemforge')\n"
+E        +  where "/tmp/claude-0/tfvenv/bin/python: Error while finding module specification for 'tandemforge.hostrun.confine' (ModuleNotFoundError: No module named 'tandemforge')\n" = read_until(<tandemforge.hostrun.server.RunnerServer object at 0x7f2ac14ffd10>, <test_hostrun_runner.Gateway object at 0x7f2ac15bff70>, 's1', 'p1', 'HELLO')
+
+tests/test_hostrun_sessions.py:125: AssertionError
+_____________________ test_process_limits_stop_and_timeout _____________________
+
+rig = (<test_hostrun_runner.Gateway object at 0x7f2ac132bb50>, <tandemforge.hostrun.runner.HostRunner object at 0x7f2ac433f5c0>, <tandemforge.hostrun.server.RunnerServer object at 0x7f2ac15b9550>)
+
+    def test_process_limits_stop_and_timeout(rig):
+        gw, runner, srv = rig
+        srv.handle("POST", "/v1/sandbox/session/open", open_req(gw, files={"sleep.py": SLEEP}))
+        pids = []
+        for _ in range(3):
+            st, out = start(srv, gw, "s1", "sleep.py")
+            assert st == 200, out
+            pids.append(out["result"]["proc"]["proc_id"])
+        st, out = start(srv, gw, "s1", "sleep.py")
+        assert st == 429 and "too many processes" in out["error"]["message"]
+        st, out = op(srv, gw, "s1", "stop", proc_id=pids[0])
+        assert st == 200 and out["result"]["proc"]["state"] == "stopped"
+        st, out = start(srv, gw, "s1", "sleep.py", timeout_s=1)
+        assert st == 200
+        late = out["result"]["proc"]["proc_id"]
+        time.sleep(4)
+        st, out = op(srv, gw, "s1", "read", proc_id=late)
+>       assert out["result"]["proc"]["state"] == "timed_out" and out["result"]["eof"] is True
+E       AssertionError: assert ('exited' == 'timed_out'
+E         
+E         - timed_out
+E         + exited)
+
+tests/test_hostrun_sessions.py:183: AssertionError
+__________________ test_write_to_a_process_that_does_not_read __________________
+
+rig = (<test_hostrun_runner.Gateway object at 0x7f2ac157fe70>, <tandemforge.hostrun.runner.HostRunner object at 0x7f2ac268fb60>, <tandemforge.hostrun.server.RunnerServer object at 0x7f2ac12cc050>)
+
+    def test_write_to_a_process_that_does_not_read(rig):
+        gw, runner, srv = rig
+        srv.handle("POST", "/v1/sandbox/session/open", open_req(gw, files={"sleep.py": SLEEP}))
+        st, out = start(srv, gw, "s1", "sleep.py")
+        pid = out["result"]["proc"]["proc_id"]
+        full = False
+        for _ in range(40):
+            st, out = op(srv, gw, "s1", "write", proc_id=pid, data="x" * 4096)
+>           assert st == 200
+E           assert 409 == 200
+
+tests/test_hostrun_sessions.py:229: AssertionError
+_________________ test_job_runs_on_the_snapshot_and_reports_it _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_runs_on_the_snapshot_0')
+home = PosixPath('/tmp/pytest-of-root/pytest-1/test_job_runs_on_the_snapshot_0/home')
+
+    @pytest.mark.skipif(not LINUX, reason="Linux runner tests")
+    def test_job_runs_on_the_snapshot_and_reports_it(tmp_path, home):
+        gw = Gateway()
+        runner = make_runner(tmp_path)
+        srv = make_server(runner, gw)
+        files = {"main.py": b"print(open('src/data.txt').read())\n", "src/data.txt": b"from the copy"}
+        req = gw.run_job([py_step()], workspace=SNAP | {"max_bytes": 4096})
+        req["workspace_files"] = wfiles(files)
+        st, out = srv.handle("POST", "/v1/sandbox/run", req)
+        assert st == 200, out
+        ev = out["evidence"]
+>       assert ev["status"] == "succeeded" and ev["steps"][0]["stdout"] == "from the copy\n"
+E       AssertionError: assert ('failed' == 'succeeded'
+E         
+E         - succeeded
+E         + failed)
+
+tests/test_hostrun_workspace.py:169: AssertionError
+=============================== warnings summary ===============================
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1899
+  /home/user/TandemForge/packages/python/server.py:1899: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723
+  /tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/applications.py:4723: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1906
+  /home/user/TandemForge/packages/python/server.py:1906: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:1914
+  /home/user/TandemForge/packages/python/server.py:1914: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:1921
+  /home/user/TandemForge/packages/python/server.py:1921: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:1927
+  /home/user/TandemForge/packages/python/server.py:1927: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_hostrun_runner.py::test_job_runs_and_returns_evidence - Ass...
+FAILED tests/test_hostrun_runner.py::test_job_environment_is_clean - json.dec...
+FAILED tests/test_hostrun_runner.py::test_failure_stops_and_timeout - assert ...
+FAILED tests/test_hostrun_runner.py::test_output_is_capped - AssertionError: ...
+FAILED tests/test_hostrun_runner.py::test_cancel - assert (200 == 200 and Fal...
+FAILED tests/test_hostrun_sessions.py::test_session_lifecycle - assert 'HELLO...
+FAILED tests/test_hostrun_sessions.py::test_process_limits_stop_and_timeout
+FAILED tests/test_hostrun_sessions.py::test_write_to_a_process_that_does_not_read
+FAILED tests/test_hostrun_workspace.py::test_job_runs_on_the_snapshot_and_reports_it
+9 failed, 902 passed, 6 skipped, 11 warnings in 113.68s (0:01:53)

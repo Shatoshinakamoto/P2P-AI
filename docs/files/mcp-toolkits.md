@@ -75,7 +75,7 @@ fields: [features/toolkit-orchestration.md](../features/toolkit-orchestration.md
 ## The route `GET /v1/toolkits`
 
 Any valid API key can list the toolkits the gateway offers to models: `name`, `version`, `kind`, `runner`, and for each
-tool its `access` class, whether it needs an `approval`, whether it can be used in `agent_runs`, a description and its
+tool its `access` class, whether it needs an `approval`, whether it can be used in `agent_runs`, whether MCP sessions can use it (`mcp_sessions`: host and gateway tools when the MCP endpoint is on; sandbox tools only with `GATEWAY_MCP_EXEC`, in `?access=exec` sessions), a description and its
 JSON-Schema `parameters`. The list is sorted so output is stable. It comes from the compiled tool table, so it shows
 what the gateway enforces. `enabled` is false when workspace tools are switched off. The route reveals no node
 identities, paths or project data.

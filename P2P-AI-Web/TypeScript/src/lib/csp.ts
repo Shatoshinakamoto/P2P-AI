@@ -38,9 +38,9 @@ export function makeNonce(): string {
  *               'unsafe-inline' are then ignored by CSP3 browsers. 'self' stays as a CSP2 fallback only.
  *   style-src   nonce for <style> blocks. In development Next.js injects styles without the nonce, so dev keeps
  *               'unsafe-inline' for styles (never for scripts in production).
- *   style-src-attr 'unsafe-inline': React renders the progress bars' width/height as style="…" attributes.
- *               Attribute styles cannot run script; the residual risk (CSS-based UI redress or data
- *               exfiltration through attribute selectors) is accepted and logged in docs/SECURITY-LOG.md.
+ *   style-src-attr 'none': no style="…" attributes at all. Progress bars and charts are SVG geometry attributes
+ *               (components/ui.tsx Fill and Columns), so injected markup cannot restyle the page (CSS-based UI
+ *               redress, attribute-selector exfiltration). Closes the accepted risk logged 2026-11-08.
  */
 export function pageCsp(nonce: string, dev: boolean): string {
   // SECURITY: allow-list the nonce format so the value can never carry ';' or a newline into the header.
@@ -50,7 +50,8 @@ export function pageCsp(nonce: string, dev: boolean): string {
     // SECURITY: no 'unsafe-inline' for scripts; injected <script> without the nonce is blocked (CWE-79).
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "style-src-attr 'unsafe-inline'",
+    // SECURITY: no inline style attributes (ASVS V14.4.3); React style props are not used in server-rendered markup.
+    "style-src-attr 'none'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     // The browser only talks to this origin's /api routes; dev adds the hot-reload websocket.

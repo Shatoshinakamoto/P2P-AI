@@ -241,6 +241,7 @@ type udpPeer struct {
 	tr   *quic.Transport
 	mu   sync.Mutex
 	wait map[TransactionID]chan netip.AddrPort
+	pm   *portMapper // phase 4 router mapping of this socket's port; nil = off
 }
 
 // newUDPPeer opens the socket on bind (":0" for any port) and starts reading non-QUIC datagrams (STUN answers;
@@ -336,7 +337,12 @@ func (p *udpPeer) mapped(ctx context.Context, servers []string) (netip.AddrPort,
 // with the socket's port (for peers behind the same NAT). allowLoopback adds 127.0.0.1 (tests).
 func (p *udpPeer) candidates(ctx context.Context, stunServers []string, allowLoopback bool) []netip.AddrPort {
 	var out []netip.AddrPort
-	if ap, err := p.mapped(ctx, stunServers); err == nil && candAllowed(ap.Addr(), allowLoopback) {
+	// The router-mapped address first: it is endpoint-independent, so it also works for a dialer behind a symmetric
+	// NAT (phase 4, portmap.go). It already passed the candidate rules in checkExt.
+	if ap, ok := p.pm.external(); ok {
+		out = append(out, ap)
+	}
+	if ap, err := p.mapped(ctx, stunServers); err == nil && candAllowed(ap.Addr(), allowLoopback) && !slices.Contains(out, ap) {
 		out = append(out, ap)
 	}
 	port := uint16(p.conn.LocalAddr().(*net.UDPAddr).Port)
@@ -441,6 +447,10 @@ func startPunchServer(ctx context.Context, cfg TunnelConfig, sem chan struct{}) 
 	if err != nil {
 		p.close()
 		return nil, err
+	}
+	if cfg.PortMap.IsValid() {
+		// SECURITY: only this UDP socket's own port is mapped, with a short lease deleted on stop (risk R9).
+		p.pm = startPortMap(ctx, cfg.PortMap, uint16(p.conn.LocalAddr().(*net.UDPAddr).Port), cfg.AllowLoopback, cfg.Logf)
 	}
 	s := &punchServer{cfg: cfg, peer: p, ln: ln, certDER: der, sem: sem, conns: make(chan struct{}, maxQUICConns),
 		countT: time.Now()}

@@ -1,0 +1,206 @@
+gofmt-ok
+vet-ok
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	1.016s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	2.000s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	1.036s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	1.079s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.779s
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+auto-loaded embeddinggemma:latest
+auto-loaded llama3.2:3b
+==================
+WARNING: DATA RACE
+Write at 0x000001209978 by goroutine 201:
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.TestBackendBreakerFailsFastAndRecovers()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/backend_breaker_test.go:18 +0x55
+  testing.tRunner()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2195 +0x21c
+  testing.(*T).Run.gowrap1()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2260 +0x38
+
+Previous read at 0x000001209978 by goroutine 200:
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*backendBreaker).loop()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/backend_breaker.go:64 +0x30
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*backendBreaker).report.gowrap2()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/backend_breaker.go:57 +0x2e
+
+Goroutine 201 (running) created at:
+  testing.(*T).Run()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2260 +0xb12
+  testing.runTests.func1()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2744 +0x84
+  testing.tRunner()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2195 +0x21c
+  testing.runTests()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2742 +0x9e9
+  testing.(*M).Run()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2602 +0xf44
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.TestMain()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/mocks_test.go:28 +0x44
+  main.main()
+      _testmain.go:464 +0x171
+
+Goroutine 200 (running) created at:
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*backendBreaker).report()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/backend_breaker.go:57 +0x15e
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*Client).doCtx()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/httpc.go:188 +0x6bb
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*Client).JSONCtx()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/httpc.go:203 +0xe4
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*Client).JSON()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/httpc.go:198 +0x272
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*Ollama).keep()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/ollama.go:121 +0x47
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.(*Ollama).Load()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/ollama.go:129 +0x88
+  github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.TestLoadFallsBackOnlyOn400()
+      /home/user/P2P-AI/P2P-AI-Nodes/Go/internal/node/autoload_test.go:203 +0x12
+  testing.tRunner()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2195 +0x21c
+  testing.(*T).Run.gowrap1()
+      /root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/testing/testing.go:2260 +0x38
+==================
+--- FAIL: TestBackendBreakerFailsFastAndRecovers (0.06s)
+    testing.go:1867: race detected during execution of test
+2026/11/17 08:45:28 http: TLS handshake error from 127.0.0.1:47564: remote error: tls: bad certificate
+2026/11/17 08:45:28 http: TLS handshake error from 127.0.0.1:36284: remote error: tls: bad certificate
+2026/11/17 08:45:28 http: TLS handshake error from 127.0.0.1:43868: remote error: tls: bad certificate
+2026/11/17 08:45:28 http: TLS handshake error from 127.0.0.1:43878: remote error: tls: bad certificate
+warning: identity key file /tmp/TestKeyFileTightenedWhenGroupReadable1338414643/001/node.key was accessible by group or others; permissions set to 0600. If other users could read it, rotate the key (this changes the node's peer id).
+shutdown: 1 job(s) still waiting for Ollama, abandoning them
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+model pull failed
+model pull failed
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" started (16 tasks)
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" ended after 33ms: completed
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" ended after 4ms: completed
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" ended after 11ms: completed
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/17 08:45:42 self-training: eval of "llama3.2:1b" ended after 102ms: aborted / preempted
+2026/11/17 08:45:44 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/17 08:45:44 self-training: eval of "llama3.2:1b" ended after 504ms: aborted / idle_lost
+2026/11/17 08:45:44 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/11/17 08:45:44 self-training: eval of "llama3.2:1b" ended after 307ms: aborted / model_unloaded
+2026/11/17 08:45:44 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/17 08:45:45 self-training: eval of "llama3.2:1b" ended after 203ms: unavailable / backend unavailable
+2026/11/17 08:45:45 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/17 08:45:45 self-training: eval of "llama3.2:1b" ended after 102ms: aborted / shutdown
+auto-loaded llama3.2:1b
+2026/11/17 08:45:45 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
+2026/11/17 08:45:45 workspace tool: find_files in ws1: ok in 4 ms
+2026/11/17 08:45:45 workspace tool: find_files in ws1: ok in 2 ms
+2026/11/17 08:45:45 workspace tool: find_files in ws1: tool error in 1 ms
+2026/11/17 08:45:45 workspace tool: file_info in ws1: ok in 4 ms
+2026/11/17 08:45:45 workspace tool: file_info in ws1: ok in 2 ms
+2026/11/17 08:45:45 workspace tool: extract_text in ws1: ok in 5 ms
+2026/11/17 08:45:45 workspace tool: extract_text in ws1: ok in 2 ms
+2026/11/17 08:45:45 workspace tool: extract_text in ws1: ok in 3 ms
+2026/11/17 08:45:45 workspace tool: extract_text in ws1: tool error in 1 ms
+2026/11/17 08:45:45 workspace tool: extract_text in ws1: tool error in 1 ms
+2026/11/17 08:45:46 workspace tool: file_info in ws1: ok in 1 ms
+2026/11/17 08:45:46 workspace tool: extract_text in ws1: tool error in 1 ms
+2026/11/17 08:45:46 workspace tool: search_text in ws1: ok in 4 ms
+2026/11/17 08:45:46 workspace tool: search_text in ws1: ok in 4 ms
+2026/11/17 08:45:46 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only true, network isolated true)
+2026/11/17 08:45:46 workspace tool: find_files in ws1: ok in 1 ms
+2026/11/17 08:45:46 workspace tool: file_info in ws1: ok in 3 ms
+2026/11/17 08:45:46 workspace tool: extract_text in ws1: ok in 3 ms
+2026/11/17 08:45:46 workspace tools: fake 9.9.9 ready (Node.js v22.23.4, 14 tools, read-only false, network isolated true)
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:47 workspace tools: toolkit: linewithcontrol
+2026/11/17 08:45:48 workspace tools: 3 calls in a row timed out; restarting the toolkit
+2026/11/17 08:45:48 workspace tools: the toolkit stopped; restarting in 20ms
+2026/11/17 08:45:48 workspace tools: toolkit restarted
+2026/11/17 08:45:48 workspace tools: the toolkit sent a message over 69632 bytes; restarting it
+2026/11/17 08:45:48 workspace tools: the toolkit stopped; restarting in 40ms
+2026/11/17 08:45:48 workspace tools: toolkit restarted
+2026/11/17 08:45:48 workspace tools: the toolkit stopped; restarting in 80ms
+2026/11/17 08:45:48 workspace tools: toolkit restarted
+2026/11/17 08:45:48 workspace tools: the toolkit stopped; restarting in 160ms
+2026/11/17 08:45:48 workspace tools: toolkit restarted
+2026/11/17 08:45:48 workspace tools: the toolkit stopped; restarting in 320ms
+2026/11/17 08:45:49 workspace tools: toolkit restarted
+2026/11/17 08:45:49 workspace tools: the toolkit stopped; restarting in 640ms
+2026/11/17 08:45:50 workspace tools: the toolkit failed 5 times in 10m0s; workspace tools stay off until the node restarts
+2026/11/17 08:45:50 workspace tools: fake 9.9.9 ready (Node.js v22.23.4, 14 tools, read-only false, network isolated true)
+2026/11/17 08:45:50 workspace tools: the toolkit did not answer a ping; restarting it
+2026/11/17 08:45:50 workspace tools: the toolkit did not answer a ping; restarting it
+2026/11/17 08:45:50 workspace tools: the toolkit stopped; restarting in 2s
+2026/11/17 08:45:52 workspace tools: toolkit restarted
+2026/11/17 08:45:52 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
+2026/11/17 08:45:52 workspace tool: write_file in ws1: ok in 7 ms
+2026/11/17 08:45:52 workspace tool: read_file in ws1: ok in 2 ms
+2026/11/17 08:45:52 workspace tool: search_text in ws1: ok in 2 ms
+2026/11/17 08:45:52 workspace tool: read_file in ws1: tool error in 1 ms
+2026/11/17 08:45:53 workspace tool: list_files in ws1: ok in 1 ms
+2026/11/17 08:45:54 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only true, network isolated true)
+2026/11/17 08:45:54 workspace tool: list_files in ws1: ok in 1 ms
+2026/11/17 08:45:54 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
+2026/11/17 08:45:54 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
+2026/11/17 08:45:54 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:54 workspace tool: write_file in prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd: ok in 5 ms
+2026/11/17 08:45:54 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1: sent 1 changed file(s), 0 deleted
+2026/11/17 08:45:55 workspace sync: workspace prj-abababababababababababababababab version 3 ready (3 file(s), 3 fetched, 0 reused)
+2026/11/17 08:45:55 workspace sync: workspace prj-abababababababababababababababab version 3: sent 0 changed file(s), 0 deleted
+2026/11/17 08:45:55 workspace sync: workspace prj-abababababababababababababababab version 3: sent 4 changed file(s), 1 deleted
+2026/11/17 08:45:57 workspace sync: workspace prj-abababababababababababababababab version 3: sent 4 changed file(s), 1 deleted
+2026/11/17 08:45:57 workspace sync: workspace prj-abababababababababababababababab version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:57 workspace sync: workspace prj-abababababababababababababababab version 1: sent 0 changed file(s), 0 deleted
+2026/11/17 08:45:57 workspace sync: workspace prj-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:57 workspace sync: workspace prj-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:57 workspace sync: workspace prj-cccccccccccccccccccccccccccccccc version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:58 workspace sync: prune removed 2 copy(ies), kept 1, skipped 1 busy
+2026/11/17 08:45:58 workspace sync: prune removed 2 copy(ies), kept 0, skipped 0 busy
+2026/11/17 08:45:58 workspace sync: workspace prj-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa version 2 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:58 workspace sync: prune removed 1 copy(ies), kept 0, skipped 0 busy
+2026/11/17 08:45:58 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:58 workspace tool: workspace_snapshot in prj-abababababababababababababababab: ok in 9 ms
+2026/11/17 08:45:58 workspace tool: write_file in prj-abababababababababababababababab: ok in 2 ms
+2026/11/17 08:45:58 workspace tool: write_file in prj-abababababababababababababababab: ok in 3 ms
+2026/11/17 08:45:58 workspace tool: workspace_diff in prj-abababababababababababababababab: ok in 6 ms
+2026/11/17 08:45:58 workspace tool: workspace_restore in prj-abababababababababababababababab: ok in 7 ms
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 1: sent 0 changed file(s), 0 deleted
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 2 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:58 workspace tool: workspace_snapshots in prj-abababababababababababababababab: ok in 1 ms
+2026/11/17 08:45:58 workspace tool: workspace_snapshot in prj-abababababababababababababababab: ok in 6 ms
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab dropped
+2026/11/17 08:45:58 workspace sync: prune removed 1 copy(ies), kept 0, skipped 0 busy
+2026/11/17 08:45:58 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only true, network isolated true)
+2026/11/17 08:45:58 workspace sync: workspace prj-12121212121212121212121212121212 version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/11/17 08:45:58 workspace tool: workspace_snapshots in prj-12121212121212121212121212121212: ok in 2 ms
+2026/11/17 08:45:58 workspace tool: workspace_diff in prj-12121212121212121212121212121212: tool error in 2 ms
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 1 ready (2 file(s), 2 fetched, 0 reused)
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 1 ready (2 file(s), 1 fetched, 1 reused)
+2026/11/17 08:45:58 workspace sync: workspace prj-abababababababababababababababab version 2 ready (2 file(s), 1 fetched, 1 reused)
+2026/11/17 08:45:59 workspace sync: workspace prj-abababababababababababababababab version 4 ready (3 file(s), 1 fetched, 2 reused)
+2026/11/17 08:46:00 workspace sync: workspace prj-abababababababababababababababab dropped
+2026/11/17 08:46:00 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1 ready (1 file(s), 1 fetched, 0 reused)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	38.433s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	15.589s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	18.999s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	5.764s
+FAIL

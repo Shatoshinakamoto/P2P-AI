@@ -48,7 +48,7 @@ Go standard library only. No new module.
 
 ## 6. Limitations and known risks
 * A relayed gateway (relay names as endpoints) is listed by directories, but nodes can reach it only through the connectivity agent (`p2preach`, ADR-026 phase 1). Until a node runs it, the node's probe of such a gateway fails and the gateway is not chosen.
-* A hostname that resolves to a private address is not caught by the start-up check; clients must check at connect time (TODO(security), same as the protocol library).
+* A hostname that resolves to a private address is not caught by the start-up check; it is caught at connect time: the TypeScript gateway's directory POSTs use `connectLookup` from the protocol library (2026-11-17), and the readers check the resolved address too ([decentralized-protocol.md](decentralized-protocol.md)).
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).
 * Nodes' trust at your gateway does not change because of discovery.

@@ -531,6 +531,21 @@ Volunteers get one app and one setup. Five node images still have to be built, s
 
 Isolation of the volunteer design is unchanged. The app uses typed, allow-listed IPC with no shell (CWE-20, CWE-78), keeps secrets in the OS keychain or owner-only files (NIST IA-5, CWE-522, CWE-532), checks certificates and pins (CWE-295, NIST SC-8, SC-12), and touches only labelled containers (NIST AC-6). Docker socket access is root-equivalent on Linux; the docs say so and point to rootless Docker or Podman.
 
+### Follow-up decisions (2026-11-17)
+
+Pheonix answered the two calls this ADR left open (thread "Finish housekeeping and leftover work"):
+
+* **Python Node Manager: retired, desktop app only.** It is deprecated now: the dashboard, its log and the Windows
+  installer's welcome page say so and point to the P2P-AI desktop app. It still works so existing users can keep
+  running or repair it, and it is removed in a later release.
+* **`deploy/peer-node`, `deploy/everything`, `deploy/gateway`: deprecated now, removed after the next release.**
+  Their setup scripts print a notice on stderr only (stdout and exit codes unchanged), their READMEs and release
+  archives say so, and they point to `deploy/volunteer` and the desktop app. They are still built, tested and released
+  until then, because about 150 places (release products, tests, the website support page, docs) still use them.
+
+Security: nothing about isolation or secrets changes. Deprecated code keeps getting security fixes until it is
+removed (NIST SA-22: an unsupported component is removed, not left in place).
+
 ## ADR-026 — NAT Traversal Without Port Forwarding: One Connectivity Agent at the Edge
 
 * **Status:** Accepted 2026-11-16 by the maintainer's answer "Go with recommendations" to the seven questions in section 10 of the design (every question on option a). Phases 0 and 1 are being built.
@@ -643,3 +658,29 @@ A third app to maintain, smaller than the desktop app. A Node runtime ships insi
 
 Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); keys in the OS keychain (CWE-522); signed adverts verified client-side (CWE-345); edits only as reviewed patches; extensions only from Open VSX by user action, in a separate process with workspace trust (CWE-829, CWE-494, NIST SA-12); strict CSP in the web view (CWE-79).
 
+## ADR-030 — Universal Accounts: A Home Account Service Beside the Hub, Short Tokens per Gateway, Encrypted Temporary Copies That Sync Back
+
+* **Status:** Accepted 2026-11-17: the maintainer took the recommended answers to U1 to U6. Design only so far; phase A1 next.
+* **Deciders:** the maintainer; thread "Plan universal accounts across gateways".
+* **Sources:** maintainer request 2026-11-17; [features/universal-accounts-design.md](features/universal-accounts-design.md); [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md) section 13; ADR-021, ADR-024, ADR-029 D4.
+
+### Context
+
+Every gateway has its own users, so a person using several gateways, the IDE and TandemForge needs a key or account per gateway, with projects and usage split between them. The maintainer wants one account kept on the gateway of gateways, temporary copies on visited gateways that sync back, and git-style history.
+
+### Decision
+
+1. An account service runs beside a federation hub; any operator may run one, the root hub runs the default, and accounts can move home (U1). Written in Go (U2).
+2. Apps sign in on the home's own page (OAuth 2.0 for native apps with PKCE); gateways get 5-minute tokens with one gateway as audience and a pairwise subject; never the password (U3).
+3. A visited gateway keeps only an encrypted copy whose key lives in memory, is shredded at session end and purged after 24 hours; public gateways keep none unless the owner turns on the project's public switch (U4).
+4. Changes are pushed back within seconds; conflicts become a second version to merge with diff review (U5).
+5. History is real git repositories per project on the home, with quotas (U6).
+6. Opt-in for gateway operators (`GATEWAY_ACCOUNTS_ACCEPT=off` by default); per-gateway keys keep working.
+
+### Consequences
+
+A new Go service and token checks in the Go gateway first; other gateway languages later. The home is a high-value target, mitigated by opt-in, many possible homes and moving accounts. New gateway settings must be shown in the desktop app and the volunteer setup.
+
+### Security notes
+
+Audience-bound short tokens (RFC 9068, CWE-294, NIST IA-5); pairwise subjects (OIDC Core 8.1, CWE-359); AES-256-GCM copies with crypto-shredding (SP 800-38D, SP 800-88, CWE-312, CWE-459); Ed25519 (FIPS 186-5) or ES256; SP 800-63B password rules ported from `accounts.ts`; home key delivered in the hub's signed identity (CWE-345).
