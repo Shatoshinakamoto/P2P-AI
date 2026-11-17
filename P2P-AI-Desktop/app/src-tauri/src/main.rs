@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirty-nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these forty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, control, current, federation, gwsettings, host, insight, issue, keys, observe,
-    Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    build_args, control, current, experimental_control, federation, gwsettings, host, insight,
+    issue, keys, observe, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -953,6 +953,55 @@ async fn create_federation_token(
     .map_err(|_| "making the token stopped unexpectedly".to_string())?
 }
 
+/// Pauses, resumes or stops one mission (Missions page, admin port step 4). `action` is `pause`, `resume` or `stop`.
+///
+/// Security: the core allows only those three actions and the gateway's mission id pattern (CWE-20, CWE-22); the
+/// view asks first (NIST AC-3); the admin key stays in Rust (CWE-522).
+#[tauri::command]
+async fn mission_action(dir: String, id: String, action: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        experimental_control::mission_action(&a, &id, &action).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
+/// An Autopilot mission's completion dossier (Missions page). Read-only; check output is cut and cleaned in the core.
+#[tauri::command]
+async fn mission_dossier(dir: String, id: String) -> Result<experimental_control::Dossier, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        experimental_control::dossier(&a, &id).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
+/// One gateway-wide switch from the Experimental page (admin port step 4). `what` is `missions` (every Autopilot and
+/// Auto Improve mission; off stops the running ones) or `self_training` (idle evaluations, "auto-train"; `on` false
+/// pauses them). Returns how many missions the switch stopped (always 0 for self-training).
+///
+/// Security: two fixed switches only (CWE-20), both admin-only routes on the gateway (NIST AC-6; auto-train is
+/// controlled only from the gateway's admin side, as Pheonix set); the view asks first (NIST AC-3).
+#[tauri::command]
+async fn experimental_switch(dir: String, what: String, on: bool) -> Result<f64, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        match what.as_str() {
+            "missions" => experimental_control::set_missions_on(&a, on).map(|s| s.stopped),
+            "self_training" => experimental_control::set_self_training_paused(&a, !on).map(|_| 0.0),
+            _ => return Err("that switch is not known".to_string()),
+        }
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
 /// Every gateway setting with its type, range and help, plus presets (Settings page). Read-only; no current values.
 #[tauri::command]
 async fn gateway_settings(dir: String) -> Result<insight::Settings, String> {
@@ -1062,6 +1111,9 @@ fn main() {
             federation_lists,
             federation_change,
             create_federation_token,
+            mission_action,
+            mission_dossier,
+            experimental_switch,
             gateway_settings,
             gateway_explain,
             check_settings

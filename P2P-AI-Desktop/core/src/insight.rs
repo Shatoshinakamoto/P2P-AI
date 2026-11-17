@@ -224,6 +224,8 @@ pub struct MissionRow {
     pub tasks_done: f64,
     pub tasks_total: f64,
     pub waiting_approval: bool,
+    /// True when an Autopilot mission's completion dossier can be read.
+    pub has_dossier: bool,
     pub updated_at: f64,
 }
 
@@ -300,6 +302,7 @@ pub fn parse_missions(list_body: &str, stats_body: &str) -> Result<Missions, Adm
                 tasks_done: f(m, "tasks_done"),
                 tasks_total: f(m, "tasks_total"),
                 waiting_approval: b(m, "waiting_approval"),
+                has_dossier: b(m, "has_dossier"),
                 updated_at: f(m, "updated_at"),
             })
             .collect(),
