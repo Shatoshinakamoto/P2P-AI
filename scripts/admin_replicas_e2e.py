@@ -108,8 +108,11 @@ class Redis:
                                           "--protected-mode", "yes", "--save", "", "--appendonly", "no"],
                                          stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
         elif not self.made_container:
+            # SECURITY: runs as the image's redis user (uid 999, gid 1000) from the start, so the entrypoint needs no
+            # setuid step and every capability can be dropped (with --cap-drop ALL alone the entrypoint's setpriv
+            # fails: PC run 2026-11-17). Published on 127.0.0.1 only (CIS Docker 5.13).
             r = subprocess.run(["docker", "run", "-d", "--name", self.name, "-p", f"127.0.0.1:{self.port}:6379",
-                                "--cap-drop", "ALL", "--security-opt", "no-new-privileges", REDIS_IMAGE,
+                                "--user", "999:1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", REDIS_IMAGE,
                                 "redis-server", "--save", "", "--appendonly", "no"],
                                capture_output=True, text=True)
             if r.returncode != 0:
@@ -118,7 +121,12 @@ class Redis:
             self.made_container = True
         else:
             subprocess.run(["docker", "start", self.name], capture_output=True)
-        return bool(wait_for("Redis PING", lambda: self.ping(), 60))
+        ok = bool(wait_for("Redis PING", lambda: self.ping(), 60))
+        if not ok and self.made_container:
+            # Why it did not answer (the container's own log; no secret is in it).
+            r = subprocess.run(["docker", "logs", "--tail", "20", self.name], capture_output=True, text=True)
+            print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+        return ok
 
     def ping(self) -> bool:
         try:
