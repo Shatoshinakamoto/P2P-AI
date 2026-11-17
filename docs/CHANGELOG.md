@@ -1,3 +1,12 @@
+## 2026-11-17 - Desktop app: Files and history page
+
+### Added
+- Files and history page (redesign R4, V5) for Node and Both: each project copy on this computer's node, and a day-grouped timeline of files added, changed, moved and deleted, folders, restores and copies from the gateway, with lines added and removed and a path filter. Reads the Go node's file history (NODE-SPEC 9.2).
+- Core `file_history.rs` and the shell command `file_history` (52 commands in all). No planned pages are left in the app.
+
+### Tests
+- Cloud: core and shell, node unit tests 17 of 17, UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
+
 ## 2026-11-17 - Federation hub carries universal accounts to members (ADR-030 phase A2b)
 
 ### Added

@@ -1,3 +1,12 @@
+## 2026-11-17 — Desktop Files and history page: copy id pattern-checked, answers allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-88, CWE-78, CWE-117, CWE-400, CWE-79, CWE-1333; NIST AC-6.
+- **Severity:** not scored (new read-only view).
+- **Affected:** `P2P-AI-Desktop/core/src/file_history.rs` (new), `app/src-tauri/src/main.rs` (`file_history`), `app/src/pages/Files.tsx` (new).
+- **What changed:** the operator can see what models and copies changed in each project copy on their node.
+- **Why it is secure now:** the only variable part of the command is a copy id that must match `prj-<32 hex>` before it reaches the URL (CWE-20, CWE-88); argument arrays, our project's node service only, read-only GETs (CWE-78, AC-6); kinds and sources allow-listed, strings cleaned and cut, numbers clamped, lists capped (CWE-117, CWE-400); paths render as text and the filter is a substring test (CWE-79, CWE-1333); the node serves no contents (CWE-200).
+- **Verification:** unit tests and UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
+
 ## 2026-11-17 — Federation hub carries universal accounts: announced home, hub-listed audiences, pushed revocation (ADR-030 A2b)
 - **Type:** hardening (new opt-in path with its controls; closes the A2a accepted risk "no push revocation" inside a hub)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-307, CWE-319, CWE-321, CWE-345, CWE-359, CWE-400, CWE-532, CWE-601, CWE-613, CWE-636, CWE-770; NIST AC-2(3), AC-3, AC-4, AC-6, SC-8, SC-13.

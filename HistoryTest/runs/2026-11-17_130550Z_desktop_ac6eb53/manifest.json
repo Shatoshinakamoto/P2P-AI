@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba05038d4ee0c487fd84adf2a3372b822504ca47ab13d89d9cf83c8841aca38d",
+   "size": 1922
+  },
+  "artifacts/files-light.png": {
+   "sha256": "dff95876f2c75b1203acfdec8dab4c2febf818d8fee01462c412787f4f912e60",
+   "size": 126166
+  },
+  "command.txt": {
+   "sha256": "9483185344bb7dd4238e3a10edffb1ebe1621f57bc04c012d1b643d7d43ea052",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "8187a98965e94799a26b10701bebc8de22949b0d1735736a302056845e87bad9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "80f35d4fc6b6e96786414ddde153f264772ae8e716d67131d57dc5d3b7098d32",
+   "size": 21265
+  },
+  "projects/input/files-tests.sh": {
+   "sha256": "71f30e6b8c102891f5a0a19f928939640aa68bfab55b1edceeac81619b307a0b",
+   "size": 464
+  },
+  "results/summary.txt": {
+   "sha256": "d89ee1951cea91146a207b2fafb1c721c467917e653847c6d6af94a521138ce3",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32b15d7f52564a00e6a4745f4e803efa0dd3b3e055e4385b1a4ab18210b1b2e7",
+  "run_id": "2026-11-17_130205Z_release_2052686"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "ac6eb53ced8d8a103c33612a5ddc0b5e3bb07973",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:05:50Z",
+  "dirty": false,
+  "duration_s": 27.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130550Z_desktop_ac6eb53",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop admin port thread: Files and history tab",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Files and history page: core file_history.rs, file_history command, page and UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
