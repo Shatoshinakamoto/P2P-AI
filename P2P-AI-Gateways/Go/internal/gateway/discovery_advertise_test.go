@@ -393,3 +393,108 @@ func TestDiscoveryReachConfigValidation(t *testing.T) {
 		t.Fatalf("parsed: %v %+v", err, pc.DiscoveryReachRelays)
 	}
 }
+
+// ADR-028 client side (2026-11-17): with client access configured, the Go advertiser builds exactly the TypeScript
+// client vector's bytes; the hub choice's parser accepts that advert and refuses every shared client_access case
+// with the reference code; the settings refuse every way of promising what the gateway does not offer.
+func TestClientAccessMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Client  string                               `json:"advert_client"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_client_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	cfg := clientCfg()
+	if err := validDiscoveryConfig(&cfg); err != nil {
+		t.Fatalf("client access config refused: %v", err)
+	}
+	d := testDiscovery(t, &Gateway{Cfg: cfg})
+	got, err := d.buildAdvert(3, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != v.Client {
+		t.Fatalf("client advert differs from the TypeScript vector:\n go %s\n ts %s", got, v.Client)
+	}
+	if a, code := verifyOfferAdvert(v.Client, v.Now, false); a == nil {
+		t.Fatalf("client advert refused by the hub parser: %q", code)
+	}
+	if len(v.Refused) != 14 {
+		t.Fatalf("want 14 refused cases, got %d", len(v.Refused))
+	}
+	for _, c := range v.Refused {
+		if _, code := verifyOfferAdvert(c.Text, v.Now, false); code != c.Error {
+			t.Errorf("%s: got %q, want %q", c.Name, code, c.Error)
+		}
+	}
+}
+
+// clientCfg is discCfg with client access set as in the shared client vector.
+func clientCfg() Config {
+	c := discCfg()
+	c.DiscoveryClientAccess, c.DiscoveryClientSignupURL = "signup", "https://gw.example.org/signup"
+	c.DiscoveryClientFeatures = []string{"openai_api", "chat"} // advertised in the fixed order
+	c.DiscoveryClientTermsURL, c.DiscoveryClientLogsPrompts, c.DiscoveryClientRetentionDays = "https://gw.example.org/terms", "true", 30
+	return c
+}
+
+func TestClientAccessSettings(t *testing.T) {
+	// Off by default: no block, and no client settings without it.
+	off := discCfg()
+	if err := validDiscoveryConfig(&off); err != nil || clientAccessBody(&off) != nil {
+		t.Fatalf("default: %v", err)
+	}
+	cases := map[string]func(*Config){
+		"unknown mode":                  func(c *Config) { c.DiscoveryClientAccess = "open" },
+		"logs not stated":               func(c *Config) { c.DiscoveryClientLogsPrompts = "" },
+		"retention without logs":        func(c *Config) { c.DiscoveryClientLogsPrompts = "false" },
+		"retention too long":            func(c *Config) { c.DiscoveryClientRetentionDays = 3651 },
+		"signup without page":           func(c *Config) { c.DiscoveryClientSignupURL = "" },
+		"key with signup page":          func(c *Config) { c.DiscoveryClientAccess = "key" },
+		"private api":                   func(c *Config) { c.DiscoveryClientAPIURL = "https://10.0.0.5/" },
+		"http signup":                   func(c *Config) { c.DiscoveryClientSignupURL = "http://gw.example.org/signup" },
+		"relay name api":                func(c *Config) { c.DiscoveryClientAPIURL = "https://" + strings.Repeat("a", 40) + reachSuffix + "/" },
+		"unknown feature":               func(c *Config) { c.DiscoveryClientFeatures = []string{"train"} },
+		"repeated feature":              func(c *Config) { c.DiscoveryClientFeatures = []string{"chat", "chat"} },
+		"no features":                   func(c *Config) { c.DiscoveryClientFeatures = nil },
+		"agent_runs without runs":       func(c *Config) { c.DiscoveryClientFeatures = []string{"agent_runs"} },
+		"client access, no advertising": func(c *Config) { c.DiscoveryAdvertise = "off" },
+	}
+	for name, mut := range cases {
+		c := clientCfg()
+		mut(&c)
+		if err := validDiscoveryConfig(&c); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	stray := discCfg()
+	stray.DiscoveryClientSignupURL = "https://gw.example.org/signup"
+	if err := validDiscoveryConfig(&stray); err == nil {
+		t.Error("a sign-up page without client access was accepted")
+	}
+	runs := clientCfg()
+	runs.AgentRuns, runs.DiscoveryClientFeatures = true, []string{"agent_runs", "chat"}
+	if err := validDiscoveryConfig(&runs); err != nil {
+		t.Fatalf("agent_runs with GATEWAY_AGENT_RUNS: %v", err)
+	}
+	if f := clientAccessBody(&runs)["features"].([]string); len(f) != 2 || f[0] != "chat" || f[1] != "agent_runs" {
+		t.Fatalf("features order: %v", f)
+	}
+	// From the environment: off unless asked, and every variable reaches the config.
+	env := map[string]string{"GATEWAY_DISCOVERY_CLIENT_ACCESS": "KEY", "GATEWAY_DISCOVERY_CLIENT_FEATURES": "chat",
+		"GATEWAY_DISCOVERY_CLIENT_LOGS_PROMPTS": "false", "GATEWAY_DISCOVERY_CLIENT_RETENTION_DAYS": "0"}
+	c, _ := ConfigFromEnv(func(k string) string { return env[k] })
+	if c.DiscoveryClientAccess != "key" || len(c.DiscoveryClientFeatures) != 1 || c.DiscoveryClientLogsPrompts != "false" {
+		t.Fatalf("env: %+v", c.DiscoveryClientAccess)
+	}
+	d, _ := ConfigFromEnv(func(string) string { return "" })
+	if d.DiscoveryClientAccess != "off" {
+		t.Fatalf("default env: %q", d.DiscoveryClientAccess)
+	}
+}

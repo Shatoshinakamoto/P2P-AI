@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+env P2P_NODE_GPU_PROBE=0 ./p2pnode_tests

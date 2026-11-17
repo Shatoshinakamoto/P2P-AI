@@ -107,6 +107,24 @@ test("reach vectors: the relayed advert verifies and every refusal case fails wi
   }
 });
 
+test("client_access vectors: the listed-for-users record verifies, every refused case fails on shape", () => {
+  const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
+  const r = verifyAdvert(v.advert_client, v.now);
+  assert.ok(r.ok, JSON.stringify(r));
+  const c = (r as any).advert.client_access;
+  assert.equal(c.mode, "signup");
+  assert.deepEqual(c.features, ["chat", "openai_api"]);
+  assert.equal(canonicalize(JSON.parse(v.advert_client)), v.advert_client);
+  assert.equal(v.advert_client_refused.length, 14);
+  for (const x of v.advert_client_refused) {
+    const got = verifyAdvert(x.text, v.now);
+    assert.equal(got.ok, false, x.name);
+    assert.equal((got as any).error, x.error, x.name);
+  }
+  // A plain advert has no client_access: nothing changes for records without it.
+  assert.equal((verifyAdvert(v.advert, v.now) as any).advert.client_access, undefined);
+});
+
 test("signAdvert refuses a relay name for another gateway and accepts plain adverts without reach", () => {
   const other = "0".repeat(40) + ".reach.p2p-ai.invalid";
   assert.throws(() => signAdvert(key, { ...body(), endpoints: { ...body().endpoints, api: `https://${other}/` }, reach: { relays: ["https://relay.example.org/"], rendezvous: [] } }));

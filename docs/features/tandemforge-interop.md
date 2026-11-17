@@ -204,5 +204,12 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   gateway refusing a `host-os` peer without `GATEWAY_ACCEPT_HOST_RUNNERS` and running a job on it with the switch, 21 of
   21 checks ([run](../../HistoryTest/runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md)).
 
+Client side C2 (TandemForge keeps several gateway connections; TandemForge commit `1df3340`, PR #153): suite 873
+passed and 6 skipped ([run](../../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md)); Bandit, nothing at medium or higher
+([run](../../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md)); Semgrep, one triaged false positive in an unchanged line
+([run](../../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md)); type check, i18n and lint ([run](../../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md));
+browser check of the Gateways page ([run](../../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md)). See also
+[discovery-client-access.md](discovery-client-access.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

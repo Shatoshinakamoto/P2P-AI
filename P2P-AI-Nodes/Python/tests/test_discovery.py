@@ -257,3 +257,63 @@ def test_reach_vectors():
         assert got is None and code == c["error"], (c["name"], code)
     plain, _ = d.verify_advert(VEC["advert"], NOW)
     assert list(plain.relays) == [] and list(plain.rendezvous) == []
+
+
+def test_client_access_vectors():
+    """ADR-028 client side: the listed-for-users record verifies; every refused client_access fails like the reference."""
+    a, code = d.verify_advert(VEC["advert_client"], NOW)
+    assert a is not None, code
+    assert a.client_access["mode"] == "signup" and a.client_access["features"] == ["chat", "openai_api"]
+    assert d.canon_json(d.parse_strict(VEC["advert_client"])) == VEC["advert_client"]
+    assert len(VEC["advert_client_refused"]) == 14
+    for c in VEC["advert_client_refused"]:
+        got, code = d.verify_advert(c["text"], NOW)
+        assert got is None and code == c["error"], (c["name"], code)
+    plain, _ = d.verify_advert(VEC["advert"], NOW)
+    assert plain.client_access is None
+
+
+def _signed_client(key, seq, client_access, enrollment="closed"):
+    """A signed advert carrying client_access (ADR-028 client side); built like _signed."""
+    pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    gid = hashlib.sha256(pub).hexdigest()[:40]
+    body = json.loads(_signed(key, seq, enrollment=enrollment)[1])
+    del body["sig"]
+    if client_access is not None:
+        body["client_access"] = client_access
+    body["sig"] = base64.b64encode(key.sign(d.AD_SIG_PREFIX + d.canon_json(body).encode())).decode()
+    return gid, d.canon_json(body)
+
+
+def test_discover_clients_lists_only_gateways_open_to_users(monkeypatch):
+    """Only records with client_access are listed, whatever their node enrollment; fastest first; bad config refused."""
+    ca = {"mode": "signup", "api_url": "https://api.example.org/", "signup_url": "https://api.example.org/signup",
+          "features": ["chat", "openai_api"], "terms_url": "", "logs_prompts": False, "retention_days": 0}
+    users, nodes_only, dead = (Ed25519PrivateKey.generate() for _ in range(3))
+    gu, tu = _signed_client(users, 5, ca)                      # closed for nodes, open for users
+    gn, tn = _signed_client(nodes_only, 5, None, "open")       # nodes only: not listed, not rejected
+    gd, td = _signed_client(dead, 5, dict(ca, mode="key", signup_url=""))
+    keys = {gu: users}
+
+    def fake_get(url, mx, allow_private=False, ctx=None, timeout=10.0):
+        if url.endswith("/v1/adverts"):
+            return json.dumps({"adverts": [tu, tn, td]}).encode()
+        gid = next((g for g in keys if url.startswith("https://%s.example.org" % g[:6])), None)
+        if gid is None:
+            raise OSError("down")
+        nonce = url.split("nonce=")[1]
+        sig = base64.b64encode(keys[gid].sign(("%s%s\n%d\n%s" % (d.PROBE_PREFIX, nonce, NOW, gid)).encode())).decode()
+        return json.dumps({"gateway_id": gid, "nonce": nonce, "ts": NOW, "sig": sig}).encode()
+
+    monkeypatch.setattr(d, "get_limited", fake_get)
+    ranked, rejected = d.discover_clients(["https://dir.example.org"], probes=2, now=lambda: NOW)
+    assert [e["gateway_id"] for e in ranked] == [gu]
+    e = ranked[0]
+    assert e["client_access"] == ca and e["nodes"] == {"private": 0, "trusted": 1, "public": 0} and e["contact"] == ""
+    assert gn not in rejected and rejected[gd] == "probe failed"
+    for bad in ([], ["http://dir.example.org"], ["https://10.0.0.1"], ["https://a.example.org"] * 5, "https://x.org"):
+        with pytest.raises(d.DiscoveryConfigError):
+            d.discover_clients(bad, now=lambda: NOW)
+    for probes in (0, 6, True):
+        with pytest.raises(d.DiscoveryConfigError):
+            d.discover_clients(["https://dir.example.org"], probes=probes, now=lambda: NOW)

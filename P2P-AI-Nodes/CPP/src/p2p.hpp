@@ -853,6 +853,7 @@ struct Advert {
   std::string node_gateway_id, node_public_key, hub_url, hub_public_key;
   std::vector<std::string> models;
   std::vector<std::string> relays, rendezvous;  // ADR-026: empty unless the advert carries reach
+  bool client_access = false;  // ADR-028 client side: the advert lists the gateway for users
   int64_t seq = 0;
   std::vector<uint8_t> key;
 };

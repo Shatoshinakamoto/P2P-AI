@@ -486,3 +486,40 @@ func TestAdvertReachVectors(t *testing.T) {
 		}
 	}
 }
+
+// ADR-028 client side (2026-11-17): the listed-for-users vector verifies with its client_access fields; every refused
+// client_access case fails with the reference code.
+func TestClientAccessMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Plain   string                               `json:"advert"`
+		Client  string                               `json:"advert_client"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_client_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	a, code := verifyAdvert(v.Client, v.Now, false)
+	if a == nil || a.ClientAccess == nil {
+		t.Fatalf("client vector refused: %s", code)
+	}
+	c := a.ClientAccess
+	if c.Mode != "signup" || c.SignupURL != "https://gw.example.org/signup" || len(c.Features) != 2 || !c.LogsPrompts || c.RetentionDays != 30 {
+		t.Fatalf("client fields: %+v", c)
+	}
+	if len(v.Refused) != 14 {
+		t.Fatalf("want 14 refused cases, got %d", len(v.Refused))
+	}
+	for _, r := range v.Refused {
+		if _, code := verifyAdvert(r.Text, v.Now, false); code != r.Error {
+			t.Errorf("%s: got %q, want %q", r.Name, code, r.Error)
+		}
+	}
+	if p, _ := verifyAdvert(v.Plain, v.Now, false); p == nil || p.ClientAccess != nil {
+		t.Fatal("plain advert should verify without client_access")
+	}
+}

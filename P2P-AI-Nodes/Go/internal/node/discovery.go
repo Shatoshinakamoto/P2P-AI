@@ -309,7 +309,10 @@ type advert struct {
 	NodeGatewayID, NodePublicKey                       string
 	HubURL, HubPublicKey                               string // "" when the gateway takes no public consumers
 	// ADR-026 (2026-11-16): relays and rendezvous services of a gateway behind NAT; nil when the advert has no reach.
-	Relays, Rendezvous       []string
+	Relays, Rendezvous []string
+	// ADR-028 client side (2026-11-17): the operator's signed statement that people may use this gateway as a
+	// client; nil when the advert does not list the gateway for users.
+	ClientAccess             *clientAccess
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -317,7 +320,73 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "sig": true}
+
+// clientAccess is the optional client_access object (decentralized/protocol/src/advert.ts is the reference).
+type clientAccess struct {
+	Mode, APIURL, SignupURL, TermsURL string
+	Features                          []string
+	LogsPrompts                       bool
+	RetentionDays                     int64
+}
+
+var clientFeatures = map[string]bool{"chat": true, "openai_api": true, "agent_runs": true}
+
+// adClient parses client_access: exactly its seven keys, mode key|signup, public https URLs that are never relay
+// names (signup_url "" for key and set for signup, terms_url "" or set), 1-3 distinct known features, a boolean
+// logs_prompts and retention_days 0-3650 (0 when prompts are not logged).
+// SECURITY: no private targets or relay names (CWE-918); unknown keys and values refused (CWE-20, CWE-451).
+func adClient(v any, allowPrivate bool) (*clientAccess, bool) {
+	m, isMap := v.(map[string]any)
+	if !isMap || len(m) != 7 {
+		return nil, false
+	}
+	url := func(k string, empty bool) (string, bool) {
+		s, isStr := m[k].(string)
+		if !isStr || (s == "" && empty) {
+			return s, isStr && s == "" && empty
+		}
+		if len(s) > 256 || isReachHost(s) {
+			return "", false
+		}
+		_, good := validAdURL(s, allowPrivate)
+		return s, good
+	}
+	c := &clientAccess{}
+	var ok bool
+	if c.Mode, ok = m["mode"].(string); !ok || (c.Mode != "key" && c.Mode != "signup") {
+		return nil, false
+	}
+	if c.APIURL, ok = url("api_url", false); !ok {
+		return nil, false
+	}
+	if c.SignupURL, ok = url("signup_url", c.Mode == "key"); !ok || (c.Mode == "key") != (c.SignupURL == "") {
+		return nil, false
+	}
+	if c.TermsURL, ok = url("terms_url", true); !ok {
+		return nil, false
+	}
+	arr, isArr := m["features"].([]any)
+	if !isArr || len(arr) < 1 || len(arr) > len(clientFeatures) {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	for _, e := range arr {
+		f, isStr := e.(string)
+		if !isStr || !clientFeatures[f] || seen[f] {
+			return nil, false
+		}
+		seen[f] = true
+		c.Features = append(c.Features, f)
+	}
+	if c.LogsPrompts, ok = m["logs_prompts"].(bool); !ok {
+		return nil, false
+	}
+	if c.RetentionDays, ok = adInt(m, "retention_days"); !ok || c.RetentionDays > 3650 || (!c.LogsPrompts && c.RetentionDays != 0) {
+		return nil, false
+	}
+	return c, true
+}
 
 // reachSuffix is the relay name suffix (ADR-026): https://<gateway_id>.reach.p2p-ai.invalid/ means "through a relay".
 const reachSuffix = ".reach.p2p-ai.invalid"
@@ -426,6 +495,11 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 	_, hasReach := m["reach"]
 	if hasReach {
 		if a.Relays, a.Rendezvous, ok = adReach(m["reach"], allowPrivate); !ok {
+			return nil, "bad_shape"
+		}
+	}
+	if cv, has := m["client_access"]; has {
+		if a.ClientAccess, ok = adClient(cv, allowPrivate); !ok {
 			return nil, "bad_shape"
 		}
 	}

@@ -1,0 +1,11 @@
+id: 2026-11-17_051615Z_protocol_bfb5d13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.3
+commit: bfb5d13f135d61628707b337b5386f7e4420b6ac
+machine: cloud

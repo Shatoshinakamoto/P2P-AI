@@ -36,6 +36,68 @@ Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside p
   target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 - `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
   the certificate and the signed registration still use the URL's name.
+## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
+
+Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.
+
+### Added
+- TandemForge's new **P2P-AI gateways** page and `/api/p2pai/connections/*`: connections added from discovery
+  (`discover_clients`, pinned gateway key), on this computer or network, or by address; one owner-only key each;
+  trust labels `mine`, `local`, `public`; consent off by default, plus an acknowledgement for public gateways.
+  TandemForge vendors the Python node at `429f874`.
+
+### Security
+- SECURITY-LOG 2026-11-17 (gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 873 passed, 6 skipped](../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md),
+  [Semgrep, fail on one triaged false positive in an unchanged line](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md),
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md), [browser check](../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md).
+
+## 2026-11-17 - Python node lists gateways open to users (ADR-028 C2)
+
+### Added
+- `p2pnode.discovery.discover_clients(directories, probes=3)`: verified, self-probed list of gateways whose advert
+  carries `client_access`, for client apps such as TandemForge
+  ([discovery-client-access.md](features/discovery-client-access.md)). Verified adverts now keep `contact` and the
+  node counts.
+
+### Test evidence
+- [Python node suite, 909 passed, 7 skipped](../HistoryTest/runs/2026-11-17_052759Z_node-python_702a080/RUN.md), [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_053046Z_node-python_702a080/RUN.md), [Semgrep p/python, no findings](../HistoryTest/runs/2026-11-17_053047Z_node-python_702a080/RUN.md).
+
+## 2026-11-17 - Gateways can list themselves for users (`client_access`, ADR-028 C1)
+
+### Added
+- Optional signed `client_access` block in the discovery advert: how people get access (`key` or `signup`), the API
+  URL, the features (`chat`, `openai_api`, `agent_runs`), the terms and the operator's prompt-logging statement.
+  Off by default; the Go gateway emits it with `GATEWAY_DISCOVERY_CLIENT_ACCESS=key|signup` and the other
+  `GATEWAY_DISCOVERY_CLIENT_*` settings ([discovery-client-access.md](features/discovery-client-access.md)).
+- Shared vectors `advert_client` and `advert_client_refused` (14 cases), run by the TypeScript library and node, the
+  Python, Go, Rust and C++ nodes and the Go gateway's hub choice.
+
+### Changed
+- Every advert parser accepts the new key and refuses a bad block with `bad_shape`. Parsers older than this refuse
+  a record that carries it, which is why it is off by default.
+
+### Security
+- SECURITY-LOG 2026-11-17 (client access statements in adverts).
+
+### Test evidence
+- All pass: [protocol library 13/13](../HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md), [Go gateway package ok](../HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md), [Go node package ok](../HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md), [Python node 908 passed, 7 skipped](../HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md), [TypeScript node 327/327](../HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md), [Rust node 188/188](../HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md), [C++ node 164/164](../HistoryTest/runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md). No new dependencies.
+
+## 2026-11-17 - Plan for an agentic IDE (docs only)
+
+Requested by Pheonix on 2026-11-17. Nothing is built. Pheonix answered D1-D4 the same day (ADR-029): Monaco with
+VS Code / VSCodium extension support in Tauri, a side VSCodium / VS Code extension, a new `P2P-AI-IDE` repository,
+configurable local or gateway agent tools, key-per-gateway sign-in now and universal accounts sketched for later.
+
+### Added
+- `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
+  chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
+  gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
+
+### Test evidence
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
 
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 
