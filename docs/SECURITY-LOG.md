@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge host runner: macOS sandbox adapter (written, not yet run on a Mac)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-74, CWE-78, CWE-94, CWE-668; NIST AC-6, SC-7, SI-6.
+- **Severity:** not scored (new control, no known vulnerability fixed). Before this change a Mac could only offer `policy-only` (INSECURE).
+- **Affected:** TandemForge `tandemforge.hostrun` (`macsandbox.py` new; `confine.py`, `runner.py`, `policy.py`) at commit `1378d00` (separate repository).
+- **What changed:** on macOS the trampoline child applies a Seatbelt profile with `sandbox_init` before `execve`: deny by default; no network (TCP, UDP, Unix) or POSIX shared memory; reads of system folders, the job folder and scopes, writes to the job folder and read-write scopes, execute of the allowed command files only, all by canonical path; three read-only Mach services; signals only inside the sandbox. Paths are quoted with control characters refused so a folder name cannot add rules. `launchctl` and `sandbox-exec` joined the deny floor. `host-os` is offered only after a 12-check probe inside the profile passes.
+- **Why it is secure now:** deny-by-default confinement of the job (NIST AC-6, CM-7, SC-7) proven by a fail-closed self-test (SI-6). **Accepted risks:** macOS does not enforce `RLIMIT_AS` (memory limit best effort); no `fexecve`, so pinned commands are hashed then executed by path (CWE-367 window, only the user's own programs could swap the file); leftover processes are killed by process group; the code has not run on a Mac yet and the self-test is what keeps a broken profile from being offered.
+- **Verification:** [full suite](../HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00/RUN.md) (788 passed, 5 skipped), [host-runner tests as an ordinary user](../HistoryTest/runs/2026-11-17_032001Z_tandemforge_1378d00/RUN.md) (237 passed, 1 skipped), [Bandit](../HistoryTest/runs/2026-11-17_032030Z_tandemforge_1378d00/RUN.md) and [Semgrep](../HistoryTest/runs/2026-11-17_032031Z_tandemforge_1378d00/RUN.md) with triage notes. All on Linux; no Mac run yet.
+
 ## 2026-11-17 — TandemForge host runner: Windows sandbox adapter (written, not yet run on Windows)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-78 (BatBadBut-style batch argument parsing), CWE-94, CWE-178, CWE-400; NIST AC-6, SC-39, SI-6.
