@@ -10,7 +10,7 @@
   - Automatic refresh is opt-in, 10 s apart, and stops with the page.
 - **Why it is secure now:** the page reads and never changes the setup (NIST AC-6); the check container has least privilege (CWE-250, CM-7); the public address is shared only on an informed choice (CWE-359, AC-21) and never logged (CWE-532); hostile text stays text (CWE-79, CWE-117).
 - **Dependency check:** no new crate or npm package (regex, serde and serde_json were already locked; checked on OSV.dev 2026-11-15/16, see [desktop-app-core.md](features/desktop-app-core.md#5-dependencies)).
-- **Verification:** cloud tests and UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); PC live NAT check 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+- **Verification:** cloud tests and UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)), 58 of 58 after merging main ([run](../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md)); PC live NAT check 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
 
 ## 2026-11-17 — Desktop Security page: isolation check on request, egress and refused requests visible
 - **Type:** hardening

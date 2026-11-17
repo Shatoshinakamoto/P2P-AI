@@ -11,7 +11,7 @@ Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public S
 - Docs: the desktop app has fifty commands with the Security page (the pages said thirty-nine and forty-two).
 
 ### Tests
-- Cloud: core, shell and view tests, UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)).
+- Cloud: core, shell and view tests, UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); after merging the Security page, 58 of 58 ([run](../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md); two earlier tries failed on formatting and a duplicate helper, see their notes).
 - PC: the NAT check live with Docker, 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
 
 ## 2026-11-17 - Desktop app: Security page

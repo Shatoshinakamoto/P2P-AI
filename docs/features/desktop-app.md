@@ -330,7 +330,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
-* Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
+* Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)), and 58 of 58 after merging the Security page ([run](../../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
 
 * Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
 
