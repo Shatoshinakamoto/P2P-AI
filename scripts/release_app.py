@@ -296,7 +296,7 @@ def cmd_build(a: argparse.Namespace) -> None:
         "installers": names, "sbom": sbom, "authenticode": bool(a.sign_thumbprint),
         "test_build": bool(a.allow_dirty),
         "host": {"os": platform.system(), "machine": platform.machine()},
-        "toolchain": {"rustc": toolchain(["rustc", "-V"], app_path) if a.platform == "windows" else "rust:1.88-bookworm (builder image)",
+        "toolchain": {"rustc": toolchain(["rustc", "-V"], app_path) if a.platform == "windows" else "rust:1.93-bookworm (builder image)",
                       "node": toolchain([tool("node"), "-v"], app_path) if a.platform == "windows" else "node:22-bookworm-slim (builder image)",
                       "linux_builder_image": builder},
     }

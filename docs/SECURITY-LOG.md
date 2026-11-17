@@ -9,6 +9,7 @@
   - A deny-by-default licence allow-list runs before every installer build, and the licence texts ship inside the installers.
   - Multi-arch images carry BuildKit SLSA provenance and SBOMs, re-attached as attestations signed with the project key, and the index plus every manifest is signed.
   - `sign --dir` refuses folders outside `dist/`.
+  - `publish` refuses to start unless the passphrase unlocks the key and the key matches `cosign.pub`, so a wrong passphrase can no longer leave an unsigned image in the registry (fail closed, NIST SI-7). Found on the first PC run: test image `ghcr.io/shatoshinakamoto/p2p-ai-test-gateway:v0.1.0-rc.1` was pushed unsigned and must not be used.
 - **Accepted risk (Pheonix, 2026-11-17):** Windows installers are not Authenticode-signed for now. Users see a SmartScreen warning and must check `SHA256SUMS` with the published key. Review when a certificate (Azure Artifact Signing or OV/EV) is bought.
 - **Accepted risk:** the PC is the trusted builder for apps and images (same as the Docker release); provenance `mode=max` records build arguments, and none of ours are secret.
 - **Why it is secure now:** integrity and origin of each download can be checked with the project key (NIST SI-7, SLSA); builds trace to a tagged commit (CM-2); licences are gated (SR-3).

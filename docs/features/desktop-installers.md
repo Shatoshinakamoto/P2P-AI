@@ -104,7 +104,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | Tauri CLI / bundler | `@tauri-apps/cli` 2.12.4 (package-lock) | Builds the installers; downloads NSIS and WiX on first Windows use | Not re-checked in this change (no new version); `npm audit` is part of the release gates |
-| rust image | `rust:1.88-bookworm@sha256:af306c...` (already used by the Rust gateway) | Linux build toolchain | Same pin as the gateway images; scanned there |
+| rust image | `rust:1.93-bookworm@sha256:7c4ae6...` (Tauri 2.12 needs Rust 1.90+; the Rust gateway's 1.88 pin failed on the first PC build) | Linux build toolchain | New pin 2026-11-17; `trivy image` of the builder is pending the next PC run |
 | node image | `node:22-bookworm-slim@sha256:5ec23b...` (already used by the sandbox images) | Node for the Linux build | Same pin as the sandbox images |
 | syft, cosign | pins in `scripts/release.py` | SBOM, signing | See [release-process.md](release-process.md) section 5 |
 | gh CLI | the operator's install | Draft release and upload | The operator's own; not pinned by this project |
@@ -123,7 +123,7 @@ No new library dependency. The licence results are in [files/licence-review.md](
   the network on the build machine.
 * **The installed desktop app still needs a setup folder** (`deploy/volunteer`) from a checkout or a release
   archive; it is not bundled yet.
-* The Linux builder uses Rust 1.88; if a dependency raises its minimum Rust version, bump the pin.
+* The Linux builder uses Rust 1.93; if a dependency raises its minimum Rust version, bump the pin.
 
 ## 7. Troubleshooting
 

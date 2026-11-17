@@ -419,6 +419,26 @@ def require_password() -> dict[str, str]:
     return dict(os.environ)
 
 
+def check_key(kd: Path, env: dict[str, str]) -> None:
+    """Fail early unless COSIGN_PASSWORD unlocks cosign.key and it matches cosign.pub.
+
+    `publish` pushes before it signs, so a wrong passphrase used to leave an unsigned image in the
+    registry (found on the first PC run, 2026-11-17). This decrypts the key in the pinned cosign
+    container (no network) and compares the public key it derives with cosign.pub, before anything
+    is built or pushed.
+    Security: fail closed (NIST SI-7); the passphrase goes to cosign by name only (CWE-214).
+    """
+    if not (kd / "cosign.key").is_file() or not (kd / "cosign.pub").is_file():
+        raise ReleaseError(f"no cosign.key / cosign.pub in {kd}; run `release.py keygen` first")
+    try:
+        derived = tool_run("cosign", ["public-key", "--key", "/keys/cosign.key"], [(kd, "/keys", True)],
+                           env_names=("COSIGN_PASSWORD",), child_env=env)
+    except ReleaseError:
+        raise ReleaseError("COSIGN_PASSWORD does not unlock cosign.key (wrong passphrase?); nothing was pushed") from None
+    if "".join(derived.split()) != "".join((kd / "cosign.pub").read_text(encoding="utf-8").split()):
+        raise ReleaseError("cosign.key does not match cosign.pub in the key directory; nothing was pushed")
+
+
 def key_dir(path: str) -> Path:
     """Resolve the key directory and refuse one inside the repository (CWE-540)."""
     kd = Path(path).expanduser().resolve()
@@ -652,6 +672,7 @@ def cmd_publish(a: argparse.Namespace) -> None:
     out, kd = dist_dir(version), key_dir(a.key_dir)
     registry = prefix.split("/")[0]
     env = require_password()
+    check_key(kd, env)  # before any push, so a wrong passphrase never leaves an unsigned image behind
     auth = registry_auth_dir(registry)
     published = []
     platforms = select_platforms(a.platforms)

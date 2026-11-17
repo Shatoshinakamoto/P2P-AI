@@ -553,5 +553,37 @@ class SignDir(unittest.TestCase):
                 R.release_dir(mock.Mock(dir=bad), "v0.1.0")
 
 
+class KeyPreflight(unittest.TestCase):
+    """publish checks the passphrase before pushing anything (unsigned image left behind on 2026-11-17)."""
+
+    PUB = "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n"
+
+    def _kd(self, d):
+        kd = Path(d)
+        (kd / "cosign.key").write_text("encrypted")
+        (kd / "cosign.pub").write_text(self.PUB)
+        return kd
+
+    def test_match_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(R, "tool_run", return_value=self.PUB.replace("\n", "\r\n")):
+                R.check_key(self._kd(d), {})
+
+    def test_wrong_passphrase_or_other_key_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            kd = self._kd(d)
+            with mock.patch.object(R, "tool_run", side_effect=R.ReleaseError("decryption failed")):
+                with self.assertRaisesRegex(R.ReleaseError, "nothing was pushed"):
+                    R.check_key(kd, {})
+            with mock.patch.object(R, "tool_run", return_value=self.PUB.replace("AAAA", "BBBB")):
+                with self.assertRaisesRegex(R.ReleaseError, "does not match"):
+                    R.check_key(kd, {})
+
+    def test_missing_key_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(R.ReleaseError):
+                R.check_key(Path(d), {})
+
+
 if __name__ == "__main__":
     unittest.main()
