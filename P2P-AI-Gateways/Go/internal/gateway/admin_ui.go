@@ -421,6 +421,8 @@ var configSchema = []configSetting{
 	{"CONTEXT_POOL_EMBED_MODEL", "agents", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},
 	{"CONTEXT_POOL_SIZE", "agents", "enum", "standard", nil, nil, []string{"standard", "large"}, "Context pool size preset. standard = today's limits (64 MiB of text, 20,000 chunks and vectors, 10,000 files per project). large = 100 to 500 MB codebases (512 MiB, 120,000 chunks and vectors, 50,000 files, 3 h builds) for machines with 64 GB+ unified memory. large needs CONTEXT_POOL."},
 	{"MCP_ENDPOINT", "agents", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
+	// SECURITY: sandbox tools for MCP clients run code; off by default, each such call waits for an approval.
+	{"MCP_EXEC", "agents", "bool", "false", nil, nil, nil, "MCP sessions opened with ?access=exec may call sandbox tools (run_command, run_tests, ...); every call that runs code waits for an approval of the session's key (/v1/projects/{id}/mcp/approvals). Needs MCP_ENDPOINT and EXEC."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
