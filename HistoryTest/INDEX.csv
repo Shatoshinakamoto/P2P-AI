@@ -1048,3 +1048,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091151Z_desktop_b26bdac,2026-11-17T09:11:51Z,desktop,b26bdac,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke"
 2026-11-17_091208Z_desktop_25e6672,2026-11-17T09:12:08Z,desktop,25e6672,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)"
 2026-11-17_091232Z_desktop_e58ac0e,2026-11-17T09:12:32Z,desktop,e58ac0e,567,cloud container,pass,17,0,0,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)"
+2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"

@@ -374,7 +374,7 @@ this crate.
 
 * `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
 
-* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); `tests/security_live.rs` (ignored by default) on output captured from a real PC stack passes ([run](../../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). Real proxy lines use kind `http` or `connect`, and a refused request can have host `-`.
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
