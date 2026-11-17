@@ -1,3 +1,13 @@
+## 2026-11-17 — Go gateway: universal account tokens (ADR-030 A2a) and Go 1.27.4 toolchain pin
+- **Type:** hardening (new opt-in sign-in path with its controls) and CVE remediation (toolchain)
+- **CVE / CWE / advisory:** Go standard library advisories reachable with Go 1.26.0, among them GO-2026-6859 (net/http, fixed in 1.26.11) and GO-2026-6809 (crypto/x509, fixed in 1.26.10); 31 in all per govulncheck. CWE-269, CWE-294, CWE-307, CWE-319, CWE-321, CWE-347, CWE-359, CWE-636, CWE-862.
+- **Severity:** CVSS not looked up for each advisory; KEV not checked. The pin removes the whole set, and the images already built with Go 1.27.4.
+- **Affected:** `P2P-AI-Gateways/Go/go.mod`; `internal/gateway/{accounts_accept.go,server.go,core.go,config.go,admin_ui.go,assets/admin.js}`.
+- **What changed:** `toolchain go1.27.4` in `go.mod`, so the go command fetches a patched toolchain when the local one is older. Account tokens are accepted only with `GATEWAY_ACCOUNTS_ACCEPT=on`, only from homes pinned with their Ed25519 key, and only with the audience set to this gateway's unique, non-default `GATEWAY_ID`. Scopes are checked per route on an allow-list, and account keys are always role user. The key secret is derived with HMAC-SHA-256 from a separate 32+ character secret. Failures count toward the IP lockout, and the gateway fails closed when shared state is down.
+- **Accepted risk:** until A2b there is no push revocation: a disabled account keeps working at gateways for at most the 5-minute token life. The operator can delete the `acct u_…` key at once.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7); signed, audience-bound, short-lived tokens (RFC 9068, NIST IA-5, SC-13); a patched toolchain (NIST SI-2). Implemented controls, not a compliance assessment.
+- **Verification:** [full module, first run failed 2 schema tests](../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md), [full module pass](../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md), [e2e 14 of 14](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md), [govulncheck clean](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md).
+
 ## 2026-11-17 — Web app: style-src-attr 'none'; Next.js 16.4.6
 - **Type:** hardening, CVE remediation (dependency)
 - **CVE / CWE / advisory:** GHSA-mfr8-8qww-v76h (Next.js, information disclosure across root params through `unstable_cache` with `'use cache'`). CWE-79 family (CSS injection), ASVS V14.4.3.

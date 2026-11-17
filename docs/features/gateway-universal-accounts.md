@@ -109,5 +109,6 @@ no vulnerabilities (2026-11-17).
 
 ## 8. Test evidence
 
-See the CHANGELOG entry of 2026-11-17 "Go gateway accepts universal account tokens" for the run folders: unit and
-attack tests, the full Go gateway module suite, and the end-to-end run with the real account service and gateway.
+* Unit and attack tests (`TestAccount*` in `accounts_accept_test.go`) inside the full Go gateway module run: [first run, 2 schema tests failed and were fixed](../../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md), [pass](../../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md).
+* Real gateway and real account service, 14 of 14: [run](../../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md).
+* `govulncheck` with the pinned toolchain, no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md).

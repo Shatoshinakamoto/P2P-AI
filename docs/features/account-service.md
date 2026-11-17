@@ -6,7 +6,7 @@
 * **Command reference:** [commands/p2p-accounts.md](../commands/p2p-accounts.md). Data files:
   [files/account-service-data.md](../files/account-service-data.md). Smoke test:
   [commands/account-service-smoke.md](../commands/account-service-smoke.md).
-* **Next:** A2, where the Go gateway accepts these tokens and the hub announces the service's key. A3 adds sign-in to the apps.
+* **Next:** A2a is built: the Go gateway accepts these tokens ([gateway-universal-accounts.md](gateway-universal-accounts.md)). A2b: the hub announces the service's key. A3: sign-in in the apps.
 
 ## 1. Overview
 
