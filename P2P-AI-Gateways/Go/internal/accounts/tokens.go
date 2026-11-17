@@ -220,7 +220,7 @@ func strictJSON(b []byte, v any) error {
 // ValidAudience allows the issuer itself or a gateway id: 3-128 characters of a-z, 0-9, '.', '_',
 // ':' and '-', starting with a letter or digit (CWE-20).
 //
-// TODO(security): phase A2 limits audiences to gateways the hub lists as approved members.
+// With ACCOUNTS_AUDIENCES=hub, Service.checkGrant also limits gateway audiences to the ones the hub lists (hub.go, A2b).
 func ValidAudience(aud, issuer string) bool {
 	if aud == issuer {
 		return true

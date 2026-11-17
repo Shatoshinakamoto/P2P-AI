@@ -1,3 +1,16 @@
+## 2026-11-17 - Federation hub carries universal accounts to members (ADR-030 phase A2b)
+
+### Added
+- Federation hub: `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` and `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY` (or `_FILE`). The hub announces the account service beside it to approved members in a signed `fed_accounts` command, binds each member's `GATEWAY_ID` (`accounts_audience`), lists those ids at the service every 5 s, and passes revocations on through the heartbeat. A member needs only `GATEWAY_ACCOUNTS_ACCEPT=on` and its accounts key, with no `GATEWAY_ACCOUNTS_HOMES` ([feature](features/gateway-universal-accounts.md) section 9, [settings](configuration/gateway-compose.md)). Both settings are in the settings schema, so the desktop app's Gateway settings page shows them.
+- Account service: `ACCOUNTS_HUB_KEY_FILE` turns on `PUT /v1/hub/audiences` and `GET /v1/hub/revocations` for the hub; `ACCOUNTS_AUDIENCES=hub` issues gateway tokens only for the gateways the hub lists ([command](commands/p2p-accounts.md), [feature](features/account-service.md)).
+- Gateways refuse tokens issued at or before a revocation (account disabled, deleted, password changed). The hub applies its own at once.
+- `scripts/hub_accounts_e2e.py` ([command](commands/hub-accounts-e2e.md)).
+
+### Tests
+- Full Go module with the new hub, member and account service tests: pass ([run](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md)).
+- Real account service, hub and member: 13 of 13; disable to refusal took 4.0 s ([run](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md)). A2a script 14 of 14 ([run](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md)); account service smoke 25 of 25 ([run](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md)).
+- `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
+
 ## 2026-11-17 - Go gateway accepts universal account tokens (ADR-030 phase A2a); Go 1.27.4 pinned
 
 ### Added
