@@ -1,0 +1,143 @@
+# deploy/compose.punch-test.yml -- TEST ONLY: hole punching through two NATs (ADR-026 phase 2), driven by
+# scripts/punch_nat_e2e.py (docs/commands/punch-nat-e2e.md).
+#
+#   "internet" wan 198.18.0.0/24 (RFC 2544 benchmark range: not private, never routed on the real internet)
+#     relay       198.18.0.10  p2preach relay, STUN on the same port
+#     router-a    198.18.0.21  NAT for lan-a (MASQUERADE: port-preserving, endpoint-dependent filtering)
+#     router-b    198.18.0.22  NAT for lan-b (PUNCH_TEST_NAT_B_FLAGS=--random-fully makes it symmetric)
+#   lan-a 10.81.1.0/24: netns-a 10.81.1.10 routes through router-a; agent-a (p2preach serve) and web-a
+#     (the stand-in gateway port, busybox httpd on 127.0.0.1:9000) share its network namespace
+#   lan-b 10.81.2.0/24: netns-b 10.81.2.10 routes through router-b; agent-b (p2preach dial, listening on
+#     127.0.0.1:18090) shares it; the driver runs wget in netns-b
+#
+# The two LANs have no route to each other except through the routers' public addresses, so a direct path exists
+# only if the punch opens both NATs. The relay path always works and is the fallback.
+#
+# Inputs: PUNCH_TEST_ID (the gateway id that `keygen` printed), PUNCH_TEST_NAT_B_FLAGS (empty or --random-fully).
+# Keys and certificates are throw-away, made inside volumes by one-shot services, never on the host.
+#
+# Security: the agents run the real p2p-ai/reach image, non-root (UID 10008), no capabilities, read-only root, no new
+# privileges (CIS Docker 5.3, 5.12, 5.25). Only routers and namespace holders get NET_ADMIN (routing and NAT inside
+# their own network namespace; TEST ONLY). TLS to the relay is verified with the throw-away CA; QUIC is verified
+# against the gateway's own key (internal/reach/punch.go). Nothing is published on the host.
+name: p2p-punch-test
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  mem_limit: 128m
+  pids_limit: 64
+
+x-helper: &helper
+  image: p2p-ai/punch-test:dev
+  build: { context: .., dockerfile: deploy/Dockerfile.punch-test }
+
+services:
+  # One-shot: a P-256 certificate for relay.test, readable by the relay's UID only. TEST ONLY.
+  tls-init:
+    <<: *helper
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    network_mode: none
+    restart: "no"
+    volumes: ["punch_tls:/tls"]
+    entrypoint: ["sh", "-c", "test -s /tls/relay.pem || { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=relay.test -addext subjectAltName=DNS:relay.test -days 1 -keyout /tls/relay.key -out /tls/relay.pem 2>/dev/null && chown 10008:10008 /tls/relay.key && chmod 600 /tls/relay.key && chmod 644 /tls/relay.pem; }"]
+
+  # One-shot: the gateway's key, made by p2preach itself (O_EXCL, 0600) in its volume; prints the id and relay name.
+  keygen:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress, target: reach }
+    network_mode: none
+    restart: "no"
+    volumes: ["gw_key:/key"]
+    command: ["keygen", "--out", "/key/gw.key"]
+
+  relay:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    depends_on: { tls-init: { condition: service_completed_successfully } }
+    command: ["relay", "--listen", ":8443", "--name", "relay.test", "--cert", "/t/relay.pem", "--key", "/t/relay.key"]
+    volumes: ["punch_tls:/t:ro"]
+    networks: { wan: { ipv4_address: 198.18.0.10 } }
+
+  router-a:
+    <<: *helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls: { net.ipv4.ip_forward: "1" }
+    tmpfs: [/run]
+    read_only: true
+    networks: { wan: { ipv4_address: 198.18.0.21 }, lan-a: { ipv4_address: 10.81.1.2 } }
+    # Inbound traffic with no conntrack entry reaches the router itself, which has no listener: only replies to
+    # what lan-a sent (and punched) get through, like a home router.
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.1.0/24 -d 198.18.0.0/24 -j MASQUERADE && exec sleep 2147483647"]
+
+  router-b:
+    <<: *helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls: { net.ipv4.ip_forward: "1" }
+    tmpfs: [/run]
+    read_only: true
+    networks: { wan: { ipv4_address: 198.18.0.22 }, lan-b: { ipv4_address: 10.81.2.2 } }
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.2.0/24 -d 198.18.0.0/24 -j MASQUERADE ${PUNCH_TEST_NAT_B_FLAGS:-} && exec sleep 2147483647"]
+
+  netns-a:
+    <<: *helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    depends_on: [router-a]
+    extra_hosts: ["relay.test:198.18.0.10"]
+    networks: { lan-a: { ipv4_address: 10.81.1.10 } }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.81.1.2 && exec sleep 2147483647"]
+
+  web-a:
+    <<: [*hardening, *helper]
+    user: "65534:65534"
+    network_mode: service:netns-a
+    tmpfs: ["/www:uid=65534,gid=65534"]
+    entrypoint: ["sh", "-c", "head -c 4194304 /dev/urandom > /www/blob && exec httpd -f -p 127.0.0.1:9000 -h /www"]
+
+  agent-a:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    depends_on: [netns-a, web-a, relay]
+    network_mode: service:netns-a
+    volumes: ["gw_key:/key:ro", "punch_tls:/t:ro"]
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/key/gw.key", "--ca", "/t/relay.pem",
+              "--forward", "8090=127.0.0.1:9000"]
+
+  netns-b:
+    <<: *helper
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    depends_on: [router-b]
+    extra_hosts: ["relay.test:198.18.0.10"]
+    networks: { lan-b: { ipv4_address: 10.81.2.10 } }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.81.2.2 && exec sleep 2147483647"]
+
+  agent-b:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    depends_on: [netns-b, relay]
+    network_mode: service:netns-b
+    volumes: ["punch_tls:/t:ro"]
+    command: ["dial", "--relay", "https://relay.test:8443/", "--to", "${PUNCH_TEST_ID:?run keygen first}.reach.p2p-ai.invalid:8090",
+              "--listen", "127.0.0.1:18090", "--ca", "/t/relay.pem"]
+
+networks:
+  wan: { ipam: { config: [{ subnet: 198.18.0.0/24 }] } }
+  # Not `internal`: Docker's isolation rules for internal networks would also drop the bridged packets that go to the
+  # router. The namespace holders replace Docker's default route with their router, and the containers that share
+  # their namespace have no capability to change it back.
+  lan-a: { ipam: { config: [{ subnet: 10.81.1.0/24 }] } }
+  lan-b: { ipam: { config: [{ subnet: 10.81.2.0/24 }] } }
+
+volumes:
+  punch_tls: {}
+  gw_key: {}

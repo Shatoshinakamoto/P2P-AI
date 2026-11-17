@@ -182,8 +182,9 @@ p2preach serve --relay https://relay.example.org:8443/ --key-file /data/discover
 
 ## Build
 
-`cd P2P-AI-Nodes/Go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" ./cmd/p2preach`. It uses the standard library
-only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH=amd64`.
+`cd P2P-AI-Nodes/Go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" ./cmd/p2preach`. Since 0.3.0 it
+imports quic-go v0.65.0 (with golang.org/x/crypto v0.59.0, x/net v0.62.0, x/sys v0.50.0), downloaded by `go build`
+and checked against `go.sum`. A Windows binary: add `GOOS=windows GOARCH=amd64`.
 
 ## Test evidence
 
