@@ -1,3 +1,11 @@
+## 2026-11-17 - Universal accounts design (ADR-030, proposed)
+
+Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, the IDE and TandemForge (2026-11-17).
+
+### Added
+- [features/universal-accounts-design.md](features/universal-accounts-design.md): home account service beside a hub, browser sign-in with PKCE, 5-minute tokens for one gateway with pairwise subjects, encrypted temporary copies on visited gateways (key in memory, purged after 24 h), changes pushed back within seconds with conflicts kept as versions, git history with quotas, proposed gateway settings, threat model, phases A0-A7 and choices U1-U6.
+- ADR-030 (proposed) in [DECISIONS.md](DECISIONS.md); the IDE plan's section 13 links the design.
+
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 
 ### Added

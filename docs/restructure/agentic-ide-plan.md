@@ -227,3 +227,6 @@ Questions the design has to answer before any code:
 Recommendation: give this its own design thread and ADR after the IDE's first phases, since it changes the gateway,
 the hub and the web app, not just the IDE.
 
+**Update 2026-11-17:** the design is now [features/universal-accounts-design.md](../features/universal-accounts-design.md)
+(ADR-030, proposed), with choices U1 to U6 for the maintainer.
+
