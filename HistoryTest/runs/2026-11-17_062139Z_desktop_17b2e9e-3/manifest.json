@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba0c5c8696aab4770d6061bb9bd99685ac25d30cd1c62fab21a52195202d7265",
+   "size": 3171
+  },
+  "artifacts/01-hub-empty.jpg": {
+   "sha256": "8c211432c9144aa9def4ae34a0e8011cdebd6c868d08937b78f12c54dbb34dd9",
+   "size": 77465
+  },
+  "artifacts/02-cluster-made.jpg": {
+   "sha256": "590eee1efc4aa9efea83fa6e79d5976ecedac37ac301e372eeafba6f0ff3fd63",
+   "size": 74756
+  },
+  "artifacts/03-cluster-listed.jpg": {
+   "sha256": "aa960a2b5193d3c0034ab482b613704f29943c21845648f2cd83945d03429b83",
+   "size": 75251
+  },
+  "artifacts/04-cluster-listed-2.jpg": {
+   "sha256": "8a7a2ca5afce63373492cb5c770a995d3c3eac2ce1f636eb761a8d317bc6f3e3",
+   "size": 76289
+  },
+  "artifacts/05-token-written-member-waiting.jpg": {
+   "sha256": "2bacf5288a278bf336ad36901ca3a0528cd6529cdaaea84fea9691e9c5366540",
+   "size": 87082
+  },
+  "artifacts/06-level-trusted-approve-shown.jpg": {
+   "sha256": "fcb68b627297b20979e0b306c9de66a519b77d11ffcfc2b555f2be23beb27d90",
+   "size": 88229
+  },
+  "artifacts/07-member-trusted.jpg": {
+   "sha256": "251f3c3b67266cc23cffaf72dcb594198e1769a8de1aee52ff744cf76af765d4",
+   "size": 80981
+  },
+  "artifacts/08-member-moved-token-used.jpg": {
+   "sha256": "077db758560f93a193a8b7ccddee72fe99a38d90185d14a7d20c8125a6ef522f",
+   "size": 82990
+  },
+  "artifacts/09-member-revoked-token-revoked.jpg": {
+   "sha256": "af40ffcb83babfd89e0b1372313fb3ca85a22da9f62e763ad3330fa8333715a3",
+   "size": 80659
+  },
+  "artifacts/10-cluster-deleted.jpg": {
+   "sha256": "3897604c1e20911f27f2f5c0bca22cce5764b332895bb16cb9b5fd5c1f77f47e",
+   "size": 99208
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "420cda760c5bcdfe445281506b1a0186694e7c9dee0cdf0089c690085ecb0d4c",
+   "size": 130
+  },
+  "logs/dk19-hub.txt": {
+   "sha256": "f4d8f66063b99bdeeae00f8da36126e6c92e2204b90e730a997ad408ce35e419",
+   "size": 11693
+  },
+  "logs/dk19-member.txt": {
+   "sha256": "adc7389ae9e69389b322984d02f6ab673bc6d236d263bb3f85901bd5ac9fb348",
+   "size": 473
+  },
+  "results/summary.txt": {
+   "sha256": "bae88d432a9cf3c6559d73f542d86d2af91ba517e040f0a276dd626e56cabeae",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d041245a69579608485ea7590cad79e68983722e8705bc34c1ce1c6589cd553b",
+  "run_id": "2026-11-17_062139Z_desktop_17b2e9e-2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #533",
+  "collected_utc": "2026-11-17T06:21:39Z",
+  "commit": "17b2e9e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:21:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_062139Z_desktop_17b2e9e-3",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dk19-hub.txt": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC window check of the Federation page against a real hub and member gateway",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

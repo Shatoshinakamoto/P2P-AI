@@ -1,0 +1,69 @@
+2026/11/17 00:55:26 federation hub on (hub_id=dk19-hub hub_public_key_hex=072146d0836d882e750a1b97cc9829de2a74a5ef0df121518adc95943d911396)
+2026/11/17 00:55:26 p2p-gateway listening on 127.0.0.1:18443
+2026/11/17 00:55:26 tls certificate loaded (subject="127.0.0.1" not_after=2026-11-20T05:54:55Z)
+2026/11/17 00:55:26 federation hub listening on 127.0.0.1:18444 (hub_id=dk19-hub hub_public_key_hex=072146d0836d882e750a1b97cc9829de2a74a5ef0df121518adc95943d911396)
+2026/11/17 01:13:24 WARN request request_id=req-3e25b6fc1ce0f4e0 method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:13:24 INFO request request_id=req-4edb0746c8c880a5 method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:24 INFO request request_id=req-10b3ef6e8f7f0070 method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:24 WARN request request_id=req-0a1de9eb3bf93bdc method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:13:24 INFO request request_id=req-e25bfcb918f1395f method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:24 INFO request request_id=req-2214af3d4ec234d4 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:40 INFO federation_hub event=cluster_created member_id="" by=admin-root cluster=eu-west
+2026/11/17 01:13:40 INFO request request_id=req-f6de2fbf161446cf method=POST route=admin path=/v1/admin/federation/clusters status=201 duration_ms=47 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:40 WARN request request_id=req-d633f4f9b02d8a34 method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:13:40 INFO request request_id=req-643e8163852ad175 method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:40 INFO request request_id=req-0d699c94125d9d1d method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:40 WARN request request_id=req-ade65c396388775f method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:13:40 INFO request request_id=req-b059ede15f54644b method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:40 INFO request request_id=req-fd4dcf28d84307d3 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:58 INFO federation_hub event=token_created member_id="" by=admin-root token_id=[REDACTED:secret]
+2026/11/17 01:13:58 INFO request request_id=req-eefe5f5a2e9b5d0c method=POST route=admin path=/v1/admin/federation/tokens status=201 duration_ms=47 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:58 INFO request request_id=req-19787cdb8b5905d0 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:13:58 INFO request request_id=req-3a5456bc3f4c6c53 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:09 INFO federation_hub event=member_joined member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a software=p2p-gateway-go status=pending
+2026/11/17 01:14:09 federation hub: member c9d26627648dc65f928027eecfd34f074f6dfa4a is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/17 01:14:13 WARN request request_id=req-266b8ab8930f9074 method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:13 INFO request request_id=req-9250597610eef373 method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:13 INFO request request_id=req-2144447ed2b6f9fe method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:13 WARN request request_id=req-e1813740ed8482f4 method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:13 INFO request request_id=req-f107f2779ea7c0e3 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:13 INFO request request_id=req-5b282e55a547861f method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:38 INFO federation_hub event=member_approved member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a by=admin-root trust=trusted
+2026/11/17 01:14:38 INFO request request_id=req-9999f6c35b01db97 method=POST route=admin path=/v1/admin/federation/members/approve status=200 duration_ms=28 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:38 WARN request request_id=req-4e9fcd50cdd958f0 method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:38 INFO request request_id=req-a5195cb674062bca method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:38 INFO request request_id=req-4bb8dde141824286 method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:38 WARN request request_id=req-a72f48f183f4a7e5 method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:38 INFO request request_id=req-bcbb6aa7f77be958 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:38 INFO request request_id=req-0c2c772a11bfe142 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:51 INFO federation_hub event=member_moved member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a by=admin-root cluster=eu-west
+2026/11/17 01:14:51 INFO request request_id=req-14126f27ab33db32 method=POST route=admin path=/v1/admin/federation/members/cluster status=200 duration_ms=26 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:51 WARN request request_id=req-780a1b691bfde2ac method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:51 INFO request request_id=req-5bb833de5c327924 method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:51 INFO request request_id=req-c1ef55c225aafa30 method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:51 WARN request request_id=req-2b6d26ae0dff0e72 method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:14:51 INFO request request_id=req-a9b08da48fac0ad7 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:14:51 INFO request request_id=req-b5bec2c369526464 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:07 INFO federation_hub event=member_revoked member_id=c9d26627648dc65f928027eecfd34f074f6dfa4a by=admin-root
+2026/11/17 01:15:07 INFO request request_id=req-cc14acfeabaf73ed method=DELETE route=admin path=/v1/admin/federation/members/c9d26627648dc65f928027eecfd34f074f6dfa4a status=200 duration_ms=19 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:07 WARN request request_id=req-517017f050923518 method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:15:07 INFO request request_id=req-898942bf3d53fd69 method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:07 INFO request request_id=req-d1ed79a047f35640 method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:07 WARN request request_id=req-7f1a35c316b0632e method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:15:07 INFO request request_id=req-0fafd008a4eb5021 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:07 INFO request request_id=req-faf45858c91519bb method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:15:09 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:15:10 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:15:12 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:15:18 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:15:29 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:15:47 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:16:24 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 01:16:27 INFO federation_hub event=cluster_deleted member_id="" by=admin-root cluster=eu-west
+2026/11/17 01:16:27 INFO request request_id=req-c40c4ed1147cdb0e method=DELETE route=admin path=/v1/admin/federation/clusters/eu-west status=200 duration_ms=22 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:16:27 WARN request request_id=req-dabc2919a8b6599e method=GET route=admin path=/v1/admin/federation status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:16:27 INFO request request_id=req-cc7a14b4d65e658d method=GET route=admin path=/v1/admin/federation/hub status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:16:27 INFO request request_id=req-5e6dd2fa3d6ee762 method=GET route=admin path=/v1/admin/federation/members status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:16:27 WARN request request_id=req-7a74aae686a65063 method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 01:16:27 INFO request request_id=req-6e9a5087af526a86 method=GET route=admin path=/v1/admin/federation/tokens status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 01:16:27 INFO request request_id=req-dd1d19f106c20683 method=GET route=admin path=/v1/admin/federation/clusters status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e7b4ecfd733f2e9d7e419238c066b42d8bdc88f089dcae386548fcd3cb29de9",
+   "size": 1799
+  },
+  "command.txt": {
+   "sha256": "9a7458369907f6bc4c10bc54bf214b6b56ae4c87cdafea48b47a9325b720a9eb",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "407f93be4070572ef8ab9bf9e3898e4b0d8aa6f56ce52a86cd23320c186908f9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "cdecbd67a2e6297ec3b218eb347af918ef4a10c86dc51ed2c7219983d1f5eca7",
+   "size": 102
+  },
+  "results/summary.txt": {
+   "sha256": "43de87b83015ffc7c096a0c8eadeedf095d13b9d925874354cee4f53cea96529",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "413205d919390693bac4cc42c22a4f767db52cb4a306f0c42476e12f117c87b3",
+  "run_id": "2026-11-17_051719Z_desktop_6511d9c"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #533",
+  "collected_utc": "",
+  "commit": "e05a099e7cc8dc94cc26a833f0ab91ee345910f7",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:20:05Z",
+  "dirty": false,
+  "duration_s": 12.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_062005Z_desktop_e05a099",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

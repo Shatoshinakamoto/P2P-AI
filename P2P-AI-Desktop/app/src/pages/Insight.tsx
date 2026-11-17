@@ -6,18 +6,23 @@
  * key, cuts every string and caps every list. Node names, member labels and mission goals are other people's text;
  * they are rendered as React text only (CWE-79). What the operator types here (a model name, a trust level, proposed
  * settings) is checked again in Rust before anything is sent (CWE-20).
- * Security: read-only pages, with one exception. The scheduler explanation and the settings check are dry runs that
+ * Federation (admin port step 3) also changes things: approve, revoke and move member gateways, make and delete
+ * clusters, make and revoke join tokens, and leave a hub. Each asks first (NIST AC-3), revoking and leaving in red;
+ * Rust checks every value with the gateway's own patterns (CWE-20). A new join token goes from Rust straight into a
+ * new owner-only file the operator names and never reaches this page (CWE-522).
+ * Security: the other pages are read-only, with one exception. The scheduler explanation and the settings check are dry runs that
  * reserve and save nothing. "Save to this setup" writes the setup folder's gateway-settings.env, and only after the
  * gateway accepts the whole merged set; Rust refuses secret, Compose-managed and unsafe values (CWE-522, CWE-693, CWE-74)
  * and writes the file atomically (CWE-367). Nothing changes on the running gateway until the operator presses Start.
  * Automatic refresh is opt-in, 5 s apart, and stops when the page closes (CWE-400).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts, view.ts and the shared helpers of Gateway.tsx.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
 import { compact, localTime } from "../view.ts";
 import { Badge, Button, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
+import { useConfirm } from "../components/ui/confirm.tsx";
 import { Controls, jobTone, NO_DIR, Stat, useRead } from "./Gateway.tsx";
 
 const TH = "px-4 py-2.5";
@@ -224,15 +229,70 @@ export function MissionsPage() {
 // ---------------------------------------------------------------- G-13
 
 export function FederationPage() {
+  const app = useApp();
+  const ask = useConfirm();
   const { dir, value: f, load, auto, setAuto } = useRead(ipc.gatewayFederation);
+  const [lists, setLists] = useState<ipc.HubLists | null>(null);
+  const [level, setLevel] = useState<"public" | "trusted">("public");
+  const [cName, setCName] = useState("");
+  const [cLabel, setCLabel] = useState("");
+  const [tLabel, setTLabel] = useState("");
+  const [tPath, setTPath] = useState("");
+  const isHub = !!f?.hub;
+
+  // The hub's tokens and clusters, read whenever the federation view says this gateway is a hub.
+  const loadLists = useCallback(async () => {
+    if (!dir || !isHub) { setLists(null); return; }
+    const r = await ipc.federationLists(dir);
+    if (r.ok) setLists(r.value); else app.fail(r.error);
+  }, [dir, isHub, f]);
+  useEffect(() => { void loadLists(); }, [loadLists]);
+
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
   const none = f && !f.member && !f.hub && !f.discovery;
+  const labelOf = (id: string) => f?.hub?.members.find((m) => m.member_id === id)?.label || `${id.slice(0, 12)}…`;
+
+  /** Runs one change after the operator confirms it, then reads everything again. */
+  /** Returns true when the change was made. */
+  const change = async (q: { title: string; body: string; yes: string; danger?: boolean }, action: ipc.FedAction, id = "", value = "", done = ""): Promise<boolean> => {
+    // SECURITY: every federation change is confirmed first, Cancel is the default (NIST AC-3).
+    if (!(await ask(q))) return false;
+    const r = await ipc.federationChange(dir, action, id, value);
+    if (!r.ok) { app.fail(r.error); return false; }
+    if (done) app.say(done);
+    await load();
+    return true;
+  };
+
+  const makeToken = async () => {
+    const label = tLabel.trim();
+    if (!tPath.trim()) return app.fail("Type the full path for the new token file first.");
+    if (!(await ask({
+      title: `Make a join token${label ? ` for ${label}` : ""}?`,
+      body: "Whoever holds it can ask to join this hub as a member gateway; you still approve it here. It is written once to the file you named, readable only by you.",
+      yes: "Make token",
+    }))) return;
+    const r = await ipc.createFederationToken(dir, label, tPath.trim());
+    if (!r.ok) return app.fail(r.error);
+    app.say(`Join token ${r.value.token_id} written to ${tPath.trim()}.\nSend the file privately to the member gateway's operator; it goes where GATEWAY_FEDERATION_TOKEN_FILE points. Delete your copy once it is sent.`);
+    setTLabel(""); setTPath("");
+    // Read both: the token table and the hub view, whose "Join tokens" count changes too.
+    await Promise.all([loadLists(), load()]);
+  };
+
   return (
     <>
       <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
       {none && <Panel title="Not linked" note="This gateway is not a member of a hub, is not a hub, and does not advertise itself. It serves only its own nodes and keys." />}
       {f?.member && (
-        <Panel title="Member of a hub" note="This gateway lends spare capacity to a hub and takes requests from it, within the limits below.">
+        <Panel title="Member of a hub" note="This gateway lends spare capacity to a hub and takes requests from it, within the limits below."
+          actions={f.member.state !== "left" && (
+            <Button variant="danger" onClick={() => void change({
+              title: "Leave this hub?",
+              body: "The link ends at once and requests from the hub that are running now are cancelled. The gateway remembers it across restarts; joining again needs a new token from the hub.",
+              yes: "Leave hub", danger: true,
+            }, "leave", "", "", "Left the hub.")}>Leave hub</Button>
+          )}>
           <div className="flex flex-wrap gap-3">
             <Stat label="Link" value={f.member.state || "-"} sub={f.member.last_heartbeat_at ? `last heartbeat ${f.member.last_heartbeat_at}` : "no heartbeat yet"} />
             <Stat label="In flight" value={String(f.member.in_flight)} sub={`at most ${f.member.max_concurrent}`} />
@@ -246,23 +306,132 @@ export function FederationPage() {
         </Panel>
       )}
       {f?.hub && (
-        <Panel title="Hub for other gateways" note={`Hub ${f.hub.hub_id}, members join on ${f.hub.listen}. Capacity and labels are what members report.`}>
-          <div className="flex flex-wrap gap-3">
+        <Panel title="Hub for other gateways" note={`Hub ${f.hub.hub_id}, members join on ${f.hub.listen}. Capacity and labels are what members report. Approving lets a member gateway take your users' requests at the level you pick; revoking cuts it off at once.`}>
+          <div className="flex flex-wrap items-end gap-3">
             <Stat label="Members" value={String(f.hub.approved)} sub={`${f.hub.pending} waiting, ${f.hub.revoked} revoked`} />
             <Stat label="Connected now" value={String(f.hub.connected)} />
             <Stat label="Join tokens" value={String(f.hub.tokens)} />
+            <Field label="Level for approvals" hint="trusted: gateways you know; public: anyone. A member gateway is never private." className="ml-auto w-[200px]">
+              <Select value={level} onChange={(e) => setLevel(e.target.value as "public" | "trusted")}>
+                <option value="public">public</option><option value="trusted">trusted</option>
+              </Select>
+            </Field>
           </div>
           {f.hub.members.length > 0 && (
-            <Table min={760} head={["Member", "Status", "Trust", "Link", "Cluster", "Nodes", "In flight"]}>
-              {f.hub.members.map((x) => (
-                <tr key={x.member_id} className="border-t border-line">
-                  <td className={TD}><span className="font-medium">{x.label || "(no label)"}</span><div className="font-mono text-xs text-muted">{x.member_id}</div></td>
-                  <td className={TD}><Badge round tone={x.status === "approved" ? "ok" : x.status === "pending" ? "warn" : "muted"}>{x.status}</Badge></td>
-                  <td className={`${TD} text-muted`}>{x.trust}</td>
-                  <td className={TD}><Badge round tone={x.connected ? "ok" : "muted"}>{x.connected ? "connected" : "offline"}</Badge>{x.last_seen && <div className="text-xs text-muted">{x.last_seen}</div>}</td>
-                  <td className={`${TD} text-muted`}>{x.cluster || "-"}</td>
-                  <td className={TD}>{x.entries}</td>
-                  <td className={TD}>{x.in_flight}</td>
+            <Table min={900} head={["Member", "Status", "Trust", "Link", "Cluster", "Nodes", "In flight", "Action"]}>
+              {f.hub.members.map((x) => {
+                const who = x.label || x.member_id.slice(0, 12);
+                return (
+                  <tr key={x.member_id} className="border-t border-line">
+                    <td className={TD}><span className="font-medium">{x.label || "(no label)"}</span><div className="font-mono text-xs text-muted">{x.member_id}</div></td>
+                    <td className={TD}><Badge round tone={x.status === "approved" ? "ok" : x.status === "pending" ? "warn" : "muted"}>{x.status}</Badge></td>
+                    <td className={`${TD} text-muted`}>{x.trust}</td>
+                    <td className={TD}><Badge round tone={x.connected ? "ok" : "muted"}>{x.connected ? "connected" : "offline"}</Badge>{x.last_seen && <div className="text-xs text-muted">{x.last_seen}</div>}</td>
+                    <td className={TD}>
+                      {x.status === "revoked" || !lists ? <span className="text-muted">{x.cluster || "-"}</span> : (
+                        <Select aria-label={`Cluster of ${who}`} className="h-8 min-w-[120px]" value={x.cluster}
+                          onChange={(e) => void change({
+                            title: `Move ${who} ${e.target.value ? `to ${e.target.value}` : "out of its cluster"}?`,
+                            body: "Requests that pick a cluster reach this member through its new cluster from now on.",
+                            yes: "Move",
+                          }, "move", x.member_id, e.target.value, `${who} moved.`)}>
+                          <option value="">none</option>
+                          {lists.clusters.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                        </Select>
+                      )}
+                    </td>
+                    <td className={TD}>{x.entries}</td>
+                    <td className={TD}>{x.in_flight}</td>
+                    <td className={`${TD} whitespace-nowrap text-right`}>
+                      {/* A waiting member always gets Approve, even when its reported trust already equals the chosen
+                          level (the hub shows "public" before approval); an approved one only when the level differs. */}
+                      {(x.status === "pending" || (x.status !== "revoked" && x.trust !== level)) && (
+                        <Button className="mr-1.5" variant={x.status === "pending" ? "primary" : "default"} aria-label={`${x.status === "pending" ? "Approve" : "Set level"} ${who}`}
+                          onClick={() => void change({
+                            title: `${x.status === "pending" ? "Approve" : "Change the level of"} ${who}?`,
+                            body: `It will take your users' requests that allow ${level} gateways, within the limits it reports.`,
+                            yes: x.status === "pending" ? "Approve" : "Set level",
+                          }, "approve", x.member_id, level, `${who} is ${level}.`)}>
+                          {x.status === "pending" ? "Approve" : `Make ${level}`}
+                        </Button>
+                      )}
+                      {x.status !== "revoked" && (
+                        <Button variant="danger" aria-label={`Revoke ${who}`} onClick={() => void change({
+                          title: `Revoke ${who}?`,
+                          body: "Its link ends and it leaves routing at once; its token stops working. To come back it needs a new token.",
+                          yes: "Revoke", danger: true,
+                        }, "revoke", x.member_id, "", `${who} revoked.`)}>Revoke</Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </Table>
+          )}
+        </Panel>
+      )}
+      {f?.hub && lists && (
+        <Panel title="Clusters" note="Groups of member gateways that requests can ask for by name. Only an empty cluster can be deleted.">
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(ev) => {
+            ev.preventDefault();
+            const name = cName.trim();
+            void change({ title: `Make cluster ${name}?`, body: "An empty cluster; move member gateways into it from the table above.", yes: "Make cluster" },
+              "create_cluster", name, cLabel.trim(), `Cluster ${name} made.`).then((made) => { if (made) { setCName(""); setCLabel(""); } });
+          }}>
+            <Field label="Name" hint="1 to 32 lowercase letters, digits or -, for example eu-west." className="w-[200px]">
+              <TextInput className="font-mono" value={cName} maxLength={32} placeholder="eu-west" onChange={(e) => setCName(e.target.value)} />
+            </Field>
+            <Field label="Label (optional)" hint="At most 64 letters, digits, spaces or . _ : @ -" className="min-w-[200px] flex-1">
+              <TextInput value={cLabel} maxLength={64} placeholder="Europe, west" onChange={(e) => setCLabel(e.target.value)} />
+            </Field>
+            <Button type="submit" disabled={!cName.trim()}>Make cluster</Button>
+          </form>
+          {lists.clusters.length > 0 && (
+            <Table min={560} head={["Cluster", "Members", "", "Action"]}>
+              {lists.clusters.map((c) => (
+                <tr key={c.name} className="border-t border-line">
+                  <td className={TD}><span className="font-mono text-xs">{c.name}</span>{c.label && <div className="text-xs text-muted">{c.label}</div>}</td>
+                  <td className={TD}>{c.members.length ? c.members.map(labelOf).join(", ") : <span className="text-muted">empty</span>}</td>
+                  <td className={TD}>{c.open && <Badge round tone="info">new members join here</Badge>}</td>
+                  <td className={`${TD} text-right`}>
+                    <Button variant="danger" aria-label={`Delete cluster ${c.name}`} disabled={c.members.length > 0}
+                      onClick={() => void change({ title: `Delete cluster ${c.name}?`, body: "It is empty; nothing else changes.", yes: "Delete", danger: true },
+                        "delete_cluster", c.name, "", `Cluster ${c.name} deleted.`)}>Delete</Button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Panel>
+      )}
+      {f?.hub && lists && (
+        <Panel title="Join tokens" note="A member gateway's operator needs one token to ask to join; you still approve the member above. A token is written once to a file you name and is never shown here.">
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Label" hint="Who the token is for, at most 64 letters, digits, spaces or . _ : @ -" className="w-[220px]">
+              <TextInput value={tLabel} maxLength={64} placeholder="lab gateway" onChange={(e) => setTLabel(e.target.value)} />
+            </Field>
+            <Field label="Save as" hint="Full path of a new file, for example C:\Users\you\Documents\lab.p2pfedtoken. It must not exist yet." className="min-w-[260px] flex-1">
+              <TextInput className="font-mono" value={tPath} onChange={(e) => setTPath(e.target.value)} placeholder="full path of the new token file" />
+            </Field>
+            <Button variant="primary" onClick={() => void makeToken()}>Write token file</Button>
+          </div>
+          {lists.tokens.length > 0 && (
+            <Table min={640} head={["Token", "Label", "Used by", "State", "Action"]}>
+              {lists.tokens.map((t) => (
+                <tr key={t.token_id} className="border-t border-line">
+                  <td className={`${TD} font-mono text-xs`}>{t.token_id}</td>
+                  <td className={TD}>{t.label || <span className="text-muted">(no label)</span>}</td>
+                  <td className={TD}>{t.member_id ? labelOf(t.member_id) : <span className="text-muted">unused</span>}</td>
+                  <td className={TD}><Badge round tone={t.revoked ? "muted" : t.member_id ? "ok" : "info"}>{t.revoked ? "revoked" : t.member_id ? "used" : "open"}</Badge></td>
+                  <td className={`${TD} text-right`}>
+                    {!t.revoked && (
+                      <Button variant="danger" aria-label={`Revoke token ${t.token_id}`} onClick={() => void change({
+                        title: `Revoke token ${t.token_id}?`,
+                        body: t.member_id ? "A member gateway joined with it, so that member is revoked too and its link ends at once." : "Nobody can join with it any more.",
+                        yes: "Revoke", danger: true,
+                      }, "revoke_token", t.token_id, "", `Token ${t.token_id} revoked.`)}>Revoke</Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </Table>

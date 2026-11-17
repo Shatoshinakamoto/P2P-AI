@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "baee60b1c88c2f459b2e6ddb5857a42befee606b56a352ae911a85f3ac9a142f",
+   "size": 2260
+  },
+  "command.txt": {
+   "sha256": "485bc7e6dc876d36a39417448707c6b20c470077cc04054873f3138311b30186",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "7bd07810e153c43cfaaffef1fa2d395de6833a18748b8f57388aa1871578f55e",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "53c050464606f9ea0747cfeff8d56e66e966713699a5e8574a58cde1ba296c5b",
+   "size": 3917
+  },
+  "projects/input/live.sh": {
+   "sha256": "2af4a639b9ab2781719ceec4b4a08424b000076ef940e2dd74b049fadaaaddb5",
+   "size": 4947
+  },
+  "results/summary.txt": {
+   "sha256": "63dee721152d816f62715714aa1fdb55f7c1e8d9b58798e8ffab1937ac7df8df",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf4728ac124eb92277d2cd9ed14ca1fe13390917b6b6227ea5b166d963bb738d",
+  "run_id": "2026-11-17_051606Z_desktop_6511d9c"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "6511d9c4f14f3901d79aedc8a056e56c05d89746",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T05:17:19Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_051719Z_desktop_6511d9c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 4
+   },
+   "projects/input/live.sh": {
+    "secret": 7
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core federation controls against a live Go hub and member gateway (TLS)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

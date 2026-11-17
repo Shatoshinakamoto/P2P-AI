@@ -6,6 +6,25 @@
 - **What changed:** every icon is built from one committed logo by a script instead of hand-made binaries; `--check` catches drift. The tray and packaging load only the PNGs shipped in the package by fixed module paths, never a user file, and fall back to the drawn icon on any error. The Node Manager allow-list gains `logo-node.png` (image/png, behind the session check like the other static files); `logo-tray.png` is not served. The generator refuses outputs outside the repositories it was given.
 - **Why it is secure now:** reproducible, reviewable artifacts (NIST SSDF PS.3, SLSA); no untrusted image parsing (CWE-20); static serving stays allow-listed with no path joins from input (CWE-22, NIST AC-3); scripts run with `python3 -I` (CWE-427). No new dependency (Pillow is already pinned with hashes). Unrelated finding while testing: `npm audit` reports GHSA-mfr8-8qww-v76h (moderate) for the website's Next.js 16.4.3; it predates this change and is left for a Next.js bump.
 - **Verification:** [icons, 29 of 29](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md), [website build](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md), node suite ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+## 2026-11-17 — TandemForge: whole missions on a gateway (client side C4a)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** CWE-359, CWE-200, CWE-312, CWE-59, CWE-22, CWE-862, CWE-770, CWE-522 (none)
+- **Severity:** none known
+- **Affected:** TandemForge `p2pai_missions.py` (PR #157); no change in this repository
+- **What changed:** a mission sends the project's tracked files to a gateway (secret names, links, special and unsupported files left out), the gateway runs it on a node copy, and TandemForge approves only writes to that copy and `run_tests` on clean paths. Changed files come back digest-checked as a change set for review, never applied directly. Public gateways need the project's network setting and a separate switch, both off by default.
+- **Why it is secure now:** deny-by-default information flow (NIST AC-4), secrets never sent (CWE-200), path checks both ways (CWE-22), integrity of downloads (NIST SI-7), caps (CWE-770).
+- **Verification:** [suite](../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
+## 2026-11-17 — Desktop app: federation controls
+- **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-117, CWE-209, CWE-400, CWE-522, CWE-532, CWE-732; NIST AC-2(3), AC-3, AU-2, SC-8.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/federation.rs` (new), `core/tests/federation_live.rs` (new, ignored); `app/src-tauri/src/main.rs` (three commands); `app/src/pages/Insight.tsx`, `ipc.ts`.
+- **What changed:** the app can approve, re-level, revoke and move member gateways, make and delete clusters, make and revoke join tokens, and leave a hub. Ids, levels, cluster names and labels are checked against the gateway's own patterns before sending; a cluster name or id can never carry a path piece into a route (CWE-22). The shell accepts only seven fixed actions. A new join token is checked for its shape and written once to a new owner-only file the operator names (never an existing file or a link), and is never returned to the webview or put in an error; if the file cannot be written the token is revoked again.
+- **Why it is secure now:** the admin key and join tokens stay in Rust (CWE-522, CWE-532); input allow-listed (CWE-20); owner-only, create-new file (CWE-59, CWE-732), which the member gateway also requires; the operator confirms every change and revoking or leaving is marked as dangerous (AC-3); a revoke takes effect at once (AC-2(3)); the gateway audits each change (AU-2); labels from other operators are cleaned and bounded (CWE-117, CWE-400); errors carry no internals (CWE-209).
+- **Dependency check:** no new dependency.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md) (unit tests, shell clippy, UI smoke 40 of 40), [run](../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md) (live hub and member over TLS, both phases pass, the hub's audit lines recorded).
+
 ## 2026-11-17 — TandemForge: gateway caps no longer reset on restart
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-400, CWE-732, CWE-20, CWE-59 (none)

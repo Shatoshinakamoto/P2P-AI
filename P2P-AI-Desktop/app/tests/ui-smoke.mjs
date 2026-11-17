@@ -55,6 +55,14 @@ function mock(optionsText) {
       { id: "k-admin", name: "admin", role: "admin", monthly_cap: null, min_trust: "private", total_tokens: 0, requests: 0 },
       { id: "k-team-01", name: "alice", role: "user", monthly_cap: 5000000, min_trust: "trusted", total_tokens: 1240, requests: 3 },
     ],
+    // Federation: one approved member, one waiting member with a hostile label, one token, and a member link.
+    fed: [
+      { member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 },
+      { member_id: "m-9f8e7d6c5b4a", label: "new-gw", status: "pending", trust: "public", connected: true, last_seen: "", cluster: "", entries: 0, in_flight: 0 },
+    ],
+    fedTokens: [{ token_id: "t00000000000a", label: "lab", created_at: 1794800000, created_by: "admin-root", member_id: "m-0a1b2c3d4e5f", revoked: false }],
+    fedMember: { state: "connected", hub_url: "https://hub.example.org:8444", hub_id: "hub-9", member_id: "ab".repeat(20), in_flight: 0, last_error: "",
+      last_heartbeat_at: "2026-11-17T01:00:00Z", monthly_tokens: 1000000, max_concurrent: 4, prompt_tokens: 10, completion_tokens: 20, requests: 2 },
     // Saved gateway settings (gateway-settings.env); the value is hostile text that must stay text.
     saved: [["GATEWAY_ROUTING_MODE", "<b>fast</b>"]],
   };
@@ -134,9 +142,20 @@ function mock(optionsText) {
           { id: "run_0002", key_id: "k9876543210", project_id: "p2", model: "qwen2.5:3b", state: "completed", error: "", steps: 4, max_steps: 8, tool_calls: 5, tokens: 900, tools: [], waiting_tool: "", created_at: 1794840000, finished_at: 1794840100 }] };
         case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
           missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
-        case "gateway_federation": return { member: null, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
-          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: 1, approved: 2, revoked: 0, connected: 1, tokens: 1,
-            members: [{ member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 }] } };
+        case "gateway_federation": return { member: state.fedMember, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
+          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: state.fed.filter((m) => m.status === "pending").length, approved: 2, revoked: 0, connected: 1, tokens: state.fedTokens.filter((t) => !t.revoked).length,
+            members: state.fed } };
+        // Federation writes (admin port step 3): recorded; approve and move change the mock so the page reloads them.
+        case "federation_lists": return { tokens: state.fedTokens, clusters: [
+          { name: "eu", label: "Europe <b>x</b>", members: state.fed.filter((m) => m.cluster === "eu").map((m) => m.member_id), open: true },
+          { name: "us", label: "", members: state.fed.filter((m) => m.cluster === "us").map((m) => m.member_id), open: false }] };
+        case "federation_change": {
+          if (args.action === "approve") state.fed = state.fed.map((m) => m.member_id === args.id ? { ...m, status: "approved", trust: args.value } : m);
+          if (args.action === "move") state.fed = state.fed.map((m) => m.member_id === args.id ? { ...m, cluster: args.value } : m);
+          if (args.action === "leave") state.fedMember = { ...state.fedMember, state: "left" };
+          return null;
+        }
+        case "create_federation_token": { const tk = { token_id: "t00000000000b", label: args.label, created_at: 0, created_by: "", member_id: "", revoked: false }; state.fedTokens = [...state.fedTokens, tk]; return tk; }
         case "gateway_experimental": return { missions_available: true, autopilot_available: false, disabled: false, max_active: 4, max_cycles: 20, max_hours: 8, tokens_per_day: 200000,
           self_training: { paused: true, eval_hours: 6, in_flight: 0, sent: 12, completed: 10, refused: 1, timeouts: 1, scores: [{ model: "qwen2.5:3b", environment: "linux", trust: "trusted", tasks: 10, passed: 8, pass_rate: 0.8, last_at: 1794850000 }] } };
         case "gateway_settings": return { settings: [
@@ -407,7 +426,7 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.locator("main s").count(), 0);
     if (scheme === "dark") await page.screenshot({ path: join(shots, "missions-dark.png"), fullPage: true });
     await page.getByRole("button", { name: "Federation" }).click();
-    await page.getByText("lab <em>west</em>").waitFor();
+    await page.getByText("lab <em>west</em>", { exact: true }).first().waitFor();
     await page.getByText("1 waiting, 0 revoked").waitFor();
     assert.equal(await page.locator("main em").count(), 0);
     await page.getByRole("button", { name: "Experimental" }).click();
@@ -443,6 +462,56 @@ for (const scheme of ["light", "dark"]) {
     assert.deepEqual(sv.args.pairs, [["GATEWAY_ROUTING_MODE", ""]], "Remove saves an empty value");
     if (scheme === "light") await page.screenshot({ path: join(shots, "gwsettings-light.png"), fullPage: true });
   });
+  await check(`${scheme}: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)`, async () => {
+    await page.getByRole("button", { name: "Federation" }).click();
+    await page.getByText("Europe <b>x</b>").waitFor(); // a cluster label stays text (CWE-79)
+    assert.equal(await page.locator("main b").count(), 0);
+    const fed = async () => (await calls()).filter((c) => c.cmd === "federation_change");
+    const before = (await fed()).length;
+    // A waiting member the hub already reports as "public" still gets Approve at level public (PC window check bug).
+    await page.getByRole("button", { name: "Approve new-gw" }).click();
+    await page.getByRole("heading", { name: "Approve new-gw?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.equal((await fed()).length, before, "Cancel changes nothing");
+    await page.getByLabel("Level for approvals").selectOption("trusted");
+    await page.getByRole("button", { name: "Approve new-gw" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+    await page.getByText("new-gw is trusted.").waitFor();
+    let c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id, c.value], ["approve", "m-9f8e7d6c5b4a", "trusted"]);
+    await page.getByLabel("Cluster of new-gw").selectOption("us");
+    await page.getByRole("dialog").getByRole("button", { name: "Move" }).click();
+    await page.getByText("new-gw moved.").waitFor();
+    c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id, c.value], ["move", "m-9f8e7d6c5b4a", "us"]);
+    // The eu cluster has a member, so it cannot be deleted; us now has one too.
+    assert.ok(await page.getByRole("button", { name: "Delete cluster eu" }).isDisabled());
+    await page.getByLabel("Name").fill("asia");
+    await page.getByRole("button", { name: "Make cluster" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Make cluster" }).click();
+    await page.getByText("Cluster asia made.").waitFor();
+    c = (await fed()).at(-1).args;
+    assert.deepEqual([c.action, c.id], ["create_cluster", "asia"]);
+    await page.getByRole("button", { name: "Revoke lab <em>west</em>" }).click();
+    await page.getByRole("heading", { name: "Revoke lab <em>west</em>?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByPlaceholder("lab gateway").fill("east");
+    await page.getByPlaceholder("full path of the new token file").fill("C:\\Users\\op\\east.p2pfedtoken");
+    await page.getByRole("button", { name: "Write token file" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Make token" }).click();
+    assert.match(await notice(), /Join token t00000000000b written to/);
+    await page.getByRole("cell", { name: "t00000000000b", exact: true }).waitFor();
+    // The hub view's token count is read again too (PC window check bug).
+    await page.locator("span", { hasText: /^Join tokens$/ }).locator("..").getByText("2", { exact: true }).waitFor();
+    const tk = (await calls()).find((x) => x.cmd === "create_federation_token").args;
+    assert.deepEqual([tk.label, tk.path], ["east", "C:\\Users\\op\\east.p2pfedtoken"]);
+    await page.getByRole("button", { name: "Leave hub" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Leave hub" }).click();
+    await page.getByText("Left the hub.").waitFor();
+    assert.equal((await fed()).at(-1).args.action, "leave");
+    await page.getByRole("button", { name: "Leave hub" }).waitFor({ state: "detached" });
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "federation-light.png"), fullPage: true });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
