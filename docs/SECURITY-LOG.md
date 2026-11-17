@@ -1,3 +1,12 @@
+## 2026-11-17 — Nodes do not check CRL/OCSP for the gateway certificate
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** CWE-299 (improper check for certificate revocation); NIST SP 800-52 Rev. 2 section 4.5 recommends revocation checking.
+- **Severity:** not scored. A stolen gateway key with a still-valid certificate could impersonate the gateway to nodes that do not pin it, until the certificate expires.
+- **Affected:** the gateway TLS client in all five nodes (Go, Rust, Python, TypeScript, C++).
+- **What changed:** nothing in code. The MASTER-TODO item ("CRL/OCSP or short-lived certificates") is closed by its short-lived-certificate branch (done 2026-11-14) plus the up-to-four pins (2026-11-12). CRL/OCSP is not added: Let's Encrypt ended OCSP on 2025-08-06, and CRL fetching would put a third-party server on each node's start path with a fail-open or fail-closed choice.
+- **Why it is acceptable:** pinned nodes revoke by removing a pin, at once and without a network lookup (stricter than soft-fail CRL checks); unpinned nodes are limited by certificate lifetime, so 7 days or less is the documented recommendation. This departs from SP 800-52's recommendation, which is why it is logged here; review it if long-lived certificates are ever used.
+- **Verification:** documentation review only; no test run (no code changed).
+
 ## 2026-11-17 — Desktop Network page: node gateway link shown through shape allow-lists
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-20, CWE-200, CWE-79, CWE-117; NIST AC-6, SC-8 (visibility of the certificate check).
