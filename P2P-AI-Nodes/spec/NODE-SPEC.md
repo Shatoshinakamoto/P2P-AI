@@ -573,6 +573,29 @@ wait for a result; when more arrive the oldest waiting one is recorded as `forwa
 GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
 TypeScript and C++ follow with conformance vectors.
 
+### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
+For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in
+it: after every successful (`is_error` false) `workspace_tool` call of `write_file` (`created` or `changed`; a write
+that leaves the bytes the same records nothing), `make_directory` (`mkdir`, only when the folder is new),
+`move_path` (`moved`, with `from`), `delete_path` (`deleted`) and `workspace_restore` (`restored`, `files` = files put
+back plus removed), and after every `workspace_materialize` (`synced`, with `version` and `files`). Each entry:
+`time` (unix seconds), `kind`, `path` (workspace-relative; the new path for `moved`), `from`, `dir` (the path is a
+folder), `bytes_before`, `bytes_after`, `added` and `removed` (line counts, counted as multisets of lines so equal to
+a line diff when no line moved) with `lines` true when they are known (regular text files of at most 1 MiB without
+NUL bytes, read without following links), `files`, `version`, `source` (`tool` or `sync`) and `tool`.
+**Metadata only:** file contents are read only to count lines and are never stored or served (CWE-200).
+
+`GET /changes` answers `{"object":"list","data":[{"workspace","last_time","bytes"}]}`, the copies with a history,
+most recently changed first. `GET /changes?workspace=<id>&limit=N` (N 1 to 1000; missing or out of range means 200)
+answers `{"object":"list","workspace":id,"data":[...]}`, newest first; an id that is not a copy id answers 400 before
+any file is opened (CWE-22). Methods other than GET answer 405; a node without the history answers 404.
+
+The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner-only, created without following a
+link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
+`workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
+Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
+Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
