@@ -1,0 +1,11 @@
+id: 2026-11-17_081831Z_reach_705d292
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 22
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.9
+commit: 705d2920ead2c62ad5f0525b12db5a7b794d9308
+machine: cloud

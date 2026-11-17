@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f586d2217a925921a88946907ab9d2f27ed7b0e3aa395c35458ebdb35f3e8a80",
+   "size": 3496
+  },
+  "artifacts/rgwout/compose-up.log": {
+   "sha256": "46f8b537a02575a7af55be15ebb4c8322197567b316638f17227fdb55b87570b",
+   "size": 11070
+  },
+  "artifacts/rgwout/console.log": {
+   "sha256": "cc59bf4ccfa2c30f86b4826116c0436a61ca8c2584d8f9faf1e7dd30a83036d7",
+   "size": 2653
+  },
+  "artifacts/rgwout/gateway-relay.log": {
+   "sha256": "fc38d4fd3768ae6e2b214789e64b9580336476e61c2f3508c84f27fa8ac69d57",
+   "size": 2479
+  },
+  "artifacts/rgwout/gateway.log": {
+   "sha256": "8f4f2116c15e68a8d1bd8af4766ea44951f434afa110721e8ddc16554c44b8d8",
+   "size": 3717
+  },
+  "artifacts/rgwout/p2p-node.log": {
+   "sha256": "c4cecfdcfdf159484f3fd0aca83e2bc2b2dc4a40cb1749f9a7f765e8ddc31b1c",
+   "size": 346
+  },
+  "artifacts/rgwout/reach-agent.log": {
+   "sha256": "05d4f44942e713344803948e9c0875185323159ec1419fb164ac6d54c33e8a2e",
+   "size": 1196
+  },
+  "artifacts/rgwout/reach-relay.log": {
+   "sha256": "0f6c1b48e6650075b8ea0795587264bf126d4ce009ccd45ffa7392547068fbd2",
+   "size": 989
+  },
+  "artifacts/rgwout/reach-rendezvous.log": {
+   "sha256": "1dda2e31cd3dfc888aa2ebe5643e7edb9c7592265acb74f31b23a4cd040bc7ac",
+   "size": 178
+  },
+  "artifacts/rgwout/relay-probe.jsonl": {
+   "sha256": "5892914f76895c76636c6d529770b425be0ee247d422058a9794d0b79822ae45",
+   "size": 1040
+  },
+  "artifacts/rgwout/relay.log": {
+   "sha256": "f5033b745f164c5c5ec632077755d7d8c7ae3cdf7f2262404823b8a3d3cd0641",
+   "size": 899
+  },
+  "artifacts/rgwout/setup.log": {
+   "sha256": "72f1639926bf4ba82e7bf285d6aa7cca04694383ab278b0c663679caf0b6a4ad",
+   "size": 189
+  },
+  "artifacts/rgwout/summary.json": {
+   "sha256": "5e7b06ed1b013e2ee909aa70b66dbab5b9e767196e3c537aeac7f8560aa603cd",
+   "size": 2664
+  },
+  "command.txt": {
+   "sha256": "3f6a556e24c4ed783cf705fb564c1115219c0941ca5de476fe0627f10e115b48",
+   "size": 71
+  },
+  "environment.md": {
+   "sha256": "ee3cd4435578dd03742c8ef7ac626a9c6f302b911e222494722c3a322c9743d5",
+   "size": 126
+  },
+  "logs/console.log": {
+   "sha256": "cc59bf4ccfa2c30f86b4826116c0436a61ca8c2584d8f9faf1e7dd30a83036d7",
+   "size": 2653
+  },
+  "results/summary.json": {
+   "sha256": "5e7b06ed1b013e2ee909aa70b66dbab5b9e767196e3c537aeac7f8560aa603cd",
+   "size": 2664
+  },
+  "results/summary.txt": {
+   "sha256": "517bb47a3f277e24b73f1d1d95ecf5a765f90f4eb9d1d2db2d984378cfb0e54d",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dbbf7e9123a20821a8cc6429b10c561aff5abfbdcc30b7b23445f848013a6842",
+  "run_id": "2026-11-17_080329Z_reach_d220965"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T08:18:23Z",
+  "commit": "705d292",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:18:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_081823Z_reach_705d292",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-026 phase 3b: rendezvous in volunteer setup",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC D:\\p2p-ai-ci\\rgw-out",
+  "title": "remote_gateway_e2e --via-reach with a rendezvous: full node join through a relay, setup.sh --gateway-rendezvous",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed."
+ },
+ "schema": 1
+}

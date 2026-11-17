@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -I scripts/test_volunteer_reach.py 2>&1 | tail -3; python3 -I scripts/test_volunteer_options.py -v 2>&1 | grep -E "^(Ran|OK|FAILED)"; cd P2P-AI-Desktop/core && cargo test --offline 2>&1 | grep -E "^test result"

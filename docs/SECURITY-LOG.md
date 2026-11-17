@@ -1,3 +1,16 @@
+## 2026-11-17 — Rendezvous options in the volunteer setup and join files (ADR-026 phase 3b)
+- **Type:** hardening (new options with their controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-295, CWE-319, CWE-345, CWE-918.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `deploy/volunteer/{setup.sh,options.json,compose.reach-gateway.yml,compose.remote-gateway.yml}`, `P2P-AI-Desktop/core/src/{join.rs,issue.rs}`, `scripts/remote_gateway_e2e.py`.
+- **What changed:**
+  - `--rendezvous` and `--gateway-rendezvous` take 1 to 4 `https://host[:port]` URLs, none a relay name, the same rules as relays.
+  - Both are refused without relays, so a setup always keeps the relay path, and a rendezvous stays a fallback for signaling only.
+  - Join files accept `reach_rendezvous` only beside `reach_relays`, and refuse an empty list, http URLs, relay names and more than 4 entries.
+- **Why it is secure now:** the agents verify TLS to each rendezvous, and a rendezvous cannot forge a path, because answers are signed by the gateway key and checked by the dialer (CWE-345). URLs are allow-listed at setup, at import and again in the agents (CWE-20, CWE-918).
+- **Dependency check:** no new dependency.
+- **Verification:** [PC e2e, 24 of 24](../HistoryTest/runs/2026-11-17_081823Z_reach_705d292/RUN.md); [cloud unit suites](../HistoryTest/runs/2026-11-17_081831Z_reach_705d292/RUN.md).
+
 ## 2026-11-17 — HTTPS rendezvous for hole-punch signaling (ADR-026 phase 3b)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-290, CWE-294, CWE-295, CWE-319, CWE-345, CWE-347, CWE-400, CWE-406, CWE-532, CWE-639, CWE-770, CWE-918; NIST IA-3, SC-5, SC-8, SC-13, CM-6.

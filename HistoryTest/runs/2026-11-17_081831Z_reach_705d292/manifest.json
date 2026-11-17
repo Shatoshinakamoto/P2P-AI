@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e661e478341df842892cbd276b200b082e2e5e26d12eefefeef13ed9dc38ae20",
+   "size": 1878
+  },
+  "command.txt": {
+   "sha256": "eaebbddc3a59e3c3ac51eafcb879e1a6aa0910fee09f4be57f81bd64b6527358",
+   "size": 309
+  },
+  "environment.md": {
+   "sha256": "34e0a5a3022b5eddc77fb9ca9287f0849daec282ed377b4a47c8710399efd72e",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "e3f55750b10d47322ddb2905afcadd5baa189a7bd8082837e93df83b546f9c5b",
+   "size": 1181
+  },
+  "results/summary.txt": {
+   "sha256": "6462a36976f1901b77186edd2cecac70a432e973200fdadef9cc7aec787c74ab",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a45bd2c869a257e14053775cd12c2ccefb697e0fababdfef1bb180899c4008e",
+  "run_id": "2026-11-17_081823Z_reach_705d292"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "705d2920ead2c62ad5f0525b12db5a7b794d9308",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:18:31Z",
+  "dirty": true,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_081831Z_reach_705d292",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-026 phase 3b: rendezvous in volunteer setup",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup rendezvous options: volunteer reach and options tests, desktop core join files",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,39 @@
+reach: gateway relay name c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid
+gateway: up (admin API 127.0.0.1, node port <lan-ip>:62109, approval on)
+PASS: reach: the gateway's agent registered at the relay (signed)
+PASS: reach: the gateway's agent registered at the rendezvous too (signed, phase 3b)
+PASS: setup.sh refuses a relay name without --gateway-relays (exit 1)
+PASS: setup.sh refuses a relay name with --gateway-on-lan (exit 1)
+PASS: setup.sh refuses --gateway-rendezvous without --gateway-relays (exit 1)
+PASS: setup.sh wrote nothing for the refused URLs
+PASS: setup.sh --gateway-url https://<relay name>:8090 --gateway-relays https://relay.test:62111 --gateway-rendezvous https://relay.test:62112 (exit 0, 2 s)
+PASS: setup: the relay target is the relay name
+PASS: setup: P2P_RELAY_REACH_RELAYS holds the relay
+PASS: setup: P2P_RELAY_REACH_RENDEZVOUS holds the rendezvous (phase 3b)
+PASS: compose up with the test relay overlay (exit 0)
+PASS: gateway: the node attached over the relay (TLS, CA and pin checked by the node)
+PASS: gateway: the new node waits for approval
+PASS: gateway: the admin approved the node (200)
+PASS: gateway: mock-model:1b is listed (the node serves it)
+PASS: gateway: a chat went to the node and back (200)
+PASS: relay log: kind=relay target=<relay name>:8090 outcome=ok, with bytes both ways (3 tunnels)
+PASS: reach relay log: kind=dial gateway=<id> outcome=ok with bytes both ways (3)
+PASS: reach agent log: kind=connect port=8090 outcome=ok (3)
+PASS: reach relay log: nothing refused
+PASS: relay log: no other target was opened
+PASS: gateway: the stopped node went offline
+PASS: gateway: the node came back through the relay after a restart, still approved
+  relay CONNECT c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8090 -> 200 (want 200)
+  relay CONNECT <lan-ip>:62108 -> 403 (want 403)
+  relay CONNECT <lan-ip>:22 -> 403 (want 403)
+  relay CONNECT <lan-ip>:445 -> 403 (want 403)
+  relay CONNECT 127.0.0.1:62109 -> 403 (want 403)
+  relay CONNECT 169.254.169.254:80 -> 403 (want 403)
+  relay CONNECT 1.1.1.1:443 -> 403 (want 403)
+  relay CONNECT example.org:443 -> 403 (want 403)
+  relay CONNECT c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8091 -> 403 (want 403)
+  relay CONNECT ffffffffffffffffffffffffffffffffffffffff.reach.p2p-ai.invalid:8090 -> 403 (want 403)
+  relay CONNECT relay.test:62111 -> 403 (want 403)
+  relay CONNECT <lan-ip>:62109 -> 403 (want 403)
+PASS: relay: tunnel to the gateway's node port only; admin port, host ports, loopback, metadata and public sites refused
+remote-gateway-e2e: 24 passed, 0 failed

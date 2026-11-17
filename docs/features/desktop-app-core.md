@@ -50,6 +50,7 @@ It is JSON with exactly these fields; any other field is refused:
 | `tls_pins` | list | 1 to 4 SHA-256 pins, 64 lowercase hex each |
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
 | `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
+| `reach_rendezvous` | list, optional (added 2026-11-17, ADR-026 phase 3b) | 1 to 4 https URLs, none a relay name; only together with `reach_relays` (an empty list is refused). Becomes the `gateway-rendezvous` choice |
 | `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
@@ -69,6 +70,7 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
 | `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090`; when it is empty, `P2P_REACH_NAME` (a gateway behind NAT, `setup.sh --relay`) |
 | `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME`; left out otherwise, so older apps (which refuse unknown fields) still read files for ordinary gateways |
+| `reach_rendezvous` | `.env`, `P2P_REACH_RENDEZVOUS` (comma separated), only with `reach_relays`; left out when empty |
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |

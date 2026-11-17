@@ -132,6 +132,8 @@ p2preach dial --rendezvous https://hub.example.org:8443/ --stun stun.example.org
 
 The reach sidecar does the same with `P2P_EGRESS_REACH_RENDEZVOUS` and `P2P_EGRESS_REACH_STUN` ([p2pegress.md](../commands/p2pegress.md)).
 
+**Volunteer setup** ([volunteer-setup.md](../commands/volunteer-setup.md)): a gateway behind NAT adds `--rendezvous URL[,URL...]` to `--relay`, and its nodes get `--gateway-rendezvous` (join files carry `reach_rendezvous`). Setup always keeps the relay: a rendezvous without a relay is refused there.
+
 ## 5. Dependencies
 
 Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `node:crypto`, `node:http`, `node:net`. The QUIC path after the punch uses the existing `github.com/quic-go/quic-go` pin of the reach agent (unchanged; see [nat-traversal-design.md section 7](nat-traversal-design.md#7-dependencies)). No dependency was added, so there is no new CVE exposure.

@@ -1,0 +1,11 @@
+id: 2026-11-17_081823Z_reach_705d292
+verdict: pass
+verdict_reason: Every check passed.
+passed: 24
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 705d292
+machine: pc
