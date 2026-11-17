@@ -49,7 +49,9 @@ type RelayConfig struct {
 	ConnectTimeout time.Duration
 	// AllowIDs, when not empty, lists the only gateway ids that may register (an operator allow-list).
 	AllowIDs map[string]bool
-	Logf     func(format string, args ...any)
+	// AllowLoopback lets loopback punch candidates through (tests only).
+	AllowLoopback bool
+	Logf          func(format string, args ...any)
 }
 
 // Relay is the relay server.
@@ -61,12 +63,20 @@ type Relay struct {
 	conns chan struct{}            // semaphore over all connections
 	rate  map[netip.Prefix]int
 	rateT time.Time
+	// punches maps a punch id to the dialer waiting for that gateway's answer (phase 2).
+	punches map[string]punchWait
+}
+
+type punchWait struct {
+	gateway string
+	ch      chan controlMsg
 }
 
 type gwSession struct {
 	id     string
 	out    chan controlMsg // to the gateway's control channel
 	active int
+	punch  int // punch requests waiting for an answer
 	done   chan struct{}
 }
 
@@ -102,7 +112,8 @@ func NewRelay(cfg RelayConfig) (*Relay, error) {
 		cfg.Logf = log.Printf
 	}
 	return &Relay{cfg: cfg, gws: map[string]*gwSession{}, pend: map[string]chan net.Conn{},
-		conns: make(chan struct{}, cfg.MaxConns), rate: map[netip.Prefix]int{}, rateT: time.Now()}, nil
+		conns: make(chan struct{}, cfg.MaxConns), rate: map[netip.Prefix]int{}, rateT: time.Now(),
+		punches: map[string]punchWait{}}, nil
 }
 
 // Registered reports whether a gateway id holds a tunnel now (for tests and the status view).
@@ -163,6 +174,8 @@ func (r *Relay) handle(ctx context.Context, raw net.Conn) {
 		r.serveData(c, br, rest)
 	case "DIAL":
 		r.serveDial(c, br, rest, raw.RemoteAddr())
+	case "PUNCH":
+		r.servePunch(c, br, rest, raw.RemoteAddr())
 	}
 }
 
@@ -226,12 +239,19 @@ func (r *Relay) serveTunnel(c *tls.Conn, br *bufio.Reader) {
 			// SECURITY: a silent control channel is dropped (CWE-400).
 			_ = c.SetReadDeadline(time.Now().Add(controlSilenceS * time.Second))
 			m, err := readMsg(br)
-			if err != nil || m.T != "ping" {
+			if err != nil {
 				return
 			}
-			select {
-			case s.out <- controlMsg{T: "pong"}:
+			switch m.T {
+			case "ping":
+				select {
+				case s.out <- controlMsg{T: "pong"}:
+				default:
+				}
+			case "punch_answer":
+				r.deliverAnswer(id, m)
 			default:
+				return
 			}
 		}
 	}()
@@ -428,3 +448,108 @@ func idleCopy(dst io.Writer, src io.Reader, srcConn net.Conn, idle time.Duration
 
 // String describes the relay for logs.
 func (r *Relay) String() string { return fmt.Sprintf("relay %s", r.cfg.Name) }
+
+// maxPunchPerGW caps the punch requests waiting at one gateway (CWE-770).
+const maxPunchPerGW = 8
+
+// servePunch carries one punch offer to a registered gateway and its signed answer back (phase 2, punch.go).
+//
+// Security: the dial budget per source applies; only the dialer's public candidates whose address is the one this
+// TLS connection came from are passed on, plus private ones (used by the gateway only behind the same NAT), so a
+// dialer cannot make a gateway punch at a third party (R4, CWE-406). The relay does not need to trust the answer:
+// the dialer checks the gateway's signature.
+func (r *Relay) servePunch(c *tls.Conn, br *bufio.Reader, id string, from net.Addr) {
+	fail := func(code string) { _ = writeMsg(c, controlMsg{T: "error", Code: code}) }
+	if !gatewayIDRe.MatchString(id) {
+		fail("bad_request")
+		return
+	}
+	if !r.allowDial(from) {
+		fail("rate_limited")
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=refused:rate", id)
+		return
+	}
+	m, err := readMsg(br)
+	if err != nil || m.T != "offer" || !nonceRe.MatchString(m.Nonce) {
+		fail("bad_request")
+		return
+	}
+	cands, err := parseCands(m.Cands, r.cfg.AllowLoopback)
+	src, perr := netip.ParseAddrPort(from.String())
+	if err != nil || perr != nil {
+		fail("bad_request")
+		return
+	}
+	var kept []string
+	for _, ap := range cands {
+		if ap.Addr().Unmap() == src.Addr().Unmap() || isHostCand(ap.Addr()) && !ap.Addr().IsLoopback() {
+			kept = append(kept, ap.String())
+		}
+	}
+	if len(kept) == 0 {
+		fail("bad_request")
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=refused:candidates", id)
+		return
+	}
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		fail("busy")
+		return
+	}
+	pid := hex.EncodeToString(b)
+	ch := make(chan controlMsg, 1)
+	r.mu.Lock()
+	s := r.gws[id]
+	if s == nil || s.punch >= maxPunchPerGW {
+		r.mu.Unlock()
+		fail("no_gateway")
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=refused:no_gateway_or_busy", id)
+		return
+	}
+	s.punch++
+	r.punches[pid] = punchWait{gateway: id, ch: ch}
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		delete(r.punches, pid)
+		if s.punch > 0 {
+			s.punch--
+		}
+		r.mu.Unlock()
+	}()
+	select {
+	case s.out <- controlMsg{T: "punch", ID: pid, Nonce: m.Nonce, Cands: kept}:
+	default:
+		fail("busy")
+		return
+	}
+	select {
+	case a := <-ch:
+		a.T, a.ID = "answer", ""
+		_ = writeMsg(c, a)
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=ok", id)
+	case <-time.After(5 * time.Second):
+		fail("timeout")
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=failed:timeout", id)
+	case <-s.done:
+		fail("no_gateway")
+	}
+}
+
+// deliverAnswer hands a gateway's punch answer to the dialer waiting for it; an answer from another gateway, or for
+// an id nobody waits for, is dropped (CWE-345).
+func (r *Relay) deliverAnswer(gateway string, m controlMsg) {
+	r.mu.Lock()
+	w, ok := r.punches[m.ID]
+	if ok && w.gateway == gateway {
+		delete(r.punches, m.ID)
+	}
+	r.mu.Unlock()
+	if !ok || w.gateway != gateway {
+		return
+	}
+	select {
+	case w.ch <- m:
+	default:
+	}
+}

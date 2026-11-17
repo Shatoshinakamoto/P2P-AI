@@ -35,6 +35,7 @@ import (
 	"log"
 	"math/big"
 	"net"
+	"sync"
 	"time"
 )
 
@@ -52,6 +53,11 @@ type TunnelConfig struct {
 	Logf        func(format string, args ...any)
 	// OnRegistered, when set, is called after each successful registration (tests, status view).
 	OnRegistered func()
+	// Punch turns on the direct QUIC path (phase 2, punch.go); PunchBind is its UDP socket (default ":0").
+	Punch     bool
+	PunchBind string
+	// AllowLoopback lets loopback addresses be candidates (tests only; never set from a command line).
+	AllowLoopback bool
 }
 
 // tunnelDefaults checks cfg and fills in defaults.
@@ -85,6 +91,9 @@ func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
 	if cfg.Logf == nil {
 		cfg.Logf = log.Printf
 	}
+	if cfg.PunchBind == "" {
+		cfg.PunchBind = ":0"
+	}
 	return cfg, nil
 }
 
@@ -115,10 +124,18 @@ func RunTunnel(ctx context.Context, cfg TunnelConfig) error {
 		return err
 	}
 	sem := make(chan struct{}, cfg.MaxConns)
+	var ps *punchServer
+	if cfg.Punch {
+		// The QUIC side lives as long as the agent, across relay sessions, so a path survives a relay reconnect.
+		if ps, err = startPunchServer(ctx, cfg, sem); err != nil {
+			cfg.Logf("reach punch kind=start outcome=failed err=%q (relay only)", err.Error())
+			ps = nil
+		}
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
-		err := tunnelOnce(ctx, cfg, sem)
+		err := tunnelOnce(ctx, cfg, sem, ps)
 		if ctx.Err() != nil {
 			return nil
 		}
@@ -153,7 +170,7 @@ func errText(err error) string {
 }
 
 // tunnelOnce runs one control session: register, then serve connect messages until the channel fails.
-func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}) error {
+func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}, ps *punchServer) error {
 	c, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RootCAs, cfg.DialTimeout)
 	if err != nil {
 		return err
@@ -194,7 +211,15 @@ func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}) error 
 	if cfg.OnRegistered != nil {
 		cfg.OnRegistered()
 	}
-	// Pings keep NAT mappings and the relay's silence timer alive; writes are serialised by this goroutine alone.
+	// Pings keep NAT mappings and the relay's silence timer alive. Pings and punch answers are written from
+	// different goroutines, so every write holds wmu (a tls.Conn is not safe for concurrent writes).
+	var wmu sync.Mutex
+	write := func(m controlMsg) error {
+		wmu.Lock()
+		defer wmu.Unlock()
+		_ = c.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		return writeMsg(c, m)
+	}
 	pingErr := make(chan error, 1)
 	go func() {
 		t := time.NewTicker(pingEvery * time.Second)
@@ -204,8 +229,7 @@ func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}) error 
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				_ = c.SetWriteDeadline(time.Now().Add(10 * time.Second))
-				if err := writeMsg(c, controlMsg{T: "ping"}); err != nil {
+				if err := write(controlMsg{T: "ping"}); err != nil {
 					pingErr <- err
 					return
 				}
@@ -243,6 +267,15 @@ func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}) error 
 				defer func() { <-sem }()
 				forwardOne(ctx, cfg, id, port, target)
 			}(m.ID, m.Port)
+		case "punch":
+			if ps == nil {
+				continue // punching is off here: the dialer times out and keeps the relay path
+			}
+			go func(m controlMsg) {
+				if a, ok := ps.answer(ctx, m, []string{cfg.RelayAddr}); ok {
+					_ = write(a)
+				}
+			}(m)
 		default:
 			return errors.New("reach: unexpected control message")
 		}

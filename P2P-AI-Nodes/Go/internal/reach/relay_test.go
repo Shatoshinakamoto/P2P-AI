@@ -287,7 +287,7 @@ func TestRelayAllowListAndNewestWins(t *testing.T) {
 	h := newHarness(t, func(c *RelayConfig) { c.AllowIDs = map[string]bool{strings.Repeat("cd", 20): true} }, true)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	err := tunnelOnce(ctx, mustTunnelCfg(t, h, h.key), make(chan struct{}, 1))
+	err := tunnelOnce(ctx, mustTunnelCfg(t, h, h.key), make(chan struct{}, 1), nil)
 	var refused *refusedError
 	if !errors.As(err, &refused) || refused.code != "not_allowed" {
 		t.Fatalf("allow-list: %v", err)
