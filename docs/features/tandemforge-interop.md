@@ -117,7 +117,7 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
-| 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows adapter written 2026-11-17** (AppContainer, Job Object, no child processes, self-test; not yet run on Windows). macOS adapter later |
+| 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows and macOS adapters written 2026-11-17** (Windows: AppContainer, Job Object, no child processes; macOS: deny-by-default Seatbelt profile; each with a self-test; not yet run on those systems) |
 | 5 | TandemForge | Workspace tools and sessions under the runner |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
@@ -140,9 +140,10 @@ Objects, `aioquic` for the native Python dial side.
   `PUBLIC` and `ADMIN_ONLY`; found while building phase 2.
 * Gateways behind NAT are joined only from a join file: a discovery advert carries no certificate pin, and a public CA
   cannot issue a certificate for a `.invalid` relay name.
-* The host runner's OS sandbox is tested on Linux (x86_64 and aarch64). The Windows adapter is written but has not run
-  on Windows yet; its self-test fails closed, so until it passes there Windows offers only `policy-only`. On macOS, and
-  on Linux without Landlock, only `policy-only` (INSECURE) can be chosen. On Windows a job cannot start other programs
+* The host runner's OS sandbox is tested on Linux (x86_64 and aarch64). The Windows and macOS adapters are written but
+  have not run on those systems yet; their self-tests fail closed, so until they pass there only `policy-only` is
+  offered. On Linux without Landlock, only `policy-only` (INSECURE) can be chosen. On macOS the memory limit is best
+  effort (no `RLIMIT_AS`). On Windows a job cannot start other programs
   at all, and only `.exe` commands can be allowed.
 * Jobs on a host runner cannot read `/proc` and see only the system folders, their own folder and the user's scopes;
   an allowed interpreter that lives in the user's home (a virtual environment) needs a read scope for it.
@@ -189,6 +190,7 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   including a wrong pin that never registers ([run](../../HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
 * Node page and private `/dev/shm` (TandemForge commit `2341627`): suite 719 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md)); hostrun tests as an ordinary user 168 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md)); node page UI flow 10 of 10 ([run](../../HistoryTest/runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md)); Bandit and Semgrep with triage notes.
+* macOS adapter (TandemForge commit `1378d00`): suite 788 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00/RUN.md)); hostrun tests including 22 macOS-profile tests as an ordinary user, 237 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_032001Z_tandemforge_1378d00/RUN.md)); Bandit and Semgrep with triage notes. Linux only; no Mac run yet.
 * Windows adapter (TandemForge commit `f940b5a`): suite 766 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a/RUN.md)); hostrun tests including 47 Windows-helper tests as an ordinary user, 215 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_031025Z_tandemforge_f940b5a/RUN.md)); Bandit and Semgrep with triage notes. Linux only; no Windows run yet.
 * Phase 4 (TandemForge commit `908285c`, P2P-AI `078432e`): the Go gateway suite, every package ok, with the new host
   runner tests ([run](../../HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md)); TandemForge's suite as root,

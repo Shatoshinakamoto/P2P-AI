@@ -1,3 +1,19 @@
+## 2026-11-17 - TandemForge macOS sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `1378d00`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on macOS: a deny-by-default Seatbelt profile per step (no network or shared memory; reads,
+  writes and execute by path), a 12-check self-test before `host-os`. Written and unit-tested on Linux; not yet run on
+  a Mac.
+
+### Security
+- SECURITY-LOG 2026-11-17 (macOS sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00` (suite), `..._032001Z_...` (as an ordinary user),
+  `..._032030Z_...` and `..._032031Z_...` (Bandit, Semgrep, with triage notes).
+
 ## 2026-11-17 - TandemForge Windows sandbox adapter for host-runner jobs
 
 Changes are in the TandemForge repository (commit `f940b5a`); this repository gets the test evidence and docs.

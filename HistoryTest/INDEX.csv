@@ -855,3 +855,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_031025Z_tandemforge_f940b5a,2026-11-17T03:10:25Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (Windows adapter change)
 2026-11-17_031109Z_tandemforge_f940b5a,2026-11-17T03:11:09Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the Windows adapter
 2026-11-17_031111Z_tandemforge_f940b5a,2026-11-17T03:11:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the Windows adapter
+2026-11-17_031855Z_tandemforge_1378d00,2026-11-17T03:18:55Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the macOS sandbox adapter
+2026-11-17_032001Z_tandemforge_1378d00,2026-11-17T03:20:01Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (macOS adapter change)
+2026-11-17_032030Z_tandemforge_1378d00,2026-11-17T03:20:30Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the macOS adapter
+2026-11-17_032031Z_tandemforge_1378d00,2026-11-17T03:20:31Z,tandemforge,1378d00,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the macOS adapter
