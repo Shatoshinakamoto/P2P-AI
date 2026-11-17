@@ -599,7 +599,8 @@ func (a *nodeAttach) probeListing(p *attachedPeer) Map {
 	if p.sandbox.Platform != nil {
 		plat = p.sandbox.Platform
 	}
-	out := Map{"runner_version": p.sandbox.Version, "platform": plat}
+	// isolation is one of three fixed words (parseSandboxCaps), never node text (CWE-79).
+	out := Map{"runner_version": p.sandbox.Version, "platform": plat, "isolation": p.sandbox.Isolation}
 	if a.g.manifest != nil {
 		// Shown whether or not probing is on: it says what the signed manifest makes of the claim.
 		out["image_manifest"] = a.g.manifest.Check(p.sandbox.Platform).listing()

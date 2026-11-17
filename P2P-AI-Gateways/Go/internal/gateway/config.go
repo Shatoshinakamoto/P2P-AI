@@ -70,9 +70,22 @@ type Config struct {
 	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
 	NodeOpenEnrollment bool
 	NodeOpenMax        int
-	NodeApprovalsFile  string
-	MaxAttachmentBytes int64
-	AttachmentDir      string
+	// Host runners (ADR-028, docs/features/tandemforge-interop.md section 2.2). A sandbox record's
+	// "isolation" says where a peer runs code: "container" (p2psandbox, the default when the field
+	// is absent), "host-os" (on the host inside an OS sandbox) or "policy-only" (on the host with
+	// command lists only, INSECURE). AcceptHostRunners (GATEWAY_ACCEPT_HOST_RUNNERS, default
+	// false) lets code go to "host-os" peers; AcceptPolicyOnlyRunners
+	// (GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS, default false, needs the first) to "policy-only" peers
+	// too; PublicHostCode (GATEWAY_PUBLIC_HOST_CODE, default false, needs the first) lets code
+	// with origin public_network reach either kind.
+	// SECURITY: deny by default (NIST AC-4, CM-7); a peer this gateway does not accept is treated
+	// as having no runner at all, so no code path can send it code.
+	AcceptHostRunners       bool
+	AcceptPolicyOnlyRunners bool
+	PublicHostCode          bool
+	NodeApprovalsFile       string
+	MaxAttachmentBytes      int64
+	AttachmentDir           string
 	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
 	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
 	// that enrolls or attaches without an approval level; "private" is refused because every
@@ -670,6 +683,19 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.NodeOpenEnrollment = true
 	}
+	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
+	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
+	case "1", "true", "yes", "on":
+		c.AcceptHostRunners = true
+	}
+	switch strings.ToLower(g("ACCEPT_POLICY_ONLY_RUNNERS", "false")) {
+	case "1", "true", "yes", "on":
+		c.AcceptPolicyOnlyRunners = true
+	}
+	switch strings.ToLower(g("PUBLIC_HOST_CODE", "false")) {
+	case "1", "true", "yes", "on":
+		c.PublicHostCode = true
+	}
 	c.NodeOpenMax = int(num("NODE_OPEN_MAX", float64(c.NodeOpenMax)))
 	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
 	// so "Public " is a start-up error rather than some level (CWE-20).
@@ -1038,6 +1064,14 @@ func (c *Config) validateRules() error {
 		case c.NodeOpenMax < 1 || c.NodeOpenMax > 1000:
 			return errors.New("GATEWAY_NODE_OPEN_MAX must be 1..1000")
 		}
+	}
+	// SECURITY: the narrower host runner switches only widen the first one; set alone they would
+	// look on while doing nothing, so they are refused (fail closed, CWE-636).
+	if c.AcceptPolicyOnlyRunners && !c.AcceptHostRunners {
+		return errors.New("GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS needs GATEWAY_ACCEPT_HOST_RUNNERS")
+	}
+	if c.PublicHostCode && !c.AcceptHostRunners {
+		return errors.New("GATEWAY_PUBLIC_HOST_CODE needs GATEWAY_ACCEPT_HOST_RUNNERS")
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")
