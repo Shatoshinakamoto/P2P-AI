@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2426b013cae91c0779b57f725d6060ee0fbe10aad35d0ec4adb4adfbf445443a",
+   "size": 1653
+  },
+  "command.txt": {
+   "sha256": "45fd1007a2d61400ac23b5664acd14391736e582b6ea2097329079ed0375fecd",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "428bd3fc24b394a2790bc7f51c77c39586b5f4755000da549d3588e837348186",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "cf02e3ac7b1d5e5032ca79415b1ccc8dd3480b1a1fbe2fa33a9f5b2f40419532",
+   "size": 2001
+  },
+  "results/summary.txt": {
+   "sha256": "64bb5a14d175326f77898c3ec0dd0c3a5e46b4561ab93cad4ecd3b240cb0319f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83c06eea50263ca350dafe70359def99708978216de5d5e732610769c6e53861",
+  "run_id": "2026-11-17_085129Z_tandemforge_5234ad3"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "5bb4573f9cfe74db0281fcd981c2de1deb3e264c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:13:10Z",
+  "dirty": false,
+  "duration_s": 177.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091310Z_node-python_5bb4573",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite with workspace tools (tools_v1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

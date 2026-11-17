@@ -57,8 +57,8 @@ Rules:
 ### Modes (`GATEWAY_PER_USER_KEYS`, Compose `WEB_GATEWAY_PER_USER_KEYS`)
 | Value | Behaviour |
 |---|---|
-| `auto` (default) | On when `GATEWAY_ADMIN_KEY` and a valid data key are both set; otherwise the shared `GATEWAY_API_KEY`. |
-| `true` | Required. If the admin key or data key is missing, chat returns 503 and the log says why. Recommended for production. Any unrecognised value also means `true`, so a typo cannot quietly turn isolation off. |
+| `auto` (default) | On when an issuing key (`GATEWAY_KEY_ISSUER_KEY` or `GATEWAY_ADMIN_KEY`) and a valid data key are both set; otherwise the shared `GATEWAY_API_KEY`. |
+| `true` | Required. If the issuing key or data key is missing, chat returns 503 and the log says why. Recommended for production. Any unrecognised value also means `true`, so a typo cannot quietly turn isolation off. |
 | `false` | Always the shared key (single-tenant, legacy, `scripts/compose-smoke.py`). |
 
 ## How it is secure
@@ -71,6 +71,7 @@ Rules:
 | Disabled user keeps a working key | Row deleted at once and gateway delete retried; trigger queues every removed key | NIST AC-2(3), CWE-613, CWE-459 |
 | Silent fallback to the shared key | Required mode fails closed with 502/503; the shared key is never used for a user in per-user mode | CWE-636 |
 | Privilege escalation | Issued keys are role `user` only | CWE-269 |
+| Web server compromise hands over the gateway | With `GATEWAY_KEY_ISSUER_KEY` the web app holds a `key_issuer` key instead of the admin key: the Go gateway lets it create only `user` keys and delete only the keys it created (others answer 404); every other route is 403; 5 requests/s per key | NIST AC-6, AC-3, CWE-269, CWE-639, CWE-770 |
 | Secrets in logs | Audit and console messages carry key ids and status codes only; a test checks the audit log for key-shaped strings | CWE-532, NIST AU-9 |
 | Gateway hammering | One retry on 401, one issuance per user at a time, 10 s admin-call timeout, revocation retries at most once a minute | CWE-400, CWE-307 |
 
@@ -89,6 +90,16 @@ These are engineering controls, not a compliance certification.
    docker compose --profile p2p-node up -d --build --wait gateway web
    ```
    `WEB_GATEWAY_API_KEY` is no longer needed for chat.
+   **Least privilege (Go gateway, recommended):** instead of handing the web app the admin key, create a
+   `key_issuer` key once and give it that:
+   ```bash
+   curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"name":"web-app","role":"key_issuer"}' https://gateway.example.org/v1/admin/keys   # shows "key" once
+   export WEB_GATEWAY_KEY_ISSUER_KEY=p2p-...   # from your secrets manager; or GATEWAY_KEY_ISSUER_KEY_FILE
+   ```
+   Then leave `GATEWAY_ADMIN_KEY` out of the web service if you do not need its admin status and usage views.
+   Keys an admin created earlier are not the issuer's: the web app still revokes them through the admin key if
+   it has one; otherwise delete them on the gateway once.
 3. Check: after a user chats, `GET /api/users` (as a web admin) shows a `gatewayKey` id for them, and
    `GET /v1/admin/keys` on the gateway lists `web-user-<user id>` with role `user`.
 

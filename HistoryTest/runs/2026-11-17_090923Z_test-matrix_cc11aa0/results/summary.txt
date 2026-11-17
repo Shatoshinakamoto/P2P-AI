@@ -1,0 +1,11 @@
+id: 2026-11-17_090923Z_test-matrix_cc11aa0
+verdict: fail
+verdict_reason: The command ended with exit code 2.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 2
+duration_s: 0.2
+commit: cc11aa061e9dc99aa299a532f931d72f4498127e
+machine: cloud

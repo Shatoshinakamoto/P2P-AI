@@ -1,0 +1,128 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cf14f626642c9b074b9a2fb47dc4f6cb5faf48b936ac6fba00cda5e0803da1a",
+   "size": 3493
+  },
+  "command.txt": {
+   "sha256": "345394968cce88b201e7e9389a6ad125e93c423dcae7c6bf8d18c8ba44f5b506",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "b3da946d070a5239e1afd8974573b4c3a199f098c32bf5df44be6c908a201c69",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "221bc2e17bc9d8915b9bb1807e7ac4130577b38f8943d45036b7758267daf34a",
+   "size": 979
+  },
+  "projects/input/captured/egress.out": {
+   "sha256": "e1389e07c25b6ada21f0b083e424ea42ef63d8a0dcd61d56b822cd82c08a2a04",
+   "size": 744
+  },
+  "projects/input/captured/probe-backend.err": {
+   "sha256": "b01120d358403c423a6d0cb1296541da38918d7a4b2e6e074fa75098833eadf3",
+   "size": 131
+  },
+  "projects/input/captured/probe-backend.exit": {
+   "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+   "size": 2
+  },
+  "projects/input/captured/probe-backend.out": {
+   "sha256": "1d43e2b95a37671e09eeca1e7000659a6578cbe6759377d7da6a06dc1c9976ce",
+   "size": 2758
+  },
+  "projects/input/captured/probe-gateway.exit": {
+   "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+   "size": 2
+  },
+  "projects/input/captured/probe-gateway.out": {
+   "sha256": "ec30e5bd3a509c0e909796b4dda5eac01c52d44a5d59778a94cb0508e23a2f9a",
+   "size": 2836
+  },
+  "projects/input/captured/probe-web.err": {
+   "sha256": "4ceae9735462300de460494c7568378d911a1e0039243209b039745eb8bed30b",
+   "size": 123
+  },
+  "projects/input/captured/probe-web.exit": {
+   "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+   "size": 2
+  },
+  "projects/input/captured/probe-web.out": {
+   "sha256": "1e5146f283430f4addd4dda5a735ec82a8f40f1c1fecd922311497c7e726e69e",
+   "size": 2856
+  },
+  "projects/input/dk22-down.cmd": {
+   "sha256": "b35ba9f5438624e35b8e3ac4029e78bb490c489f1140e607ce381a234b8470b4",
+   "size": 200
+  },
+  "projects/input/dk22-pc-log.txt": {
+   "sha256": "77dd126f2508384dc72aad539caff0ce45d20ab7359ec7622b1ebbfbce619455",
+   "size": 38948
+  },
+  "projects/input/dk22.cmd": {
+   "sha256": "4798aeb46c2294ba3736263afe4caad4d738cedaebe496ccd57f2fcfd3d3007f",
+   "size": 103
+  },
+  "projects/input/dk22.sh": {
+   "sha256": "d5aa2b46174b0856c1de2884d01da009f206c83620aac17b7d94bdea739bb6d0",
+   "size": 1861
+  },
+  "results/summary.txt": {
+   "sha256": "c5a9770150d1a217989da0911957d97f665e835399c487a4efa5ae274e671812",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3cdb99f4a219154c2987df1d44035ef8140e3114c2892a7b72ed4403582abaa",
+  "run_id": "2026-11-17_091232Z_desktop_e58ac0e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "2c1346882e5d8a6f47609cd1759e6818c8e72eab",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:43:43Z",
+  "dirty": false,
+  "duration_s": 15.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124343Z_desktop_2c13468",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/captured/probe-backend.out": {
+    "private-ip": 7
+   },
+   "projects/input/captured/probe-gateway.out": {
+    "private-ip": 7
+   },
+   "projects/input/captured/probe-web.out": {
+    "private-ip": 7
+   },
+   "projects/input/dk22-pc-log.txt": {
+    "email": 2,
+    "private-ip": 22
+   },
+   "projects/input/dk22.sh": {
+    "email": 1,
+    "private-ip": 1
+   }
+  },
+  "requested_by": "desktop admin port thread: Security tab",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

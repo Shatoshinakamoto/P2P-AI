@@ -157,6 +157,17 @@ func indexOne(st *Store, pid string, f SourceFile, read ReadFunc, prev *IndexFil
 			return reuse(m)
 		}
 	}
+	// A file that was read before and refused for its content (not text, or too complex to split)
+	// keeps that verdict while its digest is the same: the same bytes give the same answer, so a
+	// rebuild does not read it again. Refusals that depend on the budget (pool_full), on access
+	// (not_available, unreadable) or on a digest mismatch are always tried again.
+	// SECURITY: matched on path and digest, so changed content is always read and checked (CWE-345).
+	if prev != nil {
+		if p, ok := prev.Files[f.Path]; ok && p.SHA256 == f.SHA256 && p.State == StateSkipped &&
+			(p.Reason == ReasonNotText || p.Reason == ReasonTooComplex) {
+			return skip(p.Reason)
+		}
+	}
 	data, err := read(f, lim.MaxFileBytes)
 	switch {
 	case err == ErrSourceUnavailable:

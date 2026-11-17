@@ -1,0 +1,61 @@
+# deploy/volunteer/.env -- written by setup.sh on 2026-11-17T09:12:25Z. No secrets here: they are
+# in secrets/. Every setting: docs/configuration/volunteer-compose.md. Re-run setup.sh --force to change it.
+COMPOSE_FILE=compose.yml:compose.website.yml
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_PROFILES=gateway,host-ollama,linux,web
+P2P_NODE_SCALE=1
+P2P_NODE_NAME=volunteer-node
+P2P_GATEWAY_ID=volunteer-gw
+# The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
+# container: the desktop app reads it to write join files (https://<this>:8090).
+P2P_PUBLIC_HOST=
+P2P_GATEWAY_NODE_URL=https://gateway:8090
+P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex
+P2P_NODE_TLS_CA_FILE=/gateway/ca.pem
+P2P_NODE_TLS_PIN_SHA256=
+P2P_NODE_OLLAMA_URL=http://ollama-guard:11434
+P2P_NODE_MODELS=llama3.2:1b,embeddinggemma:latest
+# Hardware profile gpu-large (setup.sh --hardware): bundled Ollama settings, or the context per task through ollama-guard.
+P2P_HARDWARE_PROFILE=gpu-large
+P2P_OLLAMA_CONTEXT_LENGTH=
+P2P_OLLAMA_NUM_PARALLEL=
+P2P_OLLAMA_FLASH_ATTENTION=
+P2P_OLLAMA_KV_CACHE_TYPE=
+P2P_OLLAMA_MEM_GB=12
+P2P_HOST_OLLAMA_NUM_CTX=16384
+P2P_NODE_GPUS=
+P2P_RENDER_GID=
+P2P_VIDEO_GID=
+SANDBOX_TOOLKIT=
+P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
+P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock
+P2P_EGRESS_MODE=docs
+P2P_NODE_MCP_NODE_PATH=
+# The website (setup.sh --website): its first admin's e-mail; the password is in secrets/website_admin_password.
+WEBSITE_ADMIN_EMAIL=[REDACTED:email]
+# Own gateway (docs/configuration/volunteer-compose.md). Developer features: setup.sh --dev-tools.
+GATEWAY_WORKSPACE_SYNC=false
+GATEWAY_WORKSPACE_TOOLS=false
+GATEWAY_AGENT_RUNS=false
+GATEWAY_EXEC=off
+GATEWAY_NET_TOOLS=off
+GATEWAY_COMPOSE_TESTS=false
+# 127.0.0.1 = only this stack's node attaches; setup.sh --serve-nodes = 0.0.0.0 with approval on.
+GATEWAY_NODE_BIND=127.0.0.1
+GATEWAY_NODE_REQUIRE_APPROVAL=false
+GATEWAY_NODE_APPROVALS_FILE=
+# Hardware profile: the context pool with an embedding model (empty = off).
+GATEWAY_CONTEXT_POOL=true
+P2P_EMBED_MODEL=embeddinggemma:latest
+# Code search limits: large (100 to 500 MB repositories) only on the unified-memory profiles, which have the memory
+# for it, and only with the pool on (Pheonix, 2026-11-15; the gateway side is PR #496).
+GATEWAY_CONTEXT_POOL_SIZE=standard
+
+
+
+
+# Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
+P2P_PROBE_MUST_FAIL=<router-redacted>:22,<router-redacted>:80,<router-redacted>:443,<router-redacted>:445
+P2P_PROBE_BACKEND_PASS=ollama-guard:11434
+P2P_PROBE_GATEWAY_PASS=gateway:8090
+P2P_PROBE_WEB_PASS=egress:3128

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e03fa5fd55ba117edc2faa7956351997c33fa2554835a3bef035f4c8d0d3cc2d",
+   "size": 1599
+  },
+  "command.txt": {
+   "sha256": "aaefea5d526b93f208cda539b9acd1621b7d2091b6d9c7caa55f6a590657ac61",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "605cf1cc784f4a24244416f5ad92769da70944161de4ab6f0342cc47d4a0d540",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "b331d444f7a72dcd916b6a1676946e5b11e05510cd220fdf76a6b4e461e6b733",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "e4f5a40b6b91aa179112aebcb78cceab5c790ab78853b78ebb865bbbb3965cc3",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6c48a3e8bcf43db3edd2d7d8be6e40d31c3453aa9f52aa5864fb5f4e56c7ad15",
+  "run_id": "2026-11-17_090400Z_web_db23e15"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "36a39446210b9b37933a5ed8dceb6a0f0e962825",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:13:21Z",
+  "dirty": false,
+  "duration_s": 23.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091321Z_web_36a3944",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web unit tests with GATEWAY_KEY_ISSUER_KEY",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

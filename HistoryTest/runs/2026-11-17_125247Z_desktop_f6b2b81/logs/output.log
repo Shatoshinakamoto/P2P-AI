@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/network_live.rs (target/debug/deps/network_live-fa1b2e60833826f3)
+
+running 1 test
+NodeLink { has_node: true, gateway_id: "volunteer-gw", address: "https://gateway:8090", path: "local", tls: "ca", pin_short: "", node_name: "volunteer-node", node_scale: 1, notes: [] }
+test real_env_gives_a_complete_link ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

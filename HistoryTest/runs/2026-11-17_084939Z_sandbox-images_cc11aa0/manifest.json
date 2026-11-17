@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50aa5b0bcfdca76ea93aacb3bec2da9d1e9c8bd828bb48d0128f04b38cac69f7",
+   "size": 2484
+  },
+  "command.txt": {
+   "sha256": "8b79da321d54d658069c5ca0a6bd62acac306281d20c0cf900bd722bce9a95a1",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "cc724bc7ff1b8cbd04c857cfa99abff8673f5769e6f93fe7b121efff8fcd8ef1",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "5a35dece36d38bbb4270796ba20614ada3a11403a9a2cccf516cb11728697cd1",
+   "size": 11352
+  },
+  "projects/input/Dockerfile.desktop-commander-debian12": {
+   "sha256": "993362b4de59cce49a8a8a063f0845c5cacb932744e098b6570efaf3c98e07e4",
+   "size": 11240
+  },
+  "projects/input/Dockerfile.dev-all-debian12": {
+   "sha256": "20e8985b113b4fa4590b28eee458bef6a47dbdaf1aa42d73259cc7a0535f82a6",
+   "size": 11903
+  },
+  "projects/input/Dockerfile.dev-core-debian12": {
+   "sha256": "c67d8a157d1c0b2b64f86fc6424fa0fe70918a1a18ce557705cbce128e9db1f9",
+   "size": 7913
+  },
+  "projects/input/Dockerfile.dev-core-ubi9": {
+   "sha256": "09acc4ddb2a13384fbc2bb327a00946cee9cbe73dcfe045c8ee9bb4b44dd3b26",
+   "size": 8126
+  },
+  "projects/input/Dockerfile.dev-core-ubuntu2604": {
+   "sha256": "f9cfb6d86def010102a7be23d6fc85922f39aedc65726a9e0718ae90d6275ef3",
+   "size": 9082
+  },
+  "projects/input/all.out": {
+   "sha256": "2938421f694d4824ac9e61c9b1096b23f5dca0a0a37d590b416ca883d668333e",
+   "size": 82
+  },
+  "projects/input/build.sh": {
+   "sha256": "c2ed1ea288bbb0c3d254c7db238b7044f52c6cc7be6809169c59351293536b24",
+   "size": 1156
+  },
+  "projects/input/dc.out": {
+   "sha256": "02ce3d27f780aab69139294cbe0200245c1929dd28edc6133e704fd0d0205709",
+   "size": 82
+  },
+  "projects/input/queue.out": {
+   "sha256": "cbf37cb1780b377e017905e6e4025f8d2d19f19c9ea12ce68c0b0812ba12e071",
+   "size": 331
+  },
+  "projects/input/queue.sh": {
+   "sha256": "ff018f0ac115785eaa17e758ba60ac9c06de8136433d9b92203e4855895f9b12",
+   "size": 1920
+  },
+  "projects/input/queue2.out": {
+   "sha256": "99a79c85a112c8e2cbe9d6661fcc4beda389b305105559dd3124621500a49da9",
+   "size": 226
+  },
+  "projects/input/queue2.sh": {
+   "sha256": "9ace94d0cce04abba07a85f2bd8bee57277b51b35d7c47257d2e7e40b83bdb6b",
+   "size": 2131
+  },
+  "results/summary.txt": {
+   "sha256": "73aec73681b5a25ca3183dcaa44f6db152a711a1ead203771a7d2b59b7109ce1",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "34747e079cd66efa5d372d67e82420743c280effd4997649d42334f99906b5df",
+  "run_id": "2026-11-17_084845Z_desktop-commander_975420c"
+ },
+ "run": {
+  "area": "sandbox-images",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc11aa061e9dc99aa299a532f931d72f4498127e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:49:39Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084939Z_sandbox-images_cc11aa0",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud build of sandbox dev-all-debian12 (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

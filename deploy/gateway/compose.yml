@@ -195,6 +195,9 @@ services:
       # verification stays on. Empty = the system trust store only (public CA).
       NODE_EXTRA_CA_CERTS: ${WEB_GATEWAY_CA_FILE:-}
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY}
+      # Optional key_issuer key (creates and deletes only its own user keys); used instead of the admin key for
+      # per-user keys when set (NIST AC-6). A secret. docs/configuration/web-env.md.
+      GATEWAY_KEY_ISSUER_KEY: ${WEB_GATEWAY_KEY_ISSUER_KEY:-}
       GATEWAY_PER_USER_KEYS: ${WEB_GATEWAY_PER_USER_KEYS:-auto}
       WEB_DATA_KEY: ${WEB_DATA_KEY:-}
       MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}

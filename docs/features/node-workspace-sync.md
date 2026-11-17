@@ -297,7 +297,9 @@ when its user turns this on.
   sends them. Before, they were nested under `result`, and a real Go gateway refused every copy from a Python node as
   `manifest_mismatch`. The mock gateway in the unit tests had accepted the nested shape; the real-stack check
   `scripts/python_node_delta_e2e.py` ([command](../commands/python-node-delta-e2e.md)) found it.
-- **Not implemented:** `workspace_tool` (`tools_v1`) and `archive_*`.
+- **Workspace tools** (`tools_v1`, 2026-11-17): `workspace_tool` runs the same pinned fs-workspace toolkit under
+  Node.js 22.13+ as the Go node; see [node-workspace-tools.md](node-workspace-tools.md), section "Python node".
+- **Not implemented:** `archive_*`.
 
 ## 3. How it is secure
 
@@ -422,7 +424,8 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ## 6. Limitations and known risks
 
 - **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies, sends snapshots and brings
-  changes back (`delta_v1`), but has no `tools_v1`, so nothing on it writes to a copy unless a later feature does. The Rust, TypeScript and C++ nodes do not
+  changes back (`delta_v1`), and since 2026-11-17 runs the workspace tools (`tools_v1`) when `mcp_host` is on and
+  Node.js 22.13+ is present. The Rust, TypeScript and C++ nodes do not
   advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
