@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd P2P-AI-Nodes/Go && export GOTOOLCHAIN=go1.27.4 P2P_REACH_TEST_ALLOW_ROOT=1 && test -z "$(gofmt -l .)" && echo gofmt-ok && go vet ./... && echo vet-ok && go test -race -count=1 ./... 2>&1 | grep -v "no test files" && govulncheck ./... 2>&1 | tail -4

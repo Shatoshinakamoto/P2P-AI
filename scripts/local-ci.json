@@ -1,0 +1,160 @@
+{
+  "comment": "Checks run by scripts/local_ci.py on the owner's PC instead of GitHub Actions. Every key: docs/configuration/local-ci.md. The runner reads this file from its own checkout, never from the commit under test.",
+  "workdir": "~/.cache/p2p-ai-local-ci",
+  "workdir_windows": "D:\\p2p-ai-ci\\local-ci",
+  "allowed_authors": ["Shatoshinakamoto"],
+  "include_drafts": true,
+  "max_commits_per_pass": 4,
+  "keep_runs": 60,
+  "stale_lock_hours": 6,
+  "use_gh_credentials": true,
+  "post_statuses": true,
+  "repos": [
+    {
+      "name": "Shatoshinakamoto/P2P-AI",
+      "main_branch": "main",
+      "checks": [
+        {
+          "name": "test-all",
+          "comment": "Same component suite as the old test-all (windows-latest) job: scripts/test-all.ps1.",
+          "timeout_min": 60,
+          "venv_on_path": true,
+          "env": {"P2P_NODE_GPU_PROBE": "0"},
+          "steps": [
+            {"venv": true,
+             "requirements": ["P2P-AI-Nodes/Python/requirements.txt"],
+             "packages": ["pytest==9.2.0"]},
+            {"run": ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "scripts/test-all.ps1"]}
+          ],
+          "os": ["windows"]
+        },
+        {
+          "name": "test-all-linux",
+          "comment": "Same suite on Linux/macOS hosts (scripts/test-all.sh).",
+          "timeout_min": 60,
+          "venv_on_path": true,
+          "env": {"P2P_NODE_GPU_PROBE": "0"},
+          "steps": [
+            {"venv": true,
+             "requirements": ["P2P-AI-Nodes/Python/requirements.txt"],
+             "packages": ["pytest==9.2.0"]},
+            {"run": ["bash", "scripts/test-all.sh"]}
+          ],
+          "os": ["linux", "darwin"]
+        },
+        {
+          "name": "desktop",
+          "comment": "The desktop app (old 'desktop' job): view type check, tests, build, audit; Tauri shell fmt, clippy, tests.",
+          "timeout_min": 40,
+          "steps": [
+            {"run": ["npm", "ci", "--no-fund"], "cwd": "P2P-AI-Desktop/app"},
+            {"run": ["npm", "run", "check"], "cwd": "P2P-AI-Desktop/app"},
+            {"run": ["npm", "test"], "cwd": "P2P-AI-Desktop/app"},
+            {"run": ["npm", "run", "build"], "cwd": "P2P-AI-Desktop/app"},
+            {"run": ["npm", "audit", "--omit=dev", "--audit-level=high"], "cwd": "P2P-AI-Desktop/app"},
+            {"run": ["cargo", "fmt", "--", "--check"], "cwd": "P2P-AI-Desktop/app/src-tauri"},
+            {"run": ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"], "cwd": "P2P-AI-Desktop/app/src-tauri"},
+            {"run": ["cargo", "test"], "cwd": "P2P-AI-Desktop/app/src-tauri"}
+          ]
+        },
+        {
+          "name": "volunteer-setup-ps1",
+          "comment": "Windows launcher tests (old test-all windows step).",
+          "timeout_min": 10,
+          "os": ["windows"],
+          "steps": [{"run": ["{python}", "-I", "scripts/test_volunteer_setup_ps1.py"]}]
+        },
+        {
+          "name": "scripts",
+          "comment": "Unit tests of the scripts folder itself, local_ci.py included.",
+          "timeout_min": 15,
+          "steps": [{"run": ["{python}", "-I", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_local_ci.py"]}]
+        }
+      ]
+    },
+    {
+      "name": "Shatoshinakamoto/P2P-AI-IDE",
+      "main_branch": "main",
+      "checks": [
+        {
+          "name": "core",
+          "timeout_min": 30,
+          "cwd": "core",
+          "steps": [
+            {"run": ["cargo", "fmt", "--check"]},
+            {"run": ["cargo", "clippy", "--all-targets", "--locked", "--", "-D", "warnings"]},
+            {"run": ["cargo", "test", "--locked"]}
+          ]
+        },
+        {
+          "name": "shell",
+          "timeout_min": 30,
+          "steps": [
+            {"ensure_file": "app/dist/index.html", "content": "<!doctype html><title>ci</title>\n"},
+            {"run": ["cargo", "fmt", "--check"], "cwd": "app/src-tauri"},
+            {"run": ["cargo", "clippy", "--all-targets", "--locked", "--", "-D", "warnings"], "cwd": "app/src-tauri"}
+          ]
+        },
+        {
+          "name": "webview",
+          "timeout_min": 20,
+          "cwd": "app",
+          "steps": [
+            {"run": ["npm", "ci", "--ignore-scripts"]},
+            {"run": ["npm", "test"]},
+            {"run": ["npm", "run", "build"]}
+          ]
+        },
+        {
+          "name": "supply-chain",
+          "timeout_min": 15,
+          "steps": [
+            {"run": ["npm", "audit", "--audit-level=high"], "cwd": "app"},
+            {"run": ["cargo", "audit", "--file", "core/Cargo.lock"], "if_tool": "cargo-audit"},
+            {"run": ["cargo", "audit", "--file", "app/src-tauri/Cargo.lock"], "if_tool": "cargo-audit"}
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shatoshinakamoto/TandemForge",
+      "main_branch": "main",
+      "checks": [
+        {
+          "name": "rust",
+          "timeout_min": 60,
+          "env": {"RUSTFLAGS": "-D warnings"},
+          "steps": [
+            {"run": ["cargo", "fmt", "--check"]},
+            {"run": ["cargo", "clippy", "--all-targets"]},
+            {"run": ["cargo", "build", "--workspace"]},
+            {"run": ["cargo", "test", "--workspace"]}
+          ]
+        },
+        {
+          "name": "frontend",
+          "timeout_min": 20,
+          "cwd": "apps/desktop",
+          "steps": [
+            {"run": ["npm", "ci"]},
+            {"run": ["npm", "run", "lint"]},
+            {"run": ["npx", "tsc", "--noEmit"]},
+            {"run": ["npm", "run", "build"]},
+            {"run": ["npm", "audit", "--audit-level=high"]}
+          ]
+        },
+        {
+          "name": "python",
+          "timeout_min": 30,
+          "cwd": "packages/python",
+          "steps": [
+            {"venv": true, "requirements": ["packages/python/requirements.txt"], "editable": ["packages/python"], "packages": ["pytest==9.2.0", "ruff==0.17.5"]},
+            {"run": ["{venv_python}", "-m", "pytest", "tests/", "-q"]},
+            {"run": ["{venv_python}", "-m", "ruff", "check", "server.py", "src/", "tests/"]},
+            {"run": ["{venv_python}", "-m", "ruff", "format", "--check", "server.py", "src/", "tests/"]}
+          ]
+        }
+      ]
+    }
+  ]
+}

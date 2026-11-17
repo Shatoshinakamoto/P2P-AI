@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c8a2cad7d40c4225cd3242312f65fa77f29d4ec596dd35612a0d796fea6e5b1",
+   "size": 1460
+  },
+  "command.txt": {
+   "sha256": "b352a7afc0bbf1fc0af55a66dff3a269b508b23982d7dddb05ec172c8bfa4044",
+   "size": 472
+  },
+  "environment.md": {
+   "sha256": "64ce20254e8c665a955fe3e5699332f73b517cc8a47039841f1cdfd24d966999",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "6793c2dd9e07c69782d9c3c20f4e37f5e0e32394b1dde6b05e72e55a3e59cfc3",
+   "size": 3423
+  },
+  "results/summary.txt": {
+   "sha256": "f4b31bf2b37e63ea379b01a5dce65caa0b01d1facaebd64c3df8d281ff0386bc",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4ac582f05f00a96a051916e58f60291670832968e89f2ec7749214e7e3aa7f6",
+  "run_id": "2026-11-17_084400Z_node-python_24eb9fd"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "24eb9fd5",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:46:38Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084638Z_node-python_24eb9fd",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit and Semgrep on the Python node delta change and its e2e script",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

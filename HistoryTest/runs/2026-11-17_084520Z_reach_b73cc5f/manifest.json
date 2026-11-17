@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4bf39a73b8d211453e2acdac57333e465b62a5a0e8501552990f74a5b54cc14",
+   "size": 1896
+  },
+  "command.txt": {
+   "sha256": "254a3462140443840bb9d83f3adf7cda61fe10fb216aec12aa1f00da2bd219d3",
+   "size": 339
+  },
+  "environment.md": {
+   "sha256": "0fd6f78b7c35151feb4c160969162bdcd6f02055d64f253212eda4d99720db2e",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "388dd650763282a3be89396b40ecc25b4ac0cdba8a4c731be1e4e81c1876bfe7",
+   "size": 15997
+  },
+  "results/summary.txt": {
+   "sha256": "ba2caac56c45bf7f8aab1835fe2741e6851bc9ac3936525a317794fe96f67fe3",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1da4ec63dd73b7a6129305c60e85bd78e085b143d999fbe7ca92421d905bc9d",
+  "run_id": "2026-11-17_084404Z_reach_b73cc5f"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "b73cc5f149664f800b01668b0f5d6b13f921a7be",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:45:20Z",
+  "dirty": true,
+  "duration_s": 40.7,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084520Z_reach_b73cc5f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 9
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), rerun with p",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

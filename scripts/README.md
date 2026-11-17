@@ -251,3 +251,11 @@ do not expose an unauthenticated Ollama listener to the public internet.
 
 The cross-language matrix is a single-host integration test: each node process is separate, but all
 services and Ollama are on the same development host. It is not a multi-machine network test.
+
+## Local checks without GitHub Actions
+
+`scripts/local_ci.py` runs the old CI checks (listed in `scripts/local-ci.json`) on the owner's PC and
+posts the results to pull requests as commit statuses `local-ci` and `local-ci/<check>`, because Actions
+cannot start jobs on this account. `python scripts/local_ci.py check-config`, then
+`python scripts/local_ci.py once --dry-run --max 1`. Tests: `scripts/test_local_ci.py`. Every option:
+[docs/commands/local-ci.md](../docs/commands/local-ci.md); design: [docs/features/local-ci.md](../docs/features/local-ci.md).
