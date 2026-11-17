@@ -59,7 +59,10 @@ sequenceDiagram
 | `GET /.well-known/oauth-authorization-server` | anyone | RFC 8414 metadata |
 | `GET /v1/keys` | anyone | public signing key (JWK, `OKP`/`Ed25519`, `kid`) |
 | `GET /v1/config` | anyone | `{signup, issuer}` |
-| `GET /authorize`, `POST /authorize` | browser | sign-in page and form; `response_type=code`, `code_challenge_method=S256` required |
+| `GET /authorize`, `POST /authorize` | browser | sign-in page and form; `response_type=code`, `code_challenge_method=S256` required; a `passkey` field signs in with a passkey instead of email and password, and `add_passkey=1` offers to add one after a password sign-in |
+| `POST /authorize/passkey/options {csrf}` | the sign-in page | a 2-minute single-use challenge for a passkey sign-in, bound to the page's CSRF cookie |
+| `POST /authorize/passkey/register {reg, id, client_data, attestation_object}`, `POST /authorize/passkey/skip` (form `reg`) | the "Add a passkey" page | add the passkey (or not), then go on to the app with a code |
+| `GET /static/passkey.js`, `GET /static/style.css` | the pages | the page script and style (no inline script or style) |
 | `POST /token` | app | `grant_type=authorization_code` (`code`, `client_id`, `redirect_uri`, `code_verifier`, optional `resource`) or `refresh_token` (`refresh_token`, `client_id`, `resource` required, optional `scope`) |
 | `POST /revoke` | app | `token`, `client_id`: sign this app install out (RFC 7009) |
 | `POST /v1/register` | anyone, only with `ACCOUNTS_SIGNUP=open` | `{email, password, name?}` → 201 |
@@ -67,6 +70,7 @@ sequenceDiagram
 | `POST /v1/me/password` | account token | `{current, new}`; ends every other session |
 | `POST /v1/me/totp/setup`, `/v1/me/totp/enable {code}`, `/v1/me/totp/disable {password, code}` | account token | two-step sign-in |
 | `GET /v1/me/sessions`, `DELETE /v1/me/sessions/{id}` | account token | signed-in app installs; sign one out |
+| `GET /v1/me/passkeys`, `DELETE /v1/me/passkeys/{id}` | account token | `{passkeys: [{id, name, created, last_used, synced}]}` (no key material); remove one |
 | `GET /v1/admin/accounts`, `POST /v1/admin/accounts {email, name?}` | admin key | list; create with a one-time password (shown once) |
 | `POST /v1/admin/accounts/{id}/disable`, `/enable`, `DELETE /v1/admin/accounts/{id}` | admin key | disable (ends all sessions), enable, delete |
 | `GET /v1/admin/revocations?since=<unix>` | admin key | accounts whose sessions ended in the last 24 h |
@@ -76,6 +80,42 @@ sequenceDiagram
 
 An "account token" is an access token whose audience is the service's own `ACCOUNTS_ISSUER` and whose scope includes
 `account`. The app gets one by refreshing with `resource=<issuer>`.
+
+### Passkeys (WebAuthn)
+
+Added 2026-11-17 (security to-do sweep; Pheonix chose the account service as the first home for passkeys, so every
+app that signs in here gets them).
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (sign-in page)
+  participant A as Authenticator
+  participant S as Account service
+  Note over B,S: Add (once, after a password sign-in with the box ticked)
+  B->>S: POST /authorize {email, password, add_passkey=1}
+  S-->>B: "Add a passkey" page (challenge, user id, p2pa_reg cookie)
+  B->>A: navigator.credentials.create (resident key, user verification)
+  B->>S: POST /authorize/passkey/register
+  S-->>B: {added, redirect} -> the app gets its code
+  Note over B,S: Sign in (any later time, no email or password)
+  B->>S: POST /authorize/passkey/options {csrf}
+  B->>A: navigator.credentials.get (rpId = issuer host)
+  B->>S: POST /authorize {passkey: {...}}
+  S-->>B: 303 to the app with code (same as a password sign-in)
+```
+
+* The RP ID is the host of `ACCOUNTS_ISSUER` (for `https://accounts.example.org`, `accounts.example.org`); the origin
+  must be the issuer's origin. Moving the service to another host name makes its passkeys unusable (people sign in with
+  the password and add a new one). An IP address cannot be an RP ID, so a passkey needs a host name (`localhost` for
+  development).
+* Passkeys are discoverable (the person picks one; no email typed) and need user verification (PIN, fingerprint, face),
+  so a passkey sign-in counts as multi-factor and does not ask for the TOTP code.
+* Accepted keys: ES256 (P-256), EdDSA (Ed25519), RS256 with RSA of 3072 bits or more. Attestation is not requested or
+  checked ("none"), so the service trusts no authenticator brand and learns nothing about the device model.
+* Up to 10 passkeys per account. Removing one: `DELETE /v1/me/passkeys/{id}` with an account token (the apps will show
+  this in their account settings in phase A3).
+* Without JavaScript, or in a browser without passkeys, the page works as before (the button stays hidden).
+* No new settings: passkeys are always available.
 
 ### Access tokens
 
@@ -96,8 +136,12 @@ the checker gateways will call in A2.
 | Tracking across gateways (Information disclosure) | Pairwise subject per gateway | OIDC Core 8.1, CWE-359 |
 | Password guessing (Spoofing) | 5 failures in 15 min lock the account 15 min; 20 credential requests per IP per minute; same answer and same time for unknown email, wrong password, disabled account | NIST AC-7, CWE-307, CWE-204, CWE-208 |
 | Weak or stolen passwords | PBKDF2-HMAC-SHA-256, 600,000 iterations, 16-byte salt (FIPS-approved, SP 800-132); 10-128 characters, block-list, not the email; optional TOTP with replay refusal; operator-made passwords are one-time and open no gateway until changed | SP 800-63B 5.1.1.2, IA-2(1), IA-5(1), CWE-916 |
-| CSRF on the sign-in form | Double-submit cookie (HttpOnly, SameSite=Strict, Secure on HTTPS), Origin check, one use | CWE-352, ASVS V4.2.2 |
-| XSS / clickjacking on the page | `html/template` encoding; CSP `default-src 'none'; style-src 'self'; form-action 'self' <the one redirect origin>; frame-ancestors 'none'`; `X-Frame-Options: DENY` | CWE-79, CWE-1021 |
+| CSRF on the sign-in form | Double-submit cookie (HttpOnly, SameSite=Strict, Secure on HTTPS), Origin check, one use. The pages send `Referrer-Policy: same-origin`, because with `no-referrer` browsers send `Origin: null` on the POST (found 2026-11-17 by the browser test: real browsers could not sign in before) | CWE-352, ASVS V4.2.2 |
+| XSS / clickjacking on the page | `html/template` encoding; CSP `default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self' <the one redirect origin>; frame-ancestors 'none'`; `X-Frame-Options: DENY`; the only script is the static `/static/passkey.js` | CWE-79, CWE-1021 |
+| Phishing (a look-alike site relays the sign-in) | Passkeys: the browser binds the answer to the real origin and RP ID, both checked; cross-origin frames refused. Passwords and TOTP stay phishable, so passkeys are recommended | SP 800-63B AAL2/AAL3 verifier-impersonation resistance |
+| Passkey replay, cloning, forgery | 32-byte single-use challenge (2 min sign-in, 5 min add), constant-time compare; user presence and verification required; sign counter must grow; signature checked with the Go standard library over authenticator data and the client data hash; user handle must name the same account; credential ids unique across accounts | WebAuthn L3 §7.1, §7.2, CWE-294, CWE-347 |
+| Weak or malformed passkey keys | Only ES256, EdDSA and RSA 3072+; P-256 points must be on the curve; a small CBOR reader with definite lengths, depth 8, 64 entries per container and every length checked; fuzzed | CWE-327, CWE-326, CWE-400, CWE-20 |
+| Adding a passkey to someone else's account | Only right after that account's own password (and TOTP) sign-in, through a 256-bit server-side state token in an HttpOnly SameSite=Strict cookie plus the form value and the Origin check | NIST IA-5, CWE-287, CWE-352 |
 | Eavesdropping | HTTPS with TLS 1.2 minimum; HSTS; plain HTTP refused except on loopback with the dev switch | NIST SC-8, SP 800-52, CWE-319 |
 | Admin takeover | 32+ character key from a 0600 file, SHA-256 + constant-time compare, failures rate-limited per IP and audited; accounts can never become admins | NIST AC-3, AC-6, CWE-208, CWE-269 |
 | Data theft from disk | Data dir 0700, files 0600 checked on open, atomic writes, damaged files stop start-up, tokens only as digests | NIST SC-28, CWE-732, CWE-367, CWE-636 |
@@ -131,7 +175,9 @@ An app signs in with the flow in section 2. `scripts/account_service_smoke.py` i
 ## 5. Dependencies
 
 Go standard library only (`crypto/pbkdf2`, `crypto/ed25519`, `crypto/hmac`, `crypto/sha256`, `net/http`,
-`html/template`, `log/slog`). No new module was added.
+`html/template`, `log/slog`; for passkeys also `crypto/ecdsa`, `crypto/rsa`, `crypto/x509`). No new module was added:
+a full WebAuthn library (for example go-webauthn) pulls in TPM, JWT and metadata-service code this service does not
+use, so the service has its own small verifier (`webauthn.go`) with the cryptography left to the standard library.
 
 CVE check, 2026-11-17: `govulncheck` v1.9.0 (database of 2026-11-11) on `./internal/accounts/` and
 `./cmd/p2p-accounts/`:
@@ -152,6 +198,13 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
   rate limits reset on restart.
 * **Lost password**: no email reset yet (there is no mail sender); an operator can delete and recreate the account.
 * **TOTP secret is stored as is** in the 0600 state file; protect the data folder like a password database.
+* **Passkeys are tied to the issuer's host name.** Changing `ACCOUNTS_ISSUER` to another host strands them; people then
+  sign in with the password and add new ones.
+* **A password still works when a passkey exists.** Turning passwords off for passkey accounts is a later step; until
+  then, TOTP on the password path is still worth turning on.
+* **Synced passkeys report a sign count of 0**, so clone detection only works for device-bound passkeys.
+* **Windows Hello with RSA 2048** is refused (project rule: RSA 3072+). Windows Hello offers ES256 when the service lists
+  it first, which the page does; this was not yet tried on a Windows PC.
 * **Sign-up reveals that an email exists** (409); accepted because sign-up is closed by default and limited to 5
   attempts per IP per hour. Sign-in never reveals it.
 * Plain HTTP mode is for development only.
@@ -165,11 +218,18 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
 | `... is damaged` | The state or key file was edited or cut short; restore it from backup. The service will not guess |
 | Sign-in page: "unknown app or return address" | The client id is not built in or listed in `ACCOUNTS_WEB_CLIENTS`, or the redirect is not loopback / not the exact registered URL |
 | `password_change_required` | The account still has its operator-made one-time password; change it with `POST /v1/me/password` |
+| "Sign in with a passkey" button missing | The browser has no WebAuthn, JavaScript is off, or the page is not on `https://` or `localhost`. Use the password |
+| "that passkey was not accepted" | The passkey is for another host name, was removed, belongs to a disabled account, or its counter went backwards (a copied authenticator). The audit log has the reason (`passkey_sign_in_failed`) |
+| "The form expired" on a plain password sign-in from a browser | Fixed 2026-11-17 (`Referrer-Policy: same-origin`); a proxy that rewrites the header can bring it back |
 | `invalid_grant` after refresh | The session ended (expired, signed out, password changed, disabled, or a replayed refresh token); sign in again |
 
 ## 8. Test evidence
 
 * Unit and attack tests, `go test -race`, Go 1.27.4, 12 of 12 test functions: [run](../../HistoryTest/runs/2026-11-17_090141Z_accounts_b09f584/RUN.md).
 * Smoke test of the real binary, 25 of 25 checks: [run](../../HistoryTest/runs/2026-11-17_090202Z_accounts_b09f584/RUN.md).
+* Passkeys, 2026-11-17: unit and attack tests with the race detector, 21 test functions passed, plus 30 s of CBOR fuzzing
+  ([run](../../HistoryTest/runs/2026-11-17_194116Z_accounts_76ed3dd/RUN.md)); headless Chromium with a virtual authenticator against the real binary,
+  12 of 12 checks ([run](../../HistoryTest/runs/2026-11-17_194219Z_accounts_76ed3dd/RUN.md), [command](../commands/account-passkey-browser.md));
+  smoke test again, 25 of 25 ([run](../../HistoryTest/runs/2026-11-17_194223Z_accounts_76ed3dd/RUN.md)).
 * `govulncheck` with Go 1.27.4, no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_090215Z_accounts_b09f584/RUN.md). With Go 1.26.0, 31 standard library findings:
   [run](../../HistoryTest/runs/2026-11-17_090229Z_accounts_b09f584/RUN.md).

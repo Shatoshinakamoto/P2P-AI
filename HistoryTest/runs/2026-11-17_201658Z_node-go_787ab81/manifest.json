@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "05d938113bb43943942cf5a4beb1a85f2d1f2e5e3a61b554d3b7cf2d89e32624",
+   "size": 2055
+  },
+  "command.txt": {
+   "sha256": "aa3d14bda2e3911155e3d79ef6bcd79f0495f1904fbdb3261246564c60290fe9",
+   "size": 63
+  },
+  "environment.md": {
+   "sha256": "4aba09c4f8a5b8c714da58b08f249527d67c6975cc1c4749c96ce62d33c11068",
+   "size": 248
+  },
+  "logs/r4-b.log": {
+   "sha256": "dece3dd5c181ec67bd79d674dd9c1f0627028f1ccc652c9c2a1a85f73d663596",
+   "size": 633
+  },
+  "logs/r4-c-summary.log": {
+   "sha256": "1f8a136e50dede8e6c61d9d9f3be5238b33c022c5af8c25778b557572f17a74f",
+   "size": 579
+  },
+  "results/summary.txt": {
+   "sha256": "1857e408cc3560164696753aa0e1ba0d3cff4279ea2b8ebb8cc52be35467293d",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26c3c2019e0b597f648ddc7eb48d9b789bb1ebfb6d7e3624894efdc99b9181a5",
+  "run_id": "2026-11-17_201651Z_node-go_787ab81"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "2026-11-17T20:18:37Z",
+  "commit": "787ab81",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:16:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "787ab819",
+  "id": "2026-11-17_201658Z_node-go_787ab81",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 27,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "security to-do sweep: Windows toolkit isolation",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC round 4: AppContainer isolation, final",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

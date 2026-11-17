@@ -1,0 +1,13 @@
+PASS service starts
+PASS admin creates an account
+PASS passkey button and offer are shown when the browser supports passkeys
+PASS add-a-passkey page shown after the password
+PASS passkey created and the app receives a code
+PASS the authenticator holds one discoverable credential
+PASS the account shows one passkey
+PASS passkey sign-in reaches the app with a code
+PASS the code exchanges for tokens
+PASS the account API lists the passkey without key material
+PASS no passkey on the device: no sign-in, a message instead
+PASS no Content Security Policy violations
+all checks passed

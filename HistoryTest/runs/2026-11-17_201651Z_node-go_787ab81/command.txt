@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -o pipefail -c test -z "$(gofmt -l internal/node)" && go vet ./internal/node/ && GOOS=windows go vet ./internal/node/ && go test -count=1 ./internal/node/ && echo all-ok

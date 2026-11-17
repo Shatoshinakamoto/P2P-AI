@@ -1,0 +1,12 @@
+=== RUN   TestToolHostHandshakeChecks
+--- PASS: TestToolHostHandshakeChecks (0.49s)
+=== RUN   TestStartContainedRawChild
+    toolhost_windows_test.go:126: contained child: map[inside:true write:true]
+--- PASS: TestStartContainedRawChild (1.20s)
+=== RUN   TestToolHostAppContainerRequired
+2026/11/17 15:16:59 workspace tools: fake 9.9.9 ready (Node.js v24.21.0, 14 tools, read-only false, network isolated true)
+--- PASS: TestToolHostAppContainerRequired (0.45s)
+=== RUN   TestToolHostAutoRefusalNoFallback
+--- PASS: TestToolHostAutoRefusalNoFallback (0.14s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	2.395s

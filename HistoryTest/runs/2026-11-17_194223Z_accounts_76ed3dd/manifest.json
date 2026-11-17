@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "91055d82fe29d433038ac6aba52424e59af9f180b3975dd44ff756900b228276",
+   "size": 1470
+  },
+  "command.txt": {
+   "sha256": "32faaa695f285f3d172fb5e45c53a83975b408a505d1a98f2e85461569ead277",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "3b17817242b827750887a3946967d300bb3e7233da6b531fa3ca97f970d8e554",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1eeb63bfd9777b9e4a827abc820fc58073e04595d63d18ae1d3236d0f3ea8c68",
+   "size": 864
+  },
+  "results/summary.txt": {
+   "sha256": "a92154b335d4c6b4c898962877e29d7f0610dfa7d68ad40e085dc26463b22f49",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2d6ca31daa7608b222644265af43ee2bb59a8dcdcebc41fc90fb645d756f871",
+  "run_id": "2026-11-17_194219Z_accounts_76ed3dd"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "76ed3dded692fd8fa55cf3c41ee48b9faf3f1811",
+  "count_unit": "",
+  "date_utc": "2026-11-17T19:42:23Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_194223Z_accounts_76ed3dd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service smoke test after the passkey change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

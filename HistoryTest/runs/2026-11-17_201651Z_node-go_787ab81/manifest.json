@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1387ed46f111523d3a7e3ab1bfe4c883f5ce4d4ca22b7405b8ab07d73d427c2d",
+   "size": 1777
+  },
+  "command.txt": {
+   "sha256": "abc0b9062ed32f92843c36dac19f5f58e3aef583fa78d97f786ee06fb3b24cd8",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "bdf04b889fcd35e6e5ad186e94c80e0e8325a68e05cb39194a9b4291a32569b6",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "9219e68863241e5c8f66ea26991b2b957f05a4f083801b5f4f9fecefd649b004",
+   "size": 78
+  },
+  "results/summary.txt": {
+   "sha256": "b68171c695f8eaea363520baa1b59c0106c07ca2d2437f15c25ecb476542ae9f",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d68e539062c11b4b90b89eca2a1c532ca5a38faa67d010b7a8e7aa7a36db317a",
+  "run_id": "2026-11-17_194223Z_accounts_76ed3dd"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "787ab819ad596ea7e4daa901e62d3db2e5260337",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T20:16:51Z",
+  "dirty": false,
+  "duration_s": 34.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_201651Z_node-go_787ab81",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "security to-do sweep: Windows toolkit isolation",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node internal/node on Linux plus Windows vet, after the AppContainer launcher",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

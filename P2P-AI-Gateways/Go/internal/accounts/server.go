@@ -19,6 +19,9 @@
 //   - Every answer: Cache-Control no-store, nosniff, no referrer, HSTS on HTTPS (ASVS V14.4).
 //   - Bodies capped at 16 KiB (CWE-400); per-IP rate limits on every credential route and on admin
 //     failures (CWE-307, NIST AC-7); errors are short and never show internals (CWE-209).
+//   - Passkey (WebAuthn) sign-in and the "Add a passkey" step: passkeys.go and webauthn.go. The page
+//     loads one static script (script-src 'self', no inline script) and uses Referrer-Policy
+//     same-origin, so a browser's form POST carries a real Origin for the check above.
 //   - Admin API behind a 32+ character key from a 0600 file, compared as SHA-256 digests in
 //     constant time (CWE-208, NIST AC-3, AC-6). Admin actions are audited with the client IP.
 //
@@ -58,6 +61,9 @@ type Server struct {
 	// hubSum and hubOn: the hub API key digest (hub.go); off unless EnableHub was called.
 	hubSum [32]byte
 	hubOn  bool
+	// Passkeys (passkeys.go): sign-in challenges by CSRF cookie digest, pending additions by token digest.
+	signInChallenges *ttlMap[[]byte]
+	pendingAdds      *ttlMap[*pendingAdd]
 }
 
 // LoadAdminKey reads the admin key file (0600, at least 32 characters).
@@ -83,7 +89,8 @@ func LoadAdminKey(path string) (string, error) {
 // NewServer builds the routes. adminKey is the operator key read by LoadAdminKey.
 func NewServer(s *Service, adminKey string) *Server {
 	h := &Server{S: s, adminSum: sha256.Sum256([]byte(adminKey)), codes: &codeStore{m: map[string]*authCode{}},
-		limits: newLimiter(20, time.Minute), signups: newLimiter(5, time.Hour), mux: http.NewServeMux()}
+		limits: newLimiter(20, time.Minute), signups: newLimiter(5, time.Hour), mux: http.NewServeMux(),
+		signInChallenges: newTTLMap[[]byte](), pendingAdds: newTTLMap[*pendingAdd]()}
 	m := h.mux
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]any{"ok": true}) })
 	m.HandleFunc("GET /.well-known/oauth-authorization-server", h.metadata)
@@ -91,6 +98,10 @@ func NewServer(s *Service, adminKey string) *Server {
 	m.HandleFunc("GET /static/style.css", h.style)
 	m.HandleFunc("GET /authorize", h.authorizePage)
 	m.HandleFunc("POST /authorize", h.authorizeSubmit)
+	m.HandleFunc("GET /static/passkey.js", h.passkeyScript)
+	m.HandleFunc("POST /authorize/passkey/options", h.passkeyOptions)
+	m.HandleFunc("POST /authorize/passkey/register", h.passkeyRegister)
+	m.HandleFunc("POST /authorize/passkey/skip", h.passkeySkip)
 	m.HandleFunc("POST /token", h.token)
 	m.HandleFunc("POST /revoke", h.revoke)
 	m.HandleFunc("GET /v1/config", h.config)
@@ -102,6 +113,8 @@ func NewServer(s *Service, adminKey string) *Server {
 	m.HandleFunc("POST /v1/me/totp/disable", h.withAccount(h.totpDisable))
 	m.HandleFunc("GET /v1/me/sessions", h.withAccount(h.sessions))
 	m.HandleFunc("DELETE /v1/me/sessions/{id}", h.withAccount(h.endSession))
+	m.HandleFunc("GET /v1/me/passkeys", h.withAccount(h.listPasskeys))
+	m.HandleFunc("DELETE /v1/me/passkeys/{id}", h.withAccount(h.deletePasskey))
 	m.HandleFunc("GET /v1/admin/accounts", h.withAdmin(h.adminList))
 	m.HandleFunc("POST /v1/admin/accounts", h.withAdmin(h.adminCreate))
 	m.HandleFunc("POST /v1/admin/accounts/{id}/disable", h.withAdmin(h.adminDisable(true)))
@@ -296,18 +309,22 @@ var page = template.Must(template.New("p").Parse(`<!doctype html>
 <p class="app"><strong>{{.App}}</strong> wants to use your account.</p>
 <p class="small">You are signing in on {{.Host}}. Never type this password on another site.</p>
 {{if .Err}}<p class="err" role="alert">{{.Err}}</p>{{end}}
-<form method="post" action="/authorize">
+<p class="err" role="alert" id="pk-msg" hidden></p>
+<button type="button" id="pk-signin" class="secondary" hidden>Sign in with a passkey</button>
+<form method="post" action="/authorize" id="signin">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
+<input type="hidden" name="passkey" value="">
 {{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">{{end}}
 <label>Email <input name="email" type="email" autocomplete="username" required maxlength="254" value="{{.Email}}"></label>
 <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
 {{if .AskCode}}<label>6-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required autofocus></label>{{end}}
 <label>Name this device (optional) <input name="device" maxlength="64" value="{{.Device}}"></label>
+<label class="check" id="pk-offer" hidden><input type="checkbox" name="add_passkey" value="1"> Add a passkey on this device after signing in</label>
 <button type="submit">Sign in</button>
 </form>
 <p class="small">Permissions: {{.Scopes}}</p>
 {{end}}
-</main></body></html>`))
+</main><script src="/static/passkey.js"></script></body></html>`))
 
 const css = `:root{color-scheme:light dark;--bg:#f7f7f8;--fg:#1b1b1f;--card:#fff;--line:#d0d0d7;--err:#b3261e;--accent:#2f5bd3}
 @media (prefers-color-scheme:dark){:root{--bg:#141418;--fg:#ececf1;--card:#1e1e24;--line:#3a3a44;--err:#ff8a80;--accent:#8fb0ff}}
@@ -315,7 +332,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-
 main{max-width:380px;margin:48px auto;padding:24px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 h1{font-size:20px;margin:0 0 12px}label{display:block;margin:12px 0}input{display:block;width:100%;box-sizing:border-box;padding:8px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
 button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
-.err{color:var(--err)}.small{font-size:13px;opacity:.8}`
+.err{color:var(--err)}.small{font-size:13px;opacity:.8}
+button.secondary{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+label.check{display:flex;gap:8px;align-items:center}label.check input{display:inline;width:auto;margin:0}`
 
 func (h *Server) style(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
@@ -330,7 +349,8 @@ type pageData struct {
 }
 
 func (h *Server) renderPage(w http.ResponseWriter, r *http.Request, status int, d pageData, a *authReq) {
-	csp := "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+	// script-src/connect-src 'self': the passkey script (/static/passkey.js) and its one fetch to this service.
+	csp := "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 	if a != nil {
 		// SECURITY: after a successful POST the browser follows a 303 to the app's return address;
 		// form-action allows exactly that one validated origin and nothing else.
@@ -347,6 +367,11 @@ func (h *Server) renderPage(w http.ResponseWriter, r *http.Request, status int, 
 		d.Host = u.Host
 	}
 	w.Header().Set("Content-Security-Policy", csp)
+	// SECURITY: "same-origin" instead of "no-referrer" on this page only. With "no-referrer", browsers
+	// send "Origin: null" on the form POST, which the Origin check (CWE-352) must refuse; with
+	// "same-origin" the POST carries this service's origin, and the app (another origin) still gets no
+	// Referer when the browser is sent back to it (CWE-200).
+	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = page.Execute(w, d)
@@ -401,7 +426,16 @@ func (h *Server) authorizeSubmit(w http.ResponseWriter, r *http.Request) {
 		h.renderPage(w, r, 429, pageData{Err: "Too many attempts. Wait a minute and try again.", Email: email, Device: device}, a)
 		return
 	}
-	acct, aerr := h.S.Authenticate(email, r.PostForm.Get("password"), r.PostForm.Get("code"), ip)
+	var acct *Account
+	var aerr *Error
+	usedPasskey := r.PostForm.Get("passkey") != ""
+	if usedPasskey {
+		// SECURITY: a passkey with user verification is multi-factor on its own (SP 800-63B), so no
+		// password or TOTP is asked for (passkeys.go, webauthn.go).
+		acct, aerr = h.passkeyFromForm(r, r.PostForm.Get("passkey"), ip)
+	} else {
+		acct, aerr = h.S.Authenticate(email, r.PostForm.Get("password"), r.PostForm.Get("code"), ip)
+	}
 	if aerr != nil {
 		ask := aerr.Code == "totp_required" || aerr.Code == "invalid_code"
 		h.renderPage(w, r, aerr.Status, pageData{Err: aerr.Msg, Email: email, Device: device, AskCode: ask}, a)
@@ -411,11 +445,27 @@ func (h *Server) authorizeSubmit(w http.ResponseWriter, r *http.Request) {
 		h.renderPage(w, r, 400, pageData{Err: derr.Msg, Email: email}, a)
 		return
 	}
-	code := randomToken("p2pac_")
-	if !h.codes.put(digest(code), &authCode{account: acct.ID, client: a.Client, redirect: a.Redirect, challenge: a.Challenge,
-		scopes: a.scopes, device: device, expires: h.S.Now().Add(60 * time.Second)}, h.S.Now()) {
-		h.renderPage(w, r, 503, pageData{Err: "The service is busy. Try again in a minute."}, a)
+	// Offer a passkey after a password sign-in when the person ticked the box (and has room for one).
+	if !usedPasskey && r.PostForm.Get("add_passkey") == "1" && h.startAdd(w, r, a, acct, device) {
 		return
+	}
+	dest, e := h.issueCode(a, acct.ID, device)
+	if e != nil {
+		h.renderPage(w, r, e.Status, pageData{Err: e.Msg}, a)
+		return
+	}
+	// Clear the CSRF cookie: one form, one use.
+	http.SetCookie(w, &http.Cookie{Name: "p2pa_csrf", Value: "", Path: "/authorize", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: -1})
+	http.Redirect(w, r, dest, http.StatusSeeOther)
+}
+
+// issueCode makes a single-use 60-second authorization code for a signed-in account and returns
+// the app's return address carrying it (with state and iss, RFC 9207).
+func (h *Server) issueCode(a *authReq, accountID, device string) (string, *Error) {
+	code := randomToken("p2pac_")
+	if !h.codes.put(digest(code), &authCode{account: accountID, client: a.Client, redirect: a.Redirect, challenge: a.Challenge,
+		scopes: a.scopes, device: device, expires: h.S.Now().Add(60 * time.Second)}, h.S.Now()) {
+		return "", errf(503, "busy", "The service is busy. Try again in a minute.")
 	}
 	q := url.Values{"code": {code}, "iss": {h.S.Cfg.Issuer}}
 	if a.State != "" {
@@ -423,9 +473,7 @@ func (h *Server) authorizeSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	dest := *a.redirectURL
 	dest.RawQuery = q.Encode()
-	// Clear the CSRF cookie: one form, one use.
-	http.SetCookie(w, &http.Cookie{Name: "p2pa_csrf", Value: "", Path: "/authorize", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: -1})
-	http.Redirect(w, r, dest.String(), http.StatusSeeOther)
+	return dest.String(), nil
 }
 
 // ---- token endpoint ----

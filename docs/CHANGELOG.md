@@ -16,6 +16,45 @@
 ### Tests
 - PC unattended run ([run](../HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md)): key rotated, test packages deleted, desktop Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` built (the Linux builder now works on Rust 1.93). The IDE stopped at the licence gate (stale notices file, fixed in P2P-AI-IDE); sign and publish were not reached.
 
+## 2026-11-17 - Security to-do sweep, part 7: Windows toolkit isolation
+
+### Added
+- Go node on Windows: with `mcp_host.network_isolation` `auto` or `required`, the workspace toolkit runs in an
+  AppContainer with no capabilities (`toolhost_windows.go`): no network (loopback included), files only in the
+  toolkit folder and `workspace_root`, no child processes, and it dies with the node ([feature](features/node-workspace-tools.md#start-and-supervision)).
+  `required` is now accepted on Windows. `golang.org/x/sys` is a direct dependency (it was already in the module graph).
+
+### Fixed
+- Toolkit start under `auto`: a toolkit refused at the handshake (wrong server, version, MCP version or manifest) is
+  no longer retried without isolation; only a child that never answers `initialize` falls back.
+
+### Known (not changed)
+- Windows only, also on main: `TestHistoryFileBoundsLinksAndDrop` fails its file-mode check, and
+  `cmd/p2preach` `TestRelayCommandArguments` hangs until the test timeout.
+
+Test runs: [Linux and Windows vet](../HistoryTest/runs/2026-11-17_201651Z_node-go_787ab81/RUN.md), Windows PC rounds [1](../HistoryTest/runs/2026-11-17_195600Z_node-go_ed5ecfe/RUN.md) (fail), [2](../HistoryTest/runs/2026-11-17_200500Z_node-go_c45565d/RUN.md) (fail), [3](../HistoryTest/runs/2026-11-17_201348Z_node-go_93d41c3/RUN.md) (partial) and [4](../HistoryTest/runs/2026-11-17_201658Z_node-go_787ab81/RUN.md) (pass).
+
+## 2026-11-17 - Security to-do sweep, part 6: passkey sign-in on the account service
+
+Pheonix chose the universal account service as the first home for passkeys (2026-11-17).
+
+### Added
+- Passkey (WebAuthn) sign-in on `p2p-accounts`: a "Sign in with a passkey" button (no email or password), an "Add a
+  passkey on this device" step after a password sign-in, and `GET`/`DELETE /v1/me/passkeys` ([feature](features/account-service.md#passkeys-webauthn)).
+  ES256, EdDSA and RSA 3072+, user verification required, no attestation, up to 10 per account. No new settings and no
+  new Go module.
+- `scripts/account_passkey_browser.mjs`: headless Chromium with a virtual authenticator against the real binary
+  ([command](commands/account-passkey-browser.md)).
+
+### Fixed
+- The account service's sign-in page did not work in real browsers: with `Referrer-Policy: no-referrer`, the browser
+  sent `Origin: null` on the form POST and the CSRF Origin check refused it ("The form expired"). The pages now send
+  `Referrer-Policy: same-origin`. The smoke test missed this because it sends no Origin header.
+
+### Tests
+- Unit and attack tests, race detector, 21 test functions, 30 s CBOR fuzz ([run](../HistoryTest/runs/2026-11-17_194116Z_accounts_76ed3dd/RUN.md)); browser test
+  12 of 12 ([run](../HistoryTest/runs/2026-11-17_194219Z_accounts_76ed3dd/RUN.md)); smoke test 25 of 25 ([run](../HistoryTest/runs/2026-11-17_194223Z_accounts_76ed3dd/RUN.md)).
+
 ## 2026-11-17 - Busy nodes stay routed while a real model runs
 
 Found by the first real-model load runs (`load-soak.sh --real-model qwen2.5-coder:7b` on the PC): only 9 of 103 (Python nodes, [run](../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md)) and 2 of 50 (Go nodes, [run](../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md)) requests were answered. A busy node's next heartbeat came about 20 s late; the gateway's 6 s silence rule (acknowledgement timeout plus hold) then failed a second job queued for it, took the node out of routing and so also failed the job it was streaming. Every earlier soak used the instant mock Ollama.

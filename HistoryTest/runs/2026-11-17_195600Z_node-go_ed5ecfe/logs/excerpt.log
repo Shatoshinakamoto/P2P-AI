@@ -1,0 +1,17 @@
+# Excerpt relayed from the Windows PC (go test ./... in P2P-AI-Nodes/Go, commit ed5ecfe), trimmed to failing tests.
+ok   cmd/p2pegress 1.383s
+FAIL cmd/p2preach 600.112s   (panic: test timed out after 10m0s, running TestRelayCommandArguments; same on main 5343372)
+ok   cmd/p2psandbox 0.863s
+ok   internal/composebroker 1.908s
+ok   internal/egress 2.803s
+FAIL internal/node 35.855s
+ok   internal/reach 18.018s
+ok   internal/sandbox 26.367s
+ok   internal/webrunner 5.801s
+--- FAIL: TestHistoryFileBoundsLinksAndDrop (0.01s)
+    file_history_test.go:121: history mode -rw-rw-rw-
+--- FAIL: TestStartContainedRawChild (0.16s)
+    toolhost_windows_test.go:112: startContained: create process: error 203
+workspace tools: cannot start the toolkit in an AppContainer: node.exe: set ACL: error 5
+--- FAIL: TestToolHostAppContainerRequired (0.06s)
+    toolhost_windows_test.go:155: toolkit with required isolation: workspace tools: cannot start the toolkit with network isolation

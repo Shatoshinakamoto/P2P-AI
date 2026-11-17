@@ -1,0 +1,11 @@
+id: 2026-11-17_195600Z_node-go_ed5ecfe
+verdict: fail
+verdict_reason: not recorded
+passed: 7
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ed5ecfe
+machine: pc

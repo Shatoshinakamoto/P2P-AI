@@ -571,11 +571,12 @@ type PublicAccount struct {
 	Disabled   bool   `json:"disabled"`
 	TOTP       bool   `json:"totp"`
 	MustChange bool   `json:"must_change"`
+	Passkeys   int    `json:"passkeys"`
 }
 
 // View returns the public view of an account.
 func View(a *Account) PublicAccount {
-	return PublicAccount{ID: a.ID, Email: a.Email, Name: a.Name, Created: a.Created, LastLogin: a.LastLogin, Disabled: a.Disabled, TOTP: a.TOTP != "", MustChange: a.MustChange}
+	return PublicAccount{ID: a.ID, Email: a.Email, Name: a.Name, Created: a.Created, LastLogin: a.LastLogin, Disabled: a.Disabled, TOTP: a.TOTP != "", MustChange: a.MustChange, Passkeys: len(a.Passkeys)}
 }
 
 // Account returns a copy of an account's public view.
@@ -633,6 +634,9 @@ func (s *Service) Delete(id, ip string) *Error {
 	s.Store.revokeAccountLocked(id, s.Now())
 	delete(s.Store.accounts, id)
 	delete(s.Store.byEmail, a.Email)
+	for _, pk := range a.Passkeys {
+		delete(s.Store.byCred, pk.ID)
+	}
 	if err := s.Store.saveLocked(); err != nil {
 		return errf(500, "internal", "could not save")
 	}
