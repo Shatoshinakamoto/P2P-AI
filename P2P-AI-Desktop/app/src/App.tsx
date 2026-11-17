@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import {
-  Activity, Boxes, ClipboardList, GitBranch, Globe, House, KeyRound, LayoutDashboard, ListChecks, Moon, Server, Settings,
+  Activity, Boxes, ClipboardList, FlaskConical, Network, Route, Settings2, Target, GitBranch, Globe, House, KeyRound, LayoutDashboard, ListChecks, Moon, Server, Settings,
   ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, Wrench, Library, type LucideIcon,
 } from "lucide-react";
 import * as ipc from "./ipc.ts";
@@ -26,9 +26,10 @@ import { KeysPage } from "./pages/Keys.tsx";
 import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
 import { ContainersPage } from "./pages/Containers.tsx";
 import { AuditPage, CatalogPage, JobsPage, OverviewPage, ToolsPage } from "./pages/Gateway.tsx";
+import { ExperimentalPage, ExplainPage, FederationPage, GatewaySettingsPage, MissionsPage } from "./pages/Insight.tsx";
 
 const ICONS: Record<PageId, LucideIcon> = {
-  home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, tools: Wrench, catalog: Library, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
+  home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, tools: Wrench, catalog: Library, explain: Route, missions: Target, federation: Network, experimental: FlaskConical, gwsettings: Settings2, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe,
   security: ShieldCheck, containers: SquareTerminal, setup: SlidersHorizontal, settings: Settings,
 };
 const ROLE_LABEL: Record<Role, [string, string]> = {
@@ -91,7 +92,9 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-wrap bg-bg text-fg">
-      <aside className="box-border flex max-w-full flex-[1_1_236px] flex-col gap-4 border-r border-line bg-side px-3 py-4">
+      {/* Side by side (800 px and wider) the sidebar keeps to the window's height and scrolls on its own, so a long page
+          list never makes a short page taller; stacked on a narrow window it flows with the page. */}
+      <aside className="box-border flex max-w-full flex-[1_1_236px] flex-col gap-4 border-r border-line bg-side px-3 py-4 min-[800px]:sticky min-[800px]:top-0 min-[800px]:h-screen min-[800px]:self-start min-[800px]:overflow-y-auto">
         <div className="flex items-center gap-2.5 px-2 py-1">
           <Logo />
           <div className="flex flex-col">
@@ -156,6 +159,11 @@ function Shell() {
         {shown === "audit" && <AuditPage />}
         {shown === "tools" && <ToolsPage />}
         {shown === "catalog" && <CatalogPage />}
+        {shown === "explain" && <ExplainPage />}
+        {shown === "missions" && <MissionsPage />}
+        {shown === "federation" && <FederationPage />}
+        {shown === "experimental" && <ExperimentalPage />}
+        {shown === "gwsettings" && <GatewaySettingsPage />}
         {!def.built && <PlannedPage id={shown} go={go} />}
       </main>
     </div>

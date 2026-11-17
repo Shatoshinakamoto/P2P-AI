@@ -21,7 +21,7 @@ import { Badge, Button, Checkbox, Panel } from "../components/ui/index.tsx";
  * Loads one read with an opt-in 5 s refresh. Returns the value (null until the first answer), a reload function, and
  * the auto-refresh switch.
  */
-function useRead<T>(read: (dir: string) => Promise<ipc.Outcome<T>>) {
+export function useRead<T>(read: (dir: string) => Promise<ipc.Outcome<T>>) {
   const app = useApp();
   const dir = app.dir.trim();
   const [value, setValue] = useState<T | null>(null);
@@ -41,8 +41,8 @@ function useRead<T>(read: (dir: string) => Promise<ipc.Outcome<T>>) {
   return { dir, value, load, auto, setAuto };
 }
 
-/** Refresh controls shared by the three pages. */
-function Controls({ auto, setAuto, load }: { auto: boolean; setAuto: (v: boolean) => void; load: () => Promise<void> }) {
+/** Refresh controls shared by the gateway pages (also Insight.tsx). */
+export function Controls({ auto, setAuto, load }: { auto: boolean; setAuto: (v: boolean) => void; load: () => Promise<void> }) {
   return (
     <div className="flex items-center gap-3">
       <Checkbox label="Refresh every 5 s" hint="Reads the gateway again every 5 seconds while this page is open." checked={auto} onChange={setAuto} />
@@ -51,10 +51,10 @@ function Controls({ auto, setAuto, load }: { auto: boolean; setAuto: (v: boolean
   );
 }
 
-const NO_DIR = "Open a gateway's setup folder on the Setup page first; this page reads that gateway's admin API on this computer.";
+export const NO_DIR = "Open a gateway's setup folder on the Setup page first; this page reads that gateway's admin API on this computer.";
 
 /** One number with its label. */
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+export function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="flex min-w-[150px] flex-1 flex-col gap-1 rounded-xl border border-line bg-panel p-4">
       <span className="text-xs font-medium text-muted">{label}</span>
@@ -161,7 +161,7 @@ export function OverviewPage() {
 }
 
 /** Badge tone for a job state. */
-function jobTone(state: string): "ok" | "warn" | "err" | "info" | "muted" {
+export function jobTone(state: string): "ok" | "warn" | "err" | "info" | "muted" {
   if (state === "running") return "info";
   if (state === "done" || state === "completed") return "ok";
   if (state === "failed" || state === "error") return "err";

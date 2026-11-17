@@ -15,7 +15,7 @@ export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 
 /** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
-  | "home" | "overview" | "jobs" | "tools" | "catalog" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
+  | "home" | "overview" | "jobs" | "tools" | "catalog" | "explain" | "missions" | "federation" | "experimental" | "gwsettings" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
   | "network" | "security" | "containers" | "setup" | "settings";
 
 export interface PageDef {
@@ -37,6 +37,11 @@ export const PAGES: readonly PageDef[] = [
   { id: "jobs", label: "Live jobs", gatewayOnly: true, bottom: false, built: true, sub: "The newest jobs: state, stage, model, progress and which key sent them." },
   { id: "tools", label: "Toolkit calls", gatewayOnly: true, bottom: false, built: true, sub: "Every tool the models called through this gateway: calls, errors, refusals, approvals and time, and the newest calls." },
   { id: "catalog", label: "Model catalog", gatewayOnly: true, bottom: false, built: true, sub: "The models this gateway allows, with pinned digests, and the pulls onto nodes in progress." },
+  { id: "explain", label: "Why this node?", gatewayOnly: true, bottom: false, built: true, sub: "Ask the scheduler where a request for a model would go now: every candidate's score and every node left out, with the reason." },
+  { id: "missions", label: "Missions", gatewayOnly: true, bottom: false, built: true, sub: "Autopilot and auto-improve missions: state, checks passed, tasks done and tokens used." },
+  { id: "federation", label: "Federation", gatewayOnly: true, bottom: false, built: true, sub: "How this gateway links to others: its hub, its member gateways and its discovery adverts." },
+  { id: "experimental", label: "Experimental", gatewayOnly: true, bottom: false, built: true, sub: "Which experimental features run on this gateway, their limits, and idle evaluation scores." },
+  { id: "gwsettings", label: "Gateway settings", gatewayOnly: true, bottom: false, built: true, sub: "Every gateway setting with its default, range and help, the presets, and a check for a planned change." },
   { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: false, sub: "Everything the gateway asked of this computer, or every job and admin event, newest first." },
   { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
   { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: false, sub: "Models loaded, size against your disk limit, pulls in progress and digest checks." },

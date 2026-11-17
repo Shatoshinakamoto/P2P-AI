@@ -1,0 +1,377 @@
+/**
+ * pages/Insight.tsx -- redesign R2, slice 3: Why this node? (G-4), Missions (G-8), Federation (G-13), Gateway settings
+ * (G-14) and Experimental (G-16) of docs/restructure/desktop-visibility-and-redesign.md.
+ *
+ * Trust boundary: everything comes from this gateway's admin API through Rust (core insight.rs), which holds the admin
+ * key, cuts every string and caps every list. Node names, member labels and mission goals are other people's text;
+ * they are rendered as React text only (CWE-79). What the operator types here (a model name, a trust level, proposed
+ * settings) is checked again in Rust before anything is sent (CWE-20).
+ * Security: read-only pages. The two POST calls are dry runs: the scheduler explanation reserves nothing and the
+ * settings check saves nothing. Secret settings cannot be typed into the check; Rust refuses them by the gateway's own
+ * schema (CWE-522). Automatic refresh is opt-in, 5 s apart, and stops when the page closes (CWE-400).
+ * Dependencies: react 19.3.1, the app's ui components, ipc.ts, view.ts and the shared helpers of Gateway.tsx.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import * as ipc from "../ipc.ts";
+import { useApp } from "../state.tsx";
+import { compact, localTime } from "../view.ts";
+import { Badge, Button, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
+import { Controls, jobTone, NO_DIR, Stat, useRead } from "./Gateway.tsx";
+
+const TH = "px-4 py-2.5";
+const TD = "px-4 py-2.5";
+
+/** Minimum table widths as whole class names, so Tailwind's scanner finds them (it cannot see built strings). */
+const MIN_W = { 560: "min-w-[560px]", 640: "min-w-[640px]", 760: "min-w-[760px]", 860: "min-w-[860px]", 900: "min-w-[900px]" } as const;
+
+/** A table that bleeds to the panel edges and scrolls sideways on a narrow window. */
+function Table({ min, head, children }: { min: keyof typeof MIN_W; head: string[]; children: ReactNode }) {
+  return (
+    <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
+      <table className={`w-full border-collapse text-[13px] ${MIN_W[min]}`}>
+        <thead><tr className="bg-well text-left text-xs font-semibold text-muted">{head.map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- G-4
+
+/** The six score parts, in the gateway's order, with what each one rewards. */
+const PARTS: [keyof ipc.Candidate, string, string][] = [
+  ["affinity", "Model loaded", "the model is already in the node's memory"],
+  ["headroom", "Free memory", "memory left after loading"],
+  ["queue", "Queue", "fewer requests already running"],
+  ["speed", "Speed", "measured tokens per second"],
+  ["health", "Health", "few recent failures"],
+  ["latency", "Start time", "how fast the node starts answering"],
+];
+
+export function ExplainPage() {
+  const app = useApp();
+  const dir = app.dir.trim();
+  const [model, setModel] = useState("");
+  const [trust, setTrust] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [e, setE] = useState<ipc.Explain | null>(null);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+
+  async function ask() {
+    setBusy(true);
+    const r = await ipc.gatewayExplain(dir, model.trim(), trust);
+    setBusy(false);
+    if (!r.ok) { app.fail(r.error); return; }
+    setE(r.value);
+  }
+
+  return (
+    <>
+      <Panel title="Ask the scheduler" note="A dry run: the gateway works out where a request for this model would go right now, and reserves nothing.">
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(ev) => { ev.preventDefault(); void ask(); }}>
+          <Field label="Model" hint="The model name as a request would send it, for example qwen2.5:7b." className="min-w-[240px] flex-1">
+            <TextInput value={model} maxLength={200} placeholder="qwen2.5:7b" onChange={(x) => setModel(x.target.value)} />
+          </Field>
+          <Field label="Request needs" hint="Explain for a request that needs this trust level; nodes below it are listed with the reason." className="w-[200px]">
+            <Select value={trust} onChange={(x) => setTrust(x.target.value)}>
+              <option value="">any node</option><option value="public">public or better</option>
+              <option value="trusted">trusted or better</option><option value="private">private only</option>
+            </Select>
+          </Field>
+          <Button type="submit" variant="primary" disabled={busy || !model.trim()}>{busy ? "Asking" : "Explain"}</Button>
+        </form>
+      </Panel>
+      {e && (
+        <>
+          <Panel title={`Candidates for ${e.model}`} note={`Needs about ${e.need_gb} GB. Tried in this order: ${e.order || "tier, then score"}. Hover a score part for what it rewards.`}>
+            {e.candidates.length === 0 ? <p className="m-0 text-[13px] text-muted">No node can take this model now; see the reasons below.</p> : (
+              <Table min={860} head={["#", "Node", "State", "Score", ...PARTS.map((p) => p[1]), "After loading"]}>
+                {e.candidates.map((c, i) => (
+                  <tr key={`${c.node}-${i}`} className="border-t border-line">
+                    <td className={`${TD} text-muted`}>{i + 1}</td>
+                    <td className={`${TD} font-medium`} title={`tier ${c.cluster}, ${c.inflight} in flight, ${c.tokens_per_s} tokens/s`}>{c.node}</td>
+                    <td className={TD}><Badge round tone={c.state === "ready" ? "ok" : c.state === "busy" ? "info" : "warn"}>{c.state}</Badge></td>
+                    <td className={`${TD} font-semibold`}>{c.score}</td>
+                    {PARTS.map(([k, label, why]) => <td key={k} className={`${TD} text-muted`} title={`${label}: ${why}`}>{String(c[k])}</td>)}
+                    <td className={`${TD} text-muted`}>{c.resident ? "already loaded" : `${c.free_after_gb} GB free`}{c.evicts.length ? `, unloads ${c.evicts.join(", ")}` : ""}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+          <Panel title="Left out" note="Every node the scheduler did not consider, with its reason.">
+            {e.excluded.length === 0 ? <p className="m-0 text-[13px] text-muted">No node was left out.</p> : (
+              <Table min={560} head={["Node", "Tier", "Trust", "Reason"]}>
+                {e.excluded.map((x, i) => (
+                  <tr key={`${x.node}-${i}`} className="border-t border-line">
+                    <td className={`${TD} font-medium`}>{x.node}</td><td className={`${TD} text-muted`}>{x.cluster}</td>
+                    <td className={`${TD} text-muted`}>{x.trust}</td><td className={TD}>{x.reason}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+        </>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- G-8
+
+export function MissionsPage() {
+  const { dir, value: m, load, auto, setAuto } = useRead(ipc.gatewayMissions);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  if (m && !m.enabled) {
+    return <Panel title="Missions are off" note="Experimental missions (Autopilot and auto-improve) are not enabled on this gateway. Turn them on with the experimental options in Setup." />;
+  }
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {m && (
+        <>
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Missions" value={String(m.missions.length)} sub={m.states.map((s) => `${s.n} ${s.name}`).join(", ") || "none yet"} />
+            <Stat label="Cycles run" value={compact(m.cycles)} />
+            <Stat label="Tokens" value={compact(m.tokens)} sub={`${compact(m.tokens_today)} today of ${m.tokens_per_day_cap ? compact(m.tokens_per_day_cap) : "no"} daily cap`} />
+            <Stat label="Switch" value={m.disabled ? "Off" : "On"} sub={m.disabled ? "the admin stopped every mission" : "missions may run"} />
+          </div>
+          <Panel title="Missions" note="Newest first. Goals are what someone typed; shown as plain text.">
+            {m.missions.length === 0 ? <p className="m-0 text-[13px] text-muted">No mission yet.</p> : (
+              <Table min={900} head={["Mission", "State", "Goal", "Cycle", "Checks", "Tasks", "Tokens", "Updated"]}>
+                {m.missions.map((x) => (
+                  <tr key={x.id} className="border-t border-line align-top">
+                    <td className={`${TD} font-mono text-xs`} title={`project ${x.project_id}, key ${x.key_id}, model ${x.model}`}>{x.id}<div className="font-sans text-muted">{x.kind}</div></td>
+                    <td className={TD}>
+                      <Badge round tone={jobTone(x.state)}>{x.state}</Badge>
+                      {x.waiting_approval && <div className="mt-1"><Badge round tone="warn">waiting for approval</Badge></div>}
+                      {x.reason && <div className="mt-1 text-xs text-muted">{x.reason}</div>}
+                    </td>
+                    <td className={`${TD} max-w-[320px] break-words`}>{x.goal}</td>
+                    <td className={`${TD} text-muted`}>{x.cycle}{x.max_cycles ? ` of ${x.max_cycles}` : ""}</td>
+                    <td className={TD}>{x.checks_total ? `${x.checks_passed} of ${x.checks_total}` : "-"}</td>
+                    <td className={TD}>{x.tasks_total ? `${x.tasks_done} of ${x.tasks_total}` : "-"}</td>
+                    <td className={`${TD} text-muted`}>{compact(x.tokens)}</td>
+                    <td className={`${TD} whitespace-nowrap text-muted`}>{localTime(x.updated_at)}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+        </>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- G-13
+
+export function FederationPage() {
+  const { dir, value: f, load, auto, setAuto } = useRead(ipc.gatewayFederation);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  const none = f && !f.member && !f.hub && !f.discovery;
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {none && <Panel title="Not linked" note="This gateway is not a member of a hub, is not a hub, and does not advertise itself. It serves only its own nodes and keys." />}
+      {f?.member && (
+        <Panel title="Member of a hub" note="This gateway lends spare capacity to a hub and takes requests from it, within the limits below.">
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Link" value={f.member.state || "-"} sub={f.member.last_heartbeat_at ? `last heartbeat ${f.member.last_heartbeat_at}` : "no heartbeat yet"} />
+            <Stat label="In flight" value={String(f.member.in_flight)} sub={`at most ${f.member.max_concurrent}`} />
+            <Stat label="Tokens served" value={compact(f.member.prompt_tokens + f.member.completion_tokens)} sub={`${compact(f.member.requests)} requests, cap ${compact(f.member.monthly_tokens)} a month`} />
+          </div>
+          <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[13px]">
+            <dt className="text-muted">Hub</dt><dd className="m-0 break-all font-mono text-xs">{f.member.hub_url} ({f.member.hub_id})</dd>
+            <dt className="text-muted">This member</dt><dd className="m-0 break-all font-mono text-xs">{f.member.member_id}</dd>
+          </dl>
+          {f.member.last_error && <p className="m-0 text-[13px] text-err">Last error: {f.member.last_error}</p>}
+        </Panel>
+      )}
+      {f?.hub && (
+        <Panel title="Hub for other gateways" note={`Hub ${f.hub.hub_id}, members join on ${f.hub.listen}. Capacity and labels are what members report.`}>
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Members" value={String(f.hub.approved)} sub={`${f.hub.pending} waiting, ${f.hub.revoked} revoked`} />
+            <Stat label="Connected now" value={String(f.hub.connected)} />
+            <Stat label="Join tokens" value={String(f.hub.tokens)} />
+          </div>
+          {f.hub.members.length > 0 && (
+            <Table min={760} head={["Member", "Status", "Trust", "Link", "Cluster", "Nodes", "In flight"]}>
+              {f.hub.members.map((x) => (
+                <tr key={x.member_id} className="border-t border-line">
+                  <td className={TD}><span className="font-medium">{x.label || "(no label)"}</span><div className="font-mono text-xs text-muted">{x.member_id}</div></td>
+                  <td className={TD}><Badge round tone={x.status === "approved" ? "ok" : x.status === "pending" ? "warn" : "muted"}>{x.status}</Badge></td>
+                  <td className={`${TD} text-muted`}>{x.trust}</td>
+                  <td className={TD}><Badge round tone={x.connected ? "ok" : "muted"}>{x.connected ? "connected" : "offline"}</Badge>{x.last_seen && <div className="text-xs text-muted">{x.last_seen}</div>}</td>
+                  <td className={`${TD} text-muted`}>{x.cluster || "-"}</td>
+                  <td className={TD}>{x.entries}</td>
+                  <td className={TD}>{x.in_flight}</td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Panel>
+      )}
+      {f?.discovery && (
+        <Panel title="Discovery" note="Signed adverts that let others find this gateway.">
+          <p className="m-0 text-[13px]">Advertised as <span className="font-mono text-xs">{f.discovery.gateway_id}</span> in {f.discovery.directories} director{f.discovery.directories === 1 ? "y" : "ies"}; joining is <span className="font-medium">{f.discovery.enrollment || "-"}</span>.</p>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- G-14
+
+/** A number range or the allowed choices, in words. */
+function rangeText(s: ipc.Setting): string {
+  if (s.options.length) return s.options.join(", ");
+  if (s.min !== null && s.max !== null) return `${s.min} to ${s.max}`;
+  if (s.min !== null) return s.kind === "secret" ? `at least ${s.min} characters` : `at least ${s.min}`;
+  if (s.max !== null) return `at most ${s.max}`;
+  return "";
+}
+
+export function GatewaySettingsPage() {
+  const app = useApp();
+  const { dir, value: st, load } = useRead(ipc.gatewaySettings);
+  const [q, setQ] = useState("");
+  const [group, setGroup] = useState("");
+  const [text, setText] = useState("");
+  const [check, setCheck] = useState<ipc.Check | null>(null);
+  const groups = useMemo(() => [...new Set((st?.settings ?? []).map((s) => s.group))].sort(), [st]);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  const needle = q.trim().toLowerCase();
+  // SECURITY: a plain substring test, never a regex built from typed text (CWE-1333).
+  const shown = (st?.settings ?? []).filter((s) => (!group || s.group === group) &&
+    (!needle || s.key.toLowerCase().includes(needle) || s.help.toLowerCase().includes(needle)));
+
+  /** Turns "NAME=value" lines into pairs; blank lines and # comments are skipped. Rust checks every name and value. */
+  function pairs(): [string, string][] {
+    return text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => {
+      const i = l.indexOf("=");
+      return (i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]) as [string, string];
+    });
+  }
+
+  async function run() {
+    setCheck(null);
+    const r = await ipc.checkSettings(dir, pairs());
+    if (!r.ok) { app.fail(r.error); return; }
+    setCheck(r.value);
+  }
+
+  return (
+    <>
+      <Panel title="Check a change" note="Type settings as NAME=value, one per line, and the gateway runs its own start-up rules on them. Nothing is saved. Secrets are set in Setup and cannot be typed here.">
+        <textarea
+          aria-label="Settings to check" rows={4} maxLength={20000} spellCheck={false} value={text}
+          placeholder={"IP_RATE_RPS=30\nMAX_CONCURRENT_PER_KEY=4"}
+          onChange={(x) => { setText(x.target.value); setCheck(null); }}
+          className="w-full rounded-lg border border-line bg-well p-3 font-mono text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="primary" disabled={!text.trim()} onClick={() => void run()}>Check</Button>
+          {check && (check.valid
+            ? <Badge round tone="ok">These settings pass the gateway's rules</Badge>
+            : <Badge round tone="err">{check.error || "These settings do not pass"}</Badge>)}
+          {check?.note && <span className="text-xs text-muted">{check.note}</span>}
+        </div>
+      </Panel>
+      <Panel
+        title="Every setting"
+        note={st ? `${st.settings.length} settings. Each is GATEWAY_ plus the name, set in the gateway's environment. This list shows defaults and help, never this gateway's current values.` : "Reading the gateway."}
+        actions={<Button onClick={() => void load()}>Refresh</Button>}
+      >
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Search" hint="Shows settings whose name or help contains this text (not case-sensitive)." className="min-w-[220px] flex-1">
+            <TextInput value={q} maxLength={100} placeholder="for example rate or tls" onChange={(x) => setQ(x.target.value)} />
+          </Field>
+          <Field label="Group" className="w-[180px]">
+            <Select value={group} onChange={(x) => setGroup(x.target.value)}>
+              <option value="">all groups</option>
+              {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <span className="text-xs text-muted">{shown.length} shown</span>
+        {shown.length > 0 && (
+          <Table min={760} head={["Setting", "Type", "Default", "Range", "What it does"]}>
+            {shown.map((s) => (
+              <tr key={s.key} className="border-t border-line align-top">
+                <td className={`${TD} font-mono text-xs`}>{s.key}<div className="font-sans text-muted">{s.group}</div></td>
+                <td className={TD}>{s.kind === "secret" ? <Badge round tone="warn">secret</Badge> : <span className="text-muted">{s.kind}</span>}</td>
+                <td className={`${TD} max-w-[180px] break-all font-mono text-xs`}>{s.default || "-"}</td>
+                <td className={`${TD} text-muted`}>{rangeText(s) || "-"}</td>
+                <td className={`${TD} max-w-[420px]`}>{s.help}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Panel>
+      {st && st.presets.length > 0 && (
+        <Panel title="Presets" note="Starting points for common setups. Secrets are never part of a preset.">
+          <div className="flex flex-wrap gap-3">
+            {st.presets.map((p) => (
+              <details key={p.id} className="min-w-[240px] flex-1 rounded-xl border border-line bg-panel p-4">
+                <summary className="cursor-pointer font-semibold">{p.name}</summary>
+                <p className="mb-2 mt-1 text-[13px] text-muted">{p.help}</p>
+                <pre className="m-0 overflow-x-auto rounded-lg bg-well p-2 font-mono text-xs">{p.values.map(([k, v]) => `${k}=${v}`).join("\n")}</pre>
+              </details>
+            ))}
+          </div>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- G-16
+
+export function ExperimentalPage() {
+  const { dir, value: x, load, auto, setAuto } = useRead(ipc.gatewayExperimental);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  const st = x?.self_training;
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {x && (
+        <>
+          <Panel title="Features" note="Experimental features are off unless the operator turns them on. This page shows their state; it changes nothing.">
+            <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px]">
+              <li className="flex flex-wrap items-center gap-2"><Badge round tone={x.missions_available ? "ok" : "muted"}>{x.missions_available ? "on" : "off"}</Badge><span className="font-medium">Auto-improve missions</span><span className="text-muted">models propose and test small changes to a project</span></li>
+              <li className="flex flex-wrap items-center gap-2"><Badge round tone={x.autopilot_available ? "ok" : "muted"}>{x.autopilot_available ? "on" : "off"}</Badge><span className="font-medium">Autopilot</span><span className="text-muted">long missions with acceptance checks and a task board</span></li>
+              <li className="flex flex-wrap items-center gap-2"><Badge round tone={st ? (st.paused ? "warn" : "ok") : "muted"}>{st ? (st.paused ? "paused" : "on") : "off"}</Badge><span className="font-medium">Idle evaluations</span><span className="text-muted">idle nodes answer short questions with known answers; no model is trained</span></li>
+            </ul>
+            {x.missions_available && (
+              <p className="m-0 text-[13px] text-muted">
+                {x.disabled ? "The admin switch has stopped every mission. " : ""}
+                Limits: {x.max_active} active at once, {x.max_cycles} cycles and {x.max_hours} hours per mission, {compact(x.tokens_per_day)} tokens a day.
+              </p>
+            )}
+          </Panel>
+          {st && (
+            <Panel title="Idle evaluation scores" note={`Every ${st.eval_hours} hour(s) while nodes are idle. ${st.in_flight} running now; ${st.sent} sent, ${st.completed} completed, ${st.refused} refused, ${st.timeouts} timed out.`}>
+              {st.scores.length === 0 ? <p className="m-0 text-[13px] text-muted">No score yet.</p> : (
+                <Table min={640} head={["Model", "Environment", "Trust", "Passed", "Last run"]}>
+                  {st.scores.map((s, i) => (
+                    <tr key={`${s.model}-${s.environment}-${i}`} className="border-t border-line">
+                      <td className={`${TD} font-mono text-xs`}>{s.model}</td>
+                      <td className={`${TD} text-muted`}>{s.environment || "-"}</td>
+                      <td className={`${TD} text-muted`}>{s.trust}</td>
+                      <td className={TD}>
+                        <progress className="h-1.5 w-20 align-middle accent-accent" max={1} value={s.pass_rate} aria-label={`${s.model} pass rate`} />
+                        <span className="ml-2 text-xs">{s.passed} of {s.tasks} ({Math.round(s.pass_rate * 100)}%)</span>
+                      </td>
+                      <td className={`${TD} whitespace-nowrap text-muted`}>{localTime(s.last_at)}</td>
+                    </tr>
+                  ))}
+                </Table>
+              )}
+            </Panel>
+          )}
+        </>
+      )}
+    </>
+  );
+}

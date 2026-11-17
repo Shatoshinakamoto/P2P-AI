@@ -27,32 +27,32 @@ use serde::Serialize;
 use serde_json::Value;
 
 /// Most containers, nodes, jobs or audit events passed on. SECURITY: bounds memory and the UI (CWE-400).
-const MAX_ROWS: usize = 1000;
+pub(crate) const MAX_ROWS: usize = 1000;
 
 /// Keeps at most `n` characters of `s`, without control characters (CWE-117, CWE-400).
 pub fn clean(s: &str, n: usize) -> String {
     s.chars().filter(|c| !c.is_control()).take(n).collect()
 }
 
-fn s(v: &Value, k: &str, n: usize) -> String {
+pub(crate) fn s(v: &Value, k: &str, n: usize) -> String {
     v.get(k)
         .and_then(Value::as_str)
         .map(|x| clean(x, n))
         .unwrap_or_default()
 }
 
-fn f(v: &Value, k: &str) -> f64 {
+pub(crate) fn f(v: &Value, k: &str) -> f64 {
     v.get(k)
         .and_then(Value::as_f64)
         .filter(|x| x.is_finite())
         .unwrap_or(0.0)
 }
 
-fn b(v: &Value, k: &str) -> bool {
+pub(crate) fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-fn list<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
+pub(crate) fn list<'a>(v: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
     v.get(k)
         .and_then(Value::as_array)
         .map(|a| a.iter().take(MAX_ROWS))
@@ -465,7 +465,7 @@ pub fn parse_model_catalog(body: &str) -> Result<ModelCatalog, AdminError> {
 }
 
 /// A 404 from these read-only routes means a gateway older than the page; say so instead of the node-approval text.
-fn older(e: AdminError) -> AdminError {
+pub(crate) fn older(e: AdminError) -> AdminError {
     match e {
         AdminError::Status(404) => AdminError::Setup(
             "this gateway does not offer this page yet; update the gateway and try again",

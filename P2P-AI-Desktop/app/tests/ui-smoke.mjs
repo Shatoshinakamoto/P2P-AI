@@ -107,6 +107,25 @@ function mock(optionsText) {
           { at: 1794850000, kind: "change", method: "POST", path: "/v1/admin/nodes/approve", key_id: "admin-root", ip: "127.0.0.1", status: 200, subject: "", replica: "" },
           { at: 1794850100, kind: "denied", method: "GET", path: "/v1/admin/keys<img src=x>", key_id: "", ip: "203.0.113.9", status: 401, subject: "", replica: "" },
         ] };
+        // R2 slice 3 (insight.rs): hostile text in a node name, a mission goal and a member label must stay text.
+        case "gateway_explain": return { model: args.model, need_gb: 4.7, trust: args.trust || "public", order: "tier (smallest capable first), then score (highest first)",
+          candidates: [{ node: "gpu-<u>a</u>", cluster: "mid", state: "ready", score: 4.12, affinity: 1, headroom: 0.8, queue: 1, speed: 0.6, health: 0.5, latency: 0.22, resident: true, free_after_gb: 3.1, inflight: 0, tokens_per_s: 41, evicts: [] }],
+          excluded: [{ node: "cpu-1", cluster: "edge", trust: "public", reason: "not enough memory for the model" }] };
+        case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
+          missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
+        case "gateway_federation": return { member: null, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
+          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: 1, approved: 2, revoked: 0, connected: 1, tokens: 1,
+            members: [{ member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 }] } };
+        case "gateway_experimental": return { missions_available: true, autopilot_available: false, disabled: false, max_active: 4, max_cycles: 20, max_hours: 8, tokens_per_day: 200000,
+          self_training: { paused: true, eval_hours: 6, in_flight: 0, sent: 12, completed: 10, refused: 1, timeouts: 1, scores: [{ model: "qwen2.5:3b", environment: "linux", trust: "trusted", tasks: 10, passed: 8, pass_rate: 0.8, last_at: 1794850000 }] } };
+        case "gateway_settings": return { settings: [
+          { key: "IP_RATE_RPS", group: "limits", kind: "number", default: "10", min: 0, max: 10000, options: [], help: "Requests per second per client address." },
+          { key: "ADMIN_KEY", group: "secrets", kind: "secret", default: "", min: 16, max: null, options: [], help: "Root admin key, at least 16 characters. Required." },
+          { key: "ROUTING_MODE", group: "routing", kind: "choice", default: "climb", min: null, max: null, options: ["climb", "fast"], help: "How the scheduler picks a tier." },
+        ], presets: [{ id: "home-lab", name: "Home lab", help: "One machine or a trusted LAN.", values: [["IP_RATE_RPS", "20"]] }] };
+        case "check_settings": return args.pairs.some(([, v]) => v === "-1")
+          ? { valid: false, key: "GATEWAY_IP_RATE_RPS", error: "GATEWAY_IP_RATE_RPS must be at least 0", note: "" }
+          : { valid: true, key: "", error: "", note: "" };
         case "issue_join": return { gateway_id: "volunteer-gw", gateway_url: "https://gw.example.org:8090", expires: "2026-11-17T16:00:00Z", path: args.path };
         case "nodes": return { approval_required: true, nodes: state.nodes };
         case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
@@ -274,6 +293,42 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("Automatic pulls are off").waitFor();
     await page.getByText("onto node p-9f21c0").waitFor();
   });
+  await check(`${scheme}: Why this node?, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Why this node?" }).click();
+    await page.getByLabel("Model").fill("qwen2.5:7b");
+    await page.getByRole("button", { name: "Explain" }).click();
+    await page.getByText("gpu-<u>a</u>").waitFor();
+    await page.getByText("not enough memory for the model").waitFor();
+    assert.equal(await page.locator("main u").count(), 0);
+    const ex = (await calls()).filter((x) => x.cmd === "gateway_explain").at(-1);
+    assert.deepEqual(ex.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", model: "qwen2.5:7b", trust: "" });
+    if (scheme === "light") await page.screenshot({ path: join(shots, "explain-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Missions" }).click();
+    await page.getByText("Fix the <s>failing</s> tests").waitFor();
+    await page.getByText("waiting for approval").waitFor();
+    assert.equal(await page.locator("main s").count(), 0);
+    if (scheme === "dark") await page.screenshot({ path: join(shots, "missions-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: "Federation" }).click();
+    await page.getByText("lab <em>west</em>").waitFor();
+    await page.getByText("1 waiting, 0 revoked").waitFor();
+    assert.equal(await page.locator("main em").count(), 0);
+    await page.getByRole("button", { name: "Experimental" }).click();
+    await page.getByText("8 of 10 (80%)").waitFor();
+    await page.getByText("paused", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Gateway settings" }).click();
+    await page.getByText("3 shown").waitFor();
+    await page.getByLabel("Search").fill("tier");
+    await page.getByText("1 shown").waitFor();
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=-1");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByText("GATEWAY_IP_RATE_RPS must be at least 0").waitFor();
+    await page.getByLabel("Settings to check").fill("# a comment\nIP_RATE_RPS=30");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByText("These settings pass the gateway's rules").waitFor();
+    const ck = (await calls()).filter((x) => x.cmd === "check_settings").at(-1);
+    assert.deepEqual(ck.args.pairs, [["IP_RATE_RPS", "30"]], "comments skipped, NAME=value split");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "gwsettings-light.png"), fullPage: true });
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
@@ -294,7 +349,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("1 of 2 container(s) running").waitFor(); // its own list, not the Setup log (R2 fix)
     await page.getByRole("button", { name: /Activity/ }).click();
     await page.getByRole("heading", { name: "Coming in a later phase" }).waitFor();
-    await page.getByRole("button", { name: "Settings" }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
     await page.getByRole("radio", { name: "Follow the system" }).waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "home-light.png"), fullPage: true });

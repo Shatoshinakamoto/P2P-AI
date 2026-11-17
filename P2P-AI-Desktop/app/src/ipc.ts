@@ -121,6 +121,73 @@ export const gatewayTools = (dir: string) => call<ToolStats>("gateway_tools", { 
 /** The gateway's model catalog and pulls in progress. Read-only. */
 export const gatewayModels = (dir: string) => call<ModelCatalog>("gateway_models", { dir });
 
+// ---- R2 slice 3: more read-only gateway views (core insight.rs). Strings are bounded and cleaned in Rust.
+
+/** One node the scheduler could use, with its score broken down. */
+export interface Candidate {
+  node: string; cluster: string; state: string; score: number; affinity: number; headroom: number; queue: number;
+  speed: number; health: number; latency: number; resident: boolean; free_after_gb: number; inflight: number;
+  tokens_per_s: number; evicts: string[];
+}
+/** The scheduler's explanation for one model. */
+export interface Explain {
+  model: string; need_gb: number; trust: string; candidates: Candidate[];
+  excluded: { node: string; cluster: string; trust: string; reason: string }[]; order: string;
+}
+/** Asks which node the scheduler would use and why; a dry run. `trust` is "", private, trusted or public. */
+export const gatewayExplain = (dir: string, model: string, trust: string) =>
+  call<Explain>("gateway_explain", { dir, model, trust });
+
+export interface MissionRow {
+  id: string; kind: string; project_id: string; key_id: string; state: string; reason: string; goal: string; model: string;
+  cycle: number; max_cycles: number; tokens: number; checks_passed: number; checks_total: number; tasks_done: number;
+  tasks_total: number; waiting_approval: boolean; updated_at: number;
+}
+export interface Missions {
+  enabled: boolean; disabled: boolean; states: { name: string; n: number }[]; cycles: number; tokens: number;
+  tokens_today: number; tokens_per_day_cap: number; missions: MissionRow[];
+}
+/** Every mission on the gateway. Read-only. */
+export const gatewayMissions = (dir: string) => call<Missions>("gateway_missions", { dir });
+
+export interface SelfTraining {
+  paused: boolean; eval_hours: number; in_flight: number; sent: number; completed: number; refused: number; timeouts: number;
+  scores: { model: string; environment: string; trust: string; tasks: number; passed: number; pass_rate: number; last_at: number }[];
+}
+export interface Experimental {
+  missions_available: boolean; autopilot_available: boolean; disabled: boolean; max_active: number; max_cycles: number;
+  max_hours: number; tokens_per_day: number; self_training: SelfTraining | null;
+}
+/** The experimental features and their state. Read-only. */
+export const gatewayExperimental = (dir: string) => call<Experimental>("gateway_experimental", { dir });
+
+export interface MemberLink {
+  state: string; hub_url: string; hub_id: string; member_id: string; in_flight: number; last_error: string;
+  last_heartbeat_at: string; monthly_tokens: number; max_concurrent: number; prompt_tokens: number;
+  completion_tokens: number; requests: number;
+}
+export interface HubMember {
+  member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; cluster: string;
+  entries: number; in_flight: number;
+}
+export interface Federation {
+  member: MemberLink | null;
+  hub: { hub_id: string; listen: string; pending: number; approved: number; revoked: number; connected: number; tokens: number; members: HubMember[] } | null;
+  discovery: { gateway_id: string; enrollment: string; directories: number } | null;
+}
+/** How this gateway is linked to others. Read-only. */
+export const gatewayFederation = (dir: string) => call<Federation>("gateway_federation", { dir });
+
+export interface Setting {
+  key: string; group: string; kind: string; default: string; min: number | null; max: number | null; options: string[]; help: string;
+}
+export interface Settings { settings: Setting[]; presets: { id: string; name: string; help: string; values: [string, string][] }[] }
+/** Every gateway setting with help text, and the presets. Never current values. */
+export const gatewaySettings = (dir: string) => call<Settings>("gateway_settings", { dir });
+export interface Check { valid: boolean; key: string; error: string; note: string }
+/** Runs the gateway's own rules on proposed settings; saves nothing. Secrets are refused in Rust. */
+export const checkSettings = (dir: string, pairs: [string, string][]) => call<Check>("check_settings", { dir, pairs });
+
 /**
  * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).
  * Security: the lines are shown as React text only (CWE-79); the view keeps a bounded number (CWE-400).

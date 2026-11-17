@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these twenty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these twenty-eight commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, current, host, issue, keys, observe, Admin, Attached, Catalog, Current, JoinFile,
-    KeyRow, Request,
+    build_args, current, host, insight, issue, keys, observe, Admin, Attached, Catalog, Current,
+    JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -721,6 +721,65 @@ async fn gateway_models(dir: String) -> Result<observe::ModelCatalog, String> {
     admin_read(dir, observe::model_catalog).await
 }
 
+/// Every Autopilot and auto-improve mission with its checks and tasks (Missions page). Read-only.
+#[tauri::command]
+async fn gateway_missions(dir: String) -> Result<insight::Missions, String> {
+    admin_read(dir, insight::missions).await
+}
+
+/// The experimental features, their switches and idle-evaluation scores (Experimental page). Read-only.
+#[tauri::command]
+async fn gateway_experimental(dir: String) -> Result<insight::Experimental, String> {
+    admin_read(dir, insight::experimental).await
+}
+
+/// How this gateway links to others: member link, hub members, discovery (Network page). Read-only.
+#[tauri::command]
+async fn gateway_federation(dir: String) -> Result<insight::Federation, String> {
+    admin_read(dir, insight::federation).await
+}
+
+/// Every gateway setting with its type, range and help, plus presets (Settings page). Read-only; no current values.
+#[tauri::command]
+async fn gateway_settings(dir: String) -> Result<insight::Settings, String> {
+    admin_read(dir, insight::settings).await
+}
+
+/// Which node the scheduler would pick for `model` and why (Why this node? page). A dry run: reserves nothing.
+/// SECURITY: `model` and `trust` are allow-listed in the core before anything is sent (CWE-20).
+#[tauri::command]
+async fn gateway_explain(
+    dir: String,
+    model: String,
+    trust: String,
+) -> Result<insight::Explain, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| insight::explain(&a, &model, &trust))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway read stopped unexpectedly".to_string())?
+}
+
+/// Runs the gateway's own config rules on proposed settings (Settings page). Saves nothing.
+/// SECURITY: names allow-listed, values bounded, secret names refused in the core (CWE-20, CWE-522).
+#[tauri::command]
+async fn check_settings(
+    dir: String,
+    pairs: Vec<(String, String)>,
+) -> Result<insight::Check, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| insight::check_settings(&a, &pairs))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the settings check stopped unexpectedly".to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -745,7 +804,13 @@ fn main() {
             gateway_jobs,
             gateway_audit,
             gateway_tools,
-            gateway_models
+            gateway_models,
+            gateway_missions,
+            gateway_experimental,
+            gateway_federation,
+            gateway_settings,
+            gateway_explain,
+            check_settings
         ])
         .run(tauri::generate_context!())
         .expect("the P2P-AI window could not start");
