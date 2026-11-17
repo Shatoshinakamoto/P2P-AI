@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "306bec825f5c8591c0f383478163233b58b46b12ea28ec53be93101f72c25113",
+   "size": 1791
+  },
+  "command.txt": {
+   "sha256": "138ffb92cbe3fea546ab8aae5ebbc75551893e232c0ce14528f6a72806fcc8a7",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "959a697e5604c15518cdb906b4f7ac9dc2f2f578ca253061b049086a2f5159fa",
+   "size": 210
+  },
+  "logs/gateway.log": {
+   "sha256": "f57d08805b13b1c999a59611c0cd548b9aba6dd87b040dd357336698513704b2",
+   "size": 8720
+  },
+  "logs/node.log": {
+   "sha256": "eca49f3186e7f515431b3cae2232ae24444e1c7a11d2d50bfe1c4d7b31b3546f",
+   "size": 1240
+  },
+  "results/e2e.txt": {
+   "sha256": "22d96c9b3a1e60d54947989fa723a245d6b96dbd9c47b4d3a1fa3b684fade6d5",
+   "size": 1495
+  },
+  "results/summary.txt": {
+   "sha256": "5b5fd42f6eb354da6abb6f4308d1987b928c197c61614ac32a2dac2089270472",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7fdda3c82fedad438d844bd30bcbb02f923c9e8a42da36098e5e4456b357d40b",
+  "run_id": "2026-11-17_185018Z_node-python_7d1c3e0"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T18:50:41Z",
+  "commit": "7d1c3e0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T18:50:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "47a46e9",
+  "id": "2026-11-17_185041Z_node-python_7d1c3e0",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 19,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: Python node tools_v1 + delta against the real Go gateway",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

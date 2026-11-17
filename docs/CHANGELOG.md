@@ -239,6 +239,16 @@ Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial
 - Real gateway with the real account service: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md)). Account service smoke test: 25 of 25 ([run](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md)).
 - `go vet` and `govulncheck` on the whole module with the pinned toolchain: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md)).
 
+## 2026-11-17 - Python node workspace tools checked on Windows
+
+### Fixed
+- `scripts/shell_session_stack_e2e.py` `child_env`: on Windows the children (Python, the Go gateway) now get
+  `SystemRoot`, `SystemDrive` and a private `TEMP`; without them the mock Ollama never started.
+
+### Tests
+- Windows PC: `tests/test_toolhost.py` 11 passed, 6 POSIX-only skipped ([run](../HistoryTest/runs/2026-11-17_185018Z_node-python_7d1c3e0/RUN.md)).
+- Windows PC: `python_node_delta_e2e.py --tools` on the real Go gateway, 19 of 19 ([run](../HistoryTest/runs/2026-11-17_185041Z_node-python_7d1c3e0/RUN.md)).
+
 ## 2026-11-17 - Python node: workspace tools (tools_v1)
 
 The Python node, which TandemForge embeds, now runs the gateway's workspace file tools like the Go node (ADR-028 client
