@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7245fc769ee4dd2558ffa7ef55b44cd6658ec5b63ae909ae1156878addf0d97",
+   "size": 1520
+  },
+  "command.txt": {
+   "sha256": "dc72de2b504c6d8f14b5f6941800ae33b4e4697e99aba8108d632789ea73ea45",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "67add57525cfafeaec7cdca3445c87bca88efe9f51c0c1d919f09d05ab5a8f0a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "40ea056d9f979486914730cac6a98c86d3bb79c516c2672d8941dc9296494553",
+   "size": 686
+  },
+  "results/summary.txt": {
+   "sha256": "902d4f5af64f418e3c5b2ee0d568eee4a6a72e150117ed6123be4dbffc2f25c1",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "880fa62eb40b4b43f54fc0cb663c10409e9a6a34be560e109b7db9bffdd2279d",
+  "run_id": "2026-11-17_091608Z_node-python_5bb4573"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "5bb4573f9cfe74db0281fcd981c2de1deb3e264c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:16:15Z",
+  "dirty": false,
+  "duration_s": 6.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091615Z_node-python_5bb4573",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node delta against the real Go gateway (no tools, regression)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
