@@ -15,6 +15,15 @@
 - **What changed:** `serve --connect HOST:PORT` changes only the address the agent connects to; the relay's certificate is still verified for the URL's name and the signed registration still names it, so a wrong or hostile address fails closed. The address passes the same private-address rule as `--relay`. The e2e test gains `--via-reach`, which checks a real node join through a relay, including that the gateway relay opens only the relay name's own port.
 - **Why it is secure now:** TLS verification is never relaxed (NIST SC-8, SC-23); SSRF rule unchanged (CWE-918).
 - **Verification:** `go test ./cmd/p2preach/` (cloud) and `remote_gateway_e2e.py --via-reach` on the Windows PC, 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
+## 2026-11-17 — Routing to gateway connections on TandemForge
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-94, CWE-359, CWE-400, CWE-522, CWE-770; OWASP LLM01; NIST AC-4.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** TandemForge `model_router.py`, `p2pai_connections.py`, the chat, Auto Pilot, Auto Improve, projects, models and connection routes, `mission_runner.py`, the project settings panel and the Gateways page; commit `3f41b98` (separate repository, PR #154).
+- **What changed:** model calls can go to a chosen gateway connection. The router checks, before sending, the project's network setting (default this computer only; unreadable settings count as that), the connection's consent, key, block and caps, and uses that connection's own key and TLS settings per call. Auto Pilot refuses auto-apply for a mission once a public gateway has answered it.
+- **Why it is secure now:** a project's code leaves the computer only when its owner chose a network level that allows the connection (NIST AC-4, CWE-359); a key cannot reach another gateway, even through fallbacks (CWE-522); public model output never changes files unreviewed (CWE-94, OWASP LLM01); caps bound spend (CWE-770). Accepted risk: caps are kept in memory and reset on restart.
+- **Verification:** [suite, 885 passed, 6 skipped](../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
 ## 2026-11-17 — Gateway connections on TandemForge
 - **Type:** hardening (new capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-295, CWE-319, CWE-345, CWE-359, CWE-400, CWE-522, CWE-532, CWE-601, CWE-602, CWE-918; NIST AC-4.

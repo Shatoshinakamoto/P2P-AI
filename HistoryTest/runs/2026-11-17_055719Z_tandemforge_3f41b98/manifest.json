@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a76b87bc9fe6178a7b568f6d913a7402d637f053ae36194b3ea053756d54f859",
+   "size": 1450
+  },
+  "command.txt": {
+   "sha256": "aa13875c6fb1bd4b86e7267ce3ee120a278a22b64254ae18f165ebeb30b4019a",
+   "size": 433
+  },
+  "environment.md": {
+   "sha256": "5bf0510ea6d76cd81f44c408abde5ad266182a9166a170119e570557a985c39b",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "da10bf07399263f16e210a714e360bd6c41e4526f3688318872665beaf7c3a21",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "29f5fa0fe550e0e5095259275a09a37372e44d126f81a35e02cb04990f9132ff",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47ef9d2fceac3f7d45cf631e63678031d00a8cc18d6f9524568391dd39c0e4b5",
+  "run_id": "2026-11-17_055556Z_tandemforge_3f41b98"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "3f41b98",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:57:19Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_055719Z_tandemforge_3f41b98",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on TandemForge C3 routing",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

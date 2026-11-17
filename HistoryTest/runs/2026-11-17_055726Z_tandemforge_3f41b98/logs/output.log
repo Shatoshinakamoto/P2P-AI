@@ -1,0 +1,13 @@
+i18n: 2779 keys defined; every key used in the code exists.
+
+/home/user/tandemforge/apps/desktop/src/components/ProjectSettingsPanel.tsx
+  49:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/user/tandemforge/apps/desktop/src/lib/chatModels.ts
+   6:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  24:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  50:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 5 problems (0 errors, 5 warnings)
+

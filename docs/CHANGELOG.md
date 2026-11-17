@@ -36,6 +36,22 @@ Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside p
   target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 - `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
   the certificate and the signed registration still use the URL's name.
+## 2026-11-17 - TandemForge routes work to gateway connections (ADR-028 C3)
+
+Changes are in the TandemForge repository (commit `3f41b98`, PR #154); this repository gets the test evidence.
+
+### Added
+- Model refs `p2pai:<connection>/<model>` in every TandemForge model picker; a per-project setting for which
+  gateways may answer (this computer only by default, my gateways, public gateways too), enforced by the router;
+  calls-per-minute and daily output-token caps per connection; Auto Pilot never auto-applies edits a public gateway
+  helped write.
+
+### Security
+- SECURITY-LOG 2026-11-17 (routing to gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 885 passed, 6 skipped](../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
 ## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
 
 Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.

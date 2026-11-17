@@ -948,3 +948,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_054517Z_reach_a52477f,2026-11-17T05:45:17Z,reach,a52477f,claude/project-thread-vldxj2,user PC (Windows),fail,9,3,,"Two-NAT hole punching test, cone scenario with packet capture: punch missed (test routers without a firewall)"
 2026-11-17_054528Z_reach_404c2cc,2026-11-17T05:45:28Z,reach,404c2cc,,cloud container,fail,0,2,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck"
 2026-11-17_054636Z_reach_404c2cc,2026-11-17T05:46:36Z,reach,404c2cc,,cloud container,pass,13,0,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck;"
+2026-11-17_055556Z_tandemforge_3f41b98,2026-11-17T05:55:56Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with routing to gateway connections (C3)
+2026-11-17_055719Z_tandemforge_3f41b98,2026-11-17T05:57:19Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on TandemForge C3 routing
+2026-11-17_055720Z_tandemforge_3f41b98,2026-11-17T05:57:20Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on TandemForge C3 routing
+2026-11-17_055726Z_tandemforge_3f41b98,2026-11-17T05:57:26Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (C3)"
