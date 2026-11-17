@@ -1,3 +1,12 @@
+## 2026-11-17 — Web app: style-src-attr 'none'; Next.js 16.4.6
+- **Type:** hardening, CVE remediation (dependency)
+- **CVE / CWE / advisory:** GHSA-mfr8-8qww-v76h (Next.js, information disclosure across root params through `unstable_cache` with `'use cache'`). CWE-79 family (CSS injection), ASVS V14.4.3.
+- **Severity:** advisory rated moderate by GitHub (score not copied here; see the advisory). Not exploitable here: the app uses neither `'use cache'` nor `unstable_cache`. KEV: not listed as of 2026-11-17 to our knowledge (not looked up live).
+- **Affected:** `P2P-AI-Web/TypeScript` `src/lib/csp.ts`, `src/components/ui.tsx`, `src/app/app/{page,usage/page,welcome/page}.tsx`, `package.json`, `package-lock.json`.
+- **What changed:** the accepted risk from 2026-11-08 ("`style-src-attr 'unsafe-inline'` for three progress bars") is closed: the bars are SVG geometry attributes, and the policy refuses every inline style attribute. Next.js and eslint-config-next 16.4.3 to 16.4.6.
+- **Why it is secure now:** injected markup can neither run script (nonce policy) nor restyle the page through attributes (ASVS V14.4.3, NIST SI-10). The framework is on a patched release (NIST SI-2, SSDF PW.4).
+- **Verification:** unit 125/125 ([run](../HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md)), browser 20/20 ([run](../HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md)), `npm audit --omit=dev` 0 ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)).
+
 ## 2026-11-17 — Universal account service (ADR-030 phase A1)
 - **Type:** hardening (new component with its controls) and accepted risk
 - **CVE / CWE / advisory:** none fixed. CWE-79, CWE-200, CWE-204, CWE-208, CWE-256, CWE-269, CWE-294, CWE-307, CWE-319, CWE-347, CWE-352, CWE-359, CWE-367, CWE-400, CWE-532, CWE-601, CWE-613, CWE-636, CWE-732, CWE-916, CWE-1021; NIST AC-3, AC-6, AC-7, AU-2, AU-3, IA-2(1), IA-5, SC-8, SC-12, SC-13, SC-28.

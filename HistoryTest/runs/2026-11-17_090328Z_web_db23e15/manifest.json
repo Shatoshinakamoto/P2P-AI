@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f70eb7d572972dc2a7d975f14a706a6c4aae718ec0a15532b8c558c01e65659d",
+   "size": 1921
+  },
+  "artifacts/pw-cloud.config.ts": {
+   "sha256": "eba9861404510fbc3d3879478eeae8a02bdad6c15ec90f173e32ff407356d059",
+   "size": 466
+  },
+  "artifacts/usage.png": {
+   "sha256": "9bf1a8006be88921e03f3396862549e274e782dcae3f49acb2411b4cb8851737",
+   "size": 67148
+  },
+  "artifacts/welcome.png": {
+   "sha256": "96ab2ac1c8c80c72bb44e4ddb668d054b860df3ffafb5f48bc2972fb70a563eb",
+   "size": 122668
+  },
+  "command.txt": {
+   "sha256": "07a41f63267c91cc011c5634f22ad38c68a46ffabe168a4e4219c6f29173d201",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "272281d07cce73b17069dfaf36743786896199e55cd9ee36a3c0ec21ed998574",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "b46dab4a670f339da5bdbf84386c6ab2ba3c6e26def7c1cc843cd6c0337e3267",
+   "size": 3120
+  },
+  "results/summary.txt": {
+   "sha256": "6be57780dda4c8a0f944eae9291ffb5eddccdb1034d72e20dba6846c06c1c723",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "766c8073c9956f6c5c1843639c36e2d1f82fbbb3aca66defcd29c2da021098b4",
+  "run_id": "2026-11-17_090302Z_web_db23e15"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "db23e15007d3ac77200ecd8f787c9cc1ac76648e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:03:28Z",
+  "dirty": false,
+  "duration_s": 31.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090328Z_web_db23e15",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

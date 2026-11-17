@@ -1038,4 +1038,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090202Z_accounts_b09f584,2026-11-17T09:02:02Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test of the real binary
 2026-11-17_090215Z_accounts_b09f584,2026-11-17T09:02:15Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck and go vet of the account service
 2026-11-17_090229Z_accounts_b09f584,2026-11-17T09:02:29Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,fail,,,,govulncheck of the account service with the container's Go 1.26.0 (expected findings)
+2026-11-17_090302Z_web_db23e15,2026-11-17T09:03:02Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,Web unit tests with style-src-attr 'none' and Next.js 16.4.6
 2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
+2026-11-17_090328Z_web_db23e15,2026-11-17T09:03:28Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,"Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6"
+2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
