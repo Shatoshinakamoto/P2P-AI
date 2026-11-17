@@ -1,0 +1,33 @@
+# deploy/compose.load-real.yml -- TEST-ONLY overlay for a load or soak run with a REAL model
+# (scripts/load-soak.sh --real-model MODEL, docs/commands/load-test.md). Added 2026-11-17.
+#
+# Use it after deploy/compose.host-ollama.yml, which turns off node's mock and points node at the host's
+# Ollama through ollama-guard. This file does the same for node-b (compose.multi.yml gives node-b its own mock):
+#
+#   docker compose -p p2p-load -f deploy/compose.yml -f deploy/compose.multi.yml -f deploy/compose.host-ollama.yml \
+#     -f deploy/compose.load.yml -f deploy/compose.load-real.yml --env-file <env> up --build --wait
+#
+# Both nodes then share the one host Ollama (and its GPU), so the run measures the gateway -> node -> real model
+# path with a real tokenizer and real generation times. P2P_MODEL (set by load-soak.sh from --real-model) must be a
+# model the host Ollama already has; nothing is pulled.
+# Security: node-b never talks to the host directly; only ollama-guard does (allow-listed endpoints, no
+# pull/push/delete, host-only upstream; deploy/ollama_guard.py). The mock-b service is moved to a profile that is
+# never started. Every container keeps compose.yml's hardening (cap_drop ALL, no-new-privileges, read-only root,
+# limits, the private network). No secret is defined in this file.
+services:
+  mock-ollama-b:
+    # Not started: node-b uses the host model through the guard.
+    profiles: [mock]
+
+  node-b:
+    # !override: node-b waits for the guard, not for its mock.
+    depends_on: !override
+      gateway: { condition: service_healthy }
+      ollama-guard: { condition: service_healthy }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama-guard:11434
+      # Only the real model (compose.multi.yml also lists a second mock model).
+      P2P_NODE_MODELS: ${P2P_MODEL:?set P2P_MODEL to a model the host Ollama has}
+      # RAM the node advertises for models: the host Ollama's budget, which the node cannot see.
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-16}
+      P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}
