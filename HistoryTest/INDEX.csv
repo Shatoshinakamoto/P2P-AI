@@ -877,3 +877,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_044308Z_tandemforge_686cee9,2026-11-17T04:43:08Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the phase 5b TandemForge files
 2026-11-17_044309Z_tandemforge_686cee9,2026-11-17T04:43:09Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep on the phase 5b TandemForge files
 2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
+2026-11-17_051615Z_protocol_bfb5d13,2026-11-17T05:16:15Z,protocol,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,13,0,0,Protocol library with client_access vectors
+2026-11-17_051616Z_gateway_bfb5d13,2026-11-17T05:16:16Z,gateway,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go gateway suite with client_access settings and advert
+2026-11-17_051749Z_node-go_bfb5d13,2026-11-17T05:17:49Z,node-go,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go node suite with client_access parsing
+2026-11-17_051820Z_node-python_bfb5d13,2026-11-17T05:18:20Z,node-python,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with client_access parsing
+2026-11-17_052058Z_node-ts_bfb5d13,2026-11-17T05:20:58Z,node-ts,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,327,0,0,TypeScript node suite with client_access parsing
+2026-11-17_052113Z_node-rust_bfb5d13,2026-11-17T05:21:13Z,node-rust,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Rust node suite with client_access parsing
+2026-11-17_052133Z_node-cpp_bfb5d13,2026-11-17T05:21:33Z,node-cpp,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,C++ node suite with client_access parsing

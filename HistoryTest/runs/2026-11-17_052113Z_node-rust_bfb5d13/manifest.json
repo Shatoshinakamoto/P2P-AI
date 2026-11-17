@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8445b3f77c70095e8536b3b3d99f3954f7545ac2d72952b612e33939850dc651",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "256fa5ff1d3924d49150c9cf2db7a3ff61af6e47703ca93a277d06015188cffc",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "b78888b8504582418c464e6aa50888582327bcc5006c1f7b6ea2e49a556e1c93",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "3b719ba3b085b77229989c1775a51784148c0292311b98881014517058cca3bd",
+   "size": 11073
+  },
+  "results/summary.txt": {
+   "sha256": "a0220896a868e65c4fc4045d912c67feea4156b99166165d48a80ec62d02d0ba",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "46d151bbbc7b19818b4871b5c3ffe2e9df4a44c5a95197f8bad195bcc4352782",
+  "run_id": "2026-11-17_052058Z_node-ts_bfb5d13"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "bfb5d13f135d61628707b337b5386f7e4420b6ac",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:21:13Z",
+  "dirty": true,
+  "duration_s": 19.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_052113Z_node-rust_bfb5d13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node suite with client_access parsing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

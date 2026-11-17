@@ -1,3 +1,23 @@
+## 2026-11-17 - Gateways can list themselves for users (`client_access`, ADR-028 C1)
+
+### Added
+- Optional signed `client_access` block in the discovery advert: how people get access (`key` or `signup`), the API
+  URL, the features (`chat`, `openai_api`, `agent_runs`), the terms and the operator's prompt-logging statement.
+  Off by default; the Go gateway emits it with `GATEWAY_DISCOVERY_CLIENT_ACCESS=key|signup` and the other
+  `GATEWAY_DISCOVERY_CLIENT_*` settings ([discovery-client-access.md](features/discovery-client-access.md)).
+- Shared vectors `advert_client` and `advert_client_refused` (14 cases), run by the TypeScript library and node, the
+  Python, Go, Rust and C++ nodes and the Go gateway's hub choice.
+
+### Changed
+- Every advert parser accepts the new key and refuses a bad block with `bad_shape`. Parsers older than this refuse
+  a record that carries it, which is why it is off by default.
+
+### Security
+- SECURITY-LOG 2026-11-17 (client access statements in adverts).
+
+### Test evidence
+- All pass: [protocol library 13/13](../HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md), [Go gateway package ok](../HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md), [Go node package ok](../HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md), [Python node 908 passed, 7 skipped](../HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md), [TypeScript node 327/327](../HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md), [Rust node 188/188](../HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md), [C++ node 164/164](../HistoryTest/runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md). No new dependencies.
+
 ## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
 
 Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
