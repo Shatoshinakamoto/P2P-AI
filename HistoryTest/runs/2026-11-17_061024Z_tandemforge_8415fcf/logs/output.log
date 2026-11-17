@@ -1,0 +1,28 @@
+i18n: 2780 keys defined; every key used in the code exists.
+
+/home/user/tandemforge/apps/desktop/src/api.ts
+    78:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    93:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   136:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   920:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   936:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1138:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1139:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1149:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1201:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1223:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1234:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1235:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1377:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1435:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1755:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1756:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1769:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2028:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2033:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2093:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2291:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2434:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 22 problems (0 errors, 22 warnings)
+

@@ -6,6 +6,14 @@
 - **What changed:** every icon is built from one committed logo by a script instead of hand-made binaries; `--check` catches drift. The tray and packaging load only the PNGs shipped in the package by fixed module paths, never a user file, and fall back to the drawn icon on any error. The Node Manager allow-list gains `logo-node.png` (image/png, behind the session check like the other static files); `logo-tray.png` is not served. The generator refuses outputs outside the repositories it was given.
 - **Why it is secure now:** reproducible, reviewable artifacts (NIST SSDF PS.3, SLSA); no untrusted image parsing (CWE-20); static serving stays allow-listed with no path joins from input (CWE-22, NIST AC-3); scripts run with `python3 -I` (CWE-427). No new dependency (Pillow is already pinned with hashes). Unrelated finding while testing: `npm audit` reports GHSA-mfr8-8qww-v76h (moderate) for the website's Next.js 16.4.3; it predates this change and is left for a Next.js bump.
 - **Verification:** [icons, 29 of 29](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md), [website build](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md), node suite ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+## 2026-11-17 — TandemForge: gateway caps no longer reset on restart
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-400, CWE-732, CWE-20, CWE-59 (none)
+- **Severity:** none known; before this change a restart lifted the per-connection spend caps (a limitation documented in C3)
+- **Affected:** TandemForge `p2pai_connections.py`, `api/p2pai_connections_routes.py`, Gateways page (PR #155)
+- **What changed:** usage counters are written owner-only and atomically to `usage.json` before each call is sent; an unsaved count refuses the call; stored counters are checked again on load and a malformed file fails closed; the `env` connection's caps can be saved (its address, trust and consent stay read-only).
+- **Why it is secure now:** caps bound spend across restarts (CWE-770); the file cannot be planted or followed through a link (CWE-59, CWE-732); edited values are refused (CWE-20).
+- **Verification:** [suite 889 passed](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md) (an earlier [failed run](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md) is kept with its analysis), [Bandit](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md).
 
 ## 2026-11-17 — Hole punching (ADR-026 phase 2): new QUIC path and dependency
 - **Type:** hardening (new feature with its controls) and a patch (relay deadline)
