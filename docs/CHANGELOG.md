@@ -3,6 +3,7 @@
 Pheonix: D8 "both" (2026-11-16); the coordinator: "Go ahead with part 2" (2026-11-17).
 
 ### Added
+- Licence review now covers the Python punch lockfile (`deploy/requirements/node-punch.txt`, area `node-python-punch`): 9 packages, 8 allowed and certifi (MPL-2.0, unmodified) conditional.
 - Python node: `reach.punch` (default `true`), `reach.rendezvous` and `reach.stun`. After the first relayed connection the node punches a direct QUIC path to the gateway's agent with the Go agent's protocol and carries new connections over it; the relay stays the fallback. With no relay, rendezvous signaling and the direct path only ([feature](features/python-node-reach.md), NODE-SPEC section 10).
 - `p2pnode/reach_quic.py` (aioquic, optional: `requirements-punch.txt`, lock `deploy/requirements/node-punch.txt`).
 - Go test `TestPythonDialerInterop` (`P2P_PY_DIALER`): the Python dialer against the real Go relay and gateway agent.
