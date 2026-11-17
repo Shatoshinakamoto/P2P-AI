@@ -1,3 +1,9 @@
+## 2026-11-17 - Security to-do sweep, part 4: gateway certificate revocation decided
+
+### Changed
+- The open CRL/OCSP item for the gateway certificate is closed as an accepted risk: nodes rely on pins and short-lived
+  certificates instead ([features/node-gateway-tls.md](features/node-gateway-tls.md#why-nodes-do-not-check-crl-or-ocsp)). Docs only, no code change.
+
 ## 2026-11-17 - Desktop app: Network page
 
 ### Added
