@@ -74,6 +74,11 @@ SetupLogging=yes
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+; Deprecation notice on the welcome page (ADR-025, 2026-11-17): the P2P-AI desktop app replaces the Node Manager.
+; Fixed text; the installer still works so existing users can upgrade or repair until the removal release.
+WelcomeLabel2=This installs the P2P-AI Node and its Node Manager on your computer.%n%nThe Node Manager is deprecated and will be removed in a later release. For new setups, use the P2P-AI desktop app instead.%n%nIt is recommended that you close all other applications before continuing.
+
 [Tasks]
 Name: "autostart"; Description: "Start {#AppName} when I sign in to Windows (starts the node too)"; Flags: unchecked
 

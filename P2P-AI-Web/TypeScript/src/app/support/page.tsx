@@ -25,7 +25,7 @@ const PARTS: { name: string; what: string }[] = [
   { name: "Web app", what: "This site: chat, projects with instructions, API keys, usage caps, and OpenAI- and Ollama-compatible APIs." },
   { name: "Gateways (Go, Python, TypeScript, Rust)", what: "Receive requests, check keys and caps, sign each job, and route it to a node that serves the model. Go is the reference gateway." },
   { name: "Nodes (Go, Python, TypeScript, Rust, C++)", what: "Run on contributors' machines next to Ollama and answer the signed jobs the gateway sends them." },
-  { name: "Node Manager", what: "A local dashboard and tray app for people who run a node: status, start and stop, settings, and the node's log." },
+  { name: "Desktop app", what: "Sets up and watches a node, a gateway or both on your computer: status, start and stop, settings, and activity. It replaces the older Node Manager tray app." },
   { name: "Distributed runtime (C++)", what: "Splits one large model across several machines, layer by layer. In development; whole-model routing comes first." },
 ];
 

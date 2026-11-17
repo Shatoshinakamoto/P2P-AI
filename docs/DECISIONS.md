@@ -531,6 +531,21 @@ Volunteers get one app and one setup. Five node images still have to be built, s
 
 Isolation of the volunteer design is unchanged. The app uses typed, allow-listed IPC with no shell (CWE-20, CWE-78), keeps secrets in the OS keychain or owner-only files (NIST IA-5, CWE-522, CWE-532), checks certificates and pins (CWE-295, NIST SC-8, SC-12), and touches only labelled containers (NIST AC-6). Docker socket access is root-equivalent on Linux; the docs say so and point to rootless Docker or Podman.
 
+### Follow-up decisions (2026-11-17)
+
+Pheonix answered the two calls this ADR left open (thread "Finish housekeeping and leftover work"):
+
+* **Python Node Manager: retired, desktop app only.** It is deprecated now: the dashboard, its log and the Windows
+  installer's welcome page say so and point to the P2P-AI desktop app. It still works so existing users can keep
+  running or repair it, and it is removed in a later release.
+* **`deploy/peer-node`, `deploy/everything`, `deploy/gateway`: deprecated now, removed after the next release.**
+  Their setup scripts print a notice on stderr only (stdout and exit codes unchanged), their READMEs and release
+  archives say so, and they point to `deploy/volunteer` and the desktop app. They are still built, tested and released
+  until then, because about 150 places (release products, tests, the website support page, docs) still use them.
+
+Security: nothing about isolation or secrets changes. Deprecated code keeps getting security fixes until it is
+removed (NIST SA-22: an unsupported component is removed, not left in place).
+
 ## ADR-026 — NAT Traversal Without Port Forwarding: One Connectivity Agent at the Edge
 
 * **Status:** Accepted 2026-11-16 by the maintainer's answer "Go with recommendations" to the seven questions in section 10 of the design (every question on option a). Phases 0 and 1 are being built.
