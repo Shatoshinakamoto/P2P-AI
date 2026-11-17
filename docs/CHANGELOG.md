@@ -13,6 +13,14 @@ From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes 
 ### Tests
 - Cloud: Go gateway vet, full suite and 15 tracing tests passed ([run](../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md); recorded as fail because a pinned old govulncheck could not load the module, re-run passed: [govulncheck](../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md)). Real Jaeger 14 of 14 ([run](../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md)). Volunteer option, compose hardening and desktop core ([run](../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md)). A data race in the exporter's start, found with `-race`, is fixed; tracing tests 30 times with `-race` and the full suite pass ([run](../HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md)).
 
+## 2026-11-17 - Security to-do sweep, part 5: p2psandbox firewall note
+
+### Changed
+- `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`: the `TODO(security)` about firewall rules that name the program
+  also covering a copy of it is closed. The VM setup (`deploy/volunteer/windows/oem/p2p/setup-runner.ps1`, step 4)
+  already names the local port and `LocalSubnet` in the only allow rule, which is inbound; the comment now says so.
+  Comment only, no code change. Checked with gofmt and `GOOS=windows go vet` ([run](../HistoryTest/runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md)).
+
 ## 2026-11-17 - Python node: built-in relay dial (ADR-026 phase 2b, part 1)
 
 Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial side) and "Keep moving forward with the rest" (2026-11-17).

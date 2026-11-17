@@ -153,6 +153,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 12:57:29 | gateway | `69f8999` | pass | [PR 563 (tracing) with main merged: Go module tests with -race](runs/2026-11-17_125729Z_gateway_69f8999/RUN.md) |
+| 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
+| 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |
 | 2026-11-17 12:52:47 | desktop | `f6b2b81` | pass | [Network page live: node link read from a .env setup.sh wrote on the PC](runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md) |
 | 2026-11-17 12:51:53 | node-python | `ddcfc2b` | pass | [Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite](runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md) |
 | 2026-11-17 12:51:34 | gateway | `e64f39d` | pass | [Go gateway and contextpool after merging main (key_issuer role)](runs/2026-11-17_125134Z_gateway_e64f39d/RUN.md) |
