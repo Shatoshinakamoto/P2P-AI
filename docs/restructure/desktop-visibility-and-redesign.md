@@ -203,7 +203,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | yes (Experimental) | step 4 built; admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
 
-Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
+Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway Step 4 checked in the real PC window 2026-11-17, 7 of 7 ([run](../../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)).
 already had both routes). Top models **built 2026-11-17**: the Go gateway now counts tokens per model in its hourly history (`top_models` in
 `GET /v1/admin/usage/history`, kept in Redis and the history file too) and the overview shows the ten heaviest.
 Step 2 **built 2026-11-17**: the website's model slots are rows in the website's own database, not a gateway setting;

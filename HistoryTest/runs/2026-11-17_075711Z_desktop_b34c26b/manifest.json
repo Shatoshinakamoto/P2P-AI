@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5fa954cd7dd7c54789caaa24954f7106954c6b447dc6e443695f38218fbf896f",
+   "size": 2940
+  },
+  "artifacts/shots/2-paused.jpg": {
+   "sha256": "67757699d28752c089cc2b726670286e8b03febb9efcc0c4016c014b6e46eb5a",
+   "size": 17172
+  },
+  "artifacts/shots/3-resumed.jpg": {
+   "sha256": "2aa09ab6e941ede888cf4c9f11bf0d93155e50ab897e01e1e52062458f4381de",
+   "size": 16688
+  },
+  "artifacts/shots/4-stopped.jpg": {
+   "sha256": "5d5b10b2fdb1974673c11e2c01fc0fe8bd7f75f0511041033bf6636958d4dc82",
+   "size": 15778
+  },
+  "artifacts/shots/5-missions-off.jpg": {
+   "sha256": "fecd22c8903c292be9dfb1462d0ab57f70db8c311b3e43c6b6a248d6c0b35943",
+   "size": 18579
+  },
+  "artifacts/shots/6-idle-paused.jpg": {
+   "sha256": "65d0c700b3a8e0d94ab0075ba0473852bf915292d759a5e64437520a3951e5bc",
+   "size": 17905
+  },
+  "artifacts/shots/7-idle-resumed.jpg": {
+   "sha256": "e2e31924fa983431f27a967fc2088c933a50b8350a95f3c765bf440bf75f3fc7",
+   "size": 17298
+  },
+  "artifacts/shots/8-audit.jpg": {
+   "sha256": "f5b322574647691c30f11e5d43e36d4df7566faab58b1b68da6b183ccce518cf",
+   "size": 27104
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c8bc0344e187909a0a796db0062ab04948f636e45671c96303376cbb23a759c9",
+   "size": 128
+  },
+  "logs/dk20-gw.txt": {
+   "sha256": "71efa03d5aef6809bafc355cf7ec60480d8ba752fd558c5bfdcabb26fe0f1b3c",
+   "size": 6943
+  },
+  "logs/dk20-seed.txt": {
+   "sha256": "f4c1058493a9092851c20a0bc0262538178720869adef05365cb2560a3420e05",
+   "size": 77
+  },
+  "projects/input/dk20-seed.go": {
+   "sha256": "adb521ffd4da030582687f3cbc550de42c031f58960cfc6c6017961667efb5cc",
+   "size": 2304
+  },
+  "results/summary.txt": {
+   "sha256": "5490e16f3e46b827a8bf1054b64eb24b14fd747726c0cb657565d4a64b5a890e",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8091587aa696ef2af9467a8b98d54ba32c98b4f046db22bf6ce53b6b77ff5d49",
+  "run_id": "2026-11-17_075702Z_desktop_b34c26b"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#542",
+  "collected_utc": "2026-11-17T07:57:11Z",
+  "commit": "b34c26b1",
+  "count_unit": "",
+  "date_utc": "2026-11-17T07:57:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_075711Z_desktop_b34c26b",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop admin port thread, step 4 PC check",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Missions and Experimental controls in the real app window on the PC (dk20)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -13263,6 +13263,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
+* Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
 * R3 Models and Activity pages (2026-11-17): core, shell and view tests, UI smoke 50 of 50 ([run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)); the Go node's activity list and every Go package ([run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)). Not yet run against a live node stack.
 
 * Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). PC window check in the next line.
@@ -53191,7 +53193,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | yes (Experimental) | step 4 built; admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
 
-Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
+Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway Step 4 checked in the real PC window 2026-11-17, 7 of 7 ([run](HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)).
 already had both routes). Top models **built 2026-11-17**: the Go gateway now counts tokens per model in its hourly history (`top_models` in
 `GET /v1/admin/usage/history`, kept in Redis and the history file too) and the overview shows the ten heaviest.
 Step 2 **built 2026-11-17**: the website's model slots are rows in the website's own database, not a gateway setting;
