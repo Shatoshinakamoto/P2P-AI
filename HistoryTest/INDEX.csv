@@ -1124,3 +1124,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_130005Z_node-go_b21c1a0,2026-11-17T13:00:05Z,node-go,b21c1a0,claude/project-thread-1y6zcp,cloud container,pass,5,0,0,Go node file history (GET /changes): new tests and every Go package
 2026-11-17_130205Z_release_2052686,2026-11-17T13:02:05Z,release,2052686,564,cloud container,fail,,,,PR 564 (installers) with main merged: release tests
 2026-11-17_130355Z_distributed-cpp_7d4f082,2026-11-17T13:03:55Z,distributed-cpp,7d4f082,569,cloud container,invalid,,,,"INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+"
+2026-11-17_130645Z_gateway_b721890,2026-11-17T13:06:45Z,gateway,b721890,559,cloud container,fail,0,39,0,PR 559 (Go-only gateway) with main merged: Go module tests
+2026-11-17_130827Z_decentralized-gateway_b721890,2026-11-17T13:08:27Z,decentralized-gateway,b721890,559,cloud container,fail,62,0,0,PR 559: gateway-core and decentralized gateway tests
+2026-11-17_130831Z_site-image_b721890,2026-11-17T13:08:31Z,site-image,b721890,559,cloud container,fail,,,,PR 559: docker build of deploy/Dockerfile.site (gateway-core moved)
+2026-11-17_130834Z_licence-review_b721890,2026-11-17T13:08:34Z,licence-review,b721890,559,cloud container,fail,,,,PR 559: licence report without the retired gateways
+2026-11-17_130839Z_docs_b721890,2026-11-17T13:08:39Z,docs,b721890,559,cloud container,fail,,,,PR 559: docs bundle and API docs checks

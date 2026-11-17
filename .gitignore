@@ -20,6 +20,10 @@ p2p-e2e-*/
 # Exception: the desktop core's throwaway TEST ONLY CA certificate (public certificate, no key), which its tests
 # include at compile time. Without it a fresh checkout cannot build the tests (found on the PC, 2026-11-16).
 !P2P-AI-Desktop/core/tests/data/test-ca.pem
+# Exception: the deliberately public, self-signed TLS test pair used by the Go gateway and gateway-core tests
+# (moved from P2P-AI-Gateways/Rust/tests/fixtures by ADR-031; allow-listed in .gitleaks.toml). TEST ONLY.
+!decentralized/gateway-core/tests/fixtures/tls-test-cert.pem
+!decentralized/gateway-core/tests/fixtures/tls-test-key.pem
 *.p12
 *.pfx
 

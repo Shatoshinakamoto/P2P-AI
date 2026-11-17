@@ -1,0 +1,11 @@
+id: 2026-11-17_130827Z_decentralized-gateway_b721890
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 62
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 4.8
+commit: b72189057071a797af1bfde9a3d8f147e97be841
+machine: cloud

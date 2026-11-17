@@ -351,8 +351,8 @@ func TestConfig(t *testing.T) {
 func TestNativeTLSNegotiation(t *testing.T) {
 	cfg := DefaultConfig()
 	cfg.AdminKey, cfg.EnrollToken, cfg.SigningKey = adminKey, enroll, signKey
-	cfg.TLSCert = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-cert.pem")
-	cfg.TLSKey = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-key.pem")
+	cfg.TLSCert = filepath.Join("..", "..", "..", "..", "decentralized", "gateway-core", "tests", "fixtures", "tls-test-cert.pem")
+	cfg.TLSKey = filepath.Join("..", "..", "..", "..", "decentralized", "gateway-core", "tests", "fixtures", "tls-test-key.pem")
 	tmp := t.TempDir() // keep the test off the production /data paths
 	cfg.AttachmentDir, cfg.WorkspaceDir = filepath.Join(tmp, "attachments"), filepath.Join(tmp, "workspaces")
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
