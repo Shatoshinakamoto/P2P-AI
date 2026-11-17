@@ -15,7 +15,9 @@
 **Status:** design, 2026-11-16. Asked by Pheonix on 2026-11-16 ("tandemforge would be able to do all the things our
 volunteers do"). Pheonix answered the eight design questions the same day (ADR-028, section 8). Phase 0 (this page, the
 NODE-SPEC field and the ADRs in both repositories) is merged; phase 1 (a gateway as a TandemForge model provider) and
-phase 2 (TandemForge as an inference-only node) and phase 3 (discovery and gateways behind NAT) are built.
+phase 2 (TandemForge as an inference-only node) and phase 3 (discovery and gateways behind NAT) are built. Phase 4
+(the host runner with its execution policy and the Linux OS sandbox, and the gateway rules of section 2.2) is built,
+2026-11-17.
 TandemForge side: `docs/p2p-ai-interop.md` and `docs/decisions/ADR-0006-p2p-ai-networks.md` in the TandemForge
 repository.
 
@@ -75,7 +77,7 @@ A runner adds `isolation` to its `GET /v1/sandbox/info` record:
 Any other value makes the record invalid and the gateway sends no code to the peer (fail closed). A runner reports
 `network: "none"` only when its adapter actually blocks the network; `policy-only` runners report `network: "host"`.
 
-### 2.2 Gateway rules (to build in phase 4)
+### 2.2 Gateway rules (built 2026-11-17)
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -83,7 +85,11 @@ Any other value makes the record invalid and the gateway sends no code to the pe
 | `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` | `false` | Without it, no code goes to a `policy-only` peer. It is needed on top of the first switch because such a peer reports `network: "host"`, which the existing `network: "none"` rule refuses |
 | `GATEWAY_PUBLIC_HOST_CODE` | `false` | Without it, code with `origin: public_network` never goes to a `host-os` or `policy-only` peer |
 
-Approval records and `GET /v1/status` show each peer's `isolation`.
+`GET /v1/peers/capabilities` shows each peer's `isolation`. Where the rules are applied (Go gateway):
+`parseSandboxCaps` reads the field and refuses an unknown value or a `policy-only` record that does not say
+`network: "host"`; when a node sends its capabilities, a record whose isolation is not accepted is dropped, so no code
+path (runs, probes, workspace tools, process sessions, test matrix) can pick that peer; `hostCodeAllowed` sits next to
+every origin check for code. Tests: `P2P-AI-Gateways/Go/internal/gateway/host_runner_test.go`.
 
 ## 3. How it is secure
 
@@ -111,7 +117,7 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
-| 4 | both | Host runner, execution policy, OS adapters (Linux first), container auto-detect; gateway rules of section 2.2 |
+| 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. Windows and macOS adapters later |
 | 5 | TandemForge | Workspace tools and sessions under the runner |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
@@ -134,6 +140,15 @@ Objects, `aioquic` for the native Python dial side.
   `PUBLIC` and `ADMIN_ONLY`; found while building phase 2.
 * Gateways behind NAT are joined only from a join file: a discovery advert carries no certificate pin, and a public CA
   cannot issue a certificate for a `.invalid` relay name.
+* The host runner's OS sandbox exists for Linux only (x86_64 and aarch64). On Windows and macOS, and on Linux without
+  Landlock, only `policy-only` (INSECURE) can be chosen until their adapters exist.
+* Jobs on a host runner cannot read `/proc` and see only the system folders, their own folder and the user's scopes;
+  an allowed interpreter that lives in the user's home (a virtual environment) needs a read scope for it.
+* Without user namespaces (some distributions block them for unprivileged users), the host runner uses Landlock and
+  seccomp alone: `socket` is refused for every family, processes left behind are killed through a subreaper, and the
+  self-test needs Landlock ABI 6 so a job cannot signal the user's other processes.
+* The host runner offers no workspace snapshots or process sessions yet (phase 5), so workspace tools and sessions do
+  not go to TandemForge peers.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -171,5 +186,13 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   user through a real `p2preach relay` and `serve` to a Go gateway with TLS, a pin and approval on, 13 of 13 checks,
   including a wrong pin that never registers ([run](../../HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
-Design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
+* Phase 4 (TandemForge commit `908285c`, P2P-AI `078432e`): the Go gateway suite, every package ok, with the new host
+  runner tests ([run](../../HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md)); TandemForge's suite as root,
+  719 passed and 5 skipped ([run](../../HistoryTest/runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md)); the host runner
+  tests as an ordinary user, 168 passed and 1 skipped, including the OS sandbox escape tests with and without namespaces
+  ([run](../../HistoryTest/runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md)); end to end as an ordinary user, a real
+  gateway refusing a `host-os` peer without `GATEWAY_ACCEPT_HOST_RUNNERS` and running a job on it with the switch, 21 of
+  21 checks ([run](../../HistoryTest/runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md)).
+
+Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

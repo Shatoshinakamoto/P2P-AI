@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8d4d9fb995232c852cc37706a5164fc0cb44e97707976afd5afb525d27f40c1",
+   "size": 1795
+  },
+  "command.txt": {
+   "sha256": "53193cb264ff232f499952260a0769ef6c46e0487314cb94f7d66e9904314c64",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "9bdee1da5026218bc9943734615dd71cf1dd36a21c745a9d39debefc95004af7",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "7c234931d976fe742c63cc7eec35c17c2dcd377d2e4d2871f4b77e11c6cf98aa",
+   "size": 922
+  },
+  "results/summary.txt": {
+   "sha256": "d61417323fd721acf14aa6435e41408e630f7b66f7f06c7bf5a1877c815ab34e",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "65a1531c4c92049ad2718b6e14220ad412a4147f2213b87375bb81a327097d57",
+  "run_id": "2026-11-17_005428Z_gateway_078432e"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "908285c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:56:13Z",
+  "dirty": false,
+  "duration_s": 66.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_005613Z_tandemforge_908285c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge suite with the host runner (ADR-0006 phase 4), as root",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
