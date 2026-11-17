@@ -1,3 +1,20 @@
+## 2026-11-17 - TandemForge saves gateway usage counters (ADR-028 C3 follow-up)
+
+Pheonix's ask of 2026-11-17: "create a persistent saved limit and usage counter". TandemForge PR #155.
+
+### Changed
+- TandemForge saves each gateway connection's calls and output tokens (last minute, today, in total) in an owner-only
+  `usage.json` before every call, so the per-connection caps hold across restarts. A call whose count cannot be saved
+  is refused; a malformed counters file is refused, not reset. The Gateways page shows the counters, can reset them,
+  and can save caps for the gateway from settings.
+
+### Test evidence
+- [Suite at 8415fcf, fail (3 phase 1 provider tests, in-memory case)](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md);
+  [suite at a8ff0d3 after the fix, 889 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
 ## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
 
 Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),

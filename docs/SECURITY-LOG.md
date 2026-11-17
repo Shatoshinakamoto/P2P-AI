@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge: gateway caps no longer reset on restart
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-400, CWE-732, CWE-20, CWE-59 (none)
+- **Severity:** none known; before this change a restart lifted the per-connection spend caps (a limitation documented in C3)
+- **Affected:** TandemForge `p2pai_connections.py`, `api/p2pai_connections_routes.py`, Gateways page (PR #155)
+- **What changed:** usage counters are written owner-only and atomically to `usage.json` before each call is sent; an unsaved count refuses the call; stored counters are checked again on load and a malformed file fails closed; the `env` connection's caps can be saved (its address, trust and consent stay read-only).
+- **Why it is secure now:** caps bound spend across restarts (CWE-770); the file cannot be planted or followed through a link (CWE-59, CWE-732); edited values are refused (CWE-20).
+- **Verification:** [suite 889 passed](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md) (an earlier [failed run](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md) is kept with its analysis), [Bandit](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md).
+
 ## 2026-11-17 — Hole punching (ADR-026 phase 2): new QUIC path and dependency
 - **Type:** hardening (new feature with its controls) and a patch (relay deadline)
 - **CVE / CWE / advisory:** CWE-290, CWE-295, CWE-345, CWE-406, CWE-441, CWE-770, CWE-918 (none for the dependency: OSV.dev and govulncheck report no advisory for quic-go v0.65.0, x/crypto v0.59.0, x/net v0.62.0, x/sys v0.50.0; not in CISA KEV 2026.11.13)
