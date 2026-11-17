@@ -30,8 +30,10 @@
 // Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an unsafe environment
 // (elevated or a service account, the firewall lets jobs out, the job helper does not work). 3 is Linux only.
 //
-// TODO(security): Windows Firewall allow rules that name this program also cover a copy of it that a job starts, so
-// the VM's rules (deploy/volunteer/windows, next slice) must also name the local port and the bridge's address.
+// SECURITY: Windows Firewall allow rules that name this program also cover a copy of it that a job starts. So the
+// VM's only allow rule for it (deploy/volunteer/windows/oem/p2p/setup-runner.ps1, step 4) is inbound and also names
+// the runner's local port, which the runner itself holds, and RemoteAddress LocalSubnet (the bridge). A copy can
+// neither take the port nor reach out: outbound stays blocked, which CheckNoNetwork enforces at start (NIST SC-7).
 //
 // Security: fails closed on every check above; never elevated or as a service account (CWE-250); refuses to start
 // unless Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP

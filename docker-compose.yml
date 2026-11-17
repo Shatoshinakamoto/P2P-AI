@@ -257,6 +257,12 @@ services:
       # on, it is the audit record of who called what (NIST AU-2, AU-12).
       GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-text}
       GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Opt-in request tracing (OpenTelemetry, OTLP/HTTP JSON; docs/features/request-tracing.md). Off by default.
+      # SECURITY: spans never hold prompts, answers, keys or tokens (CWE-532); plain http only to a local or
+      # private collector (CWE-319). A hosted collector's credential goes in GATEWAY_TRACING_HEADERS_FILE.
+      GATEWAY_TRACING: ${GATEWAY_TRACING:-off}
+      GATEWAY_TRACING_ENDPOINT: ${GATEWAY_TRACING_ENDPOINT:-}
+      GATEWAY_TRACING_SAMPLE: ${GATEWAY_TRACING_SAMPLE:-1}
       # Optional signing of execution plans for the distributed (layer-sharded) runtime. Empty = off.
       # Set it to a file on the gateway_data volume, for example /data/gateway-plan.key.
       # SECURITY: a separate Ed25519 seed from GATEWAY_NODE_KEY_FILE (key separation, NIST SP 800-57);
@@ -512,6 +518,10 @@ services:
       # SECURITY: a secret; supply it from the environment or a secrets manager, never this file (CWE-798).
       GATEWAY_API_KEY: ${WEB_GATEWAY_API_KEY:-}
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:-}
+      # Optional, narrower than the admin key: a gateway key of role key_issuer (POST /v1/admin/keys
+      # {"name":"web-app","role":"key_issuer"} with the admin key). It can only create user keys and delete the
+      # ones it created; when set, per-user keys use it instead of the admin key (NIST AC-6). A secret.
+      GATEWAY_KEY_ISSUER_KEY: ${WEB_GATEWAY_KEY_ISSUER_KEY:-}
       # Per-user gateway keys: with WEB_DATA_KEY set (and the admin key above), the web app issues each user
       # their own gateway key instead of sharing GATEWAY_API_KEY ("auto"). WEB_GATEWAY_PER_USER_KEYS=true makes
       # it required (chat refused if it cannot work), false forces the shared key. Production: true.

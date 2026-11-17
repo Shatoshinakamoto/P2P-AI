@@ -157,20 +157,46 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 12:59:27 | accounts | `d17b0e0` | pass | [Account service smoke after the hub API (25 checks)](runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md) |
 | 2026-11-17 12:59:24 | accounts | `d17b0e0` | pass | [A2a regression: gateway with pinned homes accepts account tokens (14 checks)](runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md) |
 | 2026-11-17 12:59:05 | accounts | `d17b0e0` | pass | [Hub carries accounts to a member: real account service, hub and member (13 checks)](runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md) |
+| 2026-11-17 12:57:29 | gateway | `69f8999` | pass | [PR 563 (tracing) with main merged: Go module tests with -race](runs/2026-11-17_125729Z_gateway_69f8999/RUN.md) |
 | 2026-11-17 12:57:00 | gateway | `d17b0e0` | pass | [Go gateway module, full test suite, after A2b (hub carries accounts)](runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md) |
+| 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
+| 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |
+| 2026-11-17 12:52:47 | desktop | `f6b2b81` | pass | [Network page live: node link read from a .env setup.sh wrote on the PC](runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md) |
+| 2026-11-17 12:51:53 | node-python | `ddcfc2b` | pass | [Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite](runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md) |
+| 2026-11-17 12:51:34 | gateway | `e64f39d` | pass | [Go gateway and contextpool after merging main (key_issuer role)](runs/2026-11-17_125134Z_gateway_e64f39d/RUN.md) |
+| 2026-11-17 12:51:23 | desktop | `f6b2b81` | pass | [Network page: core network.rs, node_link command, page and UI smoke](runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md) |
+| 2026-11-17 12:49:15 | tracing | `644074c` | pass | [Go gateway after the race fix: tracing tests x30 with -race, full suite](runs/2026-11-17_124915Z_tracing_644074c/RUN.md) |
+| 2026-11-17 12:48:31 | gateway | `3aaf665` | pass | [Go gateway and contextpool after merging main (A2a account tokens)](runs/2026-11-17_124831Z_gateway_3aaf665/RUN.md) |
+| 2026-11-17 12:47:54 | gateway | `529e5fa` | pass | [Go gateway suite after merging main (account tokens) into the key_issuer branch](runs/2026-11-17_124754Z_gateway_529e5fa/RUN.md) |
+| 2026-11-17 12:47:17 | node-python | `8703dd3` | pass | [Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent](runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md) |
+| 2026-11-17 12:46:05 | local-ci | `dcf890c` | pass | [local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)](runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md) |
+| 2026-11-17 12:45:56 | tandemforge | `1f81834` | pass | [TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)](runs/2026-11-17_124556Z_tandemforge_1f81834/RUN.md) |
+| 2026-11-17 12:44:09 | contextpool | `1f024b5` | pass | [Context pool unit tests and large-repo build after the rebuild fix](runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md) |
+| 2026-11-17 12:43:43 | desktop | `2c13468` | pass | [Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs](runs/2026-11-17_124343Z_desktop_2c13468/RUN.md) |
 | 2026-11-17 12:41:46 | docs | `d9b3222` | pass | [Link check of the A2a docs](runs/2026-11-17_124146Z_docs_d9b3222/RUN.md) |
 | 2026-11-17 09:17:16 | gateway | `babbfc1` | pass | [govulncheck of the whole Go gateway module with the pinned toolchain](runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md) |
 | 2026-11-17 09:17:14 | accounts | `babbfc1` | pass | [Account service smoke test after the shared helper change](runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md) |
 | 2026-11-17 09:17:05 | accounts | `babbfc1` | pass | [Real Go gateway accepts tokens from the real account service](runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md) |
+| 2026-11-17 09:16:32 | secrets | `bee8953` | fail | [gitleaks 8.30.1 full-history scan with .gitleaksignore](runs/2026-11-17_091632Z_secrets_bee8953/RUN.md) |
+| 2026-11-17 09:16:29 | licence-review | `bee8953` | fail | [Dependency licence report regenerated after Next.js 16.4.6](runs/2026-11-17_091629Z_licence-review_bee8953/RUN.md) |
+| 2026-11-17 09:16:28 | licence-review | `bee8953` | pass | [licence_review unit tests](runs/2026-11-17_091628Z_licence-review_bee8953/RUN.md) |
 | 2026-11-17 09:16:21 | node-python | `5bb4573` | pass | [bandit + semgrep on the tools_v1 change](runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:16:15 | node-python | `5bb4573` | pass | [Python node delta against the real Go gateway (no tools, regression)](runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:16:08 | node-python | `5bb4573` | pass | [Python node tools_v1 + delta against the real Go gateway](runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:15:24 | gateway | `babbfc1` | pass | [Go gateway module, full suite after the schema fix (Go 1.27.4)](runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md) |
+| 2026-11-17 09:15:12 | contextpool | `bee8953` | fail | [Context pool large-repo build (Go stdlib + cargo registry sources)](runs/2026-11-17_091512Z_contextpool_bee8953/RUN.md) |
+| 2026-11-17 09:13:31 | gateway | `bee8953` | pass | [Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)](runs/2026-11-17_091331Z_gateway_bee8953/RUN.md) |
+| 2026-11-17 09:13:21 | web | `36a3944` | pass | [Web unit tests with GATEWAY_KEY_ISSUER_KEY](runs/2026-11-17_091321Z_web_36a3944/RUN.md) |
+| 2026-11-17 09:13:17 | test-matrix | `bee8953` | pass | [test_matrix real stack on the three dev-core images (re-run)](runs/2026-11-17_091317Z_test-matrix_bee8953/RUN.md) |
+| 2026-11-17 09:13:17 | gateway | `36a3944` | pass | [Go gateway full test suite with the key_issuer role](runs/2026-11-17_091317Z_gateway_36a3944/RUN.md) |
 | 2026-11-17 09:13:10 | node-python | `5bb4573` | pass | [Python node suite with workspace tools (tools_v1)](runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md) |
+| 2026-11-17 09:12:51 | sandbox-images | `bee8953` | pass | [Cloud build of sandbox dev-core-ubi9 (re-run 3, gcc 11.5.0-17.el9_9)](runs/2026-11-17_091251Z_sandbox-images_bee8953/RUN.md) |
 | 2026-11-17 09:12:33 | gateway | `7435590` | fail | [Go gateway module, full test suite with account tokens (Go 1.27.4)](runs/2026-11-17_091233Z_gateway_7435590/RUN.md) |
 | 2026-11-17 09:12:32 | desktop | `e58ac0e` | pass | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)](runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md) |
 | 2026-11-17 09:12:08 | desktop | `25e6672` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)](runs/2026-11-17_091208Z_desktop_25e6672/RUN.md) |
 | 2026-11-17 09:11:51 | desktop | `b26bdac` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke](runs/2026-11-17_091151Z_desktop_b26bdac/RUN.md) |
+| 2026-11-17 09:09:23 | test-matrix | `cc11aa0` | fail | [test_matrix real stack on the three dev-core images](runs/2026-11-17_090923Z_test-matrix_cc11aa0/RUN.md) |
+| 2026-11-17 09:09:20 | sandbox-images | `cc11aa0` | fail | [Cloud build of sandbox dev-core-ubi9 (re-run 2)](runs/2026-11-17_090920Z_sandbox-images_cc11aa0/RUN.md) |
 | 2026-11-17 09:08:54 | desktop | `412d9d9` | pass | [Security page: core security.rs, two Tauri commands, page and UI smoke](runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md) |
 | 2026-11-17 09:07:36 | desktop | `dc53265` | pass | [Connectivity NAT check live with Docker and the real reach image (PC)](runs/2026-11-17_090736Z_desktop_dc53265/RUN.md) |
 | 2026-11-17 09:06:55 | desktop | `dc53265` | pass | [Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)](runs/2026-11-17_090655Z_desktop_dc53265/RUN.md) |
@@ -182,23 +208,38 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:02:15 | accounts | `b09f584` | pass | [govulncheck and go vet of the account service](runs/2026-11-17_090215Z_accounts_b09f584/RUN.md) |
 | 2026-11-17 09:02:02 | accounts | `b09f584` | pass | [Account service smoke test of the real binary](runs/2026-11-17_090202Z_accounts_b09f584/RUN.md) |
 | 2026-11-17 09:01:41 | accounts | `b09f584` | pass | [Account service unit and attack tests (race detector)](runs/2026-11-17_090141Z_accounts_b09f584/RUN.md) |
+| 2026-11-17 08:57:34 | tracing | `25c2313` | pass | [Volunteer --tracing option: setup, options list, compose hardening, desktop core](runs/2026-11-17_085734Z_tracing_25c2313/RUN.md) |
+| 2026-11-17 08:57:28 | tracing | `25c2313` | pass | [Tracing against a real Jaeger 2.23.0](runs/2026-11-17_085728Z_tracing_25c2313/RUN.md) |
+| 2026-11-17 08:57:25 | tracing | `25c2313` | pass | [Go gateway: govulncheck (current release)](runs/2026-11-17_085725Z_tracing_25c2313/RUN.md) |
 | 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md) |
 | 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md) |
+| 2026-11-17 08:56:36 | local-ci | `debaf30` | partial | [local-ci first scheduled passes on the Windows PC (10 commits, 3 repos)](runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md) |
+| 2026-11-17 08:55:03 | tracing | `25c2313` | fail | [Go gateway: tracing unit tests, full suite, vet, govulncheck](runs/2026-11-17_085503Z_tracing_25c2313/RUN.md) |
 | 2026-11-17 08:54:40 | node-typescript | `dbacfaa` | pass | [TypeScript node suite with the updated protocol copy (endpoint.ts)](runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md) |
 | 2026-11-17 08:54:06 | decentralized-gateway | `dbacfaa` | pass | [Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check](runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md) |
 | 2026-11-17 08:54:04 | decentralized-protocol | `dbacfaa` | pass | [Protocol library tests with the connect-time address check](runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md) |
 | 2026-11-17 08:51:29 | tandemforge | `5234ad3` | pass | [TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)](runs/2026-11-17_085129Z_tandemforge_5234ad3/RUN.md) |
+| 2026-11-17 08:49:40 | sandbox-images | `cc11aa0` | pass | [Cloud build of sandbox dev-core-ubuntu2604 (re-run)](runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/RUN.md) |
+| 2026-11-17 08:49:40 | sandbox-images | `cc11aa0` | fail | [Cloud build of sandbox dev-core-ubi9 (re-run)](runs/2026-11-17_084940Z_sandbox-images_cc11aa0/RUN.md) |
+| 2026-11-17 08:49:39 | sandbox-images | `cc11aa0` | pass | [Cloud build of sandbox dev-all-debian12 (re-run)](runs/2026-11-17_084939Z_sandbox-images_cc11aa0/RUN.md) |
+| 2026-11-17 08:48:45 | desktop-commander | `975420c` | pass | [Desktop Commander real stack on the Linux-built image](runs/2026-11-17_084845Z_desktop-commander_975420c/RUN.md) |
+| 2026-11-17 08:48:42 | sandbox-images | `975420c` | fail | [Cloud build of sandbox dev-core-ubuntu2604](runs/2026-11-17_084842Z_sandbox-images_975420c/RUN.md) |
+| 2026-11-17 08:48:39 | sandbox-images | `975420c` | fail | [Cloud build of sandbox dev-core-ubi9](runs/2026-11-17_084839Z_sandbox-images_975420c/RUN.md) |
+| 2026-11-17 08:48:37 | sandbox-images | `975420c` | pass | [Cloud build of sandbox dev-core-debian12](runs/2026-11-17_084837Z_sandbox-images_975420c/RUN.md) |
 | 2026-11-17 08:47:55 | reach | `26eb878` | pass | [Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), after the br](runs/2026-11-17_084755Z_reach_26eb878/RUN.md) |
 | 2026-11-17 08:46:38 | node-python | `24eb9fd` | pass | [Bandit and Semgrep on the Python node delta change and its e2e script](runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md) |
+| 2026-11-17 08:46:02 | sandbox-images | `975420c` | invalid | [INVALID (The image built (sha256:f1ec69d0..., 4.1 GB) but build.sh was edited while bash was still reading it, so the script ended with a syntax error (exit 2). Re-run as a new record.): Cloud build o](runs/2026-11-17_084602Z_sandbox-images_975420c/RUN.md) |
 | 2026-11-17 08:45:33 | local-ci | `c32d57f` | pass | [local_ci.py dry-run pass on the real P2P-AI-IDE repo (main + open PR), no statuses posted](runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md) |
 | 2026-11-17 08:45:20 | reach | `b73cc5f` | fail | [Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), rerun with p](runs/2026-11-17_084520Z_reach_b73cc5f/RUN.md) |
 | 2026-11-17 08:45:18 | local-ci | `c32d57f` | pass | [local_ci.py tests after CA/proxy env and dry-run state fix](runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md) |
 | 2026-11-17 08:44:04 | reach | `b73cc5f` | invalid | [INVALID (The recorder saw exit code 0 only because the command piped go test into grep and govulncheck into tail without pipefail. The log shows a race-detector failure in internal/node TestBackendBre](runs/2026-11-17_084404Z_reach_b73cc5f/RUN.md) |
+| 2026-11-17 08:44:03 | sandbox-images | `975420c` | pass | [Cloud build of sandbox-desktop-commander-debian12 (bases from mirror.gcr.io)](runs/2026-11-17_084403Z_sandbox-images_975420c/RUN.md) |
 | 2026-11-17 08:44:00 | reach | `b73cc5f` | pass | [Phase 4 router mapping: all five two-NAT scenarios on the PC, 66 of 66](runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md) |
 | 2026-11-17 08:44:00 | node-python | `24eb9fd` | pass | [Python node full suite with delta_v1 and the flat workspace results](runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:53 | node-python | `24eb9fd` | pass | [Python node delta_v1 on a real Go gateway](runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:46 | gateway | `6e68237` | pass | [Go gateway vet + full race test suite with MCP exec sessions](runs/2026-11-17_084346Z_gateway_6e68237/RUN.md) |
 | 2026-11-17 08:43:29 | tandemforge | `45b0c36` | pass | [TandemForge Python backend suite after the strict CSP change](runs/2026-11-17_084329Z_tandemforge_45b0c36/RUN.md) |
+| 2026-11-17 08:43:28 | sandbox-images | `975420c` | fail | [Cloud build of sandbox-desktop-commander-debian12](runs/2026-11-17_084328Z_sandbox-images_975420c/RUN.md) |
 | 2026-11-17 08:41:48 | local-ci | `2a606ae` | pass | [local_ci.py unit + end-to-end tests (fake gh, local origin)](runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md) |
 | 2026-11-17 08:41:19 | tandemforge | `45b0c36` | invalid | [INVALID (Test setup fault: the 9 hostrun tests start a confined child with a clean environment, so PYTHONPATH does not reach it (ModuleNotFoundError: tandemforge.hostrun.confine). The package must be](runs/2026-11-17_084119Z_tandemforge_45b0c36/RUN.md) |
 | 2026-11-17 08:41:17 | release | `56e497b` | fail | [Baseline: peer-node sandbox-image test on main](runs/2026-11-17_084117Z_release_56e497b/RUN.md) |

@@ -400,6 +400,7 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	family("p2p_gateway_shared_state_enabled", "gauge", "1 when rate limits, keys and usage are shared through Redis (GATEWAY_REDIS_URL).")
 	fmt.Fprintf(b, "p2p_gateway_shared_state_enabled %d\n", shared)
 	g.writeMissionMetrics(b, family)
+	g.writeTraceMetrics(b, family)
 	family("p2p_gateway_build_info", "gauge", "Gateway version.")
 	fmt.Fprintf(b, "p2p_gateway_build_info{version=%q} 1\n", Version)
 	family("p2p_gateway_start_time_seconds", "gauge", "Start time of this replica, Unix seconds.")

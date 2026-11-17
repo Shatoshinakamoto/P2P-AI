@@ -1,0 +1,11 @@
+id: 2026-11-17_091512Z_contextpool_bee8953
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 76.1
+commit: bee89530dcc39d515c415935b6848facaf4af4c0
+machine: cloud

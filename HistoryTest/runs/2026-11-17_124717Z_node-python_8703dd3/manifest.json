@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0657caa74a0adbb8a078e617f95f46bba1f8b0afc54edb9454187dd73e6f89a2",
+   "size": 1928
+  },
+  "command.txt": {
+   "sha256": "25497757a01ca95193a031dd61d5614633f56f7af13d4a04d1e24d7812d1eca8",
+   "size": 282
+  },
+  "environment.md": {
+   "sha256": "e97c4196c4e437ed1b35c2894e2872a5c2c90e1f0baff42232bcaf0cea22b5cc",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "594a60b03da3018a1a069cbe9c63de20a094a66329fe6e86d14de0dda0acfb57",
+   "size": 1417
+  },
+  "results/summary.txt": {
+   "sha256": "409b4174d6e4303ef7678bd73ad9298bd0b3868f9b1e6e93cd626d187937de89",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3cdb99f4a219154c2987df1d44035ef8140e3114c2892a7b72ed4403582abaa",
+  "run_id": "2026-11-17_091232Z_desktop_e58ac0e"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "8703dd3bf6b7d95a041f68d90820c453fa723aea",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:47:17Z",
+  "dirty": false,
+  "duration_s": 167.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124717Z_node-python_8703dd3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 2b part 1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

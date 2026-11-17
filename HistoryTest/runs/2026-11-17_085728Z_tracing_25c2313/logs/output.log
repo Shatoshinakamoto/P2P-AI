@@ -1,0 +1,16 @@
+PASS jaeger starts with read-only root, no capabilities, non-root
+PASS chat requests answered
+PASS refused request answered 401
+PASS two inference traces in Jaeger
+PASS trace de05cd12: one node.attempt child of gateway.request
+PASS trace de05cd12: attempt names the local Ollama over http
+PASS trace de05cd12: request span has status 200 and the model
+PASS trace fc23c14b: one node.attempt child of gateway.request
+PASS trace fc23c14b: attempt names the local Ollama over http
+PASS trace fc23c14b: request span has status 200 and the model
+PASS refused request traced with its error code
+PASS no prompt, answer or secret in any trace
+PASS access log lines carry trace_id
+PASS no export errors in the gateway log
+
+14 passed, 0 failed

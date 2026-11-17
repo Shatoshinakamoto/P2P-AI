@@ -1,0 +1,288 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.dev-core-ubi9
+#1 transferring dockerfile: 8.29kB done
+#1 DONE 0.0s
+
+#2 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] load metadata for mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 ...
+
+#3 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] load metadata for mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#3 DONE 0.3s
+
+#2 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] load metadata for mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.3s
+
+#4 [context redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5] load metadata for registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#4 DONE 0.5s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 299B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 159.61kB done
+#6 DONE 0.0s
+
+#7 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#7 resolve mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#7 DONE 0.0s
+
+#8 [context redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5] registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#8 resolve registry.access.redhat.com/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.0s done
+#8 CACHED
+
+#9 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#9 resolve mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#9 DONE 0.0s
+
+#10 [node 1/2] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#10 CACHED
+
+#11 [build 1/4] WORKDIR /src
+#11 CACHED
+
+#12 [build 2/4] COPY P2P-AI-Nodes/Go/ ./
+#12 DONE 0.0s
+
+#13 [stage-2  1/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; sed -i "/^\[/a sslcacert=/run/secrets/ca" /etc/yum.repos.d/ubi.repo; microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-17.el9_9 gcc-c++-11.5.0-17.el9_9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf && sed -i "/^sslcacert=\/run\/secrets\/ca$/d" /etc/yum.repos.d/ubi.repo
+#13 0.062 
+#13 0.062 (microdnf:8): librhsm-WARNING **: 09:12:51.952: Found 0 entitlement certificates
+#13 0.063 
+#13 0.063 (microdnf:8): librhsm-WARNING **: 09:12:51.953: Found 0 entitlement certificates
+#13 0.105 Downloading metadata...
+#13 0.518 Downloading metadata...
+#13 1.174 Downloading metadata...
+#13 1.515 Package                                                  Repository               Size
+#13 1.515 Installing:                                                                           
+#13 1.515  binutils-2.35.2-72.el9.x86_64                           ubi-9-baseos-rpms      4.8 MB
+#13 1.515  binutils-gold-2.35.2-72.el9.x86_64                      ubi-9-baseos-rpms    758.4 kB
+#13 1.515  cpp-11.5.0-17.el9_9.x86_64                              ubi-9-appstream-rpms  11.2 MB
+#13 1.515  cracklib-2.9.6-28.el9.x86_64                            ubi-9-baseos-rpms    102.4 kB
+#13 1.515  cracklib-dicts-2.9.6-28.el9.x86_64                      ubi-9-baseos-rpms      3.8 MB
+#13 1.515  elfutils-debuginfod-client-0.195-1.el9.x86_64           ubi-9-baseos-rpms     51.1 kB
+#13 1.515  elfutils-default-yama-scope-0.195-1.el9.noarch          ubi-9-baseos-rpms     15.6 kB
+#13 1.515  elfutils-libelf-0.195-1.el9.x86_64                      ubi-9-baseos-rpms    217.0 kB
+#13 1.515  elfutils-libs-0.195-1.el9.x86_64                        ubi-9-baseos-rpms    281.6 kB
+#13 1.515  expat-2.5.0-9.el9_9.4.x86_64                            ubi-9-baseos-rpms    129.3 kB
+#13 1.515  gcc-11.5.0-17.el9_9.x86_64                              ubi-9-appstream-rpms  34.0 MB
+#13 1.515  gcc-c++-11.5.0-17.el9_9.x86_64                          ubi-9-appstream-rpms  13.5 MB
+#13 1.515  git-core-2.52.0-1.el9.x86_64                            ubi-9-appstream-rpms   5.3 MB
+#13 1.515  glibc-devel-2.34-290.el9_9.x86_64                       ubi-9-appstream-rpms  47.0 kB
+#13 1.515  glibc-headers-2.34-290.el9_9.x86_64                     ubi-9-appstream-rpms 567.4 kB
+#13 1.515  gzip-1.12-2.el9_8.x86_64                                ubi-9-baseos-rpms    172.6 kB
+#13 1.515  kernel-headers-5.14.0-741.22.1.el9_9.x86_64             ubi-9-appstream-rpms   2.8 MB
+#13 1.515  less-590-6.el9.x86_64                                   ubi-9-baseos-rpms    166.0 kB
+#13 1.515  libcbor-0.7.0-5.el9.x86_64                              ubi-9-baseos-rpms     60.6 kB
+#13 1.515  libdb-5.3.28-57.el9_6.x86_64                            ubi-9-baseos-rpms    755.2 kB
+#13 1.515  libeconf-0.4.1-7.el9_8.x86_64                           ubi-9-baseos-rpms     33.2 kB
+#13 1.515  libedit-3.1-39.20210216cvs.el9.x86_64                   ubi-9-baseos-rpms    112.1 kB
+#13 1.515  libfdisk-2.37.4-28.el9_9.1.x86_64                       ubi-9-baseos-rpms    161.4 kB
+#13 1.515  libfido2-1.13.0-2.el9.x86_64                            ubi-9-baseos-rpms    102.7 kB
+#13 1.515  libgomp-11.5.0-17.el9_9.x86_64                          ubi-9-baseos-rpms    266.6 kB
+#13 1.515  libmpc-1.2.1-4.el9.x86_64                               ubi-9-appstream-rpms  66.1 kB
+#13 1.515  libnsl2-2.0.0-1.el9.x86_64                              ubi-9-appstream-rpms  33.3 kB
+#13 1.515  libpkgconf-1.7.3-10.el9.x86_64                          ubi-9-baseos-rpms     38.4 kB
+#13 1.515  libpwquality-1.4.4-8.el9.x86_64                         ubi-9-baseos-rpms    126.1 kB
+#13 1.515  libstdc++-devel-11.5.0-17.el9_9.x86_64                  ubi-9-appstream-rpms   2.5 MB
+#13 1.515  libtirpc-1.3.3-9.el9.x86_64                             ubi-9-baseos-rpms     98.9 kB
+#13 1.515  libutempter-1.2.1-6.el9.x86_64                          ubi-9-baseos-rpms     30.4 kB
+#13 1.515  libxcrypt-devel-4.4.18-3.el9.x86_64                     ubi-9-appstream-rpms  33.1 kB
+#13 1.515  make-1:4.3-8.el9.x86_64                                 ubi-9-baseos-rpms    553.9 kB
+#13 1.515  mpdecimal-2.5.1-3.el9.x86_64                            ubi-9-appstream-rpms  89.7 kB
+#13 1.515  openssh-9.9p1-16.el9_9.x86_64                           ubi-9-baseos-rpms    444.0 kB
+#13 1.515  openssh-clients-9.9p1-16.el9_9.x86_64                   ubi-9-baseos-rpms    801.3 kB
+#13 1.515  openssl-1:3.5.9-1.el9_9.x86_64                          ubi-9-baseos-rpms      1.6 MB
+#13 1.515  pam-1.5.1-29.el9.x86_64                                 ubi-9-baseos-rpms    645.2 kB
+#13 1.515  pkgconf-1.7.3-10.el9.x86_64                             ubi-9-baseos-rpms     45.7 kB
+#13 1.515  pkgconf-m4-1.7.3-10.el9.noarch                          ubi-9-baseos-rpms     16.1 kB
+#13 1.515  pkgconf-pkg-config-1.7.3-10.el9.x86_64                  ubi-9-baseos-rpms     12.4 kB
+#13 1.515  python3.12-3.12.15-1.el9_8.x86_64                       ubi-9-appstream-rpms  32.7 kB
+#13 1.515  python3.12-libs-3.12.15-1.el9_8.x86_64                  ubi-9-appstream-rpms  10.2 MB
+#13 1.515  python3.12-pip-23.2.1-5.el9.noarch                      ubi-9-appstream-rpms   3.4 MB
+#13 1.515  python3.12-pip-wheel-23.2.1-5.el9.noarch                ubi-9-appstream-rpms   1.5 MB
+#13 1.515  util-linux-2.37.4-28.el9_9.1.x86_64                     ubi-9-baseos-rpms      2.4 MB
+#13 1.515  util-linux-core-2.37.4-28.el9_9.1.x86_64                ubi-9-baseos-rpms    478.0 kB
+#13 1.515 Upgrading:                                                                            
+#13 1.515  glibc-2.34-290.el9_9.x86_64                             ubi-9-baseos-rpms      2.1 MB
+#13 1.515   replacing glibc-2.34-283.el9_8.x86_64                                               
+#13 1.515  glibc-common-2.34-290.el9_9.x86_64                      ubi-9-baseos-rpms    322.8 kB
+#13 1.515   replacing glibc-common-2.34-283.el9_8.x86_64                                        
+#13 1.515  glibc-minimal-langpack-2.34-290.el9_9.x86_64            ubi-9-baseos-rpms     31.2 kB
+#13 1.515   replacing glibc-minimal-langpack-2.34-283.el9_8.x86_64                              
+#13 1.515  libblkid-2.37.4-28.el9_9.1.x86_64                       ubi-9-baseos-rpms    114.1 kB
+#13 1.515   replacing libblkid-2.37.4-25.el9.x86_64                                             
+#13 1.515  libgcc-11.5.0-17.el9_9.x86_64                           ubi-9-baseos-rpms     90.1 kB
+#13 1.515   replacing libgcc-11.5.0-14.el9.x86_64                                               
+#13 1.515  libmount-2.37.4-28.el9_9.1.x86_64                       ubi-9-baseos-rpms    144.0 kB
+#13 1.515   replacing libmount-2.37.4-25.el9.x86_64                                             
+#13 1.515  libsmartcols-2.37.4-28.el9_9.1.x86_64                   ubi-9-baseos-rpms     68.4 kB
+#13 1.515   replacing libsmartcols-2.37.4-25.el9.x86_64                                         
+#13 1.515  libstdc++-11.5.0-17.el9_9.x86_64                        ubi-9-baseos-rpms    765.4 kB
+#13 1.515   replacing libstdc++-11.5.0-14.el9.x86_64                                            
+#13 1.515  libuuid-2.37.4-28.el9_9.1.x86_64                        ubi-9-baseos-rpms     32.4 kB
+#13 1.515   replacing libuuid-2.37.4-25.el9.x86_64                                              
+#13 1.515  openssl-libs-1:3.5.9-1.el9_9.x86_64                     ubi-9-baseos-rpms      2.4 MB
+#13 1.515    replacing openssl-libs-1:3.5.8-2.el9_8.x86_64                                      
+#13 1.515 Transaction Summary:
+#13 1.515  Installing:       48 packages
+#13 1.515  Reinstalling:      0 packages
+#13 1.515  Upgrading:        10 packages
+#13 1.515  Obsoleting:        0 packages
+#13 1.515  Removing:          0 packages
+#13 1.515  Downgrading:       0 packages
+#13 1.516 Downloading packages...
+#13 2.898 warning: Unsupported version of key: V6
+#13 2.898 
+#13 2.898 (microdnf:8): libdnf-WARNING **: 09:12:54.788: failed to parse public key for /etc/pki/rpm-gpg/RPM-GPG-KEY-PQC-redhat-release
+#13 3.270 Running transaction test...
+#13 3.893 Updating: glibc-common;2.34-290.el9_9;x86_64;ubi-9-baseos-rpms
+#13 3.908 Updating: glibc-minimal-langpack;2.34-290.el9_9;x86_64;ubi-9-baseos-rpms
+#13 3.909 Updating: libgcc;11.5.0-17.el9_9;x86_64;ubi-9-baseos-rpms
+#13 3.938 Updating: glibc;2.34-290.el9_9;x86_64;ubi-9-baseos-rpms
+#13 3.979 Updating: openssl-libs;1:3.5.9-1.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.001 Updating: libuuid;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.004 Updating: libblkid;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.009 Updating: libstdc++;11.5.0-17.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.018 Installing: libmpc;1.2.1-4.el9;x86_64;ubi-9-appstream-rpms
+#13 4.020 Updating: libmount;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.024 Installing: elfutils-libelf;0.195-1.el9;x86_64;ubi-9-baseos-rpms
+#13 4.027 Installing: expat;2.5.0-9.el9_9.4;x86_64;ubi-9-baseos-rpms
+#13 4.030 Installing: libtirpc;1.3.3-9.el9;x86_64;ubi-9-baseos-rpms
+#13 4.037 Updating: libsmartcols;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.040 Installing: util-linux-core;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.060 Installing: libnsl2;2.0.0-1.el9;x86_64;ubi-9-appstream-rpms
+#13 4.062 Installing: cpp;11.5.0-17.el9_9;x86_64;ubi-9-appstream-rpms
+#13 4.167 Installing: libstdc++-devel;11.5.0-17.el9_9;x86_64;ubi-9-appstream-rpms
+#13 4.224 Installing: libfdisk;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.227 Installing: openssl;1:3.5.9-1.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.235 Installing: gzip;1.12-2.el9_8;x86_64;ubi-9-baseos-rpms
+#13 4.240 Installing: cracklib;2.9.6-28.el9;x86_64;ubi-9-baseos-rpms
+#13 4.244 Installing: cracklib-dicts;2.9.6-28.el9;x86_64;ubi-9-baseos-rpms
+#13 4.280 Installing: less;590-6.el9;x86_64;ubi-9-baseos-rpms
+#13 4.283 Installing: libcbor;0.7.0-5.el9;x86_64;ubi-9-baseos-rpms
+#13 4.285 Installing: libfido2;1.13.0-2.el9;x86_64;ubi-9-baseos-rpms
+#13 4.288 Installing: libdb;5.3.28-57.el9_6;x86_64;ubi-9-baseos-rpms
+#13 4.295 Installing: libeconf;0.4.1-7.el9_8;x86_64;ubi-9-baseos-rpms
+#13 4.298 Installing: pam;1.5.1-29.el9;x86_64;ubi-9-baseos-rpms
+#13 4.322 Installing: libpwquality;1.4.4-8.el9;x86_64;ubi-9-baseos-rpms
+#13 4.327 Installing: libedit;3.1-39.20210216cvs.el9;x86_64;ubi-9-baseos-rpms
+#13 4.330 Installing: libgomp;11.5.0-17.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.336 Installing: libpkgconf;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#13 4.338 Installing: pkgconf;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#13 4.379 Installing: libutempter;1.2.1-6.el9;x86_64;ubi-9-baseos-rpms
+#13 4.384 Installing: util-linux;2.37.4-28.el9_9.1;x86_64;ubi-9-baseos-rpms
+#13 4.482 Installing: openssh;9.9p1-16.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.495 Installing: openssh-clients;9.9p1-16.el9_9;x86_64;ubi-9-baseos-rpms
+#13 4.509 Installing: make;1:4.3-8.el9;x86_64;ubi-9-baseos-rpms
+#13 4.515 Installing: mpdecimal;2.5.1-3.el9;x86_64;ubi-9-appstream-rpms
+#13 4.521 Installing: glibc-headers;2.34-290.el9_9;x86_64;ubi-9-appstream-rpms
+#13 4.548 Installing: kernel-headers;5.14.0-741.22.1.el9_9;x86_64;ubi-9-appstream-rpms
+#13 4.703 Installing: python3.12-pip-wheel;23.2.1-5.el9;noarch;ubi-9-appstream-rpms
+#13 4.708 Installing: python3.12;3.12.15-1.el9_8;x86_64;ubi-9-appstream-rpms
+#13 4.714 Installing: python3.12-libs;3.12.15-1.el9_8;x86_64;ubi-9-appstream-rpms
+#13 4.933 Installing: pkgconf-m4;1.7.3-10.el9;noarch;ubi-9-baseos-rpms
+#13 4.935 Installing: pkgconf-pkg-config;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#13 4.937 Installing: glibc-devel;2.34-290.el9_9;x86_64;ubi-9-appstream-rpms
+#13 4.939 Installing: libxcrypt-devel;4.4.18-3.el9;x86_64;ubi-9-appstream-rpms
+#13 4.941 Installing: elfutils-default-yama-scope;0.195-1.el9;noarch;ubi-9-baseos-rpms
+#13 4.951 Installing: elfutils-libs;0.195-1.el9;x86_64;ubi-9-baseos-rpms
+#13 4.956 Installing: elfutils-debuginfod-client;0.195-1.el9;x86_64;ubi-9-baseos-rpms
+#13 4.959 Installing: binutils-gold;2.35.2-72.el9;x86_64;ubi-9-baseos-rpms
+#13 4.967 Installing: binutils;2.35.2-72.el9;x86_64;ubi-9-baseos-rpms
+#13 5.033 Installing: gcc;11.5.0-17.el9_9;x86_64;ubi-9-appstream-rpms
+#13 5.260 Installing: gcc-c++;11.5.0-17.el9_9;x86_64;ubi-9-appstream-rpms
+#13 5.369 Installing: python3.12-pip;23.2.1-5.el9;noarch;ubi-9-appstream-rpms
+#13 5.504 Installing: git-core;2.52.0-1.el9;x86_64;ubi-9-appstream-rpms
+#13 5.556 Cleanup: libstdc++;11.5.0-14.el9;x86_64;installed
+#13 5.559 Cleanup: libmount;2.37.4-25.el9;x86_64;installed
+#13 5.561 Cleanup: openssl-libs;1:3.5.8-2.el9_8;x86_64;installed
+#13 5.563 Cleanup: libblkid;2.37.4-25.el9;x86_64;installed
+#13 5.568 Cleanup: libuuid;2.37.4-25.el9;x86_64;installed
+#13 5.570 Cleanup: libsmartcols;2.37.4-25.el9;x86_64;installed
+#13 5.572 Cleanup: glibc;2.34-283.el9_8;x86_64;installed
+#13 5.577 Cleanup: glibc-minimal-langpack;2.34-283.el9_8;x86_64;installed
+#13 5.579 Cleanup: glibc-common;2.34-283.el9_8;x86_64;installed
+#13 5.585 Cleanup: libgcc;11.5.0-14.el9;x86_64;installed
+#13 6.107 Complete.
+#13 6.178 
+#13 6.178 (microdnf:106): librhsm-WARNING **: 09:12:58.068: Found 0 entitlement certificates
+#13 6.180 
+#13 6.180 (microdnf:106): librhsm-WARNING **: 09:12:58.070: Found 0 entitlement certificates
+#13 6.200 Complete.
+#13 DONE 6.3s
+
+#14 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 ...
+
+#15 [stage-2  2/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s /usr/bin/python3.12 /usr/local/bin/python3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip     && python3 --version
+#15 0.145 Python 3.12.15
+#15 DONE 0.2s
+
+#16 [stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#16 DONE 0.2s
+
+#14 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 ...
+
+#17 [stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#17 DONE 0.2s
+
+#14 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 ...
+
+#18 [stage-2  5/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#18 0.127 v22.23.4
+#18 0.233 11.21.2
+#18 DONE 0.3s
+
+#19 [stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#19 DONE 0.0s
+
+#20 [stage-2  7/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#20 0.487 Collecting iniconfig==2.3.1 (from -r /tmp/requirements.txt (line 17))
+#20 0.529   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#20 0.577 Collecting packaging==26.3 (from -r /tmp/requirements.txt (line 21))
+#20 0.593   Downloading packaging-26.3-py3-none-any.whl (129 kB)
+#20 0.599      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 130.0/130.0 kB 276.5 MB/s eta 0:00:00
+#20 0.639 Collecting pluggy==1.7.0 (from -r /tmp/requirements.txt (line 25))
+#20 0.657   Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#20 0.721 Collecting pygments==2.21.0 (from -r /tmp/requirements.txt (line 29))
+#20 0.737   Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+#20 0.763      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 57.4 MB/s eta 0:00:00
+#20 0.834 Collecting pytest==9.2.0 (from -r /tmp/requirements.txt (line 33))
+#20 0.851   Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#20 0.858      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 411.8/411.8 kB 135.2 MB/s eta 0:00:00
+#20 0.894 Installing collected packages: pygments, pluggy, packaging, iniconfig, pytest
+#20 1.722 Successfully installed iniconfig-2.3.1 packaging-26.3 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0
+#20 1.723 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#20 DONE 1.9s
+
+#14 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 ...
+
+#21 [stage-2  8/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox /app     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#21 0.093 useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+#21 DONE 0.1s
+
+#14 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 DONE 12.2s
+
+#22 [stage-2  9/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#22 DONE 0.0s
+
+#23 [stage-2 10/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#23 DONE 0.0s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 9.8s done
+#24 exporting manifest sha256:22d28e67e1e4a4c4635caf3af11156136456b2f0a162ecd5b83d550a337a9c00 done
+#24 exporting config sha256:9892593428e6c0cc41e826ad59f0b71ea953df711184d9902a26df6178bb1912 done
+#24 exporting attestation manifest sha256:55774a66df97ebd8944b7871bc2dac79c8be9bae6078a26675a425a9873a3f32 done
+#24 exporting manifest list sha256:f6aa517f566063f8391f2c0fdf532936cc5559d753bb85152d57e50ecb757eaf done
+#24 naming to docker.io/p2p-ai/sandbox:dev-core-ubi9 done
+#24 unpacking to docker.io/p2p-ai/sandbox:dev-core-ubi9
+#24 unpacking to docker.io/p2p-ai/sandbox:dev-core-ubi9 3.4s done
+#24 DONE 13.2s
+sha256:f6aa517f566063f8391f2c0fdf532936cc5559d753bb85152d57e50ecb757eaf 812774480

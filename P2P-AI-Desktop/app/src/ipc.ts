@@ -342,3 +342,11 @@ export interface EgressRow { time: string; kind: string; host: string; outcome: 
 /** The egress proxy's request lines, newest first; `enabled` is false when this setup has no web tools. */
 export interface EgressLog { enabled: boolean; rows: EgressRow[]; error: string }
 export const egressLog = (dir: string) => call<EgressLog>("egress_log", { dir });
+/** How this computer's node reaches its gateway, from .env (core network.rs); every value already shape-checked. */
+export interface NodeLink {
+  has_node: boolean; gateway_id: string; address: string; path: "local" | "remote" | ""; tls: "pin" | "ca" | "system" | "none" | "";
+  pin_short: string; node_name: string; node_scale: number; notes: string[];
+}
+export interface NodeLinkView { link: NodeLink; node: NodeStatus | null; node_error: string }
+/** The node's gateway link and whether the node is joined now. Read-only. */
+export const nodeLink = (dir: string) => call<NodeLinkView>("node_link", { dir });

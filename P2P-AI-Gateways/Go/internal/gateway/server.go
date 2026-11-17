@@ -106,10 +106,12 @@ type Gateway struct {
 	runsIn        int          // POST /v1/runs in flight (runs.go), at most Cfg.RunMaxConcurrent
 	metrics       *Metrics     // GET /metrics counters (metrics.go)
 	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
-	avgStageS     float64
-	started       time.Time
-	client        *http.Client
-	srv           *http.Server
+	// tracer exports request traces (tracing.go); nil unless GATEWAY_TRACING=otlp (opt-in).
+	tracer    *tracer
+	avgStageS float64
+	started   time.Time
+	client    *http.Client
+	srv       *http.Server
 	// pulling is set while POST /api/pull runs (api_pull.go): one pull at a time.
 	pulling atomic.Bool
 	// rejectedLocal maps a local Ollama model name to the digest that failed the /api/pull digest
@@ -151,6 +153,7 @@ type Gateway struct {
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
+	g.tracer = newTracer(cfg, g.log)
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
@@ -518,6 +521,7 @@ func (g *Gateway) Close() {
 	default:
 		close(g.stop)
 	}
+	defer g.tracer.close() // last: spans of requests ended by the shutdown below are still sent
 	if g.mcp != nil {
 		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}
@@ -738,10 +742,14 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 	// Request id (logging.go): generated here, returned to the client and sent to HTTP nodes.
 	r, ri := withReqInfo(r)
 	w.Header().Set("X-Request-Id", ri.id)
+	// Request trace (tracing.go): nil span unless GATEWAY_TRACING=otlp and this request is sampled.
+	r, sp := g.tracer.startRequest(r, route)
+	ri.traceID = sp.traceIDString()
 	defer func() {
 		d := time.Since(start)
 		g.metrics.observeRequest(route, w.status, d)
 		g.logAccess(r, ri, route, w.status, d)
+		g.endRequestSpan(sp, ri, w.status)
 	}()
 	fail := func(e *apiErr) {
 		g.metrics.observeError(e.code)
@@ -818,6 +826,14 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 	if k.Role == "monitor" {
 		if !monitorRoute(r.Method, r.URL.Path) {
 			return nil, newErr(403, "a monitor key may only read the hub status, members, clusters and placement", "forbidden")
+		}
+		return k, nil
+	}
+	// SECURITY: a key_issuer key may only create user keys and delete the ones it issued; every other
+	// route is refused here, before any handler (key_issuer.go; NIST AC-6, CWE-269).
+	if k.Role == roleKeyIssuer {
+		if !keyIssuerRoute(r.Method, r.URL.Path) {
+			return nil, newErr(403, "a key_issuer key may only create user keys and delete the keys it created", "forbidden")
 		}
 		return k, nil
 	}
@@ -1134,7 +1150,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, Map{"moved": g.Reg.Rebalance()})
 	case m == "POST" && p == "/v1/admin/keys":
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		b, e := g.readBody(w, r)
@@ -1178,7 +1195,23 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			}
 			minTrust = str
 		}
-		key, secret, err := g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		var key *APIKey
+		var secret string
+		var err error
+		if caller.Role == roleKeyIssuer {
+			// Applied here, once per request (auth also runs in adminGuard before routing).
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+			// SECURITY: an issuer may ask only for a user key; any other role is refused, not
+			// downgraded, so a mistake is visible (CWE-269).
+			if role != "" && role != "user" {
+				return newErr(403, "a key_issuer key may only create user keys", "forbidden")
+			}
+			key, secret, err = g.Keys.CreateIssued(caller.ID, name, cap, rps, minTrust, models...)
+		} else {
+			key, secret, err = g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		}
 		if err != nil {
 			return newErr(400, err.Error(), "invalid_request")
 		}
@@ -1240,10 +1273,21 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, g.Keys.Public(key))
 	case m == "DELETE" && keyIDRe.MatchString(p):
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		id := keyIDRe.FindStringSubmatch(p)[1]
+		if caller.Role == roleKeyIssuer {
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+		}
+		if caller.Role == roleKeyIssuer && !g.issuedBy(caller, id) {
+			// SECURITY: 404, the same answer as an unknown id, so an issuer cannot probe for other
+			// keys (CWE-204); it may delete only user keys it created (CWE-639, NIST AC-3).
+			return newErr(404, "key not found", "not_found")
+		}
 		if !g.Keys.Delete(id) {
 			return newErr(404, "key not found", "not_found")
 		}
@@ -2037,6 +2081,14 @@ func sortNodes(ns []*Node, order map[string]int) {
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
 	// The access log names the last node tried and how many attempts there were.
 	infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
+	// One trace span per attempt (tracing.go), ended when the answer's body is closed.
+	ctx, sp := g.startNodeAttempt(ctx, n)
+	resp, err := g.postNodeOnce(ctx, n, body, j)
+	return endNodeAttempt(sp, resp, err), err
+}
+
+// postNodeOnce sends one attempt to n over its transport (federation, attachment or HTTP).
+func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
 	if n.fedMember != "" {
 		// In-process: a federation member, reached through the hub's member listener
 		// (federation_hub.go). SECURITY: never over HTTP (its Endpoint is not a URL).
@@ -2082,6 +2134,7 @@ func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*htt
 	if id := requestID(ctx); id != "" {
 		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}
+	injectTraceparent(ctx, req.Header)                     // SECURITY: the gateway's own trace context, never the client's header (CWE-113)
 	for k, v := range SignRequest(g.signKey, raw, 0, "") { // client Authorization is never forwarded
 		req.Header.Set(k, v)
 	}

@@ -1,0 +1,11 @@
+id: 2026-11-17_124409Z_contextpool_1f024b5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 89.7
+commit: 1f024b5f641a6c3535556b19b12b47cbbbf025d3
+machine: cloud

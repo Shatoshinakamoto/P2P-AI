@@ -167,6 +167,19 @@ class Roles(unittest.TestCase):
         self.assert_refused(2, "--website", "--website-admin-email", "a@example.org\nX=1")
         self.assert_refused(1, *self.remote(), "--website", "--website-admin-email", "a@example.org")
 
+    # ---- request tracing (setup.sh --tracing, 2026-11-17: opt-in, viewer on this computer only) ----
+    def test_tracing_overlay(self) -> None:
+        for role in (("--ollama", "bundled"), ("--role", "gateway", "--public-host", "gw.example.org")):
+            self.ok(self.run_setup(*role, "--tracing", "--force"))
+            self.assertIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"].split(":"), role)
+
+    def test_tracing_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled"))
+        self.assertNotIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"])
+
+    def test_tracing_refused_for_role_node(self) -> None:
+        self.assert_refused(1, *self.remote(), "--tracing")
+
     # ---- Windows toolkits (2026-11-17) -----------------------------------------------------------
     def test_windows_toolkits_need_windows(self) -> None:
         for flag in ("--windows-git", "--windows-python", "--windows-node", "--windows-pwsh"):

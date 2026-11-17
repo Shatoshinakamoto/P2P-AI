@@ -11,6 +11,107 @@
 - Real account service, hub and member: 13 of 13; disable to refusal took 4.0 s ([run](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md)). A2a script 14 of 14 ([run](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md)); account service smoke 25 of 25 ([run](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md)).
 - `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
 
+## 2026-11-17 - Opt-in end-to-end request tracing (OpenTelemetry)
+
+From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes and the desktop app, opt-in, with no prompt contents or secrets in spans. Feature page: [features/request-tracing.md](features/request-tracing.md).
+
+### Added
+- Go gateway: `GATEWAY_TRACING=otlp` records a span tree per request (`gateway.request`, one `node.attempt` per node tried, and for attached nodes `node.ack_wait`, `node.generate` and the node-reported `backend.load`, `backend.prompt_eval`, `backend.eval`) and sends it as OTLP/HTTP JSON to `GATEWAY_TRACING_ENDPOINT`. Also `GATEWAY_TRACING_SAMPLE`, `GATEWAY_TRACING_TRUST_PARENT`, `GATEWAY_TRACING_SERVICE_NAME` and the secret `GATEWAY_TRACING_HEADERS(_FILE)` ([configuration/gateway-tracing.md](configuration/gateway-tracing.md)). Standard library only.
+- HTTP nodes, the local Ollama and embedding calls receive a W3C `traceparent`; attached nodes in all five languages need no change.
+- Access log lines of traced requests carry `trace_id`; `/metrics` gets `p2p_gateway_trace_spans_exported_total`, `p2p_gateway_trace_spans_dropped_total` and `p2p_gateway_trace_export_failures_total`; the admin settings catalog lists the tracing keys.
+- Volunteer setup: `setup.sh --tracing` and the desktop app's **Request tracing** checkbox (Extras, experimental) add `deploy/volunteer/compose.tracing.yml`, a local Jaeger 2.23.0 viewer at `http://localhost:16686` (127.0.0.1 only).
+- `docker-compose.yml` and `deploy/gateway/compose.yml` pass the tracing keys through from `.env`.
+- `scripts/tracing_e2e.py`: the tracing against a real Jaeger ([command](commands/tracing-e2e.md)).
+
+### Tests
+- Cloud: Go gateway vet, full suite and 15 tracing tests passed ([run](../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md); recorded as fail because a pinned old govulncheck could not load the module, re-run passed: [govulncheck](../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md)). Real Jaeger 14 of 14 ([run](../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md)). Volunteer option, compose hardening and desktop core ([run](../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md)). A data race in the exporter's start, found with `-race`, is fixed; tracing tests 30 times with `-race` and the full suite pass ([run](../HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md)).
+
+## 2026-11-17 - Security to-do sweep, part 5: p2psandbox firewall note
+
+### Changed
+- `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`: the `TODO(security)` about firewall rules that name the program
+  also covering a copy of it is closed. The VM setup (`deploy/volunteer/windows/oem/p2p/setup-runner.ps1`, step 4)
+  already names the local port and `LocalSubnet` in the only allow rule, which is inbound; the comment now says so.
+  Comment only, no code change. Checked with gofmt and `GOOS=windows go vet` ([run](../HistoryTest/runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md)).
+
+## 2026-11-17 - Python node: built-in relay dial (ADR-026 phase 2b, part 1)
+
+Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial side) and "Keep moving forward with the rest" (2026-11-17).
+
+### Added
+- Python node: `reach` block in `node.json` (`relays`, `ca_file`, `allow_private_relay`). The node reaches a gateway behind NAT through its relays by itself, without a separate `p2preach dial` process; TLS to the gateway stays end to end ([feature](features/python-node-reach.md), NODE-SPEC section 10).
+- `p2pnode/reach.py` and `tests/test_reach.py`, including an interop test with the real `p2preach relay` and `p2preach serve` (set `P2PREACH_BIN`).
+
+### Tests
+- Cloud: 27 of 27 reach tests with the Go interop, whole Python node suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)); 969 passed after merging main ([run](../HistoryTest/runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md)).
+
+## 2026-11-17 - Security to-do sweep, part 4: gateway certificate revocation decided
+
+### Changed
+- The open CRL/OCSP item for the gateway certificate is closed as an accepted risk: nodes rely on pins and short-lived
+  certificates instead ([features/node-gateway-tls.md](features/node-gateway-tls.md#why-nodes-do-not-check-crl-or-ocsp)). Docs only, no code change.
+
+## 2026-11-17 - Desktop app: Network page
+
+### Added
+- Network page (redesign R6). On a node: which gateway the node works for, the address it dials, local or through the relay, how the gateway's certificate is checked, and whether the node is joined. With a gateway: a map of the hub, this gateway, its member gateways and its nodes by cluster.
+- Core `network.rs` and the shell command `node_link` (51 commands in all; the count in `main.rs` was also behind by two since the Connectivity page).
+
+### Tests
+- Cloud: core and shell, node unit tests 17 of 17, UI smoke 62 of 62 ([run](../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link from a real setup's `.env` on the PC ([run](../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
+
+## 2026-11-17 - Housekeeping: web search and Context7 lookup, Linux image builds, large-repo pool test
+
+### Added
+- Go gateway tools `web_search` and `docs_lookup` (toolkits `web-search`, `docs-lookup` 0.1.0), off by default: a `web_fetch` of the operator's template `GATEWAY_NET_SEARCH_URL` / `GATEWAY_NET_DOCS_URL` (for example DuckDuckGo HTML, SearXNG, Context7), with the caller's words escaped for their place and the first call per run to the provider's host waiting for the owner ([feature](features/web-search.md)).
+- `TestLargeRepoBuild`: context pool build, load, search and rebuild on a large real corpus, run on demand with `CONTEXTPOOL_LARGE_REPO`.
+- `.gitleaksignore` for the five rotated development values of commit `3a6d2fd` ([files](files/gitleaks-config.md)).
+
+### Changed
+- UBI 9 sandbox images: `gcc` pin 11.5.0-14.el9 to 11.5.0-17.el9_9 (the old build left the repositories) ([pins](files/os-package-pinning.md)).
+
+### Fixed
+- Context pool: a no-change rebuild read again every file refused for its content (3 418 of 43 390 in the large test); those keep their verdict now while path and digest match ([feature](features/context-pool.md)).
+
+### Tests
+- Cloud image builds, first on real images: desktop-commander-debian12 ([run](../HistoryTest/runs/2026-11-17_084403Z_sandbox-images_975420c/RUN.md)), dev-all-debian12 ([run](../HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/RUN.md)), dev-core-debian12 ([run](../HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/RUN.md)), dev-core-ubuntu2604 ([run](../HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/RUN.md)), dev-core-ubi9 after three failed attempts that are kept with notes ([run](../HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/RUN.md)).
+- Desktop Commander end-to-end on the real image, 17 of 17 ([run](../HistoryTest/runs/2026-11-17_084845Z_desktop-commander_975420c/RUN.md)); test matrix on the three real dev-core images, 20 of 20 ([run](../HistoryTest/runs/2026-11-17_091317Z_test-matrix_bee8953/RUN.md)).
+- Gateway and contextpool packages pass ([run](../HistoryTest/runs/2026-11-17_091331Z_gateway_bee8953/RUN.md)); large-repo test fail then pass after the fix ([run](../HistoryTest/runs/2026-11-17_091512Z_contextpool_bee8953/RUN.md), [run](../HistoryTest/runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md)).
+- Licence review unit tests 11 of 11 ([run](../HistoryTest/runs/2026-11-17_091628Z_licence-review_bee8953/RUN.md)); report regenerated after Next.js 16.4.6, unchanged, 1 package still open ([run](../HistoryTest/runs/2026-11-17_091629Z_licence-review_bee8953/RUN.md)).
+- gitleaks 8.30.1 full history: the rotated values are ignored; 45 older findings remain, sampled as test fixtures and placeholders, handed to the security thread for triage ([run](../HistoryTest/runs/2026-11-17_091632Z_secrets_bee8953/RUN.md)).
+
+## 2026-11-17 - Per-dependency licence review
+
+### Added
+- `scripts/licence_review.py` ([command](commands/licence-review.md)): lists every third-party package of the shipped npm, Cargo, Go and hash-locked Python lockfiles with its licence and checks it against the new [licence policy](files/licence-policy.md). Unknown or missing licences are "review", never guessed as allowed. Report: [files/dependency-licences.md](files/dependency-licences.md); exceptions: [files/licence-exceptions.txt](files/licence-exceptions.txt). Unit tests in `scripts/test_licence_review.py`.
+
+### Findings
+- 2 283 packages: 2 197 allowed, 84 conditional (MPL-2.0 CSS crates in the desktop shell, LGPL `sharp-libvips` prebuilt libraries, `lightningcss` build tools), 1 accepted, 1 open: `buffers` 0.1.1 in the Desktop Commander image declares no licence.
+
+## 2026-11-17 - Security to-do sweep, part 3: gateway `key_issuer` role for per-user keys
+
+### Added
+- Go gateway role `key_issuer`: it may `POST /v1/admin/keys` for role `user` only (the new key records the issuer as `issuer`) and `DELETE /v1/admin/keys/{id}` for keys it created (any other id answers 404). Every other route answers 403; 5 requests/s, burst 20, per issuer key. Only an admin can create one ([SPEC](../P2P-AI-Gateways/SPEC.md), [API](api/gateway.md)).
+- Web app `GATEWAY_KEY_ISSUER_KEY` (and `_FILE`): when set, per-user gateway keys are issued and revoked with it instead of `GATEWAY_ADMIN_KEY`, so the web server no longer needs the admin key for them ([config](configuration/web-env.md), [feature](features/per-user-gateway-keys.md)). Both compose files pass `WEB_GATEWAY_KEY_ISSUER_KEY`.
+
+### Tests
+- Go gateway `go vet` and `go test ./...`, 5 of 5 packages ok, with 4 new key_issuer tests ([run](../HistoryTest/runs/2026-11-17_091317Z_gateway_36a3944/RUN.md)).
+- Web unit tests 126 passed, with the new issuer-key test ([run](../HistoryTest/runs/2026-11-17_091321Z_web_36a3944/RUN.md)).
+
+## 2026-11-17 - local-ci: fixes from the first PC passes
+
+### Fixed
+- `CARGO_TARGET_DIR` is now opt-in per check (`shared_cargo_target`, on for the IDE's Rust checks). Set for every check, it made P2P-AI's gateway conformance step miss the Rust binary in `./target` (false failures on PRs #563 and #564).
+- New step key `if_file`: a step whose file the commit lacks is skipped (older PR branches without `scripts/test_local_ci.py`), and `venv` steps skip requirement files the commit lacks (PR #559).
+
+### Tests
+- PC, first scheduled passes over 10 commits: IDE 3 of 3 commits green; P2P-AI and TandemForge red on real findings, listed in the run ([run](../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md)).
+- Cloud: 24 of 24 ([run](../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md)).
+## 2026-11-17 - Desktop app: Security page checked on real stack output
+
+### Tests
+- Windows PC, setup from main 9891896a with web tools: the isolation probes run with the app's arguments (3 networks, 20 checks each, all isolated) and real egress proxy lines (3 refused) are read correctly by core `security.rs`; new `tests/security_live.rs`, ignored by default ([run](../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)).
+
 ## 2026-11-17 - Go gateway accepts universal account tokens (ADR-030 phase A2a); Go 1.27.4 pinned
 
 ### Added
@@ -193,6 +294,7 @@ Pheonix's ask of 2026-11-17: the values the setup makes, such as the website adm
 
 ### Tests
 - Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
 
 ## 2026-11-17 - Node Manager and the old Compose stacks are deprecated
 

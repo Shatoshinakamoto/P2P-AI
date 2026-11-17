@@ -1,0 +1,11 @@
+id: 2026-11-17_091321Z_web_36a3944
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 23.8
+commit: 36a39446210b9b37933a5ed8dceb6a0f0e962825
+machine: cloud
