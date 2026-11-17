@@ -16,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include "p2pgpu/cli_args.hpp"
 #include "p2pgpu/ggml_stage.hpp"
 #include "p2pgpu/gguf_inference.hpp"
 #include "p2pgpu/stage_protocol.hpp"
@@ -501,6 +502,29 @@ int main() {
       const uint32_t N = L.value(), split = N / 2;
       GgmlStageConfig hc; hc.model = model; hc.layer_begin = 0; hc.layer_end = split; hc.n_ctx = 256; hc.expected_sha256 = sha;
       GgmlStageConfig tc = hc; tc.layer_begin = split; tc.layer_end = N;
+      // Optional GPU stages: P2PGPU_TEST_STAGE_BACKEND=cpu|vulkan|rocm|cuda|metal (default cpu), and the device
+      // index of each stage (P2PGPU_TEST_HEAD_GPU / P2PGPU_TEST_TAIL_GPU, default 0). The baseline above stays
+      // single-node llama.cpp on the CPU, so a GPU run is checked against CPU output.
+      if (const char* be = std::getenv("P2PGPU_TEST_STAGE_BACKEND"); be && *be) {
+        BackendKind k{};
+        CHECK(cli::parse_stage_backend(be, k));
+        hc.backend = tc.backend = k;
+      }
+      if (const char* d = std::getenv("P2PGPU_TEST_HEAD_GPU")) hc.gpu_device_index = static_cast<uint32_t>(std::atoi(d));
+      if (const char* d = std::getenv("P2PGPU_TEST_TAIL_GPU")) tc.gpu_device_index = static_cast<uint32_t>(std::atoi(d));
+      {  // SECURITY: an unavailable backend is refused, never replaced by the CPU (Metal is never present on Linux)
+        GgmlStageConfig bad = tc;
+#ifndef __APPLE__
+        bad.backend = BackendKind::kMetal;
+        auto e = GgmlStageExecutor::load(bad);
+        CHECK(!e.ok() && e.error().code == ErrorCode::DeviceInvalid);
+#endif
+        bad = tc; bad.backend = hc.backend; bad.gpu_device_index = 63;
+        if (bad.backend != BackendKind::kCpu) {  // a device index past the last device is refused too
+          auto e2 = GgmlStageExecutor::load(bad);
+          CHECK(!e2.ok() && e2.error().code == ErrorCode::DeviceInvalid);
+        }
+      }
       auto head = GgmlStageExecutor::load(hc);
       auto tail = GgmlStageExecutor::load(tc);
       if (!head.ok()) std::printf("head load: %s %s\n", to_string(head.error().code), head.error().detail.c_str());
@@ -508,6 +532,13 @@ int main() {
       CHECK(head.ok() && tail.ok());
       if (head.ok() && tail.ok()) {
         const auto fsz = fs::file_size(model);
+        std::printf("stage devices: head %s (%s, %llu of %llu weight bytes in host memory), tail %s (%s, %llu of %llu)\n",
+                    head.value()->device_name().c_str(), head.value()->backend_name().c_str(),
+                    (unsigned long long)head.value()->host_weight_bytes(), (unsigned long long)head.value()->weight_bytes(),
+                    tail.value()->device_name().c_str(), tail.value()->backend_name().c_str(),
+                    (unsigned long long)tail.value()->host_weight_bytes(), (unsigned long long)tail.value()->weight_bytes());
+        CHECK(head.value()->backend_name() == backend_kind_name(hc.backend));
+        CHECK(tail.value()->backend_name() == backend_kind_name(tc.backend));
         std::printf("layers=%u split=%u | node A loaded %llu bytes (layers [0,%u) + embeddings), node B loaded %llu bytes (layers [%u,%u) + output) of a %llu-byte file\n",
                     N, split, (unsigned long long)head.value()->weight_bytes(), split,
                     (unsigned long long)tail.value()->weight_bytes(), split, N, (unsigned long long)fsz);

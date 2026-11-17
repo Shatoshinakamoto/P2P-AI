@@ -32,6 +32,7 @@ namespace {
 // Value parsers (parse_uint, is_hex, lower, valid_id, valid_ipv4) are shared with p2p_stage_head: cli_args.hpp.
 using cli::is_hex;
 using cli::lower;
+using cli::parse_stage_backend;
 using cli::parse_uint;
 using cli::valid_id;
 using cli::valid_ipv4;
@@ -119,6 +120,11 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);
+    } else if (flag == "--backend") {
+      if (!parse_stage_backend(v, o.backend)) return bad(flag, "must be one of cpu, vulkan, rocm, hip, cuda, metal");
+    } else if (flag == "--gpu-device") {
+      if (!parse_uint(v, 0, 63, n)) return bad(flag, "must be 0-63");
+      o.gpu_device = static_cast<uint32_t>(n);
     } else if (flag == "--max-sessions") {
       if (!parse_uint(v, 0, 1000000000, n)) return bad(flag, "must be 0-1000000000 (0 = no limit)");
       o.max_sessions = static_cast<uint32_t>(n);

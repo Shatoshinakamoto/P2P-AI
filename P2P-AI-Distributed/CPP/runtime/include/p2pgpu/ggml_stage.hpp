@@ -5,8 +5,12 @@
 //   argmax. Only the tensors of the assigned layers are loaded from the GGUF file (a node never allocates the
 //   other stage's weights).
 // Supported: general.architecture == "qwen2" only (rope NEOX, GQA, QKV bias, SwiGLU, RMSNorm); any other
-//   architecture is rejected fail-closed. CPU backend only. KV cache is f32. Q4_0/Q8_0/F16/F32 weights as ggml
-//   supports on CPU.
+//   architecture is rejected fail-closed. KV cache is f32. Q4_0/Q8_0/F16/F32 weights as ggml supports them.
+// Backends: CPU (default) or ONE GPU device of an exact kind (Vulkan, ROCm/HIP, CUDA, Metal) chosen with
+//   GgmlStageConfig::backend + gpu_device_index. On a GPU the stage's weights and KV cache live in that device's
+//   memory and the graph runs through a ggml scheduler with the CPU as fallback for any op the GPU backend lacks.
+//   The requested backend is never substituted: a missing build flag, driver or device is an error (fail closed).
+//   The GPU kind must be compiled in (-DP2PGPU_LLAMA_VULKAN=ON etc.).
 // Trust boundary: the GGUF file is untrusted: it is structurally validated by validate_gguf_for_inference (digest
 //   pin, bounded parser) BEFORE ggml parses it; tensor shapes are checked against the metadata before use and
 //   tensor data ranges against the file size (CWE-20/CWE-125/CWE-770). Activations/tokens passed to run() come
@@ -16,6 +20,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include "backend_registry.hpp"
 #include "result.hpp"
 #include "stage_protocol.hpp"
 
@@ -28,6 +33,10 @@ struct GgmlStageConfig {
   int32_t n_threads = 0;                    // 0 => hardware concurrency
   std::string expected_sha256;              // optional model pin (ADR-005)
   uint64_t max_model_bytes = 8ull << 30;
+  // Compute device. kCpu = host CPU. A GPU kind = the gpu_device_index-th device of exactly that kind, in ggml's
+  // enumeration order (e.g. kVulkan + 1 = "Vulkan1"). SECURITY: the stage refuses to start rather than fall back.
+  BackendKind backend = BackendKind::kCpu;
+  uint32_t gpu_device_index = 0;
 };
 
 // Total transformer blocks of a qwen2 GGUF (for building plans). Validates like load().
@@ -46,6 +55,10 @@ class GgmlStageExecutor final : public StageCompute {
   Status reset() override;
   Result<StageOutput> run(const StageInput& in) override;
   uint64_t weight_bytes() const;  // bytes of tensors this stage actually loaded
+  uint64_t host_weight_bytes() const;  // of weight_bytes(), the part kept in host memory (0 on CPU stages)
+  uint64_t kv_bytes() const;      // bytes of this stage's KV cache (allocated on the compute device)
+  std::string backend_name() const;  // "cpu", "vulkan", ... (backend_kind_name of the config)
+  std::string device_name() const;   // ggml device name actually used, e.g. "CPU" or "Vulkan0"
 
  private:
   struct Impl;

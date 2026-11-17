@@ -1011,3 +1011,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084353Z_node-python_24eb9fd,2026-11-17T08:43:53Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node delta_v1 on a real Go gateway
 2026-11-17_084400Z_node-python_24eb9fd,2026-11-17T08:44:00Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node full suite with delta_v1 and the flat workspace results
 2026-11-17_084638Z_node-python_24eb9fd,2026-11-17T08:46:38Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit and Semgrep on the Python node delta change and its e2e script
+2026-11-17_085509Z_sharded_7d7ef72,2026-11-17T08:55:09Z,sharded,7d7ef72,claude/project-thread-6ls8ie,cloud container,pass,,,,"S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process"

@@ -11,7 +11,7 @@ p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [-
                [--trust-domain DOMAIN]
                --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
                --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
-               [--max-new-tokens N] [--n-ctx N] [--threads N]
+               [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N]
                [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
 p2p_stage_head --help
 ```
@@ -49,6 +49,8 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 | `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate. Generation also stops at the model's end-of-generation token. |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for this stage's KV cache. The tail's `--n-ctx` must be at least prompt plus generated tokens too. |
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads; 0 uses every hardware thread. |
+| `--backend` | name | `cpu` | `cpu`, `vulkan`, `rocm` (or `hip`), `cuda`, `metal` | no | Compute device kind for this stage. A GPU kind puts the stage's weights and KV cache in that GPU's memory. The kind must be compiled in (`-DP2PGPU_LLAMA_VULKAN=ON` and so on) and a device of that kind must be present, otherwise the binary exits 1 (`DeviceInvalid`). It never falls back to the CPU or to another GPU kind, so a node cannot report GPU capacity it is not using. `auto` and lists are refused (exit 2). |
+| `--gpu-device` | integer | 0 | 0-63 | no | Which device of `--backend` to use, counted from 0 in the driver's order (`Vulkan0`, `Vulkan1`, ...). Ignored for `cpu`. A number past the last device is refused (`DeviceInvalid`). The startup line names the device that was picked. |
 | `--connect-timeout-ms` | integer | 5000 | 100-60000 | no | Deadline for the TCP connect and TLS handshake (CWE-400). |
 | `--recv-timeout-ms` | integer | 30000 | 100-600000 | no | Deadline for each frame from the tail. Raise it for long prompts on slow tails. |
 | `--send-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame sent to the tail. |
@@ -126,7 +128,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only, IPv4 only, two stages, Qwen2 GGUF, CPU only, greedy decoding.
+* POSIX only, IPv4 only, two stages, Qwen2 GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
 * The whole output is printed at the end (no token streaming yet).
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.

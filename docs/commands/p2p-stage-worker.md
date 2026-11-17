@@ -12,7 +12,7 @@ p2p_stage_worker --listen IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [
                  [--trust-domain DOMAIN]
                  --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
                  --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH
-                 [--allow-digest HEX] [--n-ctx N] [--threads N] [--max-sessions N]
+                 [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N] [--max-sessions N]
                  [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]
 p2p_stage_worker --help
 ```
@@ -23,6 +23,7 @@ The binary is built when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=O
 cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_worker
 ```
+For a GPU stage add the backend's flag, for example `-DP2PGPU_LLAMA_VULKAN=ON` (needs the Vulkan headers, loader and `glslc`), `-DP2PGPU_LLAMA_HIP=ON` or `-DP2PGPU_LLAMA_CUDA=ON` (see `P2P-AI-Distributed/CPP/BUILD.md`).
 
 ## Privileges
 Run it as a dedicated **unprivileged** user (for example `p2p-worker`). It needs:
@@ -52,6 +53,8 @@ Every flag takes exactly one value (`--flag value`). Flags marked "repeatable" c
 | `--layers` | `BEGIN:END` | none | `1 <= BEGIN < END <= 4096` | yes | Half-open layer range `[BEGIN, END)`. `END` must equal the model's layer count, because this is the tail stage (otherwise exit 2). |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for the KV cache. Bounds memory per session (CWE-770). |
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads. 0 uses every hardware thread. |
+| `--backend` | name | `cpu` | `cpu`, `vulkan`, `rocm` (or `hip`), `cuda`, `metal` | no | Compute device kind for this stage. A GPU kind puts the stage's weights and KV cache in that GPU's memory. The kind must be compiled in (`-DP2PGPU_LLAMA_VULKAN=ON` and so on) and a device of that kind must be present, otherwise the binary exits 1 (`DeviceInvalid`). It never falls back to the CPU or to another GPU kind, so a node cannot report GPU capacity it is not using. `auto` and lists are refused (exit 2). |
+| `--gpu-device` | integer | 0 | 0-63 | no | Which device of `--backend` to use, counted from 0 in the driver's order (`Vulkan0`, `Vulkan1`, ...). Ignored for `cpu`. A number past the last device is refused (`DeviceInvalid`). The startup line names the device that was picked. |
 | `--max-sessions` | integer | 0 | 0-1000000000 | no | Stop after this many authenticated connections. 0 serves until stopped. Useful for tests and one-shot jobs. |
 | `--recv-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame from the head. A silent head is dropped after this (CWE-400). Raise it if long prompts take more than 10 s to prefill. |
 | `--send-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame sent to the head. A head that stops reading is dropped (CWE-400). |
@@ -78,7 +81,9 @@ None are read. All configuration comes from flags, so it is visible in the servi
 | 2 | Usage or configuration error: a bad or missing flag, an unusable identity seed, a bad trust file, a trusted gateway without a key, or `--layers` that is not the model's tail. |
 
 ## Output
-Everything goes to stderr, one line per event, starting with a UTC timestamp (NIST AU-3). Peer-supplied text (the certificate's peer id, already limited to `[A-Za-z0-9._-]`) is sanitized as well: control characters and non-ASCII bytes become `?` and the value is capped at 128 characters, so a crafted certificate cannot forge log lines (CWE-117). Error details from the protocol are not logged, only the error code, because details can echo peer-controlled values.
+After the model loads, one line says where the stage runs, for example `stage layers 12:24 on Vulkan0 (backend vulkan): weights 234 MiB, kv cache 6 MiB`. The device name comes from the driver and is cut to printable ASCII (CWE-117).
+
+Everything else goes to stderr, one line per event, starting with a UTC timestamp (NIST AU-3). Peer-supplied text (the certificate's peer id, already limited to `[A-Za-z0-9._-]`) is sanitized as well: control characters and non-ASCII bytes become `?` and the value is capped at 128 characters, so a crafted certificate cannot forge log lines (CWE-117). Error details from the protocol are not logged, only the error code, because details can echo peer-controlled values.
 
 ```
 2026-11-02T09:00:00Z event=listening port=7443
@@ -145,7 +150,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 
 ## Limitations
 * POSIX only. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
-* Tail stage only, two stages, Qwen2 GGUF, CPU only, greedy decoding (see sharded-inference.md).
+* Tail stage only, two stages, Qwen2 GGUF, greedy decoding (see sharded-inference.md). One device per stage.
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * No live reload. Restart to pick up a new CRL, trust file or certificate.
 * The ledger relies on the wall clock. Do not step the clock backwards by more than a plan's lifetime (use NTP slewing).
@@ -157,6 +162,9 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 | `error: trust file must not be writable by group or others` | `chmod 644` (or stricter) the trust file and make root or the deploy user its owner. |
 | `error: trusted gateway 'X' has no key in the trust file` | Add a `X <public-key-hex>` line to the trust file, or remove the `--trusted-gateway`. |
 | `error: model load failed [InvalidTransition]: built without llama.cpp/ggml` | Rebuild with `-DP2PGPU_WITH_LLAMA=ON`. |
+| `error: model load failed [DeviceInvalid]: vulkan backend was not built into this binary ...` | Rebuild with `-DP2PGPU_LLAMA_VULKAN=ON` (or the flag for your `--backend`). |
+| `error: model load failed [DeviceInvalid]: ... no vulkan device was found at runtime` | The GPU driver's Vulkan loader or driver is missing, or the container has no GPU device. Check with `vulkaninfo --summary`. |
+| `error: model load failed [ResourceExhausted]: stage needs about N MiB on Vulkan0 ...` | The GPU has too little free memory for these layers. Give this stage fewer layers, lower `--n-ctx`, or close what else uses the GPU. |
 | `error: --allow-digest: must equal --model-sha256` | Remove `--allow-digest`, or set it to the pinned digest. Run one worker per model. |
 | `error: model load failed [...]` with a SHA-256 message | The file on disk is not the pinned model. Re-download it or correct `--model-sha256`. |
 | `error: --layers A:B is not the tail of this model` | `B` must equal the model's layer count (the message shows it). |
