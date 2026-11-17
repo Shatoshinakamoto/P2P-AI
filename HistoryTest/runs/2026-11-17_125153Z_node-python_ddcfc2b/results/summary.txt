@@ -1,0 +1,11 @@
+id: 2026-11-17_125153Z_node-python_ddcfc2b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 185.1
+commit: ddcfc2b179f91780eeb45ac624be24d32cbf6ca4
+machine: cloud
