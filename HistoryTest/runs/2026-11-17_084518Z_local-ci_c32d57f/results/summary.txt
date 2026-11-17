@@ -1,0 +1,11 @@
+id: 2026-11-17_084518Z_local-ci_c32d57f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 23
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 9.3
+commit: c32d57f05533bf03e0d10eb8d9d352bfcf08069b
+machine: cloud

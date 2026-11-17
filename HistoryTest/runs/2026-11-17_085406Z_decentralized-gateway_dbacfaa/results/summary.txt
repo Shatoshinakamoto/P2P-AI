@@ -1,0 +1,11 @@
+id: 2026-11-17_085406Z_decentralized-gateway_dbacfaa
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 81
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 34.1
+commit: dbacfaadf5286d3b268a2361cb7e3cd3911af763
+machine: cloud

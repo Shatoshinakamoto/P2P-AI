@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c80ac4e0293a7c207afe4f4426cbf540a0426326053cc13215efad6ea357a7fd",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "ecabe44c9bc1ff4b29be34336c7a77a8cea194c59254314c7a2591398978e967",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "b3ef4a0fb87fe7a7f94afca876c846109fbfe14e9ccd603e380306b0b5eb96ee",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "788481a5b722899e65a7aac4c453d6766a656d772fc91c33c5341965ba81feeb",
+   "size": 2661
+  },
+  "results/summary.txt": {
+   "sha256": "c4e03fb207542881c71acfb2d5a30ce680849ea99e168d7c624961f6d7525040",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2a606ae2cb2fb9236c03edc0e686740937d087e5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:41:48Z",
+  "dirty": false,
+  "duration_s": 8.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084148Z_local-ci_2a606ae",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restore automatic checks without Actions minutes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local_ci.py unit + end-to-end tests (fake gh, local origin)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

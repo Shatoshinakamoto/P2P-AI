@@ -1,0 +1,11 @@
+id: 2026-11-17_084533Z_local-ci_c32d57f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 69.1
+commit: c32d57f05533bf03e0d10eb8d9d352bfcf08069b
+machine: cloud

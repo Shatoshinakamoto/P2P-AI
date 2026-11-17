@@ -21,6 +21,10 @@
     <h1>P2P-AI Node</h1>
     <span id="state" class="pill pill-unknown">Checking…</span>
   </header>
+  <!-- Deprecation notice (ADR-025, 2026-11-17): fixed text, no data from the node or the network, so nothing here
+       can be injected (CWE-79). The Node Manager is replaced by the P2P-AI desktop app. -->
+  <p class="notice" id="deprecated">The Node Manager is deprecated and will be removed in a later release. Use the
+    P2P-AI desktop app to set up and watch nodes and gateways.</p>
   <p id="notice" class="notice" role="status" hidden></p>
   <main>
     <section class="card" id="control" aria-labelledby="h-control" hidden>

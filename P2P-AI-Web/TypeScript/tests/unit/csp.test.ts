@@ -21,6 +21,9 @@ describe("content security policy", () => {
     expect(csp.split("; ").find((d) => d.startsWith("style-src "))).toBe(`style-src 'self' 'nonce-${n}'`);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
+    // SECURITY: no inline style attributes either (ASVS V14.4.3); bars are SVG attributes (components/ui.tsx).
+    expect(csp).toContain("style-src-attr 'none'");
+    expect(csp).not.toContain("unsafe-inline");
   });
 
   it("development adds eval and websockets only in dev", () => {

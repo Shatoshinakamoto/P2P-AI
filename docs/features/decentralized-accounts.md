@@ -38,7 +38,7 @@ All routes answer 404 while `DGW_ACCOUNTS` is off.
 ## 3. How it is secure
 | Threat | Control | Reference |
 |---|---|---|
-| Stolen accounts file | scrypt N=2^17, r=8, p=1, 16-byte salt per password; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
+| Stolen accounts file | scrypt N=2^17, r=8, p=1, or with `DGW_ACCOUNTS_HASH=pbkdf2` PBKDF2-HMAC-SHA-256 with 600000 iterations (FIPS deployments, SP 800-132); 16-byte salt per password; a stored PBKDF2 count outside 1000-10000000 is refused on load; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
 | Guessing passwords | 5 failures in 15 min lock the account 15 min; the gateway's per-IP lockout counts them too; optional TOTP | CWE-307, NIST AC-7, IA-2(1) |
 | Finding out who has an account | sign-in gives one answer for unknown email, wrong password and disabled account, and does the same hashing work for each | CWE-204, CWE-208 |
 | Memory exhaustion via sign-in floods | at most 2 password hashes at once (each needs 128 MiB); others get 429 | CWE-400 |
@@ -66,15 +66,20 @@ DGW_ACCOUNTS_FILE=/var/lib/p2p-gateway/accounts.json     # on a volume only the 
 DGW_ACCOUNTS_SIGNUP=closed                                # or open, with care
 DGW_ACCOUNTS_MONTHLY_CAP=200000
 GATEWAY_STATE_FILE=/var/lib/p2p-gateway/keys.json         # keep the accounts' keys and usage across restarts
+DGW_ACCOUNTS_HASH=pbkdf2                                  # only for FIPS deployments; scrypt is the default
 ```
+Switching `DGW_ACCOUNTS_HASH` is safe at any time: old hashes still verify, and each one is re-hashed with the new
+setting at that person's next sign-in (the log shows `"action":"password_rehashed"`).
 Put TLS in front: passwords travel in the request body.
 
 ## 5. Dependencies
-None added: `node:crypto` (scrypt, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
+None added: `node:crypto` (scrypt, PBKDF2, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
 
 ## 6. Limitations and known risks
-- scrypt is not a FIPS 140-3 approved password KDF. A FIPS deployment needs PBKDF2-HMAC-SHA-256 instead; that is a
-  `TODO(security)` for such deployments.
+- scrypt is not a FIPS 140-3 approved password KDF. FIPS deployments set `DGW_ACCOUNTS_HASH=pbkdf2` (added
+  2026-11-17) and run Node.js with a FIPS-validated OpenSSL provider (`node --enable-fips`). Choosing PBKDF2 is not by
+  itself FIPS compliance; that needs the validated module and an assessment. Accounts that never sign in again keep
+  their scrypt hash until they do.
 - Sessions live in memory: a restart signs everyone out. Several gateway replicas do not share sessions.
 - No password reset by email (the gateway sends no email). The operator can delete and re-create an account, or the
   person signs in and changes the password.

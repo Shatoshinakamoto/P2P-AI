@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4929bd7ab5b3f77920c2eefafb873f1ff4dd0bb7fb18818bf4a637832d7a49b1",
+   "size": 1548
+  },
+  "command.txt": {
+   "sha256": "777fd741f4109e45cdc37249727d2fef97cfa92be70c0a03cb080b20e5d4af79",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "6a56dd71fc63727c962f19457b7096f160e973059303407207b7ccd16cc6ab0d",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "46e48fe9bf6886f953585cd01dd48aa939c0131f68986106efe34b71efa0df0a",
+   "size": 100
+  },
+  "results/summary.txt": {
+   "sha256": "044965d51295abdbcc9db1c9ac8c1b9ddd4a804a02f14f9109c67965a1383c79",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "node-manager",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e3786ba0f926b6863db7b9dcc2614630121bc24",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:40:55Z",
+  "dirty": false,
+  "duration_s": 11.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084055Z_node-manager_4e3786b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node Manager tests after the deprecation notice",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
