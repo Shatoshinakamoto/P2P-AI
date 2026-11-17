@@ -298,7 +298,8 @@ mod tests {
     fn pull_body_needs_a_target_and_valid_ids() {
         let id = "0123456789abcdef0123456789abcdef01234567".to_string();
         let b: Value =
-            serde_json::from_str(&pull_body("m:1b", "", std::slice::from_ref(&id), false).unwrap()).unwrap();
+            serde_json::from_str(&pull_body("m:1b", "", std::slice::from_ref(&id), false).unwrap())
+                .unwrap();
         assert_eq!(b["model"], "m:1b");
         assert_eq!(b["peer_ids"][0], id.as_str());
         assert!(b.get("digest").is_none());

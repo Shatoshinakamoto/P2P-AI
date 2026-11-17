@@ -23,17 +23,26 @@ fn setup() -> Option<(Admin, String, String)> {
     let dir = PathBuf::from(std::env::var("P2P_LIVE_GATEWAY_DIR").ok()?);
     let model = std::env::var("P2P_LIVE_MODEL").unwrap_or_else(|_| "live-test:1b".into());
     let digest = std::env::var("P2P_LIVE_DIGEST").unwrap_or_default();
-    Some((Admin::from_setup(&dir).expect("setup folder"), model, digest))
+    Some((
+        Admin::from_setup(&dir).expect("setup folder"),
+        model,
+        digest,
+    ))
 }
 
 #[test]
 #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
 fn slow_local_pull_outlasts_the_short_timeout() {
-    let Some((a, model, digest)) = setup() else { return };
+    let Some((a, model, digest)) = setup() else {
+        return;
+    };
     let t = Instant::now();
     let p = pull_model(&a, &model, &digest, &[], true).expect("pull answer");
     let secs = t.elapsed().as_secs_f64();
-    println!("status={} results={:?} after {secs:.1} s", p.status, p.results);
+    println!(
+        "status={} results={:?} after {secs:.1} s",
+        p.status, p.results
+    );
     assert_eq!(p.status, "success");
     assert!(secs > 10.0, "the fake Ollama answers after more than 10 s");
 }
@@ -41,7 +50,9 @@ fn slow_local_pull_outlasts_the_short_timeout() {
 #[test]
 #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
 fn failed_pull_returns_each_target() {
-    let Some((a, _, digest)) = setup() else { return };
+    let Some((a, _, digest)) = setup() else {
+        return;
+    };
     // The fake Ollama refuses this name, so every target fails and the gateway answers 502 with the results.
     let p = pull_model(&a, "refuse-me:1b", &digest, &[], true).expect("502 still carries results");
     println!("status={} results={:?}", p.status, p.results);
@@ -53,7 +64,9 @@ fn failed_pull_returns_each_target() {
 #[test]
 #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
 fn second_pull_while_one_runs_gets_a_plain_message() {
-    let Some((a, model, digest)) = setup() else { return };
+    let Some((a, model, digest)) = setup() else {
+        return;
+    };
     let dir = PathBuf::from(std::env::var("P2P_LIVE_GATEWAY_DIR").unwrap());
     let (m2, d2) = (model.clone(), digest.clone());
     let first = std::thread::spawn(move || {
