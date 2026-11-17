@@ -851,3 +851,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_020432Z_tandemforge_2341627,2026-11-17T02:04:32Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"P2P-AI node page UI flow (Playwright, real backend, fresh node folder)"
 2026-11-17_020441Z_tandemforge_2341627,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the host runner and node code
 2026-11-17_020441Z_tandemforge_2341627-2,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"Semgrep (p/python, p/security-audit) on the host runner and node code"
+2026-11-17_030911Z_tandemforge_f940b5a,2026-11-17T03:09:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge full Python suite with the Windows sandbox adapter
+2026-11-17_031025Z_tandemforge_f940b5a,2026-11-17T03:10:25Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge host-runner tests as an ordinary user (Windows adapter change)
+2026-11-17_031109Z_tandemforge_f940b5a,2026-11-17T03:11:09Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,fail,,,,bandit on the host runner with the Windows adapter
+2026-11-17_031111Z_tandemforge_f940b5a,2026-11-17T03:11:11Z,tandemforge,f940b5a,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with the Windows adapter

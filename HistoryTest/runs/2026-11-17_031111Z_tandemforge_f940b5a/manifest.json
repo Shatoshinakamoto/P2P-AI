@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c656485cadc90233c02e5e56a8d4575742854c1b182c1d57abe3358e9b013af",
+   "size": 1544
+  },
+  "command.txt": {
+   "sha256": "d2df48751734a365f0aa111c83ccef3b211739b1c6f7f5a0fe23f8ba2692693b",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "d10e053816fa72a2e1a0897d91529564a05f2b87bfd6ec99eb3a6c1b0f4abcbe",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f44fce6d9cbbad6e2316cd16650bc3d93b25deba21d571a775db3013b35452af",
+   "size": 4101
+  },
+  "results/summary.txt": {
+   "sha256": "1680fbb26da5c66d6a3804a326c015cc002706f99e449fec8cb166f6e04fee90",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "391c9b8e2e2399768f64e6598427dcc33d506a90bf22aaebadef30e0297c218a",
+  "run_id": "2026-11-17_031109Z_tandemforge_f940b5a"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "f940b5a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:11:11Z",
+  "dirty": false,
+  "duration_s": 11.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031111Z_tandemforge_f940b5a",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread: Windows sandbox adapter",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "semgrep on the host runner with the Windows adapter",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

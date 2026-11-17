@@ -1,3 +1,19 @@
+## 2026-11-17 - TandemForge Windows sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `f940b5a`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on Windows: AppContainer without capabilities, Job Object limits, no child processes,
+  recorded and revoked folder grants, an 11-check self-test before `host-os`. Written and unit-tested on Linux; not yet
+  run on Windows.
+
+### Security
+- SECURITY-LOG 2026-11-17 (Windows sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a` (suite), `..._031025Z_...` (as an ordinary user),
+  `..._031109Z_...` and `..._031111Z_...` (Bandit, Semgrep, with triage notes).
+
 ## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
 
 Changes are in the TandemForge repository (commit `2341627`); this repository gets the test evidence and docs.
