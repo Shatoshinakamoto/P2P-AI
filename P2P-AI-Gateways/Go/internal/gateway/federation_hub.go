@@ -92,6 +92,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts"
 )
 
 const (
@@ -163,6 +165,9 @@ type hubMember struct {
 	ApprovedAt   int64  `json:"approved_at,omitempty"`
 	ApprovedBy   string `json:"approved_by,omitempty"`
 	Cluster      string `json:"cluster,omitempty"` // a hubCluster name, or "" (federation_hub_clusters.go)
+	// Audience is the member's GATEWAY_ID for account tokens (phase A2b, federation_hub_accounts.go):
+	// bound on the first record that names one, unique among members, cleared by a new approval.
+	Audience string `json:"accounts_audience,omitempty"`
 }
 
 // hubFile is the members file (GATEWAY_FEDERATION_HUB_MEMBERS_FILE).
@@ -194,6 +199,8 @@ type hubCapacity struct {
 	gateways, depth int
 	kind            string
 	nested          bool
+	// audience is the member's GATEWAY_ID for account tokens (phase A2b), or "".
+	audience string
 }
 
 // hubWait is one command whose result the hub waits for.
@@ -246,6 +253,10 @@ type hubLink struct {
 	// records (false until it says so).
 	lastExp   time.Time
 	acceptExp bool
+	// Phase A2b (federation_hub_accounts.go): whether this session got the account service
+	// announcement, and the revocations waiting for its next heartbeat.
+	acctSent bool
+	acctRevs []acctRev
 }
 
 // hubPending is a hello waiting for its auth signature.
@@ -278,6 +289,8 @@ type fedHub struct {
 	stats     map[string]*hubStats
 	// projects is the active-project set of placement (federation_hub_place.go); own lock.
 	projects hubProjects
+	// acct is the account service beside this hub (federation_hub_accounts.go), or nil.
+	acct *hubAcct
 }
 
 // validFederationHubConfig checks the GATEWAY_FEDERATION_HUB* settings without I/O (the admin
@@ -362,6 +375,11 @@ func newFedHub(g *Gateway) (*fedHub, error) {
 		stats: map[string]*hubStats{}}
 	if err := h.load(); err != nil {
 		return nil, err
+	}
+	if g.Cfg.FederationHubAccountsHome != "" {
+		if h.acct, err = newHubAcct(g.Cfg); err != nil {
+			return nil, err
+		}
 	}
 	if g.Cfg.FederationHubPubKeyFile != "" {
 		if err := writePublicKeyFile(g.Cfg.FederationHubPubKeyFile, hex.EncodeToString(pub)); err != nil {
@@ -616,7 +634,11 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	}
 	h.pending[mid] = &hubPending{cn: cn, sn: sn, pub: pub, tokenID: t.ID, software: sw, at: now}
 	// features: this hub takes the nested record fields (slice 7g); older members ignore it.
-	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": []string{fedNestedFeature}}, nil)
+	features := []string{fedNestedFeature}
+	if h.acct != nil {
+		features = append(features, fedAccountsFeature) // phase A2b: this hub announces an account service
+	}
+	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": features}, nil)
 	return nil
 }
 
@@ -771,7 +793,9 @@ func (h *fedHub) heartbeat(w http.ResponseWriter, r *http.Request, ip string) *a
 	l.lastSeen, l.capacity = h.now(), c
 	h.mu.Unlock()
 	h.syncEntries(l.memberID)
+	h.bindAudience(l, c.audience) // phase A2b (federation_hub_accounts.go)
 	h.mu.Lock()
+	h.queueAccountsLocked(l)
 	var cmds []Map
 	size := 0
 	for len(l.queue) > 0 && len(cmds) < hubCommandsPerBeat && (len(cmds) == 0 || size+l.queue[0].size <= hubMaxBeatAnswer) {
@@ -874,7 +898,8 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 	}
 	allowed := map[string]bool{"version": true, "models": true, "free_slots": true, "max_concurrent": true,
 		"quota_remaining_tokens": true, "min_node_trust": true, "usage_unavailable": true,
-		"gateways": true, "depth": true, "kind": true} // the last three: slice 7g, optional
+		"gateways": true, "depth": true, "kind": true, // these three: slice 7g, optional
+		"accounts_audience": true} // phase A2b, optional
 	for k := range m {
 		if !allowed[k] {
 			return nil, false
@@ -908,6 +933,14 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 			return nil, false
 		}
 		c.gateways, c.depth, c.kind, c.nested = int(g), int(d), k, true
+	}
+	if a, has := m["accounts_audience"]; has {
+		// SECURITY: the same format the account service accepts as an audience (CWE-20).
+		as, okA := a.(string)
+		if !okA || !accounts.ValidAudience(as, "") {
+			return nil, false
+		}
+		c.audience = as
 	}
 	if u, has := m["usage_unavailable"]; has {
 		ub, okU := u.(bool)
@@ -1592,6 +1625,11 @@ func (h *fedHub) approveMember(b Map, by string) (Map, *apiErr) {
 		return nil, newErr(409, "member is revoked; it must join again with a new key and token", "conflict")
 	}
 	rec.Status, rec.Trust, rec.ApprovedAt, rec.ApprovedBy = "approved", lvl, h.now().Unix(), by
+	// Phase A2b: an approval is the operator's consent for the member's next account audience.
+	rec.Audience = ""
+	if l := h.links[mid]; l != nil {
+		l.acctSent, l.acctRevs = false, nil
+	}
 	if hasLabel {
 		rec.Label = label
 	}
@@ -1666,6 +1704,9 @@ func (h *fedHub) listMembers() Map {
 		if m.ApprovedAt > 0 {
 			e["approved_at"], e["approved_by"] = m.ApprovedAt, m.ApprovedBy
 		}
+		if m.Audience != "" {
+			e["accounts_audience"] = m.Audience
+		}
 		if s := h.stats[m.MemberID]; s != nil {
 			e["stats"] = *s
 		}
@@ -1706,8 +1747,12 @@ func (h *fedHub) status() Map {
 	for _, m := range h.members {
 		counts[m.Status] = counts[m.Status].(int) + 1
 	}
-	return Map{"enabled": true, "hub_id": h.hubID, "hub_public_key_hex": hex.EncodeToString(h.pub),
+	out := Map{"enabled": true, "hub_id": h.hubID, "hub_public_key_hex": hex.EncodeToString(h.pub),
 		"listen": h.g.Cfg.FederationHubListen, "members": counts, "connected": len(h.links), "tokens": len(h.tokens)}
+	if h.acct != nil {
+		out["accounts"] = h.acct.status()
+	}
+	return out
 }
 
 // closeAll ends every member session (gateway shutdown): requests waiting on members fail at

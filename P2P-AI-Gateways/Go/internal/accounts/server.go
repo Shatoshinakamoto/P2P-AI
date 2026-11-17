@@ -45,6 +45,9 @@ import (
 
 const maxBody = 16 << 10
 
+// maxHubBody bounds the hub's audience list (CWE-400).
+const maxHubBody = 64 << 10
+
 // Server is the HTTP side of the service.
 type Server struct {
 	S        *Service
@@ -53,6 +56,9 @@ type Server struct {
 	limits   *limiter
 	signups  *limiter
 	mux      *http.ServeMux
+	// hubSum and hubOn: the hub API key digest (hub.go); off unless EnableHub was called.
+	hubSum [32]byte
+	hubOn  bool
 }
 
 // LoadAdminKey reads the admin key file (0600, at least 32 characters).
@@ -116,7 +122,11 @@ func (h *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.TLS != nil {
 		hd.Set("Strict-Transport-Security", "max-age=31536000")
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	limit := int64(maxBody)
+	if r.URL.Path == "/v1/hub/audiences" {
+		limit = maxHubBody // 256 gateway ids of up to 128 characters (hub.go)
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	h.mux.ServeHTTP(w, r)
 }
 

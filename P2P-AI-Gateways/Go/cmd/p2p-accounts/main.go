@@ -56,9 +56,19 @@ func run() error {
 	}
 	audit := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	svc := accounts.NewService(cfg, st, keys, audit)
+	handler := accounts.NewServer(svc, adminKey)
+	if cfg.HubKeyFile != "" {
+		// Phase A2b: the federation hub lists its gateways and reads revocations (internal/accounts/hub.go).
+		// SECURITY: a weak, shared or world-readable hub key stops start-up (fail closed, CWE-636).
+		hubKey, err := accounts.LoadHubKey(cfg.HubKeyFile, adminKey)
+		if err != nil {
+			return fmt.Errorf("ACCOUNTS_HUB_KEY_FILE: %w", err)
+		}
+		handler.EnableHub(hubKey)
+	}
 	srv := &http.Server{
 		Addr:              cfg.Listen,
-		Handler:           accounts.NewServer(svc, adminKey),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -69,7 +79,7 @@ func run() error {
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
 	audit.Info("service_started", "event", "service_started", "issuer", cfg.Issuer, "listen", cfg.Listen, "key_id", keys.KeyID,
-		"signup", map[bool]string{true: "open", false: "closed"}[cfg.SignupOpen], "accounts", st.Count())
+		"signup", map[bool]string{true: "open", false: "closed"}[cfg.SignupOpen], "accounts", st.Count(), "hub_api", cfg.HubKeyFile != "", "audiences", map[bool]string{true: "hub", false: "any"}[cfg.AudiencesHub])
 	done := make(chan struct{})
 	go func() {
 		c := make(chan os.Signal, 1)
