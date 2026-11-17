@@ -34,6 +34,7 @@ pub mod admin;
 pub mod args;
 pub mod control;
 pub mod current;
+pub mod federation;
 pub mod gwsettings;
 pub mod host;
 pub mod insight;

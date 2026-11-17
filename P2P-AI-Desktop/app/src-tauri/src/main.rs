@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, control, current, gwsettings, host, insight, issue, keys, observe, Admin, Attached,
-    Catalog, Current, JoinFile, KeyRow, Request,
+    build_args, control, current, federation, gwsettings, host, insight, issue, keys, observe,
+    Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -883,6 +883,76 @@ async fn gateway_federation(dir: String) -> Result<insight::Federation, String> 
     admin_read(dir, insight::federation).await
 }
 
+/// The hub's join tokens (never the tokens themselves) and clusters (Federation page, admin port step 3). Read-only.
+#[tauri::command]
+async fn federation_lists(dir: String) -> Result<federation::HubLists, String> {
+    admin_read(dir, federation::hub_lists).await
+}
+
+/// One federation change from the Federation page (admin port step 3). `action` is one of a fixed list; `id` and
+/// `value` are its arguments:
+///
+/// | action | id | value |
+/// |---|---|---|
+/// | `approve` | member id | `trusted` or `public` |
+/// | `revoke` | member id | - |
+/// | `move` | member id | cluster name, or empty for none |
+/// | `create_cluster` | cluster name | label |
+/// | `delete_cluster` | cluster name | - |
+/// | `revoke_token` | token id | - |
+/// | `leave` | - | - |
+///
+/// Security: unknown actions are refused here (CWE-20); every argument is allow-listed in the core with the
+/// gateway's own patterns; the view asks first (NIST AC-3); the admin key stays in Rust (CWE-522).
+#[tauri::command]
+async fn federation_change(
+    dir: String,
+    action: String,
+    id: String,
+    value: String,
+) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        match action.as_str() {
+            "approve" => federation::approve_member(&a, &id, &value),
+            "revoke" => federation::revoke_member(&a, &id),
+            "move" => federation::move_member(&a, &id, &value),
+            "create_cluster" => federation::create_cluster(&a, &id, value.trim()),
+            "delete_cluster" => federation::delete_cluster(&a, &id),
+            "revoke_token" => federation::revoke_token(&a, &id),
+            "leave" => federation::leave(&a),
+            _ => return Err("that federation change is not known".to_string()),
+        }
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
+/// Makes a join token for a member gateway and writes it to a new owner-only file at `path` (Federation page).
+///
+/// Security: the token never reaches the webview; only its id and label come back (CWE-522); the path must be
+/// absolute and new (CWE-59); a token whose file cannot be written is revoked again.
+#[tauri::command]
+async fn create_federation_token(
+    dir: String,
+    label: String,
+    path: String,
+) -> Result<federation::FedToken, String> {
+    let d = setup_dir(&dir)?;
+    if !p2p_desktop_core::options::path_ok(path.trim()) {
+        return Err("type the full path for the new token file".into());
+    }
+    let out = PathBuf::from(path.trim());
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        federation::create_token(&a, label.trim(), &out).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "making the token stopped unexpectedly".to_string())?
+}
+
 /// Every gateway setting with its type, range and help, plus presets (Settings page). Read-only; no current values.
 #[tauri::command]
 async fn gateway_settings(dir: String) -> Result<insight::Settings, String> {
@@ -989,6 +1059,9 @@ fn main() {
             gateway_missions,
             gateway_experimental,
             gateway_federation,
+            federation_lists,
+            federation_change,
+            create_federation_token,
             gateway_settings,
             gateway_explain,
             check_settings
