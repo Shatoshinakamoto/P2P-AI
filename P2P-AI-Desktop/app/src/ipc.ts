@@ -147,6 +147,14 @@ export interface Missions {
   enabled: boolean; disabled: boolean; states: { name: string; n: number }[]; cycles: number; tokens: number;
   tokens_today: number; tokens_per_day_cap: number; missions: MissionRow[];
 }
+export interface AgentRunRow {
+  id: string; key_id: string; project_id: string; model: string; state: string; error: string; steps: number; max_steps: number;
+  tool_calls: number; tokens: number; tools: string[]; waiting_tool: string; created_at: number; finished_at: number;
+}
+export interface AgentRuns { enabled: boolean; states: { name: string; n: number }[]; waiting_approval: number; runs: AgentRunRow[] }
+/** Every key's agent runs, summaries only (no prompt, result or arguments). Read-only. */
+export const gatewayAgentRuns = (dir: string) => call<AgentRuns>("gateway_agent_runs", { dir });
+
 /** Every mission on the gateway. Read-only. */
 export const gatewayMissions = (dir: string) => call<Missions>("gateway_missions", { dir });
 

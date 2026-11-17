@@ -111,6 +111,9 @@ function mock(optionsText) {
         case "gateway_explain": return { model: args.model, need_gb: 4.7, trust: args.trust || "public", order: "tier (smallest capable first), then score (highest first)",
           candidates: [{ node: "gpu-<u>a</u>", cluster: "mid", state: "ready", score: 4.12, affinity: 1, headroom: 0.8, queue: 1, speed: 0.6, health: 0.5, latency: 0.22, resident: true, free_after_gb: 3.1, inflight: 0, tokens_per_s: 41, evicts: [] }],
           excluded: [{ node: "cpu-1", cluster: "edge", trust: "public", reason: "not enough memory for the model" }] };
+        case "gateway_agent_runs": return { enabled: true, states: [{ name: "completed", n: 1 }, { name: "running", n: 1 }], waiting_approval: 1, runs: [
+          { id: "run_<b>x</b>", key_id: "k0123456789", project_id: "p1", model: "qwen2.5:7b", state: "running", error: "", steps: 2, max_steps: 8, tool_calls: 3, tokens: 1500, tools: ["write_file"], waiting_tool: "write_file", created_at: 1794850000, finished_at: 0 },
+          { id: "run_0002", key_id: "k9876543210", project_id: "p2", model: "qwen2.5:3b", state: "completed", error: "", steps: 4, max_steps: 8, tool_calls: 5, tokens: 900, tools: [], waiting_tool: "", created_at: 1794840000, finished_at: 1794840100 }] };
         case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
           missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
         case "gateway_federation": return { member: null, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
@@ -293,7 +296,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("Automatic pulls are off").waitFor();
     await page.getByText("onto node p-9f21c0").waitFor();
   });
-  await check(`${scheme}: Why this node?, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)`, async () => {
+  await check(`${scheme}: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Why this node?" }).click();
     await page.getByLabel("Model").fill("qwen2.5:7b");
     await page.getByRole("button", { name: "Explain" }).click();
@@ -303,6 +306,10 @@ for (const scheme of ["light", "dark"]) {
     const ex = (await calls()).filter((x) => x.cmd === "gateway_explain").at(-1);
     assert.deepEqual(ex.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", model: "qwen2.5:7b", trust: "" });
     if (scheme === "light") await page.screenshot({ path: join(shots, "explain-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Agent runs" }).click();
+    await page.getByText("run_<b>x</b>").waitFor();
+    await page.getByText("approve write_file?").waitFor();
+    assert.equal(await page.locator("main b").count(), 0);
     await page.getByRole("button", { name: "Missions" }).click();
     await page.getByText("Fix the <s>failing</s> tests").waitFor();
     await page.getByText("waiting for approval").waitFor();

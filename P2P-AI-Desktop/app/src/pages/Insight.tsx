@@ -1,5 +1,5 @@
 /**
- * pages/Insight.tsx -- redesign R2, slice 3: Why this node? (G-4), Missions (G-8), Federation (G-13), Gateway settings
+ * pages/Insight.tsx -- redesign R2, slice 3: Why this node? (G-4), Agent runs (G-5), Missions (G-8), Federation (G-13), Gateway settings
  * (G-14) and Experimental (G-16) of docs/restructure/desktop-visibility-and-redesign.md.
  *
  * Trust boundary: everything comes from this gateway's admin API through Rust (core insight.rs), which holds the admin
@@ -106,6 +106,61 @@ export function ExplainPage() {
                   <tr key={`${x.node}-${i}`} className="border-t border-line">
                     <td className={`${TD} font-medium`}>{x.node}</td><td className={`${TD} text-muted`}>{x.cluster}</td>
                     <td className={`${TD} text-muted`}>{x.trust}</td><td className={TD}>{x.reason}</td>
+                  </tr>
+                ))}
+              </Table>
+            )}
+          </Panel>
+        </>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- G-5
+
+/** Badge tone for an agent run state. */
+function runTone(state: string): "ok" | "warn" | "err" | "info" | "muted" {
+  if (state === "completed") return "ok";
+  if (state === "failed") return "err";
+  if (state === "running") return "info";
+  if (state === "queued" || state === "cancelled") return "warn";
+  return "muted";
+}
+
+export function AgentRunsPage() {
+  const { dir, value: a, load, auto, setAuto } = useRead(ipc.gatewayAgentRuns);
+  if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
+  if (a && !a.enabled) {
+    return <Panel title="Agent runs are off" note="Agent runs are not enabled on this gateway, or the gateway is older than this page (it needs the Go gateway from 2026-11-17)." />;
+  }
+  return (
+    <>
+      <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      {a && (
+        <>
+          <div className="flex flex-wrap gap-3">
+            <Stat label="Runs kept" value={String(a.runs.length)} sub={a.states.map((s) => `${s.n} ${s.name}`).join(", ") || "none yet"} />
+            <Stat label="Waiting for approval" value={String(a.waiting_approval)} sub="a person must allow a tool call" />
+            <Stat label="Tokens" value={compact(a.runs.reduce((n, r) => n + r.tokens, 0))} sub="of the runs shown" />
+          </div>
+          <Panel title="Runs" note="Newest first, from every key. Summaries only: the gateway sends no prompt, result or tool argument here.">
+            {a.runs.length === 0 ? <p className="m-0 text-[13px] text-muted">No agent run yet.</p> : (
+              <Table min={900} head={["Run", "State", "Model", "Steps", "Tool calls", "Tokens", "Key", "Started"]}>
+                {a.runs.map((r) => (
+                  <tr key={r.id} className="border-t border-line align-top">
+                    <td className={`${TD} font-mono text-xs`} title={`project ${r.project_id}; tools: ${r.tools.join(", ") || "none"}`}>{r.id}</td>
+                    <td className={TD}>
+                      <Badge round tone={runTone(r.state)}>{r.state}</Badge>
+                      {r.waiting_tool && <div className="mt-1"><Badge round tone="warn">{`approve ${r.waiting_tool}?`}</Badge></div>}
+                      {r.error && <div className="mt-1 text-xs text-muted">{r.error}</div>}
+                    </td>
+                    <td className={`${TD} font-mono text-xs`}>{r.model}</td>
+                    <td className={TD}>{r.steps} of {r.max_steps}</td>
+                    <td className={TD}>{r.tool_calls}</td>
+                    <td className={`${TD} text-muted`}>{compact(r.tokens)}</td>
+                    <td className={`${TD} font-mono text-xs`}>{r.key_id}</td>
+                    <td className={`${TD} whitespace-nowrap text-muted`}>{localTime(r.created_at)}</td>
                   </tr>
                 ))}
               </Table>

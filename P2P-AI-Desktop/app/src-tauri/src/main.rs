@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these twenty-eight commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these twenty-nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -721,6 +721,12 @@ async fn gateway_models(dir: String) -> Result<observe::ModelCatalog, String> {
     admin_read(dir, observe::model_catalog).await
 }
 
+/// Every key's agent runs, summaries only (Agent runs page). Read-only; needs the Go gateway from 2026-11-17.
+#[tauri::command]
+async fn gateway_agent_runs(dir: String) -> Result<insight::AgentRuns, String> {
+    admin_read(dir, insight::agent_runs).await
+}
+
 /// Every Autopilot and auto-improve mission with its checks and tasks (Missions page). Read-only.
 #[tauri::command]
 async fn gateway_missions(dir: String) -> Result<insight::Missions, String> {
@@ -805,6 +811,7 @@ fn main() {
             gateway_audit,
             gateway_tools,
             gateway_models,
+            gateway_agent_runs,
             gateway_missions,
             gateway_experimental,
             gateway_federation,

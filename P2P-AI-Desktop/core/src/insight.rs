@@ -13,6 +13,7 @@
 //! | [`federation`] | `GET /v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/federation/members`, `/v1/admin/discovery` |
 //! | [`settings`] | `GET /v1/admin/config/schema` (every setting with its type, range and help; never current values) |
 //! | [`check_settings`] | `POST /v1/admin/config/validate` (runs the gateway's own config rules on proposed values; saves nothing) |
+//! | [`agent_runs`] | `GET /v1/admin/agents/runs` (every key's agent runs, summaries only; Go gateway from 2026-11-17) |
 //!
 //! Inputs and trust boundaries: the gateway's answers, which hold other people's claims (node names, member labels,
 //! mission goals). Every string is cut to a bounded length without control characters and every list is capped
@@ -590,6 +591,90 @@ pub fn federation(a: &Admin) -> Result<Federation, AdminError> {
     )
 }
 
+// ---------------------------------------------------------------- G-5 Agent runs
+
+/// One agent run, as a summary: never its prompt, result or tool arguments.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct AgentRunRow {
+    pub id: String,
+    pub key_id: String,
+    pub project_id: String,
+    pub model: String,
+    /// queued, running, completed, failed or cancelled.
+    pub state: String,
+    /// The gateway's error code when the run failed.
+    pub error: String,
+    pub steps: f64,
+    pub max_steps: f64,
+    pub tool_calls: f64,
+    pub tokens: f64,
+    /// Tool names the run may call.
+    pub tools: Vec<String>,
+    /// The tool waiting for a person's approval, or empty.
+    pub waiting_tool: String,
+    pub created_at: f64,
+    pub finished_at: f64,
+}
+
+/// Every key's agent runs on this gateway.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct AgentRuns {
+    /// False when agent runs are off on this gateway (or the gateway is older than the route).
+    pub enabled: bool,
+    pub states: Vec<Count>,
+    pub waiting_approval: f64,
+    pub runs: Vec<AgentRunRow>,
+}
+
+/// Parses `GET /v1/admin/agents/runs`.
+pub fn parse_agent_runs(body: &str) -> Result<AgentRuns, AdminError> {
+    let v = parse(body)?;
+    if !v.get("data").is_some_and(Value::is_array) {
+        return Err(AdminError::Answer);
+    }
+    Ok(AgentRuns {
+        enabled: true,
+        states: counts(&v, "states"),
+        waiting_approval: f(&v, "waiting_approval"),
+        runs: list(&v, "data")
+            .map(|r| {
+                let u = r.get("usage").cloned().unwrap_or(Value::Null);
+                let e = r.get("error").cloned().unwrap_or(Value::Null);
+                let p = r.get("pending_approval").cloned().unwrap_or(Value::Null);
+                AgentRunRow {
+                    id: s(r, "id", 64),
+                    key_id: s(r, "key_id", 40),
+                    project_id: s(r, "project_id", 40),
+                    model: s(r, "model", 120),
+                    state: s(r, "state", 16),
+                    error: s(&e, "code", 64),
+                    steps: f(r, "steps"),
+                    max_steps: f(r, "max_steps"),
+                    tool_calls: f(r, "tool_calls"),
+                    tokens: f(&u, "total_tokens"),
+                    tools: strings(r, "tools", 32, 64),
+                    waiting_tool: s(&p, "tool", 64),
+                    created_at: f(r, "created_at"),
+                    finished_at: f(r, "finished_at"),
+                }
+            })
+            .collect(),
+    })
+}
+
+/// Reads every key's agent runs. A gateway without agent runs, or older than the route, gives `enabled: false`.
+pub fn agent_runs(a: &Admin) -> Result<AgentRuns, AdminError> {
+    match off(a.send("GET", "/v1/admin/agents/runs?limit=200", None))? {
+        Some(body) => parse_agent_runs(&body),
+        None => Ok(AgentRuns {
+            enabled: false,
+            states: vec![],
+            waiting_approval: 0.0,
+            runs: vec![],
+        }),
+    }
+}
+
 // ---------------------------------------------------------------- G-14 Settings
 
 /// One gateway setting as the schema describes it (never its current value).
@@ -875,6 +960,18 @@ mod tests {
                 .unwrap();
         assert!(!c.valid);
         assert_eq!(parse_check("{}"), Err(AdminError::Answer));
+    }
+
+    #[test]
+    fn agent_runs_parse_summaries() {
+        let body = "{\"object\":\"list\",\"data\":[{\"id\":\"run_1\",\"key_id\":\"k0123456789\",\"project_id\":\"p\",\"model\":\"m\",\"state\":\"failed\",\"error\":{\"code\":\"timeout\"},\"steps\":3,\"max_steps\":8,\"tool_calls\":2,\"usage\":{\"total_tokens\":99},\"tools\":[\"read_file\"],\"pending_approval\":{\"tool\":\"write_file\"},\"created_at\":5}],\"states\":{\"failed\":1},\"waiting_approval\":1}";
+        let r = parse_agent_runs(body).unwrap();
+        assert!(r.enabled);
+        assert_eq!(r.runs[0].error, "timeout");
+        assert_eq!(r.runs[0].tokens, 99.0);
+        assert_eq!(r.runs[0].waiting_tool, "write_file");
+        assert_eq!(r.states[0].name, "failed");
+        assert_eq!(parse_agent_runs("{}"), Err(AdminError::Answer));
     }
 
     #[test]

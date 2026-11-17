@@ -9,6 +9,8 @@
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
 //	                                            proposed setting set; nothing is applied
+//	GET  /v1/admin/agents/runs?limit=           every key's agent runs, newest first (summaries only:
+//	                                            no prompt, result or tool arguments; desktop app G-5)
 //
 // The page also reads routes other files serve (all admin-only, see docs/features/gateway-admin-gui.md):
 // /v1/status (with the build info below), /v1/admin/discovery, /v1/admin/scheduler/explain,
@@ -34,6 +36,7 @@ package gateway
 
 import (
 	"embed"
+	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -157,6 +160,26 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			hours = n
 		}
 		return true, ok(w, g.usageHistoryView(hours))
+	case m == "GET" && p == "/v1/admin/agents/runs":
+		// Every key's agent runs for the operator (desktop app G-5). The per-key route
+		// GET /v1/agents/runs lists only the caller's own runs, so an admin could not see them.
+		// SECURITY: admin only (adminGuard and auth, NIST AC-3); summaries only, never a prompt,
+		// result or tool argument (CWE-200); bounded by limit (CWE-400).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		if g.agents == nil {
+			return true, newErr(404, "agent runs are not enabled on this gateway", "not_found")
+		}
+		limit := 100
+		if v := r.URL.Query().Get("limit"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > agentAdminListMax {
+				return true, newErr(400, fmt.Sprintf("limit must be a whole number from 1 to %d", agentAdminListMax), "invalid_request")
+			}
+			limit = n
+		}
+		return true, ok(w, g.agents.adminView(limit))
 	case m == "GET" && p == "/v1/admin/config/schema":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e

@@ -15,7 +15,7 @@ export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 
 /** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
-  | "home" | "overview" | "jobs" | "tools" | "catalog" | "explain" | "missions" | "federation" | "experimental" | "gwsettings" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
+  | "home" | "overview" | "jobs" | "tools" | "catalog" | "explain" | "agents" | "missions" | "federation" | "experimental" | "gwsettings" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
   | "network" | "security" | "containers" | "setup" | "settings";
 
 export interface PageDef {
@@ -38,6 +38,7 @@ export const PAGES: readonly PageDef[] = [
   { id: "tools", label: "Toolkit calls", gatewayOnly: true, bottom: false, built: true, sub: "Every tool the models called through this gateway: calls, errors, refusals, approvals and time, and the newest calls." },
   { id: "catalog", label: "Model catalog", gatewayOnly: true, bottom: false, built: true, sub: "The models this gateway allows, with pinned digests, and the pulls onto nodes in progress." },
   { id: "explain", label: "Why this node?", gatewayOnly: true, bottom: false, built: true, sub: "Ask the scheduler where a request for a model would go now: every candidate's score and every node left out, with the reason." },
+  { id: "agents", label: "Agent runs", gatewayOnly: true, bottom: false, built: true, sub: "Every agent run on this gateway, from every key: state, steps, tool calls, tokens and approvals waiting. Never prompts or results." },
   { id: "missions", label: "Missions", gatewayOnly: true, bottom: false, built: true, sub: "Autopilot and auto-improve missions: state, checks passed, tasks done and tokens used." },
   { id: "federation", label: "Federation", gatewayOnly: true, bottom: false, built: true, sub: "How this gateway links to others: its hub, its member gateways and its discovery adverts." },
   { id: "experimental", label: "Experimental", gatewayOnly: true, bottom: false, built: true, sub: "Which experimental features run on this gateway, their limits, and idle evaluation scores." },
