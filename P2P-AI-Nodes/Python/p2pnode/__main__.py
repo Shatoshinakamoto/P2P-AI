@@ -46,15 +46,19 @@ def main(argv=None):
         cfg, current = _pick_gateway(base)
     from .keyfile import KeyFileError
     from .node import Node
+    from .toolhost import ToolHostError
     while True:
         try:
             node = Node(cfg)
-        except KeyFileError as e:
-            # An unsafe or malformed identity key file stops the node like a bad config (exit 2, the C++ node's rule).
+        except (KeyFileError, ToolHostError) as e:
+            # An unsafe or malformed identity key file, or workspace tools that cannot start (mcp_host), stop the node
+            # like a bad config (exit 2, the C++ and Go nodes' rule): tools are never silently missing.
             print("config error:", e, file=sys.stderr)
             return 2
         if a.print_capabilities:
             print(json.dumps(node.capabilities(), indent=1))
+            if node.tools is not None:
+                node.tools.close()
             return 0
         switched = threading.Event()
         if base["discovery"] == "auto" and not a.once:
