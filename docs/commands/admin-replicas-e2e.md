@@ -10,7 +10,7 @@ Chromium-family browser at 390 px. It automates sections B, C and D of the admin
 checklist is the four gateways' own test suites, run as usual.
 
 ```
-python3 scripts/admin_replicas_e2e.py [--redis auto|server|docker] [--rust] [--browser [--python]] [--keep] [--out DIR]
+python3 scripts/admin_replicas_e2e.py [--redis auto|server|docker] [--browser] [--keep] [--out DIR]
 ```
 
 **Privileges.** An ordinary user. `--redis docker` needs a user that may use Docker; no root, no Administrator.
@@ -30,8 +30,8 @@ flowchart LR
 | Section | Checks |
 |---|---|
 | B | each gateway has its own Go node online; a rebalance on A shows in B's audit trail with `replica: gw-a`; a wrong-key call on B shows as `denied` on A; a job started on B is in A's job list before A ran any; usage history agrees on both after one maintenance tick; Redis holds `audit`, `usagehist` and `jobs` keys, each with a TTL, and no key name contains a key, key id or address; with Redis stopped the audit view answers 200 with `replica_only: true`, `/health` stays fast and the log says "admin page shows this replica only"; Redis back gives the shared view again; A writes its history file on shutdown (owner-only mode bits on POSIX; skipped on Windows, where the run folder's NTFS ACLs protect it) and, restarted without Redis, still shows its earlier rebalance |
-| C | with `GATEWAY_ADMIN_ALLOW_CIDRS=203.0.113.0/24` the admin key from 127.0.0.1 gets 403 `admin access is not allowed from this address` while `/health` and `/admin` answer 200; with 127.0.0.1 added the admin API answers 200; `10.0.0.0/33` stops start-up with a message naming the setting. `--rust` repeats it on the Rust gateway (`cargo build --release --locked`) |
-| D | `scripts/admin_phone_check.mjs` against gateway A (two replicas, Replica column expected) and with `--python` the Python gateway's shared page (no Replica column): connect, open every tab, no horizontal page scroll, Activity draws 168 hourly bars with the busiest-keys and audit tables, Data lists projects (Go page; the Python page has no Data tab), Disconnect clears the key, no console error apart from the optional-feature 404s (`/v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/discovery` answer 404 when the feature is off and the page shows it as off). One screenshot per tab |
+| C | with `GATEWAY_ADMIN_ALLOW_CIDRS=203.0.113.0/24` the admin key from 127.0.0.1 gets 403 `admin access is not allowed from this address` while `/health` and `/admin` answer 200; with 127.0.0.1 added the admin API answers 200; `10.0.0.0/33` stops start-up with a message naming the setting. |
+| D | `scripts/admin_phone_check.mjs` against gateway A (two replicas, Replica column expected): connect, open every tab, no horizontal page scroll, Activity draws 168 hourly bars with the busiest-keys and audit tables, Data lists projects, Disconnect clears the key, no console error apart from the optional-feature 404s (`/v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/discovery` answer 404 when the feature is off and the page shows it as off). One screenshot per tab |
 
 The gateways run with `GATEWAY_REBALANCE_INTERVAL_SEC=2` so a maintenance tick (which writes usage to Redis and the
 history file) comes within seconds instead of 15 s.
@@ -41,9 +41,7 @@ history file) comes within seconds instead of 15 s.
 | Option | Default | What it does |
 |---|---|---|
 | `--redis auto\|server\|docker` | `auto` | `server` starts `redis-server` from PATH (`--bind 127.0.0.1 --protected-mode yes`, no persistence); `docker` runs `redis:7-alpine` pinned by digest (the same pin as `docker-compose.yml`), published on `127.0.0.1` only, `--cap-drop ALL`, `no-new-privileges`, random container name, removed at the end; `auto` picks `server` when it is on PATH |
-| `--rust` | off | also check the allow-list on the Rust gateway (builds it) |
 | `--browser` | off | run section D (needs Node.js and Playwright, see below) |
-| `--python` | off | with `--browser`, also check the Python gateway's page (needs `aiohttp` in this Python) |
 | `--keep` | off | keep the 0700 work folder and print its path |
 | `--out DIR` | none | copy every log and screenshot there, after the run's secrets are scrubbed from them |
 
@@ -74,11 +72,11 @@ history file) comes within seconds instead of 15 s.
 # Linux, the quick way (redis-server installed):
 python3 scripts/admin_replicas_e2e.py
 # Everything, with Playwright's own Chromium:
-NODE_PATH=$(npm root -g) python3 scripts/admin_replicas_e2e.py --browser --python --out /tmp/admin-run
-# Windows PC: Redis in Docker, the Rust allow-list too, headless Edge through playwright-core:
+NODE_PATH=$(npm root -g) python3 scripts/admin_replicas_e2e.py --browser --out /tmp/admin-run
+# Windows PC: Redis in Docker, headless Edge through playwright-core:
 set NODE_PATH=D:\p2p-ai-ci\tools\cdp\node_modules
 set ADMIN_BROWSER_CHANNEL=msedge
-python scripts\admin_replicas_e2e.py --redis docker --rust --browser --python --out D:\p2p-ai-ci\adm\logs\bcd
+python scripts\admin_replicas_e2e.py --redis docker --browser --out D:\p2p-ai-ci\adm\logs\bcd
 ```
 
 ## Limitations
@@ -103,3 +101,5 @@ python scripts\admin_replicas_e2e.py --redis docker --rust --browser --python --
   [2026-11-17_091600Z_admin-gui_ac649a2](../../HistoryTest/runs/2026-11-17_091600Z_admin-gui_ac649a2/RUN.md).
 * Windows native tests of the four gateways (checklist section A):
   [2026-11-17_085054Z_admin-gui_259cd1a](../../HistoryTest/runs/2026-11-17_085054Z_admin-gui_259cd1a/RUN.md).
+
+> **2026-11-17:** the `--rust` and `--python` options were removed when this branch was merged with main, because the Rust and Python gateways are retired (ADR-031). The earlier runs that used them stay in HistoryTest as they were.

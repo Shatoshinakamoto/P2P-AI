@@ -12,12 +12,14 @@ It runs the same way on Linux and on Windows (Python standard library, Go, and e
        change on A seen on B, denied call on B seen on A, usage history equal on both, job list across replicas,
        Redis key names fixed and every key with a TTL, Redis outage -> replica_only view without slowing requests,
        Redis back -> shared view, restart of A reloads its history file.
-    C  GATEWAY_ADMIN_ALLOW_CIDRS on the Go binary (and with --rust the Rust binary): a foreign block refuses admin
+    C  GATEWAY_ADMIN_ALLOW_CIDRS on the Go binary: a foreign block refuses admin
        paths with 403 while /health and /admin answer; loopback listed -> 200; a bad entry stops start-up.
-    D  (--browser) scripts/admin_phone_check.mjs at 390 px against gateway A (Replica column) and, with --python,
-       against the Python gateway's shared admin page.
+    D  (--browser) scripts/admin_phone_check.mjs at 390 px against gateway A (Replica column).
 
-Inputs: the checkout; --redis auto|server|docker; --rust; --browser; --python; --keep; --out DIR (logs, screenshots).
+The Go gateway is the only gateway (ADR-031): the --rust and --python checks were removed with the Rust and Python
+gateways when this script was merged with main (2026-11-17).
+
+Inputs: the checkout; --redis auto|server|docker; --browser; --keep; --out DIR (logs, screenshots).
 Outputs: PASS/FAIL/SKIP lines and a summary line; exit 0 when every check passed, 1 when one failed, 2 on a setup
 error. With --out the work folder's logs are copied there after the admin key is scrubbed from them.
 Trust boundaries: loopback only, ephemeral ports; Redis is bound to 127.0.0.1 (redis-server --bind, or Docker
@@ -28,8 +30,8 @@ Security notes: argument lists only, never a shell (CWE-78); children get an env
 (selftrain_e2e.child_env, CWE-526); every child process and the Redis container this run made are removed in a
 finally block (and nothing else). The Redis image is pinned by digest (SLSA, NIST SP 800-161); it is the same pin as
 docker-compose.yml. Redis runs without a password on loopback only for this throwaway run: TEST ONLY.
-Dependencies: Python 3.9+ standard library, Go, redis-server or Docker; Node.js with Playwright for --browser; aiohttp
-for --python; cargo for --rust. The build helpers come from scripts/selftrain_e2e.py.
+Dependencies: Python 3.9+ standard library, Go, redis-server or Docker; Node.js with Playwright for --browser.
+The build helpers come from scripts/selftrain_e2e.py.
 """
 from __future__ import annotations
 
@@ -168,9 +170,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--redis", choices=("auto", "server", "docker"), default="auto",
                     help="redis-server on PATH, a Docker container, or auto (server when found, else Docker)")
-    ap.add_argument("--rust", action="store_true", help="also check the allow-list on the Rust gateway (cargo build)")
     ap.add_argument("--browser", action="store_true", help="run scripts/admin_phone_check.mjs at 390 px (Playwright)")
-    ap.add_argument("--python", action="store_true", help="with --browser: also check the Python gateway's admin page")
     ap.add_argument("--sections", default="bc", help="which of sections b and c to run (default bc); d runs with --browser")
     ap.add_argument("--keep", action="store_true", help="keep the work folder and print its path")
     ap.add_argument("--out", help="copy logs and screenshots here (the admin key is scrubbed)")
@@ -412,14 +412,6 @@ def main() -> int:
 
         if "c" in args.sections:
             allow_list("go", [str(gw_bin)], {})
-            if args.rust:
-                rs = ROOT / "P2P-AI-Gateways" / "Rust"
-                r = subprocess.run(["cargo", "build", "--release", "--locked", "--quiet"], cwd=rs, capture_output=True, text=True)
-                if r.returncode != 0:
-                    print(r.stderr[-2000:], file=sys.stderr)
-                    c.check(False, "the Rust gateway built")
-                else:
-                    allow_list("rust", [str(rs / "target" / "release" / ("p2p-gateway" + EXE))], {})
 
         # ---------------- D. phone width in a real browser ----------------
         if args.browser:
@@ -438,19 +430,6 @@ def main() -> int:
                     http(gws["gw-a"]["url"] + "/v1/chat/completions", "POST", k2, 30, chat)
                 time.sleep(3)
                 targets = [("go", gws["gw-a"]["url"], "1")]
-                if args.python:
-                    port = free_port()
-                    penv = child_env(work, {"GATEWAY_LISTEN": f"127.0.0.1:{port}", "GATEWAY_ADMIN_KEY": admin,
-                                            "PYTHONPATH": str(ROOT / "P2P-AI-Gateways" / "Python")})
-                    pp = start("python-gw", [sys.executable, "-m", "p2p_gateway"], penv)
-                    purl = f"http://127.0.0.1:{port}"
-                    if wait_for("python gateway", lambda: http(purl + "/health")[0] == 200 or pp.poll() is not None, 30) and pp.poll() is None:
-                        pk = (http(purl + "/v1/admin/keys", "POST", admin, 10, {"name": "phone-check"})[1] or {}).get("key", "")
-                        if pk:
-                            http(purl + "/v1/projects", "POST", pk, 10, {"name": "phone check project"})
-                        targets.append(("python", purl, "0"))
-                    else:
-                        c.check(False, "the Python gateway started (see python-gw.log)")
                 for label, url, replica in targets:
                     env = child_env(work, {"ADMIN_URL": url, "ADMIN_KEY": admin, "ADMIN_SHOTS": str(shots),
                                            "ADMIN_LABEL": label, "ADMIN_EXPECT_REPLICA": replica,
