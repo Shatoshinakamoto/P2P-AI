@@ -885,3 +885,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_030419Z_volunteer_16e1629,2026-11-17T03:04:19Z,volunteer,16e1629,,cloud container,pass,16,0,0,"Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check"
 2026-11-17_030423Z_volunteer_16e1629,2026-11-17T03:04:23Z,volunteer,16e1629,,cloud container,pass,,,,fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused
 2026-11-17_030424Z_desktop_16e1629,2026-11-17T03:04:24Z,desktop,16e1629,,cloud container,pass,,,,"Desktop view: model tests, type check, build, UI smoke with Select all"
+2026-11-17_030600Z_volunteer_9a7ed61,2026-11-17T03:06:00Z,volunteer,9a7ed61,,cloud container,pass,,,,Website overlay keeps the Compose project valid under setup's probe profile

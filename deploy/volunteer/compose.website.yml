@@ -30,6 +30,10 @@ services:
         aliases: [gateway]
 
   website:
+    # The gateway's own profile: the website runs exactly when the gateway does. Without it, a Compose call with another
+    # profile (setup's `--profile probe` step) kept the website but not the gateway it depends on and refused the whole
+    # project ("depends on undefined service"; PC run dk16, 2026-11-17).
+    profiles: [gateway]
     image: ${P2P_WEBSITE_IMAGE:-p2p-ai/web:dev}
     build:
       context: ../../P2P-AI-Web/TypeScript
