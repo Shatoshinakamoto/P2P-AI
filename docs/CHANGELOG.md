@@ -10,6 +10,7 @@ Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web)
 - `--linux` and the Setup page's Linux list: `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12` and `dev-all-debian12` ("Everything"), the new `deploy/Dockerfile.sandbox.dev-all-debian12` with every Debian 12 toolkit in one image.
 
 ### Tests
+- Windows toolkits, cloud: [run](../HistoryTest/runs/2026-11-17_030419Z_volunteer_16e1629/RUN.md) (16 setup tests, options check, pins), [run](../HistoryTest/runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) (real Node.js download matched its pin; a wrong pin exits 4 and keeps nothing), [run](../HistoryTest/runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) (16 model tests, UI smoke 34 of 34 incl. Select all).
 - Cloud: options check, 13 setup tests, Dockerfile pins (the new file passes; 9 older findings) ([run](../HistoryTest/runs/2026-11-17_024149Z_volunteer_a9dd70e/RUN.md)); core tests and UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md)); web secret-file tests 4 of 4 ([run](../HistoryTest/runs/2026-11-17_024201Z_web_a9dd70e/RUN.md)).
 
 ## 2026-11-17 - Desktop app: Agent runs page and saving gateway settings (redesign R2)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cddfeca791c00d0f1b97f4355bcfd14c6e8d480e6b823f9cbe11649eb8a6700f",
+   "size": 1515
+  },
+  "command.txt": {
+   "sha256": "8bd876277d0d21caece73106c8ac5d289eeec0890347b24a8f13d08ef2b2bdc6",
+   "size": 541
+  },
+  "environment.md": {
+   "sha256": "b19700c6ae0aecd76fba536d4ce9a0c2169f524b56b655b0e1c16e6e49f745a0",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "bf0875dab2c640e49df514caffa27a5cd42981a2a79b9fd22c03adea1bf55e6e",
+   "size": 323
+  },
+  "results/summary.txt": {
+   "sha256": "0bf57478663bc623e51197ab362084429eed4f86de3c647356b1b0e9dced173a",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33733eaef88c1f02ebd32f44108964fefa2a5fa7d053cb12cc4558551f7a5ca8",
+  "run_id": "2026-11-17_030419Z_volunteer_16e1629"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "16e16294c85043a108f3847816b6c2148522711c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:04:23Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030423Z_volunteer_16e1629",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
