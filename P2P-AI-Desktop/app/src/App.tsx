@@ -30,6 +30,7 @@ import { ModelsPage } from "./pages/Models.tsx";
 import { ActivityPage } from "./pages/Activity.tsx";
 import { SecurityPage } from "./pages/Security.tsx";
 import { NetworkPage } from "./pages/Network.tsx";
+import { FilesPage } from "./pages/Files.tsx";
 import { AuditPage, CatalogPage, JobsPage, OverviewPage, ToolsPage } from "./pages/Gateway.tsx";
 import { AgentRunsPage, ExperimentalPage, ExplainPage, FederationPage, GatewaySettingsPage, MissionsPage } from "./pages/Insight.tsx";
 
@@ -165,6 +166,7 @@ function Shell() {
         {shown === "activity" && <ActivityPage go={go} />}
         {shown === "security" && <SecurityPage go={go} />}
         {shown === "network" && <NetworkPage go={go} />}
+        {shown === "files" && <FilesPage go={go} />}
         {shown === "overview" && <OverviewPage />}
         {shown === "jobs" && <JobsPage />}
         {shown === "audit" && <AuditPage />}
