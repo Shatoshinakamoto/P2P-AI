@@ -1,0 +1,168 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6ff42cdd9ba3679b5bf5790ede0f27d70463765341d40477379d9a1a73bbafb2",
+   "size": 3361
+  },
+  "command.txt": {
+   "sha256": "8af052693796b889bc77df5bc7a2270dcc8503263f226fa43dab86e4ca0fcac7",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "f770b7137039ecab9f813b46e9d5c059b9015d80b5c07cc9deb1067824235ebe",
+   "size": 126
+  },
+  "logs/cone--agent-a.log": {
+   "sha256": "646c8b83aad6f5ca43a66c94fa05f03d25e51aab4522f33edaef3856b27dc03b",
+   "size": 711
+  },
+  "logs/cone--agent-b.log": {
+   "sha256": "a8ca54aa82cc3368e243ad9ca260b956bb17a34d22a43e2b99e9b29b2b61ad8a",
+   "size": 569
+  },
+  "logs/cone--relay.log": {
+   "sha256": "f69204ba2a918d6fb2709faca5e25757b682a0cff3d4d9517b9c62d11bbb0858",
+   "size": 474
+  },
+  "logs/portmap--agent-a.log": {
+   "sha256": "d28c4142bb9d9c1c241da395dbf6d79a53269335582a2bbab221a92c7318c19a",
+   "size": 875
+  },
+  "logs/portmap--agent-b.log": {
+   "sha256": "5c8c02305bd9f75d5dac4b838fe1342c1c806561f607bb71fa429e25e971fa5a",
+   "size": 569
+  },
+  "logs/portmap--relay.log": {
+   "sha256": "e0b1cf539f6f0e797012dbeea98bbc6310d52922ead0be3d78cc8410a0758514",
+   "size": 583
+  },
+  "logs/portmap--router-a-nat.txt": {
+   "sha256": "2034d47c62d7776ceefb3a2d10d7b81fa9402ca89c01ba9ed5e4a2521f829180",
+   "size": 1826
+  },
+  "logs/punch-py-2.log": {
+   "sha256": "184c7080f3886d7fae44d26fe05c20a037e9a0a22b9d17eb6d1a1dd453f80df4",
+   "size": 12594
+  },
+  "logs/python-cone--agent-a.log": {
+   "sha256": "7b9ab913d2065d6967df5eabe3e08b781017b9282721caa12177326d90e5afe2",
+   "size": 713
+  },
+  "logs/python-cone--agent-b.log": {
+   "sha256": "cd90c4e83ce04391a3c7d5fbfb38764023cb43eb25f85ca43e31e77a69d81753",
+   "size": 489
+  },
+  "logs/python-cone--relay.log": {
+   "sha256": "56d7bf39d43665caea02bae912279ff1256cbc680c62d88d5a7aedb663d4284f",
+   "size": 474
+  },
+  "logs/python-cone--router-b-nat.txt": {
+   "sha256": "c0dd95bd4b26280ff57d952ad8470343c21298681be1a8fa2510160e123133ea",
+   "size": 1030
+  },
+  "logs/python-symmetric--agent-a.log": {
+   "sha256": "2ac50dc26698c22593bf9adfb7158d9eb2cabcead4003b1476b2331cb06edec9",
+   "size": 649
+  },
+  "logs/python-symmetric--agent-b.log": {
+   "sha256": "712c4411a82649ea139ba8e929c7526247462d01251e4b4197ff3eba2279411c",
+   "size": 504
+  },
+  "logs/python-symmetric--relay.log": {
+   "sha256": "aa2e66f5227ce03b6244ca64c5a2a7181832cf99b3d002a36c4c38c587020cb4",
+   "size": 625
+  },
+  "logs/python-symmetric--router-b-nat.txt": {
+   "sha256": "c29af0904294095b38bde92f18172cb3709cdeef5da1c07ec2e42064e670388e",
+   "size": 1044
+  },
+  "logs/rendezvous--agent-a.log": {
+   "sha256": "3e36e70365c8c6ae021af5fd9af9d53e44a0c11540f798c092a9e75e7ec88308",
+   "size": 747
+  },
+  "logs/rendezvous--agent-b.log": {
+   "sha256": "dfdf438c5e100d4f37f9dc2426fd99041a0995347e9578d6e3ed0efc1e6adead",
+   "size": 567
+  },
+  "logs/rendezvous--rendezvous.log": {
+   "sha256": "162509e15fbf9039f142b77a4a2ee764202c8e663d0e014800735a6438308794",
+   "size": 455
+  },
+  "logs/rendezvous-dir--agent-a.log": {
+   "sha256": "8dc41b24bab7a1e78bb0b47c8a6bfa6f839851709aca26c9443c220c405f0bee",
+   "size": 747
+  },
+  "logs/rendezvous-dir--agent-b.log": {
+   "sha256": "714bacbab1623f57f9a4c90083d2ba5265b6610f69a28220e9cc6cc4c54df265",
+   "size": 568
+  },
+  "logs/rendezvous-dir--directory.log": {
+   "sha256": "02504d4758d8eeed9682a5f3a4f837cf02727c57e261dd5768c64f2f225e75a2",
+   "size": 509
+  },
+  "logs/symmetric--agent-a.log": {
+   "sha256": "2097aa020edec40b680412f0eee8664ede026d382100b3d5f4f2a36e5e08197c",
+   "size": 649
+  },
+  "logs/symmetric--agent-b.log": {
+   "sha256": "36e6920bd64e33b19b8caf9ed4427403b92f6c4bbcc08abfbeec7cbdb042699d",
+   "size": 610
+  },
+  "logs/symmetric--relay.log": {
+   "sha256": "804f0b51b49340abd44b12ce5d9b00328ae7730a8f6b08f8de44704623b9100c",
+   "size": 625
+  },
+  "results/summary.json": {
+   "sha256": "0e5b887a7e44a61cc81b6322b29cce7f4d9519646d7ac390b103018ad2bde127",
+   "size": 9434
+  },
+  "results/summary.txt": {
+   "sha256": "da7e9e5470355d41ec371315cf86a1f3ed64fea3c55076de691066ed79cefabf",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc0750f109e0f15e1115813960ae31afb989966fa3bab99fd798565cac2cc2de",
+  "run_id": "2026-11-17_130817Z_reach_dc65c3c"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T13:12:46Z",
+  "commit": "dc65c3cb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:12:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131246Z_reach_dc65c3c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 93,
+  "record": "imported",
+  "redactions": {
+   "logs/portmap--router-a-nat.txt": {
+    "private-ip": 16
+   },
+   "logs/python-cone--router-b-nat.txt": {
+    "private-ip": 4
+   },
+   "logs/python-symmetric--router-b-nat.txt": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "NAT traversal thread, phase 2b part 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Two-NAT punch test, all seven scenarios incl. the Python node's dialer (python-cone, python-symmetric)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

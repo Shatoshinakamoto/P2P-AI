@@ -105,11 +105,8 @@ TOOL_IMAGES = {
 # The release images: name -> (build context, Dockerfile), both relative to the repo root.
 IMAGES: dict[str, tuple[str, str]] = {
     "gateway": (".", "deploy/Dockerfile.gateway.go"),
-    # Other implementations of the same gateway API (docs/language-roadmap.md). They have no node
-    # port of their own (only the Go gateway takes nodes), so the peer-gateway product stays Go.
-    "gateway-python": (".", "deploy/Dockerfile.gateway.python"),
-    "gateway-rust": (".", "deploy/Dockerfile.gateway.rust"),
-    "gateway-typescript": (".", "deploy/Dockerfile.gateway.typescript"),
+    # The Go gateway is the only gateway image (ADR-031, 2026-11-17); the Python, Rust and TypeScript
+    # gateway images were removed with their source.
     "node-python": (".", "deploy/Dockerfile.node.python"),
     "node-go": (".", "deploy/Dockerfile.node.go"),
     "node-rust": (".", "deploy/Dockerfile.node.rust"),
@@ -133,6 +130,11 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-data-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-data-ubuntu2604"),
     "sandbox-dev-data-ubi9": (".", "deploy/Dockerfile.sandbox.dev-data-ubi9"),
 }
+# setup.sh --sandbox choices that are built on the volunteer's machine and never published: the opt-in
+# Desktop Commander runner (docs/features/dev-images.md, "not a release image yet"; its npm tree still has one
+# package without a declared licence, docs/files/dependency-licences.md). setup.sh builds it when the release
+# lists no image for it.
+SETUP_ONLY_SANDBOXES = ("desktop-commander-debian12",)
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
 VERSION_RE = re.compile(r"^v(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})(-rc\.[1-9]\d{0,2})?$")

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d81e5decdf033b68101e865a987b355f720ae5fb0332ad4fcf6cf84595048c4",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "5dd6af8dd3edd1e0792aa9fbd4c067c1f5e90af30bfb8b51efbe326981502553",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "d006b5935750ffab94d94a021ac51e5c1ab80b6e77645fb5c4f4dd8d61eb9576",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "3992993efd40fed71b496a9bd1b0fd016a1d49735527a9107628da83cde89ebe",
+   "size": 710
+  },
+  "results/summary.txt": {
+   "sha256": "33d9f9d759a09819286b4224670ccb3d6456b7b32182faea9a2774bd874fa740",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f035223cd12d5cd47d1a8045c25a9166bd783a7aee7875548e1d6bfd96ea2076",
+  "run_id": "2026-11-17_131603Z_gateway_8482f97"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "8482f97e0e89552831e5a12f85dc9451372d27bb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:17:55Z",
+  "dirty": false,
+  "duration_s": 42.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131755Z_accounts_8482f97",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559 final: hub accounts end-to-end with the moved TLS pair",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

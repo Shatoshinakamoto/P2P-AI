@@ -9,7 +9,7 @@ in the repository.)
 
 ```
 P2P-AI/
-├── P2P-AI-Gateways/                # gateways: Go (reference, used in Docker), Python, TypeScript, Rust; NodeBridge (legacy)
+├── P2P-AI-Gateways/                # the Go gateway (the only gateway, ADR-031) and its conformance suite
 ├── P2P-AI-Nodes/                   # compute-supplier nodes: Python, Go, Rust, TypeScript, C++
 ├── P2P-AI-Distributed/CPP/   # C++20 sharded-inference runtime (stage worker, mTLS, GGUF)
 ├── P2P-AI-Web/TypeScript/       # Next.js web app
@@ -31,9 +31,9 @@ Install only what you need for the part you build. `scripts/setup-toolchains.sh`
 | Tool | Needed for |
 |---|---|
 | Go (module versions in each `go.mod`) | Go gateway, Go node |
-| Rust (cargo) | Rust gateway, Rust node |
-| Python 3.12+ | Python gateway, Python node, NodeBridge, test runners |
-| Node.js 22+ | TypeScript gateway and node (20+), web app (22+, for `node:sqlite`) |
+| Rust (cargo) | Rust node, desktop app |
+| Python 3.12+ | Python node, test runners |
+| Node.js 22+ | TypeScript node and the decentralized gateway (20+), web app (22+, for `node:sqlite`) |
 | CMake, Ninja, g++ 12+ (OpenSSL 3 for TLS on Linux) | C++ node, distributed runtime |
 | Docker + Compose v2 | The full stack and the real-Ollama Docker test |
 | Ollama | Only for running a node natively; the Docker stack brings its own |
@@ -54,8 +54,8 @@ scripts/lint-all.sh         # Windows: scripts\lint-all.ps1
 scripts/test-all.sh         # Windows: scripts\test-all.ps1
 ```
 
-`test-all` runs every component's unit tests: the four gateways, then the gateway conformance suite (the same requests
-against all four, [docs/commands/gateway-conformance.md](docs/commands/gateway-conformance.md)), NodeBridge, the five
+`test-all` runs every component's unit tests: the Go gateway and the decentralized gateway's base library
+(`decentralized/gateway-core`), then the gateway conformance suite ([docs/commands/gateway-conformance.md](docs/commands/gateway-conformance.md)), the five
 nodes, the C++ runtime and the web app. Flags
 and environment variables: [scripts/README.md](scripts/README.md).
 

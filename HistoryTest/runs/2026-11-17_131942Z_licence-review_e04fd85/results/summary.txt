@@ -1,0 +1,11 @@
+id: 2026-11-17_131942Z_licence-review_e04fd85
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: e04fd858440608cb45d4ec1d6f2748bd951bef8c
+machine: cloud

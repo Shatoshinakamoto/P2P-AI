@@ -1,0 +1,104 @@
+PASS HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_132154Z_web-browse_dc0f9d2/projects/input/Dockerfile.web.cloud
+PASS HistoryTest/runs/2026-11-12_132328Z_web-browse_bbbf8ef/projects/input/Dockerfile.web.cloud
+HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16/projects/input/Dockerfile.node-dev-standin:4: D1 FROM p2p-ai/node:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.alpine:5: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.alpine:9: D3 apk add without exact versions: 0 python3 py3-pytest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.debian:5: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.debian:10: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.ubuntu:6: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.ubuntu:11: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+HistoryTest/runs/2026-11-14_124428Z_desktop-commander_a708aea/projects/input/Dockerfile.desktop-commander-standin:16: D1 FROM p2p-ai/test-standin-sandbox:debian12 has no @sha256: digest
+PASS HistoryTest/runs/2026-11-17_084328Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084328Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084403Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084403Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084602Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084602Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084602Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084602Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084602Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084839Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084839Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084839Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084839Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084839Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084842Z_sandbox-images_975420c/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084842Z_sandbox-images_975420c/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084842Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084842Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084842Z_sandbox-images_975420c/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_090920Z_sandbox-images_cc11aa0/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_090920Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_090920Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_090920Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_090920Z_sandbox-images_cc11aa0/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/projects/input/Dockerfile.desktop-commander-debian12
+PASS HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/projects/input/Dockerfile.dev-all-debian12
+PASS HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/projects/input/Dockerfile.dev-core-debian12
+PASS HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/projects/input/Dockerfile.dev-core-ubi9
+PASS HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/projects/input/Dockerfile.dev-core-ubuntu2604
+PASS P2P-AI-Distributed/CPP/Dockerfile
+PASS P2P-AI-Web/TypeScript/Dockerfile
+PASS deploy/Dockerfile.build.tauri-linux
+PASS deploy/Dockerfile.compose-broker
+PASS deploy/Dockerfile.directory
+PASS deploy/Dockerfile.egress
+PASS deploy/Dockerfile.gateway
+PASS deploy/Dockerfile.gateway.go
+PASS deploy/Dockerfile.ingress
+deploy/Dockerfile.netem:11: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+PASS deploy/Dockerfile.node
+PASS deploy/Dockerfile.node.cpp
+PASS deploy/Dockerfile.node.go
+PASS deploy/Dockerfile.node.python
+PASS deploy/Dockerfile.node.rust
+PASS deploy/Dockerfile.node.typescript
+PASS deploy/Dockerfile.ollama-dev
+PASS deploy/Dockerfile.ollama-guard
+PASS deploy/Dockerfile.ollama-replay
+PASS deploy/Dockerfile.punch-python
+deploy/Dockerfile.punch-test:16: D3 apk add without exact versions: iptables openssl busybox-extras conntrack-tools tcpdump miniupnpd-nftables nftables
+PASS deploy/Dockerfile.sandbox
+PASS deploy/Dockerfile.sandbox.desktop-commander-debian12
+PASS deploy/Dockerfile.sandbox.dev-all-debian12
+PASS deploy/Dockerfile.sandbox.dev-core-debian12
+PASS deploy/Dockerfile.sandbox.dev-core-ubi9
+PASS deploy/Dockerfile.sandbox.dev-core-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-data-debian12
+PASS deploy/Dockerfile.sandbox.dev-data-ubi9
+PASS deploy/Dockerfile.sandbox.dev-data-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-systems-debian12
+PASS deploy/Dockerfile.sandbox.dev-systems-ubi9
+PASS deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-web-debian12
+PASS deploy/Dockerfile.site
+PASS deploy/Dockerfile.stage
+PASS deploy/Dockerfile.web
+PASS deploy/Dockerfile.windows-vm
+check-dockerfile-pins: 100 Dockerfile(s), 10 violation(s); APT snapshot(s): 20261109T000000Z

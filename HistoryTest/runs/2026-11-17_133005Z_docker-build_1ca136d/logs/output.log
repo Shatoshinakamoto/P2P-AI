@@ -1,0 +1,71 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.node.typescript
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile.node.typescript
+#1 transferring dockerfile: 3.24kB done
+#1 DONE 0.0s
+
+#2 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] load metadata for mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 299B done
+#3 DONE 0.0s
+
+#4 [context node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64] mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+#4 resolve mirror.gcr.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 0.0s done
+#4 DONE 0.0s
+
+#5 [build 1/6] WORKDIR /src
+#5 CACHED
+
+#6 [internal] load build context
+#6 transferring context: 466.18kB 0.0s done
+#6 DONE 0.0s
+
+#7 [stage-1 1/8] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#7 CACHED
+
+#8 [stage-1 2/8] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+#8 ...
+
+#9 [build 2/6] COPY P2P-AI-Nodes/TypeScript/package*.json ./
+#9 DONE 0.2s
+
+#10 [build 3/6] RUN npm ci
+#10 ...
+
+#8 [stage-1 2/8] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+#8 DONE 0.4s
+
+#11 [stage-1 3/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#11 0.074 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#11 DONE 0.1s
+
+#12 [stage-1 4/8] WORKDIR /app
+#12 DONE 0.0s
+
+#10 [build 3/6] RUN npm ci
+#10 70.50 npm error code SELF_SIGNED_CERT_IN_CHAIN
+#10 70.50 npm error errno SELF_SIGNED_CERT_IN_CHAIN
+#10 70.50 npm error request to https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz failed, reason: self-signed certificate in certificate chain
+#10 70.50 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-17T13_30_05_913Z-debug-0.log
+#10 ERROR: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1
+------
+ > [build 3/6] RUN npm ci:
+70.50 npm error code SELF_SIGNED_CERT_IN_CHAIN
+70.50 npm error errno SELF_SIGNED_CERT_IN_CHAIN
+70.50 npm error request to https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz failed, reason: self-signed certificate in certificate chain
+70.50 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-17T13_30_05_913Z-debug-0.log
+------
+Dockerfile.node.typescript:10
+--------------------
+   8 |     WORKDIR /src
+   9 |     COPY P2P-AI-Nodes/TypeScript/package*.json ./
+  10 | >>> RUN npm ci
+  11 |     COPY P2P-AI-Nodes/TypeScript/ ./
+  12 |     RUN npm run build
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c npm ci" did not complete successfully: exit code: 1

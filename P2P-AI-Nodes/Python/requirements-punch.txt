@@ -1,0 +1,3 @@
+# Optional: the Python node's direct QUIC path to a gateway behind NAT (p2pnode/reach_quic.py, ADR-026 phase 2b).
+# Without it the node uses the relay path only. Hash-pinned lock: deploy/requirements/node-punch.txt.
+aioquic==1.8.0

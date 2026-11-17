@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3d421af9251cdd9806ef2a556982397ca48118f82681c275582bcb568cb3d9c",
+   "size": 1495
+  },
+  "command.txt": {
+   "sha256": "bee93bc29fa0d7c465bf71fe91b55db114a9f449e53b7fe1e48b5d543f513201",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "bf8b251a4f82000f4e6d458cb5a596865478e5a74e44d30ab7c3ff96c34e9a7a",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "9fb23d63e5e51b322f21e85555e0d9e457c03507a204b74f79dd87684dfe7ae6",
+   "size": 74
+  },
+  "results/summary.txt": {
+   "sha256": "50450d0a188f03904634a6b1650333f5daeb6005969db1f33181be882f56ef02",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "076c10beb7be7d5eb788ceda77ada35c8d941d0e802be208afd5ae9ddad7f3ca",
+  "run_id": "2026-11-17_130834Z_licence-review_b721890"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "b72189057071a797af1bfde9a3d8f147e97be841",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:08:39Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130839Z_docs_b721890",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559: docs bundle and API docs checks",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

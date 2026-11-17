@@ -48,19 +48,13 @@ curl -s http://127.0.0.1:8090/v1/node/identity        # shows the gateway's publ
 A non-loopback node address needs `GATEWAY_TLS_CERT`/`GATEWAY_TLS_KEY` (or `GATEWAY_ALLOW_INSECURE_HTTP=true`,
 INSECURE - DEV ONLY).
 
-## 4. Other gateways (Python, TypeScript, Rust)
+## 4. Other gateways (removed)
 
-They implement the same HTTP API (the conformance suite proves it) but have no built-in node port; nodes reach them
-through the legacy NodeBridge. Use them to work on the API or the conformance suite.
+The Python, TypeScript and Rust gateways and NodeBridge were removed on 2026-11-17 (ADR-031); the Go gateway above is the
+only gateway. The TypeScript gateway's code is now `decentralized/gateway-core`, built and tested with `npm ci && npm test`
+in that folder, and used only by the decentralized gateway.
 
-| Gateway | Folder | Install | Build | Test | Run |
-|---|---|---|---|---|---|
-| Python | `P2P-AI-Gateways/Python` | `python -m pip install -r requirements.txt` | none | `python -m unittest discover -s . -t . -p "test_*.py"` | `python -m p2p_gateway` |
-| TypeScript | `P2P-AI-Gateways/TypeScript` | `npm install` | `npm run build` | `npm test` | `npm start` |
-| Rust | `P2P-AI-Gateways/Rust` | cargo fetches | `cargo build --release` | `cargo test` | `cargo run --release` |
-
-Lint/format: Rust `cargo fmt --check && cargo clippy -- -D warnings`; TypeScript `npm run lint` where defined; Python syntax
-check via `scripts/lint-all.*`. After any API change run the conformance suite across all four gateways:
+After any API change run the conformance suite against the Go gateway (add `--gateway go,dts` for the decentralized gateway):
 [../commands/gateway-conformance.md](../commands/gateway-conformance.md) (`python P2P-AI-Gateways/conformance/run.py`; see the
 command page for the flags).
 

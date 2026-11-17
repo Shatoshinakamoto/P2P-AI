@@ -1,0 +1,11 @@
+id: 2026-11-17_084851Z_gateway-conformance_8120fba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 17.2
+commit: 8120fbab81b26f63890169fe4b3c392fd273b502
+machine: cloud

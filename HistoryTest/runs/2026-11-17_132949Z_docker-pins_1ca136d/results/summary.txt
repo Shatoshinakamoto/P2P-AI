@@ -1,0 +1,11 @@
+id: 2026-11-17_132949Z_docker-pins_1ca136d
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.5
+commit: 1ca136d85dab8975ea7c39e409151edaa49cc443
+machine: cloud

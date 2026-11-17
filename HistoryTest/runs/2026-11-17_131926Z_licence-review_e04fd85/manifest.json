@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "96220874fb056beac22cbfb725e5a8908296a78b9717f98d1703b1ca70013213",
+   "size": 1760
+  },
+  "artifacts/dependency-licences.md": {
+   "sha256": "721ece0c55bc15de53cbcdb08eb03d4ab02bf1ff9d0ed8c13b2d1a9e59350761",
+   "size": 12651
+  },
+  "command.txt": {
+   "sha256": "840c66769538755b65ae04d21852e5cddbd3518f72ef66ed1d449f601f74b4f7",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "201bbf891fb2568809cf53c8b3f9fe72e6288b5ef288f07d180489b69bdac159",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "d73b8809e500928fd218091d58ea954ab27e7c2b639b32ea9dee1b2ba28c00a8",
+   "size": 90
+  },
+  "results/summary.txt": {
+   "sha256": "c9f570ab0bace024d75c5b10d5e29f30482238ea07935d4a7909c8980a85dd3f",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f6431eacecddba9d686e42a068b6f1101b1f3144edc78e6461d522b49e7cb106",
+  "run_id": "2026-11-17_131755Z_accounts_8482f97"
+ },
+ "run": {
+  "area": "licence-review",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "e04fd858440608cb45d4ec1d6f2748bd951bef8c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:19:26Z",
+  "dirty": true,
+  "duration_s": 3.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131926Z_licence-review_e04fd85",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559: licence report after merging the punch requirements",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -125,25 +125,8 @@ SERVICES: list[Service] = [
         not_served=["/v1/projects/{}/experimental/{}/accept", "/v1/projects/{}/experimental/{}/dismiss",
                     "/v1/projects/{}/experimental/{}/snooze"],
     ),
-    Service(
-        name="gateway-reference",
-        title="Python, TypeScript and Rust gateways",
-        docs=["docs/api/gateway.md"],
-        sources=[
-            "P2P-AI-Gateways/Python/p2p_gateway/*.py",
-            "P2P-AI-Gateways/TypeScript/src/*.ts",
-            "P2P-AI-Gateways/Rust/src/*.rs",
-            "P2P-AI-Gateways/Rust/src/*/*.rs",
-        ],
-        exclude=["*_test.*", "test_*", "*.test.ts"],
-        client_only=["/api/delete"],
-    ),
-    Service(
-        name="nodebridge",
-        title="NodeBridge (legacy adapter)",
-        docs=["docs/api/node-port.md"],
-        sources=["P2P-AI-Gateways/NodeBridge/p2p_nodebridge/*.py"],
-    ),
+    # The Python, TypeScript and Rust gateways and NodeBridge were removed (ADR-031). The TypeScript gateway's routes
+    # live on in decentralized/gateway-core, which is checked with the decentralized gateway below.
     Service(
         name="web",
         title="P2P-AI-Web (Next.js app)",
@@ -155,7 +138,8 @@ SERVICES: list[Service] = [
         name="decentralized",
         title="Decentralized gateway and discovery directory",
         docs=["docs/api/decentralized.md", "docs/api/node-port.md", "docs/api/gateway.md"],
-        sources=["decentralized/gateway/src/*.ts", "decentralized/directory/src/*.ts"],
+        sources=["decentralized/gateway/src/*.ts", "decentralized/gateway-core/src/*.ts",
+                 "decentralized/directory/src/*.ts"],
         exclude=["*.test.ts"],
         sub_rules=[
             # project_routes.ts splits the path: parts[1] is the sub-route, parts[2] the context action
@@ -163,6 +147,8 @@ SERVICES: list[Service] = [
             SubRule("decentralized/gateway/src/project_routes.ts", r'parts\[2\] === "([a-z]+)"', "/v1/projects/{}/context",
                     slash=True),
         ],
+        # gateway-core calls Ollama's /api/delete (direct mode); it does not serve it.
+        client_only=["/api/delete"],
         not_served=["/v1/projects/{}/experimental/{}/accept", "/v1/projects/{}/experimental/{}/dismiss",
                     "/v1/projects/{}/experimental/{}/snooze"],
     ),

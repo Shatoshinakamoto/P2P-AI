@@ -19,7 +19,7 @@ $env:GATEWAY_OLLAMA_URL='http://localhost:11434'
 Native TLS is supported: set both `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (TLS >= 1.2). Public non-loopback
 HTTP is rejected unless `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development. Loopback
 HTTP remains available. Reverse-proxy termination is also supported; see [`../docs/TLS.md`](../docs/TLS.md).
-The certificate and key in `../Rust/tests/fixtures/` are test-only and must never be deployed.
+The certificate and key in `../../decentralized/gateway-core/tests/fixtures/` are test-only and must never be deployed.
 
 ## curl examples
 

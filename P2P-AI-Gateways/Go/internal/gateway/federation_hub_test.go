@@ -34,8 +34,8 @@ import (
 
 // testCertFile and testKeyFile are the repository's self-signed TLS test fixture.
 var (
-	testCertFile = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-cert.pem")
-	testKeyFile  = filepath.Join("..", "..", "..", "Rust", "tests", "fixtures", "tls-test-key.pem")
+	testCertFile = filepath.Join("..", "..", "..", "..", "decentralized", "gateway-core", "tests", "fixtures", "tls-test-cert.pem")
+	testKeyFile  = filepath.Join("..", "..", "..", "..", "decentralized", "gateway-core", "tests", "fixtures", "tls-test-key.pem")
 )
 
 // hubEnv is a gateway with the federation hub on and its member listener served over TLS.

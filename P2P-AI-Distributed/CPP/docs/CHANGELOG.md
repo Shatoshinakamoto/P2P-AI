@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-17, Qwen3 MoE stages)
+- Stage executor runs `qwen3moe`: softmax router, top-k experts, renormalised weights, `mul_mat_id` SwiGLU experts (the graph of llama.cpp's `build_moe_ffn`). Expert hyperparameters bounded; expert stacks probed with `mul_mat_id` before GPU placement; graph size grows with the active experts. `tools/make_tiny_qwen3moe.py` writes a tiny random MoE fixture. Tests: root docs/CHANGELOG.md, 2026-11-17.
 ### Added (2026-11-17, GPU stages)
 - `GgmlStageConfig::backend` / `gpu_device_index` and `--backend` / `--gpu-device` on both stage binaries: one GPU device per stage through ggml, CPU fallback per op, host memory for weights the device cannot use, free-memory check before allocation, fail closed on a missing backend or device. Tests: root docs/CHANGELOG.md, 2026-11-17.
 ### Changed (2026-11-08, SPIFFE peer identity) -- breaking for node certificates

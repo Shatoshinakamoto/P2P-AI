@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7fb4eb550408e8d23dd6dd0b43a2b914b7f8fafba152f26c2be61c5e9a822887",
+   "size": 1735
+  },
+  "command.txt": {
+   "sha256": "2a6140eda3c06040c737fb9bf87a6a72dbce4495b44d191baef296ca56914bae",
+   "size": 372
+  },
+  "environment.md": {
+   "sha256": "cb999c9852fc97ed24cc42a4c6562164d26593e4b87a61dd0b723218067475a4",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "9fde011f976f39031720feed62bfb3c04948031ceded207d197f7de4cf2b0290",
+   "size": 114
+  },
+  "results/summary.txt": {
+   "sha256": "2010f4bd40c91142f9a328998035c6aaa06dfe2b7c5a487e85a873e616e69947",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e06b7065bc41ff7f70ff10bd08f7f7a0864601151d8b27d6bc682cebf5ed074f",
+  "run_id": "2026-11-17_084851Z_gateway-conformance_8120fba"
+ },
+ "run": {
+  "area": "decentralized-gateway",
+  "branch_or_pr": "claude/project-thread-et91s1",
+  "collected_utc": "",
+  "commit": "8120fbab81b26f63890169fe4b3c392fd273b502",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:49:28Z",
+  "dirty": false,
+  "duration_s": 38.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084928Z_decentralized-gateway_8120fba",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 144,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "decide-gateway-language-parity",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gateway-core and decentralized gateway tests after the move",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -14,7 +14,6 @@ services so you can call them, follow [tutorial.md](../../tutorial.md) or [docke
 | Python, TypeScript and Rust gateways | `P2P-AI-Gateways/{Python,TypeScript,Rust}` | `127.0.0.1:8080` | the same clients; a smaller route set | [gateway.md](gateway.md#other-gateway-languages) |
 | **Go gateway, node port** (node attachment) | same process | `GATEWAY_NODE_LISTEN`, `8090` in Compose | P2P nodes (outbound only) | [node-port.md](node-port.md) |
 | Go gateway, federation hub port | same process or `cmd/federation-hub` | `GATEWAY_FEDERATION_HUB_LISTEN` | member gateways | [node-port.md](node-port.md#federation-member-protocol) |
-| NodeBridge (legacy adapter) | `P2P-AI-Gateways/NodeBridge` | `BRIDGE_LISTEN` | nodes, and the Python, TypeScript and Rust gateways | [node-port.md](node-port.md#nodebridge-legacy) |
 | **P2P-AI-Web** (Next.js chat and admin app) | `P2P-AI-Web/TypeScript` | `3000` | browsers, scripts with a web API key | [web.md](web.md) |
 | **Decentralized gateway** (public gateway and mobile app) | `decentralized/gateway` | `127.0.0.1:8180` (node port `127.0.0.1:8091`) | phones and browsers, nodes, a federation hub | [decentralized.md](decentralized.md) |
 | Discovery directory | `decentralized/directory` | `127.0.0.1:8787` | gateways that advertise, nodes that discover | [decentralized.md](decentralized.md#discovery-directory) |

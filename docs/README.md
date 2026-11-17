@@ -18,7 +18,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 |---|---|
 | [api/README.md](api/README.md) | Index of every service and its address, shared conventions (credentials, errors, request ids, streaming, limits), quick-start calls |
 | [api/gateway.md](api/gateway.md) | The Go gateway's main API: health, models and inference, jobs, files, workspaces, projects, agent runs, toolkits, experimental features, discovery, administration; and the other gateway languages |
-| [api/node-port.md](api/node-port.md) | The node attachment protocol, the federation member protocol and NodeBridge |
+| [api/node-port.md](api/node-port.md) | The node attachment protocol and the federation member protocol |
 | [api/web.md](api/web.md) | The web app's routes: sign-in and MFA, chat and models, conversations and projects, the legacy peer registry, administration and health |
 | [api/decentralized.md](api/decentralized.md) | The decentralized gateway's added routes (projects, accounts, operator, federation) and the discovery directory |
 | [api/node-local.md](api/node-local.md) | Services on a volunteer's machine: node status port, Node Manager, sandbox runner, web runner, egress proxy, the node's Ollama calls, the Ollama guard, ingress, mock Ollama |
@@ -107,6 +107,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2preach.md](commands/p2preach.md) | `p2preach` 0.2.0, the connectivity agent of ADR-026: `natcheck`, `stun-serve`, the relay path (`relay`, `serve` for a gateway behind NAT, `dial` for nodes), hole punching and the `rendezvous` command; every flag, exit codes, privacy |
 | [configuration/compose-reach-test.md](configuration/compose-reach-test.md) | `deploy/compose.reach-test.yml` (TEST ONLY): the relay path in containers with throwaway keys; every key |
 | [configuration/compose-punch-test.md](configuration/compose-punch-test.md) | `deploy/compose.punch-test.yml` and `deploy/Dockerfile.punch-test` (TEST ONLY): two NAT routers, a relay and two agents for the hole-punching test; every service and key |
+| [configuration/compose-punch-python.md](configuration/compose-punch-python.md) | TEST ONLY overlay: the Python node's own dialer as agent-b in the two-NAT punch test (ADR-026 phase 2b) |
 | [configuration/compose-punch-portmap.md](configuration/compose-punch-portmap.md) | `deploy/compose.punch-portmap.yml` (TEST ONLY): overlay with a PCP/NAT-PMP router (miniupnpd) on side A and a symmetric NAT on side B (ADR-026 phase 4); every key |
 | [configuration/compose-punch-rendezvous.md](configuration/compose-punch-rendezvous.md) | `deploy/compose.punch-rendezvous.yml` (TEST ONLY): overlay that removes the relay from the hole-punching test, with a Go rendezvous, the directory as rendezvous and a STUN server (ADR-026 phase 3b); every key |
 | [configuration/compose-egress.md](configuration/compose-egress.md) | `deploy/compose.egress.yml`: the proxy, the web runner (profile `web`), their checks, the two networks and the volumes; every key |
@@ -253,6 +254,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/build-node-macos.md](commands/build-node-macos.md) | `packaging/macos/build.sh`: build, sign, notarise and package the macOS app; every option and variable |
 | [commands/build-node-linux.md](commands/build-node-linux.md) | `packaging/linux/build.sh`: build, test and package the Linux node package; every option and output |
 | [commands/build-node-windows.md](commands/build-node-windows.md) | `packaging/windows/build.ps1`: build, test, sign and package the node installer; every parameter and output |
+| [commands/make-tiny-qwen3moe.md](commands/make-tiny-qwen3moe.md) | `make_tiny_qwen3moe.py`: write a tiny random Qwen3 MoE GGUF test fixture for the sharded runtime |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
@@ -278,7 +280,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/nat-traversal-design.md](features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
 | [features/universal-accounts-design.md](features/universal-accounts-design.md) | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
 | [features/account-service.md](features/account-service.md) | Universal accounts phase A1 (2026-11-17): the Go `p2p-accounts` service: email/password/TOTP accounts, sign-in page with PKCE, rotating refresh tokens, 5-minute Ed25519 tokens per gateway with pairwise ids, admin API, audit log |
-| [features/python-node-reach.md](features/python-node-reach.md) | The Python node's built-in relay dial (ADR-026 phase 2b part 1): `reach.relays` in `node.json` instead of a separate `p2preach dial`; TLS end to end, standard library only |
+| [features/python-node-reach.md](features/python-node-reach.md) | The Python node's built-in relay dial and direct QUIC path through both NATs (ADR-026 phase 2b): `reach` in `node.json` instead of a separate `p2preach dial`; TLS end to end; aioquic optional |
 | [features/gateway-universal-accounts.md](features/gateway-universal-accounts.md) | Universal accounts phase A2a (2026-11-17): the Go gateway accepts account tokens (`GATEWAY_ACCOUNTS_*`), scopes per route, a per-account user key |
 | [features/reach-portmap.md](features/reach-portmap.md) | Router port mapping with PCP and NAT-PMP (ADR-026 phase 4): opt-in `p2preach serve --portmap`, only the punch port, short leases deleted on stop, threat model R9 |
 | [features/reach-rendezvous.md](features/reach-rendezvous.md) | The HTTPS reach rendezvous (ADR-026 phase 3b): hole-punch signaling as a fallback beside the relays, or alone; protocol `/v1/reach/*`, shared vectors, threat model, `p2preach rendezvous`, the Go gateway and hub, the directory |

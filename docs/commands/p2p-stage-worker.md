@@ -150,7 +150,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 
 ## Limitations
 * POSIX only. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
-* Tail stage only, two stages, Qwen2 or Qwen3 (dense) GGUF, greedy decoding (see sharded-inference.md). One device per stage.
+* Tail stage only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding (see sharded-inference.md). One device per stage.
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * No live reload. Restart to pick up a new CRL, trust file or certificate.
 * The ledger relies on the wall clock. Do not step the clock backwards by more than a plan's lifetime (use NTP slewing).

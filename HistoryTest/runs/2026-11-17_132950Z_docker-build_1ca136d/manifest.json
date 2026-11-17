@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b714e0093313512607c9d015a588ce0ff40a7f54846d35eb52a04502d5623e1c",
+   "size": 1542
+  },
+  "command.txt": {
+   "sha256": "7a72cdc2e7cbc6d7f5ba1b214cb23862b6defd3cdf29950df31502320a1ef667",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "606cac1e4f12fa6da2ec43b836abbbf8793cc5186d4ffce631e8b3584fdfaae7",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "a76ffbc4d64c27ac3e655e8a3ce9e85836b92cd4d9c3020ffe70d05e6710a928",
+   "size": 10135
+  },
+  "results/summary.txt": {
+   "sha256": "cfcd47dc391bf1e2ca5d006b989dc0b43ded9c7782d6f8d40bb33abac63840a9",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9a0d43aa8baa44f90fb0c4d19d800ef6c462a68eb29d4d0995cbbc0f88c6b992",
+  "run_id": "2026-11-17_132949Z_docker-pins_1ca136d"
+ },
+ "run": {
+  "area": "docker-build",
+  "branch_or_pr": "587",
+  "collected_utc": "",
+  "commit": "1ca136d85dab8975ea7c39e409151edaa49cc443",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:29:50Z",
+  "dirty": false,
+  "duration_s": 15.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132950Z_docker-build_1ca136d",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependabot 587: docker build deploy/Dockerfile.site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

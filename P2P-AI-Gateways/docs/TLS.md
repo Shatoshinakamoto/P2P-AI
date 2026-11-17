@@ -55,7 +55,7 @@ gateway listener publicly.
 ## Tests and dependencies
 
 TLS negotiation and configuration validation are included in each language's test suite. The shared
-`Rust/tests/fixtures/tls-test-cert.pem` and `Rust/tests/fixtures/tls-test-key.pem` are self-signed test-only material; their private
+`decentralized/gateway-core/tests/fixtures/tls-test-cert.pem` and `tls-test-key.pem` (moved from the retired Rust gateway, ADR-031) are self-signed test-only material; their private
 key is intentionally committed solely to enable deterministic local TLS tests. Never copy them into a deployment.
 
 The Rust gateway adds `axum-server` 0.8.0 with rustls support to serve its existing axum router over HTTPS.

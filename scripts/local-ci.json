@@ -22,7 +22,7 @@
           "env": {"P2P_NODE_GPU_PROBE": "0"},
           "steps": [
             {"venv": true,
-             "requirements": ["P2P-AI-Gateways/Python/requirements.txt", "P2P-AI-Gateways/NodeBridge/requirements.txt", "P2P-AI-Nodes/Python/requirements.txt"],
+             "requirements": ["P2P-AI-Nodes/Python/requirements.txt"],
              "packages": ["pytest==9.2.0"]},
             {"run": ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "scripts/test-all.ps1"]}
           ],
@@ -36,7 +36,7 @@
           "env": {"P2P_NODE_GPU_PROBE": "0"},
           "steps": [
             {"venv": true,
-             "requirements": ["P2P-AI-Gateways/Python/requirements.txt", "P2P-AI-Gateways/NodeBridge/requirements.txt", "P2P-AI-Nodes/Python/requirements.txt"],
+             "requirements": ["P2P-AI-Nodes/Python/requirements.txt"],
              "packages": ["pytest==9.2.0"]},
             {"run": ["bash", "scripts/test-all.sh"]}
           ],

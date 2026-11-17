@@ -1,6 +1,10 @@
 ﻿# Gateway Specification v1 (language-neutral)
 
-Every implementation (Go, Rust, Python, TypeScript) implements exactly this contract.
+The Go gateway (`P2P-AI-Gateways/Go`) implements this contract; it is the only gateway since
+[ADR-031](../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge)
+(2026-11-17). The decentralized gateway's base library (`decentralized/gateway-core`, formerly the TypeScript gateway)
+implements the base API without the Go-only parts. Notes below such as "all four gateways" or "Python, TypeScript and Rust"
+date from before ADR-031: the Python and Rust gateways no longer exist, and the TypeScript notes now describe gateway-core.
 Wire protocols it must respect (read-only, owned by other projects):
 `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md` and `protocol/control/proto/p2p/v1/control.proto`.
 Gateway↔node traffic in this version is HTTP (Ollama-native `/api/chat`), authenticated by enrollment

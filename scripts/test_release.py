@@ -186,7 +186,13 @@ class Products(unittest.TestCase):
         setup = (Path(R.__file__).resolve().parent.parent / "deploy/peer-node/setup.sh").read_text()
         choices = setup.split('case "$o" in base | ', 1)[1].split(")", 1)[0].split(" | ")
         for c in ["base", *choices]:
-            self.assertIn("P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_"), names.values(), c)
+            var = "P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_")
+            if c in R.SETUP_ONLY_SANDBOXES:
+                # Built locally by setup.sh, deliberately not published: must not appear in a release.
+                self.assertNotIn(var, names.values(), c)
+                continue
+            self.assertIn(var, names.values(), c)
+        self.assertTrue(set(R.SETUP_ONLY_SANDBOXES) <= set(choices), "SETUP_ONLY_SANDBOXES names a setup.sh choice")
 
     def test_peer_gateway_archive(self):
         ref = f"ghcr.io/o/p2p-ai-gateway@{DIGEST}"
@@ -435,10 +441,11 @@ class GatewayPresets(unittest.TestCase):
             l.split("=") for l in (root / "deploy/gateway/presets/exec.env").read_text().splitlines()
             if l and not l.startswith("#"))}, "the exec preset must default to admin-only")
 
-    def test_language_gateways_are_release_images(self):
-        for n in ("gateway", "gateway-python", "gateway-rust", "gateway-typescript"):
-            self.assertIn(n, R.IMAGES)
-            self.assertTrue((Path(__file__).resolve().parents[1] / R.IMAGES[n][1]).is_file())
+    def test_go_gateway_is_the_only_gateway_image(self):
+        # ADR-031: the Python, Rust and TypeScript gateway images were removed with their source.
+        self.assertIn("gateway", R.IMAGES)
+        self.assertTrue((Path(__file__).resolve().parents[1] / R.IMAGES["gateway"][1]).is_file())
+        self.assertEqual([], [n for n in R.IMAGES if n.startswith("gateway-")])
 
 
 class Binaries(unittest.TestCase):
