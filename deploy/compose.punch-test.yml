@@ -3,7 +3,8 @@
 #
 #   "internet" wan 198.18.0.0/24 (RFC 2544 benchmark range: not private, never routed on the real internet)
 #     relay       198.18.0.10  p2preach relay, STUN on the same port
-#     router-a    198.18.0.21  NAT for lan-a (MASQUERADE: port-preserving, endpoint-dependent filtering)
+#     router-a    198.18.0.21  NAT for lan-a (MASQUERADE: port-preserving, endpoint-dependent filtering) with a
+#                              home router's firewall (unsolicited packets from the wan side dropped)
 #     router-b    198.18.0.22  NAT for lan-b (PUNCH_TEST_NAT_B_FLAGS=--random-fully makes it symmetric)
 #   lan-a 10.81.1.0/24: netns-a 10.81.1.10 routes through router-a; agent-a (p2preach serve) and web-a
 #     (the stand-in gateway port, busybox httpd on 127.0.0.1:9000) share its network namespace
@@ -72,9 +73,11 @@ services:
     tmpfs: [/run]
     read_only: true
     networks: { wan: { ipv4_address: 198.18.0.21 }, lan-a: { ipv4_address: 10.81.1.2 } }
-    # Inbound traffic with no conntrack entry reaches the router itself, which has no listener: only replies to
-    # what lan-a sent (and punched) get through, like a home router.
-    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.1.0/24 -d 198.18.0.0/24 -j MASQUERADE && exec sleep 2147483647"]
+    # Like a home router's firewall: unsolicited packets from the wan side are dropped, for the router itself and
+    # for the LAN; only replies to what the LAN sent (and punched) get through. The INPUT drop matters: a router
+    # that accepts an early probe to itself keeps a connection-tracking entry for it, and that entry makes its NAT
+    # pick another port for the LAN's own packet to the same peer, so the punch misses (found in the first run).
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.1.0/24 -d 198.18.0.0/24 -j MASQUERADE && iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && exec sleep 2147483647"]
 
   router-b:
     <<: *helper
@@ -84,7 +87,7 @@ services:
     tmpfs: [/run]
     read_only: true
     networks: { wan: { ipv4_address: 198.18.0.22 }, lan-b: { ipv4_address: 10.81.2.2 } }
-    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.2.0/24 -d 198.18.0.0/24 -j MASQUERADE ${PUNCH_TEST_NAT_B_FLAGS:-} && exec sleep 2147483647"]
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.2.0/24 -d 198.18.0.0/24 -j MASQUERADE ${PUNCH_TEST_NAT_B_FLAGS:-} && iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.2.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && exec sleep 2147483647"]
 
   netns-a:
     <<: *helper
