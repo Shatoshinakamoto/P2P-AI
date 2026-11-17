@@ -172,7 +172,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |
-| [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
+| [features/node-manager.md](features/node-manager.md) | **Deprecated 2026-11-17 (use the desktop app).** Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/model-catalog.md](features/model-catalog.md) | Go gateway model catalog: identity by SHA-256 digest, allow-listed registry sources, signed auto-provisioning of attached nodes |
 | [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
 | [features/node-macos-package.md](features/node-macos-package.md) | macOS app of the Python node and Node Manager (Apple Silicon): build, optional Developer ID signing and notarisation, per-user `install.sh`; not yet built on a Mac |

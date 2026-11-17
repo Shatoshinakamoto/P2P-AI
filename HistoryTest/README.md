@@ -164,7 +164,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:43:53 | node-python | `24eb9fd` | pass | [Python node delta_v1 on a real Go gateway](runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:46 | gateway | `6e68237` | pass | [Go gateway vet + full race test suite with MCP exec sessions](runs/2026-11-17_084346Z_gateway_6e68237/RUN.md) |
 | 2026-11-17 08:41:48 | local-ci | `2a606ae` | pass | [local_ci.py unit + end-to-end tests (fake gh, local origin)](runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md) |
+| 2026-11-17 08:41:17 | release | `56e497b` | fail | [Baseline: peer-node sandbox-image test on main](runs/2026-11-17_084117Z_release_56e497b/RUN.md) |
 | 2026-11-17 08:41:09 | desktop | `63c480c` | pass | [Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)](runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) |
+| 2026-11-17 08:41:07 | release | `4e3786b` | partial | [release.py and setup image tests after the deprecation lines](runs/2026-11-17_084107Z_release_4e3786b/RUN.md) |
+| 2026-11-17 08:40:55 | node-manager | `4e3786b` | pass | [Node Manager tests after the deprecation notice](runs/2026-11-17_084055Z_node-manager_4e3786b/RUN.md) |
 | 2026-11-17 08:29:27 | tandemforge | `2a94c32` | pass | [TandemForge desktop: type check, i18n check and build with the Stop button](runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:29:13 | tandemforge | `2a94c32` | fail | [Semgrep again on the e2e scripts after the argv fix](runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:29:00 | reach | `8691cfd` | fail | [Phase 4 router mapping, first PC run of the portmap scenario: mapping works, punch fails](runs/2026-11-17_082900Z_reach_8691cfd/RUN.md) |

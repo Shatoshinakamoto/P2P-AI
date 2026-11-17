@@ -1,5 +1,7 @@
 # deploy/peer-node: lend a computer to a gateway
 
+> **Deprecated (ADR-025 follow-up, 2026-11-17).** This stack is replaced by [`deploy/volunteer`](../volunteer/) and the P2P-AI desktop app and is removed after the next release. It still works and still gets security fixes until then.
+
 A node and its own Ollama, attached to a gateway on another machine. The node calls out to the gateway, so this machine
 opens no port. **Step-by-step guide: [dockers.md section 4](../../dockers.md#4-lend-your-computer-the-peer-node).**
 

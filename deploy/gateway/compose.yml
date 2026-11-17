@@ -1,6 +1,9 @@
 # deploy/gateway/compose.yml -- production "public gateway": the gateway that peer nodes on other
 # machines attach to. Counterpart of deploy/peer-node/compose.yml.
 #
+# DEPRECATED (docs/DECISIONS.md ADR-025 follow-up, 2026-11-17): replaced by deploy/volunteer (--role gateway)
+# and the desktop app; removed after the next release. It still works and gets security fixes until then.
+#
 # Purpose: run the Go gateway alone, with TLS on both of its listeners: the API (8080, for the
 # web app, API clients or a reverse proxy) and the node port (8090, for remote peer nodes).
 # No node, Ollama or web app runs here; nodes bring their own compute.
