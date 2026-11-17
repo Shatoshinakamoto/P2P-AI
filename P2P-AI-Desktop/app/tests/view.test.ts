@@ -21,6 +21,13 @@ test("a node-only computer sees no gateway page; the R2 gateway pages exist for 
   assert.ok(pagesFor("both").filter((p) => ["overview", "jobs", "audit", "containers"].includes(p.id)).every((p) => p.built));
 });
 
+test("the Connectivity page is built and offered in every role (ADR-026 phase 5)", () => {
+  for (const role of ["node", "both", "gateway"] as const) {
+    const c = pagesFor(role).find((p) => p.id === "connectivity");
+    assert.ok(c && c.built && !c.bottom, role);
+  }
+});
+
 test("theme preference is allow-listed", () => {
   assert.equal(readThemePref("dark"), "dark");
   assert.equal(readThemePref("<script>"), "system");

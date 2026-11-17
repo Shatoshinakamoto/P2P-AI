@@ -158,6 +158,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:17:05 | accounts | `babbfc1` | pass | [Real Go gateway accepts tokens from the real account service](runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md) |
 | 2026-11-17 09:15:24 | gateway | `babbfc1` | pass | [Go gateway module, full suite after the schema fix (Go 1.27.4)](runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md) |
 | 2026-11-17 09:12:33 | gateway | `7435590` | fail | [Go gateway module, full test suite with account tokens (Go 1.27.4)](runs/2026-11-17_091233Z_gateway_7435590/RUN.md) |
+| 2026-11-17 09:12:32 | desktop | `e58ac0e` | pass | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)](runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md) |
+| 2026-11-17 09:12:08 | desktop | `25e6672` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)](runs/2026-11-17_091208Z_desktop_25e6672/RUN.md) |
+| 2026-11-17 09:11:51 | desktop | `b26bdac` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke](runs/2026-11-17_091151Z_desktop_b26bdac/RUN.md) |
+| 2026-11-17 09:08:54 | desktop | `412d9d9` | pass | [Security page: core security.rs, two Tauri commands, page and UI smoke](runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md) |
+| 2026-11-17 09:07:36 | desktop | `dc53265` | pass | [Connectivity NAT check live with Docker and the real reach image (PC)](runs/2026-11-17_090736Z_desktop_dc53265/RUN.md) |
+| 2026-11-17 09:06:55 | desktop | `dc53265` | pass | [Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)](runs/2026-11-17_090655Z_desktop_dc53265/RUN.md) |
 | 2026-11-17 09:04:00 | web | `db23e15` | pass | [npm audit of the web app after the Next.js bump](runs/2026-11-17_090400Z_web_db23e15/RUN.md) |
 | 2026-11-17 09:03:28 | web | `db23e15` | pass | [Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6](runs/2026-11-17_090328Z_web_db23e15/RUN.md) |
 | 2026-11-17 09:03:03 | docs | `b09f584` | pass | [Link check of the account service docs](runs/2026-11-17_090303Z_docs_b09f584/RUN.md) |

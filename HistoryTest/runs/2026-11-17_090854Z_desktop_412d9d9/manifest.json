@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "224007ae80c03f932ca1e1fb4dfe5a9a599cab461c97b8733ad8674025e46d06",
+   "size": 1962
+  },
+  "artifacts/security-light.png": {
+   "sha256": "cba5d4c903bd74103c35b1ee98920fd7ef00d8e4c27d3cfcbe31efac3c0db225",
+   "size": 175679
+  },
+  "command.txt": {
+   "sha256": "749c59edb87cd2146b69c839e76deea0f6b4302b064186b55ff94e2c7371a6b3",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "75b676fd807315ce454182304f408484c3f93673f5ef92cc4548dd0a5ecb9e90",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6701ab63745ae7731b665e3c7e32aee5eec720ad3765f9914e77c5066ab02af4",
+   "size": 19078
+  },
+  "projects/input/sec-tests.sh": {
+   "sha256": "71f30e6b8c102891f5a0a19f928939640aa68bfab55b1edceeac81619b307a0b",
+   "size": 464
+  },
+  "results/summary.txt": {
+   "sha256": "7c683acdb967dfbf76800247610853a205f14e703bee451c9085e2d2822985b4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32d46922a28e86f72f25e019204c70f6451233bd051107285d4d496eadcb769e",
+  "run_id": "2026-11-17_085719Z_desktop_4a3de49-2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "412d9d9e9111507db502798dd4bfe4cad5ee73de",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T09:08:54Z",
+  "dirty": false,
+  "duration_s": 18.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090854Z_desktop_412d9d9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop admin port thread: Security tab",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Security page: core security.rs, two Tauri commands, page and UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cd P2P-AI-Desktop; (cd core && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test); (cd app/src-tauri && cargo fmt --check && cargo clippy -- -D warnings && cargo test); cd app && npx tsc --noEmit -p . && npm test && npx vite build && NODE_PATH=$(npm root -g) node tests/ui-smoke.mjs /tmp/claude-0/-home-user/7e404648-0422-58c4-92b1-2eb646c42eb1/scratchpad/shots2

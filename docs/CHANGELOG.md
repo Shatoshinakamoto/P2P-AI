@@ -12,6 +12,31 @@
 - Real gateway with the real account service: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md)). Account service smoke test: 25 of 25 ([run](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md)).
 - `go vet` and `govulncheck` on the whole module with the pinned toolchain: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md)).
 
+## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
+
+### Added
+- Desktop app: the **Connectivity** page, in every role. "Can others reach me?" runs the reach image's NAT check against this setup's relays (public STUN servers only when ticked; the public address hidden until Show), lists the setup's relays and rendezvous, and shows what the gateway's and node's connectivity agents report: relay tunnel, rendezvous, punches, direct and relayed connections, router mapping ([feature](features/desktop-app.md)).
+- `p2p_desktop_core::connectivity`: `.env` allow-lists, the locked-down `docker run` arguments, the `natcheck --json` parser, address masking and the agent log parser ([core](features/desktop-app-core.md#connectivity-connectivity-added-2026-11-17)); Tauri commands `reach_status` and `nat_check`.
+- `core/tests/natcheck_live.rs` (ignored by default, `P2P_LIVE_DOCKER=1`): the NAT check with the real reach image.
+
+### Changed
+- Docs: the desktop app has fifty commands with the Security page (the pages said thirty-nine and forty-two).
+
+### Tests
+- Cloud: core, shell and view tests, UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); after merging the Security page, 58 of 58 ([run](../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md); two earlier tries failed on formatting and a duplicate helper, see their notes).
+- PC: the NAT check live with Docker, 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+
+## 2026-11-17 - Desktop app: Security page
+
+### Added
+- Security page (redesign R3, V10 and V7), for every role: **Run the isolation check** runs this setup's isolation probes again and shows each network's checks; **Outgoing requests** lists what web tools sent through the egress proxy, refused ones marked, with a filter; on a node, the refused commands by reason; with a gateway, a pointer to the Audit log.
+- Core `security.rs` (probe choice from `.env`, fixed probe arguments, fail-closed probe parsing, egress log parsing) and the shell commands `isolation_check` and `egress_log` (48 commands in all).
+
+### Tests
+- Cloud: core and shell fmt, clippy and tests, node unit tests 16 of 16, UI smoke 56 of 56 with two new checks ([run](../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
+
 ## 2026-11-17 - Security to-do sweep, part 2: web app without inline style attributes; Next.js 16.4.6
 
 ### Changed
@@ -77,6 +102,7 @@ Toolkit phase T4 (ADR-019): models could call sandbox tools only in agent runs. 
 
 ### Tests
 - Cloud: `go vet` and `go test ./... -race` of the Go gateway module ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)).
+
 ## 2026-11-17 - Automatic checks again, without GitHub Actions (local-ci)
 
 Pheonix: "We dont have github action usage available. But i have gh logged in on this pc if that helps" (2026-11-17). Every Actions job in all three repositories stops with "recent account payments have failed or your spending limit needs to be increased".
@@ -88,6 +114,7 @@ Pheonix: "We dont have github action usage available. But i have gh logged in on
 ### Tests
 - Cloud: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)).
 - Cloud dry run on the real P2P-AI-IDE repository, main and PR #4: core, webview and supply-chain pass; shell fails as expected without WebKitGTK in the cloud ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)). Tests after the CA/proxy fix: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
+
 ## 2026-11-17 - Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q4a (PCP and NAT-PMP, opt-in, no UPnP-IGD).
@@ -307,6 +334,7 @@ status light takes the lower-right. Guides: [features/branding.md](features/bran
   tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
 - Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
 - Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+
 ## 2026-11-17 - TandemForge runs mission steps on a gateway from the mission view (ADR-028 C4b)
 
 TandemForge PR #158: a mission panel runs the next step on a gateway (agent run on a node copy) and turns the changed
@@ -407,6 +435,7 @@ Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside p
   target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 - `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
   the certificate and the signed registration still use the URL's name.
+
 ## 2026-11-17 - TandemForge routes work to gateway connections (ADR-028 C3)
 
 Changes are in the TandemForge repository (commit `3f41b98`, PR #154); this repository gets the test evidence.
@@ -538,6 +567,7 @@ More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/
 
 ### Tests
 - Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC real window check of every R2 page, 18 of 21 with three findings fixed ([run](../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md)); UI smoke 32 of 32 after the fixes ([run](../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
+
 ## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
 
 Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
@@ -788,6 +818,7 @@ Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the 
 
 ### Tests
 - Link check of the design page, NODE-SPEC, DECISIONS.md and this file: 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
+
 ## 2026-11-16 - Setup and join files fill in the relay for a gateway behind NAT (ADR-026)
 
 A volunteer gateway with no forwarded port is now set up with one option, and node operators get everything from the
@@ -905,6 +936,7 @@ Pheonix's decisions on the two open items of the 2026-11-15 entries below. Guide
 
 ### Dependencies
 - None. `!reset` needs Docker Compose 2.24 or later, which the peer-node stack already needs for `!override` (`compose.host-ollama.os.*.yml`).
+
 ## 2026-11-16 - Desktop app: checks this computer for Docker and Ollama
 
 Restructure step 6 (phase 1) to-do. Guide: [features/desktop-app.md](features/desktop-app.md)
@@ -1588,6 +1620,7 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: l
   ([selftrain-e2e.md](commands/selftrain-e2e.md)). Test evidence:
   [2026-11-14_122626Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122626Z_selftrain_9cfee57/RUN.md),
   [2026-11-14_122856Z_selftrain_9cfee57](../HistoryTest/runs/2026-11-14_122856Z_selftrain_9cfee57/RUN.md).
+
 ## 2026-11-14 - Go gateway: renewed TLS certificates without a restart
 
 ### Changed
@@ -1595,6 +1628,7 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: l
   10 seconds, from the handshake), on the API, node and federation hub listeners. A broken new pair is refused and the
   last good one stays in service. Short-lived certificates no longer need a restart
   ([node-gateway-tls.md](features/node-gateway-tls.md#gateway-certificate-renewal-without-a-restart)).
+
 ## 2026-11-14 - Federation Hub site: project pins
 
 ### Added
@@ -1894,6 +1928,7 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: t
   host skipped the pin. Found by the new backup-pin test.
 - Python and TypeScript nodes: a malformed `tls.pin_sha256` is now a config error at start-up (before, it only made
   every connection fail).
+
 ## 2026-11-12 - The Windows runner in the VM (Windows VM release, part 2b)
 
 ### Added
@@ -1946,6 +1981,7 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: t
 ### Security
 - The Redis URL can no longer turn off TLS certificate checks with `skip_verify` (refused at start-up, and forced
   off in the client). See SECURITY-LOG.
+
 ## 2026-11-12 - Windows sandbox runner (Windows VM release, part 2a)
 
 ### Added
@@ -2012,6 +2048,7 @@ Requested by Pheonix on 2026-11-12 and 2026-11-14 (enterprise-release outline: t
 - Python node: the `model_info` command and the feature `model_info_v1` (`p2pnode/model_info.py`), with the Go node's
   allow-list, the `run_inference` policy, at most two at once and a 4 MiB / 10 s bound on the backend's `/api/show`.
   `Http.json` takes an optional `limit`. `scripts/embed_e2e.py` expects metadata from the Python node too.
+
 ## 2026-11-12 - Windows VM: no VNC server, deny-by-default settings
 
 ### Fixed
