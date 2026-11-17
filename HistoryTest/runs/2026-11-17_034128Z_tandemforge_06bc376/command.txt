@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+semgrep --config p/python --config p/security-audit --metrics=off src/tandemforge/hostrun src/tandemforge/p2pai_node.py

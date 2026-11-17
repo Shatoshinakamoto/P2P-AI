@@ -1,3 +1,19 @@
+## 2026-11-17 - TandemForge process sessions (ADR-028 phase 5a)
+
+Changes are in the TandemForge repository (commit `06bc376`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runners offer `sessions_v1` (policy setting `max_session_s`, default 600 s); its embedded Python
+  node forwards sessions (this repository, PR #528).
+
+### Security
+- SECURITY-LOG 2026-11-17 (process sessions).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6` (end to end, 16/16; `..._033735Z_..._e2874b5` is kept and
+  marked invalid), `..._033932Z_..._06bc376` (suite), `..._034053Z_...` (as an ordinary user), `..._034127Z_...` and
+  `..._034128Z_...` (Bandit, Semgrep), `..._033923Z_...` (desktop type check).
+
 ## 2026-11-17 - Python node forwards process sessions (sessions_v1)
 
 ### Added

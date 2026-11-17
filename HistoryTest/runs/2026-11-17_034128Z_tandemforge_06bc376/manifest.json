@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5964549c71de148e60a225b916eb4723f1f274c72f5c5cf3794419a871c9a81a",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "d2df48751734a365f0aa111c83ccef3b211739b1c6f7f5a0fe23f8ba2692693b",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "494367f31a398e39c08fcd8d2832dc7465c02930e4b60d3cbf0e919f3684b4b9",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "2fa9f4ad6cd7a1699cf5e4be72b61bd83815872c4ed8c067ed280c6d3ea1a6ee",
+   "size": 4105
+  },
+  "results/summary.txt": {
+   "sha256": "6e29a1af9d24760f96ac52170c8022ab5f74eba7a5b21080a4ad2a207a3af5e7",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6d18687b9fd65f0333cd82b0aea285a6e5c0d9b7a935fe1e83e6c950a28d166",
+  "run_id": "2026-11-17_034127Z_tandemforge_06bc376"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "06bc376",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:41:28Z",
+  "dirty": false,
+  "duration_s": 4.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_034128Z_tandemforge_06bc376",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread: phase 5a process sessions",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "semgrep on the host runner with process sessions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
