@@ -341,11 +341,14 @@ func (h *ToolHost) spawn() (*hostProc, bool, error) {
 		return nil, false, err
 	}
 	if err := h.shake(p); err != nil {
-		if !isolate || h.cfg.NetworkIsolation != "auto" {
+		// SECURITY: fall back only when the child never answered initialize (an AppContainer
+		// that cannot reach something the runtime needs). A toolkit that answered and was
+		// refused (wrong server, version, MCP version or manifest) is refused here, so it never
+		// gets a second, unisolated run with network access (fail closed, CWE-636).
+		if !isolate || h.cfg.NetworkIsolation != "auto" || !errors.Is(err, errNoInitialize) {
 			return nil, false, err
 		}
-		// An AppContainer that cannot reach something the runtime needs fails the handshake
-		// rather than the start; "auto" then runs without isolation, and says so.
+		// "auto" then runs without isolation, and says so.
 		log.Printf("workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)")
 		if p, err = h.start(false); err != nil {
 			return nil, false, err
@@ -425,12 +428,15 @@ func (h *ToolHost) run(cmd procHandle, stdin io.WriteCloser, stdout, stderr io.R
 	return p
 }
 
+// errNoInitialize means the child never answered initialize: it did not start or died at once.
+var errNoInitialize = errors.New("workspace tools: the toolkit did not complete initialize")
+
 // handshake runs initialize, notifications/initialized and tools/list and checks the answers.
 func (h *ToolHost) handshake(ctx context.Context, p *hostProc) error {
 	raw, err := p.request(ctx, "initialize", map[string]any{"protocolVersion": mcpProtocolVersion, "capabilities": map[string]any{},
 		"clientInfo": map[string]any{"name": "p2p-ai-node", "version": Version}})
 	if err != nil {
-		return errors.New("workspace tools: the toolkit did not complete initialize")
+		return errNoInitialize
 	}
 	var init struct {
 		ProtocolVersion string `json:"protocolVersion"`

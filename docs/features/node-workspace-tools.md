@@ -1,7 +1,8 @@
 # Node workspace tools (Go and Python nodes, MCP host)
 
 Code: `P2P-AI-Nodes/Go/internal/node/toolhost.go` (the supervisor and MCP client), `toolhost_linux.go` and
-`toolhost_other.go` (process attributes, network namespace), `toolkits.go` (the built-in toolkit and its pinned
+`toolhost_windows.go` (the AppContainer launcher, added 2026-11-17) and `toolhost_other.go` (process attributes,
+network namespace), `toolkits.go` (the built-in toolkit and its pinned
 manifest), `workspace_tool.go` (the signed `workspace_tool` command), `config.go` (`mcp_host`), `node.go` (start,
 stop) and `workspace_sync.go` (dispatch, capabilities); the toolkit itself in
 `P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`server.mjs`, `tools.mjs`, `paths.mjs`, and since 1.1.0 `extract.mjs`, `zip.mjs`,
@@ -80,6 +81,24 @@ The toolkit is started as:
 with the environment `LANG=C.UTF-8 TZ=UTC` and nothing else (on Windows also `SystemRoot`). On Linux the process
 also gets `Pdeathsig` (it dies with the node) and, with `network_isolation` `auto` or `required`, new user and network
 namespaces: it sees only a loopback interface that is down.
+
+On Windows (added 2026-11-17), `network_isolation` `auto` or `required` starts the child in an AppContainer with no
+capabilities (`toolhost_windows.go`), so it can open no connection at all, loopback included:
+
+- The node creates the per-user AppContainer profile `P2PAI.Node.Toolkit` once and grants its SID read and execute
+  on the toolkit folder and modify on `workspace_root` (inheritable ACEs). node.exe is granted read and execute only
+  when it is not already readable by all app packages; a failure there is ignored, because a Node.js installed under
+  `C:\Program Files` is already readable and its ACL cannot be changed without administrator rights.
+- `CreateProcess` gets `SECURITY_CAPABILITIES` (the SID, zero capabilities) and a handle list with only the three
+  pipes. The child starts suspended, joins a job object (`KILL_ON_JOB_CLOSE`, one active process, so it cannot start
+  other programs) and is then resumed.
+- The environment adds `APPDATA`, `LOCALAPPDATA`, `TEMP`, `TMP` and `USERPROFILE` (Windows refuses an AppContainer
+  start without them, error 203), and node.exe gets `--preserve-symlinks --preserve-symlinks-main`. Without these
+  flags, Node's module loader lstat()s every folder from `C:\` down, which an AppContainer may not read (EPERM).
+- With `auto`, an AppContainer start that fails, or a child that never answers `initialize`, is logged and the toolkit
+  runs without the AppContainer. A toolkit that answers and is refused (wrong server, version, MCP version or
+  manifest) is refused at once and never gets a second run outside the AppContainer. With `required`, the node
+  refuses to start the toolkit.
 
 While it runs, the supervisor pings it every 30 seconds; a ping not answered within 5 seconds counts as a hang. When
 it exits or stops answering, calls in flight fail with `unavailable`, the node stops advertising `tools_v1` at once,
@@ -245,7 +264,7 @@ of the Go node's `toolkits/fs-workspace/`. Tests: `tests/test_toolhost.py`.
 - **Same child.** The same Node.js flags, minimal environment, handshake, manifest digest, message size cap, refused
   child requests, sanitized stderr, ping, restart backoff and crash-loop limit. On Linux the child gets an empty
   network namespace (`network_isolation` auto/required, through `os.unshare` before exec) and dies with the node;
-  on Windows it has no console window.
+  on Windows it has no console window (the Python node has no AppContainer launcher yet).
 - **Pinned files.** Python has no `go:embed`, so `toolkit.py` pins the SHA-256 of every toolkit file. The node hashes
   the files before each start and writes the checked bytes, not the files on disk, into a fresh 0700 folder with
   0400 files. A changed file keeps the tools off. The manifest digest is computed with Go's JSON encoding, so the
@@ -268,7 +287,7 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | Reading secrets or other data on the node | Node.js permission model: reads only in the toolkit folder and `workspace_root`, writes only in `workspace_root` (the identity key and token live elsewhere); no child processes, workers, native add-ons or WASI | CWE-200, CWE-250, NIST AC-6 |
 | Code injection | No `eval` or `Function` (`--disallow-code-generation-from-strings`), `__proto__` throws (`--disable-proto=throw`), no dynamic imports, no npm packages | CWE-94, CWE-1321 |
 | Secrets in the environment | The child gets a fixed two-variable environment; nothing is inherited (no `NODE_OPTIONS`, proxies or tokens) | CWE-526 |
-| Network use | On Linux an empty network namespace when allowed (`network_isolation`); the toolkit's code makes no network calls | NIST SC-7 |
+| Network use | On Linux an empty network namespace when allowed (`network_isolation`); on Windows (Go node) an AppContainer with no capabilities, which also limits files to the two granted folders and forbids child processes (job object); the toolkit's code makes no network calls | NIST SC-7, AC-6, CWE-250 |
 | Tampered or swapped toolkit | Code embedded in the node binary, written 0400 into a fresh 0700 folder; protocol, name, version and the SHA-256 of the tool manifest pinned | NIST SI-7, CWE-494, SLSA |
 | Unwanted changes | Write tools refused on a read-only node (by the node and by the toolkit); `expected_sha256` and `must_not_exist` for optimistic checks; case-only name clashes refused | NIST AC-3, CWE-362 |
 | A write to another spelling of an existing name replacing it on a case-insensitive file system (Windows, macOS) | Every path component counts as present only when its folder lists exactly that name (`hasExactName`), so another spelling is "missing" and then refused as a clash, as on Linux; clashes also cover Unicode normalization | CWE-178, CWE-176 |
@@ -316,7 +335,7 @@ Tools are off by default. Turn them on with a Node.js 22.13+ binary:
 | `call_timeout_s` | int | 30 | 1-300 | Longest call. |
 | `max_concurrent` | int | 4 | 1-16 | Calls running at once. |
 | `max_output_bytes` | int | 1048576 | 65536-8388608 | Largest result message; a larger one fails the call and restarts the toolkit. |
-| `network_isolation` | string | `auto` | `auto`, `required`, `off` | `auto`: an empty network namespace on Linux when the kernel allows it, else none (logged). `required`: refuse to start without one (Linux only). `off`: never. Secure choice: `required` on bare-metal Linux. |
+| `network_isolation` | string | `auto` | `auto`, `required`, `off` | `auto`: an empty network namespace on Linux when the kernel allows it, an AppContainer on Windows (Go node), else none (logged). `required`: refuse to start without one (Linux and Windows). `off`: never. Secure choice: `required` on bare-metal Linux and on Windows. |
 
 The workspace limits (`max_file_bytes` 32 MiB, `max_workspace_bytes` 512 MiB, 5000 files) are the node's built-in
 `WorkspaceLimits`, shared with workspace sync.
@@ -432,10 +451,14 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 
 ## 6. Limitations and known risks
 
-- Node.js 22's permission model does not cover the network. Without a network namespace (any non-Linux node, or a
-  container with the default seccomp profile) the toolkit could open connections if its code were changed or
-  exploited; its code opens none. Mitigation: `network_isolation: required` on Linux hosts; the container network
-  elsewhere. TODO(security): restricted token or AppContainer on Windows.
+- Node.js 22's permission model does not cover the network. Without a network namespace or an AppContainer (macOS,
+  the Python node on Windows, or a container with the default seccomp profile) the toolkit could open connections if
+  its code were changed or exploited; its code opens none. Mitigation: `network_isolation: required` on Linux and
+  Windows hosts; the container network elsewhere. TODO(security): a sandbox profile on macOS.
+- Windows AppContainer: an administrator can exempt app containers from the loopback block
+  (`CheckNetIsolation LoopbackExempt`); the node does not do this, and an exemption for `P2PAI.Node.Toolkit` would
+  let the toolkit reach local services. The ACEs granted to the profile's SID stay on the toolkit and workspace
+  folders after the node stops (they name only that SID).
 - The toolkit runs as the node's own user. The permission model keeps it out of the node's key and token files, but
   a flaw in Node.js's permission model would not. A separate user needs root or a second container (planned with the
   image work).
@@ -474,7 +497,9 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 | `the toolkit's tool manifest does not match its pinned digest` | The binary and toolkit do not match (a modified build). Rebuild the node from a clean checkout. |
 | `workspace_root and the temporary folder must not contain ',' or '*'` | Move `workspace_root`, or set `TMPDIR` to a folder without those characters. |
 | Log `network isolation unavailable here; running the toolkit without it` | Normal in Docker. Use `required` only on hosts that allow user namespaces. |
-| `network_isolation "required" is only supported on Linux` | Use `auto` or `off` on Windows and macOS. |
+| `network_isolation "required" is only supported on Linux and Windows` | Use `auto` or `off` on macOS. |
+| Windows log `cannot start the toolkit in an AppContainer: <step>: error N` | Error 5 on `workspace root`: the node's user cannot change that folder's ACL; give it a folder it owns. Error 203: an old build without the folder variables; update the node. |
+| Windows toolkit log `EPERM: operation not permitted, lstat 'C:\'` | An old build without `--preserve-symlinks-main`; update the node. |
 | Calls answer `unavailable` "the workspace is busy" | A copy, delta or another call of that workspace is running; retry. |
 | Calls answer `deadline_exceeded` | The tool took longer than `timeout_ms` or `call_timeout_s`; narrow the search or raise the timeout. |
 | Python node: `a toolkit file does not match its pinned digest` | The files under `p2pnode/toolkits/fs_workspace/` were changed; reinstall the node or restore them from the release. |

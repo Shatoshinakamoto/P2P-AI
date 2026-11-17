@@ -13,12 +13,16 @@ package node
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"io"
+	"log"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -183,5 +187,43 @@ func TestToolHostAppContainerRequired(t *testing.T) {
 	r, _ := call(t, h, "net", map[string]any{"port": ln.Addr().(*net.TCPAddr).Port}, 10*time.Second)
 	if r == nil || r.Structured["connected"] == true || accepted.Load() != 0 {
 		t.Fatalf("toolkit in the AppContainer reached loopback: %v", r)
+	}
+}
+
+// lockedBuf is a log sink that is safe for the supervisor's goroutines.
+type lockedBuf struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuf) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+func (l *lockedBuf) String() string { l.mu.Lock(); defer l.mu.Unlock(); return l.b.String() }
+
+// TestToolHostAutoRefusalNoFallback checks that a toolkit refused at the handshake (wrong
+// version) under "auto" is not started a second time outside the AppContainer.
+func TestToolHostAutoRefusalNoFallback(t *testing.T) {
+	bin := nodeForTests(t)
+	wm := toolWM(t)
+	kit := fakeKit(t, "", "fake-kit")
+	kit.Version = "1.0.0" // the fake server answers 9.9.9
+	var buf lockedBuf
+	log.SetOutput(&buf)
+	defer log.SetOutput(os.Stderr)
+	cfg := toolCfg(bin)
+	cfg.NetworkIsolation = "auto"
+	h, err := NewToolHost(cfg, wm, kit)
+	if err == nil {
+		h.Close()
+		t.Fatal("a toolkit with the wrong version started")
+	}
+	if !strings.Contains(err.Error(), "not the expected server or version") {
+		t.Fatalf("error: %v", err)
+	}
+	if strings.Contains(buf.String(), "running it without") {
+		t.Fatalf("refused toolkit was retried without isolation:\n%s", buf.String())
 	}
 }
