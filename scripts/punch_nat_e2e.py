@@ -184,8 +184,12 @@ def portmap_rules(run: Run) -> list[str] | None:
     r = run.dc("exec", "-T", "router-a", "nft", "list", "chain", "inet", "filter", "prerouting_miniupnpd", timeout=60)
     if r.returncode != 0:
         return None
-    return [("udp" if " udp " in f" {ln} " else "tcp" if " tcp " in f" {ln} " else "other")
-            for ln in r.stdout.splitlines() if "dnat" in ln]
+    # nft prints the protocol match as the raw IP header byte: "@nh,72,8 0x11" is UDP (17), "0x6" TCP (6).
+    def proto(ln: str) -> str:
+        if " udp " in f" {ln} " or "@nh,72,8 0x11 " in ln:
+            return "udp"
+        return "tcp" if " tcp " in f" {ln} " or "@nh,72,8 0x6 " in ln else "other"
+    return [proto(ln) for ln in r.stdout.splitlines() if " dnat " in f" {ln} " and "10.81.1.10:" in ln]
 
 
 def rendezvous_checks(run: Run, name: str, gid: str) -> None:
