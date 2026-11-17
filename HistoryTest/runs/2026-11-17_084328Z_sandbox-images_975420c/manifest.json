@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd739666f151b3394a2ee7aebc9f5fab1f2e40fa6d99a2c99cc4c738fd2491c3",
+   "size": 2004
+  },
+  "command.txt": {
+   "sha256": "86b539281e773666d73fc04c5924fcd8771693c1691cb174bbc8e6c0ccce4df6",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "b91e7debe948de6777f5f61f146c430e888285e7c44a22d509a47a5f092fe5c3",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "b3cb23999c2150c9861380d46cc66b6a1231149b5024270e489a0a759da3ce5c",
+   "size": 2008
+  },
+  "projects/input/Dockerfile.desktop-commander-debian12": {
+   "sha256": "993362b4de59cce49a8a8a063f0845c5cacb932744e098b6570efaf3c98e07e4",
+   "size": 11240
+  },
+  "projects/input/Dockerfile.dev-all-debian12": {
+   "sha256": "20e8985b113b4fa4590b28eee458bef6a47dbdaf1aa42d73259cc7a0535f82a6",
+   "size": 11903
+  },
+  "projects/input/build.sh": {
+   "sha256": "4ccffa1edf84ba56194e98e02d38ff7ac6822851ffe6ea7f01a73e6ebb33058d",
+   "size": 482
+  },
+  "projects/input/dc.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "434de47861ff7642444704041b83a3b5b7932dd622492adf3eded3f6f72b1cd4",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd804befb77562aa189d4071e4436241ac9ea56e4290c4efd12ab8bbfde53c5b",
+  "run_id": "2026-11-17_084117Z_release_56e497b"
+ },
+ "run": {
+  "area": "sandbox-images",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "975420cda5447fa921ede1da732f1435aabe32d9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:43:28Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084328Z_sandbox-images_975420c",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud build of sandbox-desktop-commander-debian12",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

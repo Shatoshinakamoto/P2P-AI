@@ -1,0 +1,16 @@
+test_malformed_is_review_never_allowed (__main__.Evaluate.test_malformed_is_review_never_allowed) ... ok
+test_or_takes_the_best_and_and_the_worst (__main__.Evaluate.test_or_takes_the_best_and_and_the_worst) ... ok
+test_simple_ids (__main__.Evaluate.test_simple_ids) ... ok
+test_known_texts (__main__.Fingerprint.test_known_texts) ... ok
+test_aliases_and_slash (__main__.Normalise.test_aliases_and_slash) ... ok
+test_hostile_text_is_reduced_to_tokens (__main__.Normalise.test_hostile_text_is_reduced_to_tokens) ... ok
+test_length_capped (__main__.Normalise.test_length_capped) ... ok
+test_reads_lockfile_v3 (__main__.NpmCollector.test_reads_lockfile_v3) ... ok
+test_accepted_exception (__main__.Policy.test_accepted_exception) ... ok
+test_markdown_escape (__main__.Policy.test_markdown_escape) ... ok
+test_requirements_pattern (__main__.Policy.test_requirements_pattern) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.002s
+
+OK

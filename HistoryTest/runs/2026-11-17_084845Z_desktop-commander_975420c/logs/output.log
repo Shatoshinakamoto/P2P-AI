@@ -1,0 +1,25 @@
+PASS: all 1 node + runner pairs attach
+PASS: a throw-away key
+PASS: a project with three committed files
+PASS: the project is copied to the node with the Desktop Commander runner
+PASS: the four dc tools are listed
+PASS: dc_read_file reads a source file
+PASS: dc_read_file reads the text of a PDF
+PASS: dc_list_directory lists the snapshot
+PASS: dc_get_file_info gives the line count
+PASS: dc_search finds text in files
+PASS: dc_search finds files by name
+PASS: answers show workspace paths, not the runner's folders
+PASS: a path outside the workspace is refused
+PASS: the server's URL mode is refused
+PASS: an upstream-only argument is refused
+PASS: the server's write tool is not a tool here
+PASS: the server's process tool is not a tool here
+== runner 0 log (last 5 lines)
+    2026/11/17 08:49:28 sandbox: job tool-5f4ede6d249c45bb succeeded in 1044 ms (1 steps)
+    2026/11/17 08:49:29 sandbox: job tool-576ecf4d0e81e606 succeeded in 1043 ms (1 steps)
+    2026/11/17 08:49:30 sandbox: job tool-1648462495db8942 succeeded in 1172 ms (1 steps)
+    2026/11/17 08:49:32 sandbox: job tool-adcc6c78eb8edd6f succeeded in 1073 ms (1 steps)
+    2026/11/17 08:49:33 sandbox: job tool-9eba0ad67b1c1778 succeeded in 996 ms (1 steps)
+
+17/17 checks passed

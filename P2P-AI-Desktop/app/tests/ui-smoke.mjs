@@ -150,6 +150,11 @@ function mock(optionsText) {
           { time: "2026-11-17T08:00:03.000000000Z", kind: "get", host: "<img src=x onerror=alert(3)>", outcome: "refused:bad_host", refused: true, bytes_up: 0, bytes_down: 0, ms: 0 },
           { time: "2026-11-17T08:00:02.000000000Z", kind: "get", host: "10.0.0.1", outcome: "refused:private_address", refused: true, bytes_up: 0, bytes_down: 0, ms: 1 },
           { time: "2026-11-17T08:00:00.100000000Z", kind: "connect", host: "example.org", outcome: "ok", refused: false, bytes_up: 517, bytes_down: 4096, ms: 120 }] };
+        // The Network page (R6): a remote gateway with a pinned certificate, a hostile node name and one dropped value.
+        case "node_link": return { node_error: "",
+          link: { has_node: true, gateway_id: "volunteer-gw", address: "https://gw.example.org:8090", path: "remote", tls: "pin",
+            pin_short: "abcdef0123456789", node_name: "<i>alice</i>", node_scale: 2, notes: ["P2P_NODE_TLS_PIN_SHA256 in .env is not 64 hex characters, so it is not shown"] },
+          node: { peer_id: "p-9f21c0", mode: "inference", registered: false, version: "0.9.0", cpu_cores: 16, ram_gb: 8, gpus: [], loaded: [], counters: [], active_jobs: 0 } };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -416,6 +421,21 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Show every request" }).click();
     assert.equal((await calls()).filter((c) => c.cmd === "isolation_check").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
     if (scheme === "light") await page.screenshot({ path: join(shots, "security-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6)`, async () => {
+    await page.getByRole("button", { name: "Network", exact: true }).click();
+    await page.getByRole("heading", { name: "The gateway your node works for" }).waitFor();
+    await page.getByText("https://gw.example.org:8090").waitFor();
+    await page.getByText("not joined yet", { exact: false }).waitFor();
+    await page.getByText("pinned fingerprint abcdef0123456789", { exact: false }).waitFor();
+    await page.getByText("<i>alice</i> (2 node containers)").waitFor();
+    await page.getByText("is not 64 hex characters", { exact: false }).waitFor();
+    // SECURITY: names from .env are text, never markup (CWE-79).
+    assert.equal(await page.locator("main i").count(), 0);
+    assert.equal(await page.getByRole("heading", { name: "Network map" }).count(), 0, "a node-only computer has no gateway map");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "network-node-light.png"), fullPage: true });
+    await page.getByRole("main").getByRole("button", { name: "Connectivity" }).click();
+    await page.getByRole("heading", { name: "Connectivity" }).first().waitFor();
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
@@ -717,6 +737,20 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("heading", { name: "Refused admin requests" }).waitFor();
     assert.equal(await page.getByRole("heading", { name: "Commands your node refused" }).count(), 0);
     assert.equal((await calls()).filter((c) => c.cmd === "node_activity").length, before, "no node is asked");
+  });
+  await check(`${scheme}: Gateway: Network map shows hub, this gateway, member gateways and nodes; hostile names stay text (R6)`, async () => {
+    await page.getByRole("button", { name: "Network", exact: true }).click();
+    const map = page.getByRole("group", { name: "Network map" });
+    await map.getByText("This gateway").waitFor();
+    await map.getByText("Hub hub-9").waitFor();
+    await map.getByText("Nodes: 1 of 2 online").waitFor();
+    await map.getByText("<b>bold</b>").waitFor();
+    await map.getByText("lab <em>west</em>").waitFor();
+    assert.equal(await page.locator("main b, main em").count(), 0, "names are text, never markup (CWE-79)");
+    assert.equal(await page.getByRole("heading", { name: "The gateway your node works for" }).count(), 0, "a gateway-only computer has no node link");
+    if (scheme === "dark") await page.screenshot({ path: join(shots, "network-map-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: "Open Federation" }).click();
+    await page.getByRole("heading", { name: /hub/i }).first().waitFor();
   });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();

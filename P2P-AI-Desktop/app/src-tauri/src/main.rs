@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-eight commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fifty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -36,8 +36,8 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, connectivity, control, current, experimental_control, federation, gwsettings, host,
-    insight, issue, keys, node_local, observe, security, setup_info, Admin, Attached, Catalog,
-    Current, JoinFile, KeyRow, Request,
+    insight, issue, keys, network, node_local, observe, security, setup_info, Admin, Attached,
+    Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -765,6 +765,60 @@ async fn egress_log(dir: String) -> Result<security::EgressLog, String> {
     .map_err(|_| "reading the egress log stopped unexpectedly".to_string())
 }
 
+/// The node's gateway link and whether the node is joined now (Network page, redesign R6).
+#[derive(Serialize)]
+struct NodeLinkView {
+    link: network::NodeLink,
+    node: Option<node_local::NodeStatus>,
+    /// Why the node could not be asked, in plain words; empty otherwise.
+    node_error: String,
+}
+
+/// Which gateway this computer's node works for, how it reaches it, and whether it is joined (Network page).
+/// Read-only: `.env` (read like in `current_setup`) and the node's loopback `/status` through the node container.
+///
+/// Security: every `.env` value passes a shape allow-list in core network.rs and the address is cut to scheme, host
+/// and port (CWE-20, CWE-200); the status probe is the fixed one from core node_local.rs on our project only
+/// (CWE-78, CWE-88, NIST AC-6); its answer is cleaned and capped there (CWE-117, CWE-400).
+#[tauri::command]
+async fn node_link(dir: String) -> Result<NodeLinkView, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let link = network::link_from_env(&read_env(&d));
+        if !link.has_node {
+            return NodeLinkView {
+                link,
+                node: None,
+                node_error: String::new(),
+            };
+        }
+        let mut cmd = compose_cmd(&d);
+        // The Ollama address is not used by the status probe; the default only fills the argument.
+        cmd.args(node_local::exec_args(
+            node_local::Probe::Status,
+            "http://ollama:11434",
+        ));
+        let (node, node_error) = match output_ok(cmd).map(|b| node_local::parse_status(&b)) {
+            Ok(Some(st)) => (Some(st), String::new()),
+            Ok(None) => (
+                None,
+                "the node answered, but not with its status".to_string(),
+            ),
+            Err(_) => (
+                None,
+                "the node container is not running or not answering; press Start".to_string(),
+            ),
+        };
+        NodeLinkView {
+            link,
+            node,
+            node_error,
+        }
+    })
+    .await
+    .map_err(|_| "the node check stopped unexpectedly".to_string())
+}
+
 /// What this computer's own node and its Ollama report (Models page and Home, redesign R3): the node's loopback
 /// status, the models Ollama holds and the ones in memory, each asked through the node container with a fixed URL.
 /// Each part fails on its own and says why. Read-only.
@@ -1445,6 +1499,7 @@ fn main() {
             node_activity,
             isolation_check,
             egress_log,
+            node_link,
             setup_details,
             reveal_secret,
             gateway_settings,
