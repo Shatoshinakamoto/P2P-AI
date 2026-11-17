@@ -1279,7 +1279,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/desktop-commander-stack-e2e.md](docs/commands/desktop-commander-stack-e2e.md) | `scripts/desktop_commander_stack_e2e.py`: the `dc_*` tools on a real Go gateway, node and Desktop Commander runner (PDF read, search, refusals) |
 | [commands/test-matrix-stack-e2e.md](docs/commands/test-matrix-stack-e2e.md) | `scripts/test_matrix_stack_e2e.py`: `test_matrix` on a real Go gateway with one Go node and runner per Linux image (per-environment results, a distribution-only failure, a changed copy) |
 | [commands/shell-session-stack-e2e.md](docs/commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
-| [commands/tandemforge-gateway-mission-e2e.md](docs/commands/tandemforge-gateway-mission-e2e.md) | `scripts/tandemforge_gateway_mission_e2e.py`: TandemForge missions on a real Go gateway, Go node and sandbox runner (only tracked files without secrets sent, tests in the sandbox, fix back for review, reuse and clean-up) |
+| [commands/tandemforge-gateway-mission-e2e.md](docs/commands/tandemforge-gateway-mission-e2e.md) | `scripts/tandemforge_gateway_mission_e2e.py`: TandemForge missions on a real Go gateway, Go node and sandbox runner (only tracked files without secrets sent, tests in the sandbox, fix back for review, reuse and clean-up); `--ui` also clicks through TandemForge's gateway panel in Chromium, Stop included |
 | [configuration/deploy-compose.md](docs/configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](docs/features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
 | [features/mfa.md](docs/features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |
@@ -12869,6 +12869,27 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+#### Sign-ins and keys (`setup_info`, added 2026-11-17)
+
+`setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
+`WEBSITE_ADMIN_EMAIL` when `compose.website.yml` is in `COMPOSE_FILE`; gateway API, `P2P_GATEWAY_ID` and
+`https://P2P_PUBLIC_HOST:8090` with the gateway profile; the joined gateway for a node; node name and models; the
+Windows VM user) and one row per secret file it should have made or that exists, with no value. Each value is cleaned
+of control characters and cut to 300 characters. `setup_info::read_secret(dir, id)` reads one secret for Show or Copy:
+
+| id (file in `secrets/`) | Shown | Made when |
+|---|---|---|
+| `website_admin_password` | yes | Website |
+| `admin_key` | yes | gateway profile |
+| `enroll_token` | yes | gateway profile |
+| `windows_password` | yes | Windows VM |
+| `signing_key` | never | gateway profile |
+| `website_data_key` | never | Website |
+
+The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
+errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
+(46 commands in all).
+
 #### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -12972,6 +12993,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ### 8. Test evidence
+
+* `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
 * `node_local` (2026-11-17): unit tests for the fixed probe arguments, the `.env` address allow-list and the bounded, cleaned parsers, including the activity list ([run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)).
 
@@ -13195,8 +13218,20 @@ a local Ollama first and otherwise gets the bundled one. The check runs `docker 
 
 **Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
 role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read
-back from `.env`. Change what you need, tick **Replace the existing setup files** and press **Set up**. A node must
-import its join file again (the token is never read back). Other settings show their defaults.
+back from `.env`. Since 2026-11-17 it also reads back the **Website** box and its admin e-mail, the browser and
+Docker-tests boxes, and the **Windows VM** with its version, memory, CPUs, disk and toolkits (on when their compose
+file is in `COMPOSE_FILE`), so Set up again with Replace no longer drops the website. Change what you need, tick
+**Replace the existing setup files** and press **Set up**. A node must import its join file again (the token is never
+read back). Other settings show their defaults.
+
+**Sign-ins and keys (added 2026-11-17).** Below the log, the Setup page lists what setup made for this computer:
+the website's address and admin e-mail, the gateway API address, gateway id and address for nodes, the node's name and
+models, the Windows VM user, and the secrets: **Website admin password**, **Gateway admin key**, **Node enrollment
+token** and **Windows VM password**. A secret is masked until you press **Show** and hides again after 30 seconds or
+on **Hide**; **Copy** puts it on the clipboard without showing it. The gateway's signing key and the website's data
+key are listed as "never shown": nobody types them anywhere, but back up the `secrets` folder, because without the
+data key the website's stored data cannot be read. A secret setup should have made but did not says "not made yet:
+run Set up". The list is read again after Open and after Set up, or with **Refresh**.
 
 **Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
 volunteers** box writes one file per volunteer: type where to save it (a new name, for example
@@ -13271,6 +13306,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
+
+* Sign-ins and keys and the wider .env read-back (2026-11-17): core, shell, UI smoke 52 of 52 ([run](HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)). Not yet run against a real setup folder on the PC.
 
 * Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
 
@@ -27795,6 +27832,8 @@ Client side C4b (mission view; TandemForge commit `9cea02c`, PR #158): [suite at
 
 Client side C4c (real gateway, Go node and sandbox runner; TandemForge commit `86330e2`): [real stack, 14 passed, 0 failed](HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md) ([command](docs/commands/tandemforge-gateway-mission-e2e.md)), [suite, 906 passed, 6 skipped](HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md), [Bandit, no issues](HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md), [Semgrep, 0 findings](HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md), [Bandit on the script, one triaged false positive](HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
 
+Client side C4 follow-up (Stop button and a browser click-through; TandemForge commits `73a7764`, `2a94c32`): [browser + real stack at 73a7764, fail: a Stop before the gateway run existed was not recorded, fixed in 2a94c32](HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md), [browser + real stack at 2a94c32, 36 passed, 0 failed, with screenshots](HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [again after the key moved out of argv, 36 passed](HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md), [suite, 911 passed, 6 skipped](HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md), [Bandit and Semgrep, triaged; Semgrep found the key in argv](HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md), [Semgrep after the fix, one accepted false positive](HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md), [type check, i18n, build](HistoryTest/runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md).
+
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).
 
@@ -39445,17 +39484,21 @@ On Windows (cmd), use `set NAME=value` for each variable instead of `export`. Fo
 Real-stack check of TandemForge missions on a gateway (ADR-028 client side, phase C4c,
 [../features/tandemforge-interop.md](docs/features/tandemforge-interop.md)). TandemForge's mission client
 (`tandemforge/p2pai_missions.py`) runs against this checkout's Go gateway, Go node and sandbox runner, with a scripted
-test-only model. Added 2026-11-17.
+test-only model. Added 2026-11-17; `--ui` (browser click-through of TandemForge's gateway panel, with Stop) added
+the same day. The browser part is in `scripts/tandemforge_gateway_mission_ui.mjs`.
 
 ### Synopsis
 
 ```
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge PATH [--python PY] [--image REF] [--no-build] [--keep]
+                                                  [--ui [--shots DIR]]
 ```
 
 Linux only (the node shares a Unix socket with the runner container). Needs Go, Docker, Node.js 22.13+ (the node's
 workspace tool host), git, Python 3.10+, and a TandemForge checkout whose Python dependencies (`httpx`, `fastapi`)
-are installed in `--python`. Runs as a normal user that may use Docker, or as root; no `sudo`.
+are installed in `--python`. With `--ui` also: TandemForge's built UI (`npx vite build` in `apps/desktop`, so
+`apps/desktop/dist/index.html` exists), its backend dependencies (`uvicorn`) in `--python`, and Playwright for Node.js
+with Chromium. Runs as a normal user that may use Docker, or as root; no `sudo`.
 
 ### Options
 
@@ -39466,13 +39509,20 @@ are installed in `--python`. Runs as a normal user that may use Docker, or as ro
 | `--image` | image reference | `p2p-ai/sandbox:dev` | The runner image |
 | `--no-build` | none | off (build) | Use the image as it is instead of building `deploy/Dockerfile.sandbox` first |
 | `--keep` | none | off | Keep the work folder and the runner container `p2p-tf-mission-e2e-<pid>` |
+| `--ui` | none | off | Also start TandemForge's backend with its built UI and click through the mission's gateway panel in Chromium |
+| `--shots` | folder | none | With `--ui`: save the screenshots (`01-local-only.png` ... `05-stopped.png`, `99-failed.png` on a failure) there |
 | `-h`, `--help` | none | | Print the help |
 
-The script also starts itself with `--mock-ollama PORT` (the scripted model) and `--client WORK URL KEY` (the
-TandemForge side); those are internal. No environment variable is read; the TandemForge side gets
-`PYTHONPATH` and `TANDEMFORGE_P2PAI_CONNECTIONS_DIR` (inside the work folder) from the script. Security of `--keep`:
-the work folder (0700) keeps the run's throw-away admin key, enrollment token, node key and gateway key until you
-delete it; they are valid only for the loopback gateway of that run.
+The script also starts itself with `--mock-ollama PORT` (the scripted model) and `--client WORK URL KEY_FILE` (the
+TandemForge side); those are internal. The browser script takes one argument, its owner-only JSON config. No
+environment variable is read, except that `--ui` passes `NODE_PATH` and `PLAYWRIGHT_BROWSERS_PATH` on to the browser
+script so it finds Playwright and Chromium. The TandemForge side gets `PYTHONPATH` and
+`TANDEMFORGE_P2PAI_CONNECTIONS_DIR` (inside the work folder); with `--ui` the TandemForge backend gets
+`TANDEMFORGE_HOST`/`_PORT` (loopback, free port), `TANDEMFORGE_DB` (in the work folder), `TANDEMFORGE_SEED_DEMO=0`,
+`TANDEMFORGE_FRONTEND_DIST`, a per-run `TANDEMFORGE_API_TOKEN`, its own connections folder and `OLLAMA_BASE_URL`
+(the scripted model). Security of `--keep`:
+the work folder (0700) keeps the run's throw-away admin key, enrollment token, node key, gateway key and (with
+`--ui`) TandemForge token until you delete it; they are valid only for the loopback services of that run.
 
 ### What it does
 
@@ -39489,7 +39539,13 @@ delete it; they are valid only for the loopback gateway of that run.
      the tests passed in the node's sandbox, the change set holds the fix, the project on disk is unchanged, and the
      caps counted the mission;
    - a follow-up mission reuses the gateway project, and clean-up a day later deletes it.
-5. The script checks that the `.env` value is in no file the gateway stored, prints `SUMMARY: N passed, M failed`,
+5. With `--ui`: TandemForge's backend starts on loopback with its built UI and a per-launch token, and Chromium
+   (cookie as the desktop shell sets it) checks: API calls without the token are refused; the panel offers no
+   gateway while the project is "this computer only"; on "my gateways" the preview says 3 tracked files and lists
+   `.env` as left out, Load models fills the list from the gateway, Run shows the step running, then the edits
+   waiting for review and the summary, with the project unchanged; a second step (the scripted model now waits) is
+   stopped with Stop, the panel shows Stopped, and the run is `cancelled` on the gateway; no page errors.
+6. The script checks that the `.env` value is in no file the gateway stored, prints `SUMMARY: N passed, M failed`,
    stops everything and removes the folder and the container (unless `--keep`).
 
 The scripted model reads `src/app.py`, writes the fix, runs `run_tests` with `unittest`, then answers. It proves the
@@ -39509,6 +39565,10 @@ python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge 
 # Reuse a runner image you already built.
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build
 
+# Also click through TandemForge's gateway panel in Chromium and keep the screenshots.
+(cd ../TandemForge/apps/desktop && npx vite build)
+python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build --ui --shots /tmp/tf-ui-shots
+
 # Keep the logs to debug a failure (delete the folder and the container afterwards).
 python3 scripts/tandemforge_gateway_mission_e2e.py --tandemforge ../TandemForge --no-build --keep
 ```
@@ -39518,9 +39578,14 @@ If Docker Hub answers 429 while building the runner image, start Docker with a r
 
 ### Security
 
-Every listener is on loopback with an ephemeral port; keys are per run (CSPRNG), never printed; children get an
-environment built from scratch (CWE-526) and argument lists, never a shell (CWE-78); the runner has no network. The
-scripted model is test-only.
+Every listener is on loopback with an ephemeral port; keys and the TandemForge token are per run (CSPRNG), never
+printed, and reach children through owner-only files, never argv (CWE-214); children get an environment built from
+scratch (CWE-526) and argument lists, never a shell (CWE-78); the runner has no network. The scripted model is
+test-only. The TandemForge backend under `--ui` uses its own database and connections folder in the work folder, so
+your own TandemForge data is never read or changed.
+
+The served UI has no deep-link fallback (`/autopilot` answers 404 from the backend), so the browser script opens
+`/` and uses the sidebar, as a person would.
 
 
 <!-- source: docs/commands/test-matrix-stack-e2e.md -->

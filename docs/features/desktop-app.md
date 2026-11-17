@@ -204,8 +204,20 @@ a local Ollama first and otherwise gets the bundled one. The check runs `docker 
 
 **Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
 role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read
-back from `.env`. Change what you need, tick **Replace the existing setup files** and press **Set up**. A node must
-import its join file again (the token is never read back). Other settings show their defaults.
+back from `.env`. Since 2026-11-17 it also reads back the **Website** box and its admin e-mail, the browser and
+Docker-tests boxes, and the **Windows VM** with its version, memory, CPUs, disk and toolkits (on when their compose
+file is in `COMPOSE_FILE`), so Set up again with Replace no longer drops the website. Change what you need, tick
+**Replace the existing setup files** and press **Set up**. A node must import its join file again (the token is never
+read back). Other settings show their defaults.
+
+**Sign-ins and keys (added 2026-11-17).** Below the log, the Setup page lists what setup made for this computer:
+the website's address and admin e-mail, the gateway API address, gateway id and address for nodes, the node's name and
+models, the Windows VM user, and the secrets: **Website admin password**, **Gateway admin key**, **Node enrollment
+token** and **Windows VM password**. A secret is masked until you press **Show** and hides again after 30 seconds or
+on **Hide**; **Copy** puts it on the clipboard without showing it. The gateway's signing key and the website's data
+key are listed as "never shown": nobody types them anywhere, but back up the `secrets` folder, because without the
+data key the website's stored data cannot be read. A secret setup should have made but did not says "not made yet:
+run Set up". The list is read again after Open and after Set up, or with **Refresh**.
 
 **Gateway view: join files.** With the Gateway or Node and gateway role, after Set up and Start, the **Join files for
 volunteers** box writes one file per volunteer: type where to save it (a new name, for example
@@ -280,6 +292,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
+
+* Sign-ins and keys and the wider .env read-back (2026-11-17): core, shell, UI smoke 52 of 52 ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)). Not yet run against a real setup folder on the PC.
 
 * Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](../../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](../../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
 
