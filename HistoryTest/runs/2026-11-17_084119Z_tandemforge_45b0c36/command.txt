@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+env PYTHONPATH=src:. /tmp/claude-0/tfvenv/bin/python -m pytest -q -p no:cacheprovider tests

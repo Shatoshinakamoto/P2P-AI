@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b25a1ceb7b24a38b91f14c925875af869d69a78a0ccc5b9c9a8c1f983d8b0879",
+   "size": 1768
+  },
+  "command.txt": {
+   "sha256": "52a2d55f1fedcfc4bfcee568337aa545088bafd9afcddc4a68b0716ae48fdfb8",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "498355940ad7b59fd0fd1f6a274c5c1ae90733ce54f3f0f829ca8e72aa3331be",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "3c858157e97772d128a824cb158608590bb0fab36e9142d3106f2a678c4e21cc",
+   "size": 36496
+  },
+  "results/summary.txt": {
+   "sha256": "bed464834dbc9a537a661854bc087eccad75e846d8d607c224d44695b06b4bf8",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "080e7ebe577db17b669dc92d4621cb4d5c8943b83f896ebab03052aa4ab31c08",
+  "run_id": "2026-11-17_085404Z_decentralized-protocol_dbacfaa"
+ },
+ "run": {
+  "area": "decentralized-gateway",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "dbacfaadf5286d3b268a2361cb7e3cd3911af763",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:54:06Z",
+  "dirty": false,
+  "duration_s": 34.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085406Z_decentralized-gateway_dbacfaa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

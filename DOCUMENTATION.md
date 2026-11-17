@@ -11880,7 +11880,7 @@ All routes answer 404 while `DGW_ACCOUNTS` is off.
 ### 3. How it is secure
 | Threat | Control | Reference |
 |---|---|---|
-| Stolen accounts file | scrypt N=2^17, r=8, p=1, 16-byte salt per password; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
+| Stolen accounts file | scrypt N=2^17, r=8, p=1, or with `DGW_ACCOUNTS_HASH=pbkdf2` PBKDF2-HMAC-SHA-256 with 600000 iterations (FIPS deployments, SP 800-132); 16-byte salt per password; a stored PBKDF2 count outside 1000-10000000 is refused on load; file `0600`, atomic writes; checked on load (damaged or group-readable stops start-up) | CWE-916, CWE-759, CWE-732, CWE-636, SP 800-63B 5.1.1.2 |
 | Guessing passwords | 5 failures in 15 min lock the account 15 min; the gateway's per-IP lockout counts them too; optional TOTP | CWE-307, NIST AC-7, IA-2(1) |
 | Finding out who has an account | sign-in gives one answer for unknown email, wrong password and disabled account, and does the same hashing work for each | CWE-204, CWE-208 |
 | Memory exhaustion via sign-in floods | at most 2 password hashes at once (each needs 128 MiB); others get 429 | CWE-400 |
@@ -11908,15 +11908,20 @@ DGW_ACCOUNTS_FILE=/var/lib/p2p-gateway/accounts.json     # on a volume only the 
 DGW_ACCOUNTS_SIGNUP=closed                                # or open, with care
 DGW_ACCOUNTS_MONTHLY_CAP=200000
 GATEWAY_STATE_FILE=/var/lib/p2p-gateway/keys.json         # keep the accounts' keys and usage across restarts
+DGW_ACCOUNTS_HASH=pbkdf2                                  # only for FIPS deployments; scrypt is the default
 ```
+Switching `DGW_ACCOUNTS_HASH` is safe at any time: old hashes still verify, and each one is re-hashed with the new
+setting at that person's next sign-in (the log shows `"action":"password_rehashed"`).
 Put TLS in front: passwords travel in the request body.
 
 ### 5. Dependencies
-None added: `node:crypto` (scrypt, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
+None added: `node:crypto` (scrypt, PBKDF2, CSPRNG, constant-time compare) and the TOTP helpers already in `totp.ts`.
 
 ### 6. Limitations and known risks
-- scrypt is not a FIPS 140-3 approved password KDF. A FIPS deployment needs PBKDF2-HMAC-SHA-256 instead; that is a
-  `TODO(security)` for such deployments.
+- scrypt is not a FIPS 140-3 approved password KDF. FIPS deployments set `DGW_ACCOUNTS_HASH=pbkdf2` (added
+  2026-11-17) and run Node.js with a FIPS-validated OpenSSL provider (`node --enable-fips`). Choosing PBKDF2 is not by
+  itself FIPS compliance; that needs the validated module and an assessment. Accounts that never sign in again keep
+  their scrypt hash until they do.
 - Sessions live in memory: a restart signs everyone out. Several gateway replicas do not share sessions.
 - No password reset by email (the gateway sends no email). The operator can delete and re-create an account, or the
   person signs in and changes the password.
@@ -12118,6 +12123,7 @@ Add the discovery settings to advertise:
 | `DGW_ACCOUNTS_MAX` | `1000` | 1-100000 accounts in total. |
 | `DGW_ACCOUNTS_MONTHLY_CAP` | `200000` | Monthly token cap of each new account's key (0-10^12, or `none`). |
 | `DGW_ACCOUNTS_SESSION_HOURS` | `12` | 1-168: absolute session lifetime; sessions also end after 60 idle minutes. |
+| `DGW_ACCOUNTS_HASH` | `scrypt` | `scrypt` or `pbkdf2`: the hash for new passwords. `pbkdf2` is PBKDF2-HMAC-SHA-256 with 600000 iterations, the FIPS 140-3 approved choice (NIST SP 800-132); use it with a FIPS-validated OpenSSL provider. Both kinds always verify, and each person's hash moves to the chosen one at their next sign-in, so switching locks nobody out. Anything else stops start-up. |
 | `DGW_HUB_ADMIN_URL` | none (off) | Admin API of a federation hub (the Go `federation-hub`) whose member list the network map shows: https, or http to a loopback address. Set together with `DGW_HUB_MONITOR_KEY_FILE`. |
 | `DGW_HUB_MONITOR_KEY_FILE` | none | Absolute path of an owner-only file with a hub key that may read `GET /v1/admin/federation/hub`, `/members` and `/clusters`: create it on the hub with `POST /v1/admin/keys {"name":"site","role":"monitor"}`. Read on the server only; never sent to the browser. Use the hub's read-only monitor key when it has one, not its full admin key. |
 | `DGW_HUB_ADMIN_KEY_FILE` | none | Optional absolute path of an owner-only file with the hub's **admin** key, used only for the four cluster changes. It must not be the monitor key file. Leave it empty to manage clusters in the hub's own admin page; the site then needs no admin power at the hub. |
@@ -12601,7 +12607,13 @@ A small TypeScript library with no runtime dependencies. It defines the **signed
 | Unknown fields, oversize and deep input rejected; verification never throws and fails closed | CWE-20, CWE-400, CWE-674 |
 | Endpoint rules against SSRF and credential leakage | CWE-918, CWE-522, CWE-319 |
 
-Known gap: a hostname that resolves to a private address is not caught here. TODO(security): the node and directory clients must check the resolved address at connect time (DNS rebinding).
+`validateEndpoint` checks a hostname by form only. The connect-time half is `connectLookup(allowPrivate)` in the same
+file (added 2026-11-17): a `lookup` function for `http`/`https`/`net` that fails with `EADDRNOTALLOWED` when any
+resolved address is loopback, private, link-local, metadata, multicast, IPv4-mapped private, NAT64, 6to4 or Teredo,
+so the address that is checked is the one the socket uses and a name that rebinds later is still refused (DNS
+rebinding, CWE-918, CWE-367). The gateway's directory POSTs use it; the peer reader (`peers.ts`) and the TypeScript
+node's discovery client (`discovery.ts`) have the same check of their own. Use it with `agent: false` so a pooled
+socket made without the check is not reused.
 
 ### 4. How to use it
 ```
@@ -13824,7 +13836,7 @@ Go standard library only. No new module.
 
 ### 6. Limitations and known risks
 * A relayed gateway (relay names as endpoints) is listed by directories, but nodes can reach it only through the connectivity agent (`p2preach`, ADR-026 phase 1). Until a node runs it, the node's probe of such a gateway fails and the gateway is not chosen.
-* A hostname that resolves to a private address is not caught by the start-up check; clients must check at connect time (TODO(security), same as the protocol library).
+* A hostname that resolves to a private address is not caught by the start-up check; it is caught at connect time: the TypeScript gateway's directory POSTs use `connectLookup` from the protocol library (2026-11-17), and the readers check the resolved address too ([decentralized-protocol.md](docs/features/decentralized-protocol.md)).
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).
 * Nodes' trust at your gateway does not change because of discovery.
