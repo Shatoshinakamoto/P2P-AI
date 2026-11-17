@@ -450,6 +450,27 @@
       ]
     },
     {
+      "id": "tracing",
+      "flag": "--tracing",
+      "type": "bool",
+      "group": "extras",
+      "default": false,
+      "label": "Request tracing",
+      "hint": "Shows where each request's time goes: the gateway, every node it tried, and the model's loading, reading and writing. Opens at http://localhost:16686 on this computer only. Never records prompts, answers, keys or tokens. About 512 MB of memory.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.tracing.yml"
+      ],
+      "needs": [],
+      "cost": "about 512 MB of memory"
+    },
+    {
       "id": "gateway-url",
       "flag": "--gateway-url",
       "type": "text",

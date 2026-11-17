@@ -1,0 +1,65 @@
+# deploy/volunteer/compose.tracing.yml -- overlay: request tracing with a local trace viewer (Jaeger).
+#
+# Purpose: shows where each request's time goes -- the gateway, every node attempt (failover shows as siblings), the
+# wait for an attached node to pick the job up, and the node-reported model stages (load, prompt evaluation,
+# generation). Opt-in: setup.sh lists this file in COMPOSE_FILE only with --tracing (roles both and gateway), which the
+# desktop app offers as the "Request tracing" checkbox. Feature page: docs/features/request-tracing.md.
+#
+# How it connects: the gateway sends OpenTelemetry spans (OTLP/HTTP JSON) to http://traces:4318 over trace_internal,
+# an internal network with only these two containers on it. People open the viewer at
+# http://localhost:${TRACES_PORT:-16686} on this computer only. Nodes need no change and no access to the viewer:
+# attached nodes already report their model timings to the gateway, which draws those spans itself.
+#
+# Security:
+#   - Spans never hold prompts, answers, tool arguments, headers, keys or tokens (allow-listed attributes, gateway
+#     tracing.go; CWE-532, CWE-359). They do hold API key ids, model and node names, so the viewer is published on
+#     127.0.0.1 only (CIS Docker 5.13) and the OTLP port is not published at all.
+#   - Plain HTTP between the gateway and the viewer stays on the internal network trace_internal (no host address,
+#     NIST SC-7); the gateway refuses plain HTTP to any collector that is not local or private (CWE-319).
+#   - Container: Jaeger's own non-root user (10001), no capabilities, no-new-privileges, read-only root with a small
+#     noexec tmpfs, memory, CPU and process limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28; NIST AC-6, CM-7).
+#   - Image pinned by digest (SLSA, NIST SP 800-161); traces are kept in memory only and are gone when the viewer
+#     restarts (no trace data on disk, NIST AU-11 retention is the operator's choice).
+#   - The gateway's other settings are unchanged; it only joins trace_internal and gets the GATEWAY_TRACING_* keys.
+# Every setting: docs/configuration/volunteer-compose.md ("Request tracing overlay").
+services:
+  gateway:
+    environment:
+      # Opt-in tracing (docs/configuration/gateway-tracing.md). Every request is traced on a volunteer machine.
+      GATEWAY_TRACING: otlp
+      GATEWAY_TRACING_ENDPOINT: http://traces:4318
+      GATEWAY_TRACING_SAMPLE: ${GATEWAY_TRACING_SAMPLE:-1}
+    networks:
+      trace_internal: {}
+    # Start the viewer first, so the first spans are not refused (a refused batch is only dropped and counted).
+    depends_on:
+      traces: { condition: service_started }
+
+  traces:
+    # The gateway's own profile: the viewer runs exactly when the gateway does (see compose.website.yml for why).
+    profiles: [gateway]
+    # Jaeger 2.23.0 (all-in-one: OTLP receiver, in-memory store, viewer), multi-arch index digest.
+    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    ports:
+      # SECURITY: the viewer on this computer only (CIS Docker 5.13); OTLP (4318) is reachable only on trace_internal.
+      - "127.0.0.1:${TRACES_PORT:-16686}:16686"
+    networks: [trace_internal, trace_public]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 256
+    restart: unless-stopped
+
+networks:
+  # SECURITY: internal (no host address, no way out); only the gateway and the viewer are on it (NIST SC-7, AC-4).
+  trace_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # Needed only to publish the viewer's port on 127.0.0.1.
+  trace_public: {}

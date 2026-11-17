@@ -1,3 +1,18 @@
+## 2026-11-17 - Opt-in end-to-end request tracing (OpenTelemetry)
+
+From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes and the desktop app, opt-in, with no prompt contents or secrets in spans. Feature page: [features/request-tracing.md](features/request-tracing.md).
+
+### Added
+- Go gateway: `GATEWAY_TRACING=otlp` records a span tree per request (`gateway.request`, one `node.attempt` per node tried, and for attached nodes `node.ack_wait`, `node.generate` and the node-reported `backend.load`, `backend.prompt_eval`, `backend.eval`) and sends it as OTLP/HTTP JSON to `GATEWAY_TRACING_ENDPOINT`. Also `GATEWAY_TRACING_SAMPLE`, `GATEWAY_TRACING_TRUST_PARENT`, `GATEWAY_TRACING_SERVICE_NAME` and the secret `GATEWAY_TRACING_HEADERS(_FILE)` ([configuration/gateway-tracing.md](configuration/gateway-tracing.md)). Standard library only.
+- HTTP nodes, the local Ollama and embedding calls receive a W3C `traceparent`; attached nodes in all five languages need no change.
+- Access log lines of traced requests carry `trace_id`; `/metrics` gets `p2p_gateway_trace_spans_exported_total`, `p2p_gateway_trace_spans_dropped_total` and `p2p_gateway_trace_export_failures_total`; the admin settings catalog lists the tracing keys.
+- Volunteer setup: `setup.sh --tracing` and the desktop app's **Request tracing** checkbox (Extras, experimental) add `deploy/volunteer/compose.tracing.yml`, a local Jaeger 2.23.0 viewer at `http://localhost:16686` (127.0.0.1 only).
+- `docker-compose.yml` and `deploy/gateway/compose.yml` pass the tracing keys through from `.env`.
+- `scripts/tracing_e2e.py`: the tracing against a real Jaeger ([command](commands/tracing-e2e.md)).
+
+### Tests
+- Cloud: Go gateway vet, full suite and 15 tracing tests passed ([run](../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md); recorded as fail because a pinned old govulncheck could not load the module, re-run passed: [govulncheck](../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md)). Real Jaeger 14 of 14 ([run](../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md)). Volunteer option, compose hardening and desktop core ([run](../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md)). A data race in the exporter's start, found with `-race`, is fixed; tracing tests 30 times with `-race` and the full suite pass ([run](../HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md)).
+
 ## 2026-11-17 - Security to-do sweep, part 5: p2psandbox firewall note
 
 ### Changed

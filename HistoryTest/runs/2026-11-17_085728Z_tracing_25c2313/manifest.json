@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e267c678aabdac5b18770e452213adc1943ee5f71a750a8f1f8950145f93a84a",
+   "size": 1763
+  },
+  "command.txt": {
+   "sha256": "f45eb4ab2348ac451f537bd234ebde62022ca0e4f080b1e443eb3de03e3dc68d",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "71549d572de72a8dd67dea256acc195336e0e3a1ec6dae36720d53d73840d988",
+   "size": 331
+  },
+  "logs/output.log": {
+   "sha256": "802823be1da8ba57c73487f6c04d1e33361ae3899f8052d2fa4f4e8487d8a7d4",
+   "size": 733
+  },
+  "results/summary.txt": {
+   "sha256": "c762056a2b92bd7cc32339f6b374172d97605ee0e2c3b6371a241bcb738f0ac4",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8676ca256c334b17335f95018fe3544dea8ad22b93d724111015a072262fcdd",
+  "run_id": "2026-11-17_085725Z_tracing_25c2313"
+ },
+ "run": {
+  "area": "tracing",
+  "branch_or_pr": "claude/project-thread-j5b45a",
+  "collected_utc": "",
+  "commit": "25c231379a53b860c4e752a131d8988365ee23f7",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:57:28Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085728Z_tracing_25c2313",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add end-to-end request tracing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tracing against a real Jaeger 2.23.0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

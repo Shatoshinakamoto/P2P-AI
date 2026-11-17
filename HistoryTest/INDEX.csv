@@ -1042,9 +1042,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085404Z_decentralized-protocol_dbacfaa,2026-11-17T08:54:04Z,decentralized-protocol,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,14,0,0,Protocol library tests with the connect-time address check
 2026-11-17_085406Z_decentralized-gateway_dbacfaa,2026-11-17T08:54:06Z,decentralized-gateway,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,81,0,0,Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
+2026-11-17_085503Z_tracing_25c2313,2026-11-17T08:55:03Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,fail,15,0,0,"Go gateway: tracing unit tests, full suite, vet, govulncheck"
 2026-11-17_085636Z_local-ci_debaf30,2026-11-17T08:56:36Z,local-ci,debaf30,,user PC (Windows),partial,,,,"local-ci first scheduled passes on the Windows PC (10 commits, 3 repos)"
 2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
 2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
+2026-11-17_085725Z_tracing_25c2313,2026-11-17T08:57:25Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Go gateway: govulncheck (current release)
+2026-11-17_085728Z_tracing_25c2313,2026-11-17T08:57:28Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Tracing against a real Jaeger 2.23.0
+2026-11-17_085734Z_tracing_25c2313,2026-11-17T08:57:34Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,32,0,0,"Volunteer --tracing option: setup, options list, compose hardening, desktop core"
 2026-11-17_090141Z_accounts_b09f584,2026-11-17T09:01:41Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,12,0,0,Account service unit and attack tests (race detector)
 2026-11-17_090202Z_accounts_b09f584,2026-11-17T09:02:02Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test of the real binary
 2026-11-17_090215Z_accounts_b09f584,2026-11-17T09:02:15Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck and go vet of the account service
@@ -1087,9 +1091,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124717Z_node-python_8703dd3,2026-11-17T12:47:17Z,node-python,8703dd3,claude/project-thread-vldxj2,cloud container,pass,,,,"Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent"
 2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
 2026-11-17_124831Z_gateway_3aaf665,2026-11-17T12:48:31Z,gateway,3aaf665,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (A2a account tokens)
+2026-11-17_124915Z_tracing_644074c,2026-11-17T12:49:15Z,tracing,644074c,claude/project-thread-j5b45a,cloud container,pass,5,0,1,"Go gateway after the race fix: tracing tests x30 with -race, full suite"
 2026-11-17_125123Z_desktop_f6b2b81,2026-11-17T12:51:23Z,desktop,f6b2b81,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Network page: core network.rs, node_link command, page and UI smoke"
 2026-11-17_125134Z_gateway_e64f39d,2026-11-17T12:51:34Z,gateway,e64f39d,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (key_issuer role)
 2026-11-17_125153Z_node-python_ddcfc2b,2026-11-17T12:51:53Z,node-python,ddcfc2b,claude/project-thread-vldxj2,cloud container,pass,,,,Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite
 2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC
 2026-11-17_125632Z_node-go_b0c1ac0,2026-11-17T12:56:32Z,node-go,b0c1ac0,claude/project-thread-1x3ij1,cloud container,invalid,,,,"INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla"
 2026-11-17_125639Z_node-go_8018c5b,2026-11-17T12:56:39Z,node-go,8018c5b,claude/project-thread-1x3ij1,cloud container,pass,,,,p2psandbox: go vet for Windows after replacing its stale TODO(security) comment
+2026-11-17_125729Z_gateway_69f8999,2026-11-17T12:57:29Z,gateway,69f8999,563,cloud container,pass,5,0,2,PR 563 (tracing) with main merged: Go module tests with -race

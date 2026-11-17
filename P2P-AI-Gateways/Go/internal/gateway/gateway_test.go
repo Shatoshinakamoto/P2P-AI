@@ -38,6 +38,8 @@ type mockNode struct {
 	lastGzip bool
 	// lastRequestID is the X-Request-Id the gateway sent with the last request (logging.go).
 	lastRequestID string
+	// lastTraceparent is the traceparent header the gateway sent with the last request (tracing.go).
+	lastTraceparent string
 	// block, when set, holds every request until it is closed; arrived (buffered) gets one
 	// value per request that reached the node. Used to keep requests in flight on purpose.
 	block   chan struct{}
@@ -79,6 +81,7 @@ func newMock(t *testing.T) *mockNode {
 		defer m.mu.Unlock()
 		m.hits++
 		m.lastRequestID = r.Header.Get("X-Request-Id")
+		m.lastTraceparent = r.Header.Get("traceparent")
 		m.lastGzip = r.Header.Get("Content-Encoding") == "gzip"
 		if m.lastGzip {
 			zr, err := gzip.NewReader(bytes.NewReader(raw))
