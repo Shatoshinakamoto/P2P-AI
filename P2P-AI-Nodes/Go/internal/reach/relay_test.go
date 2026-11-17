@@ -76,6 +76,7 @@ type harness struct {
 	echoPort  int
 	logs      *logSink
 	cancel    context.CancelFunc
+	leaf      *x509.Certificate // the relay's test certificate (rendezvous tests trust it next to another CA)
 }
 
 func echoServer(t *testing.T, ctx context.Context) string {
@@ -120,6 +121,7 @@ func newHarness(t *testing.T, mod func(*RelayConfig), noTunnel bool) *harness {
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
 	h := &harness{relay: r, relayAddr: ln.Addr().String(), pool: pool, key: key,
 		id: GatewayIDOf(key.Public().(ed25519.PublicKey)), echoPort: 7443, logs: logs, cancel: cancel}
+	h.leaf, _ = x509.ParseCertificate(cert.Certificate[0])
 	if !noTunnel {
 		h.startTunnel(t, ctx, key)
 	}

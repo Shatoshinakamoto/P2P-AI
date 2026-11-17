@@ -65,6 +65,8 @@ func classifyRoute(p string) string {
 		return "admin"
 	case strings.HasPrefix(p, "/v1/nodes/"):
 		return "nodes"
+	case strings.HasPrefix(p, "/v1/reach/"):
+		return "reach" // ADR-026 rendezvous (reach_rendezvous.go); tokens and ids stay out of labels
 	case strings.HasPrefix(p, "/v1/jobs/"):
 		return "jobs"
 	case p == "/v1/runs":

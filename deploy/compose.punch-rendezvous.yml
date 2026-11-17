@@ -1,0 +1,80 @@
+# deploy/compose.punch-rendezvous.yml -- TEST ONLY overlay on deploy/compose.punch-test.yml: hole punching through two
+# NATs when no relay can carry the signaling (ADR-026 phase 3b, docs/features/reach-rendezvous.md). Driven by
+# scripts/punch_nat_e2e.py --scenario rendezvous|rendezvous-dir (docs/commands/punch-nat-e2e.md).
+#
+#   "internet" wan 198.18.0.0/24 (RFC 2544 benchmark range)
+#     rendezvous  198.18.0.11  p2preach rendezvous (Go), https://rv.test:8444/
+#     directory   198.18.0.13  the TypeScript discovery directory with DIRECTORY_REACH_RENDEZVOUS=on, https://dir.test:8787/
+#     stun        198.18.0.12  p2preach stun-serve, stun.test:3478 (UDP)
+#   The relay service of the base file is not started: the agents get no --relay at all, so the rendezvous is the
+#   only signaling and the punched QUIC path the only path. PUNCH_TEST_RV picks the rendezvous URL.
+#
+# Inputs: PUNCH_TEST_ID (from keygen), PUNCH_TEST_RV (https://rv.test:8444/ or https://dir.test:8787/).
+# Security: the rendezvous services run the real images, non-root (p2p-ai/reach UID 10008, p2p-ai/directory UID
+# 10001), no capabilities, read-only root, no new privileges (CIS Docker 5.3, 5.12, 5.25). TLS to the rendezvous is
+# verified against a throw-away certificate made inside the volume (CWE-295); the gateway's answer is signed by its key
+# and checked by the dialer, so the rendezvous cannot forge a path (CWE-345). Nothing is published on the host.
+
+services:
+  # One-shot: the base relay certificate plus a rendezvous certificate for rv.test and dir.test, with one key copy per
+  # reader UID (the Go rendezvous 10008, the directory 10001), owner-only. chmod before chown: CAP_CHOWN, no CAP_FOWNER.
+  tls-init:
+    entrypoint: ["sh", "-c", "test -s /tls/rv.pem || { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=rv.test -addext subjectAltName=DNS:rv.test,DNS:dir.test -days 1 -keyout /tls/rv.key -out /tls/rv.pem && cp /tls/rv.key /tls/dir.key && chmod 600 /tls/rv.key /tls/dir.key && chmod 644 /tls/rv.pem && chown 10008:10008 /tls/rv.key && chown 10001:10001 /tls/dir.key; }"]
+
+  stun:
+    image: p2p-ai/reach:dev
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 128m
+    pids_limit: 64
+    command: ["stun-serve", "--listen", ":3478"]
+    networks: { wan: { ipv4_address: 198.18.0.12 } }
+
+  rendezvous:
+    image: p2p-ai/reach:dev
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 128m
+    pids_limit: 64
+    depends_on: { tls-init: { condition: service_completed_successfully } }
+    command: ["rendezvous", "--listen", ":8444", "--cert", "/t/rv.pem", "--key", "/t/rv.key"]
+    volumes: ["punch_tls:/t:ro"]
+    networks: { wan: { ipv4_address: 198.18.0.11 } }
+
+  directory:
+    image: p2p-ai/directory:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.directory }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 256m
+    pids_limit: 64
+    depends_on: { tls-init: { condition: service_completed_successfully } }
+    environment:
+      DIRECTORY_LISTEN: 0.0.0.0:8787
+      # SECURITY: HTTPS directly, so the rendezvous tokens never travel in clear (CWE-319).
+      DIRECTORY_TLS_CERT: /t/rv.pem
+      DIRECTORY_TLS_KEY: /t/dir.key
+      DIRECTORY_REACH_RENDEZVOUS: "on"
+    volumes: ["punch_tls:/t:ro"]
+    networks: { wan: { ipv4_address: 198.18.0.13 } }
+
+  netns-a:
+    extra_hosts: ["rv.test:198.18.0.11", "dir.test:198.18.0.13", "stun.test:198.18.0.12"]
+
+  netns-b:
+    extra_hosts: ["rv.test:198.18.0.11", "dir.test:198.18.0.13", "stun.test:198.18.0.12"]
+
+  # No --relay: rendezvous signaling only, STUN from stun.test (the agent logs a SECURITY-WARNING: no relay fallback).
+  agent-a:
+    depends_on: !override [netns-a, web-a]
+    command: ["serve", "--rendezvous", "${PUNCH_TEST_RV:?set the rendezvous URL}", "--stun", "stun.test:3478",
+              "--key-file", "/key/gw.key", "--ca", "/t/rv.pem", "--forward", "8090=127.0.0.1:9000"]
+
+  agent-b:
+    depends_on: !override [netns-b]
+    command: ["dial", "--rendezvous", "${PUNCH_TEST_RV:?set the rendezvous URL}", "--stun", "stun.test:3478",
+              "--to", "${PUNCH_TEST_ID:?run keygen first}.reach.p2p-ai.invalid:8090",
+              "--listen", "127.0.0.1:18090", "--ca", "/t/rv.pem"]

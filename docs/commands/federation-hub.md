@@ -35,6 +35,7 @@ that matter for a hub:
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |
 | `GATEWAY_FEDERATION` | `off` | `on` makes this hub also a member of a parent hub (nested hubs, [features/federation-hub.md](../features/federation-hub.md) section 2.8). Its key and token files must differ from the hub's files; it never joins its own hub |
 | `GATEWAY_REDIS_URL` | empty | Must stay empty: the hub runs as one replica |
+| `GATEWAY_REACH_RENDEZVOUS` | `off` | `on` (ADR-026 phase 3b) serves the HTTPS reach rendezvous on `/v1/reach/*` on the API and member listeners, so members and gateways behind NAT can use the hub for hole-punch signaling as a fallback beside their relays ([features/reach-rendezvous.md](../features/reach-rendezvous.md)). `GATEWAY_REACH_RENDEZVOUS_HOST` and `_MAX` as in the SPEC. Unauthenticated by design: registrations are signed by gateway keys and answers checked by dialers |
 
 ## Exit codes
 

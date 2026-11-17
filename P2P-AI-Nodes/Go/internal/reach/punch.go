@@ -690,7 +690,7 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quic.Conn, error) {
 	for _, r := range d.Relays {
 		addrs = append(addrs, r.Addr)
 	}
-	mine := p.candidates(ctx, stunServersOf(addrs...), d.AllowLoopback)
+	mine := p.candidates(ctx, append(stunServersOf(addrs...), d.STUN...), d.AllowLoopback)
 	if len(mine) == 0 {
 		return nil, errors.New("reach: no UDP candidates (UDP blocked?)")
 	}
@@ -700,9 +700,20 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quic.Conn, error) {
 	}
 	nonce := hex.EncodeToString(nb)
 	offered := candText(mine)
-	var last error = errors.New("reach: no relay")
+	var last error = errors.New("reach: no relay or rendezvous")
+	// Signaling: every relay first, then every rendezvous (phase 3b): two independent paths, either may fail.
+	signals := make([]func() (controlMsg, error), 0, len(d.Relays)+len(d.Rendezvous))
 	for _, r := range d.Relays {
-		ans, err := d.signal(ctx, r, id, nonce, offered)
+		signals = append(signals, func() (controlMsg, error) { return d.signal(ctx, r, id, nonce, offered) })
+	}
+	for _, ep := range d.Rendezvous {
+		signals = append(signals, func() (controlMsg, error) { return d.signalRendezvous(ctx, ep, id, nonce, offered) })
+	}
+	for _, sig := range signals {
+		if ctx.Err() != nil {
+			break
+		}
+		ans, err := sig()
 		if err != nil {
 			last = err
 			continue
@@ -722,6 +733,40 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quic.Conn, error) {
 		return c, err
 	}
 	return nil, last
+}
+
+// punchedConn is DialGateway without any relay: use the direct path, punching one first when there is none.
+func (d *Dialer) punchedConn(ctx context.Context, id string, port int) (net.Conn, error) {
+	if c := d.directConn(ctx, id, port); c != nil {
+		return c, nil
+	}
+	start := time.Now()
+	pctx, cancel := context.WithTimeout(ctx, punchTimeout)
+	c, err := d.punch(pctx, id)
+	cancel()
+	if err != nil {
+		d.logf("reach dial kind=punch gateway=%s outcome=failed err=%q", id, err.Error())
+		return nil, err
+	}
+	p := &quicPath{c: c}
+	d.ps.mu.Lock()
+	if d.ps.paths == nil {
+		d.ps.paths, d.ps.running, d.ps.last = map[string]*quicPath{}, map[string]bool{}, map[string]time.Time{}
+	}
+	if old := d.ps.paths[id]; old != nil {
+		d.ps.mu.Unlock()
+		_ = c.CloseWithError(0, "") // another dial won the race; use its path
+		p = old
+	} else {
+		d.ps.paths[id] = p
+		d.ps.mu.Unlock()
+		d.logf("reach dial kind=punch gateway=%s outcome=ok ms=%d", id, time.Since(start).Milliseconds())
+		go func() { <-c.Context().Done(); d.dropPath(id, p) }()
+	}
+	if conn := d.directConn(ctx, id, port); conn != nil {
+		return conn, nil
+	}
+	return nil, errors.New("reach: the direct path closed")
 }
 
 // signal sends the offer through relay r and reads the gateway's answer.

@@ -1,6 +1,6 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
-Status: **accepted 2026-11-16; phases 0, 0b, 1 and 2 built, with setup and join-file integration; phase 3a (hubs behind NAT) built; the phase 3 rendezvous on hubs and directories next (Pheonix, 2026-11-17: "Both so there is fallbacks")**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
+Status: **accepted 2026-11-16; phases 0, 0b, 1 and 2 built, with setup and join-file integration; phase 3a (hubs behind NAT) and 3b (the HTTPS rendezvous on hubs, directories and `p2preach rendezvous`, beside the relay signaling) built (Pheonix, 2026-11-17: "Both so there is fallbacks")**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
 check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](../../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Phase 1: `p2preach` 0.2.0 with `relay`, `serve` and `dial`, the p2pegress relay-name hook and the reach image ([unit](../../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md), [containers on the PC](../../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)). Setup: `setup.sh --relay` (gateway) and `--gateway-relays` (node), join files carry the relays ([unit](../../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), [PC](../../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). A full node join through a relay: enrollment, approval and a chat with a real volunteer stack ([PC](../../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)). Phase 2: `p2preach` 0.3.0, hole punching with QUIC, relay first then upgrade ([unit](../../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md), [two NATs in containers on the PC](../../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
@@ -179,6 +179,16 @@ to reach (the hash of the key). The dialer's own offer is not signed (the node m
 relay instead passes on only candidates from the address the offer came from. A `/v1/reach/*` rendezvous on
 directories and hubs, for gateways that hold no relay tunnel, moves to phase 3 with hubs behind NAT.
 
+**As built (phase 3b, 2026-11-17):** both paths exist, as Pheonix chose ("Both so there is fallbacks here"). The relay
+still signals first; an HTTPS rendezvous is tried next, or alone when no relay is set. It runs as `p2preach
+rendezvous`, on the Go gateway and hub (`GATEWAY_REACH_RENDEZVOUS=on`) and on the TypeScript directory
+(`DIRECTORY_REACH_RENDEZVOUS=on`), all with one protocol and shared vectors. Differences from the plan above: the
+registration is signed over the rendezvous host (not over a relay), so it cannot be replayed at another rendezvous; the
+dialer's offer is not signed, as on the relay, and the rendezvous instead keeps only candidates from the dialer's own
+address or private ones; the dialer waits up to 6 s. Specification and threat model:
+[reach-rendezvous.md](reach-rendezvous.md). Proof with no relay at all, through two NATs, for both server
+implementations: [PC run](../../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md).
+
 ### 4.5 STUN and hole punching
 
 * One UDP socket per agent carries STUN and QUIC (quic-go's `Transport` can serve and dial on one socket), so the
@@ -316,7 +326,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **0** Protocol | `reach` advert fields, rendezvous messages, test vectors in `protocol/` and `decentralized/protocol/vectors/`; NAT self-test (STUN client) in the agent and the desktop Connectivity panel (read-only) | advert fields | parse fields | parse fields (vectors) | parse fields where they advertise | - |
 | **1** Relay | `p2preach` with `dial` (relay and direct TCP) and `serve` (relay tunnel); relay role; `.reach.p2p-ai.invalid` names in the local CA; volunteer and peer-node Compose use it instead of `gateway-relay` | via agent | via agent | **via agent, no code change** | **via agent, no code change** | via agent |
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
-| **3** Federation (**3a hubs behind NAT built 2026-11-17**: hub-link proxy settings and the two-NAT federation test; the rendezvous is next) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
+| **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so | via agent | - | - | via agent | via agent |
 | **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |

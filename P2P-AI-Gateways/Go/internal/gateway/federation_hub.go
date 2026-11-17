@@ -504,6 +504,11 @@ func (h *fedHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendErr(w, r, e)
 		return
 	}
+	if h.g.rv != nil && strings.HasPrefix(r.URL.Path, "/v1/reach/") {
+		// ADR-026 phase 3b: the same rendezvous on the member port, so members and nodes need one public address.
+		h.g.rv.ServeHTTP(w, r)
+		return
+	}
 	var e *apiErr
 	switch m, p := r.Method, r.URL.Path; {
 	case m == "GET" && p == "/health":

@@ -1,5 +1,6 @@
 // File: decentralized/directory/src/server.ts
-// Purpose: HTTP front of the discovery directory: POST /v1/adverts, GET /v1/adverts, GET /healthz.
+// Purpose: HTTP front of the discovery directory: POST /v1/adverts, GET /v1/adverts, GET /healthz, and (opt-in, ADR-026
+//   phase 3b) the reach rendezvous /v1/reach/* (rendezvous.ts).
 // Trust boundary: every request is from an untrusted party. Controls: body cap 4 KiB and read timeout (CWE-400),
 //   per-source token bucket (NIST SC-5), content-type check, no cookies, no CORS, no outbound requests (CWE-918),
 //   generic errors with a machine code only, the advertisement text is never logged (CWE-532), nosniff header.
@@ -7,6 +8,7 @@ import { createServer, IncomingMessage, Server, ServerResponse } from "node:http
 import { createServer as createTlsServer } from "node:https";
 import { createHash } from "node:crypto";
 import { Store } from "./store.js";
+import { Rendezvous } from "./rendezvous.js";
 
 const MAX_BODY = 4096;
 
@@ -35,14 +37,16 @@ function send(res: ServerResponse, code: number, body: unknown, extra: Record<st
 /**
  * Builds the server. @param opts.now clock (seconds) for tests; @param opts.trustProxy use X-Forwarded-For only behind a proxy
  * you run; @param opts.tls PEM certificate and key to serve HTTPS directly (TLS 1.2 minimum, NIST SC-8), else plain HTTP for a
- * TLS-terminating reverse proxy.
+ * TLS-terminating reverse proxy; @param opts.rendezvous serve the reach rendezvous on /v1/reach/* (off when absent).
  */
-export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trustProxy?: boolean; tls?: { cert: Buffer; key: Buffer } } = {}): Server {
+export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trustProxy?: boolean; tls?: { cert: Buffer; key: Buffer }; rendezvous?: Rendezvous } = {}): Server {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const lim = new Limiter(opts.ratePerMin ?? 60);
   const handler = (req: IncomingMessage, res: ServerResponse) => {
     const src = (opts.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
     if (!lim.allow(src, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
+    // SECURITY: after the per-source limiter (NIST SC-5); the rendezvous adds its own limits (rendezvous.ts).
+    if (opts.rendezvous && opts.rendezvous.handle(req, res, src)) return;
     const path = (req.url ?? "").split("?")[0];
     if (req.method === "GET" && path === "/healthz") return send(res, 200, { ok: true });
     if (req.method === "GET" && path === "/v1/adverts") {

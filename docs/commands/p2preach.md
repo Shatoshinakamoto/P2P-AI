@@ -14,10 +14,14 @@ p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--
 p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
                [--dials-per-min 120] [--stun=true|false]
-p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64]
-               [--allow-private-relay] [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
-p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
+p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] --key-file FILE
+               --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64] [--allow-private-relay]
+               [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
+p2preach dial [--relay URL[,...]] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]]
+              --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
               [--allow-private-relay] [--punch=true|false]
+p2preach rendezvous --cert FILE --key FILE [--listen :8444] [--host NAME[:PORT]] [--max-gateways 1024]
+                    [--connects-per-min 30]
 p2preach keygen --out FILE
 p2preach version
 ```
@@ -166,8 +170,8 @@ sequenceDiagram
   it fails, the dialer tries again after 2 minutes. A QUIC path silent for 60 s is dropped (keepalive every 15 s).
 * **One UDP socket per agent** carries STUN, probes and QUIC, so the address STUN reports is the one the peer punches
   through. The relay host is the STUN server (decision Q2: our own servers, no public STUN by default).
-* **Signaling is the relay connection** (as built; the design's separate rendezvous endpoint on directories and hubs
-  is phase 3). The relay is not trusted with it: the answer is signed by the gateway key over the dialer's nonce, the
+* **Signaling is the relay connection** (phase 2; since phase 3b an HTTPS rendezvous is a second path, see
+  "Rendezvous" below). The relay is not trusted with it: the answer is signed by the gateway key over the dialer's nonce, the
   gateway id, both candidate lists and the hash of the QUIC certificate, and the QUIC handshake proves the same key
   again.
 * **Candidates** (at most 8): the STUN-mapped address and up to 3 private interface addresses. Never unspecified,
@@ -190,6 +194,47 @@ gateway agent `reach punch kind=answer outcome=ok cands=<n> targets=<n>`, `reach
 `reach quic kind=stream port=<p> outcome=ok bytes_in=<n> bytes_out=<n> ms=<n>` or `outcome=refused:port|busy`;
 dialer `reach dial kind=punch gateway=<id> outcome=ok ms=<n>` or `outcome=failed err=...`,
 `reach dial kind=path gateway=<id> path=relay reason=quic_closed`.
+
+## Rendezvous: punch signaling over HTTPS (phase 3b)
+
+The relay carries the punch signaling, as above. A rendezvous is a second, independent path for the same signed swap
+over plain HTTPS, for when the relay is down, refuses, or the gateway holds no relay tunnel at all (Pheonix,
+2026-11-17: "Both so there is fallbacks here"). The specification, threat model and examples are on
+[features/reach-rendezvous.md](../features/reach-rendezvous.md).
+
+### `serve` and `dial`: `--rendezvous` and `--stun`
+
+| Flag | Type | Default | Allowed values | What it does | Security |
+|---|---|---|---|---|---|
+| `--rendezvous` | URL list | empty | 0-4 `https://host[:port]/` URLs, comma or space separated; no user info, path, query or fragment; not a relay name | `serve` registers at each and long-polls for offers (outbound only). `dial` asks each in turn after the relays. With no `--relay`, the rendezvous is the only signaling. | TLS always verified (`--ca` or system roots), no redirects, no proxy, answers of at most 8 KiB (CWE-295, CWE-918). A private or loopback IP literal needs `--allow-private-relay`. The answer is signed by the gateway key and checked as on the relay (CWE-345). |
+| `--stun` | HOST:PORT list | empty | 0-4 servers, port 1-65535 | Extra STUN servers for the agent's public address. The relays answer STUN too, so this is needed only without `--relay`. | A STUN answer only ever becomes the agent's own candidate (CWE-20). |
+| `--relay` | URL (serve) or list (dial) | empty | as before | Now optional when `--rendezvous` is given. | Without a relay there is no fallback path: `serve` logs a `SECURITY-WARNING`, and a symmetric NAT on either side means no connection. |
+
+Rules (exit 2 otherwise): `--rendezvous` needs `--punch=true`; without `--relay`, at least one `--stun` server is
+needed; `--connect` needs `--relay`. With rendezvous only, `dial` punches on the first connection and uses the QUIC
+path for everything.
+
+Log lines: gateway agent `reach rendezvous kind=register n=<i> outcome=ok gateway=<id>` or
+`outcome=failed retry_s=<s>` (the rendezvous is numbered, never named, so no host appears in the log).
+
+### `rendezvous`: a standalone rendezvous service
+
+Runs the `/v1/reach/*` protocol on HTTPS, the same as `GATEWAY_REACH_RENDEZVOUS=on` on a Go gateway or hub and
+`DIRECTORY_REACH_RENDEZVOUS=on` on the discovery directory.
+
+| Flag | Type | Default | Allowed values | What it does | Security |
+|---|---|---|---|---|---|
+| `--cert` | path | required | PEM chain | Certificate for this host. | TLS 1.2 or later only (NIST SC-8). |
+| `--key` | path | required | PEM key | Its key. | Read once at start; never logged. |
+| `--listen` | address | `:8444` | `host:port` | TCP address for HTTPS. | Header timeout 10 s, read 20 s, write 40 s (above the 25 s long poll), idle 90 s, 8 KiB headers (CWE-400). |
+| `--host` | string | empty | lower-case host name, optional `:port`, not a relay name | The host registrations must sign. Empty: the request's `Host` header. | Binds a registration to this rendezvous (CWE-290). Set it when a proxy rewrites `Host`. |
+| `--max-gateways` | integer | `1024` | 1-100000 | Registrations at once. | Bounded state (CWE-770). |
+| `--connects-per-min` | integer | `30` | 1-600 | Connect requests per minute per source address. | Flood limit (CWE-400, NIST SC-5). |
+
+Log lines (never addresses or tokens; TLS handshake errors are discarded because they carry client addresses):
+`reach rendezvous kind=register gateway=<id> outcome=ok|refused:signature|refused:full`,
+`reach rendezvous kind=inbox gateway=<id> offers=<n>`,
+`reach rendezvous kind=connect gateway=<id> outcome=ok|refused:candidates|refused:no_gateway_or_busy|failed:timeout`.
 
 ### `keygen`: the agent's own key (0.2.1)
 
@@ -230,6 +275,15 @@ p2preach relay --name relay.example.org --cert /certs/fullchain.pem --key /certs
 
 # A gateway behind NAT: tunnel to that relay, nodes may reach its node port 8090 only.
 p2preach serve --relay https://relay.example.org:8443/ --key-file /data/discovery-key --forward 8090=gateway:8090
+
+# Phase 3b: a standalone rendezvous on a public host.
+p2preach rendezvous --cert /etc/p2p/rv.pem --key /etc/p2p/rv.key --listen :8444
+
+# A gateway behind NAT with a relay and a rendezvous fallback.
+p2preach serve --relay https://relay.example.org/ --rendezvous https://hub.example.org:8443/ --key-file /data/discovery-key --forward 8090=gateway:8090
+
+# No relay at all: rendezvous signaling and STUN only (no fallback path).
+p2preach dial --rendezvous https://hub.example.org:8443/ --stun stun.example.org:3478 --to <gateway id>.reach.p2p-ai.invalid:8090
 
 # Container image (non-root, UID 10008): docker build -f deploy/Dockerfile.egress --target reach -t p2p-ai/reach:dev .
 ```

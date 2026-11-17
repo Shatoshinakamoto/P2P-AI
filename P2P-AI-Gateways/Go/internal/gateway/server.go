@@ -75,9 +75,10 @@ func (j *job) pub() Map {
 // Gateway is the server.
 type Gateway struct {
 	Cfg             Config
-	audit           auditLog      // admin changes and refused admin requests (admin_observe.go)
-	adminLogAt      atomic.Int64  // last Redis admin-history log line (shared_admin.go)
-	usageHist       *usageHistory // hourly token totals for the admin charts (admin_observe.go)
+	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
+	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
+	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
+	usageHist       *usageHistory    // hourly token totals for the admin charts (admin_observe.go)
 	Keys            *KeyStore
 	Reg             *Registry
 	ipLimit         Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
@@ -319,6 +320,11 @@ func New(cfg Config) *Gateway {
 			g.hub = h
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
 		}
+	}
+	if cfg.ReachRendezvous == "on" {
+		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).
+		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: log.Printf})
+		log.Printf("reach rendezvous on (/v1/reach/*)")
 	}
 	if cfg.DiscoveryAdvertise == "on" {
 		// SECURITY: an unsafe or shared key file stops start-up (fail closed, CWE-636).
@@ -733,6 +739,12 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
 		fail(e)
+		return
+	}
+	if g.rv != nil && strings.HasPrefix(r.URL.Path, "/v1/reach/") {
+		// SECURITY: unauthenticated by design (the gateway signatures inside carry the trust), after the lockout and
+		// per-IP limiter above (NIST SC-5); see reach_rendezvous.go for its own limits.
+		g.rv.ServeHTTP(w, r)
 		return
 	}
 	e := g.route(w, r, ip)

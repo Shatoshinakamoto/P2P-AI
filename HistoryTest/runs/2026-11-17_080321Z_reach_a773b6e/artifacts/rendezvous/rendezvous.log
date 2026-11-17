@@ -1,0 +1,4 @@
+rendezvous-1  | 2026/11/17 08:01:40 p2preach 0.3.0: rendezvous on [::]:8444
+rendezvous-1  | 2026/11/17 08:01:40 reach rendezvous kind=register gateway=35de28c842f4b2a53946cf4147af0fee21da1bdc outcome=ok
+rendezvous-1  | 2026/11/17 08:01:41 reach rendezvous kind=inbox gateway=35de28c842f4b2a53946cf4147af0fee21da1bdc offers=1
+rendezvous-1  | 2026/11/17 08:01:41 reach rendezvous kind=connect gateway=35de28c842f4b2a53946cf4147af0fee21da1bdc outcome=ok

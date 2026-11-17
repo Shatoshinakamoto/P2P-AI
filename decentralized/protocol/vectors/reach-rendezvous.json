@@ -1,0 +1,25 @@
+{
+ "_comment": "ADR-026 phase 3b rendezvous registration vectors (docs/features/reach-rendezvous.md). TEST ONLY seeds. payload = 'P2PREACH-RV-REG-V1\\n' + gateway_id + '\\n' + nonce + '\\n' + expires_at + '\\n' + host; sig = Ed25519(seed, payload), base64; public_key base64; gateway_id = hex(sha256(public_key)[:20]).",
+ "register": [
+  {
+   "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "gateway_id": "56475aa75463474c0285df5dbf2bcab73da65135",
+   "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+   "nonce": "0000000000000000000000000000000000000000000000000000000000000001",
+   "expires_at": 1800000060,
+   "host": "hub.example.org:8443",
+   "payload": "P2PREACH-RV-REG-V1\n56475aa75463474c0285df5dbf2bcab73da65135\n0000000000000000000000000000000000000000000000000000000000000001\n1800000060\nhub.example.org:8443",
+   "sig": "SUdiVDnPAcF3/0HCTUswcO7JiLGYp/auixC89vb244sdwdxYDdjrFGvQ6iCYouQA4odZn4techeS7GFSzzV+Cg=="
+  },
+  {
+   "seed": "0708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20212223242526",
+   "gateway_id": "62dad5bb09cd5a45a09f25dad719d56858c51ff9",
+   "public_key": "ANBaHR6iUTltVXr71FiLPG2Z2+uXL+0QoyVi6ibc3Po=",
+   "nonce": "0000000000000000000000000000000000000000000000000000000000000002",
+   "expires_at": 1800000061,
+   "host": "directory.example.org",
+   "payload": "P2PREACH-RV-REG-V1\n62dad5bb09cd5a45a09f25dad719d56858c51ff9\n0000000000000000000000000000000000000000000000000000000000000002\n1800000061\ndirectory.example.org",
+   "sig": "4v+euBgR5icc7qnGCJ4LUEVknizP8BpDg92pwlxE8OSIzxBbIiVBSNE02v/F2KXqFSnf1643tPBtPl86+XdBBA=="
+  }
+ ]
+}

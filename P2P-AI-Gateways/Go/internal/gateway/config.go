@@ -451,6 +451,14 @@ type Config struct {
 	// nodes older than 2026-11-16 refuse an advert with reach.
 	DiscoveryReachRelays     []string
 	DiscoveryReachRendezvous []string
+	// ADR-026 phase 3b (2026-11-17, docs/features/reach-rendezvous.md): serve the HTTPS reach rendezvous
+	// (/v1/reach/*) on the API listener and, on a hub, on the member listener, so gateways behind NAT can use this
+	// public gateway or hub for hole-punch signaling. GATEWAY_REACH_RENDEZVOUS off (default) | on; needs TLS.
+	// GATEWAY_REACH_RENDEZVOUS_HOST (optional host[:port]) is the name registrations must sign; empty = the
+	// request's Host header. GATEWAY_REACH_RENDEZVOUS_MAX: registrations at once, 1-100000 (default 1024).
+	ReachRendezvous     string
+	ReachRendezvousHost string
+	ReachRendezvousMax  int
 	// ADR-028 client side (2026-11-17, docs/features/discovery-client-access.md): list this gateway for users.
 	// GATEWAY_DISCOVERY_CLIENT_ACCESS off (default) | key (people ask the operator for a key) | signup (an open
 	// sign-up page). With key or signup the advert carries a signed client_access block: the API address, the sign-up
@@ -490,7 +498,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -968,6 +976,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
+	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
+	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
+	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))
 	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
 	c.DiscoveryClientAPIURL = strings.TrimSpace(g("DISCOVERY_CLIENT_API_URL", ""))
 	c.DiscoveryClientSignupURL = strings.TrimSpace(g("DISCOVERY_CLIENT_SIGNUP_URL", ""))
@@ -1198,6 +1209,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {
+		return err
+	}
+	if err := validReachRendezvousConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()

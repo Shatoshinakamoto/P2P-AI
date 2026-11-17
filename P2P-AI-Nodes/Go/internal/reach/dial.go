@@ -76,7 +76,12 @@ type Dialer struct {
 	// AllowLoopback lets loopback addresses be candidates (tests only).
 	AllowLoopback bool
 	Logf          func(format string, args ...any) // path changes; nil = quiet
-	ps            punchState
+	// Rendezvous (phase 3b, rendezvous.go): HTTPS rendezvous services tried for the punch signaling after every relay
+	// failed to carry it. Without any relay, DialGateway punches first and the direct path is the only one.
+	Rendezvous []RendezvousEndpoint
+	// STUN lists extra STUN servers (host:port, UDP); the relays are always STUN servers too.
+	STUN []string
+	ps   punchState
 }
 
 // ErrRelayRefused wraps the relay's error code (no_gateway, rate_limited, busy, timeout, bad_request).
@@ -102,7 +107,11 @@ func (d *Dialer) DialGateway(ctx context.Context, id string, port int) (net.Conn
 		return nil, errors.New("reach: bad gateway id or port")
 	}
 	if len(d.Relays) == 0 {
-		return nil, errors.New("reach: no relay configured")
+		if !d.Punch || len(d.Rendezvous) == 0 {
+			return nil, errors.New("reach: no relay configured")
+		}
+		// Rendezvous only: a direct path or nothing (no relay to fall back on).
+		return d.punchedConn(ctx, id, port)
 	}
 	if d.Punch {
 		if c := d.directConn(ctx, id, port); c != nil {

@@ -9,6 +9,7 @@ import (
 	"crypto/ed25519"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/hex"
@@ -16,6 +17,7 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -124,6 +126,25 @@ func TestRelayCommandArguments(t *testing.T) {
 		{"dial", "--relay", "https://r.example.org/", "--to", reach.RelayName(id) + ":8090", "--listen", "0.0.0.0:18090"},
 		{"dial", "--relay", "", "--to", reach.RelayName(id) + ":8090"},
 		{"dial", "--relay", "https://a.org/,https://b.org/,https://c.org/,https://d.org/,https://e.org/", "--to", reach.RelayName(id) + ":1"},
+		// phase 3b: rendezvous and STUN flags
+		{"serve", "--rendezvous", "http://h.example.org/", "--stun", "s.example.org:3478", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--rendezvous", "https://127.0.0.1/", "--stun", "s.example.org:3478", "--key-file", loose, "--forward", "1=a:1"}, // private without flag
+		{"serve", "--rendezvous", "https://h.example.org/", "--key-file", loose, "--forward", "1=a:1"},                             // no relay and no STUN
+		{"serve", "--rendezvous", "https://h.example.org/", "--stun", "s.example.org:3478", "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--rendezvous", "https://h.example.org/", "--stun", "s.example.org:3478", "--connect", "r.example.org:1", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--stun", "s.example.org", "--key-file", loose, "--forward", "1=a:1"}, // no port
+		{"serve", "--relay", "https://r.example.org/", "--stun", "a:1,b:1,c:1,d:1,e:1", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--rendezvous", "https://a.org/,https://b.org/,https://c.org/,https://d.org/,https://e.org/", "--key-file", loose, "--forward", "1=a:1"},
+		{"dial", "--rendezvous", "https://h.example.org/", "--to", reach.RelayName(id) + ":8090"}, // no STUN
+		{"dial", "--rendezvous", "https://h.example.org/", "--stun", "s.example.org:3478", "--punch=false", "--to", reach.RelayName(id) + ":8090"},
+		{"dial", "--rendezvous", "https://h.example.org/x?y=1", "--stun", "s.example.org:3478", "--to", reach.RelayName(id) + ":8090"},
+		{"rendezvous", "--key", key},
+		{"rendezvous", "--cert", cert, "--key", cert},
+		{"rendezvous", "--cert", cert, "--key", key, "--host", "Bad_Host"},
+		{"rendezvous", "--cert", cert, "--key", key, "--host", "h.example.org:0"},
+		{"rendezvous", "--cert", cert, "--key", key, "--host", id + reach.ReachSuffix},
+		{"rendezvous", "--cert", cert, "--key", key, "--max-gateways", "0"},
+		{"rendezvous", "--cert", cert, "--key", key, "--connects-per-min", "601"},
 	} {
 		if code, _, _ := runArgs(args...); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)
@@ -164,5 +185,51 @@ func TestKeygen(t *testing.T) {
 	}
 	if code, _, _ := runArgs("keygen"); code != 2 {
 		t.Error("keygen without --out accepted")
+	}
+}
+
+// TestRendezvousCommandServes starts the standalone rendezvous on loopback and checks that it speaks the protocol
+// over TLS: an unsigned registration is refused and an unknown inbox token is unauthorized (fail closed).
+func TestRendezvousCommandServes(t *testing.T) {
+	dir := t.TempDir()
+	cert, key := writeCert(t, dir)
+	port := freePort(t)
+	go func() {
+		_, _, _ = runArgs("rendezvous", "--cert", cert, "--key", key, "--listen", "127.0.0.1:"+strconv.Itoa(port))
+	}()
+	roots, err := reach.LoadCAFile(cert)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}}}
+	base := "https://127.0.0.1:" + strconv.Itoa(port)
+	var resp *http.Response
+	for i := 0; i < 50; i++ {
+		if resp, err = c.Post(base+"/v1/reach/register", "application/json", strings.NewReader(`{"v":1}`)); err == nil {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("bad registration: %d, want 400", resp.StatusCode)
+	}
+	req, _ := http.NewRequest(http.MethodGet, base+"/v1/reach/inbox", nil)
+	req.Header.Set("Authorization", "Bearer "+strings.Repeat("0", 64))
+	if resp, err = c.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("unknown token: %d, want 401", resp.StatusCode)
+	}
+	// SECURITY: TLS 1.1 is refused (NIST SC-8).
+	old := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: roots, MaxVersion: tls.VersionTLS11}}}
+	if r, err := old.Get(base + "/v1/reach/inbox"); err == nil {
+		r.Body.Close()
+		t.Error("TLS 1.1 accepted")
 	}
 }

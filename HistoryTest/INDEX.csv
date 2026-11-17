@@ -996,3 +996,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_071343Z_federation_ea821d2,2026-11-17T07:13:43Z,federation,ea821d2,,cloud container,pass,44,0,0,"Hub link through a CONNECT proxy: Go gateway, TypeScript gateway and runner tests (phase 3a)"
 2026-11-17_075702Z_desktop_b34c26b,2026-11-17T07:57:02Z,desktop,b34c26b,#542,user PC (Windows),pass,,,,Desktop app release build on the Windows PC (dk20)
 2026-11-17_075711Z_desktop_b34c26b,2026-11-17T07:57:11Z,desktop,b34c26b,#542,user PC (Windows),pass,7,0,,Missions and Experimental controls in the real app window on the PC (dk20)
+2026-11-17_080321Z_reach_a773b6e,2026-11-17T08:03:21Z,reach,a773b6e,claude/project-thread-vldxj2,user PC (Windows),pass,50,0,,"punch_nat_e2e --scenario all: relay punch (cone, symmetric) and no-relay rendezvous punch (Go rendezvous, TypeScript dir"
+2026-11-17_080329Z_reach_d220965,2026-11-17T08:03:29Z,reach,d220965,claude/project-thread-vldxj2,cloud container,pass,14,0,6,"Phase 3b unit suites: Go reach agent and commands, Go gateway with the rendezvous, TypeScript directory"

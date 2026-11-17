@@ -18,7 +18,7 @@
 |---|---|---|
 | `DIRECTORY_LISTEN` | `0.0.0.0:8787` | listen inside the container; publish the port only where needed |
 | `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | Mounted PEM files: serve HTTPS directly. Gateways accept only `https` directory URLs, so set these or put a TLS proxy in front. |
-| `DIRECTORY_MAX_RECORDS`, `DIRECTORY_RATE_PER_MIN`, `DIRECTORY_MAX_PER_SOURCE`, `DIRECTORY_TRUST_PROXY` | as in the feature page | limits; `DIRECTORY_TRUST_PROXY=1` only behind a proxy you run |
+| `DIRECTORY_MAX_RECORDS`, `DIRECTORY_RATE_PER_MIN`, `DIRECTORY_MAX_PER_SOURCE`, `DIRECTORY_TRUST_PROXY`, `DIRECTORY_REACH_RENDEZVOUS` (`_HOST`, `_MAX`) | as in the feature page | limits; `DIRECTORY_TRUST_PROXY=1` only behind a proxy you run |
 
 ## Example Compose service (placeholders only)
 

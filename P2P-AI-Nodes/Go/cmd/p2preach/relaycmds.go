@@ -11,6 +11,11 @@ package main
 //	p2preach dial --relay https://relay.example.org/[,...] --to <gateway id>.reach.p2p-ai.invalid:8090
 //	              [--listen 127.0.0.1:18090] [--ca ca.pem] [--allow-private-relay]
 //	    Node side: a loopback listener whose every connection is carried to the gateway through a relay.
+//	serve and dial also take --rendezvous URL[,...] (phase 3b: HTTPS signaling as a fallback, or the only signaling
+//	when no --relay is given) and --stun HOST:PORT[,...] (extra STUN servers; needed without a relay).
+//	p2preach rendezvous --cert cert.pem --key key.pem [--listen :8444] [--host name[:port]] [--max-gateways 1024]
+//	                    [--connects-per-min 30]
+//	    Runs a standalone HTTPS rendezvous (the same /v1/reach/* protocol as the hub and the directory).
 //
 // Security: every flag fails closed (NIST CM-6); TLS verification to relays is always on and cannot be turned off
 // (CWE-295); the key file is only read, never created (the gateway owns it); the dial listener binds loopback only,
@@ -28,6 +33,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"os/signal"
@@ -159,6 +165,42 @@ func loadRoots(caFile string) (*x509.CertPool, error) {
 	return reach.LoadCAFile(caFile)
 }
 
+// parseRendezvousList reads 0 to 4 rendezvous URLs (comma or space separated).
+func parseRendezvousList(text string, allowPrivate bool) ([]reach.RendezvousEndpoint, error) {
+	entries := strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(entries) > 4 {
+		return nil, errors.New("at most 4 URLs")
+	}
+	var out []reach.RendezvousEndpoint
+	for _, e := range entries {
+		ep, err := reach.ParseRendezvousURL(e, allowPrivate)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ep)
+	}
+	return out, nil
+}
+
+// parseSTUNList reads 0 to 4 STUN servers as HOST:PORT (comma or space separated).
+//
+// SECURITY: a host name or an address with a port from 1 to 65535; STUN answers are only ever used as this agent's
+// own candidate (CWE-20).
+func parseSTUNList(text string) ([]string, error) {
+	entries := strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(entries) > 4 {
+		return nil, errors.New("at most 4 servers")
+	}
+	for _, e := range entries {
+		h, p, err := net.SplitHostPort(e)
+		n, perr := strconv.Atoi(p)
+		if err != nil || h == "" || perr != nil || n < 1 || n > 65535 {
+			return nil, fmt.Errorf("bad server %q (want HOST:PORT)", e)
+		}
+	}
+	return entries, nil
+}
+
 // parseForward reads "PORT=HOST:PORT[,PORT=HOST:PORT...]", 1 to 8 entries.
 func parseForward(text string) (map[int]string, error) {
 	out := map[int]string{}
@@ -197,12 +239,38 @@ func serveCmd(args []string, stderr io.Writer) int {
 	punchBind := fs.String("punch-bind", ":0", "UDP address for STUN and QUIC (phase 2)")
 	connect := fs.String("connect", "", "HOST:PORT to connect to instead of the URL's own (split DNS, tests); "+
 		"TLS and the registration still use the URL's name")
+	rvList := fs.String("rendezvous", "", "https URLs of rendezvous services, 0-4 (phase 3b); with no --relay the only signaling")
+	stunList := fs.String("stun", "", "extra STUN servers HOST:PORT, 0-4; required without --relay")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
-	ep, err := reach.ParseRelayURL(*relayURL, *allowPrivate)
+	rvs, err := parseRendezvousList(*rvList, *allowPrivate)
 	if err != nil {
-		fmt.Fprintln(stderr, "p2preach: --relay:", err)
+		fmt.Fprintln(stderr, "p2preach: --rendezvous:", err)
+		return 2
+	}
+	stun, err := parseSTUNList(*stunList)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: --stun:", err)
+		return 2
+	}
+	var ep reach.RelayEndpoint
+	if *relayURL != "" || len(rvs) == 0 {
+		if ep, err = reach.ParseRelayURL(*relayURL, *allowPrivate); err != nil {
+			fmt.Fprintln(stderr, "p2preach: --relay:", err)
+			return 2
+		}
+	}
+	if len(rvs) > 0 && !*punch {
+		fmt.Fprintln(stderr, "p2preach: --rendezvous carries punch signaling only, so it needs --punch")
+		return 2
+	}
+	if *relayURL == "" && len(stun) == 0 {
+		fmt.Fprintln(stderr, "p2preach: without --relay, give at least one --stun server")
+		return 2
+	}
+	if *connect != "" && *relayURL == "" {
+		fmt.Fprintln(stderr, "p2preach: --connect needs --relay")
 		return 2
 	}
 	if *connect != "" {
@@ -239,9 +307,16 @@ func serveCmd(args []string, stderr io.Writer) int {
 	defer stop()
 	log.SetOutput(stderr)
 	id := reach.GatewayIDOf(key.Public().(ed25519.PublicKey))
-	log.Printf("p2preach %s: serving gateway %s through relay %s (nodes dial %s)", version, id, ep.Name, reach.RelayName(id))
+	if ep.Addr != "" {
+		log.Printf("p2preach %s: serving gateway %s through relay %s (nodes dial %s)", version, id, ep.Name, reach.RelayName(id))
+	} else {
+		// SECURITY-WARNING: with no relay there is no fallback path; a symmetric NAT on either side means no connection.
+		log.Printf("p2preach %s: serving gateway %s by hole punching only, %d rendezvous, no relay fallback (nodes dial %s)",
+			version, id, len(rvs), reach.RelayName(id))
+	}
 	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RootCAs: roots, Key: key,
-		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind}); err != nil {
+		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind, Rendezvous: rvs, STUN: stun,
+		Logf: log.Printf}); err != nil {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 2
 	}
@@ -257,13 +332,28 @@ func dialCmd(args []string, stderr io.Writer) int {
 	caFile := fs.String("ca", "", "PEM CA bundle for the relays; default the system roots")
 	allowPrivate := fs.Bool("allow-private-relay", false, "allow relays on private or loopback addresses (LAN, tests)")
 	punch := fs.Bool("punch", true, "try a direct QUIC path through both NATs after the first relayed connection (phase 2)")
+	rvList := fs.String("rendezvous", "", "https URLs of the gateway's rendezvous services, 0-4 (phase 3b)")
+	stunList := fs.String("stun", "", "extra STUN servers HOST:PORT, 0-4; required without --relay")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
 	d := &reach.Dialer{Punch: *punch, Logf: log.Printf}
+	var err error
+	if d.Rendezvous, err = parseRendezvousList(*rvList, *allowPrivate); err != nil {
+		fmt.Fprintln(stderr, "p2preach: --rendezvous:", err)
+		return 2
+	}
+	if d.STUN, err = parseSTUNList(*stunList); err != nil {
+		fmt.Fprintln(stderr, "p2preach: --stun:", err)
+		return 2
+	}
 	entries := strings.FieldsFunc(*relays, func(r rune) bool { return r == ',' || r == ' ' })
-	if len(entries) == 0 || len(entries) > 4 {
-		fmt.Fprintln(stderr, "p2preach: --relay needs 1 to 4 URLs")
+	if len(entries) > 4 || len(entries) == 0 && len(d.Rendezvous) == 0 {
+		fmt.Fprintln(stderr, "p2preach: --relay needs 1 to 4 URLs (or give --rendezvous for hole punching only)")
+		return 2
+	}
+	if len(entries) == 0 && (!*punch || len(d.STUN) == 0) {
+		fmt.Fprintln(stderr, "p2preach: without --relay, --punch and at least one --stun server are needed")
 		return 2
 	}
 	for _, e := range entries {
@@ -361,5 +451,73 @@ func keygenCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, id)
 	fmt.Fprintln(stdout, reach.RelayName(id))
+	return 0
+}
+
+// rendezvousCmd runs a standalone HTTPS rendezvous (ADR-026 phase 3b): the /v1/reach/* protocol that the Go hub and
+// the TypeScript directory also serve, for gateways behind NAT that want a signaling fallback beside their relays.
+//
+// SECURITY: TLS 1.2 or later only (NIST SC-8, SC-13); header and idle timeouts and small header limits (CWE-400);
+// registrations are signed by the gateway's own key for this host and expire (CWE-294); connect requests are rate
+// limited per source address; candidates that are not the requester's own address are dropped (CWE-918). Logs carry
+// gateway ids and outcomes, never addresses (CWE-532).
+func rendezvousCmd(args []string, stderr io.Writer) int {
+	fs := flag.NewFlagSet("rendezvous", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	listen := fs.String("listen", ":8444", "TCP address for HTTPS")
+	certFile := fs.String("cert", "", "PEM certificate chain for this host")
+	keyFile := fs.String("key", "", "PEM private key of the certificate")
+	host := fs.String("host", "", "host[:port] that registrations must sign (default: the request's Host header)")
+	maxGW := fs.Int("max-gateways", 1024, "registered gateways at once, 1-100000")
+	cpm := fs.Int("connects-per-min", 30, "connect requests per minute per source address, 1-600")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		return 2
+	}
+	h := strings.ToLower(strings.TrimSpace(*host))
+	if h != "" {
+		name, port, err := net.SplitHostPort(h)
+		if err != nil {
+			name, port = h, ""
+		}
+		if n, perr := strconv.Atoi(port); !validHostName(name) || (port != "" && (perr != nil || n < 1 || n > 65535)) {
+			fmt.Fprintln(stderr, "p2preach: --host must be a host name with an optional port")
+			return 2
+		}
+	}
+	if *certFile == "" || *keyFile == "" || *maxGW < 1 || *maxGW > 100000 || *cpm < 1 || *cpm > 600 {
+		fmt.Fprintln(stderr, "p2preach: rendezvous needs --cert and --key; limits in range")
+		return 2
+	}
+	cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: cannot load the certificate or key")
+		return 2
+	}
+	log.SetOutput(stderr)
+	rv := reach.NewRendezvous(reach.RendezvousConfig{MaxGateways: *maxGW, ConnectPerMin: *cpm, Host: h, Logf: log.Printf})
+	ln, err := net.Listen("tcp", *listen)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: cannot listen:", err)
+		return 1
+	}
+	srv := &http.Server{Handler: rv,
+		// SECURITY: TLS 1.2+ (NIST SC-8); the long poll needs a write timeout above 25 s, the rest stays short (CWE-400).
+		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12},
+		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 40 * time.Second,
+		IdleTimeout: 90 * time.Second, MaxHeaderBytes: 8 << 10,
+		ErrorLog: log.New(io.Discard, "", 0)} // TLS handshake noise would carry client addresses (CWE-532)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sctx)
+	}()
+	log.Printf("p2preach %s: rendezvous on %s", version, ln.Addr())
+	if err := srv.ServeTLS(ln, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		fmt.Fprintln(stderr, "p2preach:", err)
+		return 1
+	}
 	return 0
 }

@@ -1,3 +1,26 @@
+## 2026-11-17 — HTTPS rendezvous for hole-punch signaling (ADR-026 phase 3b)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-290, CWE-294, CWE-295, CWE-319, CWE-345, CWE-347, CWE-400, CWE-406, CWE-532, CWE-639, CWE-770, CWE-918; NIST IA-3, SC-5, SC-8, SC-13, CM-6.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:**
+  - `P2P-AI-Nodes/Go/internal/reach/{rendezvous.go,tunnel.go,dial.go,punch.go}`, `cmd/p2preach/{main.go,relaycmds.go}`, `cmd/p2pegress/main.go`;
+  - `P2P-AI-Gateways/Go/internal/gateway/{reach_rendezvous.go,config.go,server.go,federation_hub.go,metrics.go,admin_ui.go}`;
+  - `decentralized/directory/src/{rendezvous.ts,server.ts,main.ts}`;
+  - `deploy/compose.punch-rendezvous.yml`, `scripts/punch_nat_e2e.py`.
+- **What changed:**
+  - A new unauthenticated HTTPS endpoint set, `/v1/reach/*`, off by default on the gateway, hub and directory.
+  - Registrations are signed by the gateway key over its id, a fresh nonce, an expiry at most 120 s ahead and the rendezvous host. Seen nonces are refused until they expire.
+  - Tokens are 256 random bits, live 10 minutes and are compared in constant time. A gateway can answer only offers made to it.
+  - A dialer's candidates are kept only when their address is the request's own source, or private and not loopback.
+  - Limits: 4 KiB bodies, unknown fields refused, at most 1024 registrations (configurable), 8 offers per gateway, one long poll per gateway, 30 connects per minute per source, fixed waits. The gateway's and directory's per-IP limiters run first.
+  - The gateway and directory refuse to switch it on without TLS. `p2preach rendezvous` serves TLS 1.2+ only, with header, read, write and idle timeouts.
+  - The agents' client verifies TLS, follows no redirects, uses no proxy and reads at most 8 KiB.
+  - Logs carry gateway ids and outcomes, never addresses or tokens. The agent numbers rendezvous services instead of naming them, and `p2preach rendezvous` discards TLS handshake error lines, which hold client addresses.
+- **Why it is secure now:** the rendezvous is not a trust anchor. It can drop or delay signaling (a relay or another rendezvous covers that), but it cannot forge a path: the answer is signed by the gateway key, the dialer checks it against the id it was asked to reach, and QUIC then proves the same key (CWE-345, NIST SC-8). Its use for reflection is limited to the requester's own address (CWE-406).
+- **Accepted risk:** with no relay set, a symmetric NAT means no connection at all, so `serve` logs a SECURITY-WARNING. Behind a TLS proxy the directory trusts `X-Forwarded-For` for its candidate filter, so it must run only behind a proxy that overwrites that header.
+- **Dependency check:** no new dependency (Go and Node standard libraries; the existing quic-go pin is unchanged).
+- **Verification:** [cloud unit suites](../HistoryTest/runs/2026-11-17_080329Z_reach_d220965/RUN.md) (pass); [PC, two NATs with no relay, 50 of 50](../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md) (pass).
+
 ## 2026-11-17 — Node activity list and the desktop Node pages
 - **Type:** hardening (new read-only views with their controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-79, CWE-88, CWE-117, CWE-200, CWE-400, CWE-532, CWE-668, CWE-918; NIST AC-6, SC-7, AU-9.
