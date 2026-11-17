@@ -137,6 +137,13 @@ try {
   await page.getByRole("button", { name: "Run next step on the gateway" }).click();
   const stopBtn = page.getByRole("button", { name: "Stop", exact: true });
   await stopBtn.waitFor({ timeout: 30000 });
+  // Press Stop once the run exists on the gateway, so the check below covers cancelling it there.
+  // (A Stop before that point is covered by TandemForge's unit tests: nothing is started, nothing to cancel.)
+  for (let i = 0; i < 120; i++) {
+    const o = await api("GET", `/api/autopilot/missions/${mid}/gateway`);
+    if ((o.json.run?.events || []).some((e) => e.kind === "run")) break;
+    await page.waitForTimeout(250);
+  }
   await shot(page, "04-running.png");
   await stopBtn.click();
   await page.getByText("Stopped", { exact: true }).first().waitFor({ timeout: 30000 });
