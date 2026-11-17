@@ -1,3 +1,12 @@
+## 2026-11-17 — Desktop Security page: isolation check on request, egress and refused requests visible
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-78, CWE-88, CWE-117, CWE-400, CWE-79; NIST SC-7, AU-6, AC-6, SI-4.
+- **Severity:** not scored (new visibility; no vulnerability fixed).
+- **Affected:** `P2P-AI-Desktop/core/src/security.rs` (new); `app/src-tauri/src/main.rs` (`isolation_check`, `egress_log`); `app/src/pages/Security.tsx` (new).
+- **What changed:** the volunteer can rerun the setup's isolation probes at any time and see every check, and can review every outgoing request from web tools and every refused one, plus the node's refused commands.
+- **Why it is secure now:** the probes are the fixed `probe-*` services (no capabilities, read-only root, own network), run with fixed arguments chosen from a fixed list (CWE-78, CWE-88, AC-6); a probe is shown as isolated only with its summary, exit 0 and no failed check (fail closed, SC-7); probe and proxy text is cut, cleaned and capped before the page renders it as text (CWE-117, CWE-400, CWE-79). The egress proxy keeps no bodies or headers, so the list shows none. Reviewing these is the audit review the controls call for (AU-6, SI-4).
+- **Verification:** core unit tests for each rule and UI smoke 56 of 56 ([run](../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); live check pending.
+
 ## 2026-11-17 — PBKDF2 for FIPS accounts, connect-time DNS-rebinding check, TandemForge desktop CSP
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-916, CWE-918, CWE-367, CWE-79, CWE-1021; NIST SC-13, SC-7, SI-10; SP 800-132.

@@ -1034,3 +1034,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
 2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
 2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
+2026-11-17_090854Z_desktop_412d9d9,2026-11-17T09:08:54Z,desktop,412d9d9,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Security page: core security.rs, two Tauri commands, page and UI smoke"

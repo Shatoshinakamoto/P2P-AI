@@ -1,3 +1,12 @@
+## 2026-11-17 - Desktop app: Security page
+
+### Added
+- Security page (redesign R3, V10 and V7), for every role: **Run the isolation check** runs this setup's isolation probes again and shows each network's checks; **Outgoing requests** lists what web tools sent through the egress proxy, refused ones marked, with a filter; on a node, the refused commands by reason; with a gateway, a pointer to the Audit log.
+- Core `security.rs` (probe choice from `.env`, fixed probe arguments, fail-closed probe parsing, egress log parsing) and the shell commands `isolation_check` and `egress_log` (48 commands in all).
+
+### Tests
+- Cloud: core and shell fmt, clippy and tests, node unit tests 16 of 16, UI smoke 56 of 56 with two new checks ([run](../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
+
 ## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
 
 ### Tests
