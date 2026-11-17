@@ -1,3 +1,17 @@
+## 2026-11-17 - Python node keeps project copies (opt-in, ADR-028 phase 5b)
+
+### Added
+- The Python node answers `workspace_materialize`, `workspace_drop` and `workspace_prune` (`sync_v1`, `prune_v1`) and
+  sends a copy's files with `run_job` and `session_open` (`workspace_v1`). Off by default: new config keys
+  `workspace_root` (empty = off) and `workspace_max_bytes` (all copies together, default 2 GiB).
+- NODE-SPEC section 3.4 and section 10 describe the Python node's part.
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on the Python node).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d` (Python node suite, 907 passed, 7 skipped)), `..._043344Z_...` (Bandit), `..._043345Z_...` (Semgrep).
+
 ## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
 
 Changes are in the TandemForge repository (commit `c8e6cf2`); this repository gets the test evidence and docs.

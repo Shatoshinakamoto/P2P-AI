@@ -1,3 +1,12 @@
+## 2026-11-17 — Project copies and snapshots on the Python node (opt-in)
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-61, CWE-345, CWE-367, CWE-400, CWE-770, CWE-598, CWE-209; NIST CM-7, AC-3, SI-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode` (`workspace.py` new; `node.py`, `sandbox.py`, `config.py`) at commit `9465a2d`.
+- **What changed:** the Python node can hold copies of gateway projects and pass them to its sandbox runner. Off unless the operator sets `workspace_root` (NIST CM-7); `workspace_max_bytes` caps all copies together (default 2 GiB; CWE-400, CWE-770). Every command goes through the `WORKSPACE` policy (mode and origin, NIST AC-3).
+- **Why it is secure now:** file paths must be canonical and portable, with no traversal, drive, stream, device name or file-as-folder (CWE-22); the signed totals must match the list and every downloaded byte its signed size and SHA-256, else the old copy stays untouched (CWE-345, NIST SI-7); files are created exclusively with mode 0600 and without following links; the grant and token travel in headers to the configured gateway only (CWE-598); snapshots never follow links, refuse special files and files that changed while read (CWE-59, CWE-61, CWE-367), and check the signed bounds before reading content; errors carry fixed codes and texts (CWE-209).
+- **Verification:** [Python node suite, pass, 907 passed, 7 skipped](../HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md). [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_043344Z_node-python_9465a2d/RUN.md) (one low B105 on an empty default string in `config.py`, existing code, not a secret); [Semgrep p/python, 0 findings](../HistoryTest/runs/2026-11-17_043345Z_node-python_9465a2d/RUN.md). No new dependencies (standard library only).
+
 ## 2026-11-17 — TandemForge Windows sandbox: start fixes and a shared temp folder, found on Windows 11
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-459 (incomplete cleanup: data left between jobs), CWE-59; NIST SC-4, AC-6.
