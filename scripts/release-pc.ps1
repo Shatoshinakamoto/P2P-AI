@@ -66,7 +66,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][ValidateSet('build', 'sign', 'publish', 'upload')][string]$Stage,
-    [string]$Root = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    [string]$Root = '',
     [ValidatePattern('^v\d{1,4}\.\d{1,4}\.\d{1,4}(-rc\.\d{1,3})?$')][string]$DesktopVersion = 'v0.1.0',
     [ValidatePattern('^v\d{1,4}\.\d{1,4}\.\d{1,4}(-rc\.\d{1,3})?$')][string]$IdeVersion = 'v0.1.0',
     [ValidateSet('desktop', 'ide', 'both')][string]$Apps = 'both',
@@ -79,6 +79,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults, so the default is resolved here.
+if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path) }
 $P2P = Join-Path $Root 'P2P-AI'
 $IDE = Join-Path $Root 'P2P-AI-IDE'
 $Py = (Get-Command python -ErrorAction Stop).Source
