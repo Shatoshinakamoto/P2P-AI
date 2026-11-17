@@ -75,6 +75,7 @@ func (j *job) pub() Map {
 // Gateway is the server.
 type Gateway struct {
 	Cfg             Config
+	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -148,6 +149,19 @@ type Gateway struct {
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
+	if cfg.AccountsAccept == "on" {
+		// Validate already parsed these; parse again so New never trusts an unchecked Config.
+		homes, err := parseAccountHomes(cfg.AccountsHomes)
+		if err != nil {
+			defer func() {
+				if g.initErr == nil {
+					g.initErr = err
+				}
+			}()
+		} else {
+			g.acctHomes = homes
+		}
+	}
 	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
 		g.initErr = fmt.Errorf("attachment store: %w", err)
 	} else {
@@ -763,7 +777,21 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
-	k := g.Keys.Authenticate(bearer(r))
+	tok := bearer(r)
+	k := g.Keys.Authenticate(tok)
+	if k == nil {
+		// Universal account tokens (accounts_accept.go), only when GATEWAY_ACCOUNTS_ACCEPT=on.
+		// SECURITY: an account never passes an admin check: its key is role user (CWE-269).
+		ak, ae, handled := g.accountAuth(tok, r)
+		if handled && ae == nil {
+			k = ak
+		} else if handled && ae.status != 401 {
+			if ae.status == 403 {
+				g.fails.Success(ip) // a valid token on the wrong route is not a guess
+			}
+			return nil, ae
+		}
+	}
 	if k == nil {
 		g.fails.Failure(ip)
 		g.metrics.observeAuthFailure()

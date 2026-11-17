@@ -403,6 +403,52 @@ func (k *KeyStore) create(issuer, name, role string, cap *int64, rps *float64, m
 	return key, secret, nil
 }
 
+// EnsureFromSecret returns the user key whose secret is secret, creating it with the default
+// monthly cap when it does not exist yet. It is used for universal accounts (accounts_accept.go),
+// where the secret is derived on this gateway from the account and never leaves it, so each
+// account gets a stable key (caps, usage, projects) across restarts and replicas.
+//
+// SECURITY: the key is always role "user" with the default trust (never admin, CWE-269); the key id
+// comes from the secret's digest like any key, so two replicas creating it at once write the same
+// record. The secret must carry 256 bits of entropy (the caller derives it with HMAC-SHA-256).
+func (k *KeyStore) EnsureFromSecret(name, secret string) (*APIKey, error) {
+	if len(secret) < 40 {
+		return nil, errors.New("derived secret too short")
+	}
+	if key := k.Authenticate(secret); key != nil {
+		return key, nil
+	}
+	if !nameRe.MatchString(name) {
+		return nil, errors.New("invalid name")
+	}
+	h := sha256Hex([]byte(secret))
+	c := k.defaultCap
+	key := &APIKey{ID: "k" + h[:10], Name: name, Role: "user", Hash: h, MonthlyCap: &c}
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		// Only if absent: another replica may have made it (and an admin may have changed its cap).
+		if err := s.PutKey(key, true); err != nil {
+			return nil, fmt.Errorf("could not store key in shared state: %v", sanitizeRedisErr(err))
+		}
+		if got := k.Authenticate(secret); got != nil {
+			return got, nil
+		}
+		return nil, errors.New("shared key store did not keep the account key")
+	}
+	k.mu.Lock()
+	if id, ok := k.byHash[h]; ok { // created meanwhile by another request
+		existing := k.keys[id]
+		k.mu.Unlock()
+		return existing, nil
+	}
+	k.keys[key.ID], k.byHash[h] = key, key.ID
+	k.dirty = true
+	k.mu.Unlock()
+	return key, nil
+}
+
 func (k *KeyStore) Delete(id string) bool {
 	if id == "admin-root" {
 		return false

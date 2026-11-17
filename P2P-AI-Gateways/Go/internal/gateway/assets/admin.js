@@ -481,7 +481,7 @@
     renderSettings();
   }
   // GROUP_ORDER: the order the wizard shows the setting groups in; unknown groups follow, in schema order.
-  const GROUP_ORDER = ["network", "secrets", "limits", "routing", "scheduler", "trust", "nodes", "discovery", "federation", "agents", "experimental", "storage", "uploads", "logging"];
+  const GROUP_ORDER = ["network", "secrets", "limits", "routing", "scheduler", "trust", "accounts", "nodes", "discovery", "federation", "agents", "experimental", "storage", "uploads", "logging"];
   function renderSettings() {
     const box = $("settings"); box.textContent = "";
     let group = "";

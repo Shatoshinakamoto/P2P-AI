@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6d973bc4a9cda008aa7acaa04935ed74e326cfdaa2aaae26478d4ca98819e14",
+   "size": 1686
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "374431d45d57282c2046e180ade4be9b860ff1bc784414b4253fbf794f6ed73d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ed9abfebe46dd286c52d88afbbc4d71fb6d67fb7dead13cc9311dbbeb24b8b61",
+   "size": 2169531
+  },
+  "results/summary.txt": {
+   "sha256": "8b8a157ca945f54f2842cfac1bf6c799e99baabbb3d98651e5dc44ce04eff948",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6c48a3e8bcf43db3edd2d7d8be6e40d31c3453aa9f52aa5864fb5f4e56c7ad15",
+  "run_id": "2026-11-17_090400Z_web_db23e15"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "7435590fe1a6bad8d5e3b34300ba92b0631c3fe7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T09:12:33Z",
+  "dirty": true,
+  "duration_s": 119.2,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091233Z_gateway_7435590",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway module, full test suite with account tokens (Go 1.27.4)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
