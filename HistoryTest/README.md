@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 12:46:05 | local-ci | `dcf890c` | pass | [local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)](runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md) |
+| 2026-11-17 12:45:56 | tandemforge | `1f81834` | pass | [TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)](runs/2026-11-17_124556Z_tandemforge_1f81834/RUN.md) |
 | 2026-11-17 12:43:43 | desktop | `2c13468` | pass | [Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs](runs/2026-11-17_124343Z_desktop_2c13468/RUN.md) |
 | 2026-11-17 12:41:46 | docs | `d9b3222` | pass | [Link check of the A2a docs](runs/2026-11-17_124146Z_docs_d9b3222/RUN.md) |
 | 2026-11-17 09:17:16 | gateway | `babbfc1` | pass | [govulncheck of the whole Go gateway module with the pinned toolchain](runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md) |
