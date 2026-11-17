@@ -9,6 +9,12 @@
 ### Tests
 - Cloud: unit 125 passed ([run](../HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md)); browser suite 20 passed with the new no-style-attribute check ([run](../HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md)); `npm audit --omit=dev` 0 ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)).
 
+## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
+
+### Tests
+- Windows PC, real setup from main 4a3de497 (node plus gateway, llama3.2:1b, website): Sign-ins and keys, the website read back on Open, Models and Activity, 5 of 5 ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); build ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
+- Found while testing: back-to-back chat requests can fail with 502 when the node accepts a job after the gateway's 5 s wait (the node took 9.4 s); handed to the real-model and soak test thread.
+
 ## 2026-11-17 - Security to-do sweep, part 1: FIPS password hash option, DNS-rebinding check, TandemForge CSP
 
 From the resolved-threads audit; Pheonix: "finish those for me" (2026-11-17).

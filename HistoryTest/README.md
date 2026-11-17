@@ -155,6 +155,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:04:00 | web | `db23e15` | pass | [npm audit of the web app after the Next.js bump](runs/2026-11-17_090400Z_web_db23e15/RUN.md) |
 | 2026-11-17 09:03:28 | web | `db23e15` | pass | [Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6](runs/2026-11-17_090328Z_web_db23e15/RUN.md) |
 | 2026-11-17 09:03:02 | web | `db23e15` | pass | [Web unit tests with style-src-attr 'none' and Next.js 16.4.6](runs/2026-11-17_090302Z_web_db23e15/RUN.md) |
+| 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md) |
+| 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md) |
 | 2026-11-17 08:54:40 | node-typescript | `dbacfaa` | pass | [TypeScript node suite with the updated protocol copy (endpoint.ts)](runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md) |
 | 2026-11-17 08:54:06 | decentralized-gateway | `dbacfaa` | pass | [Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check](runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md) |
 | 2026-11-17 08:54:04 | decentralized-protocol | `dbacfaa` | pass | [Protocol library tests with the connect-time address check](runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md) |
