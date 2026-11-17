@@ -1,3 +1,15 @@
+## 2026-11-17 - A full node join through a relay (ADR-026)
+
+Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside phase 2. Guides:
+[commands/remote-gateway-e2e.md](commands/remote-gateway-e2e.md), [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `scripts/remote_gateway_e2e.py --via-reach`: a real volunteer node stack joins a gateway it knows only by its relay
+  name, through a reach relay and the gateway's agent, with enrollment, approval, a chat, a restart and the relay's
+  target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
+- `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
+  the certificate and the signed registration still use the URL's name.
+
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 
 Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).

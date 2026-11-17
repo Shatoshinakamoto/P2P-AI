@@ -925,3 +925,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
 2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
+2026-11-17_051849Z_reach_2441246,2026-11-17T05:18:49Z,reach,2441246,claude/project-thread-vldxj2,user PC (Windows),pass,21,0,,"Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)"

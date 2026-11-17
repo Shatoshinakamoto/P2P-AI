@@ -1,3 +1,12 @@
+## 2026-11-17 — p2preach serve --connect, and a full node join through a relay tested
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-295, CWE-918 (none)
+- **Severity:** none (new option; no vulnerability fixed)
+- **Affected:** P2P-AI-Nodes/Go/cmd/p2preach (0.2.2), scripts/remote_gateway_e2e.py
+- **What changed:** `serve --connect HOST:PORT` changes only the address the agent connects to; the relay's certificate is still verified for the URL's name and the signed registration still names it, so a wrong or hostile address fails closed. The address passes the same private-address rule as `--relay`. The e2e test gains `--via-reach`, which checks a real node join through a relay, including that the gateway relay opens only the relay name's own port.
+- **Why it is secure now:** TLS verification is never relaxed (NIST SC-8, SC-23); SSRF rule unchanged (CWE-918).
+- **Verification:** `go test ./cmd/p2preach/` (cloud) and `remote_gateway_e2e.py --via-reach` on the Windows PC, 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
+
 ## 2026-11-17 — Desktop app: load a model on nodes
 - **Type:** hardening (a new admin write path in the app; the gateway route already existed)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-209, CWE-400, CWE-494, CWE-522; NIST AC-3, AU-2, SC-8; ADR-005.

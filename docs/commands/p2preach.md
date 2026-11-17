@@ -14,7 +14,7 @@ p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
                [--dials-per-min 120]
 p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64]
-               [--allow-private-relay]
+               [--allow-private-relay] [--connect HOST:PORT]
 p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
               [--allow-private-relay]
 p2preach keygen --out FILE
@@ -119,6 +119,7 @@ and byte counts, never addresses (CWE-532).
 | `--ca` | PEM file | system roots | at least one certificate | CAs for the relay. Verification is always on (CWE-295) |
 | `--max-conns` | int | `64` | 1 to 1024 | Forwarded streams at once (CWE-770) |
 | `--allow-private-relay` | bool | off | | Allows a relay on a private or loopback address (LAN, tests) |
+| `--connect` | `HOST:PORT` | the URL's own | a host and port, same private-address rule as `--relay` | (0.2.2) Where to connect, when the relay's name does not resolve here (split DNS, tests). Only the address changes: the certificate is still checked for the URL's name and the signed registration still names it, so a wrong address fails closed (CWE-295, CWE-918) |
 
 It pings every 20 s, redials with backoff from 1 s up to 60 s with jitter, and waits 60 s after an allow-list refusal.
 
@@ -185,6 +186,10 @@ p2preach serve --relay https://relay.example.org:8443/ --key-file /data/discover
 only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH=amd64`.
 
 ## Test evidence
+
+- Full node join (0.2.2), Windows PC: a real volunteer node set up by `setup.sh --gateway-url https://<relay name>:8090
+  --gateway-relays ...` enrolls, is approved, serves a model and answers a chat through a relay and `serve --connect`,
+  21 of 21 checks ([run](../../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 
 - Phase 1, cloud: relay protocol, forged and replayed registrations, refused ports, rate limit, strict messages, the
   three subcommands end to end, the p2pegress hook, all pass with the race detector

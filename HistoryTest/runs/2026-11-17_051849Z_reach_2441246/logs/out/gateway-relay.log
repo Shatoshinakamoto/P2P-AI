@@ -1,0 +1,16 @@
+gateway-relay-1  | 2026/11/17 05:17:54 p2pegress 0.1.0: listening on :3128, mode gateway, targets 7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid:8090, private addresses false
+gateway-relay-1  | 2026/11/17 05:17:59 egress kind=relay target=7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=7343 bytes_down=5830 ms=793
+gateway-relay-1  | 2026/11/17 05:17:59 egress kind=relay target=7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=2593 bytes_down=2867 ms=237
+gateway-relay-1  | 2026/11/17 05:17:59 egress kind=relay target=7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=1623 bytes_down=2431 ms=233
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=0 bytes_down=0 ms=6
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/17 05:18:02 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
