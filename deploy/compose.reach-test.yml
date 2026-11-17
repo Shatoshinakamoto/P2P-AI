@@ -1,0 +1,74 @@
+# deploy/compose.reach-test.yml -- TEST ONLY: the relay path of ADR-026 phase 1 in containers.
+#
+# Purpose: prove that the images build and that a gateway with no inbound route is reached through a relay:
+#   client (curl on the host) --CONNECT--> egress (p2pegress, mode gateway, P2P_EGRESS_REACH_RELAYS)
+#     --verified TLS--> relay (p2preach relay) <--outbound tunnel-- gw-agent (p2preach serve)
+#     --> the stand-in gateway port (here the relay's own TLS port, whose certificate also names the relay name).
+# The client then completes a TLS handshake with the stand-in gateway, verified against REACH_TEST_DIR/relay.pem
+# for the host name <id>.reach.p2p-ai.invalid, end to end through both hops.
+#
+# Inputs (throwaway test material only, never real keys): REACH_TEST_DIR holds relay.pem / relay.key (a
+# self-signed certificate for relay.test and the relay name) and gw.key (64 hex seed); REACH_TEST_ID is the gateway
+# id of gw.key. Run (PowerShell or bash):
+#   docker compose -f deploy/compose.reach-test.yml up -d --build
+#   curl -v --cacert <dir>/relay.pem -x http://127.0.0.1:13128 https://<id>.reach.p2p-ai.invalid:8090/
+#   docker compose -f deploy/compose.reach-test.yml down -v
+#
+# Security: every container non-root, no capabilities, read-only root, no new privileges (CIS Docker 5.3, 5.12,
+# 5.25); the egress port is published on loopback only; TLS verification is on at every hop (CWE-295).
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  mem_limit: 64m
+  pids_limit: 64
+
+services:
+  relay:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress, target: reach }
+    command: ["relay", "--listen", ":8443", "--name", "relay.test", "--cert", "/t/relay.pem", "--key", "/t/relay.key"]
+    volumes: ["${REACH_TEST_DIR:?set REACH_TEST_DIR}:/t:ro"]
+    networks: { internet: { aliases: [relay.test] } }
+
+  # The key must be owner-only (the agent refuses a group-readable key). Bind mounts from Windows show 0777, so a
+  # one-shot step copies it into a volume as 0600 owned by the agent's UID. TEST ONLY.
+  key-init:
+    image: p2p-ai/node:go
+    user: "0:0"
+    entrypoint: ["sh", "-c", "cp /t/gw.key /k/gw.key && chown 10008:10008 /k/gw.key && chmod 600 /k/gw.key"]
+    volumes: ["${REACH_TEST_DIR:?set REACH_TEST_DIR}:/t:ro", "reachkey:/k"]
+    network_mode: none
+    restart: "no"
+
+  gw-agent:
+    <<: *hardening
+    image: p2p-ai/reach:dev
+    depends_on: { relay: { condition: service_started }, key-init: { condition: service_completed_successfully } }
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/k/gw.key", "--ca", "/t/relay.pem",
+              "--forward", "8090=relay.test:8443"]
+    volumes: ["${REACH_TEST_DIR:?set REACH_TEST_DIR}:/t:ro", "reachkey:/k:ro"]
+    networks: [internet]
+
+  egress:
+    <<: *hardening
+    image: p2p-ai/egress:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress }
+    depends_on: [gw-agent]
+    environment:
+      P2P_EGRESS_MODE: gateway
+      P2P_EGRESS_GATEWAY_TARGETS: "${REACH_TEST_ID:?set REACH_TEST_ID}.reach.p2p-ai.invalid:8090"
+      P2P_EGRESS_REACH_RELAYS: https://relay.test:8443/
+      P2P_EGRESS_REACH_CA: /t/relay.pem
+    volumes: ["${REACH_TEST_DIR:?set REACH_TEST_DIR}:/t:ro"]
+    user: "10006:10006"
+    # SECURITY: loopback only, so the test proxy is not reachable from the LAN.
+    ports: ["127.0.0.1:13128:3128"]
+    networks: [internet]
+
+volumes:
+  reachkey: {}
+
+networks:
+  internet: {}

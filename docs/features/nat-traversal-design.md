@@ -1,7 +1,7 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
-Status: **accepted 2026-11-16, phases 0 and 1 in progress**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
-check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Pheonix answered the questions in section 10 with
+Status: **accepted 2026-11-16; phases 0, 0b and 1 built, with setup and join-file integration; phase 2 next**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
+check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](../../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Phase 1: `p2preach` 0.2.0 with `relay`, `serve` and `dial`, the p2pegress relay-name hook and the reach image ([unit](../../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md), [containers on the PC](../../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)). Setup: `setup.sh --relay` (gateway) and `--gateway-relays` (node), join files carry the relays ([unit](../../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), [PC](../../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)). Pheonix answered the questions in section 10 with
 "Go with recommendations" (2026-11-16). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
@@ -190,10 +190,16 @@ to it. It is a new opt-in role of `p2preach serve` on any gateway or hub with a 
 (`P2P_REACH_RELAY_OFFER`, off by default). This gives port forwarding a new value: a volunteer who forwards a port can
 also help everyone behind NAT.
 
-* The gateway keeps one outbound TLS control connection to each chosen relay. When a dialler arrives (TLS ClientHello
-  with SNI `<gateway_id>.reach.p2p-ai.invalid`), the relay asks the gateway over the control connection to open a fresh
-  outbound data connection, then splices the two TCP streams. No multiplexing library is needed (Go standard library).
-* The relay reads only the SNI. It cannot read or change the traffic (TLS end to end with pinned keys), and it forwards
+* The gateway keeps one outbound TLS control connection to each chosen relay. When a dialler arrives, the relay asks
+  the gateway over the control connection to open a fresh outbound data connection, then splices the two TCP streams.
+  No multiplexing library is needed (Go standard library).
+* **As built (phase 1, 2026-11-16):** instead of reading the SNI of the node's ClientHello, every connection to the relay
+  is TLS to the relay itself, and the dialler names the gateway in a first line inside it (`DIAL <gateway id> <port>`).
+  The relay never parses the node's TLS, the gateway id and port are hidden from the path, and the gateway agent can
+  map ports. Protocol and controls: `P2P-AI-Nodes/Go/internal/reach/relayproto.go`; usage:
+  [commands/p2preach.md](../commands/p2preach.md). The registration key is the gateway's discovery key, so the relay
+  name and the advert's id are the same (a delegated relay key is a TODO for gateways that keep that key offline).
+* The relay reads only the gateway id. It cannot read or change the traffic (TLS end to end with pinned keys), and it forwards
   only to gateways that registered with a signed message, so it is not an open proxy (CWE-441).
 * Quotas per gateway and per dialler address (connections, bytes per hour, idle time), a total cap, and an operator
   allow-list or deny-list of gateway ids.
@@ -315,9 +321,11 @@ that plan:
 
 * **The node HTTP API stays exactly as it is** (hello, auth, heartbeat, signed envelopes, events). Traversal only
   changes how the TCP bytes travel.
-* **From phase 1 the Python node is covered** with no code change, through `p2preach dial` (a local CONNECT proxy, the
-  same way the node uses `gateway-relay` today, `P2P_NODE_GATEWAY_PROXY`). TandemForge would ship the agent binary
-  beside the app, as the P2P-AI desktop app will.
+* **The Python node is covered through `p2preach dial`** plus the Python node's `gateway_dial` setting (added
+  2026-11-16, NODE-SPEC section 10). `dial` is a plain loopback forwarder, not a CONNECT proxy, so the node points its
+  gateway TCP at it and keeps TLS to the relay name. TandemForge ships the agent beside the app (built in TandemForge
+  phase 3, [tandemforge-interop.md](tandemforge-interop.md)). *Corrected 2026-11-16: this line first said `dial` was a
+  CONNECT proxy and that no node change was needed.*
 * **If TandemForge should not ship an extra binary**, a native Python `dial` side moves forward from phase 6 to right
   after phase 2. It would reuse TandemForge's tested STUN classification, candidate gathering, keepalive and punching
   logic (`rooms/stun.py`, `rooms/transport.py`), and carry the node's TLS stream over QUIC with aioquic instead of

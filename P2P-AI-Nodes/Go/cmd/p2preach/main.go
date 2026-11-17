@@ -2,8 +2,8 @@
 // docs/commands/p2preach.md): it lets gateways, hubs and nodes in every language reach each other without port
 // forwarding.
 //
-// Phase 0 (2026-11-16) has two subcommands; the dial and serve modes (relay, rendezvous, hole punching) follow in
-// phases 1 and 2.
+// Phase 0 (2026-11-16) added natcheck and stun-serve; phase 1 (0.2.0, the same day) added relay, serve and dial
+// (relaycmds.go). Rendezvous and hole punching follow in phase 2.
 //
 //	p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--port 0] [--timeout 5s]
 //	                  [--allow-private-stun] [--json]
@@ -43,7 +43,7 @@ import (
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
 
-const version = "0.1.0"
+const version = "0.2.1"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -65,6 +65,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return natcheck(args[1:], stdout, stderr)
 	case "stun-serve":
 		return stunServe(args[1:], stderr)
+	case "relay":
+		return relayCmd(args[1:], stderr)
+	case "serve":
+		return serveCmd(args[1:], stderr)
+	case "dial":
+		return dialCmd(args[1:], stderr)
+	case "keygen":
+		return keygenCmd(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, "p2preach "+version)
 		return 0
@@ -75,7 +83,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|version [flags] (see docs/commands/p2preach.md)")
+	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|keygen|version [flags] (see docs/commands/p2preach.md)")
 }
 
 // natcheck runs the NAT check and prints a short text or JSON report.

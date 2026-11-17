@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b1020ed07565ffd18d0d42d30f5422d42d1e1ac64cfcfc1214b5fe7fb0b3f88",
+   "size": 1745
+  },
+  "artifacts/doc_linkcheck.py": {
+   "sha256": "804cf6148a1cb7d41a155b477f3f1574aa34bee75c7ec257109d139f44e9ba5e",
+   "size": 828
+  },
+  "command.txt": {
+   "sha256": "f5401d6b53a3dff7d5ab6f8752f1a089befc0f7d404d98b1c62cb1eedd9bd87a",
+   "size": 301
+  },
+  "environment.md": {
+   "sha256": "c420161e0dd404b3be2028a7c3e1b7763c54d64bed11e94e74c5a3f48c240f9a",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "4d5e310c9c1acf9a1caf661bd1847c809223a94b7826ed008a5da8fe62139c46",
+   "size": 29
+  },
+  "results/summary.txt": {
+   "sha256": "c0a58e0e7a4149614e2b4c8d02c0594ed90b7e76fb6be394101177b451742100",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f907cfec9d8dfa53b926dcdeb3239df53997c33bad27fcb085dfe7d89dcf693",
+  "run_id": "2026-11-16_160606Z_reach_64df4fa"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "6b217564aec82cf94eecc4918b8c8618e27feb06",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:15:18Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_161518Z_docs_6b21756",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan TandemForge interop with P2P-AI networks",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the TandemForge interop design (ADR-028)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

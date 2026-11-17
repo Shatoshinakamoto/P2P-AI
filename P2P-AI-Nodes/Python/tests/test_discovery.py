@@ -124,6 +124,7 @@ def test_discover_ranks_filters_and_probes(monkeypatch):
     cfg = {"discovery": "suggest", "discovery_directories": ["https://dir.example.org"], "discovery_probes": 3}
     ranked, rejected = d.discover(cfg, now=lambda: NOW)
     assert [e["gateway_id"] for e in ranked] == [gf, gs]
+    assert all(e["relays"] == [] for e in ranked)  # no reach in these adverts (ADR-026: relays only with reach)
     assert rejected[gc] == "enrollment closed (no token)"
     assert "garbage" not in json.dumps(rejected)
     ranked, rejected = d.discover({**cfg, "discovery_denylist": [gf]}, now=lambda: NOW)
@@ -241,3 +242,18 @@ def test_watch_gateway_stops_node_on_better_gateway(monkeypatch):
     sw = threading.Event()
     m._watch_gateway(cfg, "a", FakeNode(), sw, every=0.01)
     assert sw.is_set() and seen == ["shutdown"]
+
+
+def test_reach_vectors():
+    """ADR-026 (2026-11-16): the relayed advert verifies; every refusal case fails with the reference error code."""
+    a, code = d.verify_advert(VEC["advert_reach"], NOW)
+    assert a is not None, code
+    assert a.relays == ["https://relay.example.org/"] and a.rendezvous == ["https://hub.example.org/"]
+    assert a.attach.endswith(".reach.p2p-ai.invalid:8090/")
+    assert d.canon_json(d.parse_strict(VEC["advert_reach"])) == VEC["advert_reach"]
+    assert len(VEC["advert_reach_refused"]) == 11
+    for c in VEC["advert_reach_refused"]:
+        got, code = d.verify_advert(c["text"], NOW)
+        assert got is None and code == c["error"], (c["name"], code)
+    plain, _ = d.verify_advert(VEC["advert"], NOW)
+    assert list(plain.relays) == [] and list(plain.rendezvous) == []

@@ -1,0 +1,153 @@
+package reach
+
+// dial.go: the node side of the relay (`p2preach dial`, and the p2pegress hook). Dialer turns a connection to a
+// relay name (<gateway id>.reach.p2p-ai.invalid:<port>) into a byte stream through one of the gateway's relays. The
+// caller then runs its own TLS over the returned connection with the relay name as the server name, so the CA,
+// host name and pin checks are exactly those of a direct connection (design R2, R7).
+//
+// Inputs / trust boundaries: relay URLs come from a signed advertisement (or the operator); the relay is
+// semi-trusted and sees only ciphertext and the gateway id. Answers from the relay are bounded lines.
+// Outputs: a net.Conn carrying raw bytes to the gateway.
+//
+// Security controls:
+//   - CWE-295, NIST SC-8: TLS 1.2 minimum to the relay with full verification (relayTLS).
+//   - CWE-918: relay URLs must be https with a host name or a public address; userinfo, paths beyond "/", queries
+//     and fragments are refused, so an advertisement cannot point the agent at an internal service.
+//   - CWE-400: a deadline covers the TLS handshake and the relay's answer.
+//
+// Dependencies: Go standard library only.
+
+import (
+	"bufio"
+	"context"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// RelayEndpoint is one relay: where to dial and the TLS name to verify.
+type RelayEndpoint struct {
+	Addr string // host:port
+	Name string // TLS server name
+}
+
+// ParseRelayURL turns an advertised relay URL ("https://relay.example.org/" or with a port) into an endpoint.
+//
+// Security: https only, no userinfo, query, fragment or path; a literal address must be public unless
+// allowPrivate (tests, LAN relays) (CWE-918).
+func ParseRelayURL(raw string, allowPrivate bool) (RelayEndpoint, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
+		(u.Path != "" && u.Path != "/") || u.Hostname() == "" {
+		return RelayEndpoint{}, fmt.Errorf("reach: bad relay URL")
+	}
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if port == "" {
+		port = "443"
+	}
+	if p, err := strconv.Atoi(port); err != nil || p < 1 || p > 65535 {
+		return RelayEndpoint{}, fmt.Errorf("reach: bad relay port")
+	}
+	if strings.HasSuffix(host, ReachSuffix) {
+		return RelayEndpoint{}, fmt.Errorf("reach: a relay cannot be a relay name")
+	}
+	if a, err := netip.ParseAddr(host); err == nil && !AddrAllowed(a, allowPrivate) {
+		return RelayEndpoint{}, fmt.Errorf("reach: relay address not allowed")
+	}
+	return RelayEndpoint{Addr: net.JoinHostPort(host, port), Name: host}, nil
+}
+
+// Dialer reaches gateways through relays.
+type Dialer struct {
+	Relays  []RelayEndpoint // tried in order until one connects
+	RootCAs *x509.CertPool  // nil = system roots
+	Timeout time.Duration   // per relay, handshake plus answer (default 15 s)
+}
+
+// ErrRelayRefused wraps the relay's error code (no_gateway, rate_limited, busy, timeout, bad_request).
+var ErrRelayRefused = errors.New("reach: relay refused the dial")
+
+// DialContext connects to addr, which must be "<relay name>:<port>".
+func (d *Dialer) DialContext(ctx context.Context, addr string) (net.Conn, error) {
+	host, portText, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	id, ok := ParseRelayName(host)
+	port, perr := strconv.Atoi(portText)
+	if !ok || perr != nil || port < 1 || port > 65535 {
+		return nil, fmt.Errorf("reach: %q is not a relay name and port", addr)
+	}
+	return d.DialGateway(ctx, id, port)
+}
+
+// DialGateway connects to port on gateway id through the first relay that answers.
+func (d *Dialer) DialGateway(ctx context.Context, id string, port int) (net.Conn, error) {
+	if !gatewayIDRe.MatchString(id) || port < 1 || port > 65535 {
+		return nil, errors.New("reach: bad gateway id or port")
+	}
+	if len(d.Relays) == 0 {
+		return nil, errors.New("reach: no relay configured")
+	}
+	timeout := d.Timeout
+	if timeout <= 0 {
+		timeout = 15 * time.Second
+	}
+	var last error
+	for _, r := range d.Relays {
+		c, err := dialVia(ctx, r, d.RootCAs, timeout, id, port)
+		if err == nil {
+			return c, nil
+		}
+		last = err
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return nil, last
+}
+
+func dialVia(ctx context.Context, r RelayEndpoint, roots *x509.CertPool, timeout time.Duration, id string, port int) (net.Conn, error) {
+	c, err := dialRelay(ctx, r.Addr, r.Name, roots, timeout)
+	if err != nil {
+		return nil, err
+	}
+	// SECURITY: the answer must arrive within the deadline; the gateway gets up to the relay's connect timeout.
+	_ = c.SetDeadline(time.Now().Add(timeout))
+	if _, err := io.WriteString(c, "DIAL "+id+" "+strconv.Itoa(port)+"\n"); err != nil {
+		_ = c.Close()
+		return nil, err
+	}
+	br := bufio.NewReaderSize(c, 4096)
+	line, err := readLine(br)
+	if err != nil {
+		_ = c.Close()
+		return nil, err
+	}
+	if line != "OK" {
+		_ = c.Close()
+		code, _ := strings.CutPrefix(line, "ERR ")
+		if !regexpCode.MatchString(code) {
+			code = "unknown"
+		}
+		return nil, fmt.Errorf("%w: %s", ErrRelayRefused, code)
+	}
+	_ = c.SetDeadline(time.Time{})
+	return &bufConn{Conn: c, r: br}, nil
+}
+
+// bufConn reads through the buffered reader that may already hold the first bytes after "OK".
+type bufConn struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (b *bufConn) Read(p []byte) (int, error) { return b.r.Read(p) }

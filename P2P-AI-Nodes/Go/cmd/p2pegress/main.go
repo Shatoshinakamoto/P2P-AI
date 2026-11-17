@@ -31,6 +31,10 @@
 //	P2P_EGRESS_MAX_CONNS              tunnels at the same time, 1-256 (default 16 in this mode)
 //	P2P_EGRESS_IDLE_S                 seconds a tunnel may stay silent before it is closed, 30-3600 (default 300)
 //	P2P_EGRESS_LISTEN                 as above
+//	P2P_EGRESS_REACH_RELAYS           1-4 https relay URLs (ADR-026 phase 1). A target named
+//	                                  <gateway id>.reach.p2p-ai.invalid:<port> is then reached through these relays
+//	                                  (a gateway behind NAT with no port forwarding); default empty (off)
+//	P2P_EGRESS_REACH_CA               optional PEM file of CAs for the relays; default the system roots
 //
 // Mode socket (added 2026-11-12) runs the socket bridge instead (internal/egress/bridge.go, socket.go): a Unix
 // socket shared with a node, every connection carried to one private host:port, the Windows runner in the VM of the
@@ -62,6 +66,7 @@ import (
 	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress"
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
 
 const version = "0.1.0"
@@ -121,8 +126,43 @@ func loadRelayConfig() (egress.RelayConfig, string, error) {
 		return cfg, "", err
 	}
 	cfg.IdleTimeout = time.Duration(idle) * time.Second
+	if cfg.ReachDial, err = loadReachDial(cfg.AllowPrivate); err != nil {
+		return cfg, "", err
+	}
 	listen, err := listenAddr()
 	return cfg, listen, err
+}
+
+// loadReachDial builds the relay dialer of mode gateway from P2P_EGRESS_REACH_RELAYS and P2P_EGRESS_REACH_CA, or
+// returns nil when no relay is configured.
+//
+// Security: https relay URLs only, at most 4, private relay addresses only with the private-address switch
+// (CWE-918); the CA file is read once at start and certificate checks are always on (CWE-295).
+func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, error), error) {
+	text := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RELAYS"))
+	if text == "" {
+		return nil, nil
+	}
+	entries := strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(entries) > 4 {
+		return nil, errors.New("P2P_EGRESS_REACH_RELAYS: at most 4 relays")
+	}
+	d := &reach.Dialer{}
+	for _, e := range entries {
+		ep, err := reach.ParseRelayURL(e, allowPrivate)
+		if err != nil {
+			return nil, fmt.Errorf("P2P_EGRESS_REACH_RELAYS: %w", err)
+		}
+		d.Relays = append(d.Relays, ep)
+	}
+	if caFile := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_CA")); caFile != "" {
+		pool, err := reach.LoadCAFile(caFile)
+		if err != nil {
+			return nil, fmt.Errorf("P2P_EGRESS_REACH_CA: %w", err)
+		}
+		d.RootCAs = pool
+	}
+	return d.DialContext, nil
 }
 
 // loadConfig builds the proxy configuration and the listen address from the environment.

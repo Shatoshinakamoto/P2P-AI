@@ -7,5 +7,63 @@
     "nonce": "00112233445566778899aabbccddeeff",
     "ts": 1800000100,
     "sig": "2qQSi99avFBceB4jOoU4Ulr/6JgCIIJjHDw03S4lzuZBtcX0xEJyoV7DNdj1zKkJeHa/zfc38qFNZDCJPkOWCg=="
-  }
+  },
+  "advert_reach": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/\",\"attach\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid:8090/\",\"probe\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://relay.example.org/\"],\"rendezvous\":[\"https://hub.example.org/\"]},\"seq\":2,\"sig\":\"MgCQwj6rgJwOdVAUUMdBx2jGYLVPl+07dKIBC9hxkKCoJI1wnwLHHNWmfZVy94RPvTdWy5rnaDMqyWWEsQKzBA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}",
+  "advert_reach_refused": [
+    {
+      "name": "relay_name_without_reach",
+      "error": "bad_endpoint",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/\",\"attach\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid:8090/\",\"probe\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":2,\"sig\":\"fRjTArbsZm1+eBGRncZZihDiqJo1NsIYhD2kBe7iq9vIPGPoQp4JIZ9s+wb/r33xm4mVJ1rolg29Vq3dvvGmBg==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "relay_name_of_other_gateway",
+      "error": "bad_endpoint",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/\",\"attach\":\"https://0000000000000000000000000000000000000000.reach.p2p-ai.invalid:8090/\",\"probe\":\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://relay.example.org/\"],\"rendezvous\":[\"https://hub.example.org/\"]},\"seq\":2,\"sig\":\"8SfG7hf6uAgiEDR+ncBJpYv46lL4Dwqa/tXYETxsr4nAvxPprXir7NmGSuFeWRJ4148xerY8awIur6pc6e3PBA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_without_relays",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[],\"rendezvous\":[]},\"seq\":2,\"sig\":\"P/U0QLzitH72h2O80ArdAasKzGAYNLrhAz8iw1PEsDwhsEnO3Ps7oS8PDOKHUNCPrYab3MgaLEMW+neh8gqABQ==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_unknown_key",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://relay.example.org/\"],\"rendezvous\":[],\"turn\":[]},\"seq\":2,\"sig\":\"dqhNNdlwamTpZMWuXPJJlTvUOzHmaUk5SX98zHKXKRT2v6RN8hdngwDZu2HQWoC0B318IS6jzdxeKc/6C8cRDQ==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_missing_rendezvous",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://relay.example.org/\"]},\"seq\":2,\"sig\":\"B+M09fwpv6J9JXKG8PZqsHDtWlzW6tTC+OcYj09paObNO+k2pWRqN33U9PqGVkHl8wP6gPEPEr8r0YgXefqlAw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_private_relay",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://192.168.1.10/\"],\"rendezvous\":[]},\"seq\":2,\"sig\":\"6Fc+GRJeKYSV7+r7oh63FRsQJS+pQoTgQFCVfL9VBQeb+414AADsSKfVrmOBtfW8uWKYb4fS1W5Pro8lHG3vDw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_http_relay",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"http://relay.example.org/\"],\"rendezvous\":[]},\"seq\":2,\"sig\":\"hs4xmP7WcBWO64yPPG0tOoXebWC1G1d/VG8XKebh5zViRCK+1uo/yiDsbvVYc0wkkvp+vVGG/pbZeWUhS8oBAQ==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_relay_is_relay_name",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef.reach.p2p-ai.invalid/\"],\"rendezvous\":[]},\"seq\":2,\"sig\":\"mFY4xe2ZIT1X0dN/R4JPfuEtXstb2TautIAzI1yiBmCE6dMDZy4LPj241Lgw+TzBvrVH8z9sQMIDw4KThHkcDw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_duplicate_relay",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://relay.example.org/\",\"https://relay.example.org/\"],\"rendezvous\":[]},\"seq\":2,\"sig\":\"Dt+MBl1R6PuLH0ZSeqIdrJ7PuPZzTOspMcA06vi4Qu+FoUg+MYXFnUuaoxiAhcLtJg4KIImTUtMVhEpEsaysBw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_five_relays",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":{\"relays\":[\"https://r1.example.org/\",\"https://r2.example.org/\",\"https://r3.example.org/\",\"https://r4.example.org/\",\"https://r5.example.org/\"],\"rendezvous\":[]},\"seq\":2,\"sig\":\"WTOCE0vBXEQ0eya79TpwYG+jvrnF4Gh7tCV0Dt+LYkjqgxdpprccIS+7fvnuCWb2fNsekBEiEfyUvQMelq4aDA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    },
+    {
+      "name": "reach_not_object",
+      "error": "bad_shape",
+      "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"reach\":[\"https://relay.example.org/\"],\"seq\":2,\"sig\":\"+U90PwUPzu4TvEdHqioHyXT6Zy5eXJzsB1cT7O6fze7da96TVMTYpgo3SES7V/wQBpIchxmVWfyzyNEEkoP+BA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+    }
+  ]
 }

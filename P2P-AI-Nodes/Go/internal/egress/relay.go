@@ -46,6 +46,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
 
 // ModeGateway is the p2pegress mode that runs the gateway relay instead of the web proxy.
@@ -189,8 +191,12 @@ type RelayConfig struct {
 	IdleTimeout   time.Duration // a tunnel with no bytes either way for this long is closed; default 5 min
 	Resolver      Resolver      // default: the Go resolver
 	Dial          DialFunc      // default: a dialer guarded by the relay's Control hook
-	Logf          func(format string, args ...any)
-	Now           func() time.Time
+	// ReachDial, when set, carries a target whose host is a relay name (<gateway id>.reach.p2p-ai.invalid,
+	// ADR-026) through the connectivity agent's relays instead of DNS. Without it such a target fails with
+	// resolve_failed. The target must still be one of Targets (exact targets, NIST AC-4).
+	ReachDial func(ctx context.Context, address string) (net.Conn, error)
+	Logf      func(format string, args ...any)
+	Now       func() time.Time
 }
 
 // Relay is an http.Handler that carries CONNECT tunnels to the configured targets only.
@@ -291,6 +297,18 @@ func (r *Relay) release() { <-r.sem }
 // Security: one answer the address rule refuses refuses the whole name, and the connection goes to the judged
 // literal, never to the name, so a second DNS answer cannot differ (CWE-918, CWE-367).
 func (r *Relay) dial(ctx context.Context, t RelayTarget) (net.Conn, *Refusal) {
+	// A relay name never goes to DNS (".invalid" never resolves, RFC 6761). The relay hop is verified TLS to a
+	// relay the volunteer configured, and the node's own TLS to the gateway runs inside it (CWE-918, CWE-319).
+	if _, isReach := reach.ParseRelayName(t.Host); isReach {
+		if r.cfg.ReachDial == nil {
+			return nil, refuse(CodeResolve, 502)
+		}
+		conn, err := r.cfg.ReachDial(ctx, t.String())
+		if err != nil {
+			return nil, refuse(CodeConnect, 502)
+		}
+		return conn, nil
+	}
 	addrs := []netip.Addr{t.ip}
 	if !t.ip.IsValid() {
 		rctx, cancel := context.WithTimeout(ctx, resolveTimeout)

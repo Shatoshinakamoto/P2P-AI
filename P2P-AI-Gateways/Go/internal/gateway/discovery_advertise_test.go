@@ -305,3 +305,91 @@ func intsOf(v any) any {
 	}
 	return v
 }
+
+// TestDiscoveryReachMatchesSharedVectors: ADR-026 (2026-11-16). A gateway behind NAT (relays set, no public URLs)
+// builds exactly the TypeScript vector's bytes, with relay-name endpoints; the hub choice's parser accepts that advert
+// as relayed and refuses every shared refusal case with the reference code.
+func TestDiscoveryReachMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Reach   string                               `json:"advert_reach"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_reach_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	cfg := discCfg()
+	cfg.DiscoveryPublicURL, cfg.DiscoveryAttachURL = "", ""
+	cfg.DiscoveryReachRelays, cfg.DiscoveryReachRendezvous = []string{"https://relay.example.org/"}, []string{"https://hub.example.org/"}
+	if err := validDiscoveryConfig(&cfg); err != nil {
+		t.Fatalf("relayed config refused: %v", err)
+	}
+	d := testDiscovery(t, &Gateway{Cfg: cfg})
+	got, err := d.buildAdvert(2, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != v.Reach {
+		t.Fatalf("relayed advert differs from the TypeScript vector:\n go %s\n ts %s", got, v.Reach)
+	}
+	a, code := verifyOfferAdvert(v.Reach, v.Now, false)
+	if a == nil || !a.Relayed {
+		t.Fatalf("relayed advert: %v %q", a, code)
+	}
+	for _, c := range v.Refused {
+		if _, code := verifyOfferAdvert(c.Text, v.Now, false); code != c.Error {
+			t.Errorf("%s: got %q, want %q", c.Name, code, c.Error)
+		}
+	}
+	// A plain advert is not relayed.
+	plain := discCfg()
+	d2 := testDiscovery(t, &Gateway{Cfg: plain})
+	text, _ := d2.buildAdvert(1, 1800000000, "gw-1", strings.Repeat("11", 32), nil, map[string]any{"private": 0, "trusted": 0, "public": 0})
+	if a, code := verifyOfferAdvert(text, v.Now, false); a == nil || a.Relayed {
+		t.Fatalf("plain advert: %v %q", a, code)
+	}
+}
+
+func TestDiscoveryReachConfigValidation(t *testing.T) {
+	relayed := func() Config {
+		c := discCfg()
+		c.DiscoveryReachRelays = []string{"https://relay.example.org/"}
+		return c
+	}
+	for name, mod := range map[string]func(c *Config){
+		"rendezvous without relays": func(c *Config) {
+			c.DiscoveryReachRelays = nil
+			c.DiscoveryReachRendezvous = []string{"https://hub.example.org/"}
+		},
+		"five relays": func(c *Config) {
+			c.DiscoveryReachRelays = []string{"https://a.example.org", "https://b.example.org", "https://c.example.org", "https://d.example.org", "https://e.example.org"}
+		},
+		"private relay":         func(c *Config) { c.DiscoveryReachRelays = []string{"https://192.168.1.2/"} },
+		"http relay":            func(c *Config) { c.DiscoveryReachRelays = []string{"http://relay.example.org/"} },
+		"duplicate relay":       func(c *Config) { c.DiscoveryReachRelays = []string{"https://r.example.org/", "https://r.example.org/"} },
+		"relay name as relay":   func(c *Config) { c.DiscoveryReachRelays = []string{"https://x.reach.p2p-ai.invalid/"} },
+		"relay name public url": func(c *Config) { c.DiscoveryPublicURL = "https://x.reach.p2p-ai.invalid/" },
+	} {
+		c := relayed()
+		mod(&c)
+		if err := validDiscoveryConfig(&c); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	// Empty public URLs are fine only with relays.
+	c := discCfg()
+	c.DiscoveryPublicURL = ""
+	if err := validDiscoveryConfig(&c); err == nil {
+		t.Error("empty public URL without relays accepted")
+	}
+	env := map[string]string{"GATEWAY_ADMIN_KEY": adminKey, "GATEWAY_DISCOVERY_REACH_RELAYS": "https://r1.example.org, https://r2.example.org",
+		"GATEWAY_DISCOVERY_REACH_RENDEZVOUS": "https://hub.example.org"}
+	pc, err := parseEnv(func(k string) string { return env[k] })
+	if err != nil || len(pc.DiscoveryReachRelays) != 2 || len(pc.DiscoveryReachRendezvous) != 1 {
+		t.Fatalf("parsed: %v %+v", err, pc.DiscoveryReachRelays)
+	}
+}

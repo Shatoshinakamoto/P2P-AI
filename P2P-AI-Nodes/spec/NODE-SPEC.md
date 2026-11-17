@@ -78,6 +78,13 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 `workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
+The record may carry `isolation` (added 2026-11-16, ADR-028; no runner sends it yet): `container` (a container with no
+network, read-only root, no capabilities, non-root, cgroup limits; a record without the field means `container`),
+`host-os` (a host runner inside an OS sandbox whose self-test passed) or `policy-only` (a host runner with command
+lists and path checks only, which must report `network: "host"`). Any other value makes the record invalid, and the
+gateway sends no code to that peer. A gateway sends code to a `host-os` peer only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
+to a `policy-only` peer only with `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` as well, and code with `origin: public_network`
+to either only with `GATEWAY_PUBLIC_HOST_CODE`; all three default to off (`docs/features/tandemforge-interop.md`).
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
@@ -552,9 +559,17 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: web_socket, compose_socket, gateway_proxy, workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Python node only: gateway_dial. Go node only: web_socket, compose_socket, gateway_proxy, workspace_root (section 3.4),
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
+
+`gateway_dial` (string, default empty; **Python node only**, added 2026-11-16 for ADR-026 and ADR-028 phase 3): a
+loopback `host:port` (`127.0.0.1:PORT`, `[::1]:PORT` or `localhost:PORT`, which means 127.0.0.1) that the gateway
+connection's TCP goes to instead of the `gateway_url` host, for a local forwarder such as `p2preach dial` in front of a
+gateway behind NAT (`https://<id>.reach.p2p-ai.invalid:PORT`). TLS still checks the `gateway_url` host name, the CA
+and the pins end to end, so the forwarder and the relay carry only encrypted bytes. It needs an `https://` gateway URL
+and is refused with `discovery: "auto"`; any other value is a config error. Empty: a direct connection. The Go node's
+`gateway_proxy` (an HTTP CONNECT relay) is the other way to reach such a gateway.
 
 `max_ram_util_pct` (number 1-100, default 95; all five nodes): RAM use above this refuses `load_model` and
 `run_inference` with `overloaded` (section 4). 100 turns the RAM check off. Anything else is a config error.

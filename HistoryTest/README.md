@@ -154,14 +154,28 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-17 00:25:59 | gateway | `6c76892` | pass | [Go gateway: PATCH /v1/admin/keys/{id} (edit a key's cap and trust), full Go suite](runs/2026-11-17_002559Z_gateway_6c76892/RUN.md) |
 | 2026-11-17 00:25:59 | desktop | `6c76892` | pass | [Desktop app R2: Edit limits on API keys (cloud)](runs/2026-11-17_002559Z_desktop_6c76892/RUN.md) |
+| 2026-11-16 23:56:07 | tandemforge | `d188007` | pass | [TandemForge node behind a real p2preach relay to a NAT-style Go gateway (ADR-0006 phase 3)](runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md) |
+| 2026-11-16 23:54:57 | tandemforge | `d188007` | pass | [TandemForge Python suite with relay join files, p2preach supervision and discovery (ADR-0006 phase 3)](runs/2026-11-16_235457Z_tandemforge_d188007/RUN.md) |
+| 2026-11-16 23:49:40 | node-python | `d26ae89` | pass | [Python node suite with gateway_dial and relays in discovery entries](runs/2026-11-16_234940Z_node-python_d26ae89/RUN.md) |
+| 2026-11-16 23:11:17 | tandemforge | `db3d82b` | pass | [TandemForge inference-only node against a real Go gateway with TLS, pin and approval (ADR-0006 phase 2)](runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md) |
+| 2026-11-16 23:10:02 | tandemforge | `db3d82b` | pass | [TandemForge Python suite with the inference-only P2P-AI node (ADR-0006 phase 2)](runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md) |
 | 2026-11-16 23:07:02 | desktop | `aa2a4a6` | pass | [Desktop app R2 slice 2: Toolkit calls and Model catalog (cloud)](runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md) |
 | 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: UI smoke test, 26 of 26 (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md) |
 | 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: core and view checks (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md) |
+| 2026-11-16 22:56:31 | tandemforge | `f5b9b8e` | pass | [TandemForge chats through a real P2P-AI Go gateway (phase 1 e2e)](runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md) |
 | 2026-11-16 22:56:03 | desktop | `cfaf0c2` | pass | [Desktop app R2: full PC build, checks and release exe](runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md) |
+| 2026-11-16 22:55:23 | tandemforge | `f5b9b8e` | pass | [TandemForge Python suite with the P2P-AI provider (phase 1)](runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md) |
+| 2026-11-16 22:24:13 | reach | `1856a21` | pass | [Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)](runs/2026-11-16_222413Z_reach_1856a21/RUN.md) |
+| 2026-11-16 22:24:02 | reach | `1856a21` | pass | [Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)](runs/2026-11-16_222402Z_reach_1856a21/RUN.md) |
+| 2026-11-16 16:42:58 | reach | `a211f5d` | pass | [govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)](runs/2026-11-16_164258Z_reach_a211f5d/RUN.md) |
+| 2026-11-16 16:41:36 | reach | `a211f5d` | fail | [p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)](runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) |
+| 2026-11-16 16:41:30 | reach | `a211f5d` | pass | [Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end](runs/2026-11-16_164130Z_reach_a211f5d/RUN.md) |
 | 2026-11-16 16:40:00 | desktop | `93ba9bd` | pass | [Desktop app R1: real window checked on the PC](runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md) |
 | 2026-11-16 16:24:14 | desktop | `93ba9bd` | pass | [Desktop app R1 (React view): full PC build, checks and release exe](runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md) |
+| 2026-11-16 16:23:23 | reach | `130cf66` | pass | [Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites](runs/2026-11-16_162323Z_reach_130cf66/RUN.md) |
 | 2026-11-16 16:22:18 | desktop | `80a7335` | pass | [Desktop app R1: UI smoke test under the app CSP (light and dark)](runs/2026-11-16_162218Z_desktop_80a7335/RUN.md) |
 | 2026-11-16 16:22:02 | desktop | `80a7335` | pass | [Desktop app R1: type check, view tests, build, npm audit](runs/2026-11-16_162202Z_desktop_80a7335/RUN.md) |
+| 2026-11-16 16:15:18 | docs | `6b21756` | pass | [Link check of the TandemForge interop design (ADR-028)](runs/2026-11-16_161518Z_docs_6b21756/RUN.md) |
 | 2026-11-16 16:06:06 | reach | `64df4fa` | pass | [govulncheck on p2preach and internal/reach](runs/2026-11-16_160606Z_reach_64df4fa/RUN.md) |
 | 2026-11-16 16:02:52 | reach | `9f4b823` | pass | [p2preach natcheck on the Windows PC against public STUN servers](runs/2026-11-16_160252Z_reach_9f4b823/RUN.md) |
 | 2026-11-16 16:01:24 | reach | `9f4b823` | pass | [p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser](runs/2026-11-16_160124Z_reach_9f4b823/RUN.md) |

@@ -26,6 +26,9 @@ sequenceDiagram
 The refusal gate sits in `HandleEnvelope`, right after the signed envelope verifies and before any handler, so inference, loads, workspace commands and sandbox jobs all pass through it.
 
 Each list entry also carries `node_gateway_id` and `node_public_key`, the values to put in `gateway_id` and `gateway_public_key_hex` to attach.
+The Python node's entries also carry `relays` (added 2026-11-16): the advert's relay URLs when its attach address is a relay
+name (`<id>.reach.p2p-ai.invalid`, ADR-026), else an empty list. A caller such as TandemForge starts `p2preach dial`
+with them and sets `gateway_dial` (NODE-SPEC section 10).
 
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 
@@ -61,6 +64,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ## 6. Limitations and known risks
+* Adverts may now carry a `reach` object and relay-name endpoints (ADR-026 phase 0b). All five nodes parse and check them against the shared vectors (`advert_reach`, `advert_reach_refused`), but a node reaches such a gateway only through the connectivity agent (phase 1). Without it, the probe fails and the gateway is listed as rejected with `probe failed`.
 Auto mode (all five nodes; the C++ node needs a TLS build): the node resolves the fastest verified gateway whose advert says `enrollment: open`, attaches without a token at `public` trust, and retries with backoff (5 s to 5 min) until one qualifies. The gateway is chosen at start. All five nodes also check the directories every 15 minutes and, when a clearly better open gateway exists (at least 20 ms and 25 % faster) or the current one left the verified list, stop cleanly (the normal shutdown: running jobs are answered `unavailable` so the gateway can retry them elsewhere) and join the better one; a failed discovery never switches. Earlier limitation, now lifted for open gateways: auto-connect needed a credential path: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
 
 ## 7. Troubleshooting

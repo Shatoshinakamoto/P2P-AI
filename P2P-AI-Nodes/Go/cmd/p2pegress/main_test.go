@@ -69,3 +69,28 @@ func TestMicrosoftOnlyAllowList(t *testing.T) {
 		}
 	}
 }
+
+// TestGatewayModeReachRelays: P2P_EGRESS_REACH_RELAYS turns on the relay-name dialer (ADR-026 phase 1) and every
+// bad value stops the start (fail closed, NIST CM-6).
+func TestGatewayModeReachRelays(t *testing.T) {
+	t.Setenv("P2P_EGRESS_GATEWAY_TARGETS", "0123456789abcdef0123456789abcdef01234567.reach.p2p-ai.invalid:8090")
+	cfg, _, err := loadRelayConfig()
+	if err != nil || cfg.ReachDial != nil {
+		t.Fatalf("no relays: %v, dialer set %v", err, cfg.ReachDial != nil)
+	}
+	t.Setenv("P2P_EGRESS_REACH_RELAYS", "https://relay.example.org/, https://relay2.example.org:8443/")
+	if cfg, _, err = loadRelayConfig(); err != nil || cfg.ReachDial == nil {
+		t.Fatalf("relays: %v", err)
+	}
+	for _, bad := range []string{"http://relay.example.org/", "https://10.0.0.1/", "https://a.org/ https://b.org/ https://c.org/ https://d.org/ https://e.org/"} {
+		t.Setenv("P2P_EGRESS_REACH_RELAYS", bad)
+		if _, _, err := loadRelayConfig(); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+	t.Setenv("P2P_EGRESS_REACH_RELAYS", "https://relay.example.org/")
+	t.Setenv("P2P_EGRESS_REACH_CA", t.TempDir()+"/missing.pem")
+	if _, _, err := loadRelayConfig(); err == nil {
+		t.Error("missing CA file accepted")
+	}
+}

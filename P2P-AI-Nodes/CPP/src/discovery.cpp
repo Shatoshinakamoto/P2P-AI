@@ -8,6 +8,7 @@
 //   (CWE-694); https-only public hosts, and the address is resolved here, checked, and the connection is pinned to
 //   that address (DNS rebinding, CWE-918); no redirects; size and time caps (CWE-770); TLS chain and host
 //   verification on (CWE-295). Dependencies: Monocypher (Ed25519), cpp-httplib + OpenSSL, nlohmann/json.
+#include <tuple>
 #include <httplib.h>
 #ifdef _WIN32
 #include <winsock2.h>
@@ -33,7 +34,9 @@ constexpr int64_t AD_MAX_LIFETIME = 86400, AD_MAX_SKEW = 120;
 constexpr double SWITCH_MIN_GAIN_MS = 20.0, SWITCH_MIN_GAIN_PCT = 0.25;
 const char* const FIELDS[] = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id",
                               "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url",
-                              "contact", "sig"};
+                              "contact", "reach", "sig"};
+// ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
+const std::string REACH_SUFFIX = ".reach.p2p-ai.invalid";
 
 bool hex64(const std::string& s) {
   if (s.size() != 64) return false;
@@ -191,6 +194,48 @@ bool valid_ad_url(const std::string& raw, bool allow_private) {
   return true;
 }
 
+// Lower-case host of a scheme://host[:port]/... URL, or "" when there is none (IPv6 literals give "").
+static std::string url_host(const std::string& raw) {
+  size_t p = raw.find("://");
+  if (p == std::string::npos || raw.find('[') != std::string::npos) return "";
+  std::string rest = raw.substr(p + 3);
+  std::string auth = rest.substr(0, rest.find_first_of("/?#"));
+  if (auth.find('@') != std::string::npos) return "";
+  std::string host = auth.substr(0, auth.rfind(':') == std::string::npos ? auth.size() : auth.rfind(':'));
+  for (auto& ch : host) ch = (char)tolower((unsigned char)ch);
+  return host;
+}
+
+// True when the URL's host is a relay name of any gateway id.
+static bool is_reach_host(const std::string& raw) {
+  std::string h = url_host(raw);
+  return h.size() >= REACH_SUFFIX.size() && h.compare(h.size() - REACH_SUFFIX.size(), REACH_SUFFIX.size(), REACH_SUFFIX) == 0;
+}
+
+// A normal public https URL, or (only with relays listed) an https URL whose host is this advert's relay name.
+// SECURITY: a relay name of another gateway id, or any relay name without relays, is refused (CWE-345, CWE-601).
+static bool ad_endpoint(const std::string& raw, bool allow_private, const std::string& gateway_id, bool has_reach) {
+  if (!is_reach_host(raw)) return valid_ad_url(raw, allow_private);
+  return has_reach && valid_ad_url(raw, true) && url_host(raw) == gateway_id + REACH_SUFFIX;
+}
+
+// The optional reach object: exactly relays (1-4) and rendezvous (0-4), public https URLs, no duplicates, no relay names.
+static bool ad_reach(const json& r, bool allow_private, Advert& a) {
+  if (!r.is_object() || r.size() != 2 || !r.contains("relays") || !r.contains("rendezvous")) return false;
+  for (auto& [k, lo, dst] : std::vector<std::tuple<const char*, size_t, std::vector<std::string>*>>{{"relays", 1, &a.relays}, {"rendezvous", 0, &a.rendezvous}}) {
+    const json& arr = r[k];
+    if (!arr.is_array() || arr.size() < lo || arr.size() > 4) return false;
+    for (auto& e : arr) {
+      if (!e.is_string()) return false;
+      std::string u = e.get<std::string>();
+      if (is_reach_host(u) || !valid_ad_url(u, allow_private)) return false;
+      for (auto& seen : *dst) if (seen == u) return false;  // duplicates refused
+      dst->push_back(u);
+    }
+  }
+  return true;
+}
+
 std::string verify_advert(const std::string& text, int64_t now, bool allow_private, Advert& adv) {
   if (text.size() > AD_MAX_BYTES) return "too_large";
   json m;
@@ -206,8 +251,11 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
   if (!m.contains("endpoints") || !m["endpoints"].is_object() || m["endpoints"].size() != 3 || !m.contains("summary") || !m["summary"].is_object()) return "bad_shape";
   json ep = m["endpoints"], sm = m["summary"];
   Advert a;
+  bool has_reach = m.contains("reach");
+  if (has_reach && !ad_reach(m["reach"], allow_private, a)) return "bad_shape";
+  std::string claimed_id = m.contains("gateway_id") && m["gateway_id"].is_string() ? m["gateway_id"].get<std::string>() : "";  // checked against the key below
   for (auto& [k, dst] : std::vector<std::pair<const char*, std::string*>>{{"api", &a.api}, {"attach", &a.attach}, {"probe", &a.probe}}) {
-    if (!ep.contains(k) || !ep[k].is_string() || !valid_ad_url(ep[k].get<std::string>(), allow_private)) return "bad_endpoint";
+    if (!ep.contains(k) || !ep[k].is_string() || !ad_endpoint(ep[k].get<std::string>(), allow_private, claimed_id, has_reach)) return "bad_endpoint";
     *dst = ep[k].get<std::string>();
   }
   if (!whole_int(m, "seq", a.seq) || !whole_int(m, "issued_at", issued) || !whole_int(m, "expires_at", expires)) return "bad_shape";
@@ -217,7 +265,7 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
   if (!plain_text(m, "node_public_key", 64, a.node_public_key) || !hex64(a.node_public_key)) return "bad_shape";
   if (!m.contains("offers_public") || !m["offers_public"].is_boolean()) return "bad_shape";
   if (!plain_text(m, "hub_url", 256, a.hub_url) || !plain_text(m, "hub_public_key", 64, a.hub_public_key) || a.hub_url.empty() != a.hub_public_key.empty()) return "bad_shape";
-  if (!a.hub_url.empty() && (!valid_ad_url(a.hub_url, allow_private) || !hex64(a.hub_public_key))) return "bad_shape";
+  if (!a.hub_url.empty() && (!valid_ad_url(a.hub_url, allow_private) || is_reach_host(a.hub_url) || !hex64(a.hub_public_key))) return "bad_shape";
   if (!sm.contains("models") || !sm["models"].is_array() || sm["models"].size() > 64) return "bad_shape";
   for (auto& e : sm["models"]) {
     if (!e.is_string() || e.get<std::string>().size() > 128) return "bad_shape";
@@ -228,7 +276,7 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
   if (!plain_text(sm, "region", 32, a.region) || !plain_text(m, "terms_url", 256, a.terms_url)) return "bad_shape";
   std::string contact;
   if (!plain_text(m, "contact", 128, contact)) return "bad_shape";
-  if (!a.terms_url.empty() && !valid_ad_url(a.terms_url, allow_private)) return "bad_shape";
+  if (!a.terms_url.empty() && (!valid_ad_url(a.terms_url, allow_private) || is_reach_host(a.terms_url))) return "bad_shape";
   a.public_key = m.value("public_key", std::string());
   if (!b64n(a.public_key, 32, a.key)) return "bad_key";
   a.gateway_id = m.value("gateway_id", std::string());

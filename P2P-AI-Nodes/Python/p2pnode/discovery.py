@@ -49,7 +49,9 @@ _HISTORY = {}
 _NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _FIELDS = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key",
-           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "sig"}
+           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "sig"}
+# ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
+REACH_SUFFIX = ".reach.p2p-ai.invalid"
 
 
 class DiscoveryConfigError(ValueError):
@@ -213,7 +215,52 @@ def _str(m, k, mx):
 
 
 class Advert:
-    pass
+    """A verified advertisement. relays and rendezvous are [] unless the record carries reach (ADR-026)."""
+    relays = ()
+    rendezvous = ()
+
+
+def _is_reach_host(raw):
+    """True when the URL's host is a relay name of any gateway id."""
+    try:
+        h = urllib.parse.urlsplit(raw).hostname if isinstance(raw, str) else None
+    except ValueError:
+        return False
+    return bool(h) and h.lower().endswith(REACH_SUFFIX)
+
+
+def _ad_endpoint(raw, allow_private, gateway_id, has_reach):
+    """A normal public https URL, or (only with relays listed) an https URL whose host is this advert's relay name.
+    SECURITY: a relay name of another gateway id, or any relay name without relays, is refused (CWE-345, CWE-601)."""
+    if not _is_reach_host(raw):
+        return valid_ad_url(raw, allow_private)
+    if not has_reach or not isinstance(raw, str) or len(raw) > 256 or re.search(r"[ \t\r\n]", raw):
+        return None
+    try:
+        u = urllib.parse.urlsplit(raw)
+        u.port  # noqa: B018 - raises ValueError on a bad port
+    except ValueError:
+        return None
+    if u.scheme != "https" or u.username is not None or u.password is not None or u.fragment:
+        return None
+    return raw if u.hostname == "%s%s" % (gateway_id, REACH_SUFFIX) else None
+
+
+def _ad_reach(v, allow_private):
+    """Parses reach: exactly relays (1-4) and rendezvous (0-4), public https URLs, no duplicates, no relay names.
+    Returns (relays, rendezvous) or None."""
+    if not isinstance(v, dict) or set(v) != {"relays", "rendezvous"}:
+        return None
+    out = []
+    for k, lo in (("relays", 1), ("rendezvous", 0)):
+        arr = v[k]
+        if not isinstance(arr, list) or not lo <= len(arr) <= 4 or len(set(map(str, arr))) != len(arr):
+            return None
+        for e in arr:
+            if not isinstance(e, str) or _is_reach_host(e) or valid_ad_url(e, allow_private) is None:
+                return None
+        out.append(list(arr))
+    return out[0], out[1]
 
 
 def verify_advert(text, now, allow_private=False):
@@ -236,9 +283,16 @@ def verify_advert(text, now, allow_private=False):
     if not isinstance(ep, dict) or not isinstance(sm, dict) or len(ep) != 3:
         return bad
     a = Advert()
+    has_reach = "reach" in m
+    if has_reach:
+        r = _ad_reach(m["reach"], allow_private)
+        if r is None:
+            return bad
+        a.relays, a.rendezvous = r
+    claimed_id = m.get("gateway_id")  # checked against the key below; a mismatch fails closed there
     urls = {}
     for k in ("api", "attach", "probe"):
-        u = valid_ad_url(ep.get(k), allow_private)
+        u = _ad_endpoint(ep.get(k), allow_private, claimed_id, has_reach)
         if u is None:
             return None, "bad_endpoint"
         urls[k] = u
@@ -259,7 +313,7 @@ def verify_advert(text, now, allow_private=False):
     a.hub_url, a.hub_public_key = _str(m, "hub_url", 256), _str(m, "hub_public_key", 64)
     if a.hub_url is None or a.hub_public_key is None or (a.hub_url == "") != (a.hub_public_key == ""):
         return bad
-    if a.hub_url and (valid_ad_url(a.hub_url, allow_private) is None or not _HEX64.match(a.hub_public_key)):
+    if a.hub_url and (valid_ad_url(a.hub_url, allow_private) is None or _is_reach_host(a.hub_url) or not _HEX64.match(a.hub_public_key)):
         return bad
     models = sm.get("models")
     if not isinstance(models, list) or len(models) > 64 or any(not isinstance(x, str) or len(x) > 128 for x in models):
@@ -272,7 +326,7 @@ def verify_advert(text, now, allow_private=False):
     a.terms_url = _str(m, "terms_url", 256)
     if a.region is None or a.terms_url is None or _str(m, "contact", 128) is None:
         return bad
-    if a.terms_url and valid_ad_url(a.terms_url, allow_private) is None:
+    if a.terms_url and (valid_ad_url(a.terms_url, allow_private) is None or _is_reach_host(a.terms_url)):
         return bad
     a.public_key = m.get("public_key")
     pk = _b64(a.public_key, 32) if isinstance(a.public_key, str) else None
@@ -428,7 +482,9 @@ def discover(cfg, now=time.time, allow_private=False, ctx=None):
                 continue
             out.append({"gateway_id": gid, "api": a.api, "attach": a.attach, "enrollment": a.enrollment, "region": a.region,
                         "terms_url": a.terms_url, "models": a.models, "median_ms": ms, "public_key": a.public_key,
-                        "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key})
+                        "node_gateway_id": a.node_gateway_id, "node_public_key": a.node_public_key,
+                        # ADR-026: the advert's relays (1-4 https URLs) when attach is a relay name, else [].
+                        "relays": list(a.relays)})
     out.sort(key=lambda e: (e["median_ms"], e["gateway_id"]))
     return out, rejected
 

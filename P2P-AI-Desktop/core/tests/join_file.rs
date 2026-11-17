@@ -189,3 +189,71 @@ fn the_folder_must_be_absolute_and_exist() {
         JoinError::Write("the setup folder")
     );
 }
+
+// ---- a gateway behind NAT (ADR-026): relay name plus relays -------------------------------------------------
+const RELAY_NAME: &str = "0123456789abcdef0123456789abcdef01234567.reach.p2p-ai.invalid";
+
+#[test]
+fn relays_come_with_a_relay_name_and_become_an_argument() {
+    let j = with(|v| {
+        v["gateway_url"] = json!(format!("https://{RELAY_NAME}:8090"));
+        v["reach_relays"] = json!(["https://relay.example.org:8443", "https://r2.example.org/"]);
+    })
+    .unwrap();
+    assert_eq!(j.reach_relays.len(), 2);
+    let dir = std::env::temp_dir().join(format!("p2p-join-reach-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let values = j.write_and_choices(&dir).unwrap();
+    assert_eq!(
+        values["gateway-relays"],
+        json!("https://relay.example.org:8443,https://r2.example.org/")
+    );
+    // An ordinary gateway has no relays and no argument for them.
+    let plain = parse(&good()).unwrap();
+    assert!(plain.reach_relays.is_empty());
+    assert!(!plain
+        .write_and_choices(&dir)
+        .unwrap()
+        .contains_key("gateway-relays"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn relay_fields_are_checked() {
+    let relay_url = format!("https://{RELAY_NAME}:8090");
+    let field =
+        |r: Result<JoinFile, JoinError>| matches!(r, Err(JoinError::Field("gateway relays")));
+    // A relay name without relays, relays without a relay name.
+    assert!(field(with(|v| v["gateway_url"] = json!(relay_url))));
+    assert!(field(with(
+        |v| v["reach_relays"] = json!(["https://relay.example.org"])
+    )));
+    // SECURITY: http, a relay name as a relay, too many relays, a non-URL (CWE-20, CWE-918).
+    for bad in [
+        json!(["http://relay.example.org"]),
+        json!([format!("https://{RELAY_NAME}")]),
+        json!([
+            "https://a.org",
+            "https://b.org",
+            "https://c.org",
+            "https://d.org",
+            "https://e.org"
+        ]),
+        json!(["relay.example.org"]),
+        json!([]),
+    ] {
+        assert!(
+            field(with(|v| {
+                v["gateway_url"] = json!(relay_url);
+                v["reach_relays"] = bad.clone();
+            })),
+            "accepted {bad}"
+        );
+    }
+    // The upper-case or short id is not a relay name, so relays with it are refused.
+    assert!(field(with(|v| {
+        v["gateway_url"] = json!(format!("https://{}:8090", RELAY_NAME.to_uppercase()));
+        v["reach_relays"] = json!(["https://relay.example.org"]);
+    })));
+}

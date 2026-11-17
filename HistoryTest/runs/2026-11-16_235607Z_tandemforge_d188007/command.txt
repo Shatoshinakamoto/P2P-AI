@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+setpriv --reuid=65534 --regid=65534 --clear-groups env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/tmp TMPDIR=/tmp PYTHONPATH=/home/user/tandemforge/packages/python/src python3 -P -s /tmp/tfe2e/tf_reach_e2e.py /tmp/tfe2e/gw /tmp/tfe2e/p2preach /home/user/P2P-AI

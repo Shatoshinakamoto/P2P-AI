@@ -42,6 +42,125 @@ Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop
 ### Tests
 - Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). PC: full build, view tests 10/10, audit 0, clippy, cargo test 4/4, release exe ([run](../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)); real window checked, 7 of 7 ([run](../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 
+## 2026-11-16 - TandemForge finds gateways and reaches gateways behind NAT (ADR-028 phase 3)
+
+Pheonix's "Continue" of 2026-11-16. The code is in the TandemForge repository; it vendors the Python node from
+`9ff43ce` (with `gateway_dial`) and builds `p2preach` from the same commit.
+
+### Tests
+- TandemForge suite at `d188007`: 554 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_235457Z_tandemforge_d188007/RUN.md)).
+- End to end through a real relay, as an ordinary user: 13 of 13 checks ([run](../HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
+  The recorder was given 15 by mistake; a dated note in the run corrects it.
+
+### Documentation
+- Design page: phase 3 built, with its limitations. NAT design section 9 corrected: `p2preach dial` is a plain
+  forwarder, so the Python node needed `gateway_dial`.
+
+## 2026-11-16 - Python node: `gateway_dial` for gateways behind NAT (ADR-026, ADR-028 phase 3)
+
+For TandemForge phase 3 (Pheonix's "Continue", 2026-11-16), and usable by any Python node outside the volunteer stack.
+
+### Added
+- Python node setting `gateway_dial` (NODE-SPEC section 10): a loopback `host:port` that the gateway connection's TCP
+  goes to, for `p2preach dial` in front of a gateway reached as `https://<id>.reach.p2p-ai.invalid:PORT`. TLS still
+  checks the gateway URL's host name, the CA and the pins end to end. Only `127.0.0.1`, `[::1]` and `localhost`; needs
+  an https gateway URL; refused with `discovery: "auto"`.
+- Python node discovery entries carry `relays` (the advert's relay URLs, else an empty list)
+  ([features/node-discovery.md](features/node-discovery.md)).
+
+### Tests
+- Python node suite: 869 passed, 7 skipped, including 15 new `gateway_dial` tests through a real TLS server and a plain
+  TCP forwarder ([run](../HistoryTest/runs/2026-11-16_234940Z_node-python_d26ae89/RUN.md)).
+
+## 2026-11-16 - TandemForge can join a gateway as an inference-only node (ADR-028 phase 2)
+
+Continues Pheonix's go of 2026-11-16. The code is in the TandemForge repository: the Python node `p2pnode` is copied
+there unchanged (hash-checked, with this repository's LICENSE and NOTICE), with join file import, an own node key,
+consent on every start and no runner socket. This repository holds the test evidence and the design page update
+([features/tandemforge-interop.md](features/tandemforge-interop.md)).
+
+### Tests
+- TandemForge Python suite at `db3d82b`: 535 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md)).
+- End to end against a real Go gateway with TLS, a pin and node approval on: 12 of 12 checks ([run](../HistoryTest/runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md)).
+
+### Documentation
+- Design page: phase 2 built; limitation recorded that gateways never send `owner` or `trusted` origins, so `PRIVATE`
+  and `TRUSTED` nodes get no chat work.
+
+## 2026-11-16 - TandemForge can use a P2P-AI gateway as a model provider (ADR-028 phase 1)
+
+Pheonix's go on 2026-11-16 ("merge them and continue on"). The code is in the TandemForge repository (provider `p2pai`);
+this repository holds the test evidence and the design page update ([features/tandemforge-interop.md](features/tandemforge-interop.md)).
+
+### Tests
+- TandemForge Python suite at `f5b9b8e`: 493 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md)).
+- End to end against a real Go gateway built from this repository's main, with the test-only mock Ollama: 7 of 7 checks, including egress refusal and a refused wrong key ([run](../HistoryTest/runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md)).
+
+## 2026-11-16 - Design: TandemForge as a P2P-AI node (phase 0)
+
+Asked by Pheonix on 2026-11-16; Pheonix answered the eight design questions the same day (ADR-028). Design: [features/tandemforge-interop.md](features/tandemforge-interop.md). The TandemForge side is ADR-0006 in that repository.
+
+### Added
+- NODE-SPEC section 3: optional `isolation` in the runner's sandbox record (`container`, `host-os`, `policy-only`), and the gateway rules and three switches (all off by default) that will decide which peers get code. No runner or gateway sends or reads it yet.
+- ADR-028 and the design page: TandemForge embeds the Python node, shares inference by default, runs code only through a runner chosen by isolation level, connects through `p2preach`.
+
+### Security
+- Accepted risk recorded: public-network code on list-only (`policy-only`) TandemForge hosts when both sides opt in ([SECURITY-LOG](SECURITY-LOG.md)).
+
+### Tests
+- Link check of the design page, NODE-SPEC, DECISIONS.md and this file: 1683 links, 0 broken ([run](../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md)).
+## 2026-11-16 - Setup and join files fill in the relay for a gateway behind NAT (ADR-026)
+
+A volunteer gateway with no forwarded port is now set up with one option, and node operators get everything from the
+join file. Guide: [commands/volunteer-setup.md](commands/volunteer-setup.md).
+
+### Added
+- `setup.sh --relay URL` (own gateway, with `--serve-nodes`): makes the agent's key in its own volume, adds the relay name to the gateway certificate, adds `deploy/volunteer/compose.reach-gateway.yml` (the `reach-agent` container) and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME` and `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional.
+- `setup.sh --gateway-relays LIST` (node for a relay-name gateway URL): writes `P2P_RELAY_REACH_RELAYS`.
+- `options.json`: both options (experimental) and the `https_list` pattern; the desktop app shows them.
+- Join files: optional `reach_relays`. The app writes them for a gateway behind NAT and turns them into `--gateway-relays`.
+- `p2preach keygen` (0.2.1). The reach image gains an empty owner-only `/key`.
+
+### Tests
+- Cloud: [run](../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), 33 passed.
+- Windows PC, a real gateway set up with `--relay` and reached through a relay: [run](../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md), pass.
+
+## 2026-11-16 - `p2preach` 0.2.0: reach a gateway behind NAT through a relay (auto-connect phase 1)
+
+Step three of ADR-026. A gateway with no open port holds an outbound tunnel to a relay, and nodes reach it through
+that relay with their own TLS end to end. Guide: [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `p2preach relay`, `serve` (gateway side) and `dial` (node side), in `P2P-AI-Nodes/Go/internal/reach` (relay protocol, relay server, tunnel, dialer, key and CA loaders).
+- p2pegress mode gateway: `P2P_EGRESS_REACH_RELAYS` and `P2P_EGRESS_REACH_CA` carry targets named `<gateway id>.reach.p2p-ai.invalid` through relays. The volunteer overlay passes `P2P_RELAY_REACH_RELAYS`.
+- `deploy/Dockerfile.egress` target `reach` (the agent on `scratch`, UID 10008). Both images now carry the CA bundle of the pinned build image.
+- `deploy/compose.reach-test.yml` (TEST ONLY) and [configuration/compose-reach-test.md](configuration/compose-reach-test.md).
+
+### Changed
+- Design: the relay reads a `DIAL` line inside its own TLS instead of the node's SNI (section 4.6 "As built").
+
+### Tests
+- Cloud, race detector: [run](../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) (all touched packages pass; one unrelated node test race, see notes). govulncheck: [run](../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md).
+- Windows PC containers: [run](../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md), pass.
+
+### Dependencies
+- None (Go standard library).
+
+## 2026-11-16 - Signed adverts can name a gateway behind NAT (auto-connect phase 0b)
+
+Step two of ADR-026. A gateway that has no public address can now say in its signed advert which relays reach it. Guide: [features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- The optional `reach` object (`relays`, 1 to 4 https URLs; `rendezvous`, 0 to 4) and relay-name endpoints `<gateway_id>.reach.p2p-ai.invalid`, in the reference library (`decentralized/protocol/src/advert.ts`) with two new shared vectors (`advert_reach`, and 11 refusal cases in `advert_reach_refused`).
+- Parsers in the five nodes (Go, Python, TypeScript, Rust, C++), each tested against the shared vectors.
+- Go gateway: `GATEWAY_DISCOVERY_REACH_RELAYS` and `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` (config wizard group `discovery`). With relays set, the public URLs may be empty and the advert uses relay-name endpoints. The hub choice skips relayed gateways for now.
+
+### Unchanged
+- Adverts without `reach` are byte for byte the same as before, and the original vectors did not change.
+
+### Tests
+- Full suites of the reference library, directory, decentralized gateway, five nodes and Go gateway, all pass ([run](../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)).
+
 ## 2026-11-16 - `p2preach` 0.1.0: NAT check and STUN responder (auto-connect phase 0a)
 
 The first step of ADR-026, which Pheonix accepted on 2026-11-16 ("Go with recommendations"). Guide: [commands/p2preach.md](commands/p2preach.md).

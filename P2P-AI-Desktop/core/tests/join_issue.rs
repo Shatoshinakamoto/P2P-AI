@@ -169,3 +169,38 @@ fn refuses_what_a_volunteer_could_not_use() {
     assert!(issue(&d, NOW, MAX_HOURS).is_ok());
     let _ = fs::remove_dir_all(&d);
 }
+
+#[test]
+fn a_gateway_behind_nat_gets_its_relay_name_and_relay() {
+    let d = gateway_dir("reach");
+    let name = "0123456789abcdef0123456789abcdef01234567.reach.p2p-ai.invalid";
+    fs::write(
+        d.join(".env"),
+        format!("P2P_GATEWAY_ID=volunteer-gw\nP2P_PUBLIC_HOST=\nP2P_REACH_RELAY=https://relay.example.org:8443\nP2P_REACH_NAME={name}\n"),
+    )
+    .unwrap();
+    let got = issue(&d, NOW, 24).unwrap();
+    assert_eq!(got.gateway_url, format!("https://{name}:8090"));
+    let back = JoinFile::parse(got.text(), NOW).unwrap();
+    assert_eq!(
+        back.reach_relays,
+        vec!["https://relay.example.org:8443".to_string()]
+    );
+    // A public host name wins: the direct path, no relays in the file (older apps refuse unknown fields).
+    fs::write(
+        d.join(".env"),
+        format!("P2P_GATEWAY_ID=volunteer-gw\nP2P_PUBLIC_HOST=gw.example.org\nP2P_REACH_RELAY=https://relay.example.org\nP2P_REACH_NAME={name}\n"),
+    )
+    .unwrap();
+    let got = issue(&d, NOW, 24).unwrap();
+    assert_eq!(got.gateway_url, "https://gw.example.org:8090");
+    assert!(!got.text().contains("reach_relays"));
+    // A relay name that is not one is refused.
+    fs::write(
+        d.join(".env"),
+        "P2P_GATEWAY_ID=volunteer-gw\nP2P_REACH_RELAY=https://relay.example.org\nP2P_REACH_NAME=gw.example.org\n",
+    )
+    .unwrap();
+    assert!(matches!(issue(&d, NOW, 24), Err(IssueError::Missing(_))));
+    let _ = fs::remove_dir_all(&d);
+}

@@ -42,7 +42,8 @@
     "pin_list": "^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$",
     "models": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$",
     "gpus": "^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\\.[0-9]{1,2})?|none)$",
-    "host": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"
+    "host": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$",
+    "https_list": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$"
   },
   "options": [
     {
@@ -353,6 +354,27 @@
       "needs": []
     },
     {
+      "id": "relay",
+      "flag": "--relay",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Relay (no port forwarding)",
+      "hint": "For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join.",
+      "pattern": "https",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "An outbound connection from this computer to the relay; the relay can reach only your gateway's node port.",
+      "profiles": [],
+      "overlays": [
+        "compose.reach-gateway.yml"
+      ],
+      "needs": []
+    },
+    {
       "id": "gateway-url",
       "flag": "--gateway-url",
       "type": "text",
@@ -457,6 +479,23 @@
       ],
       "experimental": false,
       "opens": "The gateway relay may connect to the gateway's one private address and port.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "gateway-relays",
+      "flag": "--gateway-relays",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway relays",
+      "hint": "For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file.",
+      "pattern": "https_list",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
       "profiles": [],
       "needs": []
     },

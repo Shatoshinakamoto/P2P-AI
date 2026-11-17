@@ -1,7 +1,7 @@
 # `p2preach`: the connectivity agent
 
-Status: **0.1.0, phase 0 of ADR-026** (2026-11-16). This version has the NAT check and the STUN responder. The
-`dial` and `serve` modes (relay, rendezvous, hole punching) come in phases 1 and 2. Design:
+Status: **0.2.1, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
+the relay path (`relay`, `serve`, `dial`). Rendezvous and hole punching come in phase 2. Design:
 [features/nat-traversal-design.md](../features/nat-traversal-design.md). Code: `P2P-AI-Nodes/Go/cmd/p2preach/`
 and `P2P-AI-Nodes/Go/internal/reach/`.
 
@@ -11,6 +11,13 @@ and `P2P-AI-Nodes/Go/internal/reach/`.
 p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--port N] [--bind ADDR]
                   [--timeout 5s] [--allow-private-stun] [--json]
 p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
+p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
+               [--dials-per-min 120]
+p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64]
+               [--allow-private-relay]
+p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
+              [--allow-private-relay]
+p2preach keygen --out FILE
 p2preach version
 ```
 
@@ -62,6 +69,81 @@ The responder answers only an exact 20-byte Binding request with no attributes. 
 bytes (IPv6), so a spoofed request gains at most 2.2 times its size, within the rate limits (CWE-406). Everything
 else is dropped without a reply. It logs counts when it stops (answered, dropped, rate-limited), never addresses.
 
+## The relay path: a gateway behind NAT with no port forwarding (phase 1)
+
+```mermaid
+sequenceDiagram
+  participant N as node (via p2pegress or p2preach dial)
+  participant R as relay (p2preach relay, public)
+  participant A as gateway agent (p2preach serve, behind NAT)
+  participant G as gateway node port
+  A->>R: TLS, "TUNNEL", signed registration (gateway key, relay nonce and name)
+  N->>R: TLS, "DIAL <gateway id> <port>"
+  R->>A: control message connect {id, port}
+  A->>G: TCP to the forwarded port (only ports in --forward)
+  A->>R: TLS, "DATA <id>"
+  R-->>N: "OK", then raw bytes both ways
+  N->>G: the node's own TLS, CA, host name and pin checks, end to end
+```
+
+Every connection to the relay is TLS with the relay's certificate, verified by both agents. The relay sees the
+gateway id, timing and byte counts only, never the node's traffic (design R2). Nodes reach the gateway at
+`https://<gateway id>.reach.p2p-ai.invalid:<port>`; the gateway advertises that name with
+`GATEWAY_DISCOVERY_REACH_RELAYS` ([features/discovery-advertise.md](../features/discovery-advertise.md)). A gateway
+certificate checked by name must list that name, or the node uses a pin (`P2P_NODE_TLS_PIN_SHA256`).
+
+### `relay`: forward dialers to registered gateways
+
+An opt-in role of a public gateway or hub (decision Q5).
+
+| Flag | Type | Default | Allowed | Effect and security |
+|---|---|---|---|---|
+| `--name` | host name | none, **required** | lower-case DNS name, not a relay name | The relay's public name. It must match the certificate, and it is part of every signed registration, so a registration cannot be replayed at another relay (CWE-294) |
+| `--cert`, `--key` | PEM files | none, **required** | a certificate chain and its key | The relay's TLS identity (TLS 1.2 minimum, NIST SC-8). Keep the key owner-only |
+| `--listen` | TCP address | `:8443` | `host:port` | Where gateways and dialers connect. No privilege needed |
+| `--allow-ids` | file | empty (any gateway may register) | one 40-hex gateway id per line, `#` comments | An operator allow-list. Any other line stops the start (fail closed) |
+| `--max-gateways` | int | `256` | 1 to 10000 | Registered gateways at once (CWE-770) |
+| `--dials-per-min` | int | `120` | 1 to 6000 | Dials per minute from each source /24 (IPv4) or /56 (IPv6) (NIST SC-5) |
+
+Fixed limits: 32 streams per gateway, 2048 connections in all, 10 s for the handshake and first line, 10 s for the
+gateway to answer a dial, 5 min idle per stream, 60 s of control-channel silence. Logs carry gateway ids, outcomes
+and byte counts, never addresses (CWE-532).
+
+### `serve`: the gateway side
+
+| Flag | Type | Default | Allowed | Effect and security |
+|---|---|---|---|---|
+| `--relay` | URL | none, **required** | `https://host[:port]/`, no user info, path or query | The relay to hold a tunnel to. A private IP needs `--allow-private-relay` (CWE-918) |
+| `--key-file` | file | none, **required** | 64 hex characters (32-byte seed), mode 0600 | The gateway's discovery key (`GATEWAY_DISCOVERY_KEY_FILE`), so the relay name equals the advert's id. Read only, never created; a group- or world-readable file is refused (CWE-732) |
+| `--forward` | list | none, **required** | 1 to 8 `PORT=HOST:PORT` entries | The only ports dialers may ask for, and where each goes (normally the gateway's node port). Any other port is ignored (CWE-441) |
+| `--ca` | PEM file | system roots | at least one certificate | CAs for the relay. Verification is always on (CWE-295) |
+| `--max-conns` | int | `64` | 1 to 1024 | Forwarded streams at once (CWE-770) |
+| `--allow-private-relay` | bool | off | | Allows a relay on a private or loopback address (LAN, tests) |
+
+It pings every 20 s, redials with backoff from 1 s up to 60 s with jitter, and waits 60 s after an allow-list refusal.
+
+### `dial`: the node side, as a local forwarder
+
+Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries relay names itself
+(`P2P_EGRESS_REACH_RELAYS`, [commands/p2pegress.md](p2pegress.md)). `dial` is for a node or tool outside that stack.
+
+| Flag | Type | Default | Allowed | Effect and security |
+|---|---|---|---|---|
+| `--relay` | URL list | none, **required** | 1 to 4 https URLs | The gateway's relays (from its signed advert), tried in order |
+| `--to` | address | none, **required** | `<40 hex>.reach.p2p-ai.invalid:<port>` | The gateway and port |
+| `--listen` | address | `127.0.0.1:18090` | a loopback address and port | Local connections are carried to the gateway. Loopback only, so it is not a relay for the LAN (CWE-441) |
+| `--ca`, `--allow-private-relay` | | | | As for `serve` |
+
+The client must still run TLS to the gateway with the relay name as the server name (or a pin).
+
+### `keygen`: the agent's own key (0.2.1)
+
+`p2preach keygen --out FILE` creates a new key (32-byte seed as 64 hex, `O_EXCL`, mode 0600) when FILE does not
+exist, or reads it when it does, and prints two lines: the gateway id and its relay name. It never overwrites a key
+(CWE-59) and prints only public values. `deploy/volunteer/setup.sh --relay` runs it in the reach image, whose empty
+`/key` folder (owner 10008, mode 0700) gives a new named volume the right owner. Exit `1` when the file cannot be
+made or read (for example a group-readable key), `2` without `--out`.
+
 ## Environment, exit codes, output
 
 | Variable | Used by | Meaning |
@@ -69,8 +151,9 @@ else is dropped without a reply. It logs counts when it stops (answered, dropped
 | `P2P_REACH_STUN_SERVERS` | `natcheck` | Server list when `--stun` is not given |
 | `P2P_REACH_TEST_ALLOW_ROOT` | tests only | `1` lets the test binary run as root in a CI container. Never set it in a deployment |
 
-Exit codes: `0` success (for `natcheck`, the check ran, whatever the NAT type); `1` runtime failure (no socket, or the
-listener failed); `2` invalid arguments, no STUN server given, or running as root.
+Exit codes: `0` success (for `natcheck`, the check ran, whatever the NAT type; for the servers, a clean stop on
+SIGINT or SIGTERM); `1` runtime failure (no socket, or the listener failed); `2` invalid arguments or files, no STUN
+server given, or running as root.
 
 ## Examples
 
@@ -86,6 +169,14 @@ p2preach natcheck --use-public-stun --ip 4 --port 47123 --json
 
 # Run a responder on a public host (container or service, as an ordinary user).
 p2preach stun-serve --listen :3478 --per-source 10 --global 2000
+
+# A public gateway offers a relay.
+p2preach relay --name relay.example.org --cert /certs/fullchain.pem --key /certs/key.pem
+
+# A gateway behind NAT: tunnel to that relay, nodes may reach its node port 8090 only.
+p2preach serve --relay https://relay.example.org:8443/ --key-file /data/discovery-key --forward 8090=gateway:8090
+
+# Container image (non-root, UID 10008): docker build -f deploy/Dockerfile.egress --target reach -t p2p-ai/reach:dev .
 ```
 
 ## Build
@@ -94,6 +185,18 @@ p2preach stun-serve --listen :3478 --per-source 10 --global 2000
 only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH=amd64`.
 
 ## Test evidence
+
+- Phase 1, cloud: relay protocol, forged and replayed registrations, refused ports, rate limit, strict messages, the
+  three subcommands end to end, the p2pegress hook, all pass with the race detector
+  ([run](../../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md); its one failure is a data race in an
+  unrelated node test, explained in the run's notes). govulncheck: none
+  ([run](../../HistoryTest/runs/2026-11-16_164258Z_reach_a211f5d/RUN.md)).
+- Setup integration (0.2.1), cloud: `setup.sh --relay` / `--gateway-relays` with refusals, the overlay render, join
+  files with relays, keygen ([run](../../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md)). Windows PC: a real
+  volunteer gateway made by `setup.sh --role gateway --relay`, reached through a relay by its relay name with TLS
+  verified against its own CA ([run](../../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)).
+- Phase 1, Windows PC containers: egress, relay and gateway agent, TLS verified end to end, negatives refused
+  ([run](../../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)).
 
 - Cloud: 17 tests and a 60 s fuzz of the STUN parser, pass
   ([run](../../HistoryTest/runs/2026-11-16_160124Z_reach_9f4b823/RUN.md)).

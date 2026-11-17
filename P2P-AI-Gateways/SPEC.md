@@ -78,6 +78,7 @@ never calls them.
 | `DISCOVERY_DIRECTORIES` | | **Go gateway.** Directory URLs, https only, 1-8, comma-separated |
 | `DISCOVERY_KEY_FILE` | | **Go gateway.** Own Ed25519 seed, created 0600; must differ from the node, plan, federation and hub key files |
 | `DISCOVERY_PUBLIC_URL` / `DISCOVERY_ATTACH_URL` | | **Go gateway.** This gateway's public https URLs (API and probe; node port); no localhost or private addresses |
+| `DISCOVERY_REACH_RELAYS` / `DISCOVERY_REACH_RENDEZVOUS` | empty | **Go gateway.** Up to 4 https relay (and rendezvous) URLs, comma separated (ADR-026). With relays set, the public URLs may be empty: the advert then names this gateway by its relay name `<id>.reach.p2p-ai.invalid` and adds the signed `reach` object. Hubs do not choose relayed gateways yet |
 | `DISCOVERY_ENROLLMENT` | `closed` | **Go gateway.** `closed` or `approval` (needs `NODE_REQUIRE_APPROVAL`); `open` is refused until the public network phase |
 | `DISCOVERY_INTERVAL_SEC` | `600` | **Go gateway.** Seconds between publications, 60-1800 |
 | `DISCOVERY_REGION` / `DISCOVERY_TERMS_URL` / `DISCOVERY_CONTACT` | | **Go gateway.** Optional public text (32, 256 and 128 characters) |

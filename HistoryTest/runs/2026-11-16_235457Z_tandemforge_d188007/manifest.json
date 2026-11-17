@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad9e975c3b7b8670158fa3bafc4f6968ac51b2b9bc3c64c892efad7937b7b8b7",
+   "size": 1935
+  },
+  "command.txt": {
+   "sha256": "fef373a960e428cb5967980929e9e268cb33c46d33fc36ee4701ba383552ae52",
+   "size": 192
+  },
+  "environment.md": {
+   "sha256": "5fdffe96fe4393cbdd4f20f9f555f1235f088ed84fdeb7574ad7e08addbf1ac2",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "3f475af6b919bfd62201fd01391b90643a8efedfd009b67fdd98b8bf65f9d289",
+   "size": 672
+  },
+  "results/summary.txt": {
+   "sha256": "6f3a6a54ffb865d45a9e217c3c0b9a5130f359910517cdb609f8d05a96730603",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "759c3e4bb69334a38bb4f017341d45ef0dcb9eca16190a90e55ce9ff6d55798f",
+  "run_id": "2026-11-16_234940Z_node-python_d26ae89"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "d188007",
+  "count_unit": "",
+  "date_utc": "2026-11-16T23:54:57Z",
+  "dirty": false,
+  "duration_s": 56.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_235457Z_tandemforge_d188007",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread, phase 3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite with relay join files, p2preach supervision and discovery (ADR-0006 phase 3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

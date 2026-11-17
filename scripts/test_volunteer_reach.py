@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Tests for the relay options of deploy/volunteer/setup.sh (ADR-026 phase 1: no port forwarding).
+
+Purpose: run the real setup.sh in a throw-away copy of deploy/volunteer with stub `docker`, `curl` and `nvidia-smi`
+programs (no Docker daemon, no network) and --no-start, and check what it writes:
+  * gateway side, --relay URL: the overlay compose.reach-gateway.yml, P2P_REACH_RELAY / _KEY_VOLUME / _NAME in .env,
+    the relay name added to the certificate names, --public-host optional, and the key volume name kept across a
+    --force run (the relay name must not change under the nodes' join files);
+  * node side, --gateway-url https://<id>.reach.p2p-ai.invalid:8090 --gateway-relays URL: the relay target is the
+    relay name and P2P_RELAY_REACH_RELAYS holds the relays;
+  * refusals: --relay without --serve-nodes or for a remote gateway, http or relay-name relays, a relay name
+    without --gateway-relays, relays with an ordinary gateway URL, more than 4 relays, --gateway-on-lan with a
+    relay name;
+  * the overlay renders with `docker compose config` when the real Compose CLI is installed (no daemon needed).
+Trust boundaries exercised: operator options (CWE-20, CWE-918, CWE-319).
+Security: the stub prints a fixed fake id; no key is ever made here. The token file holds a random test value.
+Run: python3 -I scripts/test_volunteer_reach.py   (standard library only)
+"""
+import os
+import secrets
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SETUP_DIR = ROOT / "deploy" / "volunteer"
+FAKE_ID = "0123456789abcdef0123456789abcdef01234567"
+RELAY_NAME = FAKE_ID + ".reach.p2p-ai.invalid"
+
+DOCKER = r"""#!/bin/sh
+echo "docker $*" >> "$STUBLOG"
+case "$*" in
+  "compose version --short") echo "2.29.1"; exit 0 ;;
+  "info --format {{.OperatingSystem}}") echo "Docker Desktop"; exit 0 ;;
+esac
+case "$*" in
+  *gencert*)
+    for a in "$@"; do case "$a" in type=bind,source=*) src="${a#type=bind,source=}"; src="${src%%,target=*}" ;; esac; done
+    mkdir -p "$src/ca" "$src/server" && : > "$src/ca/ca.pem" && : > "$src/server/tls.crt" && : > "$src/server/tls.key" ;;
+  *keygen*) echo "FAKEID"; echo "FAKEID.reach.p2p-ai.invalid" ;;
+esac
+exit 0
+""".replace("FAKEID", FAKE_ID)
+CURL = "#!/bin/sh\nexit 7\n"
+NVIDIA = "#!/bin/sh\nexit 9\n"
+
+
+def have_compose() -> bool:
+    try:
+        return subprocess.run(["docker", "compose", "version"], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+class Reach(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="volunteer-reach-"))
+        self.dir = self.tmp / "deploy" / "volunteer"
+        shutil.copytree(SETUP_DIR, self.dir, ignore=shutil.ignore_patterns(".env", "secrets", "gateway", "tls"))
+        shutil.copy(ROOT / "deploy" / "Dockerfile.egress", self.tmp / "deploy" / "Dockerfile.egress")
+        self.bin = self.tmp / "bin"
+        self.bin.mkdir()
+        for name, body in (("docker", DOCKER), ("curl", CURL), ("nvidia-smi", NVIDIA)):
+            f = self.bin / name
+            f.write_text(body)
+            f.chmod(f.stat().st_mode | stat.S_IXUSR)
+        self.log = self.tmp / "stub.log"
+        self.log.write_text("")
+        self.token = self.tmp / "token"
+        self.token.write_text(secrets.token_hex(24))
+        self.token.chmod(0o600)
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_setup(self, *args: str) -> subprocess.CompletedProcess:
+        env = {"PATH": f"{self.bin}:{os.environ.get('PATH', '/usr/bin:/bin')}", "HOME": str(self.tmp),
+               "STUBLOG": str(self.log)}
+        cmd = ["bash", str(self.dir / "setup.sh"), "--no-start", "--no-build", "--no-probe", *args]
+        return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60, cwd=self.dir)
+
+    def settings(self) -> dict:
+        out = {}
+        for line in (self.dir / ".env").read_text().splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                out[k] = v
+        return out
+
+    def ok(self, r: subprocess.CompletedProcess) -> None:
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def node_args(self, url: str = "https://" + RELAY_NAME + ":8090") -> list:
+        return ["--gateway-url", url, "--gateway-id", "gw1", "--pubkey", "a" * 64, "--token-file", str(self.token),
+                "--ollama", "bundled"]
+
+    # ---- gateway side ---------------------------------------------------------------------------
+    def test_gateway_behind_nat(self) -> None:
+        r = self.run_setup("--role", "gateway", "--relay", "https://relay.example.org:8443")
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.reach-gateway.yml", s["COMPOSE_FILE"])
+        self.assertEqual(s["P2P_REACH_RELAY"], "https://relay.example.org:8443")
+        self.assertEqual(s["P2P_REACH_NAME"], RELAY_NAME)
+        self.assertRegex(s["P2P_REACH_KEY_VOLUME"], r"^p2p-reach-key-[0-9a-f]{8}$")
+        log = self.log.read_text()
+        # SECURITY: the key is made in a container with no network and no capabilities (NIST SC-12).
+        keygen = [l for l in log.splitlines() if "keygen" in l]
+        self.assertEqual(len(keygen), 1)
+        for flag in ("--network none", "--read-only", "--cap-drop ALL", "no-new-privileges"):
+            self.assertIn(flag, keygen[0])
+        self.assertIn(RELAY_NAME, " ".join(l for l in log.splitlines() if "gencert" in l))
+        # The same volume (so the same relay name) after setup.sh --force.
+        vol = s["P2P_REACH_KEY_VOLUME"]
+        self.ok(self.run_setup("--force", "--role", "gateway", "--relay", "https://relay.example.org:8443"))
+        self.assertEqual(self.settings()["P2P_REACH_KEY_VOLUME"], vol)
+
+    def test_gateway_with_public_host_and_relay(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--relay", "https://relay.example.org"))
+        gencert = " ".join(l for l in self.log.read_text().splitlines() if "gencert" in l)
+        self.assertIn("gw.example.org", gencert)
+        self.assertIn(RELAY_NAME, gencert)
+
+    def test_no_relay_no_overlay(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
+        s = self.settings()
+        self.assertNotIn("compose.reach-gateway.yml", s["COMPOSE_FILE"])
+        self.assertNotIn("P2P_REACH_RELAY", s)
+        self.assertNotIn("keygen", self.log.read_text())
+
+    # ---- node side ------------------------------------------------------------------------------
+    def test_node_for_gateway_behind_nat(self) -> None:
+        r = self.run_setup(*self.node_args(), "--gateway-relays", "https://relay.example.org/,https://r2.example.org:8443")
+        self.ok(r)
+        s = self.settings()
+        self.assertEqual(s["P2P_RELAY_TARGETS"], RELAY_NAME + ":8090")
+        self.assertEqual(s["P2P_RELAY_REACH_RELAYS"], "https://relay.example.org/,https://r2.example.org:8443")
+        self.assertEqual(s["P2P_GATEWAY_NODE_URL"], "https://" + RELAY_NAME + ":8090")
+
+    def test_ordinary_node_has_no_relays(self) -> None:
+        self.ok(self.run_setup(*self.node_args("https://gw.example.org:8090")))
+        self.assertEqual(self.settings()["P2P_RELAY_REACH_RELAYS"], "")
+
+    # ---- refusals -------------------------------------------------------------------------------
+    def refused(self, code: int, *args: str) -> None:
+        r = self.run_setup(*args)
+        self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+        self.assertFalse((self.dir / ".env").exists())
+
+    def test_refusals(self) -> None:
+        self.refused(1, "--relay", "https://relay.example.org")  # role both without --serve-nodes
+        self.refused(1, *self.node_args("https://gw.example.org:8090"), "--relay", "https://relay.example.org")
+        self.refused(2, "--role", "gateway", "--relay", "http://relay.example.org")
+        self.refused(2, "--role", "gateway", "--relay", "https://u@relay.example.org")
+        self.refused(2, "--role", "gateway", "--relay", "https://" + RELAY_NAME)
+        self.refused(1, "--role", "gateway")  # neither --public-host nor --relay
+        self.refused(1, *self.node_args())  # relay name without --gateway-relays
+        self.refused(1, *self.node_args("https://gw.example.org:8090"), "--gateway-relays", "https://relay.example.org")
+        self.refused(2, *self.node_args(), "--gateway-relays", "http://relay.example.org")
+        self.refused(2, *self.node_args(), "--gateway-relays", "https://" + RELAY_NAME)
+        self.refused(2, *self.node_args(), "--gateway-relays", ",".join(f"https://r{i}.example.org" for i in range(5)))
+        self.refused(1, *self.node_args(), "--gateway-relays", "https://relay.example.org", "--gateway-on-lan")
+        self.refused(1, "--gateway-relays", "https://relay.example.org")  # no --gateway-url
+
+    # ---- the overlay renders ----------------------------------------------------------------------
+    @unittest.skipUnless(have_compose(), "docker compose not installed")
+    def test_overlay_renders(self) -> None:
+        env = {**os.environ, "P2P_REACH_RELAY": "https://relay.example.org/", "P2P_REACH_KEY_VOLUME": "p2p-reach-key-0a0b0c0d",
+               "P2P_GATEWAY_ID": "gw", "P2P_NODE_NAME": "n", "P2P_NODE_MODELS": "m", "P2P_GATEWAY_NODE_URL": "https://gateway:8090"}
+        r = subprocess.run(["docker", "compose", "-f", str(SETUP_DIR / "compose.yml"), "-f",
+                            str(SETUP_DIR / "compose.reach-gateway.yml"), "--profile", "gateway", "config", "--format", "json"],
+                           env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        import json
+        cfg = json.loads(r.stdout)
+        agent = cfg["services"]["reach-agent"]
+        self.assertEqual(set(agent["networks"]), {"reach_internal", "reach_out"})
+        self.assertIn("reach_internal", cfg["services"]["gateway"]["networks"])
+        self.assertEqual(agent["user"], "10008:10008")
+        self.assertTrue(agent["read_only"])
+        self.assertEqual(agent["cap_drop"], ["ALL"])
+        self.assertEqual(agent["command"][agent["command"].index("--forward") + 1], "8090=gateway:8090")
+        self.assertTrue(cfg["networks"]["reach_internal"]["internal"])
+        self.assertEqual(cfg["volumes"]["reach_key"]["name"], "p2p-reach-key-0a0b0c0d")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
