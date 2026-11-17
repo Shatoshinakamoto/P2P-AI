@@ -1,0 +1,11 @@
+id: 2026-11-17_124411Z_installers_db30056
+verdict: fail
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: db30056
+machine: pc

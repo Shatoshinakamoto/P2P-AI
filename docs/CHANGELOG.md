@@ -31,6 +31,7 @@ signature; cosign-signed `SHA256SUMS` only.
   ([run](../HistoryTest/runs/2026-11-17_085431Z_installers_13b1bc5/RUN.md); an earlier attempt is marked invalid:
   [run](../HistoryTest/runs/2026-11-17_085339Z_installers_13b1bc5/RUN.md)). Windows installers, the Docker builder, signing and the
   upload are pending the first PC run.
+- PC, first run: desktop Windows NSIS + MSI built; the Linux builder failed on Rust 1.88 (fixed: 1.93); a GHCR test push succeeded but signing failed on the passphrase, leaving an unsigned test image (fixed: key check before push) ([run](../HistoryTest/runs/2026-11-17_124411Z_installers_db30056/RUN.md)). Cloud unit tests after the fixes ([run](../HistoryTest/runs/2026-11-17_124344Z_release_479c891/RUN.md)).
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).

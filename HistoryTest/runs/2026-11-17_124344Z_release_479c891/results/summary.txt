@@ -1,0 +1,11 @@
+id: 2026-11-17_124344Z_release_479c891
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: 73
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 9.1
+commit: 479c8915ab022218f09fb5f6af7270c417fcbb3c
+machine: cloud
