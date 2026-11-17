@@ -1,0 +1,98 @@
+Ollama: {'version': 'mock'} | model: granite4:3b
+Logs and temporary identities: /tmp/p2p-e2e-f2ip3uke
++ go build -o /tmp/p2p-e2e-f2ip3uke/gateway-go ./cmd/gateway
++ go build -o /tmp/p2p-e2e-f2ip3uke/p2pnode-go ./cmd/p2pnode
++ npm ci
+
+added 3 packages, and audited 4 packages in 427ms
+
+found 0 vulnerabilities
++ npm run build
+
+> p2pnode@0.1.0 build
+> tsc -p .
+
+
+=== gateway=go node=python ===
++ /tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python /home/user/P2P-AI/scripts/e2e_check.py --gateway http://127.0.0.1:57551 --model granite4:3b
+PASS health :: {'nodes_online': 1, 'status': 'ok'}
+PASS nodes online >= 1 :: [('python-node-6954fe', 'edge')]
+PASS no key -> 401 :: 401
+PASS bad key -> 401 :: 401
+PASS create user key :: ['id', 'key', 'min_trust', 'models', 'monthly_cap', 'name', 'role', 'rps']
+PASS user key cannot read admin status :: 403
+PASS OpenAI chat (non-stream) via node->Ollama :: hi there
+PASS OpenAI usage reported :: {'completion_tokens': 2, 'prompt_tokens': 8, 'total_tokens': 10}
+PASS OpenAI chat SSE stream :: : p2p {"eta_s":2,"job":"job-e18b28a6b7d770ce","progress":0,"stage":"final"}
+
+data: {"choices":[{"delta":{"content":"","r
+PASS Ollama /api/chat :: {'created_at': '2026-11-17T08:50:23.2907527Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'message': {'content': 'hi there', 'role': 'assistant'}, 'model': 'granite4:3b', 'prompt_eval_count
+PASS Ollama /api/generate NDJSON stream :: [{'created_at': '2026-11-17T08:50:23.295590766Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'model': 'granite4:3b', 'prompt_eval_count': 2, 'response': ''}]
+PASS Ollama /api/tags lists model :: {'models': [{'details': {}, 'digest': 'b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4cc8e37ea', 'model': 'granite4:3b', 'name': 'granite4:3b', 'p2p': {'digests': ['b97c3727ca4837d30574fca320
+PASS OpenAI /v1/models lists model :: {'data': [{'created': 1794905422, 'id': 'granite4:3b', 'object': 'model', 'owned_by': 'p2p-network', 'p2p': {'clusters': ['edge'], 'digests': ['b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4
+PASS client-executed tool call returned to client :: {'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_308f08ba505a', 'i
+FAIL tool result round-trip yields final answer :: {'choices': [{'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_da18
+PASS usage metered per key :: {'completion_tokens': 12, 'key_id': 'kdd75e7c4a6', 'monthly_cap': 100000, 'name': 'e2e-user', 'period': '2026-11', 'prompt_tokens': 2765, 'remaining': 97223, 'requests': 7, 'role': 'user', 'total_toke
+PASS monthly token cap enforced -> 429 :: (429, {'error': {'code': 'quota_exceeded', 'message': 'monthly token quota exceeded', 'type': 'quota_exceeded'}})
+PASS per-key rate limit -> 429 with Retry-After :: [429, 503]
+
+17/18 checks passed
+ERROR gateway=go node=python : Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:57551', '--model', 'granite4:3b']' returned non-zero exit status 1.
+
+=== gateway=go node=go ===
++ /tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python /home/user/P2P-AI/scripts/e2e_check.py --gateway http://127.0.0.1:44821 --model granite4:3b
+PASS health :: {'nodes_online': 1, 'status': 'ok'}
+PASS nodes online >= 1 :: [('go-node-5e286d', 'edge')]
+PASS no key -> 401 :: 401
+PASS bad key -> 401 :: 401
+PASS create user key :: ['id', 'key', 'min_trust', 'models', 'monthly_cap', 'name', 'role', 'rps']
+PASS user key cannot read admin status :: 403
+PASS OpenAI chat (non-stream) via node->Ollama :: hi there
+PASS OpenAI usage reported :: {'completion_tokens': 2, 'prompt_tokens': 8, 'total_tokens': 10}
+PASS OpenAI chat SSE stream :: : p2p {"eta_s":2,"job":"job-bb1972ac3906ae34","progress":0,"stage":"final"}
+
+data: {"choices":[{"delta":{"content":"","r
+PASS Ollama /api/chat :: {'created_at': '2026-11-17T08:50:24.836834929Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'message': {'content': 'hi there', 'role': 'assistant'}, 'model': 'granite4:3b', 'prompt_eval_cou
+PASS Ollama /api/generate NDJSON stream :: [{'created_at': '2026-11-17T08:50:24.840448995Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'model': 'granite4:3b', 'prompt_eval_count': 2, 'response': ''}]
+PASS Ollama /api/tags lists model :: {'models': [{'details': {}, 'digest': 'b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4cc8e37ea', 'model': 'granite4:3b', 'name': 'granite4:3b', 'p2p': {'digests': ['b97c3727ca4837d30574fca320
+PASS OpenAI /v1/models lists model :: {'data': [{'created': 1794905423, 'id': 'granite4:3b', 'object': 'model', 'owned_by': 'p2p-network', 'p2p': {'clusters': ['edge'], 'digests': ['b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4
+PASS client-executed tool call returned to client :: {'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_414e12253004', 'i
+FAIL tool result round-trip yields final answer :: {'choices': [{'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_14f6
+PASS usage metered per key :: {'completion_tokens': 12, 'key_id': 'k2673aa8e58', 'monthly_cap': 100000, 'name': 'e2e-user', 'period': '2026-11', 'prompt_tokens': 2765, 'remaining': 97223, 'requests': 7, 'role': 'user', 'total_toke
+PASS monthly token cap enforced -> 429 :: (429, {'error': {'code': 'quota_exceeded', 'message': 'monthly token quota exceeded', 'type': 'quota_exceeded'}})
+PASS per-key rate limit -> 429 with Retry-After :: [429, 503]
+
+17/18 checks passed
+ERROR gateway=go node=go : Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:44821', '--model', 'granite4:3b']' returned non-zero exit status 1.
+
+=== gateway=go node=ts ===
++ /tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python /home/user/P2P-AI/scripts/e2e_check.py --gateway http://127.0.0.1:38255 --model granite4:3b
+PASS health :: {'nodes_online': 1, 'status': 'ok'}
+PASS nodes online >= 1 :: [('ts-node-9cf3b0', 'edge')]
+PASS no key -> 401 :: 401
+PASS bad key -> 401 :: 401
+PASS create user key :: ['id', 'key', 'min_trust', 'models', 'monthly_cap', 'name', 'role', 'rps']
+PASS user key cannot read admin status :: 403
+PASS OpenAI chat (non-stream) via node->Ollama :: hi there
+PASS OpenAI usage reported :: {'completion_tokens': 2, 'prompt_tokens': 8, 'total_tokens': 10}
+PASS OpenAI chat SSE stream :: : p2p {"eta_s":2,"job":"job-1f558781072f1a76","progress":0,"stage":"final"}
+
+data: {"choices":[{"delta":{"content":"","r
+PASS Ollama /api/chat :: {'created_at': '2026-11-17T08:50:25.846110835Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'message': {'content': 'hi there', 'role': 'assistant'}, 'model': 'granite4:3b', 'prompt_eval_cou
+PASS Ollama /api/generate NDJSON stream :: [{'created_at': '2026-11-17T08:50:25.853767458Z', 'done': True, 'done_reason': 'stop', 'eval_count': 2, 'model': 'granite4:3b', 'prompt_eval_count': 2, 'response': ''}]
+PASS Ollama /api/tags lists model :: {'models': [{'details': {}, 'digest': 'b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4cc8e37ea', 'model': 'granite4:3b', 'name': 'granite4:3b', 'p2p': {'digests': ['b97c3727ca4837d30574fca320
+PASS OpenAI /v1/models lists model :: {'data': [{'created': 1794905424, 'id': 'granite4:3b', 'object': 'model', 'owned_by': 'p2p-network', 'p2p': {'clusters': ['edge'], 'digests': ['b97c3727ca4837d30574fca3208197182425d268aca2af7bbb335eb4
+PASS client-executed tool call returned to client :: {'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_59a5a70fa1ad', 'i
+FAIL tool result round-trip yields final answer :: {'choices': [{'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"x":1}', 'name': 'get_weather'}, 'id': 'call_f7e9
+PASS usage metered per key :: {'completion_tokens': 12, 'key_id': 'kaec6114a90', 'monthly_cap': 100000, 'name': 'e2e-user', 'period': '2026-11', 'prompt_tokens': 2765, 'remaining': 97223, 'requests': 7, 'role': 'user', 'total_toke
+PASS monthly token cap enforced -> 429 :: (429, {'error': {'code': 'quota_exceeded', 'message': 'monthly token quota exceeded', 'type': 'quota_exceeded'}})
+PASS per-key rate limit -> 429 with Retry-After :: [429, 503]
+
+17/18 checks passed
+ERROR gateway=go node=ts : Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:38255', '--model', 'granite4:3b']' returned non-zero exit status 1.
+
+==== E2E MATRIX SUMMARY ====
+FAIL gateway=go node=python :: Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:57551', '--model', 'granite4:3b']' returned non-zero exit status 1.
+FAIL gateway=go node=go :: Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:44821', '--model', 'granite4:3b']' returned non-zero exit status 1.
+FAIL gateway=go node=ts :: Command '['/tmp/claude-0/-home-user/c5157f9b-876c-5166-9be2-46e92d3132fd/scratchpad/venv/bin/python', '/home/user/P2P-AI/scripts/e2e_check.py', '--gateway', 'http://127.0.0.1:38255', '--model', 'granite4:3b']' returned non-zero exit status 1.
+Logs retained at: /tmp/p2p-e2e-f2ip3uke (ephemeral private keys and tokens removed)

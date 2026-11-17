@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cd decentralized/gateway-core && npm ci --no-audit --no-fund && npm test 2>&1 | grep -E "^# (tests|pass|fail)"; cd ../protocol && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null; cd ../gateway && npm ci --no-audit --no-fund && npm test 2>&1 | grep -E "^# (tests|pass|fail)"

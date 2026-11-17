@@ -7469,6 +7469,12 @@ sequenceDiagram
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
 | `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |
 
+The decentralized gateway also serves one internal loopback route of its own: `POST /n/{secret}/api/chat` on a
+`127.0.0.1` proxy port. Its base library (gateway-core) routes chats to HTTP nodes, so each attached node is registered
+there with this endpoint and a random 128-bit secret in the path (CWE-306); the proxy turns the Ollama-form request into a signed
+`run_inference` command for that node. Nothing outside the gateway process calls it, and an unknown secret answers 404
+(any other method or path also answers 404; `decentralized/gateway/src/node_attach.ts`). The removed NodeBridge had the same shape at `/n/{peer}/api/chat`.
+
 What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
 expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
 `cancel_run`, `eval_job`, on all five nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), on all five nodes `model_info` (listed as `model_info_v1`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "82a77fa5e69742b47b0b0e454f3b8a5af69fba55d736eb1ebed0ebb47b43cd40",
+   "size": 1785
+  },
+  "command.txt": {
+   "sha256": "7705317590d6be5e4516fe2c7caa55325866bf37fa5002a9256be6719edd57fb",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "a349693f1b442bda418823a1625e0a5e2b7fa2b29ce5b892d292c7efe461f0b7",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "4f33055d836771b55cc3f5de3f6adb944bb64b0a86cb1b316ca617a4157bde92",
+   "size": 11902
+  },
+  "results/summary.txt": {
+   "sha256": "7980d8fa8ec234410d6609e3b2c8889967f64f854173272a63ccd37a6ac6c73d",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "gateway-conformance",
+  "branch_or_pr": "claude/project-thread-et91s1",
+  "collected_utc": "",
+  "commit": "8120fbab81b26f63890169fe4b3c392fd273b502",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:48:51Z",
+  "dirty": false,
+  "duration_s": 17.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084851Z_gateway-conformance_8120fba",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "decide-gateway-language-parity",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Conformance suite on the Go and decentralized gateways after ADR-030",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
