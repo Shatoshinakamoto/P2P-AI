@@ -107,10 +107,53 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 |---|---|---|
 | `keys::list(&admin)` | `GET /v1/admin/keys` and `GET /v1/admin/usage` | One `KeyRow` per key: id, name (64 characters), role, monthly cap, lowest node trust level, tokens and requests this month. Never a secret |
 | `keys::create(&admin, name, cap, trust, path)` | `POST /v1/admin/keys` | Role is always `user`. Name: 1 to 64 of letters, digits, space, `_ . @ -`. Cap: 0 to 10^12 or none (the gateway's default). Trust: `private`, `trusted`, `public` or none. The secret is written to the new file `path` (owner-only, never overwritten); a failed write deletes the key |
+| `keys::update(&admin, id, cap, trust)` | `PATCH /v1/admin/keys/{id}` `{monthly_token_cap, min_trust}` | Same id rule; cap 0 to one trillion or `None` for the default; trust private, trusted, public or empty for the default; only these two fields are sent. Go gateway from 2026-11-17; older gateways answer 404 and the app says so |
 | `keys::delete(&admin, id)` | `DELETE /v1/admin/keys/{id}` | `id` must be `k` and 10 lowercase hex, so `admin-root` is refused. The gateway keeps the key's projects and files |
 
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
+
+### More read-only gateway views (`insight`, added 2026-11-17)
+
+`insight` (redesign R2 slice 3) uses the same client. Every string is cut and stripped of control characters, every
+list capped at 1000; a feature that is off on the gateway (404 or 503) comes back as off, not as an error.
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `insight::explain(&admin, model, trust)` | `POST /v1/admin/scheduler/explain` | Dry run, reserves nothing. `model` must match the gateway's own rule `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`; `trust` is empty, `private`, `trusted` or `public`. Returns candidates in order with the six score parts, and every excluded node with its reason |
+| `insight::missions(&admin)` | `GET /v1/missions`, `GET /v1/missions/stats` | Every mission (an admin key sees all), counts per state, tokens and the daily cap; `enabled: false` when missions are off |
+| `insight::experimental(&admin)` | `GET /v1/experimental`, `GET /v1/experimental/self-training` | Which features are available, the mission limits, idle evaluation counters and pass rates (clamped to 0..1) |
+| `insight::federation(&admin)` | `GET /v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/federation/members`, `/v1/admin/discovery` | Member link, hub with its members, discovery; each part `None` when off. No session, token or key material is read |
+| `insight::settings(&admin)` | `GET /v1/admin/config/schema` | Every setting (key, group, type, default, range, options, help) and the presets. Never current values |
+| `insight::check_settings(&admin, pairs)` | `POST /v1/admin/config/validate` | Saves nothing. 1 to 128 `(name, value)` pairs; names with or without `GATEWAY_`, then `GATEWAY_[A-Z0-9_]{1,64}`; one-line values up to 4096 characters. Settings of type `secret` in the gateway's own schema are refused before sending. A 400 (unknown setting) is reported as a failed check |
+| `insight::agent_runs(&admin)` | `GET /v1/admin/agents/runs?limit=200` | Go gateway from 2026-11-17. Every key's runs (id, key id, state, model, steps, tool calls, approvals waiting, times) and counts per state; `enabled: false` on 404 or 503. No result or tool arguments are read |
+
+### Admin actions (`control`, added 2026-11-17)
+
+Ported from the website's admin pages (plan section 5.5, steps 1 and 2). Each goes through `Admin`, so the admin key stays in
+Rust and TLS is checked.
+
+| Function | What it does |
+|---|---|
+| `control::rebalance(&admin)` | `POST /v1/admin/rebalance`; returns the nodes that moved (node, from, to), at most 500, each string cut and cleaned. An unexpected answer fails closed |
+| `control::set_node_state(&admin, node, state)` | `POST /v1/admin/nodes/state`; the node name must match the gateway's `nameRe` (`^[\w .@-]{1,64}$`, ASCII) and the state must be `draining`, `quarantined` or `ready`, checked before sending (CWE-20) |
+| `control::pull_model(&admin, model, digest, peer_ids, local)` | `POST /api/pull` (step 2): asks the attached nodes `peer_ids` (40 hex each, at most 64) and, when `local`, the gateway's own Ollama to download and load `model`. Checked before sending: the gateway's `modelNameRe`, a digest that is empty or `^(sha256:)?[0-9a-f]{64}$`, at least one target (CWE-20). Uses `Admin::post_long` with `PULL_TIMEOUT` (62 minutes: the gateway's 30 for the nodes in parallel, then up to 30 for its Ollama). Reads `{status, model, digest, results[{target, ok, error}]}` from both 200 and 502; status must be `success`, `partial` or `failed`, strings are cut and cleaned (CWE-117, CWE-400). 400, 404 and 409 become plain messages (digest needed, not in the catalog or attachment off, another pull running) |
+
+`Admin::post_long(path, body, timeout, accept)` is the one long call: the same agent (same CA, no proxy, no
+redirects), a per-request timeout instead of the agent's 10 s, the 1 MiB body cap, and the listed extra statuses
+(here 502) read like 2xx. Every other non-2xx status is still `AdminError::Status` without its body (CWE-209).
+
+### Saved gateway settings (`gwsettings`, added 2026-11-17)
+
+Keeps checked settings in the setup folder's `gateway-settings.env`, which `compose.yml` loads into the gateway
+([configuration/gateway-settings-env.md](../configuration/gateway-settings-env.md)).
+
+| Call | What it does |
+|---|---|
+| `gwsettings::read(dir)` | The saved `(name, value)` pairs and the names `compose.yml` sets for the gateway. A missing file is an empty list; a missing `compose.yml` or gateway block fails closed |
+| `gwsettings::save(&admin, dir, changes)` | Merges the changes (an empty value removes one), refuses Compose-managed names and unsafe values, has the gateway validate the whole merged set (`check_settings`, which also refuses secret-type names), and only then writes the file atomically (new temp file, rename; `0600` on Unix). Returns the verdict and the file's pairs |
+| `gwsettings::managed_keys(compose_text)` | The `GATEWAY_*` names in the gateway service block, from `  gateway:` to the next service |
+| `gwsettings::value_ok(v)` | One line, at most 512 characters, no edge spaces, none of `"` `'` `` ` `` `\` `#` `$` (Compose would read them differently) |
 
 ### Reading an existing setup back (added 2026-11-16)
 
@@ -216,6 +259,7 @@ this crate.
 
 ## 8. Test evidence
 
+* `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](../../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](../../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).

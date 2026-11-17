@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5bbfba8bc96c254455b2cb9809cf90e8726150e310f1bb56f8826ce03978dccb",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "371ed6af325362435737ee2e501251a8680a39269dd68da93d1e92b5697ed8c9",
+   "size": 42
+  },
+  "environment.md": {
+   "sha256": "680a4adbc73a5050924fcf0d3e48a65461505d1dd7ccaf2560b76cc716f9eec1",
+   "size": 128
+  },
+  "logs/dk13/dk13.txt": {
+   "sha256": "d8da0bcac7c49a60cfda468f035defe526906eb3cdb4f50a7391c7f9b4a8f6dd",
+   "size": 38748
+  },
+  "results/summary.txt": {
+   "sha256": "df0ab2da55f7796421a9db3a019d08c9c98c9a0f13541b6676480a3dc6c1dde6",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89104893457c88a7f332078f1a19867f42472205990ab2ff5cac8f6e0ad2d6a9",
+  "run_id": "2026-11-17_021745Z_desktop_d7f1d7f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T02:23:55Z",
+  "commit": "c226d6f2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020500Z_desktop_c226d6f",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 58,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC build dk13: Agent runs and saving gateway settings (Windows, release exe)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

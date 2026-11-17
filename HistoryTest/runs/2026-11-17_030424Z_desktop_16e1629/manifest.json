@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8192d938a4a7577f4935dee7e068d08e2842b274559bbff2ffc857f059c4922d",
+   "size": 1452
+  },
+  "command.txt": {
+   "sha256": "523ca053ff33349c6aefd8402216dd7e079de06016e2f8c2b731677f8c029b45",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "5ad98980579cd4224b265dd7937b9b340cb84096a3386333c8fdbedf1fca3b2b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "de9b46a62188671d3c74c5f4b8fe7f56d7f96888006ae6496467bd891b43a580",
+   "size": 7945
+  },
+  "results/summary.txt": {
+   "sha256": "5a7f28e3cc1a536368c9aced1f0caf45d4a7839c8933980b0e3d4fd552fff969",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "74c16e5f0e3f8b8a0a14b215d2b8aa931c6706d74b75afb2ffb1c4314794c4d7",
+  "run_id": "2026-11-17_030423Z_volunteer_16e1629"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "16e16294c85043a108f3847816b6c2148522711c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:04:24Z",
+  "dirty": false,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030424Z_desktop_16e1629",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop view: model tests, type check, build, UI smoke with Select all",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

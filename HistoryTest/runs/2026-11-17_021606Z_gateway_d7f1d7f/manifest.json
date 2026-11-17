@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75b5973e1c443f4fc83ffa54cce9d3b4598d02e54be3296f77ed6dcef3c7880f",
+   "size": 1760
+  },
+  "command.txt": {
+   "sha256": "498123b6265333c316f72a274d1b4cb015963cac0514d900b43cd20dc285c7a7",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "26e31206846c1b284bf3abd10065c65b624be0ee8dfcff049e8ff2d388266d80",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "62af14b426139c4312466a2a226cd5e63c7dc56c69dfce639dfd22a21378e633",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "5f5799153078689f5341e1f400a33df07911ac96f2d83ff11276db5a11684612",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f9be25474e7d5b1caea6d023c62786983383e7ac16a709cd51b412917a4d513",
+  "run_id": "2026-11-17_020446Z_volunteer_c226d6f"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d7f1d7f903796e15871672293145072063287543",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T02:16:06Z",
+  "dirty": true,
+  "duration_s": 98.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_021606Z_gateway_d7f1d7f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite with validate overlay mode",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

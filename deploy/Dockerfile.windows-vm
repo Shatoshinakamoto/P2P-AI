@@ -30,6 +30,17 @@ COPY P2P-AI-Nodes/Go/ ./
 RUN CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w -buildid=" \
       -o /out/p2psandbox.exe ./cmd/p2psandbox
 
+# --- Build stage: the optional Windows toolkits (deploy/volunteer/windows/toolkits.lock) --------------------------
+# setup.sh passes the chosen names (--windows-git, --windows-python, --windows-node, --windows-pwsh) as
+# WINDOWS_TOOLKITS, e.g. "git,python"; empty (the default) downloads nothing and the image is as before.
+# SECURITY: the same pinned Go image (only its BusyBox wget and sha256sum are used); every installer must match its
+# pinned SHA-256 or the build fails (CWE-494, NIST SP 800-218 PS.3, SLSA). The download runs on the build machine,
+# never in the VM, which has no network after its prepare step (NIST SC-7). Nothing downloaded is run here.
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS toolkits
+ARG WINDOWS_TOOLKITS=""
+COPY deploy/volunteer/windows/toolkits.lock deploy/volunteer/windows/fetch-toolkits.sh /in/
+RUN sh /in/fetch-toolkits.sh "$WINDOWS_TOOLKITS" /in/toolkits.lock /out/toolkits
+
 FROM ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
 
 # SECURITY: dockur runs as root inside the container (QEMU, passt and dnsmasq need it; docs/SECURITY-LOG.md
@@ -43,6 +54,9 @@ RUN chown root:adm /var/log/nginx/access.log /var/log/nginx/error.log
 COPY deploy/volunteer/windows/oem/ /oem/
 # The runner program goes next to the runner's install script; install.bat copies both to C:\p2p\bin in the VM.
 COPY --from=runner /out/p2psandbox.exe /oem/p2p/p2psandbox.exe
+# The chosen toolkit installers and their lock lines (possibly none); install.bat installs them at first logon after
+# oem/p2p/install-toolkits.ps1 checks each SHA-256 again inside the VM.
+COPY --from=toolkits /out/toolkits/ /oem/toolkits/
 COPY --chmod=0755 deploy/volunteer/windows/p2p-windows-entry.sh /usr/local/bin/p2p-windows-entry
 
 # tini stays PID 1 (signal forwarding, zombie reaping, as in the base image); the wrapper execs dockur's entry.

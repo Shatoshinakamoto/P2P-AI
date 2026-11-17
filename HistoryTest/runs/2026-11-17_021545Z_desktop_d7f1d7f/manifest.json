@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4da4a2c8f7ccc1e96515591d62fbf4316bec63cadfef650cbd42990ea9a660b",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "7b61a48e632777450bcf08488c113df4b060555a3eb11aa76bc0efde0e10ccd6",
+   "size": 42
+  },
+  "environment.md": {
+   "sha256": "9c84235ee41dd712cd6f8dafca5136167224bc6cf38a7809d98f85808e222df2",
+   "size": 128
+  },
+  "logs/dk14/dk14.txt": {
+   "sha256": "c355dcca78d7236eebbf90ecd5dec0d6db09990b593668a9efd76ad25d7c2ea3",
+   "size": 41570
+  },
+  "results/summary.txt": {
+   "sha256": "a63b4d78361719b84cd94d3c8ec2a0713b943951f3f5f6f3b5f40161a30922a1",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89104893457c88a7f332078f1a19867f42472205990ab2ff5cac8f6e0ad2d6a9",
+  "run_id": "2026-11-17_021745Z_desktop_d7f1d7f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T02:23:55Z",
+  "commit": "d7f1d7f9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:15:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_021545Z_desktop_d7f1d7f",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 58,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC build dk14: validate overlay fix, test gateway image rebuilt (Windows, release exe)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

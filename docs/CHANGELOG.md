@@ -1,3 +1,55 @@
+## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
+
+Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).
+
+### Added
+- Desktop app, Containers page: **Follow** streams one container's new log lines live (`docker compose logs --follow`), masked, up to 4000 lines in the view, stopped after 30 minutes or on exit. Rust commands `follow_logs` and `stop_logs` (33 commands in all).
+- `deploy/volunteer/compose.website.yml` and `setup.sh --website --website-admin-email ADDRESS` (roles both and gateway): the website on `http://localhost:3000`, on an internal network with the gateway only, TLS checked against the setup's own CA, secrets as files. Setup page group **Extra containers** with the Website checkbox (off by default).
+- Web app: `GATEWAY_ADMIN_KEY_FILE` and `ADMIN_PASSWORD_FILE` (`secretFromEnv`, either the value or the file, never both).
+- Windows VM toolkits (Pheonix's choice 2026-11-17, "Setup downloads them"): `setup.sh --windows-git`, `--windows-python`, `--windows-node`, `--windows-pwsh` and four checkboxes in the Setup page's Windows VM group, with a **Select all** button (only for groups marked `select_all` in `options.json`). The VM image build downloads the chosen installers, pinned in the new `deploy/volunteer/windows/toolkits.lock` (Git for Windows 2.56.1, Python 3.14.10, Node.js 26.13.1 LTS, PowerShell 7.7.0), and refuses any SHA-256 mismatch; the VM's first logon checks them again and installs them (`oem/p2p/install-toolkits.ps1`); the runner's PATH gets their folders ([files/windows-toolkits-lock.md](files/windows-toolkits-lock.md)).
+- Go gateway: `GET /v1/admin/usage/history` also answers `top_models` (ten heaviest models in the window). The hourly history counts tokens per model (at most 32 per hour; others and malformed names as `other`), in memory, in Redis with shared state, and in the admin history file (`by_model`). Desktop app: **Top models, 24 h** on Gateway overview, ported from the website's admin page. Cloud: Go suite ([run](../HistoryTest/runs/2026-11-17_032041Z_gateway_5c6ee41/RUN.md)), desktop core and view, UI smoke 36 of 36 ([run](../HistoryTest/runs/2026-11-17_032216Z_desktop_5c6ee41/RUN.md)).
+- Desktop app, Nodes page: **Load a model on nodes** (admin port step 2, the gateway's equivalent of the website's model slots): pick a model, an optional digest and the attached nodes (and the gateway's own Ollama), confirm, and see each target loaded or failed. Core `control::pull_model` on `POST /api/pull` with its own 62-minute timeout (`Admin::post_long`), and the ignored live test `core/tests/pull_live.rs`; Rust command `pull_model` (36 commands in all). Cloud: core and view tests, UI smoke 38 of 38 ([run](../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS, 3 of 3 ([run](../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)); one earlier record marked invalid ([run](../HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)).
+- Desktop app, Gateway overview: **Rebalance** and each node's **Drain**, **Quarantine** and **Ready**, ported from the website's admin pages (each asks first); the node table shows the scheduler state and cluster. Core module `control.rs`; Rust commands `gateway_rebalance` and `set_node_state` (35 commands in all). Cloud: core and view tests, UI smoke 36 of 36 ([run](../HistoryTest/runs/2026-11-17_031305Z_desktop_5273a22/RUN.md)).
+- `--linux` and the Setup page's Linux list: `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12` and `dev-all-debian12` ("Everything"), the new `deploy/Dockerfile.sandbox.dev-all-debian12` with every Debian 12 toolkit in one image.
+
+### Tests
+- PC: the website for real, dk16 found a setup bug at the probe step ([run](../HistoryTest/runs/2026-11-17_024827Z_volunteer_a9dd70e/RUN.md), partial), fixed and passing in dk17 ([run](../HistoryTest/runs/2026-11-17_030830Z_volunteer_ceb78be/RUN.md)); Windows toolkits stage: dk17 found the missing parent folder ([run](../HistoryTest/runs/2026-11-17_030930Z_volunteer_ceb78be/RUN.md), fail), dk18 downloaded all four and matched every pin ([run](../HistoryTest/runs/2026-11-17_031400Z_volunteer_e6f6814/RUN.md)); app build dk17, every step ok ([run](../HistoryTest/runs/2026-11-17_031000Z_desktop_ceb78be/RUN.md)).
+- Windows toolkits, cloud: [run](../HistoryTest/runs/2026-11-17_030419Z_volunteer_16e1629/RUN.md) (16 setup tests, options check, pins), [run](../HistoryTest/runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) (real Node.js download matched its pin; a wrong pin exits 4 and keeps nothing), [run](../HistoryTest/runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) (16 model tests, UI smoke 34 of 34 incl. Select all).
+- Cloud: options check, 13 setup tests, Dockerfile pins (the new file passes; 9 older findings) ([run](../HistoryTest/runs/2026-11-17_024149Z_volunteer_a9dd70e/RUN.md)); core tests and UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md)); web secret-file tests 4 of 4 ([run](../HistoryTest/runs/2026-11-17_024201Z_web_a9dd70e/RUN.md)).
+
+## 2026-11-17 - Desktop app: Agent runs page and saving gateway settings (redesign R2)
+
+The next steps of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-5, G-14). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Go gateway: `GET /v1/admin/agents/runs?limit=N` (admin only) lists every key's agent runs, newest first, with counts per state and approvals waiting; never a run's result or tool arguments. 404 when agent runs are off ([api/gateway.md](api/gateway.md)).
+- Desktop app page **Agent runs** on that route, and **Save to this setup** plus **Saved in this setup** on Gateway settings: settings that pass the gateway's check are kept in `deploy/volunteer/gateway-settings.env` and apply on the next Start ([configuration/gateway-settings-env.md](configuration/gateway-settings-env.md)).
+- Core module `gwsettings.rs`; Rust commands `gateway_agent_runs`, `gateway_saved_settings`, `save_gateway_settings` (31 commands in all).
+- `deploy/volunteer/compose.yml`: the gateway loads the optional `gateway-settings.env` (`env_file`, `required: false`); its own `environment:` entries still win. `.gitignore` and `.dockerignore` list the file.
+- Go gateway: `POST /v1/admin/config/validate` takes `"overlay": true` and then judges the proposal on top of its own running settings.
+
+### Fixed
+- Found in the PC window check: checking or saving one setting always failed with "GATEWAY_ADMIN_KEY is required", because the gateway judged the proposal as a whole configuration on its own. The app now asks for overlay mode, and sends removed settings as empty values so a removal is checked too.
+
+### Tests
+- Cloud: core fmt, clippy, 54 Rust tests ([run](../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite ([run](../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose precedence check ([run](../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). After the overlay fix: Go gateway suite with `TestConfigValidateOverlay` ([run](../HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)); core tests ([run](../HistoryTest/runs/2026-11-17_021745Z_desktop_d7f1d7f/RUN.md)). PC: builds dk13 ([run](../HistoryTest/runs/2026-11-17_020500Z_desktop_c226d6f/RUN.md)) and dk14 with the fix ([run](../HistoryTest/runs/2026-11-17_021545Z_desktop_d7f1d7f/RUN.md)), 58 Rust tests each, release exe; real window check, 5 of 5: a saved setting reached the running gateway and `P2P_ONLY=false` was refused ([run](../HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)). Build dk12 of the earlier window-check fixes passed too ([run](../HistoryTest/runs/2026-11-17_015600Z_desktop_e072fff/RUN.md)).
+
+## 2026-11-17 - Desktop app: Why this node?, Missions, Federation, Experimental and Gateway settings (redesign R2, slice 3)
+
+More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-4, G-8, G-13, G-14, G-16). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Pages **Why this node?** (the scheduler's dry-run explanation for a model: candidates with score parts, nodes left out with reasons), **Missions** (Autopilot and auto-improve missions with checks, tasks and tokens), **Federation** (member link, hub members, discovery), **Experimental** (which features are on, limits, idle evaluation pass rates) and **Gateway settings** (every setting with default, range and help, presets, and a check of planned values that saves nothing). Read-only; gateway roles only.
+- Core module `insight.rs` and Rust commands `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` (28 commands in all).
+
+### Fixed
+- Found in the real window check on the PC: Home now reads its container table again after Start or Stop in the header; the page header keeps its buttons on one line beside a long description; Why this node? says when no node is registered.
+
+### Changed
+- On windows 800 px and wider the sidebar keeps to the window's height and scrolls on its own.
+
+### Tests
+- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC real window check of every R2 page, 18 of 21 with three findings fixed ([run](../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md)); UI smoke 32 of 32 after the fixes ([run](../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
 ## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
 
 Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
@@ -136,6 +188,50 @@ TandemForge repository; this repository gets the gateway side.
 ### Documentation
 - Design page phase 4 built, with its limitations; NODE-SPEC section 3 says who sends `isolation`;
   [configuration/gateway-compose.md](configuration/gateway-compose.md) documents the three switches.
+
+## 2026-11-16 - Desktop app: Containers and logs, Gateway overview, Live jobs and Audit log (redesign R2)
+
+Phase R2 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md), started after Pheonix said "Yes start it and continue on". Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Pages **Containers and logs** (state, health, image; newest log lines of one container with a text filter), **Gateway overview** (version, nodes online, 24 h tokens and requests with an hourly chart, nodes, heaviest keys), **Live jobs**, **Audit log** (filter by kind), **Toolkit calls** (per-tool counters and the newest calls) and **Model catalog** (allowed models, digests, pulls in progress). All read-only, with opt-in 5 s refresh.
+- Rust commands `update_key`, `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models`; core module `observe.rs` that parses and bounds the answers.
+- `tests/view.test.ts` (pages per role, container tone, durations, compact numbers, log filter).
+
+- **Edit limits** on the API keys page: a user key's monthly tokens and lowest node trust, in place; widening to public nodes asks first.
+- Go gateway: `PATCH /v1/admin/keys/{id}` changes a user key's `monthly_token_cap` and `min_trust` in place (only those two fields; user keys only; Redis-backed with shared state). The Python, TypeScript and Rust gateways do not have it yet.
+
+### Changed
+- Start and Stop stream Docker's output into the live log line by line, like Set up.
+- The page grows with long content, so the sidebar runs to the bottom.
+
+### Fixed
+- Home's "Running now" showed the shared Setup log (after Show command, the command); it now shows its own container table.
+
+### Tests
+- Cloud: core 33 tests, view 15 tests, build, audit 0 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 ([run](../HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). PC: full build, clippy, tests and release exe ([run](../HistoryTest/runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md)). Edit limits: core 36 tests, UI smoke 30 of 30 ([run](../HistoryTest/runs/2026-11-17_002559Z_desktop_6c76892/RUN.md)); PC build of everything ([run](../HistoryTest/runs/2026-11-17_002838Z_desktop_b6434c1/RUN.md)); Go gateway 775 tests ([run](../HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md)). Slice 2: core 35 tests, UI smoke 28 of 28 ([run](../HistoryTest/runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md)).
+
+## 2026-11-16 - Desktop app: React + TypeScript view with the approved look (redesign R1)
+
+Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (ADR-027), after Pheonix approved the mockup. Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Changed
+- `P2P-AI-Desktop/app`: the view is now React 19 + TypeScript with Tailwind CSS 4: a sidebar with the Node/Both/Gateway switch and the pages, light and dark themes (follow the system by default), a message bar for results and errors. Every control of the first page moved without changing what it does: Setup (folder, Docker and Ollama line, join file import, all choices with hover hints, Replace, Show command, Set up, Start, Stop, Status, live log), Nodes and join files, API keys for people. Start and Stop are also in the header.
+- Confirmations (approve a node, delete a key, the double question for options that open something) use an in-app dialog whose default answer is Cancel, instead of `window.confirm`.
+- Window 1200 x 820 (was 1000 x 760), at least 900 x 600.
+
+### Added
+- Pages for Home (Docker and Ollama check, container status) and Settings (theme); the planned pages are in the sidebar marked "soon".
+- `tests/ui-smoke.mjs` (`npm run ui-smoke`): the built view under the app's CSP in headless Chromium with a mocked IPC layer, 10 checks in light and dark, screenshots.
+
+### Removed
+- `src/main.ts` (replaced by `src/main.tsx`, `src/App.tsx` and `src/pages/`).
+
+### Dependencies
+- react 19.3.1, react-dom 19.3.1, @radix-ui/react-tooltip 1.4.1, lucide-react 1.66.0; dev: tailwindcss 4.3.4, @tailwindcss/vite 4.3.4, @types/react 19.3.0, @types/react-dom 19.3.0. All pinned exactly; `npm audit` 0 vulnerabilities on 2026-11-16.
+
+### Tests
+- Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). PC: full build, view tests 10/10, audit 0, clippy, cargo test 4/4, release exe ([run](../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)); real window checked, 7 of 7 ([run](../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 
 ## 2026-11-16 - TandemForge finds gateways and reaches gateways behind NAT (ADR-028 phase 3)
 
@@ -288,6 +384,19 @@ Requested by Pheonix. Design only, nothing built. Pheonix accepted every recomme
 
 ### Dependencies
 - None added. `quic-go` is proposed for phase 2 only.
+
+## 2026-11-16 - Plan: what the desktop app shows, and a React + TypeScript redesign
+
+Asked by Pheonix on 2026-11-16. Plan only. Pheonix answered the four decisions the same day (ADR-027; first numbered 026, renumbered because the NAT traversal design took 026 on main): Tailwind 4 + owned Radix components, a new node activity list, mockup then port then new pages, metadata only.
+Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md).
+
+### Added
+- A catalog of what volunteers (14 items) and gateway operators (16 items) should be able to see beyond container logs: jobs, signed commands, MCP toolkit calls, file changes, a git-style project history, sandbox sessions, egress, models, hardware, contribution, audit, security events, network; each tagged with the route that already gives it or the gap.
+- Seven gaps outside the app (node activity ring, live file changes, current readings in `/status`, persistent counters, project version history, node refusals upstream, admin event stream).
+- The redesign: React 19 + TypeScript, Tailwind 4 and Radix primitives, sidebar pages per role, light and dark themes, phases R0 to R6 starting with a port that changes no behaviour.
+
+### Tests
+- Link check of the plan and the restructure goals page, 37 links, 0 broken, after fixing one old anchor ([run](../HistoryTest/runs/2026-11-16_151549Z_docs_86dc692/RUN.md)); again with DECISIONS.md after ADR-027 ([run](../HistoryTest/runs/2026-11-16_154408Z_docs_013145c/RUN.md)).
 
 ## 2026-11-16 - Volunteer nodes get the DNS bound; a full network keeps answering "busy" at once
 

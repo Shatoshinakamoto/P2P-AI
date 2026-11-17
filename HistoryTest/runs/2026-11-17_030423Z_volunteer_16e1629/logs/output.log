@@ -1,0 +1,7 @@
+fetch-toolkits: node 26.13.1
+fetch-toolkits: done
+0398ced8446e119478c724d1aa37c5afd6aa1a76fceab12787eb9714c5ed8b45  /tmp/tmp.kZhpilVppP/ok/node-v26.13.1-x64.msi
+fetch-toolkits: node 26.13.1
+fetch-toolkits: node-v26.13.1-x64.msi does not have the pinned SHA-256; nothing was kept
+wrong-pin exit 4 (expected 4)
+toolkits.lock

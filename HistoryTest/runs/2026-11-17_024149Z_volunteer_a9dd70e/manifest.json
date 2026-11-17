@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df5321a9912e1e0b03a30bd308911c0516e43228303d4bb2476461842bb782f0",
+   "size": 1504
+  },
+  "command.txt": {
+   "sha256": "e633738fc2b99a3bfb39f633f2bbc1e5f8021cfb2bc7b53031587b13e3ce7892",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "c70c16e934e2e15ba2fbdce10f678d6149ef20d50c578ed486565ade4ed56bdf",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "53f766d900e99d7ac36ef8c3df2e77014b1b9fb89b24f13f6c634cace6c13506",
+   "size": 4955
+  },
+  "results/summary.txt": {
+   "sha256": "ff1049f74f5676e98bb36aef24b01874df55540bd8fbd57a47dfc954b1997b79",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c053c3a98432b73bef4856ecdfcdc3f1404f3dd59cf0812b4d7ef6b19cc54214",
+  "run_id": "2026-11-17_022200Z_desktop_d7f1d7f"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9dd70e89f8d51b83433438ba8f64b0411307c57",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T02:41:49Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_024149Z_volunteer_a9dd70e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux list, Website overlay: options check, setup tests, Dockerfile pins",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

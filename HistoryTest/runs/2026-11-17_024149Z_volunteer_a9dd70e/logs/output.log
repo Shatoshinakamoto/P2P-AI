@@ -1,0 +1,76 @@
+32 options checked, 0 problem(s)
+test_both_is_default (__main__.Roles.test_both_is_default) ... ok
+test_gateway_accepts_linux_off (__main__.Roles.test_gateway_accepts_linux_off) ... ok
+test_gateway_needs_public_host (__main__.Roles.test_gateway_needs_public_host) ... ok
+test_gateway_only (__main__.Roles.test_gateway_only) ... ok
+test_gateway_only_dev_tools (__main__.Roles.test_gateway_only_dev_tools) ... ok
+test_gateway_refuses_node_options (__main__.Roles.test_gateway_refuses_node_options) ... ok
+test_gateway_url_needs_role_node (__main__.Roles.test_gateway_url_needs_role_node) ... ok
+test_node_is_default_with_gateway_url (__main__.Roles.test_node_is_default_with_gateway_url) ... ok
+test_node_needs_gateway_url (__main__.Roles.test_node_needs_gateway_url) ... ok
+test_unknown_role (__main__.Roles.test_unknown_role) ... ok
+test_website_off_by_default (__main__.Roles.test_website_off_by_default) ... ok
+test_website_overlay_and_secrets (__main__.Roles.test_website_overlay_and_secrets) ... ok
+test_website_refusals (__main__.Roles.test_website_refusals) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.817s
+
+OK
+PASS HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/projects/input/Dockerfile.gateway.cloudca
+PASS HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/projects/input/Dockerfile.node.cloudca
+PASS HistoryTest/runs/2026-11-12_132154Z_web-browse_dc0f9d2/projects/input/Dockerfile.web.cloud
+PASS HistoryTest/runs/2026-11-12_132328Z_web-browse_bbbf8ef/projects/input/Dockerfile.web.cloud
+HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16/projects/input/Dockerfile.node-dev-standin:4: D1 FROM p2p-ai/node:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.alpine:5: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.alpine:9: D3 apk add without exact versions: 0 python3 py3-pytest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.debian:5: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.debian:10: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.ubuntu:6: D1 FROM p2p-ai/sandbox:dev has no @sha256: digest
+HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/projects/input/Dockerfile.ubuntu:11: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+HistoryTest/runs/2026-11-14_124428Z_desktop-commander_a708aea/projects/input/Dockerfile.desktop-commander-standin:16: D1 FROM p2p-ai/test-standin-sandbox:debian12 has no @sha256: digest
+PASS P2P-AI-Distributed/CPP/Dockerfile
+PASS P2P-AI-Web/TypeScript/Dockerfile
+PASS deploy/Dockerfile.bridge
+PASS deploy/Dockerfile.compose-broker
+PASS deploy/Dockerfile.directory
+PASS deploy/Dockerfile.egress
+PASS deploy/Dockerfile.gateway
+PASS deploy/Dockerfile.gateway.go
+PASS deploy/Dockerfile.gateway.python
+PASS deploy/Dockerfile.gateway.rust
+PASS deploy/Dockerfile.gateway.typescript
+PASS deploy/Dockerfile.ingress
+deploy/Dockerfile.netem:11: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+PASS deploy/Dockerfile.node
+PASS deploy/Dockerfile.node.cpp
+PASS deploy/Dockerfile.node.go
+PASS deploy/Dockerfile.node.python
+PASS deploy/Dockerfile.node.rust
+PASS deploy/Dockerfile.node.typescript
+PASS deploy/Dockerfile.ollama-dev
+PASS deploy/Dockerfile.ollama-guard
+PASS deploy/Dockerfile.ollama-replay
+PASS deploy/Dockerfile.sandbox
+PASS deploy/Dockerfile.sandbox.desktop-commander-debian12
+PASS deploy/Dockerfile.sandbox.dev-all-debian12
+PASS deploy/Dockerfile.sandbox.dev-core-debian12
+PASS deploy/Dockerfile.sandbox.dev-core-ubi9
+PASS deploy/Dockerfile.sandbox.dev-core-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-data-debian12
+PASS deploy/Dockerfile.sandbox.dev-data-ubi9
+PASS deploy/Dockerfile.sandbox.dev-data-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-systems-debian12
+PASS deploy/Dockerfile.sandbox.dev-systems-ubi9
+PASS deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-web-debian12
+PASS deploy/Dockerfile.site
+PASS deploy/Dockerfile.stage
+PASS deploy/Dockerfile.web
+PASS deploy/Dockerfile.windows-vm
+check-dockerfile-pins: 52 Dockerfile(s), 9 violation(s); APT snapshot(s): 20261109T000000Z
+pins exit 1 (9 violations are older files: HistoryTest inputs and Dockerfile.netem)

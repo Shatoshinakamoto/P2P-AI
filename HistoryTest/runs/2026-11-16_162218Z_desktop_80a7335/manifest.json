@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3444ef8e3615d1f8c2850176766763811735db77b4a659b15f6fcf0cb375100b",
+   "size": 1976
+  },
+  "artifacts/home-light.png": {
+   "sha256": "dd8d986944c2ce7e0d8dec717303fddaa238a4991576e962bd8241bce7d7f60b",
+   "size": 54093
+  },
+  "artifacts/keys-dark.png": {
+   "sha256": "fecc48f53904ce7a860464a8ef3629216974a3cf8c2dcd6f0c92f18df63eb127",
+   "size": 101505
+  },
+  "artifacts/nodes-dark.png": {
+   "sha256": "28f855fc8e03b7042468f9a6ad21a360d4bb9bb1700a4d0f6c958cc046b23e18",
+   "size": 121697
+  },
+  "artifacts/nodes-light.png": {
+   "sha256": "89dc35052f7893708cdf535cc38f2148ab8384b741fd213c8534641d93e4e4f1",
+   "size": 119959
+  },
+  "artifacts/setup-light.png": {
+   "sha256": "2f4efbea2e4c9c20193ec0bc322f219eda6a354b7392a2441fce6bfb3ec50ee8",
+   "size": 175328
+  },
+  "command.txt": {
+   "sha256": "6e7b28ed81cbfea6d448803bce8d75356613b6780d9737b720558bf29150da46",
+   "size": 184
+  },
+  "environment.md": {
+   "sha256": "4b6b80d0eefb112bc5ef089221e1f3dc60bf1bccba98286cad9f9de1ce97c59a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ccdf345b82cafcc633a30c14dd2bc6508a483cb5eb5e3dc4a5fcf51e69b2f547",
+   "size": 1251
+  },
+  "results/summary.txt": {
+   "sha256": "f2e614fab319a8230b17d730633b9632be764954acc290e3b53ec924b0f4d9be",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6b641c3e63da42fa0a9d9875cd52d178a0cfdb28679190091e955962686bde4b",
+  "run_id": "2026-11-16_162202Z_desktop_80a7335"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 512",
+  "collected_utc": "",
+  "commit": "80a73354fd05ed51be04e7acaa4a4fe965bcffba",
+  "count_unit": "",
+  "date_utc": "2026-11-16T16:22:18Z",
+  "dirty": false,
+  "duration_s": 3.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_162218Z_desktop_80a7335",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R1: UI smoke test under the app CSP (light and dark)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

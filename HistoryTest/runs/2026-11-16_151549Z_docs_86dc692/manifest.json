@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a80bab8eacf2ce029f0a9dfa7a0b76f3f1c567fe977972bf4880cae46d9de62",
+   "size": 1583
+  },
+  "artifacts/doc_linkcheck.py": {
+   "sha256": "804cf6148a1cb7d41a155b477f3f1574aa34bee75c7ec257109d139f44e9ba5e",
+   "size": 828
+  },
+  "command.txt": {
+   "sha256": "55708808eeb1a681edae68fb2358bfd4ff894791cadd27afe588a43f0ce00114",
+   "size": 240
+  },
+  "environment.md": {
+   "sha256": "4f790210d39821aa6410759d1d66497dfee54470c993a15d8a8fb77e14053791",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "456853ab40302dd55a8acdb5af896bbf6a402901c5d0e9034e517101a3815586",
+   "size": 27
+  },
+  "results/summary.txt": {
+   "sha256": "97a5f847a35a368bda97a9a59229d041f5d19232879644bbd20ee307cdd26b90",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0e9a5c26afc9cf12953f2e4c79ce5c66d21fc4b2a1a8c4fa7a09a4bc2f57bb4",
+  "run_id": "2026-11-16_144953Z_desktop_e7d43f8"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "86dc692f3972dad05e32f32d4b930bc145c63a40",
+  "count_unit": "",
+  "date_utc": "2026-11-16T15:15:49Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_151549Z_docs_86dc692",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the desktop visibility and redesign plan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

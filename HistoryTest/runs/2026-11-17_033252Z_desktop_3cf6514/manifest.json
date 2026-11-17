@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc4a15f785ff815bbd6fff0b5988ec59d46a70bb7ce30d0bb6bc6efb158955ae",
+   "size": 2166
+  },
+  "command.txt": {
+   "sha256": "5fe461464d78ef93ddb4cd956b09632b2f1e294b69fede61f5b6ac583881d1a2",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "82d4aecd82bad22c2007c74c220463750a09f5c6068c678b164018a255ef43d6",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6d0215d0a742799efd83051e3ddc5c104a3fc0b139a721aa01d332dfa3b0485e",
+   "size": 1117
+  },
+  "projects/input/fake_ollama.py": {
+   "sha256": "fe44a71937b95c30c18b2ea8f9ce0f02e1aae65f5c390f062e93338a6eba42bd",
+   "size": 1432
+  },
+  "projects/input/live.sh": {
+   "sha256": "b8939ddfbb9dcadbfcd9b0c5722b4a33a46e6880034997988dd0ca0f7c317944",
+   "size": 2615
+  },
+  "results/summary.txt": {
+   "sha256": "03d8c6fb6512d1525639d7d0e85113cf8e04bcdb7ea88b3f51cf03c65f4cd021",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa4ed79347308e298b40c44077b61875e69853e267cfee68a99413e74a98a743",
+  "run_id": "2026-11-17_033148Z_desktop_3cf6514"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #512",
+  "collected_utc": "",
+  "commit": "3cf65141176f3721bb4ab729266eeb552962f4f3",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T03:32:52Z",
+  "dirty": false,
+  "duration_s": 30.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_033252Z_desktop_3cf6514",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {
+   "projects/input/live.sh": {
+    "secret": 2
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core pull_model against a live Go gateway (TLS, fake slow Ollama)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

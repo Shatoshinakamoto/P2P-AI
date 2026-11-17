@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "25048bd6439acd43098e634811ac27667be393368e9f6b2631069c3a6c4f050f",
+   "size": 2338
+  },
+  "artifacts/shots6/audit-dark.png": {
+   "sha256": "a5932c683a6a7d0e4130da74d10f417351f94771a033a04d10772b7cef1d33ad",
+   "size": 93021
+  },
+  "artifacts/shots6/containers-light.png": {
+   "sha256": "c17842e2e30a4bfe7463f6ccedd4d10510e68289291f696ae914b39cb2769ff4",
+   "size": 124099
+  },
+  "artifacts/shots6/explain-light.png": {
+   "sha256": "9455d07c6441dc8ce6892309fa9616ca26bab9025471294a8a7bead602832731",
+   "size": 122345
+  },
+  "artifacts/shots6/gwsettings-light.png": {
+   "sha256": "b4515982404a33351eb3ab08b2fdbb79894ccde575f74df44a8a3f987e6575c0",
+   "size": 125051
+  },
+  "artifacts/shots6/home-light.png": {
+   "sha256": "606d2c4f94f9a87be6310a16c1e2e824599a1a5ada8b3b9869a5b3140f8840a9",
+   "size": 64335
+  },
+  "artifacts/shots6/keys-dark.png": {
+   "sha256": "681abc75e37de27f6391c3bed194f7cea10c6dd7b3112e922a5d1213c384ba02",
+   "size": 116631
+  },
+  "artifacts/shots6/missions-dark.png": {
+   "sha256": "2534fdf1760302339d7c8daab66d94d33bcec945d8541c6a3c096697f351df25",
+   "size": 106160
+  },
+  "artifacts/shots6/nodes-dark.png": {
+   "sha256": "2b5a61744fe5f6f5caf852898a2f5b7e9340a0a0e0a5aa80f23fd4ac71d2bbd3",
+   "size": 133999
+  },
+  "artifacts/shots6/nodes-light.png": {
+   "sha256": "7b1f9c1356700252c20b9b386583f45ae659cfb116b9e5d9cbddaecb596700f9",
+   "size": 132148
+  },
+  "artifacts/shots6/overview-dark.png": {
+   "sha256": "4929e4b138f0b4838a426e29c57c74e99c8dce1a36f504d20a13cb512f27da70",
+   "size": 115785
+  },
+  "artifacts/shots6/overview-light.png": {
+   "sha256": "8c3da7b86e5d8f254522895c893f36014b975cc15462edf4656e7b499a4abf2d",
+   "size": 114494
+  },
+  "artifacts/shots6/setup-light.png": {
+   "sha256": "e50d2d2895ce6075ad985bafece572d7fd093c14bab23a9c70ef1045f63fd6bf",
+   "size": 191606
+  },
+  "artifacts/shots6/tools-light.png": {
+   "sha256": "cb362781b6ea7caf871d9782487927b59a4493988fa019e2c8a8cb1421ef0111",
+   "size": 117237
+  },
+  "command.txt": {
+   "sha256": "381ffe229ed8c432e1c9e2cc6a1af2e89e9e30e5c59631033aaea4a657d69fd0",
+   "size": 236
+  },
+  "environment.md": {
+   "sha256": "10bf14dccd1e956f6294d0689c0208e10982521eddf36574b417302adf3a6f1d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "5b030613b42782ffbc302ea2259241c84282aacde85f24d96ee88c1f05353e71",
+   "size": 13394
+  },
+  "results/summary.txt": {
+   "sha256": "575b36bad5a0a1375b9e98cd08517cb113b4252c59486046f5a8b67a25cad0e6",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9951b972ced206ea8b9ecda6879cfd0b9d88ef4faa5543cbad31befebd3f41de",
+  "run_id": "2026-11-17_004554Z_desktop_32443b5"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "",
+  "commit": "02be839e6a01bf5be18c4a4603e044f7c8f12b0d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T01:37:06Z",
+  "dirty": false,
+  "duration_s": 7.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_013706Z_desktop_02be839",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 window check",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "UI smoke 32/32 after the fixes from the R2 window check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

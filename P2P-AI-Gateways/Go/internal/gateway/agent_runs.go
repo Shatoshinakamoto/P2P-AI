@@ -629,6 +629,50 @@ func (s *agentStore) get(k *APIKey, id string) (*agentRun, error) {
 func ownerOK(k *APIKey, r *agentRun) bool { return k.ID == r.KeyID || k.Role == "admin" }
 
 // list returns the key's runs, newest first (at most limit).
+// agentAdminListMax caps GET /v1/admin/agents/runs.
+const agentAdminListMax = 1000
+
+// adminView lists every key's runs, newest first, with the owning key id and counts per state,
+// for GET /v1/admin/agents/runs. SECURITY: run summaries only (view(false)): no prompt, result,
+// tool arguments or which node served the run (CWE-200); at most limit rows (CWE-400).
+func (s *agentStore) adminView(limit int) Map {
+	s.mu.Lock()
+	all := make([]agentRun, 0, len(s.runs))
+	for _, r := range s.runs {
+		all = append(all, *r)
+	}
+	s.mu.Unlock()
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].CreatedAt != all[j].CreatedAt {
+			return all[i].CreatedAt > all[j].CreatedAt
+		}
+		return all[i].ID > all[j].ID
+	})
+	states := Map{}
+	waiting := 0
+	for i := range all {
+		states[all[i].State] = intOf(states[all[i].State]) + 1
+		if all[i].Pending != nil && !all[i].terminal() {
+			waiting++
+		}
+	}
+	if len(all) > limit {
+		all = all[:limit]
+	}
+	data := make([]Map, 0, len(all))
+	for i := range all {
+		v := all[i].view(false)
+		v["key_id"] = all[i].KeyID
+		data = append(data, v)
+	}
+	return Map{"object": "list", "data": data, "states": states, "waiting_approval": waiting, "replica_only": true}
+}
+
+func intOf(v any) int {
+	n, _ := v.(int)
+	return n
+}
+
 func (s *agentStore) list(k *APIKey, limit int) []*agentRun {
 	s.mu.Lock()
 	defer s.mu.Unlock()

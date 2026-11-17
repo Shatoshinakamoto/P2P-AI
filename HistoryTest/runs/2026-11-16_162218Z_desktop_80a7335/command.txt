@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+node tests/ui-smoke.mjs /tmp/claude-0/-home-user/22c3fb0a-c7c4-565a-bd19-3d0ab52ea49b/scratchpad/shots2

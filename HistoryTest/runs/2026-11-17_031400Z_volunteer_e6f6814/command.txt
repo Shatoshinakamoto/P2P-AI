@@ -1,0 +1,1 @@
+cmd /c D:\p2p-ai-ci\dk18-build.cmd

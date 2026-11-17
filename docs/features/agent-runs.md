@@ -289,6 +289,8 @@ hostile; other keys may try to read or steer runs; a client may try to exhaust t
 | A bug in one run | A panic fails only that run (`internal`); fixed error codes, never internal error text | CWE-755, CWE-209 |
 | Cancellation that does not stop work | Cancel, the deadline and gateway shutdown cancel the run's context; a waiting model call sends `cancel_job` to its node; a waiting tool call is abandoned (the node ends it by its own deadline) | CWE-404 |
 
+| An operator cannot see every run, or sees too much | `GET /v1/admin/agents/runs` (2026-11-17, admin key only; 401 without a key, 403 for a user key) lists every key's runs newest first with the run's public fields and `key_id`, but never `result` or tool arguments; `limit` 1 to 1000 or 400; 404 when agent runs are off. Used by the desktop app's Agent runs page | NIST AC-6, AU-6, CWE-200 |
+
 These are engineering controls. Following them does not by itself make a deployment compliant with any standard;
 that needs an assessment.
 

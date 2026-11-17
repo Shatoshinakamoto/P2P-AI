@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7ab98f2efeb2d8aebd8ea621b7ed0e9594e3b31fcb5f946e76086690b7eb3c36",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "8b003dde91d3861f05970310cd44703cb52c965f8e2afb8a93dbd940cb7746d9",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "7cd82c7a44b5da11bbd97a257170f07e659defb5d6dfa97d48c428028bc4677b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "166ab237635845a8e60d7b3cec8a42c795c4b89e5afa540af50d50ffb221e22f",
+   "size": 4830
+  },
+  "results/summary.txt": {
+   "sha256": "eeeef5cafd862e4b024c9e6f3932319757952eb14a49a9bd653f540e82191c06",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79cf449d7694d9c42110c1ea8fbc4159246b355fa491d61d6efd695d2c2e94a8",
+  "run_id": "2026-11-17_013706Z_desktop_02be839"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c226d6f24ef7322f5bc688412dfd5c1fdacd341c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:02:03Z",
+  "dirty": false,
+  "duration_s": 2.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020203Z_desktop_c226d6f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core: fmt, clippy and Rust tests with saved gateway settings (gwsettings) and Agent runs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

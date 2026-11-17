@@ -1,0 +1,7 @@
+== without the file
+config ok without gateway-settings.env
+== with GATEWAY_IP_RATE_RPS=7 and GATEWAY_P2P_ONLY=false saved
+      GATEWAY_IP_RATE_RPS: "7"
+      GATEWAY_P2P_ONLY: "true"
+PASS saved setting reaches the gateway
+PASS compose.yml's own value wins over the file

@@ -46,9 +46,11 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
 | [restructure/desktop-app.md](restructure/desktop-app.md) | Plan: the desktop app's Node and Gateway views, Docker control limited to our containers, keys, TLS certificates and join files, security controls |
+| [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) | Plan (decided 2026-11-16, ADR-027): everything volunteers and operators should see in the desktop app, mapped to existing data and gaps, and the React + TypeScript redesign in phases |
 | [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) | The all-in-one volunteer stack (`deploy/volunteer`, experimental): node, optional own gateway with local TLS, Ollama for the host's GPU or the host's Ollama, Linux sandbox, web tools, and isolation proven at every start; two releases (standard, and with a Windows 11 VM that needs KVM) |
 | [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) | The "with Windows" release's VM (`setup.sh --windows`, experimental): dockur/windows with KVM, a KVM check that stops setup with a clear message, a one-time install through a Microsoft-only proxy, then a VM with no way out and a password on its console; the Windows runner in it, and a second node that reaches it through a socket bridge, never on the VM's network |
 | [files/desktop-commander-pin.md](files/desktop-commander-pin.md) | `deploy/desktop-commander/`: the pinned Desktop Commander npm tree, its security overrides and the tool-list digest |
+| [files/windows-toolkits-lock.md](files/windows-toolkits-lock.md) | `deploy/volunteer/windows/toolkits.lock`: the Windows VM's optional toolkits (Git, Python, Node.js, PowerShell 7), every pinned version and hash, where each hash comes from, how to change one |
 | [files/windows-vm-oem.md](files/windows-vm-oem.md) | `deploy/volunteer/windows/`: the VM image's entry wrapper (every allowed, refused and forced dockur setting) and first-logon script (every step), why and how to change them |
 | [features/everything-bundle.md](features/everything-bundle.md) | The single-host "everything" bundle: gateway, node, Ollama, web and ingress with a locally generated HTTPS certificate (`ingress gencert`, `deploy/everything`) |
 | [features/release-products.md](features/release-products.md) | The peer-node and peer-gateway release archives: product files from the release commit, images pinned by digest, signed with the release (platform roadmap phase 6) |
@@ -123,7 +125,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [production-readiness.md](production-readiness.md) | Launch checklist |
 | [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) | Every requirement → owner → status → evidence |
 | [MASTER-TODO.md](MASTER-TODO.md) | Every open goal in the project, grouped, with the document it came from (scan of all Markdown files, 2026-11-07) |
-| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-026 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
+| [DECISIONS.md](DECISIONS.md) | Architecture decisions ADR-001 to ADR-027 for the whole repository (one copy since 2026-11-08, with a table of how the two old copies were renumbered) |
 | [public-network.md](public-network.md) | Design for strangers' nodes: trust levels and the sensitive-prompt rule, bad-output checks, fake identities, reputation, quotas |
 | [policies/README.md](policies/README.md) | Templates: acceptable use, contributor terms, incident response |
 | [CHANGELOG.md](CHANGELOG.md) | Every addition, change, fix and removal, dated, newest first (Keep a Changelog) |
@@ -229,6 +231,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |

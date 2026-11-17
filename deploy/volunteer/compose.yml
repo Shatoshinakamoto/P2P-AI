@@ -178,6 +178,14 @@ services:
       context: ../..
       dockerfile: deploy/Dockerfile.gateway.go
     profiles: [gateway]
+    # Optional settings saved by the desktop app's Gateway settings page (one GATEWAY_X=value per line). Each value
+    # passed the gateway's own config check before it was saved. SECURITY: every key in `environment:` below wins over
+    # this file (Compose precedence), and the app refuses to save those keys, so the TLS, secret-file, P2P-only and
+    # private-node settings here cannot be changed through it (CWE-693, NIST CM-6). Secrets never go in it (CWE-522).
+    # A missing file is fine (required: false, Compose 2.24+). Reference: docs/configuration/gateway-settings-env.md.
+    env_file:
+      - path: gateway-settings.env
+        required: false
     environment:
       GATEWAY_LISTEN: 0.0.0.0:8080
       GATEWAY_NODE_LISTEN: 0.0.0.0:8090

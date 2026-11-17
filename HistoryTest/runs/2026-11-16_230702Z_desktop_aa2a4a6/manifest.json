@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8657aaf8e0b291628562a404bb851e32f841464ca6d905210ccf6f32648f58d1",
+   "size": 2502
+  },
+  "artifacts/ui-smoke-shots/audit-dark.png": {
+   "sha256": "f131f6d3a4deb150b475febc348aa2c75299bec39c8126c90d66cf2bcde143c2",
+   "size": 90077
+  },
+  "artifacts/ui-smoke-shots/containers-light.png": {
+   "sha256": "244a696bd5727d738569b776f07718b34468bb84b6514b72628173852ac345a1",
+   "size": 123573
+  },
+  "artifacts/ui-smoke-shots/home-light.png": {
+   "sha256": "0533b23dc9f1e9c238c989d799ac8ac5d3b10e518d9d9fcf0cfdb1317d72c36b",
+   "size": 63472
+  },
+  "artifacts/ui-smoke-shots/keys-dark.png": {
+   "sha256": "029f2d30c626dcbec7be8fe631f513bc96d06c5305352774e32aa6288731d4ef",
+   "size": 111132
+  },
+  "artifacts/ui-smoke-shots/nodes-dark.png": {
+   "sha256": "617a4784ea61944744f40735a9e7120f9475d9fb80d883baa4f1d9ffeb62a94a",
+   "size": 131098
+  },
+  "artifacts/ui-smoke-shots/nodes-light.png": {
+   "sha256": "bce2b8eb0531fd4ffd61ace87935b8ff3d14b7c4d67cf9a121d34d0c0c16436a",
+   "size": 129215
+  },
+  "artifacts/ui-smoke-shots/overview-dark.png": {
+   "sha256": "e125a1ef6fae31a5cf70516aa4a60ffbc2d81f04a08380c6ce4ff2aaae2da4e7",
+   "size": 112919
+  },
+  "artifacts/ui-smoke-shots/overview-light.png": {
+   "sha256": "e65b50d5a06aa497725f4538704f1365aefc06bf2966d7e731b9261856f47bb5",
+   "size": 111573
+  },
+  "artifacts/ui-smoke-shots/setup-light.png": {
+   "sha256": "036d60dda42a0525c596c73b086cc95923d4b77f8e5547db03e32e7ebdca817a",
+   "size": 184798
+  },
+  "artifacts/ui-smoke-shots/tools-light.png": {
+   "sha256": "10830cc0fad4b98b9e393ff5930f3a934130194cbc5f6edb9524a1f394cbe71f",
+   "size": 114278
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3f5635419538e7f7c2fc86e75b39973a8cc693e67f07760119580bf43bf805d9",
+   "size": 126
+  },
+  "logs/core.txt": {
+   "sha256": "094d802c37c991239c598ec70726adeb288f4ebd60eedc53189602192ebeea31",
+   "size": 3614
+  },
+  "logs/view.txt": {
+   "sha256": "c77b2fe5df2648da5004fd4ef1655aa7229a137587c032f1bb35c720527c6f5b",
+   "size": 4911
+  },
+  "results/summary.txt": {
+   "sha256": "e880896a4d177f4459e25a75fdbe149af4090802c6aafc58610d52d1fa790234",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58f66168d754437be9949cc9b0e98536242133e8035e6caa1ba197261a558572",
+  "run_id": "2026-11-16_225735Z_desktop_cfaf0c2-2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-16T23:07:02Z",
+  "commit": "aa2a4a67",
+  "count_unit": "",
+  "date_utc": "2026-11-16T23:07:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_230702Z_desktop_aa2a4a6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 78,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R2 slice 2: Toolkit calls and Model catalog (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}

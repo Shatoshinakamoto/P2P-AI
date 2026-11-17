@@ -1,0 +1,493 @@
+/**
+ * ui-smoke.mjs -- drives the built React view (dist/) in headless Chromium against a mocked Tauri IPC layer, under
+ * the app's real Content-Security-Policy, and saves light and dark screenshots.
+ *
+ * Purpose: the cloud container cannot build the Tauri window (no webkit2gtk), so this checks the view itself: every
+ * page renders, the R1 and R2 flows call the right Rust commands with the right arguments, confirmations default to Cancel,
+ * the live log streams, and nothing breaks the CSP (no inline style or script elements, no remote requests).
+ * Run: npm run build && node tests/ui-smoke.mjs [screenshot folder]   (needs Playwright with Chromium installed)
+ * Trust boundary: test only; the mock answers with fixed sample data. Nothing here ships in the app.
+ * Security exercised: CSP `style-src 'self'` and `script-src 'self'` (ASVS V14.4); text rendering of hostile node
+ * names (CWE-79); Cancel as the default answer for approve and delete (NIST AC-3); the token never reaching the page.
+ * Dependencies: playwright (preinstalled in the build image; not an app dependency), node:http, node:fs.
+ */
+import { createServer } from "node:http";
+import { readFileSync, existsSync, mkdirSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+// Playwright is found the way require() finds it (NODE_PATH or a local install), so it never becomes an app dependency.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dist = join(here, "..", "dist");
+const shots = process.argv[2] ?? join(here, "..", "ui-smoke-shots");
+mkdirSync(shots, { recursive: true });
+const conf = JSON.parse(readFileSync(join(here, "..", "src-tauri", "tauri.conf.json"), "utf8"));
+const csp = conf.app.security.csp;
+const options = readFileSync(join(here, "..", "..", "..", "deploy", "volunteer", "options.json"), "utf8");
+
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
+const server = createServer((req, res) => {
+  const path = new URL(req.url, "http://x").pathname;
+  const file = join(dist, path === "/" ? "index.html" : path);
+  // SECURITY (test server): only files under dist/ are served.
+  if (!file.startsWith(dist) || !existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "content-security-policy": csp });
+  res.end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+/** The mocked Rust core: records every call and answers with sample data. Runs in the page before the app. */
+function mock(optionsText) {
+  const calls = [];
+  const callbacks = new Map();
+  let next = 1;
+  const state = {
+    nodes: [
+      { peer_id: "p-9f21c0", node_name: "blue-falcon", routed: true, approved: true, claimed: { vram_gb: 24, ram_gb: 64, cpu_cores: 16 }, models: ["qwen2.5:7b"], last_seen_s: 2 },
+      { peer_id: "p-c3d812", node_name: "<img src=x onerror=alert(1)>", routed: false, approved: false, claimed: { vram_gb: 16, ram_gb: 32, cpu_cores: 12 }, models: [], last_seen_s: 9 },
+    ],
+    keys: [
+      { id: "k-admin", name: "admin", role: "admin", monthly_cap: null, min_trust: "private", total_tokens: 0, requests: 0 },
+      { id: "k-team-01", name: "alice", role: "user", monthly_cap: 5000000, min_trust: "trusted", total_tokens: 1240, requests: 3 },
+    ],
+    // Saved gateway settings (gateway-settings.env); the value is hostile text that must stay text.
+    saved: [["GATEWAY_ROUTING_MODE", "<b>fast</b>"]],
+  };
+  window.__calls = calls;
+  window.__TAURI_INTERNALS__ = {
+    transformCallback(fn) { const id = next++; callbacks.set(id, fn); return id; },
+    unregisterCallback(id) { callbacks.delete(id); },
+    convertFileSrc: (p) => p,
+    async invoke(cmd, args) {
+      calls.push({ cmd, args: JSON.parse(JSON.stringify(args ?? {}, (k, v) => (k === "onLine" ? "channel" : v))) });
+      switch (cmd) {
+        case "check_host": return { docker: "29.9.2", ollama: "0.40.16" };
+        case "load_options": return optionsText;
+        case "current_setup": return null;
+        case "preview_command": return ["--role", args.request.role, "--web", "docs"];
+        case "import_join": return { "gateway-url": "https://gw.example.org:8090", pin: "ab".repeat(32) };
+        case "run_setup": {
+          const cb = callbacks.get(args.onLine.id);
+          ["Checking Docker", "Writing .env", "Setup finished."].forEach((message, index) => cb({ index, message }));
+          return { code: 0, output: "Setup finished. Press Start." };
+        }
+        case "status": return { code: 0, output: "" };
+        case "follow_logs": {
+          // Live stream: two lines now (one hostile), one more a moment later, like a container writing.
+          const cb = callbacks.get(args.onLine.id);
+          cb({ index: 0, message: `2026-11-17T02:40:00Z ${args.service} live line one` });
+          cb({ index: 1, message: "2026-11-17T02:40:01Z <i>live</i> two" });
+          setTimeout(() => cb({ index: 2, message: "2026-11-17T02:40:02Z live line three" }), 300);
+          return 7;
+        }
+        case "stop_logs": return null;
+        case "compose": {
+          const cb = callbacks.get(args.onLine.id);
+          ["Pulling gateway", "Container p2p-volunteer-gateway-1 Healthy"].forEach((message, index) => cb({ index, message }));
+          return { code: 0, output: `${args.action} done` };
+        }
+        case "containers": return [
+          { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
+          { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
+        ];
+        case "container_logs": return `2026-11-16T22:00:01Z ${args.service} listening on :8080\n2026-11-16T22:00:05Z error: upstream answered 429\n2026-11-16T22:00:09Z <script>alert(1)</script> ok`;
+        case "gateway_overview": return {
+          version: "1.9.0", routing_mode: "auto", uptime_s: 7260, replica_only: true,
+          nodes: [{ name: "blue-falcon", kind: "gpu", trust: "trusted", online: true, inflight: 1, models: ["qwen2.5:7b"], last_seen_s: 2, state: "ready", cluster: "large" },
+                  { name: "<b>bold</b>", kind: "cpu", trust: "public", online: false, inflight: 0, models: [], last_seen_s: 900, state: "draining", cluster: "small" }],
+          hours: Array.from({ length: 24 }, (_, i) => ({ start: 1794800000 + i * 3600, tokens: i % 5 === 0 ? 0 : (i * 731) % 9000, requests: i % 7 })),
+          top_keys: [{ key_id: "k0123456789", tokens: 52000 }],
+          top_models: [{ model: "qwen2.5:7b", tokens: 48000 }, { model: "<i>m</i>", tokens: 4000 }],
+        };
+        case "gateway_rebalance": return [{ node: "blue-falcon", from: "small", to: "large" }];
+        case "set_node_state": return null;
+        // A partial pull: the node loaded it, the gateway's Ollama failed with a hostile error code (must stay text).
+        case "pull_model": return { status: "partial", model: args.model, digest: "sha256:" + "d".repeat(64), results: [
+          ...args.peerIds.map((id) => ({ target: `peer:${id}`, ok: true, error: "" })),
+          ...(args.local ? [{ target: "local", ok: false, error: "<u>pull_failed</u>" }] : [])] };
+        case "gateway_jobs": return { running: 1, replica_only: true, jobs: [
+          { id: "job-01", state: "running", stage: "generating", progress: 0.42, eta_s: 12, tier: "gpu", model: "qwen2.5:7b", trust: "trusted", owner_key_id: "k0123456789", age_s: 8 },
+          { id: "job-00", state: "done", stage: "done", progress: 1, eta_s: 0, tier: "cpu", model: "qwen2.5:3b", trust: "public", owner_key_id: "k0123456789", age_s: 300 },
+        ] };
+        case "gateway_tools": return { since: 1794800000, calls: 7, tool_errors: 1, refused: 2, tools: [
+          { tool: "fs_write", toolkit: "workspace", kind: "write", calls: 4, ok: 2, tool_errors: 1, refused: 1, approved: 1, rejected: 1, expired: 0, avg_ms: 14, max_ms: 40, last_at: 1794850000 },
+          { tool: "run_<i>cmd</i>", toolkit: "exec", kind: "exec", calls: 3, ok: 2, tool_errors: 0, refused: 1, approved: 0, rejected: 0, expired: 1, avg_ms: 900, max_ms: 2000, last_at: 1794850100 },
+        ], recent: [{ at: 1794850100, tool: "run_<i>cmd</i>", outcome: "refused", ms: 1, source: "agent" }, { at: 1794850000, tool: "fs_write", outcome: "ok", ms: 12, source: "editor" }] };
+        case "gateway_models": return { enabled: true, auto_provision: false, allowed_sources: ["ollama"],
+          models: [{ name: "qwen2.5:7b", digest: "sha256:" + "ab".repeat(32), source: "ollama", auto_provision: true, vram_gb: 6 }],
+          provisioning: [{ peer_id: "p-9f21c0", model: "qwen2.5:7b" }] };
+        case "gateway_audit": return { replica_only: true, events: [
+          { at: 1794850000, kind: "change", method: "POST", path: "/v1/admin/nodes/approve", key_id: "admin-root", ip: "127.0.0.1", status: 200, subject: "", replica: "" },
+          { at: 1794850100, kind: "denied", method: "GET", path: "/v1/admin/keys<img src=x>", key_id: "", ip: "203.0.113.9", status: 401, subject: "", replica: "" },
+        ] };
+        // R2 slice 3 (insight.rs): hostile text in a node name, a mission goal and a member label must stay text.
+        case "gateway_explain": return { model: args.model, need_gb: 4.7, trust: args.trust || "public", order: "tier (smallest capable first), then score (highest first)",
+          candidates: [{ node: "gpu-<u>a</u>", cluster: "mid", state: "ready", score: 4.12, affinity: 1, headroom: 0.8, queue: 1, speed: 0.6, health: 0.5, latency: 0.22, resident: true, free_after_gb: 3.1, inflight: 0, tokens_per_s: 41, evicts: [] }],
+          excluded: [{ node: "cpu-1", cluster: "edge", trust: "public", reason: "not enough memory for the model" }] };
+        case "gateway_agent_runs": return { enabled: true, states: [{ name: "completed", n: 1 }, { name: "running", n: 1 }], waiting_approval: 1, runs: [
+          { id: "run_<b>x</b>", key_id: "k0123456789", project_id: "p1", model: "qwen2.5:7b", state: "running", error: "", steps: 2, max_steps: 8, tool_calls: 3, tokens: 1500, tools: ["write_file"], waiting_tool: "write_file", created_at: 1794850000, finished_at: 0 },
+          { id: "run_0002", key_id: "k9876543210", project_id: "p2", model: "qwen2.5:3b", state: "completed", error: "", steps: 4, max_steps: 8, tool_calls: 5, tokens: 900, tools: [], waiting_tool: "", created_at: 1794840000, finished_at: 1794840100 }] };
+        case "gateway_missions": return { enabled: true, disabled: false, states: [{ name: "done", n: 1 }, { name: "running", n: 1 }], cycles: 9, tokens: 48000, tokens_today: 1200, tokens_per_day_cap: 200000,
+          missions: [{ id: "msn_0123456789abcdef", kind: "autopilot", project_id: "p1", key_id: "k0123456789", state: "running", reason: "", goal: "Fix the <s>failing</s> tests", model: "qwen2.5:7b", cycle: 3, max_cycles: 10, tokens: 32000, checks_passed: 2, checks_total: 3, tasks_done: 4, tasks_total: 6, waiting_approval: true, updated_at: 1794850000 }] };
+        case "gateway_federation": return { member: null, discovery: { gateway_id: "volunteer-gw", enrollment: "approval", directories: 2 },
+          hub: { hub_id: "hub-1", listen: "0.0.0.0:8444", pending: 1, approved: 2, revoked: 0, connected: 1, tokens: 1,
+            members: [{ member_id: "m-0a1b2c3d4e5f", label: "lab <em>west</em>", status: "approved", trust: "trusted", connected: true, last_seen: "2026-11-17T01:00:00Z", cluster: "eu", entries: 3, in_flight: 1 }] } };
+        case "gateway_experimental": return { missions_available: true, autopilot_available: false, disabled: false, max_active: 4, max_cycles: 20, max_hours: 8, tokens_per_day: 200000,
+          self_training: { paused: true, eval_hours: 6, in_flight: 0, sent: 12, completed: 10, refused: 1, timeouts: 1, scores: [{ model: "qwen2.5:3b", environment: "linux", trust: "trusted", tasks: 10, passed: 8, pass_rate: 0.8, last_at: 1794850000 }] } };
+        case "gateway_settings": return { settings: [
+          { key: "IP_RATE_RPS", group: "limits", kind: "number", default: "10", min: 0, max: 10000, options: [], help: "Requests per second per client address." },
+          { key: "ADMIN_KEY", group: "secrets", kind: "secret", default: "", min: 16, max: null, options: [], help: "Root admin key, at least 16 characters. Required." },
+          { key: "ROUTING_MODE", group: "routing", kind: "choice", default: "climb", min: null, max: null, options: ["climb", "fast"], help: "How the scheduler picks a tier." },
+        ], presets: [{ id: "home-lab", name: "Home lab", help: "One machine or a trusted LAN.", values: [["IP_RATE_RPS", "20"]] }] };
+        case "check_settings": return args.pairs.some(([, v]) => v === "-1")
+          ? { valid: false, key: "GATEWAY_IP_RATE_RPS", error: "GATEWAY_IP_RATE_RPS must be at least 0", note: "" }
+          : { valid: true, key: "", error: "", note: "" };
+        case "gateway_saved_settings": return { values: state.saved, managed: ["GATEWAY_P2P_ONLY", "GATEWAY_TLS_CERT"] };
+        case "save_gateway_settings": {
+          if (args.pairs.some(([, v]) => v === "-1")) return { saved: false, check: { valid: false, key: "GATEWAY_IP_RATE_RPS", error: "GATEWAY_IP_RATE_RPS must be at least 0", note: "" }, values: state.saved };
+          for (const [k0, v] of args.pairs) {
+            const k = k0.startsWith("GATEWAY_") ? k0 : `GATEWAY_${k0}`;
+            state.saved = state.saved.filter(([x]) => x !== k);
+            if (v) state.saved.push([k, v]);
+          }
+          state.saved.sort();
+          return { saved: true, check: { valid: true, key: "", error: "", note: "" }, values: state.saved };
+        }
+        case "issue_join": return { gateway_id: "volunteer-gw", gateway_url: "https://gw.example.org:8090", expires: "2026-11-17T16:00:00Z", path: args.path };
+        case "nodes": return { approval_required: true, nodes: state.nodes };
+        case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
+        case "keys": return state.keys;
+        case "create_key": { const k = { id: "k-team-02", name: args.name, role: "user", monthly_cap: args.cap, min_trust: args.trust || "public", total_tokens: 0, requests: 0 }; state.keys = [...state.keys, k]; return k; }
+        case "update_key": state.keys = state.keys.map((k) => k.id === args.id ? { ...k, monthly_cap: args.cap, min_trust: args.trust || "trusted" } : k); return null;
+        case "delete_key": state.keys = state.keys.filter((k) => k.id !== args.id); return null;
+        default: throw new Error(`unknown command ${cmd}`);
+      }
+    },
+  };
+}
+
+const browser = await chromium.launch();
+const results = [];
+const check = async (name, fn) => {
+  try { await fn(); results.push(["pass", name]); } catch (e) { results.push(["FAIL", `${name}: ${e.message.split("\n")[0]}`]); }
+};
+
+for (const scheme of ["light", "dark"]) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const violations = [];
+  const errors = [];
+  const remote = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("request", (r) => { if (!r.url().startsWith(base)) remote.push(r.url()); });
+  await page.addInitScript(mock, options);
+  await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => (window.__csp ??= []).push(`${e.violatedDirective} ${e.blockedURI}`)));
+  await page.goto(base);
+  const calls = () => page.evaluate(() => window.__calls);
+  const notice = () => page.locator('[role="status"], [role="alert"]').first().innerText();
+
+  await check(`${scheme}: opens on Setup with the host line`, async () => {
+    await page.getByRole("heading", { level: 1, name: "Setup" }).waitFor();
+    await page.getByText("Docker 29.9.2 is running.").waitFor();
+  });
+  await check(`${scheme}: Open loads the options list and draws the groups`, async () => {
+    await page.getByPlaceholder("the deploy/volunteer folder of a release").fill("D:\\P2P-AI\\deploy\\volunteer");
+    await page.getByRole("button", { name: "Open" }).click();
+    await page.getByText("Options loaded.").waitFor();
+    await page.getByText("Models and Ollama").waitFor();
+    assert.ok((await calls()).some((c) => c.cmd === "load_options" && c.args.dir === "D:\\P2P-AI\\deploy\\volunteer"));
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "setup-light.png"), fullPage: true });
+
+  await check(`${scheme}: an option that opens something asks twice; Cancel stops Show command`, async () => {
+    await page.getByLabel("Internet tools").selectOption("docs");
+    await page.getByText("Opens:").first().waitFor();
+    const before = (await calls()).length;
+    await page.getByRole("button", { name: "Show command" }).click();
+    await page.getByRole("heading", { name: "This choice opens something" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.equal((await calls()).length, before, "no command after Cancel");
+    await page.getByRole("button", { name: "Show command" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByRole("button", { name: "Yes, open it" }).click();
+    await page.getByText("setup.sh --role both --web docs").waitFor();
+    const req = (await calls()).find((c) => c.cmd === "preview_command").args.request;
+    assert.deepEqual(req.confirmed, ["web"]);
+    assert.equal(req.values.web, "docs");
+  });
+
+  await check(`${scheme}: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again`, async () => {
+    await page.getByRole("button", { name: "Select all: Windows VM" }).click();
+    for (const name of ["Windows 11 VM (with Windows release)", "Git in the VM", "Python in the VM", "Node.js in the VM", "PowerShell 7 in the VM"]) {
+      assert.equal(await page.getByRole("checkbox", { name }).isChecked(), true, name);
+    }
+    // Groups without the mark have no such button (no risky options ticked at once).
+    assert.equal(await page.getByRole("button", { name: "Select all: Advanced" }).count(), 0);
+    await page.getByRole("checkbox", { name: "Windows 11 VM (with Windows release)" }).uncheck();
+    assert.equal(await page.getByRole("checkbox", { name: "Git in the VM" }).isDisabled(), true);
+  });
+  await check(`${scheme}: Set up streams the live log and shows the result`, async () => {
+    await page.getByRole("button", { name: "Set up" }).click();
+    await page.getByText("Setup finished. Press Start.").waitFor();
+  });
+  await check(`${scheme}: Start streams Docker's lines into the live log (R2)`, async () => {
+    await page.getByRole("main").getByRole("button", { name: "Start" }).last().click();
+    await page.getByText("start done").waitFor();
+    const c = (await calls()).filter((x) => x.cmd === "compose").at(-1);
+    assert.equal(c.args.action, "start");
+    assert.equal(c.args.onLine, "channel", "Start uses the streaming channel");
+  });
+  await check(`${scheme}: Status with nothing running says so`, async () => {
+    await page.getByRole("button", { name: "Status", exact: true }).click();
+    await page.getByText("Nothing of this setup is running yet.").waitFor();
+  });
+  await check(`${scheme}: role Node shows Join and hides the gateway pages`, async () => {
+    await page.getByRole("radio", { name: "Node" }).click();
+    await page.getByRole("heading", { name: "Join a gateway" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Nodes and join files" }).count(), 0);
+    await page.getByPlaceholder("full path of the join file from your gateway").fill("C:\\Users\\v\\gw.p2pjoin");
+    await page.getByRole("button", { name: "Import" }).click();
+    assert.match(await notice(), /Join file imported/);
+    assert.ok(!JSON.stringify(await calls()).includes("token-secret"), "no token in the page");
+  });
+  await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
+    await page.getByRole("radio", { name: "Gateway" }).click();
+    await page.getByRole("button", { name: "Nodes and join files" }).click();
+    await page.getByPlaceholder("full path of the new join file").fill("C:\\Users\\op\\alice.p2pjoin");
+    await page.getByRole("button", { name: "Write join file" }).click();
+    assert.match(await notice(), /valid until 2026-11-17T16:00:00Z/);
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await page.getByText("<img src=x onerror=alert(1)>").waitFor(); // rendered as text (CWE-79)
+    assert.equal(await page.locator("img").count(), 0);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "set_approval"), "Cancel approves nothing");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+    await page.getByText("approved.").waitFor();
+  });
+  await check(`${scheme}: Load a model on nodes asks first, then shows each target (admin port step 2)`, async () => {
+    await page.getByRole("button", { name: "Load model" }).click();
+    assert.match(await notice(), /Type the model's name first/);
+    await page.getByPlaceholder("llama3.2:1b").fill("llama3.2:1b");
+    await page.getByRole("button", { name: "Load model" }).click();
+    assert.match(await notice(), /Choose at least one node/);
+    await page.getByLabel("blue-falcon").check();
+    await page.getByLabel("This gateway's own Ollama").check();
+    await page.getByRole("button", { name: "Load model" }).click();
+    await page.getByRole("heading", { name: "Load llama3.2:1b on 2 target(s)?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "pull_model"), "Cancel loads nothing");
+    await page.getByRole("button", { name: "Load model" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Load model" }).click();
+    await page.getByText("llama3.2:1b: loaded on 1 of 2 target(s).").waitFor();
+    const c = (await calls()).find((x) => x.cmd === "pull_model").args;
+    assert.deepEqual([c.model, c.digest, c.peerIds, c.local], ["llama3.2:1b", "", ["p-9f21c0"], true]);
+    const res = page.getByRole("list", { name: "Load results" });
+    await res.getByText("<u>pull_failed</u>").waitFor(); // node text stays text (CWE-79)
+    assert.equal(await res.locator("u").count(), 0);
+    await res.getByText("this gateway's own Ollama").waitFor();
+    await res.getByText("blue-falcon").waitFor();
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "nodes-light.png"), fullPage: true });
+  else await page.screenshot({ path: join(shots, "nodes-dark.png"), fullPage: true });
+  await check(`${scheme}: API keys: bad cap refused, make, delete with confirm`, async () => {
+    await page.getByRole("button", { name: "API keys for people" }).click();
+    await page.getByLabel("Name").fill("carol");
+    await page.getByLabel("Monthly tokens").fill("1e5");
+    await page.getByRole("button", { name: "Make key" }).click();
+    assert.match(await notice(), /whole number/);
+    await page.getByLabel("Monthly tokens").fill("100000");
+    await page.getByPlaceholder("full path of the new key file").fill("C:\\Users\\op\\carol.key");
+    await page.getByRole("button", { name: "Make key" }).click();
+    await page.getByRole("cell", { name: "carol" }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Delete" }).count(), 2, "no Delete on the admin key");
+    await page.getByRole("button", { name: "Delete" }).last().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await page.getByText("The key for carol is deleted.").waitFor();
+  });
+  await check(`${scheme}: API keys: Edit limits asks before public, then saves cap and trust (R2)`, async () => {
+    await page.getByRole("row", { name: /alice/ }).getByRole("button", { name: "Edit limits" }).click();
+    await page.getByRole("button", { name: "Save limits" }).waitFor();
+    const form = page.locator("tr.bg-well");
+    await form.getByLabel("Monthly tokens").fill("2000");
+    await form.getByLabel("Nodes allowed").selectOption("public");
+    await page.getByRole("button", { name: "Save limits" }).click();
+    await page.getByRole("heading", { name: "Let alice's prompts go to public nodes?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "update_key"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Save limits" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Allow public" }).click();
+    await page.getByText("The limits of alice's key are changed.").waitFor();
+    const u = (await calls()).find((c) => c.cmd === "update_key").args;
+    assert.deepEqual({ id: u.id, cap: u.cap, trust: u.trust }, { id: "k-team-01", cap: 2000, trust: "public" });
+    assert.equal(await page.getByRole("button", { name: "Edit limits" }).count(), 1, "no Edit on the admin key");
+  });
+  if (scheme === "dark") await page.screenshot({ path: join(shots, "keys-dark.png"), fullPage: true });
+  await check(`${scheme}: Gateway overview, live jobs and audit log render; hostile text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Gateway overview" }).click();
+    await page.getByText("1 of 2").waitFor();
+    await page.screenshot({ path: join(shots, `overview-${scheme}.png`), fullPage: true });
+    // The chart's screen-reader table sits in an sr-only wrapper and must take no space (a bare <table> ignores the
+    // 1 px height). Measured directly since 2026-11-17: the page itself may now scroll (node actions, top models).
+    assert.equal(await page.evaluate(() => { const els = [...document.querySelectorAll("main .sr-only")]; return els.length > 0 && els.every((e) => e.getBoundingClientRect().height <= 1); }), true, "the hidden table adds no height");
+    await page.getByText("<b>bold</b>").waitFor();
+    assert.equal(await page.locator("main b").count(), 0);
+    assert.equal(await page.locator("svg[aria-label='Tokens per hour, last 24 hours'] rect.fill-accent").count() > 10, true);
+    await page.getByRole("button", { name: "Live jobs" }).click();
+    await page.getByText("job-01").waitFor();
+    await page.getByText("42%, 12 s left").waitFor();
+    await page.getByRole("button", { name: "Audit log" }).click();
+    await page.getByText("GET /v1/admin/keys<img src=x>").waitFor();
+    assert.equal(await page.locator("img").count(), 0);
+    await page.getByRole("radio", { name: "Refused" }).click();
+    assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
+  });
+  if (scheme === "dark") await page.screenshot({ path: join(shots, "audit-dark.png"), fullPage: true });
+  await check(`${scheme}: Rebalance and node Drain ask first, then call the gateway (R2b)`, async () => {
+    await page.getByRole("button", { name: "Gateway overview" }).click();
+    await page.getByText("1 of 2").waitFor();
+    await page.getByRole("button", { name: "Rebalance" }).click();
+    await page.getByRole("heading", { name: "Rebalance the nodes?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "gateway_rebalance"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Rebalance" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Rebalance" }).click();
+    await page.getByText("Rebalanced: blue-falcon from small to large.").waitFor();
+    await page.getByText("Top models, 24 h").waitFor();
+    await page.getByText("<i>m</i>").waitFor(); // hostile model name stays text
+    assert.equal(await page.locator("main i").count(), 0);
+    // A draining node offers Quarantine and Ready, not Drain again; a ready node offers Drain and Quarantine.
+    assert.equal(await page.getByRole("button", { name: "Ready blue-falcon" }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Drain <b>bold</b>" }).count(), 0);
+    await page.getByRole("button", { name: "Drain blue-falcon" }).click();
+    await page.getByRole("heading", { name: "Drain blue-falcon?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "set_node_state"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Drain blue-falcon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Drain" }).click();
+    await page.getByText("blue-falcon: draining.").waitFor();
+    const c = (await calls()).find((x) => x.cmd === "set_node_state").args;
+    assert.deepEqual({ node: c.node, state: c.state }, { node: "blue-falcon", state: "draining" });
+  });
+  await check(`${scheme}: Toolkit calls and Model catalog render; hostile tool name stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Toolkit calls" }).click();
+    await page.getByRole("cell", { name: "fs_write" }).waitFor();
+    await page.getByText("1 yes, 1 no, 0 expired").waitFor();
+    assert.ok((await page.getByText("run_<i>cmd</i>").count()) >= 1);
+    assert.equal(await page.locator("main i").count(), 0);
+    if (scheme === "light") await page.screenshot({ path: join(shots, "tools-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Model catalog" }).click();
+    await page.getByText("Automatic pulls are off").waitFor();
+    await page.getByText("onto node p-9f21c0").waitFor();
+  });
+  await check(`${scheme}: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Why this node?" }).click();
+    await page.getByLabel("Model").fill("qwen2.5:7b");
+    await page.getByRole("button", { name: "Explain" }).click();
+    await page.getByText("gpu-<u>a</u>").waitFor();
+    await page.getByText("not enough memory for the model").waitFor();
+    assert.equal(await page.locator("main u").count(), 0);
+    const ex = (await calls()).filter((x) => x.cmd === "gateway_explain").at(-1);
+    assert.deepEqual(ex.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", model: "qwen2.5:7b", trust: "" });
+    if (scheme === "light") await page.screenshot({ path: join(shots, "explain-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Agent runs" }).click();
+    await page.getByText("run_<b>x</b>").waitFor();
+    await page.getByText("approve write_file?").waitFor();
+    assert.equal(await page.locator("main b").count(), 0);
+    await page.getByRole("button", { name: "Missions" }).click();
+    await page.getByText("Fix the <s>failing</s> tests").waitFor();
+    await page.getByText("waiting for approval").waitFor();
+    assert.equal(await page.locator("main s").count(), 0);
+    if (scheme === "dark") await page.screenshot({ path: join(shots, "missions-dark.png"), fullPage: true });
+    await page.getByRole("button", { name: "Federation" }).click();
+    await page.getByText("lab <em>west</em>").waitFor();
+    await page.getByText("1 waiting, 0 revoked").waitFor();
+    assert.equal(await page.locator("main em").count(), 0);
+    await page.getByRole("button", { name: "Experimental" }).click();
+    await page.getByText("8 of 10 (80%)").waitFor();
+    await page.getByText("paused", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "Gateway settings" }).click();
+    await page.getByText("3 shown").waitFor();
+    await page.getByLabel("Search").fill("tier");
+    await page.getByText("1 shown").waitFor();
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=-1");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByText("GATEWAY_IP_RATE_RPS must be at least 0").waitFor();
+    await page.getByLabel("Settings to check").fill("# a comment\nIP_RATE_RPS=30");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.getByText("These settings pass the gateway's rules").waitFor();
+    const ck = (await calls()).filter((x) => x.cmd === "check_settings").at(-1);
+    assert.deepEqual(ck.args.pairs, [["IP_RATE_RPS", "30"]], "comments skipped, NAME=value split");
+    // Saved settings: the list, hostile text as text, a refused save, a good save, then a removal.
+    await page.getByRole("cell", { name: "<b>fast</b>", exact: true }).waitFor();
+    assert.equal(await page.locator("main b").count(), 0, "a saved value is text, not markup");
+    await page.getByText("2 settings compose.yml sets itself").waitFor();
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=-1");
+    await page.getByRole("button", { name: "Save to this setup" }).click();
+    await page.getByText("GATEWAY_IP_RATE_RPS must be at least 0").waitFor();
+    assert.equal(await page.getByRole("cell", { name: "GATEWAY_IP_RATE_RPS" }).count(), 0, "a refused save keeps the list");
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=30");
+    await page.getByRole("button", { name: "Save to this setup" }).click();
+    await page.getByText("Saved to this setup. Press Start on Home to apply it.").waitFor();
+    await page.getByRole("cell", { name: "GATEWAY_IP_RATE_RPS", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Remove GATEWAY_ROUTING_MODE" }).click();
+    await page.getByRole("cell", { name: "<b>fast</b>", exact: true }).waitFor({ state: "detached" });
+    const sv = (await calls()).filter((x) => x.cmd === "save_gateway_settings").at(-1);
+    assert.deepEqual(sv.args.pairs, [["GATEWAY_ROUTING_MODE", ""]], "Remove saves an empty value");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "gwsettings-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
+    await page.getByRole("button", { name: "Containers and logs" }).click();
+    await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
+    await page.getByText("listening on :8080").waitFor();
+    await page.getByLabel("Filter").fill("429");
+    await page.getByText("1 line(s) match").waitFor();
+    await page.getByLabel("Filter").fill("");
+    await page.getByText("<script>alert(1)</script> ok").waitFor();
+    await page.getByRole("row", { name: /node-go/ }).getByRole("button", { name: "Logs" }).click();
+    await page.getByText("node-go listening on :8080").waitFor();
+    const lc = (await calls()).filter((x) => x.cmd === "container_logs").at(-1);
+    assert.deepEqual(lc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", service: "node-go", lines: 200 });
+    // Follow: the stream's lines appear live, hostile text stays text, turning it off stops the stream.
+    await page.getByRole("checkbox", { name: "Follow" }).check();
+    await page.getByText("live line three").waitFor();
+    await page.getByText("Following live.", { exact: false }).waitFor();
+    assert.equal(await page.locator("main i").count(), 0, "a streamed line is text, not markup");
+    const fl = (await calls()).filter((x) => x.cmd === "follow_logs").at(-1);
+    assert.deepEqual(fl.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", service: "node-go", onLine: "channel" });
+    const before = (await calls()).filter((x) => x.cmd === "stop_logs").length;
+    await page.getByRole("checkbox", { name: "Follow" }).uncheck();
+    await page.waitForFunction((n) => window.__calls.filter((x) => x.cmd === "stop_logs").length > n, before);
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
+  await check(`${scheme}: Home, planned pages and Settings render`, async () => {
+    await page.getByRole("button", { name: "Home" }).click();
+    await page.getByRole("heading", { name: "Running now" }).waitFor();
+    await page.getByText("1 of 2 container(s) running").waitFor(); // its own list, not the Setup log (R2 fix)
+    await page.getByRole("button", { name: /Activity/ }).click();
+    await page.getByRole("heading", { name: "Coming in a later phase" }).waitFor();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("radio", { name: "Follow the system" }).waitFor();
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "home-light.png"), fullPage: true });
+  await check(`${scheme}: no CSP violations, page errors or remote requests`, async () => {
+    const csp = await page.evaluate(() => window.__csp ?? []);
+    assert.deepEqual(csp, []);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(remote, []);
+  });
+  await ctx.close();
+}
+await browser.close();
+server.close();
+for (const [r, n] of results) console.log(`${r}  ${n}`);
+const failed = results.filter((r) => r[0] !== "pass").length;
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

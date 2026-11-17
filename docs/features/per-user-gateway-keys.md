@@ -96,6 +96,12 @@ Rotating the data key: set the new value and restart. Stored gateway keys become
 re-issued on that user's next chat and the old one is revoked. (MFA enrollments sealed with the old key are
 lost too; see the MFA page.)
 
+Changing a key's limits (Go gateway, since 2026-11-17): `PATCH /v1/admin/keys/{id}` with the admin key and
+`{"monthly_token_cap": 250000, "min_trust": "private"}`. Either field may be left out; `null` and `""` go back to the
+gateway's defaults. The key keeps its id, secret and usage. Only user keys can be changed, and only these two fields
+(anything else is 400). The desktop app's API keys page uses it for **Edit limits**. Evidence:
+[run](../../HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md).
+
 ## Dependencies
 None added (Node `crypto`, `fetch`, `node:sqlite`).
 

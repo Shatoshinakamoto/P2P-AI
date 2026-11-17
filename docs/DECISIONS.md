@@ -565,6 +565,31 @@ One agent to build, fuzz and patch instead of nine. Gateways and nodes of every 
 
 Threat model R1 to R12 in the design: TLS end to end with pinned keys (NIST SC-8, SC-23, IA-3; CWE-295, CWE-345), traversal confers no trust (CWE-807), signed and replay-protected candidates with the `p2pegress` address policy against reflection (CWE-918, CWE-294, CWE-406), relays that are not open proxies (CWE-441), quotas (CWE-400, CWE-770; NIST SC-5), truncated IPs in logs (CWE-532), FIPS-capable TLS 1.3 suites (FIPS 140-3; SP 800-52r2).
 
+## ADR-027 — Desktop App Visibility and React Redesign: Owned Radix Components, a Node Activity List, Port Before New Pages, Metadata Only
+
+* **Status:** Accepted 2026-11-16 by the maintainer's answers to four questions. Plan only; nothing is built yet.
+* **Deciders:** the maintainer; thread "Plan desktop app visibility and React redesign".
+* **Sources:** [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md); [restructure/desktop-app.md](restructure/desktop-app.md); ADR-025.
+
+### Context
+
+The desktop app shows whether the stack is running but not what it is doing. Volunteers cannot see what the gateway asks of their computer (commands, MCP tool calls, file changes), because nodes keep no list of it. The front end is hand-written DOM code with 27 lines of CSS.
+
+### Decision
+
+1. **Components:** React 19 + TypeScript with Tailwind CSS 4 and Radix UI primitives, styled copies kept in our repository (the shadcn pattern), lucide icons; no full UI kit.
+2. **Volunteer activity:** a new read-only, loopback-only `GET /activity` list on the node's status server (NODE-SPEC section 9), bounded, Go node first; the app does not parse container logs for it.
+3. **Order:** a clickable mockup for approval (R0), then a port of today's features with no behaviour change (R1), then new pages.
+4. **Content:** activity feeds show metadata only (tool, path, outcome, size, time); diffs of workspace copies open on click on the volunteer's own machine; prompts are never shown.
+
+### Consequences
+
+NODE-SPEC and five nodes gain a new route and conformance vectors; non-Go volunteers see less until their node has it. The redesign starts with no new features, so the first visible change is the look. New UI libraries are added one pull request at a time, each pinned and scanned.
+
+### Security notes
+
+Metadata-only feeds and a secret-free activity list keep prompts, file contents and keys off screen and out of diagnostics (CWE-200, CWE-532, NIST AU-9). The list is loopback-only and read-only (NIST AC-6, SC-7) and bounded (CWE-400, CWE-770). React renders node and user text as text under a strict CSP (CWE-79, ASVS V14.4). Owned component copies keep the dependency set small and reviewable (NIST SSDF PW.4, SP 800-161).
+
 ## ADR-028 — TandemForge Joins P2P-AI as a Node: Embedded Python Node, Runners by Isolation Level, Code Opt-In
 
 * **Status:** Accepted 2026-11-16 by the maintainer's answers to eight questions (D1 to D8). Design only; phase 0 records it. Numbered 028 because ADR-027 is expected for the desktop visibility plan (PR #512).
