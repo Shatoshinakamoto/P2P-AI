@@ -645,7 +645,7 @@ Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); key
 
 ## ADR-030 — Universal Accounts: A Home Account Service Beside the Hub, Short Tokens per Gateway, Encrypted Temporary Copies That Sync Back
 
-* **Status:** Proposed 2026-11-17. Waiting for the maintainer's answers to U1 to U6. Design only; nothing built.
+* **Status:** Accepted 2026-11-17: the maintainer took the recommended answers to U1 to U6. Design only so far; phase A1 next.
 * **Deciders:** the maintainer; thread "Plan universal accounts across gateways".
 * **Sources:** maintainer request 2026-11-17; [features/universal-accounts-design.md](features/universal-accounts-design.md); [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md) section 13; ADR-021, ADR-024, ADR-029 D4.
 
@@ -653,7 +653,7 @@ Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); key
 
 Every gateway has its own users, so a person using several gateways, the IDE and TandemForge needs a key or account per gateway, with projects and usage split between them. The maintainer wants one account kept on the gateway of gateways, temporary copies on visited gateways that sync back, and git-style history.
 
-### Proposed decision (recommended answers)
+### Decision
 
 1. An account service runs beside a federation hub; any operator may run one, the root hub runs the default, and accounts can move home (U1). Written in Go (U2).
 2. Apps sign in on the home's own page (OAuth 2.0 for native apps with PKCE); gateways get 5-minute tokens with one gateway as audience and a pairwise subject; never the password (U3).

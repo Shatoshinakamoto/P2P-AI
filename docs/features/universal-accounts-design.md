@@ -1,11 +1,11 @@
 # Universal accounts on the gateway of gateways (design, ADR-030)
 
-* **Status:** **Proposed 2026-11-17.** Design only; nothing is built. Choices U1 to U6 (section 9) wait for the
-  maintainer. Recommended answers are marked; nothing in sections 2 to 8 is final until they are answered.
+* **Status:** **Accepted 2026-11-17.** The maintainer took the recommended answer to every choice U1 to U6
+  (section 9). Design only so far; phase A1 (the Go account service) is next.
 * **Requested by:** Pheonix (IDE plan thread, 2026-11-17): one sign-in for P2P-AI, the agentic IDE and TandemForge,
   kept on the gateway of gateways, with temporary copies on the gateways a user visits that sync back, and git-style
   history. First sketch: [restructure/agentic-ide-plan.md](../restructure/agentic-ide-plan.md) section 13.
-* **Decision record:** [ADR-030](../DECISIONS.md) (proposed).
+* **Decision record:** [ADR-030](../DECISIONS.md) (accepted 2026-11-17).
 * **Builds on:** [decentralized-accounts.md](decentralized-accounts.md) (email, password, TOTP on the TypeScript
   gateway), [federation-hub.md](federation-hub.md) (members, Ed25519 identities, signed commands, nested hubs),
   [per-user-gateway-keys.md](per-user-gateway-keys.md), [projects-and-workspaces.md](projects-and-workspaces.md),
@@ -30,7 +30,7 @@ Universal accounts give a person **one account** that every participating gatewa
 Per-gateway keys keep working forever. Universal accounts are an **opt-in** for gateway operators and an extra
 sign-in choice for users, never a requirement (CISA Secure by Design: no forced central dependency).
 
-## 2. How it works (recommended answers)
+## 2. How it works
 
 ```mermaid
 flowchart LR
@@ -210,7 +210,7 @@ Not applicable until built.
 | A6 | Link existing `DGW_ACCOUNTS` and P2P-Web accounts; move home |
 | A7 | Other gateway languages; protocol vectors for tokens and copies |
 
-## 9. Choices for the maintainer
+## 9. Choices for the maintainer (answered 2026-11-17: the recommended option, A, for all six)
 
 | # | Question | Options (recommended first) |
 |---|---|---|

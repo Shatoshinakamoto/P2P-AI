@@ -228,5 +228,5 @@ Recommendation: give this its own design thread and ADR after the IDE's first ph
 the hub and the web app, not just the IDE.
 
 **Update 2026-11-17:** the design is now [features/universal-accounts-design.md](../features/universal-accounts-design.md)
-(ADR-030, proposed), with choices U1 to U6 for the maintainer.
+(ADR-030, accepted 2026-11-17 with the recommended answers to U1 to U6).
 
