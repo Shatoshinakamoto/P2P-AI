@@ -47,7 +47,8 @@ DIAL_TIMEOUT_S = 15.0  # per relay: TCP connect, TLS handshake and the answer (G
 IDLE_TIMEOUT_S = 300.0  # a spliced connection silent this long in both directions is closed (Go Splice)
 
 _GATEWAY_ID = re.compile(r"^[0-9a-f]{40}$")
-_ERR_CODE = re.compile(r"^[a-z_]{1,32}$")
+ERR_CODE = re.compile(r"^[a-z_]{1,32}$")  # relay error codes; anything else is shown as "unknown"
+_ERR_CODE = ERR_CODE
 
 
 class ReachError(ValueError):
@@ -60,6 +61,11 @@ class RelayRefused(OSError):
     def __init__(self, code):
         super().__init__(f"relay refused the dial: {code}")
         self.code = code
+
+
+def relay_name(gateway_id):
+    """The host name nodes dial for a gateway reached through a relay (also the QUIC server name)."""
+    return gateway_id + REACH_SUFFIX
 
 
 def parse_relay_name(host):
@@ -127,7 +133,30 @@ def parse_relay_url(raw, allow_private=False):
     return host, port
 
 
-DEFAULTS = {"relays": [], "ca_file": "", "allow_private_relay": False}
+#: ``punch``: try a direct QUIC path after the first relayed connection (part 2, reach_quic.py; needs aioquic, else the
+#: relay is used and the log says so). ``rendezvous``: HTTPS rendezvous services for the punch signaling (0-4).
+#: ``stun``: extra STUN servers ``host:port`` (0-4); the relays are always STUN servers too.
+DEFAULTS = {"relays": [], "ca_file": "", "allow_private_relay": False, "punch": True, "rendezvous": [], "stun": []}
+
+
+def parse_stun(raw):
+    """``(host, port)`` for a STUN server ``host:port`` (a name or IPv4 address, port 1-65535). Raises ReachError.
+
+    Security: an allow-list of characters, so no URL or option can hide in it (CWE-20); a literal address must be
+    public (CWE-918)."""
+    if not isinstance(raw, str) or not re.match(r"^[A-Za-z0-9.-]{1,253}:[0-9]{1,5}$", raw):
+        raise ReachError("reach.stun entries must be host:port")
+    host, _, port = raw.rpartition(":")
+    p = int(port)
+    if not 1 <= p <= 65535:
+        raise ReachError("bad STUN port")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and not _addr_allowed(ip, False):
+        raise ReachError("STUN address not allowed")
+    return host.lower(), p
 
 
 def validate(block, gateway_url):
@@ -146,6 +175,12 @@ def validate(block, gateway_url):
         raise ReachError("reach must be an object")
     b = dict(DEFAULTS, **block)
     relays, ca, allow = b["relays"], b["ca_file"], b["allow_private_relay"]
+    punch, rvs, stun = b["punch"], b["rendezvous"], b["stun"]
+    if not isinstance(punch, bool):
+        raise ReachError("reach.punch must be true or false")
+    for name, v in (("rendezvous", rvs), ("stun", stun)):
+        if not isinstance(v, list) or len(v) > MAX_RELAYS:
+            raise ReachError(f"reach.{name} must be a list of at most {MAX_RELAYS} entries")
     if not isinstance(relays, list) or len(relays) > MAX_RELAYS:
         raise ReachError(f"reach.relays must be a list of at most {MAX_RELAYS} https URLs")
     if not isinstance(allow, bool):
@@ -158,12 +193,25 @@ def validate(block, gateway_url):
         if ep in seen:
             raise ReachError("reach.relays has a duplicate")
         seen.append(ep)
-    if not seen:
+    rv_seen = []
+    for r in rvs:
+        ep = parse_relay_url(r, allow)  # the same URL rules as a relay (Go ParseRendezvousURL)
+        if ep in rv_seen:
+            raise ReachError("reach.rendezvous has a duplicate")
+        rv_seen.append(ep)
+    for s in stun:
+        parse_stun(s)
+    if not seen and not rv_seen:
+        if stun:
+            raise ReachError("reach.stun needs reach.relays or reach.rendezvous")
         return dict(DEFAULTS)
+    if not seen and (not punch or not stun):
+        # Go's dial rule: without a relay the direct path is the only one, so it needs punching and a STUN server.
+        raise ReachError("without reach.relays, reach.punch and at least one reach.stun server are needed")
     gid, port = gateway_target(gateway_url)
     if gid is None:
         raise ReachError("reach.relays needs gateway_url https://<gateway id>.reach.p2p-ai.invalid:PORT")
-    b["relays"] = list(relays)
+    b["relays"], b["rendezvous"], b["stun"] = list(relays), list(rvs), list(stun)
     return b
 
 
@@ -185,11 +233,11 @@ def relay_context(ca_file=""):
     return ctx
 
 
-def _read_line(sock):
-    """Read one ``\\n``-terminated line of at most MAX_LINE bytes, one byte at a time so that no byte after the line
+def read_line(sock, maximum=MAX_LINE):
+    """Read one ``\\n``-terminated line of at most ``maximum`` bytes, one byte at a time so that no byte after the line
     (the start of the gateway's inner TLS) is consumed. Raises OSError on a long line or an early close (CWE-400)."""
     buf = bytearray()
-    while len(buf) <= MAX_LINE:
+    while len(buf) <= maximum:
         ch = sock.recv(1)
         if not ch:
             raise OSError("relay closed the connection")
@@ -197,6 +245,24 @@ def _read_line(sock):
             return buf.decode("ascii", "replace")
         buf += ch
     raise OSError("relay answer too long")
+
+
+_read_line = read_line
+
+
+def open_tls(relay, ctx, timeout):
+    """A verified TLS connection to a relay ``(host, port[, tls name])`` with ``timeout`` set (CWE-295).
+
+    The third element is TEST ONLY (a loopback address with the certificate's name); configs never set it."""
+    name = relay[2] if len(relay) > 2 else relay[0]
+    raw = socket.create_connection((relay[0], relay[1]), timeout=timeout)
+    try:
+        s = ctx.wrap_socket(raw, server_hostname=name)
+    except BaseException:
+        raw.close()
+        raise
+    s.settimeout(timeout)
+    return s
 
 
 def dial_via(relay, ctx, gateway_id, port, timeout=DIAL_TIMEOUT_S):
@@ -212,14 +278,8 @@ def dial_via(relay, ctx, gateway_id, port, timeout=DIAL_TIMEOUT_S):
     """
     if not _GATEWAY_ID.match(gateway_id) or not 1 <= port <= 65535:
         raise ValueError("bad gateway id or port")
-    raw = socket.create_connection(relay, timeout=timeout)
+    s = open_tls(relay, ctx, timeout)
     try:
-        s = ctx.wrap_socket(raw, server_hostname=relay[0])
-    except BaseException:
-        raw.close()
-        raise
-    try:
-        s.settimeout(timeout)
         s.sendall(f"DIAL {gateway_id} {port}\n".encode("ascii"))
         line = _read_line(s)
         if line != "OK":
@@ -278,16 +338,22 @@ class RelayForwarder:
 
     :param gateway_id: the 40-hex id from the relay name.
     :param port: the gateway port to reach (1-65535).
-    :param relays: a list of ``(host, port)`` from :func:`parse_relay_url`, tried in order.
+    :param relays: a list of ``(host, port)`` from :func:`parse_relay_url`, tried in order (0 to 4; none means
+        rendezvous only, so ``punch`` is then required).
     :param ctx: TLS context for the relays (:func:`relay_context`).
+    :param punch: None, or a ``reach_quic.PunchDialer`` for the direct QUIC path (part 2). With relays, the first
+        relayed connection starts a background punch and later connections use QUIC while it is up; without relays,
+        every connection waits for the punch.
 
     Call :meth:`start` to get the loopback ``(host, port)`` for ``httpx.Http(dial=...)`` and :meth:`stop` on shutdown.
     """
 
-    def __init__(self, gateway_id, port, relays, ctx, timeout=DIAL_TIMEOUT_S):
-        if not _GATEWAY_ID.match(gateway_id) or not 1 <= port <= 65535 or not 1 <= len(relays) <= MAX_RELAYS:
+    def __init__(self, gateway_id, port, relays, ctx, timeout=DIAL_TIMEOUT_S, punch=None):
+        if not _GATEWAY_ID.match(gateway_id) or not 1 <= port <= 65535 or len(relays) > MAX_RELAYS or \
+                (not relays and punch is None):
             raise ValueError("bad gateway id, port or relays")
         self.gateway_id, self.port, self.relays, self.ctx, self.timeout = gateway_id, port, list(relays), ctx, timeout
+        self.punch = punch
         self._sem = threading.BoundedSemaphore(MAX_LOCAL_CONNS)
         self._stop = threading.Event()
         self._ln = None
@@ -295,20 +361,33 @@ class RelayForwarder:
 
     @classmethod
     def from_config(cls, gateway_url, block):
-        """Build from a validated config, or return None when ``block`` lists no relay."""
-        if not block.get("relays"):
+        """Build from a validated config, or return None when ``block`` lists no relay and no rendezvous."""
+        if not block.get("relays") and not block.get("rendezvous"):
             return None
         gid, port = gateway_target(gateway_url)
-        relays = [parse_relay_url(r, block["allow_private_relay"]) for r in block["relays"]]
-        return cls(gid, port, relays, relay_context(block.get("ca_file", "")))
+        allow = block.get("allow_private_relay", False)
+        relays = [parse_relay_url(r, allow) for r in block.get("relays", [])]
+        ctx = relay_context(block.get("ca_file", ""))
+        punch = None
+        if block.get("punch", True):
+            from . import reach_quic  # lazy: aioquic is optional
+            if reach_quic.available():
+                punch = reach_quic.PunchDialer(gid, relays, ctx,
+                                               rendezvous=[parse_relay_url(r, allow) for r in block.get("rendezvous", [])],
+                                               stun=[parse_stun(s) for s in block.get("stun", [])])
+            elif relays:
+                log.warning("reach: aioquic is not installed, so no direct path is tried; the relay carries everything")
+            else:
+                raise ReachError("reach without relays needs the punch, and aioquic is not installed")
+        return cls(gid, port, relays, ctx, punch=punch)
 
-    def start(self):
-        """Listen on 127.0.0.1 (a random free port) and return ``("127.0.0.1", port)``.
+    def start(self, port=0):
+        """Listen on 127.0.0.1 (``port``, default a random free one) and return ``("127.0.0.1", port)``.
 
         Security: loopback only, so nothing on the LAN can use this computer as a way into the relay (CWE-441).
         """
         ln = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        ln.bind(("127.0.0.1", 0))
+        ln.bind(("127.0.0.1", int(port)))
         ln.listen(16)
         ln.settimeout(0.5)  # so stop() is seen within half a second
         self._ln = ln
@@ -321,6 +400,8 @@ class RelayForwarder:
     def stop(self):
         """Stop accepting; connections already spliced end with their peers or the idle limit."""
         self._stop.set()
+        if self.punch is not None:
+            self.punch.close()
         if self._ln is not None:
             try:
                 self._ln.close()
@@ -357,6 +438,21 @@ class RelayForwarder:
         start = time.monotonic()
         try:
             c.settimeout(None)
+            p = self.punch
+            if p is not None:
+                if not self.relays:
+                    p.punch_now()  # rendezvous only: the direct path is the only one
+                got = p.splice(c, self.port)
+                if got is not None:
+                    self.stats["ok"] += 1
+                    log.info("p2preach dial outcome=ok path=quic bytes_up=%d bytes_down=%d ms=%d", got[0], got[1],
+                             int((time.monotonic() - start) * 1000))
+                    return
+                if not self.relays:
+                    self.stats["failed"] += 1
+                    log.warning("p2preach dial outcome=failed err=no_direct_path")
+                    c.close()
+                    return
             try:
                 rc = self.dial()
             except (OSError, ssl.SSLError) as e:
@@ -367,6 +463,8 @@ class RelayForwarder:
                 c.close()
                 return
             self.stats["ok"] += 1
+            if p is not None:
+                p.maybe_punch()  # relay first, upgrade in the background (design 4.4)
             up, down = splice(c, rc)
             log.info("p2preach dial outcome=ok path=relay bytes_up=%d bytes_down=%d ms=%d", up, down,
                      int((time.monotonic() - start) * 1000))

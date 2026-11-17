@@ -15,6 +15,10 @@ Scenarios (each from a clean stack):
                     first connection must already go over the punched QUIC path.
     rendezvous-dir  the same with the TypeScript discovery directory as the rendezvous (DIRECTORY_REACH_RENDEZVOUS=on),
                     which proves the Go agents and the TypeScript server speak the same protocol.
+    python-cone, python-symmetric  ADR-026 phase 2b, overlay deploy/compose.punch-python.yml: agent-b is the Python
+                    node's own dialer (p2pnode/reach.py + reach_quic.py with aioquic) instead of `p2preach dial`; the
+                    relay and the gateway agent stay Go. The same checks as cone and symmetric (interop through two
+                    real NATs).
 
 Inputs: the checkout (images are built from it unless --no-build), Docker with Compose 2.24+, --scenario, --out.
 Outputs: PASS/FAIL lines and a summary; with --out, each scenario's container logs and summary.json.
@@ -41,6 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
 RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
 PM_COMPOSE = ROOT / "deploy" / "compose.punch-portmap.yml"
+PY_COMPOSE = ROOT / "deploy" / "compose.punch-python.yml"
 # Rendezvous scenarios: (service, URL). Fixed values (no user input reaches Compose, CWE-78).
 RV_SCENARIOS = {"rendezvous": ("rendezvous", "https://rv.test:8444/"), "rendezvous-dir": ("directory", "https://dir.test:8787/")}
 PROJECT = "p2p-punch-test"
@@ -52,11 +57,14 @@ class Run:
 
     def __init__(self, scenario: str, build: bool):
         self.scenario, self.build = scenario, build
+        # python-<base>: the base scenario with the Python node's dialer as agent-b (phase 2b).
+        self.base = scenario.removeprefix("python-")
         self.env = {**os.environ, "PUNCH_TEST_ID": "0" * 40,
-                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario in ("symmetric", "portmap") else "",
+                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if self.base in ("symmetric", "portmap") else "",
                     "PUNCH_TEST_RV": RV_SCENARIOS.get(scenario, ("", "https://rv.test:8444/"))[1]}
         self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else []) + \
-            (["-f", str(PM_COMPOSE)] if scenario == "portmap" else [])
+            (["-f", str(PM_COMPOSE)] if scenario == "portmap" else []) + \
+            (["-f", str(PY_COMPOSE)] if scenario.startswith("python-") else [])
         self.passed, self.failed, self.checks = 0, 0, []
 
     def dc(self, *a: str, timeout: int = 600) -> subprocess.CompletedProcess:
@@ -132,7 +140,7 @@ def scenario(name: str, args) -> Run:
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
-        if name in ("cone", "portmap"):
+        if run.base in ("cone", "portmap"):
             run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=ok", 20),
                       "the punch through both NATs succeeded" + (" (NAT B symmetric)" if name == "portmap" else ""))
             ok, took = run.fetch()
@@ -225,7 +233,8 @@ def rendezvous_checks(run: Run, name: str, gid: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "portmap", "all"), default="both")
+    ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "portmap",
+                                                 "python-cone", "python-symmetric", "python", "all"), default="both")
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
@@ -234,7 +243,8 @@ def main() -> int:
     if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
         print("docker compose is required", file=sys.stderr)
         return 2
-    sets = {"both": ("cone", "symmetric"), "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap")}
+    sets = {"both": ("cone", "symmetric"), "python": ("python-cone", "python-symmetric"),
+            "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap", "python-cone", "python-symmetric")}
     runs = [scenario(s, args) for s in sets.get(args.scenario, (args.scenario,))]
     passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)
     print(f"punch-nat-e2e: {passed} passed, {failed} failed")
