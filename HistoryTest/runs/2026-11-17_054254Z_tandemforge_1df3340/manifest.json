@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a2d24ca05c1421cb2e2f3509701d03a3ef241b70e1846adefb330dae530eae5",
+   "size": 1990
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b0f757d6bdce74b244017bb3c3bd807faf5b0eaf84c2516fc91e027e54417bc2",
+   "size": 130
+  },
+  "logs/gwcheck/gateways-bottom.png": {
+   "sha256": "e7ac5bf98124340b9cf7fb374ab6e5eb8c6dfb4ceb208480d1432703f8287977",
+   "size": 180959
+  },
+  "logs/gwcheck/gateways-top.png": {
+   "sha256": "25cc1fe1abaf2fae04ccff9b531453c558f6756da0ba3eb6cdc2fa706c8c7b03",
+   "size": 199523
+  },
+  "logs/gwcheck/gwshot.cjs": {
+   "sha256": "e24b4544ec314817c0da22263c4493ad8c34bf546d0ac52fe513f141a2a64b94",
+   "size": 1067
+  },
+  "logs/gwcheck/playwright-output.txt": {
+   "sha256": "850054dfe0c128d17e1b183103716b5a8db6379aa36535af8ffb8d874e5724c1",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "56fd0fec338c308c7d9c7e0560d9b67fde28c6222102ad874c170a52ee1c3191",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00f2b2edfc926b02c85629fa4ec62b41bc225567a1c9dc0e1ed55f53eca19655",
+  "run_id": "2026-11-17_054208Z_tandemforge_1df3340"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "2026-11-17T05:42:54Z",
+  "commit": "1df3340",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:42:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_054254Z_tandemforge_1df3340",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "client-discovery-C2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "scratchpad/gwcheck",
+  "title": "Browser check of the P2P-AI gateways page",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

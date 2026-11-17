@@ -1,3 +1,21 @@
+## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
+
+Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.
+
+### Added
+- TandemForge's new **P2P-AI gateways** page and `/api/p2pai/connections/*`: connections added from discovery
+  (`discover_clients`, pinned gateway key), on this computer or network, or by address; one owner-only key each;
+  trust labels `mine`, `local`, `public`; consent off by default, plus an acknowledgement for public gateways.
+  TandemForge vendors the Python node at `429f874`.
+
+### Security
+- SECURITY-LOG 2026-11-17 (gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 873 passed, 6 skipped](../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md),
+  [Semgrep, fail on one triaged false positive in an unchanged line](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md),
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md), [browser check](../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md).
+
 ## 2026-11-17 - Python node lists gateways open to users (ADR-028 C2)
 
 ### Added
