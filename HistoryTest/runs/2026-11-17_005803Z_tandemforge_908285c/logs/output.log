@@ -1,0 +1,23 @@
+PASS gateway A started (exec on, host runners not accepted)
+PASS execution policy saved (one interpreter allowed)
+PASS OS sandbox self-test passes on this machine (namespaces=True abi=7)
+PASS start without the code confirmation is refused
+PASS node started with the host runner (host-os)
+PASS gateway A sees the node attached
+PASS operator approved the peer id (HTTP 200)
+PASS gateway A sends no job to a host-os runner (HTTP 503)
+PASS gateway A logged why
+PASS gateway B started with GATEWAY_ACCEPT_HOST_RUNNERS
+PASS node attached again (approved peer id)
+PASS gateway lists the peer's isolation as host-os
+PASS gateway B runs the job on the TandemForge host runner (HTTP 200 status=failed)
+PASS step 1 ran and printed (hello from the host runner {"ssh_key": "refused", "net": "refused"}
+)
+PASS the job could not read the SSH key
+PASS the job could not reach the network
+PASS the shell step was refused by the policy
+PASS output archive came back through the gateway (['out/result.json'])
+PASS audit log has the job and both steps
+PASS no secret in the node status
+PASS node and runner stopped
+work folder: <tmp>/tf-node-e2e-2lnf04j4

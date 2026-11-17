@@ -59,6 +59,29 @@ Phase R1 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop
 ### Tests
 - Cloud: type check, 10 view tests, build, `npm audit` ([run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)); UI smoke test 20 of 20 ([run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). PC: full build, view tests 10/10, audit 0, clippy, cargo test 4/4, release exe ([run](../HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)); real window checked, 7 of 7 ([run](../HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 
+## 2026-11-17 - Gateways decide whether host runners get code; TandemForge runs jobs (ADR-028 phase 4)
+
+Pheonix's go for phase 4 (2026-11-16, "You can continue work in the background"). The host runner is in the
+TandemForge repository; this repository gets the gateway side.
+
+### Added
+- Go gateway: the sandbox record's `isolation` (NODE-SPEC section 3) is read and enforced. `container` (or no field)
+  as before; `host-os` only with `GATEWAY_ACCEPT_HOST_RUNNERS`; `policy-only` (which must report `network: "host"`)
+  only with `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` as well; code with origin `public_network` reaches either only with
+  `GATEWAY_PUBLIC_HOST_CODE`. All three default to off; the narrower two refuse to start without the first. An unknown
+  isolation makes the record invalid. A peer whose runner is not accepted is treated as having no runner.
+- `GET /v1/peers/capabilities` lists each runner's `isolation`; the admin settings page lists the three switches.
+
+### Tests
+- Go gateway suite, every package ok, with `host_runner_test.go` ([run](../HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md)).
+- TandemForge `908285c`: suite 719 passed, 5 skipped ([run](../HistoryTest/runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md));
+  host runner and OS sandbox escape tests as an ordinary user, 168 passed, 1 skipped ([run](../HistoryTest/runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md));
+  end to end through this gateway, 21 of 21 checks ([run](../HistoryTest/runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md)).
+
+### Documentation
+- Design page phase 4 built, with its limitations; NODE-SPEC section 3 says who sends `isolation`;
+  [configuration/gateway-compose.md](configuration/gateway-compose.md) documents the three switches.
+
 ## 2026-11-16 - TandemForge finds gateways and reaches gateways behind NAT (ADR-028 phase 3)
 
 Pheonix's "Continue" of 2026-11-16. The code is in the TandemForge repository; it vendors the Python node from

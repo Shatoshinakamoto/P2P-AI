@@ -78,7 +78,8 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 `workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
-The record may carry `isolation` (added 2026-11-16, ADR-028; no runner sends it yet): `container` (a container with no
+The record may carry `isolation` (added 2026-11-16, ADR-028; TandemForge's host runner sends `host-os` or `policy-only`
+since 2026-11-17, and the Go gateway enforces the rules below): `container` (a container with no
 network, read-only root, no capabilities, non-root, cgroup limits; a record without the field means `container`),
 `host-os` (a host runner inside an OS sandbox whose self-test passed) or `policy-only` (a host runner with command
 lists and path checks only, which must report `network: "host"`). Any other value makes the record invalid, and the

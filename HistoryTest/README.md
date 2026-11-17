@@ -154,6 +154,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-17 01:37:06 | desktop | `02be839` | pass | [UI smoke 32/32 after the fixes from the R2 window check](runs/2026-11-17_013706Z_desktop_02be839/RUN.md) |
 | 2026-11-17 01:33:00 | desktop | `32443b5` | partial | [Desktop app R2: real window check of every R2 page on the PC](runs/2026-11-17_013300Z_desktop_32443b5/RUN.md) |
+| 2026-11-17 00:58:03 | tandemforge | `908285c` | pass | [Host runner end to end through a real P2P-AI gateway (ADR-0006 phase 4)](runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md) |
+| 2026-11-17 00:57:33 | tandemforge | `908285c` | pass | [Host runner tests as an ordinary user: OS sandbox escape tests (ADR-0006 phase 4)](runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md) |
+| 2026-11-17 00:56:13 | tandemforge | `908285c` | pass | [TandemForge suite with the host runner (ADR-0006 phase 4), as root](runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md) |
+| 2026-11-17 00:54:28 | gateway | `078432e` | pass | [Go gateway suite with the host runner switches (ADR-028 phase 4)](runs/2026-11-17_005428Z_gateway_078432e/RUN.md) |
 | 2026-11-17 00:45:54 | desktop | `32443b5` | pass | [Desktop app R2 slice 3 (five new gateway pages): full PC build](runs/2026-11-17_004554Z_desktop_32443b5/RUN.md) |
 | 2026-11-17 00:44:54 | desktop | `32443b5` | pass | [Desktop view tests, build and UI smoke 32/32 with the five new gateway pages (R2 slice 3)](runs/2026-11-17_004454Z_desktop_32443b5/RUN.md) |
 | 2026-11-17 00:44:44 | desktop | `32443b5` | pass | [Desktop core tests and clippy with the insight module (R2 slice 3)](runs/2026-11-17_004444Z_desktop_32443b5/RUN.md) |
