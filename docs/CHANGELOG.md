@@ -1,3 +1,30 @@
+## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
+
+Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),
+[features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- `p2preach` 0.3.0: a direct QUIC path between the node's agent and the gateway's agent through both NATs (UDP hole
+  punching). The first connection uses the relay; the punch runs in the background and new connections use QUIC when
+  it works; symmetric NATs and blocked UDP stay on the relay. Signaling rides the relay connection (`PUNCH`, a signed
+  answer with the gateway's QUIC certificate). `relay --stun` (STUN on the relay's port, on), `serve --punch`,
+  `--punch-bind`, `dial --punch` (on). p2pegress: `P2P_EGRESS_REACH_PUNCH` (on), so volunteer nodes punch too.
+- `deploy/compose.punch-test.yml`, `deploy/Dockerfile.punch-test` and `scripts/punch_nat_e2e.py` (TEST ONLY): two NAT
+  routers in containers; cone pair punches (17 ms), symmetric pair falls back, 22 of 22 on the Windows PC
+  ([run](../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)).
+- Dependency: `github.com/quic-go/quic-go` v0.65.0 with `golang.org/x/crypto` v0.59.0, `x/net` v0.62.0, `x/sys`
+  v0.50.0 (OSV, govulncheck and KEV checked 2026-11-17).
+
+### Fixed
+- Relay: the 10 s handshake deadline also covered the wait for a gateway's data connection, so the relay's
+  `ERR timeout` answer was cut mid-record and the dialer saw `tls: bad record MAC`. The wait now has its own deadline
+  (`RelayConfig.HandshakeWait`, test `TestRelayAnswersTimeoutCleanly`).
+
+### Tests
+- Cloud: punch upgrade, fallback, forged answers, candidate rules, relay and gateway refusals, race detector, whole
+  module, govulncheck ([run](../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md); the run before it failed
+  only in its own Python step, see its notes).
+
 ## 2026-11-17 - A full node join through a relay (ADR-026)
 
 Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside phase 2. Guides:

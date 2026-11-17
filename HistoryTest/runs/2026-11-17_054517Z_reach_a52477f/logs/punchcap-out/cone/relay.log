@@ -1,0 +1,5 @@
+relay-1  | 2026/11/17 05:41:23 p2preach 0.3.0: relay relay.test on [::]:8443 (STUN true)
+relay-1  | 2026/11/17 05:41:23 reach relay kind=register gateway=77c5bde57a58bbd50f82c2a7cfd40d43f0c59440 outcome=ok
+relay-1  | 2026/11/17 05:41:26 reach relay kind=punch gateway=77c5bde57a58bbd50f82c2a7cfd40d43f0c59440 outcome=ok
+relay-1  | 2026/11/17 05:41:26 reach relay kind=dial gateway=77c5bde57a58bbd50f82c2a7cfd40d43f0c59440 outcome=ok bytes_up=95 bytes_down=4194497 ms=25
+relay-1  | 2026/11/17 05:41:48 reach relay kind=dial gateway=77c5bde57a58bbd50f82c2a7cfd40d43f0c59440 outcome=ok bytes_up=95 bytes_down=4194497 ms=16

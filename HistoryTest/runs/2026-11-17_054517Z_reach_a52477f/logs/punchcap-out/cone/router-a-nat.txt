@@ -1,0 +1,61 @@
+Chain POSTROUTING (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 DOCKER_POSTROUTING  all  --  *      *       0.0.0.0/0            127.0.0.11          
+       5      257 MASQUERADE  all  --  *      *       [REDACTED:private-ip]/24         198.18.0.0/24       
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+conntrack v1.4.9 (conntrack-tools): 0 flow entries have been shown.
+tcpdump: WARNING: any: That device doesn't support promiscuous mode
+(Promiscuous mode not supported on the "any" device)
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 262144 bytes
+05:41:26.706196 eth0  In  IP 10.81.1.10.49726 > 198.18.0.10.8443: UDP, length 20
+05:41:26.706203 eth1  Out IP 198.18.0.21.49726 > 198.18.0.10.8443: UDP, length 20
+05:41:26.706362 eth1  In  IP 198.18.0.10.8443 > 198.18.0.21.49726: UDP, length 32
+05:41:26.706365 eth0  Out IP 198.18.0.10.8443 > 10.81.1.10.49726: UDP, length 32
+05:41:26.707496 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:26.707537 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:26.708361 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:26.708987 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:26.709088 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:26.910114 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:26.910219 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:26.958904 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:26.958919 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:26.959539 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:27.209601 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.209612 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.210120 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:27.310547 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:27.310611 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:27.460233 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.460246 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.461006 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:27.710922 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.710933 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.711583 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:27.961589 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.961601 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:27.962160 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:28.111712 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:28.111794 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:28.212233 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.212247 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.213138 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:28.462888 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.462901 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.463722 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:28.713513 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.713525 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.714223 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:28.964218 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.964231 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:28.964844 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:29.214890 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:29.214901 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:29.215394 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:29.465501 eth0  In  IP 10.81.1.10.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:29.465512 eth1  Out IP 198.18.0.21.49726 > 198.18.0.22.33364: UDP, length 1
+05:41:29.465895 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1
+05:41:29.712606 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280
+05:41:29.712683 eth1  In  IP 198.18.0.22.65312 > 198.18.0.21.49726: UDP, length 1280

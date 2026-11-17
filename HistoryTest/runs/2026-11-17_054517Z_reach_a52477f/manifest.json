@@ -1,0 +1,97 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ba025a9564aef37e4cda9382b7c2adf0e0273716ec4e3cf2880ddc327ecacc8",
+   "size": 3210
+  },
+  "artifacts/punchcap.ps1": {
+   "sha256": "59a2ff1067f968c9d6b4643ca8210315a932f25d9661584609b9e7083273fab6",
+   "size": 483
+  },
+  "command.txt": {
+   "sha256": "ab1107fb6ad16fec6e2ea7691d5b0b9e113c0ad7002edf506f30c7067a677826",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "85649f3b6b8b1c98c9365e975201becd5a63ac00f47cf99caa34790db10305e8",
+   "size": 126
+  },
+  "logs/punchcap-out/cone/agent-a.log": {
+   "sha256": "47e422934604e3f433951f5f52da6b4a8239f540d3819ec7b03f305336ce9993",
+   "size": 649
+  },
+  "logs/punchcap-out/cone/agent-b.log": {
+   "sha256": "aa7544cd3cf83a559d2a59446321f32e2a595d4ce93bdad430c0768f492372c7",
+   "size": 610
+  },
+  "logs/punchcap-out/cone/relay.log": {
+   "sha256": "c51bdb6262eeafef338e2c1573ff57d0f68d2567de1471b949db6a8df2daa4a6",
+   "size": 625
+  },
+  "logs/punchcap-out/cone/router-a-nat.txt": {
+   "sha256": "a5a60fba1bcd4ae000d2719e8850cf1539b9601bee810795aa7cd91eb767aa4d",
+   "size": 5035
+  },
+  "logs/punchcap-out/cone/router-b-nat.txt": {
+   "sha256": "7c7dab6c1b47240310a55a5eda1a98c35ba6e5ee633263d13f251b9553bc7330",
+   "size": 5885
+  },
+  "logs/punchcap-out/summary.json": {
+   "sha256": "0efbbb70c7e561b9fd3dba00ec4e8e8bb06ea9dbfaa3342ccdaddce4e4264012",
+   "size": 1245
+  },
+  "logs/punchcap.txt": {
+   "sha256": "99dae994f8912f2265a8ceb4d62a6d4c0d4e30b7ab4ad40a9c77629bc928ad4c",
+   "size": 1530
+  },
+  "results/summary.json": {
+   "sha256": "0efbbb70c7e561b9fd3dba00ec4e8e8bb06ea9dbfaa3342ccdaddce4e4264012",
+   "size": 1245
+  },
+  "results/summary.txt": {
+   "sha256": "6c8c24021329aee0f3caa2232f66cfd247c214e9e75cd05360965c8764141256",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0dfabab5eccb9e416163931fe5a69b61f219ccc46da0566a30ba8ef3379a1feb",
+  "run_id": "2026-11-17_051849Z_reach_2441246"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T05:45:17Z",
+  "commit": "a52477f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:45:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_054517Z_reach_a52477f",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {
+   "logs/punchcap-out/cone/router-a-nat.txt": {
+    "private-ip": 1
+   },
+   "logs/punchcap-out/cone/router-b-nat.txt": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Two-NAT hole punching test, cone scenario with packet capture: punch missed (test routers without a firewall)",
+  "verdict": "fail",
+  "verdict_reason": "the punch failed; the cause is the test routers, fixed in the next run"
+ },
+ "schema": 1
+}
