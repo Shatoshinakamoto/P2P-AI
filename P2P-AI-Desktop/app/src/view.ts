@@ -45,7 +45,7 @@ export const PAGES: readonly PageDef[] = [
   { id: "gwsettings", label: "Gateway settings", gatewayOnly: true, bottom: false, built: true, sub: "Every gateway setting with its default, range and help, the presets, and a check for a planned change." },
   { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: false, sub: "Everything the gateway asked of this computer, or every job and admin event, newest first." },
   { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
-  { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: false, sub: "Models loaded, size against your disk limit, pulls in progress and digest checks." },
+  { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: true, sub: "The models this computer's node serves, what Ollama holds on disk with sizes and digests, and what is in memory now." },
   { id: "nodes", label: "Nodes and join files", gatewayOnly: true, bottom: false, built: true, sub: "Invite volunteers, then approve or revoke the nodes that attach." },
   { id: "keys", label: "API keys for people", gatewayOnly: true, bottom: false, built: true, sub: "Keys for the people who send prompts to your gateway." },
   { id: "audit", label: "Audit log", gatewayOnly: true, bottom: false, built: true, sub: "Every admin change and every refused admin request: when, what, which key, from where." },
@@ -135,6 +135,16 @@ export function compact(n: number): string {
   if (a < 1000) return String(Math.round(n));
   if (a < 1e6) return `${(n / 1e3).toFixed(a < 1e4 ? 1 : 0)}k`;
   return `${(n / 1e6).toFixed(1)}M`;
+}
+
+/** Bytes as a short size: 512 B, 4.7 GB (decimal units, as Ollama shows them), or "-" when unknown. */
+export function bytesText(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return "-";
+  const units = ["B", "kB", "MB", "GB", "TB"];
+  let v = n;
+  let i = 0;
+  while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
+  return i === 0 ? `${Math.round(v)} B` : `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
 /** Unix seconds as local "YYYY-MM-DD HH:MM:SS", or "-" for 0. */

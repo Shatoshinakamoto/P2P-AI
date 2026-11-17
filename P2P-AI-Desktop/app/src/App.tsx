@@ -25,6 +25,7 @@ import { NodesPage } from "./pages/Nodes.tsx";
 import { KeysPage } from "./pages/Keys.tsx";
 import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
 import { ContainersPage } from "./pages/Containers.tsx";
+import { ModelsPage } from "./pages/Models.tsx";
 import { AuditPage, CatalogPage, JobsPage, OverviewPage, ToolsPage } from "./pages/Gateway.tsx";
 import { AgentRunsPage, ExperimentalPage, ExplainPage, FederationPage, GatewaySettingsPage, MissionsPage } from "./pages/Insight.tsx";
 
@@ -155,6 +156,7 @@ function Shell() {
         {shown === "home" && <HomePage key={composeRuns} go={go} />}
         {shown === "settings" && <SettingsPage pref={pref} setPref={setPref} />}
         {shown === "containers" && <ContainersPage />}
+        {shown === "models" && <ModelsPage />}
         {shown === "overview" && <OverviewPage />}
         {shown === "jobs" && <JobsPage />}
         {shown === "audit" && <AuditPage />}

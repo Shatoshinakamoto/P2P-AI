@@ -106,6 +106,17 @@ function mock(optionsText) {
           ["Pulling gateway", "Container p2p-volunteer-gateway-1 Healthy"].forEach((message, index) => cb({ index, message }));
           return { code: 0, output: `${args.action} done` };
         }
+        // This computer's node and its Ollama (redesign R3, Models page): one served model on disk and in memory, one
+        // model on disk that is not served, one served model not downloaded yet, and a hostile name.
+        case "local_node": return {
+          node: { peer_id: "p-9f21c0", mode: "inference", registered: true, version: "0.9.0", cpu_cores: 16, ram_gb: 8,
+            gpus: [{ vendor: "nvidia", model: "RTX <b>4090</b>", vram_gb: 24, vram_free_gb: 18.5, util_pct: 37, temp_c: 61 }],
+            loaded: ["qwen2.5:7b"], counters: [{ name: "jobs_done", n: 12 }, { name: "jobs_rejected", n: 1 }], active_jobs: 1 },
+          node_error: "", served: ["qwen2.5:7b", "llama3.2:3b"],
+          models: [
+            { name: "qwen2.5:7b", size_bytes: 4683087332, digest: "a".repeat(64), modified_at: "2026-11-15T10:00:00Z", family: "qwen2", parameter_size: "7.6B", quantization: "Q4_K_M" },
+            { name: "<script>x</script>:1b", size_bytes: 1300000000, digest: "", modified_at: "", family: "", parameter_size: "", quantization: "" }],
+          running: [{ name: "qwen2.5:7b", size_bytes: 5200000000, vram_bytes: 5200000000, expires_at: "" }], models_error: "" };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -303,6 +314,20 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Import" }).click();
     assert.match(await notice(), /Join file imported/);
     assert.ok(!JSON.stringify(await calls()).includes("token-secret"), "no token in the page");
+  });
+  await check(`${scheme}: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3)`, async () => {
+    await page.getByRole("button", { name: "Models" }).click();
+    const t = page.getByRole("table", { name: "Models in Ollama" });
+    await t.getByRole("row", { name: /qwen2\.5:7b/ }).getByText("in memory, 5.2 GB VRAM").waitFor();
+    await t.getByRole("row", { name: /qwen2\.5:7b/ }).getByText("loaded").waitFor();
+    await t.getByRole("row", { name: /script/ }).getByText("not served").waitFor();
+    await page.getByText("Served but not in Ollama yet:").waitFor();
+    await page.getByText("RTX <b>4090</b>").waitFor();
+    await page.getByText("Joined", { exact: true }).waitFor();
+    // SECURITY: names from model publishers are text, never markup (CWE-79).
+    assert.equal(await page.locator("main script, main b").count(), 0);
+    assert.equal((await calls()).filter((c) => c.cmd === "local_node").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "models-light.png"), fullPage: true });
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
