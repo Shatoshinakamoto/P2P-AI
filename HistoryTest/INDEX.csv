@@ -1126,3 +1126,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_130249Z_gateway_4cfc1f1,2026-11-17T13:02:49Z,gateway,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,Go module full suite after merging main (tracing) into the A2b branch
 2026-11-17_130355Z_distributed-cpp_7d4f082,2026-11-17T13:03:55Z,distributed-cpp,7d4f082,569,cloud container,invalid,,,,"INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+"
 2026-11-17_130439Z_accounts_4cfc1f1,2026-11-17T13:04:39Z,accounts,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,,,,Hub carries accounts e2e on the merged tree (13 checks)
+2026-11-17_131158Z_accounts_2cf072d,2026-11-17T13:11:58Z,accounts,2cf072d,,cloud container,pass,1,0,0,Account service tests with platform-aware owner-only checks; Windows build of the tests
+2026-11-17_131202Z_release_2cf072d,2026-11-17T13:12:02Z,release,2cf072d,,cloud container,pass,,,,release tests with SETUP_ONLY_SANDBOXES
