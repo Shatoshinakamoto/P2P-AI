@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd4648dee3db252466e09017f572ea30e47eab963756a3e67d574c90f6e9adad",
+   "size": 1681
+  },
+  "command.txt": {
+   "sha256": "d5f634df70a95e2c3403bfc0b1f2275dae4e69a756c3df8e44193ec992eea227",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "db1b16e37db6f6d02920efd6a2bf05568f0dde9e597a6d35f0ebf58fa93a908d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "017190ec94599d8d9a1838b028a7191f71f567193272a00e0c33bee2e106e20b",
+   "size": 292
+  },
+  "results/summary.txt": {
+   "sha256": "6f54f302e1eb258b3a09b45461f2da4397d3838fec6ec5d0af093d5a831c84f0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-1qh5rx",
+  "collected_utc": "",
+  "commit": "6e682370cf1622e388c6f02f557f64646f56936d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:43:46Z",
+  "dirty": true,
+  "duration_s": 158.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084346Z_gateway_6e68237",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Let models use sandbox tools (T4)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + full race test suite with MCP exec sessions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

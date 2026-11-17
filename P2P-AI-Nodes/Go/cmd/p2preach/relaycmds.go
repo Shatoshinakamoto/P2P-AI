@@ -13,6 +13,8 @@ package main
 //	    Node side: a loopback listener whose every connection is carried to the gateway through a relay.
 //	serve and dial also take --rendezvous URL[,...] (phase 3b: HTTPS signaling as a fallback, or the only signaling
 //	when no --relay is given) and --stun HOST:PORT[,...] (extra STUN servers; needed without a relay).
+//	serve also takes --portmap off|auto|ROUTER (phase 4: map the punch socket's UDP port on the home router with PCP
+//	or NAT-PMP; off by default).
 //	p2preach rendezvous --cert cert.pem --key key.pem [--listen :8444] [--host name[:port]] [--max-gateways 1024]
 //	                    [--connects-per-min 30]
 //	    Runs a standalone HTTPS rendezvous (the same /v1/reach/* protocol as the hub and the directory).
@@ -241,7 +243,20 @@ func serveCmd(args []string, stderr io.Writer) int {
 		"TLS and the registration still use the URL's name")
 	rvList := fs.String("rendezvous", "", "https URLs of rendezvous services, 0-4 (phase 3b); with no --relay the only signaling")
 	stunList := fs.String("stun", "", "extra STUN servers HOST:PORT, 0-4; required without --relay")
+	portMap := fs.String("portmap", "off", "router port mapping of the punch socket with PCP/NAT-PMP (phase 4): off, auto, "+
+		"or the router's private IPv4 address; needs --punch and the host's own network (not a Docker bridge)")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		return 2
+	}
+	// SECURITY: opt-in (default off, decision Q4a); only a private router is accepted and only the punch socket's own
+	// UDP port is ever mapped, with a short lease deleted on stop (risk R9, CWE-918).
+	pm, err := reach.ParsePortMap(*portMap)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: --portmap:", err)
+		return 2
+	}
+	if pm.IsValid() && !*punch {
+		fmt.Fprintln(stderr, "p2preach: --portmap maps the punch socket, so it needs --punch")
 		return 2
 	}
 	rvs, err := parseRendezvousList(*rvList, *allowPrivate)
@@ -316,7 +331,7 @@ func serveCmd(args []string, stderr io.Writer) int {
 	}
 	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RootCAs: roots, Key: key,
 		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind, Rendezvous: rvs, STUN: stun,
-		Logf: log.Printf}); err != nil {
+		PortMap: pm, Logf: log.Printf}); err != nil {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 2
 	}

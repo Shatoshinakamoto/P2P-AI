@@ -14,9 +14,9 @@ import (
 )
 
 func TestBackendBreakerFailsFastAndRecovers(t *testing.T) {
-	old := breakerProbeEvery
-	breakerProbeEvery = 50 * time.Millisecond
-	t.Cleanup(func() { breakerProbeEvery = old })
+	old := breakerProbeEvery.Load()
+	breakerProbeEvery.Store(int64(50 * time.Millisecond))
+	t.Cleanup(func() { breakerProbeEvery.Store(old) })
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/tags", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"models":[]}`)) })

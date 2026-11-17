@@ -240,6 +240,10 @@ type Config struct {
 	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
 	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
 	MCPEndpoint bool
+	// MCPExec (GATEWAY_MCP_EXEC, default false; mcp_exec_approvals.go) lets MCP sessions opened with
+	// ?access=exec call sandbox tools (run_command, run_tests, ...), each call that runs caller-chosen
+	// code behind an approval of the session's key. Needs MCPEndpoint and Exec (admin or all).
+	MCPExec bool
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
 	// docs/features/context-pool.md) turns on the per-project context pool: builds, search and
 	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
@@ -849,6 +853,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.MCPEndpoint = true
 	}
+	switch strings.ToLower(g("MCP_EXEC", "false")) {
+	case "1", "true", "yes", "on":
+		c.MCPExec = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -1178,6 +1186,11 @@ func (c *Config) validateRules() error {
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
 		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
+	}
+	if c.MCPExec && (!c.MCPEndpoint || c.Exec == "" || c.Exec == "off") {
+		// SECURITY: sandbox tools in MCP sessions only where the endpoint and the exec policy that
+		// governs them are on; fail closed at start-up (NIST CM-7, CWE-1188).
+		return errors.New("GATEWAY_MCP_EXEC needs GATEWAY_MCP_ENDPOINT and GATEWAY_EXEC (admin or all)")
 	}
 	if _, err := parseAdminAllow(c.AdminAllowCIDRs); err != nil {
 		return err

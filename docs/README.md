@@ -38,6 +38,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/release-pc.md](commands/release-pc.md) | `scripts/release-pc.ps1`: run one release stage on the Windows PC with secrets read privately |
 | [commands/third-party-notices.md](commands/third-party-notices.md) | `scripts/third_party_notices.py`: licence gate and `THIRD-PARTY-NOTICES.txt` for a Tauri app |
 | [files/licence-review.md](files/licence-review.md) | Licence review of what ships: the installer allow-list, results per app and image, open items |
+| [features/local-ci.md](features/local-ci.md) | Automatic checks without GitHub Actions: `scripts/local_ci.py` runs the old CI checks on the owner's PC and posts commit statuses to PRs in all three repos |
 | [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |
 | [features/gateway-presets.md](features/gateway-presets.md) | Opt-in env presets for the peer gateway (exec, workspace, context pool, agents, all-dev) and the language gateway images |
 | [restructure/README.md](restructure/README.md) | **Next goal**: restructure around one volunteer Docker setup (host Ollama first) and one universal Rust + TypeScript desktop app; steps and the 2026-11-15 decisions (ADR-025) |
@@ -49,7 +50,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/branding.md](features/branding.md) | One logo for every app: the brain logo with a badge per app (desktop, IDE, website, node, tray with status light) and how the icons are built |
 | [commands/make-icons.md](commands/make-icons.md) | `branding/make_icons.py` (builds every app icon from the logo; `--check` finds stale icons) and `branding/verify_icons.py` |
 | [files/branding-assets.md](files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
-| [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
+| [files/account-service-data.md](files/account-service-data.md) | `ACCOUNTS_DATA_DIR`: the account service's state file and keys, format, permissions, backup and restore |
+| [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
@@ -105,6 +107,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2preach.md](commands/p2preach.md) | `p2preach` 0.2.0, the connectivity agent of ADR-026: `natcheck`, `stun-serve`, the relay path (`relay`, `serve` for a gateway behind NAT, `dial` for nodes), hole punching and the `rendezvous` command; every flag, exit codes, privacy |
 | [configuration/compose-reach-test.md](configuration/compose-reach-test.md) | `deploy/compose.reach-test.yml` (TEST ONLY): the relay path in containers with throwaway keys; every key |
 | [configuration/compose-punch-test.md](configuration/compose-punch-test.md) | `deploy/compose.punch-test.yml` and `deploy/Dockerfile.punch-test` (TEST ONLY): two NAT routers, a relay and two agents for the hole-punching test; every service and key |
+| [configuration/compose-punch-portmap.md](configuration/compose-punch-portmap.md) | `deploy/compose.punch-portmap.yml` (TEST ONLY): overlay with a PCP/NAT-PMP router (miniupnpd) on side A and a symmetric NAT on side B (ADR-026 phase 4); every key |
 | [configuration/compose-punch-rendezvous.md](configuration/compose-punch-rendezvous.md) | `deploy/compose.punch-rendezvous.yml` (TEST ONLY): overlay that removes the relay from the hole-punching test, with a Go rendezvous, the directory as rendezvous and a STUN server (ADR-026 phase 3b); every key |
 | [configuration/compose-egress.md](configuration/compose-egress.md) | `deploy/compose.egress.yml`: the proxy, the web runner (profile `web`), their checks, the two networks and the volumes; every key |
 | [files/egress-docs-allowlist.md](files/egress-docs-allowlist.md) | The built-in host list of the proxy's `docs` mode: every host, why, and how to change it |
@@ -175,7 +178,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-resource-admission.md](features/node-resource-admission.md) | Nodes: resource admission (RAM use limit, memory fit check on load, no load on a busy machine; NODE-SPEC 4 and 8.2) in all five languages |
 | [features/node-lifecycle.md](features/node-lifecycle.md) | Nodes: graceful shutdown, cancellation, bounded retries and jittered reconnect (NODE-SPEC 11) in all five languages |
 | [features/node-ollama-url-policy.md](features/node-ollama-url-policy.md) | Nodes: `ollama_url` SSRF policy (URL grammar, address classes, `ollama_allow_remote`) in all five languages |
-| [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
+| [features/node-manager.md](features/node-manager.md) | **Deprecated 2026-11-17 (use the desktop app).** Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/model-catalog.md](features/model-catalog.md) | Go gateway model catalog: identity by SHA-256 digest, allow-listed registry sources, signed auto-provisioning of attached nodes |
 | [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
 | [features/node-macos-package.md](features/node-macos-package.md) | macOS app of the Python node and Node Manager (Apple Silicon): build, optional Developer ID signing and notarisation, per-user `install.sh`; not yet built on a Mac |
@@ -198,6 +201,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/toolchain-manifest.md](files/toolchain-manifest.md) | The signed toolchain manifest of the official sandbox images and its cosign bundle: format, who changes it, risks |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2pai.md](commands/p2pai.md) | `p2pai`: the command-line client; every global flag, command, variable and exit code (no `--key` flag by design) |
+| [commands/p2p-accounts.md](commands/p2p-accounts.md) | `p2p-accounts`: the universal account service; every `ACCOUNTS_*` variable, exit codes, audit events, examples |
+| [commands/account-service-smoke.md](commands/account-service-smoke.md) | `scripts/account_service_smoke.py`: builds and drives the real account service through sign-in, tokens, replay, restart and disable |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [commands/volunteer-setup.md](commands/volunteer-setup.md) | `deploy/volunteer/setup.sh`: one-command setup of the all-in-one volunteer stack, every option and exit code |
 | [commands/volunteer-setup-ps1.md](commands/volunteer-setup-ps1.md) | `deploy/volunteer/setup.ps1`: run the volunteer setup from PowerShell (finds Git Bash, passes options to `setup.sh`) |
@@ -209,6 +214,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/desktop-commander-stack-e2e.md](commands/desktop-commander-stack-e2e.md) | `scripts/desktop_commander_stack_e2e.py`: the `dc_*` tools on a real Go gateway, node and Desktop Commander runner (PDF read, search, refusals) |
 | [commands/test-matrix-stack-e2e.md](commands/test-matrix-stack-e2e.md) | `scripts/test_matrix_stack_e2e.py`: `test_matrix` on a real Go gateway with one Go node and runner per Linux image (per-environment results, a distribution-only failure, a changed copy) |
 | [commands/shell-session-stack-e2e.md](commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
+| [commands/python-node-delta-e2e.md](commands/python-node-delta-e2e.md) | `scripts/python_node_delta_e2e.py`: the Python node (the one TandemForge embeds) brings a copy's changes back (`delta_v1`) through a real Go gateway |
 | [commands/tandemforge-gateway-mission-e2e.md](commands/tandemforge-gateway-mission-e2e.md) | `scripts/tandemforge_gateway_mission_e2e.py`: TandemForge missions on a real Go gateway, Go node and sandbox runner (only tracked files without secrets sent, tests in the sandbox, fix back for review, reuse and clean-up); `--ui` also clicks through TandemForge's gateway panel in Chromium, Stop included |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
@@ -216,6 +222,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/password-hashing.md](features/password-hashing.md) | Web app: Argon2id evaluation, hash migration, FIPS option |
 | [features/per-user-gateway-keys.md](features/per-user-gateway-keys.md) | Web app: one gateway key per web user, encrypted at rest, rotated and revoked |
 | [configuration/web-env.md](configuration/web-env.md) | Web app: every environment variable, defaults and security impact |
+| [configuration/local-ci.md](configuration/local-ci.md) | `scripts/local-ci.json`: repositories, allowed authors and checks for the local checker, key by key |
 | [features/project-instructions.md](features/project-instructions.md) | Web app: project instructions and defaults on the OpenAI- and Ollama-compatible APIs (`X-P2P-Project`) |
 | [features/onboarding.md](features/onboarding.md) | Web app: the Getting started page for new accounts and its progress API |
 | [features/support-page.md](features/support-page.md) | Web app: the public "Support the network" page for compute contributors |
@@ -263,6 +270,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/decentralized-network-design.md](features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/nat-traversal-design.md](features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
+| [features/universal-accounts-design.md](features/universal-accounts-design.md) | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
+| [features/account-service.md](features/account-service.md) | Universal accounts phase A1 (2026-11-17): the Go `p2p-accounts` service: email/password/TOTP accounts, sign-in page with PKCE, rotating refresh tokens, 5-minute Ed25519 tokens per gateway with pairwise ids, admin API, audit log |
+| [features/reach-portmap.md](features/reach-portmap.md) | Router port mapping with PCP and NAT-PMP (ADR-026 phase 4): opt-in `p2preach serve --portmap`, only the punch port, short leases deleted on stop, threat model R9 |
 | [features/reach-rendezvous.md](features/reach-rendezvous.md) | The HTTPS reach rendezvous (ADR-026 phase 3b): hole-punch signaling as a fallback beside the relays, or alone; protocol `/v1/reach/*`, shared vectors, threat model, `p2preach rendezvous`, the Go gateway and hub, the directory |
 | [features/decentralized-protocol.md](features/decentralized-protocol.md) | Phase 1a library: signed gateway advertisement, signed latency probe, canonical JSON, endpoint rules, test vectors (`decentralized/protocol`) |
 | [features/decentralized-directory.md](features/decentralized-directory.md) | Phase 1b: the discovery directory service (publish and list signed advertisements, replay rule, caps, rate limit, settings) |
@@ -289,6 +299,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
 | [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, product archives, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
+| [commands/local-ci.md](commands/local-ci.md) | `scripts/local_ci.py`: one pass over main and open PRs, check the config, show results, print the Task Scheduler line |
 | [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
 | [commands/smoke-web.md](commands/smoke-web.md) | `deploy/smoke_web.py` (service `web-e2e`, profile `webtest`): real-stack check of `web_fetch` through the gateway, the Go node, the web runner and the egress proxy; switch per key role, a page as untrusted text, refusals, chat completions, optional agent run with an approval |
 | [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |

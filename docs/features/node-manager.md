@@ -1,5 +1,7 @@
 # Node Manager: local dashboard and tray app (all node languages)
 
+> **Deprecated (ADR-025 follow-up, 2026-11-17).** The Node Manager is replaced by the P2P-AI desktop app ([restructure/desktop-app.md](../restructure/desktop-app.md)) and is removed in a later release. The dashboard, its log and the Windows installer say so; everything below still works until then.
+
 ## 1. Overview
 People who supply compute run a node daemon (Python, TypeScript, Go, Rust or C++) that has no window of its own. The
 **Node Manager** (`P2P-AI-Nodes/Python/p2pmanager`) is a small local program that gives it one:

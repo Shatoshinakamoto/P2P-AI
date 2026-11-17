@@ -1,0 +1,23 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ Products.test_peer_node_lists_every_sandbox_image_with_the_setup_script_names _
+
+self = <test_release.Products testMethod=test_peer_node_lists_every_sandbox_image_with_the_setup_script_names>
+
+    def test_peer_node_lists_every_sandbox_image_with_the_setup_script_names(self):
+        names = R.PRODUCTS["peer-node"]["images"]
+        for image in R.MANIFEST_IMAGES:
+            self.assertIn(image, names)
+        self.assertEqual(names["sandbox"], "P2P_SANDBOX_IMAGE_BASE")
+        self.assertEqual(names["sandbox-dev-systems-ubuntu2604"], "P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBUNTU2604")
+        # Every --sandbox choice of setup.sh has its variable, so a release can serve all of them.
+        setup = (Path(R.__file__).resolve().parent.parent / "deploy/peer-node/setup.sh").read_text()
+        choices = setup.split('case "$o" in base | ', 1)[1].split(")", 1)[0].split(" | ")
+        for c in ["base", *choices]:
+>           self.assertIn("P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_"), names.values(), c)
+E           AssertionError: 'P2P_SANDBOX_IMAGE_DESKTOP_COMMANDER_DEBIAN12' not found in dict_values(['P2P_NODE_IMAGE_GO', 'P2P_NODE_IMAGE_PYTHON', 'P2P_NODE_IMAGE_RUST', 'P2P_NODE_IMAGE_TYPESCRIPT', 'P2P_NODE_IMAGE_CPP', 'P2P_EGRESS_IMAGE', 'P2P_SANDBOX_IMAGE_BASE', 'P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_CORE_UBI9', 'P2P_SANDBOX_IMAGE_DEV_CORE_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_DATA_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_WEB_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBI9', 'P2P_SANDBOX_IMAGE_DEV_DATA_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_DATA_UBI9']) : desktop-commander-debian12
+
+scripts/test_release.py:189: AssertionError
+=========================== short test summary info ============================
+FAILED scripts/test_release.py::Products::test_peer_node_lists_every_sandbox_image_with_the_setup_script_names
+1 failed, 29 deselected in 0.06s

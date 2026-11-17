@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21cea5c2594517501613b4153ada52b422c5f1f712537597d1d3d8fcaa316ff9",
+   "size": 1921
+  },
+  "command.txt": {
+   "sha256": "a995884563ab5b6d1f53b79a16370c8629fd643f76245760efb0b6d794c1538a",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "9b72ffca166e2708824220187a6092d952156127fa05bf22a16186150bea0e64",
+   "size": 197
+  },
+  "logs/local-ci.log": {
+   "sha256": "22e7dbe3c5406fd9bc293c97c66271bfa4ebfeec5326ca2797e6fc407789bb04",
+   "size": 3404
+  },
+  "logs/output.log": {
+   "sha256": "22e7dbe3c5406fd9bc293c97c66271bfa4ebfeec5326ca2797e6fc407789bb04",
+   "size": 3404
+  },
+  "results/summary.txt": {
+   "sha256": "8ef435f8d3aa63b57c490ba45e3e9b7422989ef7703eb69f50b68f8bc55d8e93",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c5f7c8473680e19af8ac9258ff5bbd4fb8e286cc03c13236d29fe58778989d9b",
+  "run_id": "2026-11-17_084518Z_local-ci_c32d57f"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c32d57f05533bf03e0d10eb8d9d352bfcf08069b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:45:33Z",
+  "dirty": true,
+  "duration_s": 69.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084533Z_local-ci_c32d57f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restore automatic checks without Actions minutes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local_ci.py dry-run pass on the real P2P-AI-IDE repo (main + open PR), no statuses posted",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

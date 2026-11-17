@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e773726668d8e4eca8a42e82affc5b9165cb65e0f125802c1dac613a697cf5b7",
+   "size": 1627
+  },
+  "command.txt": {
+   "sha256": "28c71769eabc7e2679e712a507222dfb34a5c64e3c3a15f24a63f0b6a89caf0f",
+   "size": 480
+  },
+  "environment.md": {
+   "sha256": "a18cc0cea6cd2f88f529730af751ec2ea3e9ce56243f272740b0806053c34507",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f82dcb05e88df77dc99c3be4094c8fb64603ab3c621a7a6ee0ff27d205897bed",
+   "size": 9054
+  },
+  "results/summary.txt": {
+   "sha256": "3bc321ef596b94b727c1066d8687cded78d44c465bd2d6040264f93e3d3e162d",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15f2ce3514fd6e24d39b3d66358161773d2b2b96fd6ffd13c8650f57b83c1911",
+  "run_id": "2026-11-17_091151Z_desktop_b26bdac"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "567",
+  "collected_utc": "",
+  "commit": "25e667223428a28c921c5c81f9d73f66de7948fd",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:12:08Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091208Z_desktop_25e6672",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

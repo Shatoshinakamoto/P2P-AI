@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+bash -c python3 ../../scripts/sync_p2pnode.py --check && /tmp/claude-0/-home-user/7297304c-2bc3-5632-87fd-05ab92061700/scratchpad/tfvenv/bin/python -m pytest -q -p no:cacheprovider

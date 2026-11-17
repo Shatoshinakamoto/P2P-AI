@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d290dd2e9dbab7b39ecdb554669f0b9a9c8ef276cd2d7834c4d49ea7252373a4",
+   "size": 1950
+  },
+  "command.txt": {
+   "sha256": "eae0d491fd39e89e5ca8a227079154a71ffc8b8f172ec19a4795d6382686ae7e",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "dda20a8708db0bf02202c5c368d90893cc6630f11d756ca5adac5bec7d391b8e",
+   "size": 128
+  },
+  "logs/natcheck_live.log": {
+   "sha256": "a9093d211e1fb4af74270b72e666c716a73818050f50efec0c0fdba1b017e3a6",
+   "size": 4544
+  },
+  "results/summary.txt": {
+   "sha256": "16c72f64adf55bb2b96a0cad9819c365b79157894ba12b3f84d8161718a6223a",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f8f2e71f3cd67c9d6242a5e2ff6faf595953ef0fbac392ac7fa7b5ff0ead995",
+  "run_id": "2026-11-17_090655Z_desktop_dc53265"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T09:07:36Z",
+  "commit": "dc532651caea80dd3e19352bf94ed21d5f765e5a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:07:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090736Z_desktop_dc53265",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Connectivity NAT check live with Docker and the real reach image (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

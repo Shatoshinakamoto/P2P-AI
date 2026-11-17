@@ -84,6 +84,14 @@ function mock(optionsText) {
         case "check_host": return { docker: "29.9.2", ollama: "0.40.16" };
         case "load_options": return optionsText;
         case "current_setup": return null;
+        // "Sign-ins and keys" (2026-11-17): plain items, a showable secret, a missing one and a never-shown key.
+        case "setup_details": return { set_up: true, secrets_dir: "D:\\P2P-AI\\deploy\\volunteer\\secrets", items: [
+          { label: "Website", value: "http://localhost:3000", note: "This computer only.", secret: "", present: false, showable: false },
+          { label: "Website admin e-mail", value: "<i>admin</i>@example.org", note: "", secret: "", present: false, showable: false },
+          { label: "Website admin password", value: "", note: "Sign in with it.", secret: "website_admin_password", present: true, showable: true },
+          { label: "Windows VM password", value: "", note: "", secret: "windows_password", present: false, showable: true },
+          { label: "Gateway signing key", value: "", note: "", secret: "signing_key", present: true, showable: false }] };
+        case "reveal_secret": return args.name === "website_admin_password" ? "Pw_<b>x</b>-1" : (() => { throw "not shown"; })();
         case "preview_command": return ["--role", args.request.role, "--web", "docs"];
         case "import_join": return { "gateway-url": "https://gw.example.org:8090", pin: "ab".repeat(32) };
         case "run_setup": {
@@ -123,6 +131,25 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev" },
+          stun: ["relay.example.org:8443"], node: null, gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
+            rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
+            last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
+        case "nat_check": return { ipv4: { nat: "cone", mapped: "203.0.113.7:41000", meaning: "Hole punching works: connections can go direct without a forwarded port.",
+            servers: [{ server: "relay.example.org:8443", answered: true, rtt_ms: 21, error: "" }, { server: "<img src=x>", answered: false, rtt_ms: 0, error: "no answer" }] },
+          ipv6: { nat: "no_udp", mapped: "", meaning: "No STUN server answered over UDP.", servers: [] } };
+        // The Security page (R3 V10, V7): one isolated probe, one that failed with hostile detail; egress rows with a
+        // refused request and a hostile host.
+        case "isolation_check": return [
+          { probe: "probe-backend", network: "backend", verdict: "isolated", failed: 0, error: "", checks: [
+            { check: "tcp", target: "192.168.1.1:80", expect: "unreachable", ok: true, detail: "timed out" },
+            { check: "tcp", target: "ollama:11434", expect: "reachable", ok: true, detail: "" }] },
+          { probe: "probe-web", network: "web_internal", verdict: "not_isolated", failed: 1, error: "", checks: [
+            { check: "tcp", target: "169.254.169.254:80", expect: "unreachable", ok: false, detail: "<b>connected</b>" }] }];
+        case "egress_log": return { enabled: true, error: "", rows: [
+          { time: "2026-11-17T08:00:03.000000000Z", kind: "get", host: "<img src=x onerror=alert(3)>", outcome: "refused:bad_host", refused: true, bytes_up: 0, bytes_down: 0, ms: 0 },
+          { time: "2026-11-17T08:00:02.000000000Z", kind: "get", host: "10.0.0.1", outcome: "refused:private_address", refused: true, bytes_up: 0, bytes_down: 0, ms: 1 },
+          { time: "2026-11-17T08:00:00.100000000Z", kind: "connect", host: "example.org", outcome: "ok", refused: false, bytes_up: 517, bytes_down: 4096, ms: 120 }] };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -238,6 +265,7 @@ const check = async (name, fn) => {
 
 for (const scheme of ["light", "dark"]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, deviceScaleFactor: 1 });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
   const page = await ctx.newPage();
   const violations = [];
   const errors = [];
@@ -308,6 +336,25 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(c.args.action, "start");
     assert.equal(c.args.onLine, "channel", "Start uses the streaming channel");
   });
+  await check(`${scheme}: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)`, async () => {
+    const list = page.getByRole("list", { name: "Sign-ins and keys" });
+    await list.getByText("<i>admin</i>@example.org").waitFor(); // text, not markup (CWE-79)
+    assert.ok(!(await calls()).some((c) => c.cmd === "reveal_secret"), "no secret is read before Show");
+    assert.equal(await page.getByText("Pw_<b>x</b>-1").count(), 0);
+    await page.getByRole("button", { name: "Show Website admin password" }).click();
+    await page.getByText("Pw_<b>x</b>-1").waitFor();
+    assert.equal(await page.locator("main b, main i").count(), 0);
+    await page.getByRole("button", { name: "Hide Website admin password" }).click();
+    assert.equal(await page.getByText("Pw_<b>x</b>-1").count(), 0, "Hide drops the value");
+    await page.getByRole("button", { name: "Copy Website admin password" }).click();
+    await page.getByText("Website admin password copied.", { exact: false }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "Pw_<b>x</b>-1");
+    await list.getByText("not made yet: run Set up").waitFor();
+    await list.getByText("never shown").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Show Gateway signing key" }).count(), 0);
+    assert.ok((await calls()).filter((c) => c.cmd === "reveal_secret").every((c) => c.args.name === "website_admin_password"));
+    if (scheme === "light") await page.screenshot({ path: join(shots, "signins-light.png"), fullPage: true });
+  });
   await check(`${scheme}: Status with nothing running says so`, async () => {
     await page.getByRole("button", { name: "Status", exact: true }).click();
     await page.getByText("Nothing of this setup is running yet.").waitFor();
@@ -349,6 +396,26 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Show every command" }).click();
     assert.equal(await t.getByRole("row").count(), 5);
     if (scheme === "light") await page.screenshot({ path: join(shots, "activity-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)`, async () => {
+    await page.getByRole("button", { name: "Security" }).click();
+    const out = page.getByRole("table", { name: "Outgoing requests" });
+    await out.getByText("example.org").waitFor();
+    await out.getByText("refused: private address").waitFor();
+    await page.getByText("<b>quota</b>: 1").waitFor(); // the node's refused command, its code as text
+    assert.equal((await calls()).filter((c) => c.cmd === "isolation_check").length, 0, "probes run only on request");
+    await page.getByRole("button", { name: "Run the isolation check" }).click();
+    await page.getByText("1 of 2 networks not proven isolated").waitFor();
+    await page.getByText("NOT isolated: 1 failed").waitFor();
+    await page.getByText("the web tools' network").waitFor();
+    await page.getByText("<b>connected</b>").waitFor();
+    // SECURITY: hosts and probe details are text, never markup (CWE-79).
+    assert.equal(await page.locator("main img, main b").count(), 0);
+    await page.getByRole("button", { name: "Show only refused" }).click();
+    assert.equal(await out.getByRole("row").count(), 3, "header plus the two refused requests");
+    await page.getByRole("button", { name: "Show every request" }).click();
+    assert.equal((await calls()).filter((c) => c.cmd === "isolation_check").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
+    if (scheme === "light") await page.screenshot({ path: join(shots, "security-light.png"), fullPage: true });
   });
   await check(`${scheme}: Gateway: join file, nodes with confirm, hostile name as text`, async () => {
     await page.getByRole("radio", { name: "Gateway" }).click();
@@ -644,6 +711,13 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Open the Audit log" }).click();
     await page.getByRole("heading", { name: "Audit log" }).first().waitFor();
   });
+  await check(`${scheme}: Gateway: Security points to the Audit log and asks no node`, async () => {
+    const before = (await calls()).filter((c) => c.cmd === "node_activity").length;
+    await page.getByRole("button", { name: "Security" }).click();
+    await page.getByRole("heading", { name: "Refused admin requests" }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Commands your node refused" }).count(), 0);
+    assert.equal((await calls()).filter((c) => c.cmd === "node_activity").length, before, "no node is asked");
+  });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {
     await page.getByRole("button", { name: "Containers and logs" }).click();
     await page.getByRole("cell", { name: "node-go", exact: true }).waitFor();
@@ -668,6 +742,27 @@ for (const scheme of ["light", "dark"]) {
     await page.waitForFunction((n) => window.__calls.filter((x) => x.cmd === "stop_logs").length > n, before);
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
+  await check(`${scheme}: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)`, async () => {
+    await page.getByRole("button", { name: "Connectivity" }).click();
+    await page.getByText("connected to the relay").waitFor();
+    await page.getByText("2 worked, 1 did not").waitFor();
+    await page.getByText("3 direct, 1 through the relay").waitFor();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.getByText("Cone NAT: punching works").waitFor();
+    let nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    // SECURITY: the public STUN servers are asked only when ticked (decision Q2).
+    assert.deepEqual(nc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", public: false });
+    assert.equal(await page.getByText("203.0.113.7:41000").count(), 0, "the public address stays hidden until Show");
+    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByText("203.0.113.7:41000").waitFor();
+    assert.equal(await page.locator("main img").count(), 0, "a server name is text, not markup");
+    await page.getByRole("checkbox", { name: "Also ask public STUN servers" }).check();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.waitForFunction(() => window.__calls.filter((x) => x.cmd === "nat_check").length >= 2);
+    nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    assert.equal(nc.args.public, true);
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Home, planned pages and Settings render`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();

@@ -72,6 +72,52 @@ sequenceDiagram
   `X-P2P-Trust`); each call uses at least that and the call's own level, and refuses a copy node below it with
   `no_eligible_node` ([gateway-trust-levels.md](gateway-trust-levels.md)).
 
+### Exec sessions: sandbox tools with approvals
+
+Added 2026-11-17 (toolkit phase T4, ADR-019). Off by default (`GATEWAY_MCP_EXEC`). An editor whose key the exec
+policy (`GATEWAY_EXEC`) covers opens a session with `?access=exec`. It holds every tool of a write session plus the
+project's sandbox tools (`run_command`, `run_tests`, `test_matrix`, `run_python`, the `git` reads, `diagnostics`,
+`lookup_docs`, the OS info tools and, where switched on, the shell-session tools). Each tool in `tools/list`
+carries `_meta["p2p-ai/approval"]`:
+
+| Rule | Tools | What a call does |
+|---|---|---|
+| `auto` | read tools, including fixed read-only sandbox tools (`git_status`, `git_diff`, `diagnostics`, …) | Runs at once. Sandbox ones still need the exec policy and the editor role. |
+| `session` | write tools (`write_file`, `apply_patch`, …) | Runs at once: opening a write or exec session is the consent, as before. |
+| `required` | tools that run code the caller chose: `run_command`, `run_tests`, `test_matrix`, `run_python`, `process_start`, `process_write` | Waits for an approval of the session's key. |
+
+A `required` call works in two steps. The shape is the same as agent-run approvals
+([agent-runs.md](agent-runs.md#approvals)), so a client (the P2P-AI IDE) handles both the same way:
+
+```mermaid
+sequenceDiagram
+  participant M as Model (via MCP client)
+  participant C as Client UI (person)
+  participant G as Gateway
+  participant S as Sandbox runner
+  M->>G: tools/call run_tests {framework: pytest}
+  G-->>M: isError, approval_pending {approval_id, arguments_sha256, expires_at}
+  C->>G: GET /v1/projects/{id}/mcp/approvals (Mcp-Session-Id)
+  G-->>C: [{id, tool, arguments, arguments_sha256}]
+  C->>G: POST …/mcp/approvals {approval_id, decision: approve, arguments_sha256}
+  M->>G: tools/call run_tests {framework: pytest} (same arguments)
+  G->>S: signed run_job
+  S-->>G: evidence
+  G-->>M: result (untrusted)
+```
+
+- The first call answers a tool error `approval_pending`. Its `error` object (also in `structuredContent`) holds
+  `approval_id`, `arguments_sha256`, `tool`, `expires_at` and `decide` (the approvals path). Nothing runs.
+- `GET /v1/projects/{id}/mcp/approvals` with the session's `Mcp-Session-Id` lists its pending calls with their
+  arguments (`object: "mcp.session.approval"`, `session_id` in place of a run's `run_id`).
+- `POST` the same path with `{"approval_id", "decision": "approve" | "reject", "arguments_sha256"}` (the digest is
+  required to approve). Answers: 200 with the decided approval (without arguments); 409 `arguments_mismatch` or
+  `approval_not_pending`; 403 `exec_not_allowed` when the key lost the editor role or the exec policy.
+- Calling the same tool with the same arguments again uses an approved record once and runs the tool. A rejected
+  record answers `approval_rejected` once. Calling again while still pending returns the same `approval_id`.
+- Records expire 10 minutes after they are made, and again 10 minutes after an approve if the model has not called
+  yet. A session holds at most 8 records; more answer `approval_limit`.
+
 ### Limits
 
 | Limit | Value | When reached |
@@ -98,7 +144,9 @@ member may lose access during a session; a client may try to exhaust the gateway
 |---|---|---|
 | Another key, project or permission set using a session | Sessions are bound to one key, one project and one access value, checked on every message; misuse gets the same 404 as an unknown id and does not end the owner's session; ids are 128 random bits | CWE-639, OWASP API1 |
 | A removed member, a deleted key or a downgraded editor going on | Authentication on every message; project membership re-checked on every message (a removed member's session ends); write tools need the editor role at every list and call | NIST AC-3 (on every access), CWE-613 |
-| A model calling tools it should not | Discovery lists only the tools the session may call; an unknown name is a protocol error; write tools only in sessions opened with `?access=write` by an editor; only host-kind and gateway-kind (read-only, `GET /v1/toolkits`) tools, never sandbox kinds | spec section 11, NIST AC-6, OWASP LLM06 |
+| A model calling tools it should not | Discovery lists only the tools the session may call; an unknown name is a protocol error; write tools only in sessions opened with `?access=write` or `exec` by an editor; sandbox tools only in exec sessions, which need `GATEWAY_MCP_EXEC`, the exec policy for the key and the editor role at `initialize`, at every call and at every decision | spec section 11, NIST AC-3, AC-6, OWASP LLM06 |
+| A model running code nobody approved | In an exec session every call that runs caller-chosen code waits for an approve of that exact tool and argument digest by the session's key; an approval is used once; rejected and expired calls never reach a node | OWASP LLM06, CWE-345, CWE-294, CWE-362 |
+| Another key or session deciding approvals | The approvals route finds a session only for its own key and project (same 404 as an unknown id); records end with the session and live in memory | CWE-639, CWE-770 |
 | Hostile arguments | The tool route's checks: arguments an object of at most 2 MiB, canonical workspace paths, the reserved `.p2p-tmp-` prefix refused; the node and the toolkit check again | CWE-20, CWE-22 |
 | Writes the user did not intend | Read-only unless the URL asks for write access; every write tool is marked `destructiveHint` so clients that ask before risky calls ask here; every call is logged | OWASP LLM06, NIST AU-2 |
 | Prompt injection through file content | `initialize` tells the client that tool results are untrusted data; the gateway's tool policy, not the model, bounds what a call can do | OWASP LLM01 |
@@ -128,6 +176,7 @@ that needs an assessment.
 | Variable | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
 | `GATEWAY_MCP_ENDPOINT` | boolean | `false` | `1`, `true`, `yes`, `on` (any case) turn it on | no | Turns on `/v1/projects/{id}/mcp`. Needs `GATEWAY_WORKSPACE_TOOLS` (and so `GATEWAY_WORKSPACE_SYNC`); the gateway refuses to start otherwise. Keep it off unless MCP clients should use project files. |
+| `GATEWAY_MCP_EXEC` | boolean | `false` | as above | no | Allows `?access=exec` sessions: sandbox tools, with an approval per call that runs code. Needs `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC` (`admin` or `all`); the gateway refuses to start otherwise. Secure value: `false` unless your MCP client shows approvals to a person (the P2P-AI IDE does). |
 
 ```sh
 GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true GATEWAY_MCP_ENDPOINT=true ./gateway
@@ -174,6 +223,20 @@ curl -sS "${H[@]}" -H "Mcp-Session-Id: $S" -d '{"jsonrpc":"2.0","id":3,"method":
 curl -sS -X DELETE -H "Authorization: Bearer $KEY" -H "Mcp-Session-Id: $S" "$U"                          # 204
 ```
 
+Exec session example (shell, after `initialize` on `…/mcp?access=exec` gave `$SID`):
+
+```sh
+# 1. The model's call answers approval_pending with the id and digest.
+curl -sS -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Mcp-Session-Id: $SID" \
+  "$GW/v1/projects/$P/mcp?access=exec" \
+  -d '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"run_tests","arguments":{"framework":"pytest"}}}'
+# 2. The person looks at the call and approves it with the digest it was shown.
+curl -sS -H "Authorization: Bearer $KEY" -H "Mcp-Session-Id: $SID" "$GW/v1/projects/$P/mcp/approvals"
+curl -sS -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Mcp-Session-Id: $SID" \
+  "$GW/v1/projects/$P/mcp/approvals" -d '{"approval_id":"apr_…","decision":"approve","arguments_sha256":"…"}'
+# 3. The same tools/call again runs the tests once.
+```
+
 ### Errors
 
 | Answer | Meaning |
@@ -184,13 +247,13 @@ curl -sS -X DELETE -H "Authorization: Bearer $KEY" -H "Mcp-Session-Id: $S" "$U" 
 | HTTP 200, JSON-RPC `-32601` | A method this endpoint does not offer (for example `resources/list`). |
 | HTTP 200, JSON-RPC `-32602` | Bad params: an unknown tool, a `cursor`, `initialize` without `protocolVersion`. |
 | HTTP 200, JSON-RPC `-32800` | The call was cancelled. |
-| HTTP 200, result with `isError: true` | The tool was refused or failed; `code` as for the tool route (`invalid_arguments`, `forbidden_role`, `no_copy`, `copy_stale`, `tool_in_progress`, `tool_unavailable`, `no_eligible_node`, `busy`, …). |
+| HTTP 200, result with `isError: true` | The tool was refused or failed; `code` as for the tool route (`invalid_arguments`, `forbidden_role`, `no_copy`, `copy_stale`, `tool_in_progress`, `tool_unavailable`, `no_eligible_node`, `busy`, …). In exec sessions also `approval_pending`, `approval_rejected`, `approval_limit` and `exec_not_allowed`. |
 | HTTP 401, 403, 404, 405, 406, 413, 415, 429, 503 | Gateway errors in its usual `{"error": …}` form: no or bad key; `Origin` header or a viewer asking for a write session; not a member; `GET`; `Accept` without JSON; body too large; not JSON; rate limit; endpoint off or the session cap reached. |
 
 ### Running the tests
 
 ```sh
-cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'TestMCPEndpoint' -race -count=1
+cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'TestMCPEndpoint|TestMCPExec' -race -count=1
 ```
 
 ## 5. Dependencies
@@ -216,6 +279,12 @@ clients only. Neither is added to the repository or shipped in an image, and nei
 - No gateway approvals for MCP writes: unlike agent runs ([agent-runs.md](agent-runs.md#approvals)), a write call in
   a write session runs at once. The client is responsible for asking its user (Hermes' server `trust` settings
   decide when it asks). Use read sessions unless writes are needed, and `tools.exclude` for tools you never want.
+- Exec-session approvals are decided by the session's own key, as run approvals are by the run's key. The gateway
+  proves that the client asked for each exact call; it cannot prove that a person, not a program, pressed approve.
+  Turn `GATEWAY_MCP_EXEC` on only for clients that show the approval to a person, and give automation its own key
+  without the exec policy.
+- Sandbox tools run on a snapshot of the copy that is thrown away: files a command writes there do not reach the
+  copy. Write files with the write tools; run the delta to keep them.
 - The changes stay on the node copy until an editor runs the delta (`POST …/workspace/sync/delta`), as for the tool
   route.
 - Sessions are local to one gateway replica and live in memory. Behind a load balancer with several replicas,
@@ -232,9 +301,19 @@ clients only. Neither is added to the repository or shipped in an image, and nei
 | Gateway does not start: `GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS` | Turn the workspace tools on, or the endpoint off. |
 | 403 on `initialize` with `?access=write` | The key is a viewer; use an editor's key or a read session. |
 | 403 "requests from web pages are not accepted" | The client sends an `Origin` header (a browser). Use a non-browser MCP client. |
+| 403 `exec_not_allowed` on `initialize` with `?access=exec` | Set `GATEWAY_MCP_EXEC=true`, make sure `GATEWAY_EXEC` covers the key (`all`, or `admin` with an admin key), and use an editor's key. |
+| Every `run_command` answers `approval_pending` | Expected: approve it through `/v1/projects/{id}/mcp/approvals`, then call again with exactly the same arguments. Other arguments need their own approval. |
+| `approval_limit` | Eight calls are waiting or approved but unused; decide them or wait 10 minutes. |
 | 404 on every message after a while | The session expired (30 min idle, 12 h total), the gateway restarted, or the key opened more than 8 sessions. The client should initialize again. |
 | Every tool call fails with `no_copy` or `copy_stale` | Copy the project to a node first (`POST /v1/projects/{id}/workspace/sync`), again after the node restarted. |
 | Tool calls fail with `no_eligible_node` | The copy's node is below the session's trust level; raise the node or copy the project again with this key. |
 | 415 | Send `Content-Type: application/json`. |
 | 429 | The key's rate limit; give the MCP client its own key with a suitable limit. |
 | The client fails to connect after a 400 to `server/discover` | The client speaks only the `2026-07-28` revision, which the gateway does not implement. Use a client (or a client mode, such as `auto` or `legacy` in the MCP Python SDK 2.x) that falls back to the `initialize` handshake. |
+
+## 8. Test evidence
+
+- MCP exec sessions (2026-11-17): `TestMCPExecConfigAndAccess`, `TestMCPExecApprovalFlow`,
+  `TestMCPExecApprovalLimitsAndReauth` and the whole Go gateway module with `-race`, cloud, pass
+  ([run](../../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)). Not yet run against a real node and sandbox runner or a real MCP client;
+  that is part of the next PC batch.

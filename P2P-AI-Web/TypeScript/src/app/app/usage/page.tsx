@@ -1,6 +1,6 @@
 "use client";
 import { useUsage } from "@/components/usage-hook";
-import { Bar, Card } from "@/components/ui";
+import { Bar, Card, Columns } from "@/components/ui";
 import { fmt } from "@/lib/client";
 import { useMe } from "@/components/session";
 
@@ -8,7 +8,6 @@ export default function UsagePage() {
   const { me } = useMe();
   const { data } = useUsage();
   const l = data?.limits ?? me.limits;
-  const max = Math.max(1, ...(data?.daily ?? []).map((d) => d.weighted));
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold">Usage</h1>
@@ -27,7 +26,8 @@ export default function UsagePage() {
           <div>Completion tokens<div className="text-xl font-semibold">{fmt(data?.totals.completion ?? 0)}</div></div>
         </div>
         <div className="flex h-24 items-end gap-1" aria-label="Daily tokens">
-          {(data?.daily ?? []).map((d) => <div key={d.day} title={`${d.day}: ${fmt(d.weighted)}`} className="flex-1 rounded-t bg-indigo-400" style={{ height: `${(d.weighted / max) * 100}%` }} />)}
+          {/* SECURITY: SVG attributes instead of style="height:…" so the CSP needs no style-src-attr exception (ASVS V14.4.3). */}
+          <Columns values={(data?.daily ?? []).map((d) => d.weighted)} titles={(data?.daily ?? []).map((d) => `${d.day}: ${fmt(d.weighted)}`)} className="fill-indigo-400" />
         </div>
       </Card>
       <Card title="By model">

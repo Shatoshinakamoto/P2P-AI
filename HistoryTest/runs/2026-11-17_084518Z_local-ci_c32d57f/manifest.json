@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e0c282aeeb63f8802870fb7ef9800e7df726d2dad240dd53aca866baf7feafa",
+   "size": 1613
+  },
+  "command.txt": {
+   "sha256": "ecabe44c9bc1ff4b29be34336c7a77a8cea194c59254314c7a2591398978e967",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "f5594183dd314f33751cbb79b58de2c0f5c77c01caf381294004cb8fdff62939",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "23e2894f63b0d2c74dd144814c945c6b7d4cd68c8dcb3ebc093d49839f2bd95f",
+   "size": 2701
+  },
+  "results/summary.txt": {
+   "sha256": "907c657fbe4b8cbfc0a0be2d1abef17d24fde91e4f8c1b4021aef5a32cd068cc",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3ed54f0b7a12549042f0103df3e0c9767ae08745597efa333f0ec785d26e475",
+  "run_id": "2026-11-17_084148Z_local-ci_2a606ae"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c32d57f05533bf03e0d10eb8d9d352bfcf08069b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:45:18Z",
+  "dirty": true,
+  "duration_s": 9.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084518Z_local-ci_c32d57f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 23,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Restore automatic checks without Actions minutes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local_ci.py tests after CA/proxy env and dry-run state fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

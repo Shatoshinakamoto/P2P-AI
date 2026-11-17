@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+sh -c go vet ./internal/accounts/ ./cmd/p2p-accounts/ && "$HOME/go/bin/govulncheck" -show version ./internal/accounts/ ./cmd/p2p-accounts/

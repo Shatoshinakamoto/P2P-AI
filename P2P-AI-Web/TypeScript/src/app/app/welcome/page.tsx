@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Check, Circle } from "lucide-react";
 import { useApi } from "@/lib/client";
 import { useMe } from "@/components/session";
-import { Card, ErrorText } from "@/components/ui";
+import { Card, ErrorText, Fill } from "@/components/ui";
 
 type StepId = "chat" | "project" | "apiKey" | "mfa" | "machine";
 type Step = { id: StepId; done: boolean; available: boolean; optional: boolean };
@@ -72,7 +72,7 @@ export default function WelcomePage() {
         <Card>
           <div className="mb-2 flex justify-between text-sm"><span>Your progress</span><span data-testid="onboarding-progress">{s.done} of {s.total} done</span></div>
           <div className="h-2 overflow-hidden rounded bg-white/10" role="progressbar" aria-label="Getting started progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />
+            <Fill pct={pct} className="fill-emerald-400" />
           </div>
         </Card>
       )}
