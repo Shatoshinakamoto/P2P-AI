@@ -32,6 +32,19 @@ status light takes the lower-right. Guides: [features/branding.md](features/bran
   tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
 - Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
 - Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+## 2026-11-17 - TandemForge runs mission steps on a gateway from the mission view (ADR-028 C4b)
+
+TandemForge PR #158: a mission panel runs the next step on a gateway (agent run on a node copy) and turns the changed
+files into normal proposals for review; a per-project switch (off by default) gates whole missions on public
+gateways. No change in this repository.
+
+### Test evidence
+- [Suite at 4b2fab9, fail (settings test), analysed](../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md);
+  [suite at 9cea02c, 904 passed, 6 skipped](../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md);
+  [Bandit, fail on an unchanged, triaged line](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_064242Z_tandemforge_4b2fab9/RUN.md).
+
 ## 2026-11-17 - TandemForge runs missions on a gateway: backend client (ADR-028 C4a)
 
 Pheonix's ask of 2026-11-17: the gateway orchestrates missions, volunteer nodes do the work; decisions D1-D5 in the

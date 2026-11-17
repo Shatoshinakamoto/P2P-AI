@@ -1,0 +1,11 @@
+id: 2026-11-17_064115Z_tandemforge_4b2fab9
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 83.1
+commit: 4b2fab9
+machine: cloud

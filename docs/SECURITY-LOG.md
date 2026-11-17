@@ -6,6 +6,15 @@
 - **What changed:** every icon is built from one committed logo by a script instead of hand-made binaries; `--check` catches drift. The tray and packaging load only the PNGs shipped in the package by fixed module paths, never a user file, and fall back to the drawn icon on any error. The Node Manager allow-list gains `logo-node.png` (image/png, behind the session check like the other static files); `logo-tray.png` is not served. The generator refuses outputs outside the repositories it was given.
 - **Why it is secure now:** reproducible, reviewable artifacts (NIST SSDF PS.3, SLSA); no untrusted image parsing (CWE-20); static serving stays allow-listed with no path joins from input (CWE-22, NIST AC-3); scripts run with `python3 -I` (CWE-427). No new dependency (Pillow is already pinned with hashes). Unrelated finding while testing: `npm audit` reports GHSA-mfr8-8qww-v76h (moderate) for the website's Next.js 16.4.3; it predates this change and is left for a Next.js bump.
 - **Verification:** [icons, 29 of 29](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md), [website build](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md), node suite ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+## 2026-11-17 — TandemForge: gateway mission results reviewed as normal proposals (client side C4b)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** CWE-359, CWE-862, CWE-22, CWE-79 (none)
+- **Severity:** none known
+- **Affected:** TandemForge `api/gateway_mission_routes.py`, `api/projects_routes.py`, `MissionGatewayPanel.tsx` (PR #158)
+- **What changed:** gateway changes become proposals checked against the files on disk and still need the owner's grant; deletions and binary files are never applied; a new per-project switch for whole missions on public gateways, off by default and fail closed; a public run marks the mission so nothing is auto-applied.
+- **Why it is secure now:** deny-by-default flow (NIST AC-4); human approval before any write from a gateway (CWE-862, OWASP LLM01); project path checks (CWE-22).
+- **Verification:** [suite](../HistoryTest/runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md) (an earlier [failed run](../HistoryTest/runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md) is kept with its analysis), [Bandit with triage](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md).
+
 ## 2026-11-17 — TandemForge: whole missions on a gateway (client side C4a)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** CWE-359, CWE-200, CWE-312, CWE-59, CWE-22, CWE-862, CWE-770, CWE-522 (none)
