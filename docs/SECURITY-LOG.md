@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge gateway missions: offered tools only, bounded retries (client side C4c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-400, CWE-250 (none)
+- **Severity:** none known; reliability faults found by the real-stack check
+- **Affected:** TandemForge `p2pai_missions.py` (commit 86330e2); new test script `scripts/tandemforge_gateway_mission_e2e.py` here
+- **What changed:** a mission asks the copy's tool list and requests only tools offered to the key (never `run_command`), so it needs no more privilege than the operator gave; 429/503 answers are retried at most 5 times, at most 15 s each.
+- **Why it is secure now:** least privilege in what is asked for (NIST AC-6); bounded waits (CWE-400).
+- **Verification:** [real stack 14/14](../HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md): only tracked files without secrets sent, the `.env` value in no stored file, tests run in the no-network sandbox, nothing written to the project; [suite](../HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md), [Bandit on the script with triage](../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
+
 ## 2026-11-17 — Desktop app: mission and experimental controls
 - **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-79, CWE-117, CWE-209, CWE-400, CWE-451, CWE-522; NIST AC-3, AC-6, AU-2.
