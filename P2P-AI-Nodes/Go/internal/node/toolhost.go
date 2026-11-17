@@ -18,9 +18,11 @@ package node
 //   - Least privilege for the child (CWE-250, NIST AC-6): the Node.js permission model
 //     limits file reads to the toolkit folder and the workspace root and writes to the
 //     workspace root, and refuses child processes, workers, native add-ons and WASI; code
-//     generation from strings is off and __proto__ access throws (CWE-94, CWE-1321). On
-//     Linux the child also gets an empty network namespace when the kernel allows it
-//     (network_isolation "auto" or "required"), and dies with the node (Pdeathsig).
+//     generation from strings is off and __proto__ access throws (CWE-94, CWE-1321). With
+//     network_isolation "auto" or "required" the child has no network: on Linux an empty
+//     network namespace when the kernel allows it, on Windows an AppContainer with no
+//     network capability and file access only to the toolkit folder and the workspace root
+//     (toolhost_windows.go). It dies with the node (Linux Pdeathsig, Windows job object).
 //   - No secrets reach the child: a fixed, minimal environment (no inherited variables, so
 //     no NODE_OPTIONS, tokens or proxies), and neither the identity key nor the enrollment
 //     token folder is readable under its permissions (CWE-200, CWE-526).
@@ -121,8 +123,26 @@ type ToolHost struct {
 }
 
 // hostProc is one running child.
+// procHandle is the running toolkit process, however it was started (os/exec, or the Windows
+// AppContainer launcher in toolhost_windows.go).
+type procHandle interface {
+	Wait() error
+	Kill() error
+}
+
+// execProc adapts an *exec.Cmd to procHandle.
+type execProc struct{ cmd *exec.Cmd }
+
+func (e execProc) Wait() error { return e.cmd.Wait() }
+func (e execProc) Kill() error {
+	if e.cmd.Process == nil {
+		return nil
+	}
+	return e.cmd.Process.Kill()
+}
+
 type hostProc struct {
-	cmd     *exec.Cmd
+	cmd     procHandle
 	stdin   io.WriteCloser
 	wmu     sync.Mutex
 	pmu     sync.Mutex
@@ -165,7 +185,7 @@ func NewToolHost(cfg MCPHostConfig, wm *WorkspaceManager, kit *toolkit) (*ToolHo
 		return nil, cfgErr("mcp_host needs a workspace root")
 	}
 	if cfg.NetworkIsolation == "required" && !netIsolationSupported {
-		return nil, cfgErr("mcp_host.network_isolation \"required\" is only supported on Linux")
+		return nil, cfgErr("mcp_host.network_isolation \"required\" is only supported on Linux and Windows")
 	}
 	bin, err := checkNodeBinary(cfg.NodePath)
 	if err != nil {
@@ -320,18 +340,47 @@ func (h *ToolHost) spawn() (*hostProc, bool, error) {
 	if err != nil {
 		return nil, false, err
 	}
+	if err := h.shake(p); err != nil {
+		if !isolate || h.cfg.NetworkIsolation != "auto" {
+			return nil, false, err
+		}
+		// An AppContainer that cannot reach something the runtime needs fails the handshake
+		// rather than the start; "auto" then runs without isolation, and says so.
+		log.Printf("workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)")
+		if p, err = h.start(false); err != nil {
+			return nil, false, err
+		}
+		if err := h.shake(p); err != nil {
+			return nil, false, err
+		}
+		return p, false, nil
+	}
+	return p, isolate, nil
+}
+
+// shake runs the handshake with its deadline and kills the child if it fails.
+func (h *ToolHost) shake(p *hostProc) error {
 	ctx, cancel := context.WithTimeout(context.Background(), handshakeTimeout)
 	defer cancel()
 	if err := h.handshake(ctx, p); err != nil {
 		p.kill()
 		<-p.done
-		return nil, false, err
+		return err
 	}
-	return p, isolate, nil
+	return nil
 }
 
 // start launches the child process and its reader goroutines.
 func (h *ToolHost) start(isolate bool) (*hostProc, error) {
+	if isolate && containedStart {
+		// Windows: an AppContainer without network capabilities (toolhost_windows.go).
+		proc, stdin, stdout, stderr, err := startContained(h.nodeBin, h.nodeArgs(), toolEnv(), h.kitDir, h.kitDir, h.root)
+		if err != nil {
+			log.Printf("workspace tools: cannot start the toolkit in an AppContainer: %v", err) // fixed step names and Windows error codes only, no paths (CWE-209)
+			return nil, errors.New("workspace tools: cannot start the toolkit with network isolation")
+		}
+		return h.run(proc, stdin, stdout, stderr), nil
+	}
 	cmd := exec.Command(h.nodeBin, h.nodeArgs()...)
 	cmd.Env = toolEnv()
 	cmd.Dir = h.kitDir
@@ -351,6 +400,11 @@ func (h *ToolHost) start(isolate bool) (*hostProc, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, errors.New("workspace tools: cannot start the toolkit")
 	}
+	return h.run(execProc{cmd}, stdin, stdout, stderr), nil
+}
+
+// run wraps a started child and starts its reader goroutines.
+func (h *ToolHost) run(cmd procHandle, stdin io.WriteCloser, stdout, stderr io.Reader) *hostProc {
 	p := &hostProc{cmd: cmd, stdin: stdin, pending: map[int64]chan rpcMsg{}, done: make(chan struct{}),
 		exitErr: errHostDown, started: time.Now(), maxLine: h.cfg.MaxOutputBytes + 4096}
 	errDone := make(chan struct{})
@@ -359,7 +413,7 @@ func (h *ToolHost) start(isolate bool) (*hostProc, error) {
 		drainStderr(stderr)
 	}()
 	go p.readLoop(stdout, errDone)
-	return p, nil
+	return p
 }
 
 // handshake runs initialize, notifications/initialized and tools/list and checks the answers.
@@ -531,9 +585,7 @@ func (p *hostProc) setExitErr(err error) {
 
 // kill stops the child (idempotent).
 func (p *hostProc) kill() {
-	if p.cmd.Process != nil {
-		_ = p.cmd.Process.Kill()
-	}
+	_ = p.cmd.Kill()
 }
 
 // write sends one message. A write that does not finish before ctx ends kills the child,

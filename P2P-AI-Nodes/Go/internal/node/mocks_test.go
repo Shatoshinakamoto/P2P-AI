@@ -22,8 +22,15 @@ import (
 	"time"
 )
 
+// containedChildHook is set on Windows (toolhost_windows_test.go): the test binary started
+// as a raw AppContainer child runs it instead of the tests.
+var containedChildHook func() int
+
 // Deterministic tests: never depend on the host GPU.
 func TestMain(m *testing.M) {
+	if containedChildHook != nil && os.Getenv("P2P_TEST_CONTAINED_CHILD") == "1" {
+		os.Exit(containedChildHook())
+	}
 	os.Setenv("P2P_NODE_GPU_PROBE", "0")
 	os.Exit(m.Run())
 }
