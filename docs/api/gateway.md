@@ -211,7 +211,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
 | `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](../features/gateway-presets.md) |
-| `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values | |
+| `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values. **Go gateway, 2026-11-17:** with `"overlay": true` the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers `valid: false` | |
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](../features/gateway-scheduler.md) |
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](../features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](../features/node-lifecycle.md) |

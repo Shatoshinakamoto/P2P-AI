@@ -873,3 +873,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_020441Z_tandemforge_2341627,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the host runner and node code
 2026-11-17_020441Z_tandemforge_2341627-2,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"Semgrep (p/python, p/security-audit) on the host runner and node code"
 2026-11-17_020446Z_volunteer_c226d6f,2026-11-17T02:04:46Z,volunteer,c226d6f,,cloud container,pass,3,0,,compose.yml loads gateway-settings.env and keeps its own settings on top
+2026-11-17_021606Z_gateway_d7f1d7f,2026-11-17T02:16:06Z,gateway,d7f1d7f,,cloud container,pass,4,0,1,Go gateway suite with validate overlay mode
+2026-11-17_021745Z_desktop_d7f1d7f,2026-11-17T02:17:45Z,desktop,d7f1d7f,,cloud container,pass,,,,Desktop core with validate overlay and removals checked

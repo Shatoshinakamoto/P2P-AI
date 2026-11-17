@@ -28,6 +28,7 @@ range and help; the Gateway settings page lists them all, and the Go gateway's s
 | Not Compose-managed | Any name in the gateway service's `environment:` block of `compose.yml` is refused (today about 40, among them `GATEWAY_TLS_*`, `GATEWAY_*_FILE`, `GATEWAY_P2P_ONLY`, `GATEWAY_ALLOW_PRIVATE_NODES`, `GATEWAY_AGENT_RUNS`, `GATEWAY_EXEC`). If the block cannot be found the save fails closed | These carry the stack's security settings and Setup's choices; change them with Setup (CWE-693, NIST CM-6) |
 | Not a secret | Settings of type `secret` in the gateway's schema are refused | Secrets stay as files in `secrets/` (CWE-522, CWE-526) |
 | Known | A name the gateway does not know fails the check, so nothing is written | NIST CM-3: a change is checked before it is made |
+| Checked in context | The app sends the merged set, and removed names as empty values, with `overlay: true`, so the gateway judges them on top of its own running settings. Needs the Go gateway from 2026-11-17; an older gateway judges the set alone and refuses it for the missing admin key, so nothing is saved | NIST CM-3 |
 | Value | One line, at most 512 characters, no space at either end, none of `"` `'` `` ` `` `\` `#` `$` | Compose's env-file parser would treat these as quoting, comments or `${}` substitution and pass a different value than the one checked (CWE-74) |
 | Count | At most 128 settings | Bounded work and file size (CWE-400) |
 

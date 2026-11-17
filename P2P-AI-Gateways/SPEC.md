@@ -121,7 +121,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `GET /v1/admin/usage/history` | admin | **All four gateways.** `?hours=1..168` → `{bucket_s:3600, buckets:[{start, tokens, requests}], top_keys:[{key_id, tokens}], replica_only}` |
 | `GET /v1/admin/jobs` | admin | **Go gateway.** Newest 100 jobs (all replicas with `GATEWAY_REDIS_URL`; `replica_only` says which) with `owner_key_id` and `age_s` |
 | `GET /v1/admin/config/schema` | admin | **Go gateway.** Every `GATEWAY_*` setting (type, default, range, help) and the presets |
-| `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}}` → `{valid, error?}`; runs the start-up rules without reading files; never echoes values |
+| `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}, overlay?: bool}` → `{valid, error?}`; runs the start-up rules without reading files the request names; never echoes values. `overlay: true` (2026-11-17) lays the proposal over the gateway's own running environment, its `*_FILE` secrets read as at start-up, so a single change is judged in context; other gateways ignore the field |
 | `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |

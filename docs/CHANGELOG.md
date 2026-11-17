@@ -7,9 +7,13 @@ The next steps of [restructure/desktop-visibility-and-redesign.md](restructure/d
 - Desktop app page **Agent runs** on that route, and **Save to this setup** plus **Saved in this setup** on Gateway settings: settings that pass the gateway's check are kept in `deploy/volunteer/gateway-settings.env` and apply on the next Start ([configuration/gateway-settings-env.md](configuration/gateway-settings-env.md)).
 - Core module `gwsettings.rs`; Rust commands `gateway_agent_runs`, `gateway_saved_settings`, `save_gateway_settings` (31 commands in all).
 - `deploy/volunteer/compose.yml`: the gateway loads the optional `gateway-settings.env` (`env_file`, `required: false`); its own `environment:` entries still win. `.gitignore` and `.dockerignore` list the file.
+- Go gateway: `POST /v1/admin/config/validate` takes `"overlay": true` and then judges the proposal on top of its own running settings.
+
+### Fixed
+- Found in the PC window check: checking or saving one setting always failed with "GATEWAY_ADMIN_KEY is required", because the gateway judged the proposal as a whole configuration on its own. The app now asks for overlay mode, and sends removed settings as empty values so a removal is checked too.
 
 ### Tests
-- Cloud: core fmt, clippy, 54 Rust tests ([run](../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite ([run](../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose precedence check ([run](../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)).
+- Cloud: core fmt, clippy, 54 Rust tests ([run](../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite ([run](../HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose precedence check ([run](../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). After the overlay fix: Go gateway suite with `TestConfigValidateOverlay` ([run](../HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)); core tests ([run](../HistoryTest/runs/2026-11-17_021745Z_desktop_d7f1d7f/RUN.md)).
 
 ## 2026-11-17 - Desktop app: Why this node?, Missions, Federation, Experimental and Gateway settings (redesign R2, slice 3)
 

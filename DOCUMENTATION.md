@@ -7071,7 +7071,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/audit` | admin | Audit events, newest first: changes and denials with key id and IP, no bodies | |
 | `GET` | `/v1/admin/jobs` | admin | Newest 100 jobs across replicas | |
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](docs/features/gateway-presets.md) |
-| `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values | |
+| `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values. **Go gateway, 2026-11-17:** with `"overlay": true` the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers `valid: false` | |
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](docs/features/gateway-scheduler.md) |
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](docs/features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](docs/features/node-lifecycle.md) |
@@ -40565,6 +40565,7 @@ range and help; the Gateway settings page lists them all, and the Go gateway's s
 | Not Compose-managed | Any name in the gateway service's `environment:` block of `compose.yml` is refused (today about 40, among them `GATEWAY_TLS_*`, `GATEWAY_*_FILE`, `GATEWAY_P2P_ONLY`, `GATEWAY_ALLOW_PRIVATE_NODES`, `GATEWAY_AGENT_RUNS`, `GATEWAY_EXEC`). If the block cannot be found the save fails closed | These carry the stack's security settings and Setup's choices; change them with Setup (CWE-693, NIST CM-6) |
 | Not a secret | Settings of type `secret` in the gateway's schema are refused | Secrets stay as files in `secrets/` (CWE-522, CWE-526) |
 | Known | A name the gateway does not know fails the check, so nothing is written | NIST CM-3: a change is checked before it is made |
+| Checked in context | The app sends the merged set, and removed names as empty values, with `overlay: true`, so the gateway judges them on top of its own running settings. Needs the Go gateway from 2026-11-17; an older gateway judges the set alone and refuses it for the missing admin key, so nothing is saved | NIST CM-3 |
 | Value | One line, at most 512 characters, no space at either end, none of `"` `'` `` ` `` `\` `#` `$` | Compose's env-file parser would treat these as quoting, comments or `${}` substitution and pass a different value than the one checked (CWE-74) |
 | Count | At most 128 settings | Bounded work and file size (CWE-400) |
 
@@ -44110,7 +44111,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `GET /v1/admin/usage/history` | admin | **All four gateways.** `?hours=1..168` → `{bucket_s:3600, buckets:[{start, tokens, requests}], top_keys:[{key_id, tokens}], replica_only}` |
 | `GET /v1/admin/jobs` | admin | **Go gateway.** Newest 100 jobs (all replicas with `GATEWAY_REDIS_URL`; `replica_only` says which) with `owner_key_id` and `age_s` |
 | `GET /v1/admin/config/schema` | admin | **Go gateway.** Every `GATEWAY_*` setting (type, default, range, help) and the presets |
-| `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}}` → `{valid, error?}`; runs the start-up rules without reading files; never echoes values |
+| `POST /v1/admin/config/validate` | admin | **Go gateway.** `{env:{GATEWAY_X:"v"}, overlay?: bool}` → `{valid, error?}`; runs the start-up rules without reading files the request names; never echoes values. `overlay: true` (2026-11-17) lays the proposal over the gateway's own running environment, its `*_FILE` secrets read as at start-up, so a single change is judged in context; other gateways ignore the field |
 | `POST /v1/nodes/register` | enroll token | body `{name,kind(gpu\|cpu\|distributed),vram_gb,ram_gb,cpu_cores,endpoint,models[],accepts_gzip,accelerator?}` (`accelerator` = optional informational `{vendor,backend,name,driver}`; tiering uses `vram_gb` only, never vendor) → 201 `{node_id,node_token,cluster,heartbeat_interval_sec}` |
 | `POST /v1/nodes/heartbeat` | node token | body `{load?,models?}` → `{ok,cluster}` |
 | `DELETE /v1/nodes/{id}` | node token or admin | deregister |
