@@ -7233,6 +7233,7 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 |---|---|---|---|
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
+| `GET` | `/activity?limit=N` | none (loopback only) | Go node, added 2026-11-17: the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Other nodes answer 404 until they add it. NODE-SPEC 9.1 |
 
 **Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
 Loopback only (NIST SC-7).
@@ -12841,6 +12842,24 @@ Keeps checked settings in the setup folder's `gateway-settings.env`, which `comp
 | `gwsettings::managed_keys(compose_text)` | The `GATEWAY_*` names in the gateway service block, from `  gateway:` to the next service |
 | `gwsettings::value_ok(v)` | One line, at most 512 characters, no edge spaces, none of `"` `'` `` ` `` `\` `#` `$` (Compose would read them differently) |
 
+#### This computer's node (`node_local`, added 2026-11-17)
+
+For the Node pages (Models, Activity) the shell runs `docker compose -p p2p-volunteer exec -T p2p-node wget -q -T 5 -O - URL`
+with arguments from `node_local::exec_args(probe, ollama)`; nothing is a shell string and only four URLs exist:
+
+| Probe | URL | Parser | Kept |
+|---|---|---|---|
+| `Status` | `http://127.0.0.1:8081/status` | `parse_status` | node id, mode, joined, version, CPU, memory, GPUs with readings, loaded models, counters, jobs running |
+| `Tags` | `{ollama}/api/tags` | `parse_tags` | name, size, digest (only 64 hex), family, parameter size, quantization, date |
+| `Running` | `{ollama}/api/ps` | `parse_running` | name, size, VRAM, expiry |
+| `Activity` | `http://127.0.0.1:8081/activity?limit=200` | `parse_activity` | time, command, tool, path, workspace, model, outcome (allow-listed, else `unknown`), code, ms; `total` |
+
+`{ollama}` comes from `.env` (`P2P_NODE_OLLAMA_URL`, last line wins) and must be `http://ollama:11434` or
+`http://ollama-guard:11434`; anything else is refused, so no other host can be asked (CWE-918). Every string is cut and
+stripped of control characters and every list is capped at 256 rows (CWE-117, CWE-400). Shell commands: `local_node`
+(status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
+list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
+
 #### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -12945,6 +12964,8 @@ this crate.
 
 ### 8. Test evidence
 
+* `node_local` (2026-11-17): unit tests for the fixed probe arguments, the `.env` address allow-list and the bounded, cleaned parsers, including the activity list ([run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)).
+
 * `experimental_control` (2026-11-17): unit tests for mission ids, actions, the switch answer and the bounded, cleaned dossier ([run](HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS, `tests/experimental_live.rs` passes ([run](HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)).
 * `federation` (2026-11-17): unit tests for names, labels, token ids, bodies and the bounded lists ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real hub and member gateway, both phases of `tests/federation_live.rs` (ignored by default) ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
 * `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
@@ -13045,6 +13066,18 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 
 Still open from the R2 list: the remaining operator pages (scheduler explanation, agent runs, missions, settings,
 federation, experimental) follow in the next R2 slices.
+
+**Phase R3 (2026-11-17): the Node pages.** Read-only, for the Node and Both roles. The app asks this setup's node
+container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fixed URLs only; no port is published.
+
+* **Models**: what the node serves (`P2P_NODE_MODELS`), what its Ollama holds on disk (size, family, quantization,
+  digest, date) and what is in memory now with its VRAM, plus "This computer" (CPU, memory, each GPU's readings, the
+  node's counters). A served model not downloaded yet is named under the table.
+* **Activity**: every command the gateway sent the node, newest first: when, the command, the workspace file or model
+  it touched, how it ended (ok, refused, failed, handed to a runner, with the error code) and how long it took.
+  **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
+  A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
+  page reads nothing and points to Live jobs and the Audit log.
 
 ### 2. How it works
 
@@ -13229,6 +13262,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
+
+* Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
+* R3 Models and Activity pages (2026-11-17): core, shell and view tests, UI smoke 50 of 50 ([run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)); the Go node's activity list and every Go package ([run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)). Not yet run against a live node stack.
 
 * Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). PC window check in the next line.
 * Federation controls (PC, 2026-11-17): build ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed in e05a099; smoke after the fix [run](HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)).
@@ -45991,6 +46028,21 @@ node's host, so they say nothing useful about a remote Ollama (`ollama_allow_rem
 `gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
 returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
 
+#### 9.1 Activity list (`GET /activity`, added 2026-11-17; Go node first)
+`GET /activity?limit=N` (N 1 to 500; missing or out of range means 100) answers `{"object":"list","data":[...],"total":T}`:
+the last commands the gateway sent this node, newest first, and `T` = commands recorded since the node started. Each
+entry: `time` (unix seconds of arrival), `command` (the command type, or `unverified` for an envelope that failed
+verification), `tool` and `path` (`workspace_tool` only: the tool's name and its `path` argument), `workspace`
+(`workspace_*` and `archive_*`), `model` (`load_model`: the model name), `outcome` (`ok`, `refused` = the node said no,
+`failed` = codes `internal`, `unavailable`, `deadline_exceeded`, `forwarded` = handed to a runner that sends the result
+itself), `code` (the error code when not ok) and `ms` (arrival to result, or to the hand-off). Empty fields may be
+left out. **Metadata only:** never a prompt, an answer, file contents, a key, a token or any other argument
+(CWE-200, CWE-532). Every string is cut (command 40, tool 64, workspace 80, model 120, path 256 characters) and has
+control and format characters removed (CWE-117). The list is a ring of at most 500 entries, and at most 256 commands
+wait for a result; when more arrive the oldest waiting one is recorded as `forwarded` (CWE-400). Methods other than
+GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
+TypeScript and C++ follow with conformance vectors.
+
 ### 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
@@ -53116,7 +53168,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
-| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields |
+| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Open: a live node-stack check, G3 readings, V5/V6 and the Security page, the other four nodes |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | |
@@ -53141,7 +53193,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | yes (Experimental) | step 4 built; admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
 | Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
 
-Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
+Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway Step 4 checked in the real PC window 2026-11-17, 7 of 7 ([run](HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)).
 already had both routes). Top models **built 2026-11-17**: the Go gateway now counts tokens per model in its hourly history (`top_models` in
 `GET /v1/admin/usage/history`, kept in Redis and the history file too) and the overview shows the ten heaviest.
 Step 2 **built 2026-11-17**: the website's model slots are rows in the website's own database, not a gateway setting;

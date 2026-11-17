@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -c set -e; out=$(gofmt -l internal/node/activity.go internal/node/activity_test.go internal/node/node.go); echo "gofmt: [$out]"; test -z "$out"; go vet ./...; go test -count=1 ./...; go test -count=1 -run Activity -v ./internal/node

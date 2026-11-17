@@ -558,6 +558,21 @@ node's host, so they say nothing useful about a remote Ollama (`ollama_allow_rem
 `gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
 returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
 
+### 9.1 Activity list (`GET /activity`, added 2026-11-17; Go node first)
+`GET /activity?limit=N` (N 1 to 500; missing or out of range means 100) answers `{"object":"list","data":[...],"total":T}`:
+the last commands the gateway sent this node, newest first, and `T` = commands recorded since the node started. Each
+entry: `time` (unix seconds of arrival), `command` (the command type, or `unverified` for an envelope that failed
+verification), `tool` and `path` (`workspace_tool` only: the tool's name and its `path` argument), `workspace`
+(`workspace_*` and `archive_*`), `model` (`load_model`: the model name), `outcome` (`ok`, `refused` = the node said no,
+`failed` = codes `internal`, `unavailable`, `deadline_exceeded`, `forwarded` = handed to a runner that sends the result
+itself), `code` (the error code when not ok) and `ms` (arrival to result, or to the hand-off). Empty fields may be
+left out. **Metadata only:** never a prompt, an answer, file contents, a key, a token or any other argument
+(CWE-200, CWE-532). Every string is cut (command 40, tool 64, workspace 80, model 120, path 256 characters) and has
+control and format characters removed (CWE-117). The list is a ring of at most 500 entries, and at most 256 commands
+wait for a result; when more arrive the oldest waiting one is recorded as `forwarded` (CWE-400). Methods other than
+GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
+TypeScript and C++ follow with conformance vectors.
+
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,

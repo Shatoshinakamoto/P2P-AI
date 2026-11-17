@@ -8,7 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compact, containerTone, duration, filterLines, pagesFor, readThemePref, resolvePage } from "../src/view.ts";
+import { bytesText, compact, containerTone, duration, filterLines, pagesFor, readThemePref, resolvePage } from "../src/view.ts";
 
 test("a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway", () => {
   const node = pagesFor("node").map((p) => p.id);
@@ -47,6 +47,11 @@ test("durations and compact numbers read well", () => {
   assert.equal(compact(1234), "1.2k");
   assert.equal(compact(52000), "52k");
   assert.equal(compact(4_500_000), "4.5M");
+  assert.equal(bytesText(512), "512 B");
+  assert.equal(bytesText(4_683_087_332), "4.7 GB");
+  assert.equal(bytesText(19_000_000_000), "19 GB");
+  assert.equal(bytesText(-1), "-");
+  assert.equal(bytesText(Number.NaN), "-");
 });
 
 test("the log filter is a plain, case-insensitive substring test with a line cap", () => {

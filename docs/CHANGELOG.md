@@ -1,3 +1,22 @@
+## 2026-11-17 - Desktop app: mission and experimental controls checked on the PC
+
+### Tests
+- Real Windows window against a real Go gateway over TLS: pause, resume, stop, missions off and on, idle evaluations paused and resumed, 7 of 7 ([run](../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); release build ([run](../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
+## 2026-11-17 - Node activity list (G1) and the desktop app's Models and Activity pages (R3)
+
+Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missing there for the node"). Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (R3, gap G1, pages V2/V3 and V8).
+
+### Added
+- Go node: **`GET /activity`** on the loopback status server (NODE-SPEC 9.1): the last 500 commands the gateway sent, newest first, with the command, workspace tool and path, model name, outcome (ok, refused, failed, forwarded), error code and time taken. Never contents. New file `internal/node/activity.go`.
+- Desktop app, **Models** page (Node, Both): served models, what Ollama holds on disk and in memory, and this computer's CPU, memory and GPU readings, read through the node container.
+- Desktop app, **Activity** page (Node, Both): the node's activity list with a refused-and-failed filter; on a gateway-only computer it points to Live jobs and the Audit log.
+- Core module `node_local.rs`; Rust commands `local_node` and `node_activity` (44 commands in all); `bytesText()` in view.ts.
+
+### Tests
+- Go node: activity tests and every Go package pass ([run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)); a first attempt stopped on an unformatted file already on main and is kept with a note ([run](../HistoryTest/runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md)).
+- Desktop: core and shell tests, UI smoke 50 of 50 ([run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). A live check against a running node stack is still to do.
+
 ## 2026-11-17 - Hubs behind NAT: members reach a hub through a relay (ADR-026 phase 3a)
 
 Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-traversal-design.md](features/nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat).

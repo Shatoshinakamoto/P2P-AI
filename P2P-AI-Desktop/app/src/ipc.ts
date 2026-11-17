@@ -206,6 +206,30 @@ export type ExperimentalSwitch = "missions" | "self_training";
 export const experimentalSwitch = (dir: string, what: ExperimentalSwitch, on: boolean) =>
   call<number>("experimental_switch", { dir, what, on });
 
+/** This computer's own node, as its loopback status server reports it (redesign R3). */
+export interface NodeStatus {
+  peer_id: string; mode: string; registered: boolean; version: string; cpu_cores: number; ram_gb: number;
+  gpus: { vendor: string; model: string; vram_gb: number; vram_free_gb: number; util_pct: number; temp_c: number }[];
+  loaded: string[]; counters: { name: string; n: number }[]; active_jobs: number;
+}
+export interface LocalModel {
+  name: string; size_bytes: number; digest: string; modified_at: string; family: string; parameter_size: string; quantization: string;
+}
+export interface NodeLocal {
+  node: NodeStatus | null; node_error: string; served: string[]; models: LocalModel[];
+  running: { name: string; size_bytes: number; vram_bytes: number; expires_at: string }[]; models_error: string;
+}
+/** Asks this setup's node container for its status and its Ollama's models. Read-only; parts fail on their own. */
+export const localNode = (dir: string) => call<NodeLocal>("local_node", { dir });
+/** One command the gateway sent this computer's node (NODE-SPEC 9.1). Metadata only, never contents. */
+export interface ActivityRow {
+  time: number; command: string; tool: string; path: string; workspace: string; model: string;
+  outcome: "ok" | "refused" | "failed" | "forwarded" | "unknown"; code: string; ms: number;
+}
+export interface NodeActivity { rows: ActivityRow[]; total: number; error: string }
+/** Asks this setup's node container for its activity list, newest first. Read-only. */
+export const nodeActivity = (dir: string) => call<NodeActivity>("node_activity", { dir });
+
 export interface SelfTraining {
   paused: boolean; eval_hours: number; in_flight: number; sent: number; completed: number; refused: number; timeouts: number;
   scores: { model: string; environment: string; trust: string; tasks: number; passed: number; pass_rate: number; last_at: number }[];

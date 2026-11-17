@@ -31,6 +31,7 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 |---|---|---|---|
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
+| `GET` | `/activity?limit=N` | none (loopback only) | Go node, added 2026-11-17: the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Other nodes answer 404 until they add it. NODE-SPEC 9.1 |
 
 **Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
 Loopback only (NIST SC-7).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "34777ea51b1bae7024280078fd6b643d82061a4b7cb0a9db5382b13471d7e57d",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "269eb0f780dff95956f31f98db012949f7b02917625f380e3b4c0bed276d9deb",
+   "size": 128
+  },
+  "logs/dk20.txt": {
+   "sha256": "0d88cf968a720c2c9a8595b570d0591351416d31104b929fa16ee98603940d82",
+   "size": 40874
+  },
+  "results/summary.txt": {
+   "sha256": "a858c868a7cb6aa3db9ece59f9c958144b3d33adf35f6de3ba8f92459ce2c003",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2576e94ef548c215732781d6f9daae86abd355d410969a177668acb215a03811",
+  "run_id": "2026-11-17_071343Z_federation_ea821d2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#542",
+  "collected_utc": "2026-11-17T07:57:02Z",
+  "commit": "b34c26b1",
+  "count_unit": "",
+  "date_utc": "2026-11-17T07:57:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_075702Z_desktop_b34c26b",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop admin port thread, step 4 PC check",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app release build on the Windows PC (dk20)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

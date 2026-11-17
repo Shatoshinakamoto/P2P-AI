@@ -85,6 +85,18 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 Still open from the R2 list: the remaining operator pages (scheduler explanation, agent runs, missions, settings,
 federation, experimental) follow in the next R2 slices.
 
+**Phase R3 (2026-11-17): the Node pages.** Read-only, for the Node and Both roles. The app asks this setup's node
+container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fixed URLs only; no port is published.
+
+* **Models**: what the node serves (`P2P_NODE_MODELS`), what its Ollama holds on disk (size, family, quantization,
+  digest, date) and what is in memory now with its VRAM, plus "This computer" (CPU, memory, each GPU's readings, the
+  node's counters). A served model not downloaded yet is named under the table.
+* **Activity**: every command the gateway sent the node, newest first: when, the command, the workspace file or model
+  it touched, how it ended (ok, refused, failed, handed to a runner, with the error code) and how long it took.
+  **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
+  A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
+  page reads nothing and points to Live jobs and the Audit log.
+
 ## 2. How it works
 
 ```mermaid
@@ -268,6 +280,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
+
+* Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](../../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](../../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
+* R3 Models and Activity pages (2026-11-17): core, shell and view tests, UI smoke 50 of 50 ([run](../../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)); the Go node's activity list and every Go package ([run](../../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)). Not yet run against a live node stack.
 
 * Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). PC window check in the next line.
 * Federation controls (PC, 2026-11-17): build ([run](../../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](../../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](../../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed in e05a099; smoke after the fix [run](../../HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)).

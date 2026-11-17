@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these forty-four commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -36,7 +36,7 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, control, current, experimental_control, federation, gwsettings, host, insight,
-    issue, keys, observe, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    issue, keys, node_local, observe, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -629,6 +629,104 @@ fn output_ok(mut cmd: Command) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout[start..]).into_owned())
 }
 
+/// What this computer's own node and its Ollama report (Models page and Home, redesign R3): the node's loopback
+/// status, the models Ollama holds and the ones in memory, each asked through the node container with a fixed URL.
+/// Each part fails on its own and says why. Read-only.
+///
+/// Security: three fixed probes built in the core (`node_local::exec_args`), our Compose project and its node service
+/// only (NIST AC-6, CWE-78, CWE-88); the Ollama address must be one of the two setup writes (CWE-918); every answer is
+/// cut and cleaned before the webview sees it (CWE-117, CWE-400).
+#[tauri::command]
+async fn local_node(dir: String) -> Result<node_local::NodeLocal, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        use node_local::{exec_args, Probe};
+        // .env is the operator's own file; read at most 256 KiB of it (CWE-400).
+        let env: String = std::fs::read_to_string(d.join(".env"))
+            .unwrap_or_default()
+            .chars()
+            .take(256 * 1024)
+            .collect();
+        let mut out = node_local::NodeLocal {
+            served: node_local::served_models(&env),
+            ..Default::default()
+        };
+        let ask = |p: Probe, base: &'static str| {
+            let mut cmd = compose_cmd(&d);
+            cmd.args(exec_args(p, base));
+            output_ok(cmd)
+        };
+        let Some(base) = node_local::ollama_url(&env) else {
+            out.node_error =
+                "P2P_NODE_OLLAMA_URL in .env is not one setup writes; run Setup again".into();
+            out.models_error = out.node_error.clone();
+            return out;
+        };
+        match ask(Probe::Status, base).map(|b| node_local::parse_status(&b)) {
+            Ok(Some(st)) => out.node = Some(st),
+            Ok(None) => out.node_error = "the node answered, but not with its status".into(),
+            Err(_) => {
+                out.node_error =
+                    "the node container is not running or not answering; press Start".into()
+            }
+        }
+        match ask(Probe::Tags, base).map(|b| node_local::parse_tags(&b)) {
+            Ok(Some(m)) => {
+                out.models = m;
+                // In memory now: optional, older guards may not pass /api/ps.
+                if let Ok(Some(r)) =
+                    ask(Probe::Running, base).map(|b| node_local::parse_running(&b))
+                {
+                    out.running = r;
+                }
+            }
+            Ok(None) => out.models_error = "Ollama answered, but not with its model list".into(),
+            Err(_) => {
+                out.models_error =
+                    "Ollama could not be asked through the node; is the node running?".into()
+            }
+        }
+        out
+    })
+    .await
+    .map_err(|_| "the node check stopped unexpectedly".to_string())
+}
+
+/// The last commands the gateway sent this computer's node and how each ended (Activity page, redesign R3 V2).
+/// Read-only: one fixed URL on the node container's own loopback (core node_local.rs). SECURITY: metadata only, the
+/// node keeps no prompt, answer, file contents or key (NODE-SPEC 9.1, CWE-200); cleaned and capped in core (CWE-117).
+#[tauri::command]
+async fn node_activity(dir: String) -> Result<node_local::NodeActivity, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        use node_local::{exec_args, Probe};
+        let ask = |p: Probe| {
+            let mut cmd = compose_cmd(&d);
+            // The Ollama address is not used by these two probes; the default only fills the argument.
+            cmd.args(exec_args(p, "http://ollama:11434"));
+            output_ok(cmd)
+        };
+        match ask(Probe::Activity).map(|b| node_local::parse_activity(&b)) {
+            Ok(Some(a)) => a,
+            Ok(None) => node_local::NodeActivity {
+                error: "the node answered, but not with its activity list".into(),
+                ..Default::default()
+            },
+            // An older node answers 404 (wget fails); tell that apart from a stopped node by asking its status.
+            Err(_) => node_local::NodeActivity {
+                error: if ask(Probe::Status).is_ok() {
+                    "this node version keeps no activity list yet; update the node image and press Start".into()
+                } else {
+                    "the node container is not running or not answering; press Start".into()
+                },
+                ..Default::default()
+            },
+        }
+    })
+    .await
+    .map_err(|_| "the activity check stopped unexpectedly".to_string())
+}
+
 /// This setup's containers with state, health and image (Containers and logs page). Read-only.
 #[tauri::command]
 async fn containers(dir: String) -> Result<Vec<observe::ContainerRow>, String> {
@@ -1114,6 +1212,8 @@ fn main() {
             mission_action,
             mission_dossier,
             experimental_switch,
+            local_node,
+            node_activity,
             gateway_settings,
             gateway_explain,
             check_settings
