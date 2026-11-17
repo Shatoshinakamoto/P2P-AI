@@ -156,7 +156,7 @@ class FilterAndEnvTests(unittest.TestCase):
             self.assertNotIn(k, env)
         # Trust-store and proxy paths are kept (npm/pip would hang behind a TLS-inspecting proxy otherwise).
         self.assertEqual(env["NODE_EXTRA_CA_CERTS"], "/ca.pem")
-        self.assertIn("npm_config_https_proxy", env)
+        self.assertIn("npm_config_https_proxy", {k.lower() for k in env})  # Windows upper-cases env names
         self.assertEqual(env["CI"], "true")
         self.assertEqual(env["FOO"], "1")
         self.assertTrue(env["PATH"].startswith(str(Path("/venv/bin"))))
