@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54a4ca34ef4a939446e59ec883045894dc63c22aea7f4d5dcd7c86f4e132bc7f",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "3efbf38187cc74549def572c952d95331f02849fc292afe47ea48b4727bcde26",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "de024d9e9aabeeb6eb0609f27b38171563d81eeea38c8bff0d2a6c1126435359",
+   "size": 224
+  },
+  "logs/output.log": {
+   "sha256": "6e6ace912e82d7ece57302498eebac76f1cc382bd58efca3807513dbb2829c27",
+   "size": 69343
+  },
+  "results/summary.txt": {
+   "sha256": "6828266c1df3e8e51385fdc1e9a44f9c704f7d73f610c189c5bbbd2d4eb36046",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e74bec524cb51f85c8a79a37d9ec336505dd437d6bf8ab1d6ddffd1966a76b87",
+  "run_id": "2026-11-17_084030Z_tandemforge_45b0c36"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "45b0c36",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:40:58Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 2,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084058Z_tandemforge_45b0c36",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python backend suite after the strict CSP change",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 2."
+ },
+ "schema": 1
+}

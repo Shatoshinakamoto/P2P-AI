@@ -45,7 +45,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/branding.md](features/branding.md) | One logo for every app: the brain logo with a badge per app (desktop, IDE, website, node, tray with status light) and how the icons are built |
 | [commands/make-icons.md](commands/make-icons.md) | `branding/make_icons.py` (builds every app icon from the logo; `--check` finds stale icons) and `branding/verify_icons.py` |
 | [files/branding-assets.md](files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
-| [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
+| [files/account-service-data.md](files/account-service-data.md) | `ACCOUNTS_DATA_DIR`: the account service's state file and keys, format, permissions, backup and restore |
+| [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
@@ -195,6 +196,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/toolchain-manifest.md](files/toolchain-manifest.md) | The signed toolchain manifest of the official sandbox images and its cosign bundle: format, who changes it, risks |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2pai.md](commands/p2pai.md) | `p2pai`: the command-line client; every global flag, command, variable and exit code (no `--key` flag by design) |
+| [commands/p2p-accounts.md](commands/p2p-accounts.md) | `p2p-accounts`: the universal account service; every `ACCOUNTS_*` variable, exit codes, audit events, examples |
+| [commands/account-service-smoke.md](commands/account-service-smoke.md) | `scripts/account_service_smoke.py`: builds and drives the real account service through sign-in, tokens, replay, restart and disable |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [commands/volunteer-setup.md](commands/volunteer-setup.md) | `deploy/volunteer/setup.sh`: one-command setup of the all-in-one volunteer stack, every option and exit code |
 | [commands/volunteer-setup-ps1.md](commands/volunteer-setup-ps1.md) | `deploy/volunteer/setup.ps1`: run the volunteer setup from PowerShell (finds Git Bash, passes options to `setup.sh`) |
@@ -263,6 +266,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/decentralized-network-design.md](features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/nat-traversal-design.md](features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
 | [features/universal-accounts-design.md](features/universal-accounts-design.md) | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
+| [features/account-service.md](features/account-service.md) | Universal accounts phase A1 (2026-11-17): the Go `p2p-accounts` service: email/password/TOTP accounts, sign-in page with PKCE, rotating refresh tokens, 5-minute Ed25519 tokens per gateway with pairwise ids, admin API, audit log |
 | [features/reach-portmap.md](features/reach-portmap.md) | Router port mapping with PCP and NAT-PMP (ADR-026 phase 4): opt-in `p2preach serve --portmap`, only the punch port, short leases deleted on stop, threat model R9 |
 | [features/reach-rendezvous.md](features/reach-rendezvous.md) | The HTTPS reach rendezvous (ADR-026 phase 3b): hole-punch signaling as a fallback beside the relays, or alone; protocol `/v1/reach/*`, shared vectors, threat model, `p2preach rendezvous`, the Go gateway and hub, the directory |
 | [features/decentralized-protocol.md](features/decentralized-protocol.md) | Phase 1a library: signed gateway advertisement, signed latency probe, canonical JSON, endpoint rules, test vectors (`decentralized/protocol`) |

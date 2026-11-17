@@ -1009,11 +1009,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_082913Z_tandemforge_2a94c32,2026-11-17T08:29:13Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep again on the e2e scripts after the argv fix
 2026-11-17_082927Z_tandemforge_2a94c32,2026-11-17T08:29:27Z,tandemforge,2a94c32,claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop: type check, i18n check and build with the Stop button"
 2026-11-17_083725Z_docs_47622e7,2026-11-17T08:37:25Z,docs,47622e7,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the universal accounts design docs
+2026-11-17_084030Z_tandemforge_45b0c36,2026-11-17T08:40:30Z,tandemforge,45b0c36,TandemForge claude/project-thread-1x3ij1,cloud container,pass,,,,"TandemForge desktop UI under the new strict CSP: every page, plus negative control"
 2026-11-17_084055Z_node-manager_4e3786b,2026-11-17T08:40:55Z,node-manager,4e3786b,,cloud container,pass,,,,Node Manager tests after the deprecation notice
+2026-11-17_084058Z_tandemforge_45b0c36,2026-11-17T08:40:58Z,tandemforge,45b0c36,TandemForge claude/project-thread-1x3ij1,cloud container,invalid,,,,"INVALID (Test setup fault: --env only records a variable, it does not set it, so PYTHONPATH was missing and every test module failed to import (ModuleNotFoundError: tandemforge). Re-run with env PYTHO"
 2026-11-17_084107Z_release_4e3786b,2026-11-17T08:41:07Z,release,4e3786b,,cloud container,partial,,,,release.py and setup image tests after the deprecation lines
 2026-11-17_084109Z_desktop_63c480c,2026-11-17T08:41:09Z,desktop,63c480c,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)"
 2026-11-17_084117Z_release_56e497b,2026-11-17T08:41:17Z,release,56e497b,,cloud container,fail,,,,Baseline: peer-node sandbox-image test on main
+2026-11-17_084119Z_tandemforge_45b0c36,2026-11-17T08:41:19Z,tandemforge,45b0c36,TandemForge claude/project-thread-1x3ij1,cloud container,invalid,,,,"INVALID (Test setup fault: the 9 hostrun tests start a confined child with a clean environment, so PYTHONPATH does not reach it (ModuleNotFoundError: tandemforge.hostrun.confine). The package must be"
 2026-11-17_084148Z_local-ci_2a606ae,2026-11-17T08:41:48Z,local-ci,2a606ae,,cloud container,pass,23,0,0,"local_ci.py unit + end-to-end tests (fake gh, local origin)"
+2026-11-17_084329Z_tandemforge_45b0c36,2026-11-17T08:43:29Z,tandemforge,45b0c36,TandemForge claude/project-thread-1x3ij1,cloud container,pass,,,,TandemForge Python backend suite after the strict CSP change
 2026-11-17_084346Z_gateway_6e68237,2026-11-17T08:43:46Z,gateway,6e68237,claude/project-thread-1qh5rx,cloud container,pass,4,0,0,Go gateway vet + full race test suite with MCP exec sessions
 2026-11-17_084353Z_node-python_24eb9fd,2026-11-17T08:43:53Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node delta_v1 on a real Go gateway
 2026-11-17_084400Z_node-python_24eb9fd,2026-11-17T08:44:00Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Python node full suite with delta_v1 and the flat workspace results
@@ -1025,6 +1029,25 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084638Z_node-python_24eb9fd,2026-11-17T08:46:38Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit and Semgrep on the Python node delta change and its e2e script
 2026-11-17_084755Z_reach_26eb878,2026-11-17T08:47:55Z,reach,26eb878,claude/project-thread-vldxj2,cloud container,pass,9,0,0,"Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), after the br"
 2026-11-17_085129Z_tandemforge_5234ad3,2026-11-17T08:51:29Z,tandemforge,5234ad3,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)
+2026-11-17_085404Z_decentralized-protocol_dbacfaa,2026-11-17T08:54:04Z,decentralized-protocol,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,14,0,0,Protocol library tests with the connect-time address check
+2026-11-17_085406Z_decentralized-gateway_dbacfaa,2026-11-17T08:54:06Z,decentralized-gateway,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,81,0,0,Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check
+2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
+2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
+2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
+2026-11-17_090141Z_accounts_b09f584,2026-11-17T09:01:41Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,12,0,0,Account service unit and attack tests (race detector)
+2026-11-17_090202Z_accounts_b09f584,2026-11-17T09:02:02Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test of the real binary
+2026-11-17_090215Z_accounts_b09f584,2026-11-17T09:02:15Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck and go vet of the account service
+2026-11-17_090229Z_accounts_b09f584,2026-11-17T09:02:29Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,fail,,,,govulncheck of the account service with the container's Go 1.26.0 (expected findings)
+2026-11-17_090302Z_web_db23e15,2026-11-17T09:03:02Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,Web unit tests with style-src-attr 'none' and Next.js 16.4.6
+2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
+2026-11-17_090328Z_web_db23e15,2026-11-17T09:03:28Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,"Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6"
+2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
+2026-11-17_090655Z_desktop_dc53265,2026-11-17T09:06:55Z,desktop,dc53265,claude/project-thread-vldxj2,cloud container,pass,17,0,0,"Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)"
+2026-11-17_090736Z_desktop_dc53265,2026-11-17T09:07:36Z,desktop,dc53265,claude/project-thread-vldxj2,user PC (Windows),pass,1,0,,Connectivity NAT check live with Docker and the real reach image (PC)
+2026-11-17_090854Z_desktop_412d9d9,2026-11-17T09:08:54Z,desktop,412d9d9,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Security page: core security.rs, two Tauri commands, page and UI smoke"
+2026-11-17_091151Z_desktop_b26bdac,2026-11-17T09:11:51Z,desktop,b26bdac,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke"
+2026-11-17_091208Z_desktop_25e6672,2026-11-17T09:12:08Z,desktop,25e6672,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)"
+2026-11-17_091232Z_desktop_e58ac0e,2026-11-17T09:12:32Z,desktop,e58ac0e,567,cloud container,pass,17,0,0,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)"
 2026-11-17_091310Z_node-python_5bb4573,2026-11-17T09:13:10Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with workspace tools (tools_v1)
 2026-11-17_091608Z_node-python_5bb4573,2026-11-17T09:16:08Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node tools_v1 + delta against the real Go gateway
 2026-11-17_091615Z_node-python_5bb4573,2026-11-17T09:16:15Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,"Python node delta against the real Go gateway (no tools, regression)"

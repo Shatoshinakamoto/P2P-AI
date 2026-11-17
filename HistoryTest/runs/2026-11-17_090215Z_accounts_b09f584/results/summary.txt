@@ -1,0 +1,11 @@
+id: 2026-11-17_090215Z_accounts_b09f584
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.4
+commit: b09f5844ede2c1ce41193ce565ee956ca7d3be6a
+machine: cloud

@@ -156,6 +156,25 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:16:15 | node-python | `5bb4573` | pass | [Python node delta against the real Go gateway (no tools, regression)](runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:16:08 | node-python | `5bb4573` | pass | [Python node tools_v1 + delta against the real Go gateway](runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md) |
 | 2026-11-17 09:13:10 | node-python | `5bb4573` | pass | [Python node suite with workspace tools (tools_v1)](runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md) |
+| 2026-11-17 09:12:32 | desktop | `e58ac0e` | pass | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)](runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md) |
+| 2026-11-17 09:12:08 | desktop | `25e6672` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)](runs/2026-11-17_091208Z_desktop_25e6672/RUN.md) |
+| 2026-11-17 09:11:51 | desktop | `b26bdac` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke](runs/2026-11-17_091151Z_desktop_b26bdac/RUN.md) |
+| 2026-11-17 09:08:54 | desktop | `412d9d9` | pass | [Security page: core security.rs, two Tauri commands, page and UI smoke](runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md) |
+| 2026-11-17 09:07:36 | desktop | `dc53265` | pass | [Connectivity NAT check live with Docker and the real reach image (PC)](runs/2026-11-17_090736Z_desktop_dc53265/RUN.md) |
+| 2026-11-17 09:06:55 | desktop | `dc53265` | pass | [Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)](runs/2026-11-17_090655Z_desktop_dc53265/RUN.md) |
+| 2026-11-17 09:04:00 | web | `db23e15` | pass | [npm audit of the web app after the Next.js bump](runs/2026-11-17_090400Z_web_db23e15/RUN.md) |
+| 2026-11-17 09:03:28 | web | `db23e15` | pass | [Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6](runs/2026-11-17_090328Z_web_db23e15/RUN.md) |
+| 2026-11-17 09:03:03 | docs | `b09f584` | pass | [Link check of the account service docs](runs/2026-11-17_090303Z_docs_b09f584/RUN.md) |
+| 2026-11-17 09:03:02 | web | `db23e15` | pass | [Web unit tests with style-src-attr 'none' and Next.js 16.4.6](runs/2026-11-17_090302Z_web_db23e15/RUN.md) |
+| 2026-11-17 09:02:29 | accounts | `b09f584` | fail | [govulncheck of the account service with the container's Go 1.26.0 (expected findings)](runs/2026-11-17_090229Z_accounts_b09f584/RUN.md) |
+| 2026-11-17 09:02:15 | accounts | `b09f584` | pass | [govulncheck and go vet of the account service](runs/2026-11-17_090215Z_accounts_b09f584/RUN.md) |
+| 2026-11-17 09:02:02 | accounts | `b09f584` | pass | [Account service smoke test of the real binary](runs/2026-11-17_090202Z_accounts_b09f584/RUN.md) |
+| 2026-11-17 09:01:41 | accounts | `b09f584` | pass | [Account service unit and attack tests (race detector)](runs/2026-11-17_090141Z_accounts_b09f584/RUN.md) |
+| 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md) |
+| 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md) |
+| 2026-11-17 08:54:40 | node-typescript | `dbacfaa` | pass | [TypeScript node suite with the updated protocol copy (endpoint.ts)](runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md) |
+| 2026-11-17 08:54:06 | decentralized-gateway | `dbacfaa` | pass | [Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check](runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md) |
+| 2026-11-17 08:54:04 | decentralized-protocol | `dbacfaa` | pass | [Protocol library tests with the connect-time address check](runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md) |
 | 2026-11-17 08:51:29 | tandemforge | `5234ad3` | pass | [TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)](runs/2026-11-17_085129Z_tandemforge_5234ad3/RUN.md) |
 | 2026-11-17 08:47:55 | reach | `26eb878` | pass | [Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), after the br](runs/2026-11-17_084755Z_reach_26eb878/RUN.md) |
 | 2026-11-17 08:46:38 | node-python | `24eb9fd` | pass | [Bandit and Semgrep on the Python node delta change and its e2e script](runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md) |
@@ -167,11 +186,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:44:00 | node-python | `24eb9fd` | pass | [Python node full suite with delta_v1 and the flat workspace results](runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:53 | node-python | `24eb9fd` | pass | [Python node delta_v1 on a real Go gateway](runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) |
 | 2026-11-17 08:43:46 | gateway | `6e68237` | pass | [Go gateway vet + full race test suite with MCP exec sessions](runs/2026-11-17_084346Z_gateway_6e68237/RUN.md) |
+| 2026-11-17 08:43:29 | tandemforge | `45b0c36` | pass | [TandemForge Python backend suite after the strict CSP change](runs/2026-11-17_084329Z_tandemforge_45b0c36/RUN.md) |
 | 2026-11-17 08:41:48 | local-ci | `2a606ae` | pass | [local_ci.py unit + end-to-end tests (fake gh, local origin)](runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md) |
+| 2026-11-17 08:41:19 | tandemforge | `45b0c36` | invalid | [INVALID (Test setup fault: the 9 hostrun tests start a confined child with a clean environment, so PYTHONPATH does not reach it (ModuleNotFoundError: tandemforge.hostrun.confine). The package must be](runs/2026-11-17_084119Z_tandemforge_45b0c36/RUN.md) |
 | 2026-11-17 08:41:17 | release | `56e497b` | fail | [Baseline: peer-node sandbox-image test on main](runs/2026-11-17_084117Z_release_56e497b/RUN.md) |
 | 2026-11-17 08:41:09 | desktop | `63c480c` | pass | [Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)](runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) |
 | 2026-11-17 08:41:07 | release | `4e3786b` | partial | [release.py and setup image tests after the deprecation lines](runs/2026-11-17_084107Z_release_4e3786b/RUN.md) |
+| 2026-11-17 08:40:58 | tandemforge | `45b0c36` | invalid | [INVALID (Test setup fault: --env only records a variable, it does not set it, so PYTHONPATH was missing and every test module failed to import (ModuleNotFoundError: tandemforge). Re-run with env PYTHO](runs/2026-11-17_084058Z_tandemforge_45b0c36/RUN.md) |
 | 2026-11-17 08:40:55 | node-manager | `4e3786b` | pass | [Node Manager tests after the deprecation notice](runs/2026-11-17_084055Z_node-manager_4e3786b/RUN.md) |
+| 2026-11-17 08:40:30 | tandemforge | `45b0c36` | pass | [TandemForge desktop UI under the new strict CSP: every page, plus negative control](runs/2026-11-17_084030Z_tandemforge_45b0c36/RUN.md) |
 | 2026-11-17 08:37:25 | docs | `47622e7` | pass | [Link check of the universal accounts design docs](runs/2026-11-17_083725Z_docs_47622e7/RUN.md) |
 | 2026-11-17 08:29:27 | tandemforge | `2a94c32` | pass | [TandemForge desktop: type check, i18n check and build with the Stop button](runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:29:13 | tandemforge | `2a94c32` | fail | [Semgrep again on the e2e scripts after the argv fix](runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md) |

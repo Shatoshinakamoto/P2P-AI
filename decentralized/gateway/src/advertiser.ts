@@ -6,12 +6,16 @@
 // Security controls:
 //   - key file is created owner-only (0600, flag wx) and refused when group/other can read it on POSIX (CWE-732);
 //   - only coarse numbers and model names leave the gateway, never node ids, endpoints or addresses (CWE-200);
-//   - directories are POSTed with redirects refused and a short timeout; answers are never used or logged (CWE-918, CWE-532);
+//   - directories are POSTed with redirects refused, a short timeout and the connect-time address check of the shared
+//     library (connectLookup: a directory name that resolves, or later rebinds, to a private address is refused);
+//     answers are never used or logged (CWE-918, CWE-367, CWE-532);
 //   - the advert is signed by the shared library, so Go, TypeScript and the directory agree byte for byte (CWE-347).
-// Dependencies: p2p-decentralized-protocol (same repo), node:fs, global fetch.
+// Dependencies: p2p-decentralized-protocol (same repo), node:fs, node:http and node:https.
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { GatewayKey, signAdvert, answerProbe, type Advert, type ProbeReply } from "p2p-decentralized-protocol";
+import http from "node:http";
+import https from "node:https";
+import { GatewayKey, signAdvert, answerProbe, connectLookup, type Advert, type ProbeReply } from "p2p-decentralized-protocol";
 import type { Registry } from "p2p-gateway/core";
 import type { DecentralizedConfig } from "./config.js";
 
@@ -29,6 +33,24 @@ export function loadOrCreateKey(path: string): GatewayKey {
   const hex = readFileSync(path, "utf8").trim();
   if (!/^[0-9a-f]{64}$/.test(hex)) throw new Error("discovery key file must hold 64 hex characters"); // never echo the content
   return new GatewayKey(Buffer.from(hex, "hex"));
+}
+
+/**
+ * POSTs a JSON body and resolves with the status code only (the answer is drained, never read).
+ * Security: no redirects are followed (node:http never does), the socket is not pooled (agent: false) and connects only
+ * to an address connectLookup allowed (CWE-918, CWE-367, CWE-601); 10 s timeout (CWE-400).
+ */
+function postStatus(url: string, body: string, allowPrivate: boolean): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const lib = u.protocol === "https:" ? https : http;
+    const data = Buffer.from(body);
+    const req = lib.request(u, { method: "POST", agent: false, lookup: connectLookup(allowPrivate), timeout: 10000,
+      headers: { "Content-Type": "application/json", "Content-Length": data.length } }, (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
+    req.end(data);
+  });
 }
 
 export interface DirectoryState { url: string; lastStatus: number; lastAttemptUnix: number; lastOkUnix: number }
@@ -76,11 +98,11 @@ export class Advertiser {
     await Promise.all(this.dirs.map(async (d) => {
       d.lastAttemptUnix = this.clock(); d.lastStatus = 0;
       try {
-        // SECURITY: redirect "manual" so a directory cannot steer the POST elsewhere (CWE-918, CWE-601).
-        const r = await fetch(d.url + "/v1/adverts", { method: "POST", body: text, headers: { "Content-Type": "application/json" },
-          redirect: "manual", signal: AbortSignal.timeout(10000) });
-        d.lastStatus = r.status; void r.body?.cancel();
-        if (r.status >= 200 && r.status < 300) d.lastOkUnix = this.clock();
+        // SECURITY: no redirects and the connect-time address check, so a directory cannot steer the POST to an
+        // internal host, by a redirect or by rebinding its name (CWE-918, CWE-601, CWE-367).
+        const status = await postStatus(d.url + "/v1/adverts", text, this.allowPrivate);
+        d.lastStatus = status;
+        if (status >= 200 && status < 300) d.lastOkUnix = this.clock();
       } catch { /* status stays 0 */ }
     }));
   }
