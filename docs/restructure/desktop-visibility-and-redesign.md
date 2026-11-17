@@ -185,6 +185,36 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 
 Installers and signing (restructure step 8) can go before or after R1; they do not depend on the redesign.
 
+### 5.5 Porting the website's admin controls (R2b, Pheonix 2026-11-17)
+
+Pheonix asked to "slowly start porting" every admin control and display of the website (P2P-AI-Web, the frontend that
+came with the gateway stack) into the app. Inventory of the website's admin side and where each item stands:
+
+| Website page and control | Gateway route | In the app today | Plan |
+|---|---|---|---|
+| Network overview: **Rebalance** button | `POST /v1/admin/rebalance` | no | port (step 1), confirm first |
+| Network overview: cluster **routing** select | website's clusters (`/api/clusters/{id}`), gateway `federation/clusters` | no | port with the federation controls (step 3) |
+| Network overview: top models by tokens | `/v1/admin/usage` | heaviest keys only | add to Gateway overview (step 1) |
+| Gateway: cluster status, distributed nodes, nodes, usage caps per key | status, usage, keys | yes (Gateway overview, API keys) | done |
+| Decentralized network: recommendations, attach a node, federation, other gateways | `/v1/admin/federation`, `/v1/admin/discovery` | read-only (Federation page); join files | add recommendations (step 3) |
+| Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | `/v1/admin/nodes/state`, plans | no | port (step 2) |
+| Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | read-only | port (step 3), each with a confirmation |
+| Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | read-only (Missions, Experimental) | port (step 4) |
+| Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | no | port (step 4); admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
+| Users and caps: website accounts, default limits, disable, reset MFA; account MFA page | website's own database | no | stays in the website: these are website accounts, not gateway keys; the app manages gateway keys |
+
+Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
+self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed
+route.
+
+### 5.6 Later: internet-only environments (Pheonix 2026-11-17)
+
+The Linux environments and the Windows VM should get a setting for **public internet access only**: they can reach
+public addresses but not the LAN or the host machine. Today they have no network at all after setup (the Windows VM only
+during its one-time prepare, and then Microsoft only). A design for later: an egress proxy per environment that refuses
+private, loopback, link-local and the host's own addresses (the `--web` proxy's private-address block, CWE-918), off by
+default, with an INSECURE note because jobs could then send data out.
+
 ## 6. Decisions for Pheonix
 
 Answered by Pheonix on 2026-11-16 (decision cards in the project thread), each the recommended option. Recorded as
