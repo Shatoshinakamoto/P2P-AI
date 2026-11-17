@@ -17,7 +17,7 @@ python3 scripts/load_test.py --model MODEL [--gateway URL] [--concurrency N] [--
                              [--keys N] [--stream off|on|mixed] [--max-tokens N] [--window S]
                              [--allow-status CODES] [--max-error-rate F] [--max-p95-ms MS] [--min-ok-rps R]
                              [--out FILE]
-scripts/load-soak.sh [--mode capacity|shedding] [--lang LANG] [--duration S] [--concurrency N] [--rate R]
+scripts/load-soak.sh [--mode capacity|shedding] [--lang LANG] [--real-model MODEL] [--duration S] [--concurrency N] [--rate R]
                      [--keys N] [--window S] [--sample S] [--out DIR] [--keep] [-- LOAD_TEST_ARGS...]
 ```
 
@@ -86,6 +86,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
 | `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
+| `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](../configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 ### Environment
@@ -164,6 +165,8 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_201130Z_load_4fc3c25](../../HistoryTest/runs/2026-11-15_201130Z_load_4fc3c25/RUN.md) | `--chaos backend`, TypeScript nodes with `dns_opt` | **pass**: 272 of 272, 0 errors; worst request 1.4 s (was 7.3 s) |
 | 2026-11-15 | [2026-11-15_201455Z_load_4fc3c25](../../HistoryTest/runs/2026-11-15_201455Z_load_4fc3c25/RUN.md) | `--chaos backend`, C++ nodes with `dns_opt` | **pass**: 272 of 272, 0 errors; worst request 2.4 s (was 3.4 s); p95 63 ms in the outage windows |
 | 2026-11-15 | [2026-11-15_202308Z_load_23c9807](../../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md) | `--chaos backend`, C++ nodes, failover re-plan from 5 ms | **pass**: 272 of 272, 0 errors; worst request 2.4 s; p95 28 ms in the outage windows |
+| 2026-11-17 | [2026-11-17_124415Z_load_119d06e](../../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md) | `--real-model qwen2.5-coder:7b`, two Python nodes, host Ollama on the PC, 2 clients, 900 s | **fail**: 9 answered, 94 `502`, 3,814 `503`; nodes miss the gateway's silent-answer grace after taking a real job and flap out of routing (open finding) |
+| 2026-11-17 | [2026-11-17_130730Z_load_119d06e](../../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md) | the same with two Go nodes, 300 s | **fail**: 2 answered, 48 `502`; same cycle, so not specific to one node implementation |
 | 2026-11-15 | [2026-11-15_213020Z_load_ab99d2e](../../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md) | `--chaos backend`, C++ nodes, attached node with nothing loaded not planned | **pass**: 272 of 274, 0 errors, 2 retryable `503` at the crash moment; p95 14 ms in the outage windows; failover waits 1 (was 45) |
 | 2026-11-15 | [2026-11-15_203513Z_load_f8ad853](../../HistoryTest/runs/2026-11-15_203513Z_load_f8ad853/RUN.md) | `--chaos partition`, Go nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s, dip window 22 requests |
 | 2026-11-15 | [2026-11-15_203846Z_load_f8ad853](../../HistoryTest/runs/2026-11-15_203846Z_load_f8ad853/RUN.md) | `--chaos partition`, Python nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s |

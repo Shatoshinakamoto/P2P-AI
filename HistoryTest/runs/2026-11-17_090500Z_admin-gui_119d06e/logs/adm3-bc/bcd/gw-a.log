@@ -1,0 +1,63 @@
+2026/11/17 04:05:04 p2p-gateway listening on 127.0.0.1:52729
+2026/11/17 04:05:04 node attachment listening on 127.0.0.1:52730 (gateway_id=gw-a gateway_public_key_hex=d51b9312b68f6d97ad62d301e5fe47105d5ed03d05b75d03b9c8f3049a3debde)
+2026/11/17 04:05:06 INFO request request_id=req-827eb6e1776fb2de method=GET route=account path=/v1/status status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:06 INFO request request_id=req-04c24ca0fd57a5b2 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:07 INFO request request_id=req-fc6d82335edbd5f0 method=GET route=account path=/v1/status status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:07 INFO request request_id=req-46ce56e51b8ffb18 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:08 INFO request request_id=req-e5a1796bb73d4944 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:08 INFO request request_id=req-527e33770036b61b method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:08 node attach: peer 784ff5431fa89725d4225ea76b6192968d8c034f authenticated from 127.0.0.1
+2026/11/17 04:05:08 node attach: peer 784ff5431fa89725d4225ea76b6192968d8c034f routed as node-gw-a-784ff5 (cluster edge)
+2026/11/17 04:05:08 workspace sync: keep-list of 0 copy(ies) sent to peer 784ff5431fa89725d4225ea76b6192968d8c034f
+2026/11/17 04:05:09 INFO request request_id=req-fdf1fe1f2b7959c8 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-efa38540ac7097ca method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-c4967725552441c4 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-f3786d6206539640 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-1f7756bfc14a5c37 method=GET route=admin path=/v1/admin/jobs status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-796cc96c1a1b6ba8 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=23 client_ip=127.0.0.1 key_id=k46f855b0c8 job_id=job-ad91c716b8f9f311 model=mock-model:1b node=node-gw-a-784ff5 tier=edge node_attempts=1
+2026/11/17 04:05:09 INFO request request_id=req-ddc7cf30581b149b method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-314741d69a1df91e method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-dd4a2377da85e27c method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-7df716f8fd01ae69 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-8ffd81e619bac675 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-e2ecda9b70145f52 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-9e1026b3ddebd4ec method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:11 INFO request request_id=req-1d87b1eb938df06d method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:11 INFO request request_id=req-4603355e118e3dc4 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:11 INFO request request_id=req-d2af76a0d6d2ea06 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+redis: 2026/11/17 04:05:12 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:12 gateway: shared rate limit unavailable (timeout), using local limiter
+redis: 2026/11/17 04:05:12 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:12 gateway: audit read failed (timeout); the admin page shows this replica only until Redis answers
+2026/11/17 04:05:12 INFO request request_id=req-8a804a4ce72cbacd method=GET route=admin path=/v1/admin/audit status=200 duration_ms=1000 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:12 gateway: shared node registry sync failed (read tcp 127.0.0.1:52733->127.0.0.1:52723: wsarecv: An established connection was aborted by the software in your host machine.); routing on the last good view
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:13 gateway: shared rate limit unavailable (timeout), using local limiter
+2026/11/17 04:05:13 gateway: shared node prune failed (timeout)
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:15 gateway: shared node prune failed (timeout)
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:16 INFO request request_id=req-4002a12609a0fd9f method=GET route=admin path=/v1/admin/audit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:16 gateway: shared node registry sync recovered
+2026/11/17 04:05:19 p2p-gateway listening on 127.0.0.1:52729
+2026/11/17 04:05:19 node attachment listening on 127.0.0.1:52730 (gateway_id=gw-a gateway_public_key_hex=d51b9312b68f6d97ad62d301e5fe47105d5ed03d05b75d03b9c8f3049a3debde)
+2026/11/17 04:05:20 INFO request request_id=req-56fb04efd9da9dde method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:26 p2p-gateway listening on 127.0.0.1:52729
+2026/11/17 04:07:26 node attachment listening on 127.0.0.1:52730 (gateway_id=gw-a gateway_public_key_hex=d51b9312b68f6d97ad62d301e5fe47105d5ed03d05b75d03b9c8f3049a3debde)
+2026/11/17 04:07:27 INFO request request_id=req-75d9601b6aca3b45 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:28 INFO request request_id=req-80520eca543bb837 method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:28 node attach: peer 784ff5431fa89725d4225ea76b6192968d8c034f authenticated from 127.0.0.1
+2026/11/17 04:07:28 node attach: peer 784ff5431fa89725d4225ea76b6192968d8c034f routed as node-gw-a-784ff5 (cluster edge)
+2026/11/17 04:07:28 workspace sync: keep-list of 0 copy(ies) sent to peer 784ff5431fa89725d4225ea76b6192968d8c034f
+2026/11/17 04:07:28 INFO request request_id=req-76aaf6c0a712e0de method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:28 INFO request request_id=req-2641d30a1fe4096c method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:28 INFO request request_id=req-1fb3861246d02393 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:07:28 projects: key k4a0a7f5fa7 created project f25123e33855318f1250200e4e9b2d45
+2026/11/17 04:07:28 INFO request request_id=req-2b5ed905c1fac1a8 method=POST route=projects path=/v1/projects status=201 duration_ms=6 client_ip=127.0.0.1 key_id=k4a0a7f5fa7
+2026/11/17 04:07:28 INFO request request_id=req-87b363e3dbd3f47a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=21 client_ip=127.0.0.1 key_id=k4a0a7f5fa7 job_id=job-d575a7f56611fa42 model=mock-model:1b node=node-gw-a-784ff5 tier=edge node_attempts=1

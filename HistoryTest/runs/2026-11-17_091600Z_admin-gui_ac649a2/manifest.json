@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5275fa92e09b9c95e35c77bb15842025da06cd26ef36bb0adab68fb0d5b14e8c",
+   "size": 2404
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0f7b5e7f7faf3f5cb896286ef004d84b09b956fd6d2618819229e172960e7687",
+   "size": 130
+  },
+  "logs/adm5-d/bcd.txt": {
+   "sha256": "aa1b8d0ab0779b5ad26e0898473edaf456c321def9efbdf3b423e64a5b4fa43e",
+   "size": 1153
+  },
+  "logs/adm5-d/bcd/phone-go.log": {
+   "sha256": "438194965f86ecd7398647a75fea9eacec6c731805cea69ec38ed8b9b11aa9f3",
+   "size": 623
+  },
+  "logs/adm5-d/bcd/phone-python.log": {
+   "sha256": "de5c2e673cbf0cd4826c3f44b278eafe33ca861156868a9b199ef72328c1d1f7",
+   "size": 464
+  },
+  "results/summary.txt": {
+   "sha256": "750b5d7e596feb52875121247455d0860978890243597875fa791ab007e5ef73",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92f460d7668a7fa1bf747555c9aef349015995ec0458b5b6cb88596da48dd4fc",
+  "run_id": "2026-11-17_091427Z_admin-gui_3a5ed45"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T12:42:58Z",
+  "commit": "ac649a2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:16:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091600Z_admin-gui_ac649a2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 15,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\logs5",
+  "title": "Admin page at 390 px on Windows (D) in headless Edge: layout and tabs pass, one browser-level 404 each",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

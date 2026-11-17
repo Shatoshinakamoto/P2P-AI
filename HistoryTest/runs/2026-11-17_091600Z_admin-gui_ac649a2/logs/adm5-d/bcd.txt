@@ -1,0 +1,20 @@
+== D: admin page at 390 px
+PASS: go: connected with the admin key
+PASS: go: Activity tab draws 168 hourly bars (168)
+PASS: go: busiest keys table has rows (1)
+PASS: go: audit table has events (2)
+PASS: go: Replica column shown (When|Kind|Method|Path|Key|Address|Status|Replica)
+PASS: go: Data tab lists projects (1)
+PASS: go: no horizontal page scroll at 390 px on 12 tabs
+PASS: go: Disconnect clears the key field
+FAIL: go: no console error apart from 3 optional feature 404s (1: Failed to load resource: the server responded with a status of 404 (Not Found))
+PASS: python: connected with the admin key
+PASS: python: Activity tab draws 168 hourly bars (168)
+PASS: python: busiest keys table has rows (1)
+PASS: python: audit table has events (1)
+PASS: python: Replica column absent (When|Kind|Method|Path|Key|Address|Status)
+PASS: python: no horizontal page scroll at 390 px on 6 tabs
+PASS: python: Disconnect clears the key field
+FAIL: python: no console error apart from 0 optional feature 404s (1: Failed to load resource: the server responded with a status of 404 (Not Found))
+summary: 15 passed, 2 failed, 0 skipped
+bcd-exit 1 

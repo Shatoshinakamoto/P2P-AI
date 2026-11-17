@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69292ed670bc31a405506d8a7aeb7da684e0ecb40357ce7e12a99e446ea6fe8e",
+   "size": 1886
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bf15b6d28cec75003caa1b121a127ad63b7b98a822693515c9f7f010ab88d97d",
+   "size": 130
+  },
+  "logs/adm4-d/bcd.txt": {
+   "sha256": "db65a78956596fd9c21cdb456e84ee1d98929432e1971e69ac816bfdbcfe5e48",
+   "size": 283
+  },
+  "logs/adm4-d/bcd/phone-go.log": {
+   "sha256": "451e5771411c7d493699a57ae43170f85618c37b76db6b0d444fc550baf94562",
+   "size": 324
+  },
+  "logs/adm4-d/copy.txt": {
+   "sha256": "8c4930f7b09bd5d88ed70a7fa316206cd0d5eb6f09b2c6d95c94f4974c3dcbf2",
+   "size": 215
+  },
+  "results/summary.txt": {
+   "sha256": "a88ed1ac155f4a511af7e094e51846692a8870282848dd6feece89718775f622",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "50f6edb7aaf31ddee67e17dd944abb6cd21104461fdde4566ee51fcf344333ff",
+  "run_id": "2026-11-17_090500Z_admin-gui_119d06e"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T12:42:57Z",
+  "commit": "3a5ed45",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:14:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091427Z_admin-gui_3a5ed45",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\logs4",
+  "title": "Admin page at 390 px on Windows (D), attempt 2: Edge closed at launch",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

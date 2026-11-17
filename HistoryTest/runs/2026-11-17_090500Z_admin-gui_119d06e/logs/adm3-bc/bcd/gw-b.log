@@ -1,0 +1,26 @@
+2026/11/17 04:05:05 p2p-gateway listening on 127.0.0.1:52734
+2026/11/17 04:05:05 node attachment listening on 127.0.0.1:52735 (gateway_id=gw-b gateway_public_key_hex=ddd4085e2ca52980eda43a0521c7f5a9eafce1ba3e9921d07f0b25da4900ab7b)
+2026/11/17 04:05:08 node attach: peer 6a8ff8aa9a2281d73e2ade4b44cba1aeeac175e7 authenticated from 127.0.0.1
+2026/11/17 04:05:08 node attach: peer 6a8ff8aa9a2281d73e2ade4b44cba1aeeac175e7 routed as node-gw-b-6a8ff8 (cluster edge)
+2026/11/17 04:05:08 workspace sync: keep-list of 0 copy(ies) sent to peer 6a8ff8aa9a2281d73e2ade4b44cba1aeeac175e7
+2026/11/17 04:05:09 INFO request request_id=req-81c29bc7629c774b method=GET route=account path=/v1/status status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 WARN request request_id=req-66de5f71509a5539 method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/17 04:05:09 INFO request request_id=req-904d5f84d31f25ae method=GET route=admin path=/v1/admin/audit status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:09 INFO request request_id=req-8ffce434b155e74e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=25 client_ip=127.0.0.1 key_id=k46f855b0c8 job_id=job-abdcff8150fd8a7e model=mock-model:1b node=node-gw-b-6a8ff8 tier=edge node_attempts=1
+2026/11/17 04:05:09 INFO request request_id=req-09dc2741834f4754 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-625c9e31bbdb35a0 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:10 INFO request request_id=req-a1acbca7f711f006 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:11 INFO request request_id=req-c5c75f53304a0573 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:11 INFO request request_id=req-0b01371bed72da6d method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 04:05:13 gateway: shared node registry sync failed (read tcp 127.0.0.1:52738->127.0.0.1:52723: wsarecv: An established connection was aborted by the software in your host machine.); routing on the last good view
+redis: 2026/11/17 04:05:13 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:13 gateway: shared node prune failed (timeout)
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:15 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:15 gateway: shared node prune failed (timeout)
+redis: 2026/11/17 04:05:16 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+redis: 2026/11/17 04:05:16 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:52723: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 04:05:17 gateway: shared node registry sync recovered
+2026/11/17 04:05:20 node attach: peer 6a8ff8aa9a2281d73e2ade4b44cba1aeeac175e7 (node-gw-b-6a8ff8) closed its held heartbeat; out of routing until it heartbeats again
+2026/11/17 04:07:27 p2p-gateway listening on 127.0.0.1:52734
+2026/11/17 04:07:27 node attachment listening on 127.0.0.1:52735 (gateway_id=gw-b gateway_public_key_hex=ddd4085e2ca52980eda43a0521c7f5a9eafce1ba3e9921d07f0b25da4900ab7b)

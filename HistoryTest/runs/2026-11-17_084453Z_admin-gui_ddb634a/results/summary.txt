@@ -1,0 +1,11 @@
+id: 2026-11-17_084453Z_admin-gui_ddb634a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 48.7
+commit: ddb634aafba3945109be458d39ee37e4f8b6cf28
+machine: cloud

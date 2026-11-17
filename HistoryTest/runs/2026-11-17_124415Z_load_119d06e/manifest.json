@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e577bc6b4c5b2f4f936f15f24a8bebf0f3abba0c08fed01bdd5d43a2f0d3514",
+   "size": 3506
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3ce319edf531b5e88687cdd25d0f7b5aa4774a84ba53ebf13af54afb799d87b7",
+   "size": 125
+  },
+  "logs/rm1-real-model/out/load.log": {
+   "sha256": "8af0c177355d4d6a193eb1607c0c550905d39352cdb01b1e031ee744568f0243",
+   "size": 1240
+  },
+  "logs/rm1-real-model/out/metrics-end.txt": {
+   "sha256": "f67eff1f92550a375438de0651997add5ff0430e0638c38c54bccc2c0b7c9ce1",
+   "size": 561
+  },
+  "logs/rm1-real-model/out/report.json": {
+   "sha256": "8496d88fa85b0d18dd291473c41b7087ed35f3a22fe67f3e0ac530ac7bd442fe",
+   "size": 4134
+  },
+  "logs/rm1-real-model/out/stack.log": {
+   "sha256": "0d319cadee6ad8e42e506d5860ab6e60cde5a60bd5edfd76b00cc0a33ca06ffa",
+   "size": 1147464
+  },
+  "logs/rm1-real-model/out/stats.csv": {
+   "sha256": "7a61ea81fc3680d3375164a861b76e60a8039263e854ef21d443d7cc635c5a59",
+   "size": 8160
+  },
+  "logs/rm1-real-model/out/up.log": {
+   "sha256": "b83b3201ea261cdf89f649bd144a1d57dbc267387490ecd6b51b4462918227ad",
+   "size": 12405
+  },
+  "logs/rm1-real-model/run.txt": {
+   "sha256": "f632a06dd60eb9ce08b04115d7e89c15ef0d98291990a27134d0937b4fbdf18e",
+   "size": 1387
+  },
+  "results/summary.txt": {
+   "sha256": "321cc51996b6fb2647cb466d98ece574f798a00f3a476777835e30cbee43d790",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7295c875e4675109ba1ce800221e0b2445ff37a6b8db4933670d1003ce01ecc",
+  "run_id": "2026-11-17_091600Z_admin-gui_ac649a2"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T13:07:15Z",
+  "commit": "119d06e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:44:15Z",
+  "dirty": false,
+  "duration_s": 930.0,
+  "exit_code": null,
+  "failed": 94,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124415Z_load_119d06e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {
+   "logs/rm1-real-model/out/stack.log": {
+    "private-ip": 3923
+   }
+  },
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\rm1",
+  "title": "First load run with a real model: two Python nodes, qwen2.5-coder:7b on the host Ollama (AMD GPU) through ollama-guard",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

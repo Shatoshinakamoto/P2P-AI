@@ -1,0 +1,84 @@
+=== RUN   TestAdminPageCatchUp
+2026/11/17 03:53:12 INFO request request_id=req-d54c0aaab65f9cea method=GET route=ui path=/admin status=200 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-6b297c98751d09ef method=GET route=ui path=/admin/app.js status=200 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 WARN request request_id=req-80ad4f18eaea8e50 method=GET route=admin path=/v1/admin/discovery status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/17 03:53:12 INFO request request_id=req-c34f61363c89a3fb method=GET route=other path=/v1/toolkits/stats status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-7876512e61ac8702 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestAdminPageCatchUp (0.01s)
+=== RUN   TestAdminPageDataTab
+2026/11/17 03:53:12 INFO request request_id=req-c5a780c594f9a31a method=GET route=ui path=/admin status=200 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-6ef1c6a2bd730b20 method=GET route=ui path=/admin/app.js status=200 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-fd2d9d287611fba6 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-02575beac91bb383 method=GET route=admin path=/v1/admin/projects status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kb5c5017b24 error_code=forbidden
+2026/11/17 03:53:12 WARN request request_id=req-fd092fc391df102d method=GET route=admin path=/v1/admin/keys/k0123456789/data status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kb5c5017b24 error_code=forbidden
+2026/11/17 03:53:12 WARN request request_id=req-3c37572f3f5f2804 method=DELETE route=admin path=/v1/admin/keys/k0123456789/data status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kb5c5017b24 error_code=forbidden
+--- PASS: TestAdminPageDataTab (0.01s)
+=== RUN   TestAdminAuditAndUsageHistory
+2026/11/17 03:53:12 INFO request request_id=req-2cb597a388b14547 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-5e10aab4e9ef4935 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-4620f707bad7df33 method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-803a8232dc679b35 method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/17 03:53:12 WARN request request_id=req-180f005bba9932ce method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=ka59ff244da error_code=forbidden
+2026/11/17 03:53:12 INFO request request_id=req-1ec159275d4f9b64 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ka59ff244da job_id=job-8dbe58af9fd5cc8d model=m node=n1 tier=mid node_attempts=1
+2026/11/17 03:53:12 INFO request request_id=req-c9bd1ef96ed67fd4 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-14b59ebdbafc1c37 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-a754d6f634bf1325 method=GET route=admin path=/v1/admin/usage/history status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/17 03:53:12 WARN request request_id=req-8a362a29e65a3960 method=GET route=admin path=/v1/admin/audit status=403 duration_ms=0 client_ip=127.0.0.1 key_id=ka59ff244da error_code=forbidden
+--- PASS: TestAdminAuditAndUsageHistory (0.01s)
+=== RUN   TestAuditRingsAreBounded
+--- PASS: TestAuditRingsAreBounded (0.00s)
+=== RUN   TestAdminSourceAllowList
+2026/11/17 03:53:12 WARN request request_id=req-3163b5422fcee0fc method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+2026/11/17 03:53:12 WARN request request_id=req-0f2132d33d476aa9 method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+2026/11/17 03:53:12 INFO request request_id=req-186b9c5174959151 method=GET route=admin path=/v1/admin/keys status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestAdminSourceAllowList (0.01s)
+=== RUN   TestAdminHistoryPersists
+2026/11/17 03:53:12 INFO request request_id=req-5816f14a8cd289e3 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-cf4e982c86668eb2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-c69c3a441106e6e5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k791705fc67 job_id=job-5cb3573305d96b8e model=m node=n1 tier=mid node_attempts=1
+2026/11/17 03:53:12 WARN request request_id=req-34bfc35199c57055 method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/17 03:53:12 INFO request request_id=req-f981b3a6a9440dc5 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-8ac1a0f9245c7846 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 gateway: GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history
+2026/11/17 03:53:12 INFO request request_id=req-9c72af59b453db23 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestAdminHistoryPersists (0.03s)
+=== RUN   TestFederationHubRevoke
+2026/11/17 03:53:12 federation hub on (hub_id=hub-1 hub_public_key_hex=2f8a8afb77f30d2b64da0fcdfb0bc6316894b45100e5b7343ec92ad4b2ad9c69)
+2026/11/17 03:53:12 federation hub: member 2814a417cb007f285079bc0774c5cdcf88d92cc4 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/17 03:53:12 federation hub: member 2814a417cb007f285079bc0774c5cdcf88d92cc4 routed as fed-2814a417cb00-trusted
+2026/11/17 03:53:12 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/17 03:53:12 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+--- PASS: TestFederationHubRevoke (0.04s)
+=== RUN   TestSharedAdminJobList
+2026/11/17 03:53:12 INFO request request_id=req-b1b81106f4475bc4 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-24a7e049512d786c method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-9ee2bb31fc3e9af1 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-f66a648488ee3247 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k7a82753806 job_id=job-3e3009aaadcdcad5 model=m node=n1 tier=mid node_attempts=1
+2026/11/17 03:53:12 INFO request request_id=req-346190c1b3d3d5fe method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k7a82753806 job_id=job-b0b7c3998cac08d0 model=m node=n2 tier=mid node_attempts=1
+2026/11/17 03:53:12 INFO request request_id=req-03de4fe11a49bbc6 method=GET route=admin path=/v1/admin/jobs status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-016492f76f737a19 method=GET route=admin path=/v1/admin/jobs status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k7a82753806 error_code=forbidden
+2026/11/17 03:53:12 INFO request request_id=req-c135bf356e57f2c7 method=GET route=admin path=/v1/admin/jobs status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-34ed3ec891d899b9 method=GET route=admin path=/v1/admin/jobs status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k7a82753806 error_code=forbidden
+2026/11/17 03:53:12 gateway: usage history write failed (redis: client is closed); the admin page shows this replica only until Redis answers
+2026/11/17 03:53:12 gateway: usage history write failed (redis: client is closed); the admin page shows this replica only until Redis answers
+--- PASS: TestSharedAdminJobList (0.03s)
+=== RUN   TestSharedAdminHistory
+2026/11/17 03:53:12 INFO request request_id=req-a01b63ba885eeaab method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-9f028cc6008682a7 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/17 03:53:12 INFO request request_id=req-2cfddf66cd6c8731 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-8924472f39e00aec method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 WARN request request_id=req-5c653a7a1cac6ee2 method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/17 03:53:12 INFO request request_id=req-952f8e58596d9c3a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k743220e466 job_id=job-03b9d4c261131a8c model=m node=n1 tier=mid node_attempts=1
+2026/11/17 03:53:12 INFO request request_id=req-a75909cfb7894d6e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k743220e466 job_id=job-59737477e839a76c model=m node=n2 tier=mid node_attempts=1
+2026/11/17 03:53:12 INFO request request_id=req-1b07cae3b001bb31 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-ac7e6fe00c521376 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-2a98e1827e918db7 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 INFO request request_id=req-651279821898dac9 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 03:53:12 gateway: shared rate limit unavailable (read tcp 127.0.0.1:57550->127.0.0.1:57547: wsarecv: An established connection was aborted by the software in your host machine.), using local limiter
+redis: 2026/11/17 03:53:12 pool.go:770: redis: connection pool: failed to dial after 5 attempts: dial tcp 127.0.0.1:57547: connectex: No connection could be made because the target machine actively refused it.
+2026/11/17 03:53:12 gateway: audit read failed (dial tcp 127.0.0.1:57547: connectex: No connection could be made because the target machine actively refused it.); the admin page shows this replica only until Redis answers
+2026/11/17 03:53:12 INFO request request_id=req-5116c34714b03ed1 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=404 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestSharedAdminHistory (0.44s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.747s
+go-named-exit 0 

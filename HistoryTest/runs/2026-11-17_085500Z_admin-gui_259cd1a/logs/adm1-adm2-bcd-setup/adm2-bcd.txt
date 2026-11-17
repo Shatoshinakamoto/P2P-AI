@@ -1,0 +1,2 @@
+  (timed out after 30 s waiting for: mock Ollama)
+bcd-exit 2 

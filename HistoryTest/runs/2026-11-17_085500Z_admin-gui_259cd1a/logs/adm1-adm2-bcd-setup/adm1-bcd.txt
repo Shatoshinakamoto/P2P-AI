@@ -1,0 +1,3 @@
+  (timed out after 60 s waiting for: Redis PING)
+Redis did not start
+bcd-exit 2 

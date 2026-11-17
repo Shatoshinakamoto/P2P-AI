@@ -16,6 +16,18 @@ Found by the first real-model load runs (`load-soak.sh --real-model qwen2.5-code
 - Gateway unit tests, all packages pass ([run](../HistoryTest/runs/2026-11-17_140835Z_gateway_75bd1b3/RUN.md)); Go node all pass ([run](../HistoryTest/runs/2026-11-17_141039Z_node-go_75bd1b3/RUN.md)); Python node 979 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-17_141117Z_node-python_75bd1b3/RUN.md)); mock drift check 9 of 9 ([run](../HistoryTest/runs/2026-11-17_141424Z_mock-ollama_75bd1b3/RUN.md)).
 - Still to do on the PC: re-run `load-soak.sh --real-model qwen2.5-coder:7b` for Python and Go nodes once the 24 h soak frees Docker.
 
+## 2026-11-17 - Admin GUI PC pass, first real-model load runs, 24 h soak started
+
+### Added
+- `scripts/admin_replicas_e2e.py` and `scripts/admin_phone_check.mjs`: sections B-D of the admin GUI PC checklist on real binaries: two Go gateways on a real Redis (shared audit, usage history and job list, Redis outage fallback, history file reload), the admin allow-list on the Go gateway, and the admin page at 390 px in a real browser (the `--rust` and `--python` checks were dropped when this merged after ADR-031; [run](../HistoryTest/runs/2026-11-17_183016Z_admin-gui_d07970b/RUN.md)) ([command](commands/admin-replicas-e2e.md)).
+- `scripts/load-soak.sh --real-model MODEL` with the TEST ONLY overlay `deploy/compose.load-real.yml`: both test nodes serve a model of the host's Ollama through ollama-guard ([command](commands/load-test.md), [configuration](configuration/compose-load.md#real-model-overlay)).
+
+### Tests
+- Cloud 41 of 41 ([run](../HistoryTest/runs/2026-11-17_084453Z_admin-gui_ddb634a/RUN.md)). Windows PC: native tests of all four gateways pass, govulncheck finds GO-2026-6859 in the PC's Go 1.27.3 standard library (fixed in 1.27.4) ([run](../HistoryTest/runs/2026-11-17_085054Z_admin-gui_259cd1a/RUN.md)); B 18/18 and C 10/10 on Go and Rust ([run](../HistoryTest/runs/2026-11-17_090500Z_admin-gui_119d06e/RUN.md)); D 15 of 17 in headless Edge, each page logging one browser-level 404, most likely `/favicon.ico` ([run](../HistoryTest/runs/2026-11-17_091600Z_admin-gui_ac649a2/RUN.md)). Harness-fix attempts are kept too ([1](../HistoryTest/runs/2026-11-17_085500Z_admin-gui_259cd1a/RUN.md), [2](../HistoryTest/runs/2026-11-17_091427Z_admin-gui_3a5ed45/RUN.md)).
+- Real-model load runs **fail** (qwen2.5-coder:7b on the PC's host Ollama): with Python nodes 9 of 103 answered ([run](../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md)), with Go nodes 2 of 50 ([run](../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md)). Open finding: after a node takes a real job its next heartbeat comes about 20 s later, past the gateway's silent-answer grace (`GATEWAY_NODE_ACK_TIMEOUT_SEC` 5 s plus the hold), so the gateway marks it departed, fails the job with 502 and both nodes flap in and out of routing.
+
+## 2026-11-17 - Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
+
 ## 2026-11-17 - Account service on Windows: secret files written again
 
 ### Fixed

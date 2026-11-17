@@ -1,0 +1,118 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3125a23b01814b9921364eb3fa5792687d831e0db81b636c8728669b94e5d9f",
+   "size": 2709
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "991953195a7167b0fd3464d5f25dc8bb274ce57aeb29e90ff87279f0636bebcc",
+   "size": 130
+  },
+  "logs/adm3-bc/bcd.txt": {
+   "sha256": "c11b90bb9b28284bb9218d60fe567bfcbde4dcdfe3b6eec4f5c1d08ae9d447a5",
+   "size": 2599
+  },
+  "logs/adm3-bc/bcd/go-bad.log": {
+   "sha256": "ba9a2593e3709bfa0c7e44ef39478a01d7341f6c572011618606baae37a64292",
+   "size": 86
+  },
+  "logs/adm3-bc/bcd/go-foreign.log": {
+   "sha256": "a91ac91945f6f155948b787e0e24ccb4a8f4363329187a8d866f457a61a9b17e",
+   "size": 377
+  },
+  "logs/adm3-bc/bcd/go-loopback.log": {
+   "sha256": "d48c3eadd8ea13dfa6b412cd59329cce66c23ac6352541720b706f505e641153",
+   "size": 232
+  },
+  "logs/adm3-bc/bcd/gw-a.log": {
+   "sha256": "ff5b4899b2fb97339a5304ab29cd7651209b6a0c9c310f20ab37208a44a3d6e3",
+   "size": 10286
+  },
+  "logs/adm3-bc/bcd/gw-b.log": {
+   "sha256": "cc475d30c666ba3828951fc25e52c844a0f42ac949f7882b230f8b2a2a773d3e",
+   "size": 4141
+  },
+  "logs/adm3-bc/bcd/node-gw-a.log": {
+   "sha256": "ef2124a44006c56449452a70f812919915e0521c6d8bb4d7be3fae86cb3ee318",
+   "size": 172
+  },
+  "logs/adm3-bc/bcd/node-gw-b.log": {
+   "sha256": "1724da56c4c9ac8e91972fe7be62b9415de01cf36bd1290d7e6f3a8e52b6b350",
+   "size": 86
+  },
+  "logs/adm3-bc/bcd/phone-go.log": {
+   "sha256": "ce5a901ef81a29310259b780c742dd00805b5e79279990c0f5e1fef4be38df14",
+   "size": 241
+  },
+  "logs/adm3-bc/bcd/python-gw.log": {
+   "sha256": "48f3dcb928b91e38deb47343ac467022fdbb05d748d1f08898b38388a147de54",
+   "size": 485
+  },
+  "logs/adm3-bc/bcd/rust-bad.log": {
+   "sha256": "ba9a2593e3709bfa0c7e44ef39478a01d7341f6c572011618606baae37a64292",
+   "size": 86
+  },
+  "logs/adm3-bc/bcd/rust-foreign.log": {
+   "sha256": "8f61e1c921d5849834aa0e26caceabdd5a87cc4854a7b102340535702ea9bc5d",
+   "size": 359
+  },
+  "logs/adm3-bc/bcd/rust-loopback.log": {
+   "sha256": "81cba22af03b2222f71c0b65dd66e39ddc87a9e999e4d455718659aa2c817b40",
+   "size": 213
+  },
+  "logs/adm3-bc/venv.txt": {
+   "sha256": "d2a8e273a1bc158ddba0f429353e2b0e2510b8f3e4699b1ea34cd3086cfbaa53",
+   "size": 13
+  },
+  "results/summary.txt": {
+   "sha256": "800eaf1e55995e4ba9737cf20bd1a7600ad4586babaa55bbb66bff8a355e2591",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "401d0a39ca07e0925b01129265f8d7929cca953cd9e2b0d560fddf3854299a6b",
+  "run_id": "2026-11-17_085500Z_admin-gui_259cd1a"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "claude/project-thread-pz0e6b",
+  "collected_utc": "2026-11-17T09:15:04Z",
+  "commit": "119d06e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090500Z_admin-gui_119d06e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {
+   "logs/adm3-bc/bcd.txt": {
+    "private-ip": 2,
+    "username": 2
+   },
+   "logs/adm3-bc/bcd/phone-go.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\adm\\logs3",
+  "title": "Admin GUI B+C on Windows: two Go gateways on real Redis, allow-list on Go and Rust (D failed to launch Edge)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

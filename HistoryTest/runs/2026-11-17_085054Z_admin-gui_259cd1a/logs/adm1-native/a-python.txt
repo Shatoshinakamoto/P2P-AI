@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import aiohttp,sys; print('aiohttp', aiohttp.__version__, sys.version)
+    ^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'aiohttp'
+E
+======================================================================
+ERROR: test_gateway (unittest.loader._FailedTest.test_gateway)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_gateway
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\unittest\loader.py", line 141, in loadTestsFromName
+    module = __import__(module_name)
+  File "D:\p2p-ai-ci\adm\src\P2P-AI-Gateways\Python\tests\test_gateway.py", line 8, in <module>
+    import aiohttp
+ModuleNotFoundError: No module named 'aiohttp'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+python-test-exit 1 

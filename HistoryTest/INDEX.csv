@@ -1025,6 +1025,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084400Z_reach_b73cc5f,2026-11-17T08:44:00Z,reach,b73cc5f,claude/project-thread-vldxj2,user PC (Windows),pass,66,0,,"Phase 4 router mapping: all five two-NAT scenarios on the PC, 66 of 66"
 2026-11-17_084403Z_sandbox-images_975420c,2026-11-17T08:44:03Z,sandbox-images,975420c,,cloud container,pass,,,,Cloud build of sandbox-desktop-commander-debian12 (bases from mirror.gcr.io)
 2026-11-17_084404Z_reach_b73cc5f,2026-11-17T08:44:04Z,reach,b73cc5f,claude/project-thread-vldxj2,cloud container,invalid,0,1,0,INVALID (The recorder saw exit code 0 only because the command piped go test into grep and govulncheck into tail without pipefail. The log shows a race-detector failure in internal/node TestBackendBre
+2026-11-17_084453Z_admin-gui_ddb634a,2026-11-17T08:44:53Z,admin-gui,ddb634a,,cloud container,pass,,,,"Admin GUI pass B/C/D in the cloud: two Go gateways on real Redis, allow-list, 390 px Chromium"
 2026-11-17_084518Z_local-ci_c32d57f,2026-11-17T08:45:18Z,local-ci,c32d57f,,cloud container,pass,23,0,0,local_ci.py tests after CA/proxy env and dry-run state fix
 2026-11-17_084520Z_reach_b73cc5f,2026-11-17T08:45:20Z,reach,b73cc5f,claude/project-thread-vldxj2,cloud container,fail,0,1,0,"Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), rerun with p"
 2026-11-17_084533Z_local-ci_c32d57f,2026-11-17T08:45:33Z,local-ci,c32d57f,,cloud container,pass,,,,"local_ci.py dry-run pass on the real P2P-AI-IDE repo (main + open PR), no statuses posted"
@@ -1042,6 +1043,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084940Z_sandbox-images_cc11aa0-2,2026-11-17T08:49:40Z,sandbox-images,cc11aa0,,cloud container,pass,,,,Cloud build of sandbox dev-core-ubuntu2604 (re-run)
 2026-11-17_085018Z_e2e-matrix_8120fba,2026-11-17T08:50:18Z,e2e-matrix,8120fba,claude/project-thread-et91s1,cloud container,partial,51,3,0,Node matrix attached straight to the Go node port (mock Ollama)
 2026-11-17_085039Z_scripts_8120fba,2026-11-17T08:50:39Z,scripts,8120fba,claude/project-thread-et91s1,cloud container,invalid,112,2,0,"INVALID (The wrapper loop piped each test through tail, so a failing test did not change the exit code and the run was recorded as pass although test_release, test_check_api_docs and test_check_docker"
+2026-11-17_085054Z_admin-gui_259cd1a,2026-11-17T08:50:54Z,admin-gui,259cd1a,claude/project-thread-pz0e6b,user PC (Windows),pass,,,,Windows native tests of the four gateways (admin GUI checklist A) + govulncheck
 2026-11-17_085129Z_tandemforge_5234ad3,2026-11-17T08:51:29Z,tandemforge,5234ad3,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)
 2026-11-17_085151Z_scripts_5110a8c,2026-11-17T08:51:51Z,scripts,5110a8c,claude/project-thread-et91s1,cloud container,partial,141,3,0,"Script tests touched by the gateway retirement, compared with main"
 2026-11-17_085240Z_release_13b1bc5,2026-11-17T08:52:40Z,release,13b1bc5,claude/project-thread-mf0qoc,cloud container,pass,12,0,0,release_app.py and third_party_notices.py unit tests
@@ -1052,6 +1054,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085406Z_decentralized-gateway_dbacfaa,2026-11-17T08:54:06Z,decentralized-gateway,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,81,0,0,Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check
 2026-11-17_085431Z_installers_13b1bc5,2026-11-17T08:54:31Z,installers,13b1bc5,claude/project-thread-mf0qoc,cloud container,pass,1,,,Linux .deb/.rpm bundle of the desktop app with the new bundle settings (re-run)
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
+2026-11-17_085500Z_admin-gui_259cd1a,2026-11-17T08:55:00Z,admin-gui,259cd1a,claude/project-thread-pz0e6b,user PC (Windows),fail,,,,"Admin script B-D on Windows, attempts 1-2: harness setup failures"
 2026-11-17_085503Z_tracing_25c2313,2026-11-17T08:55:03Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,fail,15,0,0,"Go gateway: tracing unit tests, full suite, vet, govulncheck"
 2026-11-17_085509Z_sharded_7d7ef72,2026-11-17T08:55:09Z,sharded,7d7ef72,claude/project-thread-6ls8ie,cloud container,pass,,,,"S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process"
 2026-11-17_085531Z_local-ci_14d9cd5,2026-11-17T08:55:31Z,local-ci,14d9cd5,559,cloud container,pass,23,0,0,local-ci config after merging main into the Go-only branch
@@ -1069,6 +1072,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
 2026-11-17_090328Z_web_db23e15,2026-11-17T09:03:28Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,"Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6"
 2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
+2026-11-17_090500Z_admin-gui_119d06e,2026-11-17T09:05:00Z,admin-gui,119d06e,claude/project-thread-pz0e6b,user PC (Windows),partial,28,2,1,"Admin GUI B+C on Windows: two Go gateways on real Redis, allow-list on Go and Rust (D failed to launch Edge)"
 2026-11-17_090655Z_desktop_dc53265,2026-11-17T09:06:55Z,desktop,dc53265,claude/project-thread-vldxj2,cloud container,pass,17,0,0,"Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)"
 2026-11-17_090736Z_desktop_dc53265,2026-11-17T09:07:36Z,desktop,dc53265,claude/project-thread-vldxj2,user PC (Windows),pass,1,0,,Connectivity NAT check live with Docker and the real reach image (PC)
 2026-11-17_090744Z_sharded_b2cf6ca,2026-11-17T09:07:44Z,sharded,b2cf6ca,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1: C++ runtime ctest, CPU build, real model, stages through the new scheduler path"
@@ -1088,8 +1092,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091317Z_test-matrix_bee8953,2026-11-17T09:13:17Z,test-matrix,bee8953,,cloud container,pass,,,,test_matrix real stack on the three dev-core images (re-run)
 2026-11-17_091321Z_web_36a3944,2026-11-17T09:13:21Z,web,36a3944,claude/project-thread-1x3ij1,cloud container,pass,,,,Web unit tests with GATEWAY_KEY_ISSUER_KEY
 2026-11-17_091331Z_gateway_bee8953,2026-11-17T09:13:31Z,gateway,bee8953,,cloud container,pass,2,0,0,"Go gateway and contextpool unit tests (web_search, docs_lookup, large-repo test skipped)"
+2026-11-17_091427Z_admin-gui_3a5ed45,2026-11-17T09:14:27Z,admin-gui,3a5ed45,claude/project-thread-pz0e6b,user PC (Windows),fail,0,2,,"Admin page at 390 px on Windows (D), attempt 2: Edge closed at launch"
 2026-11-17_091512Z_contextpool_bee8953,2026-11-17T09:15:12Z,contextpool,bee8953,,cloud container,fail,0,1,0,Context pool large-repo build (Go stdlib + cargo registry sources)
 2026-11-17_091524Z_gateway_babbfc1,2026-11-17T09:15:24Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full suite after the schema fix (Go 1.27.4)"
+2026-11-17_091600Z_admin-gui_ac649a2,2026-11-17T09:16:00Z,admin-gui,ac649a2,claude/project-thread-pz0e6b,user PC (Windows),partial,15,2,,"Admin page at 390 px on Windows (D) in headless Edge: layout and tabs pass, one browser-level 404 each"
 2026-11-17_091608Z_node-python_5bb4573,2026-11-17T09:16:08Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node tools_v1 + delta against the real Go gateway
 2026-11-17_091615Z_node-python_5bb4573,2026-11-17T09:16:15Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,"Python node delta against the real Go gateway (no tools, regression)"
 2026-11-17_091621Z_node-python_5bb4573,2026-11-17T09:16:21Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,bandit + semgrep on the tools_v1 change
@@ -1104,6 +1110,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124344Z_release_479c891,2026-11-17T12:43:44Z,release,479c891,564,cloud container,partial,73,1,0,"release.py, release_app.py and local_ci unit tests after the PC-run fixes"
 2026-11-17_124409Z_contextpool_1f024b5,2026-11-17T12:44:09Z,contextpool,1f024b5,,cloud container,pass,20,0,0,Context pool unit tests and large-repo build after the rebuild fix
 2026-11-17_124411Z_installers_db30056,2026-11-17T12:44:11Z,installers,db30056,564,user PC (Windows),fail,1,2,,"First PC run: installer build (Windows ok, Linux builder failed) and GHCR test publish (pushed, signing failed)"
+2026-11-17_124415Z_load_119d06e,2026-11-17T12:44:15Z,load,119d06e,claude/project-thread-pz0e6b,user PC (Windows),fail,9,94,,"First load run with a real model: two Python nodes, qwen2.5-coder:7b on the host Ollama (AMD GPU) through ollama-guard"
 2026-11-17_124556Z_tandemforge_1f81834,2026-11-17T12:45:56Z,tandemforge,1f81834,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
 2026-11-17_124621Z_sharded_b0085b4,2026-11-17T12:46:21Z,sharded,b0085b4,569,cloud container,pass,,,,S2 prep: Vulkan build ctest with an unequal split (16:8) and the new test knobs (llvmpipe)
@@ -1134,6 +1141,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_130439Z_accounts_4cfc1f1,2026-11-17T13:04:39Z,accounts,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,,,,Hub carries accounts e2e on the merged tree (13 checks)
 2026-11-17_130550Z_desktop_ac6eb53,2026-11-17T13:05:50Z,desktop,ac6eb53,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Files and history page: core file_history.rs, file_history command, page and UI smoke"
 2026-11-17_130645Z_gateway_b721890,2026-11-17T13:06:45Z,gateway,b721890,559,cloud container,fail,0,39,0,PR 559 (Go-only gateway) with main merged: Go module tests
+2026-11-17_130730Z_load_119d06e,2026-11-17T13:07:30Z,load,119d06e,claude/project-thread-pz0e6b,user PC (Windows),fail,2,48,,"Real-model load run 2: two Go nodes, qwen2.5-coder:7b on the host Ollama, 5 minutes"
 2026-11-17_130756Z_reach_31c6d19,2026-11-17T13:07:56Z,reach,31c6d19,claude/project-thread-vldxj2,user PC (Windows),fail,13,9,,"Two-NAT punch test with the Python node's dialer (python-cone, python-symmetric), first try"
 2026-11-17_130817Z_reach_dc65c3c,2026-11-17T13:08:17Z,reach,dc65c3c,claude/project-thread-vldxj2,cloud container,pass,1,0,0,"Python node direct QUIC path: Go interop test, Go reach package, Python suites with and without aioquic"
 2026-11-17_130827Z_decentralized-gateway_b721890,2026-11-17T13:08:27Z,decentralized-gateway,b721890,559,cloud container,fail,62,0,0,PR 559: gateway-core and decentralized gateway tests
@@ -1181,3 +1189,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_141735Z_busy-heartbeat_75bd1b3,2026-11-17T14:17:35Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,invalid,,,,"INVALID (Environment fault, not the code under test: the cloud's Ollama 0.40.16 (CPU, llama-server runner) stopped answering every /api/chat from the start of the run (each request ended after the nod"
 2026-11-17_151030Z_busy-heartbeat_75bd1b3,2026-11-17T15:10:30Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: python nodes, real Ollama qwen2.5:0.5b on CPU (re-run)"
 2026-11-17_151155Z_busy-heartbeat_75bd1b3,2026-11-17T15:11:55Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: go nodes, real Ollama qwen2.5:0.5b on CPU (re-run)"
+2026-11-17_183016Z_admin-gui_d07970b,2026-11-17T18:30:16Z,admin-gui,d07970b,PR #586 merged with main,cloud container,pass,,,,Admin GUI B/C/D after merging main into PR 586
