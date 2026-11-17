@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Python`, as an argument list (no shell)
+/tmp/claude-0/-home-user/accd27e6-2a27-5be7-907b-ba6ba5ee0245/scratchpad/venv/bin/python -m pytest -q -p no:cacheprovider tests

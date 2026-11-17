@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26cef85127a7b08e4ef1c6ee418909da0983874595bbd69b307a0206f2017ac5",
+   "size": 1841
+  },
+  "command.txt": {
+   "sha256": "49345123f2786ae5eea7edc7621ceb67d71f02ec4751685a6b084e29c19f2a1a",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "0b8a7ad9b0d756ff5c7f904d3fdddc9b0464f945168eb8ee2f8f2240b0dc5671",
+   "size": 320
+  },
+  "logs/output.log": {
+   "sha256": "1d7ab449ff8bca7251de8c75900af06b2348019a4da96d31c258210ab4c6ddb3",
+   "size": 2836
+  },
+  "results/summary.txt": {
+   "sha256": "6d2ec78d15b3c6bb25bfb46eb1a3ef31c278238705befad4f4dac32d1d9d07a9",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82835051dde51d1c699273b2bfc1bfbb864326c4647b22c677850f780120e475",
+  "run_id": "2026-11-17_061910Z_branding_2901128"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-de9owl",
+  "collected_utc": "",
+  "commit": "290112882e0451a737641c1258b56dbc33ec6cad",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:20:13Z",
+  "dirty": false,
+  "duration_s": 4.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_062013Z_web_2901128",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway website build picks up the logo icons",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

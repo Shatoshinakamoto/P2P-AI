@@ -160,10 +160,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 06:34:34 | tandemforge | `7367a1f` | pass | [Semgrep on the gateway missions module](runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md) |
 | 2026-11-17 06:34:34 | tandemforge | `7367a1f` | pass | [Bandit on the gateway missions module](runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md) |
 | 2026-11-17 06:33:08 | tandemforge | `7367a1f` | pass | [TandemForge suite with gateway missions backend (C4a)](runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md) |
+| 2026-11-17 06:31:09 | branding | `ca04a40` | pass | [Icon build check and verification (P2P-AI, IDE, TandemForge)](runs/2026-11-17_063109Z_branding_ca04a40/RUN.md) |
+| 2026-11-17 06:30:55 | tandemforge | `bfb41ca` | pass | [TandemForge webview build with the new tab icon](runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md) |
 | 2026-11-17 06:21:39 | desktop | `17b2e9e` | partial | [PC window check of the Federation page against a real hub and member gateway](runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md) |
 | 2026-11-17 06:21:39 | desktop | `17b2e9e` | pass | [PC re-run of the desktop tests with the deploy folder](runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md) |
 | 2026-11-17 06:21:39 | desktop | `17b2e9e` | partial | [PC build and tests of the desktop app with federation controls (source bundle without deploy folder)](runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md) |
+| 2026-11-17 06:20:13 | web | `2901128` | pass | [Gateway website build picks up the logo icons](runs/2026-11-17_062013Z_web_2901128/RUN.md) |
 | 2026-11-17 06:20:05 | desktop | `e05a099` | pass | [Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)](runs/2026-11-17_062005Z_desktop_e05a099/RUN.md) |
+| 2026-11-17 06:19:22 | node-manager | `2901128` | pass | [Node Python suite with logo tray, app icon and dashboard logo](runs/2026-11-17_061922Z_node-manager_2901128/RUN.md) |
+| 2026-11-17 06:19:10 | branding | `2901128` | pass | [Icon build check and icon verification (P2P-AI + IDE)](runs/2026-11-17_061910Z_branding_2901128/RUN.md) |
 | 2026-11-17 06:12:35 | tandemforge | `a8ff0d3` | pass | [Semgrep on the saved usage counters change](runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md) |
 | 2026-11-17 06:12:35 | tandemforge | `a8ff0d3` | pass | [Bandit on the saved usage counters change](runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md) |
 | 2026-11-17 06:11:13 | tandemforge | `a8ff0d3` | pass | [TandemForge suite with saved gateway usage counters (after the in-memory fix)](runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md) |

@@ -1,3 +1,37 @@
+## 2026-11-17 - One logo for every app
+
+Pheonix's ask of 2026-11-17: "For our logo across all applications is this" (the brain with network nodes) and "add
+something to it to make it different for each one"; for the tray, the app badge goes in the upper-left because the
+status light takes the lower-right. Guides: [features/branding.md](features/branding.md),
+[commands/make-icons.md](commands/make-icons.md), [files/branding-assets.md](files/branding-assets.md).
+
+### Added
+- `branding/p2p-ai-logo.png` (the official logo), a transparent cut-out and per-app reference images.
+- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` and
+  `--tandemforge-root` also write the P2P-AI-IDE and TandemForge icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
+- Website: `favicon.ico`, `icon.png` and `apple-icon.png` with the globe badge (Next.js app-router conventions).
+- TandemForge (Pheonix said yes, 2026-11-17): the logo with an orange anvil badge, in the TandemForge repository.
+- Node Manager: the dashboard shows the logo with the Node badge in its tab and header (`/static/logo-node.png`,
+  allow-listed, needs a session).
+
+### Changed
+- Desktop app icons: the logo with the monitor badge, now the full Tauri set (PNG sizes, `icon.ico`, `icon.icns`).
+- Node tray: the logo with the Node badge upper-left and the status light (green, amber, red, grey) lower-right;
+  falls back to the old drawn dot if the logo file is missing.
+- Node installers and packages (Windows `.exe`, macOS app, Linux menu entry): the logo with the Node badge
+  (`tray.make_app_icon`); the PyInstaller spec bundles the two logo PNGs.
+
+### Removed
+- `P2P-AI-Desktop/app/tools/make_icon.py` (placeholder icon drawer), replaced by `branding/make_icons.py`.
+
+### Tests
+- Icons up to date and verified for P2P-AI and the IDE, 29 of 29
+  ([run](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)).
+- Icons for P2P-AI, the IDE and TandemForge, 52 of 52
+  ([run](../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)); TandemForge webview build emits the new
+  tab icon ([run](../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)).
+- Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
+- Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
 ## 2026-11-17 - TandemForge runs mission steps on a gateway from the mission view (ADR-028 C4b)
 
 TandemForge PR #158: a mission panel runs the next step on a gateway (agent run on a node copy) and turns the changed

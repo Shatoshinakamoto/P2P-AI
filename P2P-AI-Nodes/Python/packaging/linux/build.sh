@@ -101,7 +101,7 @@ step "Freeze (PyInstaller)"
 sde="${SOURCE_DATE_EPOCH:-$(git -C "$repo" log -1 --format=%ct 2>/dev/null || true)}"
 [[ "$sde" =~ ^[0-9]{1,12}$ ]] || die "cannot read the commit time with git: set SOURCE_DATE_EPOCH (seconds since 1970)"
 icon="$work/p2p-ai-node.png"
-"$vpy" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_icon_image; make_icon_image("online", 256).save(sys.argv[2])' "$src" "$icon"
+"$vpy" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from p2pmanager.tray import make_app_icon; make_app_icon(256).save(sys.argv[2])' "$src" "$icon"
 # The recipe reads the version from the environment; no icon is embedded in Linux executables.
 SOURCE_DATE_EPOCH="$sde" PYTHONHASHSEED=0 P2P_BUILD_VERSION="$numeric" "$vpy" -m PyInstaller --noconfirm --clean \
   --distpath "$work/dist" --workpath "$work/pyi" "$win/p2p-node.spec"

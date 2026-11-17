@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8817f15699ee38ce1f9d18b8e6898ce3126876a8a6b201c92d7032a20d244de",
+   "size": 1830
+  },
+  "command.txt": {
+   "sha256": "a8dd6781cca4eb7c5434a7402a947965d3c573df32763ceac62dd9e6f9a00b7c",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "445218c4e29032c9ed7c6f480c7b10b9bc538b449dd325fa969d8a0a7156223c",
+   "size": 273
+  },
+  "logs/output.log": {
+   "sha256": "380de410f2a268f3b2093ceddaf8cfc883c9d82d3e4a9d89721d4531778b93e8",
+   "size": 1217
+  },
+  "results/summary.txt": {
+   "sha256": "bb01dd498f521c4789f9d38ee7a5337c3106ea35425d0c8f09ea9affdf722d8c",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54b72132977e67673a5fb64e6e076159b89f159b9bafc2d92bac1ca181072da1",
+  "run_id": "2026-11-17_055726Z_tandemforge_3f41b98"
+ },
+ "run": {
+  "area": "branding",
+  "branch_or_pr": "claude/project-thread-de9owl",
+  "collected_utc": "",
+  "commit": "290112882e0451a737641c1258b56dbc33ec6cad",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:19:10Z",
+  "dirty": false,
+  "duration_s": 5.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_061910Z_branding_2901128",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 4
+   }
+  },
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Icon build check and icon verification (P2P-AI + IDE)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
