@@ -444,7 +444,8 @@ def main() -> int:
                                            "NODE_PATH": os.environ.get("NODE_PATH", ""),
                                            # HOME/LOCALAPPDATA point at the work folder, so name Playwright's
                                            # browser folder explicitly (a path, not a secret).
-                                           "PLAYWRIGHT_BROWSERS_PATH": pw_browsers()})
+                                           "PLAYWRIGHT_BROWSERS_PATH": pw_browsers(),
+                                           "ADMIN_BROWSER_CHANNEL": os.environ.get("ADMIN_BROWSER_CHANNEL", "")})
                     r = subprocess.run(["node", str(ROOT / "scripts" / "admin_phone_check.mjs")], env=env,
                                        capture_output=True, text=True, timeout=300)
                     (work / f"phone-{label}.log").write_text(r.stdout + r.stderr)

@@ -16,16 +16,27 @@
 // or masked (type=password) so no secret is in them (CWE-532). ADMIN_URL must be loopback http or
 // https (CWE-319, CWE-918). Headless Chromium, no window on the user's desktop.
 // Dependencies: Playwright (the copy preinstalled with Chromium, or `npm i playwright` in a scratch
-// folder with NODE_PATH pointing at it).
+// folder with NODE_PATH pointing at it), or playwright-core with ADMIN_BROWSER_CHANNEL=msedge.
 import { createRequire } from "node:module";
 import path from "node:path";
 
 const require = createRequire(import.meta.url);
 let chromium;
-try {
-  ({ chromium } = require("playwright"));
-} catch {
-  console.error("Playwright is not installed (set NODE_PATH to a folder with playwright)");
+for (const mod of ["playwright", "playwright-core"]) {
+  try {
+    ({ chromium } = require(mod));
+    break;
+  } catch { /* try the next one */ }
+}
+if (!chromium) {
+  console.error("Playwright is not installed (set NODE_PATH to a folder with playwright or playwright-core)");
+  process.exit(2);
+}
+// ADMIN_BROWSER_CHANNEL (optional): an installed Chromium-family browser instead of Playwright's own build, e.g.
+// "msedge" on Windows (playwright-core ships no browser). Allow-listed names only.
+const channel = process.env.ADMIN_BROWSER_CHANNEL || "";
+if (channel && !["msedge", "chrome", "chromium"].includes(channel)) {
+  console.error("ADMIN_BROWSER_CHANNEL must be msedge, chrome or chromium");
   process.exit(2);
 }
 
@@ -48,7 +59,7 @@ const check = (ok, text) => {
 
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await chromium.launch(channel ? { channel } : {});
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
