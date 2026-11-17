@@ -224,4 +224,4 @@ Not applicable until built.
 ## 10. Test evidence
 
 Design only. Link check of the changed docs:
-[HistoryTest run](../../HistoryTest/runs/) (folder added in the same change; see the PR).
+[HistoryTest/runs/2026-11-17_083725Z_docs_47622e7](../../HistoryTest/runs/2026-11-17_083725Z_docs_47622e7/RUN.md): 1,742 links checked, 0 missing.
