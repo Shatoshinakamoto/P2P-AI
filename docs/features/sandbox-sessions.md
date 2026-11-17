@@ -131,8 +131,8 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
   offsets stay exact byte counts.
 - **Zombies of escaped processes** (re-parented to the runner) are reaped only when the session closes; they count
   against `P2P_SANDBOX_MAX_PROCS` until then.
-- **Go node only.** The Python, TypeScript, Rust and C++ nodes do not forward sessions (they do not list
-  `sessions_v1`).
+- **Go and Python nodes.** The Python node forwards sessions since 2026-11-17 (`p2pnode/sandbox.py`, the same
+  rules as the Go node). The TypeScript, Rust and C++ nodes do not (they do not list `sessions_v1`).
 - **Linux runner only**, like every sandbox job; a Windows runner is a later step.
 
 ## 7. Troubleshooting

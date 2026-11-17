@@ -217,8 +217,9 @@ class Node:
         sb = self.sandbox.info() if self.sandbox is not None else None
         if sb is not None:
             # The runner's own limits and platform record: the gateway routes run_job by these. This node downloads
-            # inputs by reference (inputs_v1); it has no workspace copies, so no workspace_v1 and no snapshots.
-            sb["node_features"] = [sandbox.RUN_INPUTS_FEATURE]
+            # inputs by reference (inputs_v1) and forwards process sessions (sessions_v1); it has no workspace
+            # copies, so no workspace_v1 and no snapshots.
+            sb["node_features"] = [sandbox.RUN_INPUTS_FEATURE, sandbox.SESSIONS_FEATURE]
             caps["sandbox"] = sb
         self._sandbox_up = sb is not None
         return caps
@@ -339,6 +340,10 @@ class Node:
             # Also forwarded unchanged: the runner checks the gateway's signature and the job id.
             self.handle_cancel_run(env, cmd)
             return
+        if ctype in ("session_open", "session_op"):
+            # Process sessions: forwarded unchanged; the runner verifies them and holds the session.
+            self.handle_session(env, cmd, ctype, body)
+            return
         if ctype in ("load_model", "unload_model"):
             # A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
             self.enqueue_model(cmd)
@@ -439,6 +444,51 @@ class Node:
                 self._sandbox_busy.release()
 
         threading.Thread(target=work, name="run-job", daemon=True).start()
+
+    def handle_session(self, env, cmd, ctype, body):
+        """Apply the node's own policy to a verified session_open or session_op, then forward it in the background.
+
+        Security: sandbox.session_refusal (deny by default, mode and origin rule except for close and stop; NIST CM-7,
+        AC-3); no new session once shutdown has begun; inputs by reference checked before any download, as for
+        run_job. The runner allows one session or job at a time (it answers resource_exhausted), so the node holds no
+        lock of its own and a close is never queued behind other work.
+        """
+        cid = str(cmd.get("command_id", ""))
+        refusal = sandbox.session_refusal(self.cfg, ctype, body)
+        if refusal:
+            self._result(cid, False, *refusal)
+            return
+        inputs, grant = [], ""
+        if ctype == "session_open":
+            if self.stop.is_set():
+                self._result(cid, False, "unavailable", "shutting down")
+                return
+            try:
+                inputs, grant = sandbox.parse_run_inputs(body)
+            except sandbox.SandboxError as e:
+                self._result(cid, False, e.code, e.message)
+                return
+
+        def unauthorized():
+            self.registered = False  # register again on the next cycle
+
+        def work():
+            try:
+                if ctype == "session_op":
+                    out = {"result": self.sandbox.session_op(env)}
+                else:
+                    data = (sandbox.fetch_run_inputs(self.gw, self._auth_headers, inputs, grant, self.stop,
+                                                     unauthorized) if inputs else None)
+                    out = {"result": self.sandbox.session_open(env, data)}
+            except sandbox.SandboxError as e:
+                self._result(cid, False, e.code, e.message)
+            except Exception:
+                log.exception("%s forward failed", ctype)
+                self._result(cid, False, "internal", "sandbox call failed")
+            else:
+                self._result(cid, True, **out)
+
+        threading.Thread(target=work, name=ctype.replace("_", "-"), daemon=True).start()
 
     def handle_cancel_run(self, env, cmd):
         """Forward a verified cancel_run to the runner in the background; reports {"cancelled": bool}.

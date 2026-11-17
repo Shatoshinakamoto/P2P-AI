@@ -1,3 +1,13 @@
+## 2026-11-17 - Python node forwards process sessions (sessions_v1)
+
+### Added
+- The Python node (`P2P-AI-Nodes/Python/p2pnode`) forwards `session_open` and `session_op` to its sandbox runner
+  unchanged, as the Go node does, and lists `sessions_v1` in `sandbox.node_features`. A `session_open` gets
+  `input_data` for inputs by reference exactly as a `run_job`. `close` and `stop` are accepted in every mode; other
+  operations follow the mode and origin rule; a workspace snapshot is refused (`failed_precondition`).
+- The node passes through the runner codes `not_found`, `aborted` and `failed_precondition` too (as the Go node).
+- Used by TandemForge, which embeds this node (ADR-028 phase 5).
+
 ## 2026-11-17 - TandemForge macOS sandbox adapter for host-runner jobs
 
 Changes are in the TandemForge repository (commit `1378d00`); this repository gets the test evidence and docs.
