@@ -17,6 +17,10 @@
       publish  Asks for the GHCR token (and the passphrase), logs Docker in with --password-stdin, and runs
                release.py publish --platforms linux/amd64,linux/arm64 for -Images under -Prefix.
       upload   Verifies, then uploads each app folder to a DRAFT GitHub release (needs the release tags).
+      rotate-key  Retires the current key folder %USERPROFILE%\.p2p-ai-release (renamed, never deleted), asks twice
+               for a new passphrase of at least 16 characters, runs release.py keygen, limits the new folder to
+               the owner and SYSTEM, copies cosign.key + cosign.pub into a dated folder under -BackupDir, and
+               writes the new public key to docs\files\release-signing-key.pub for a reviewed commit.
 
     Inputs and trust boundaries: the repositories (-Root) must be checkouts the operator trusts. Secrets come
     from the keyboard only. All child programs get argument arrays, never a built command string (CWE-78).
@@ -53,6 +57,9 @@
 .PARAMETER RegistryUser
     publish: GHCR user name. Default Shatoshinakamoto.
 
+.PARAMETER BackupDir
+    rotate-key: folder that receives a dated copy of the new key pair. Default D:\P2P-AI-cosign-backup.
+
 .PARAMETER AllowDirty
     TEST RUNS ONLY: pass --allow-dirty (no release tag needed). Never upload or publish a real release with it.
 
@@ -65,7 +72,8 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('build', 'sign', 'publish', 'upload')][string]$Stage,
+    [Parameter(Mandatory = $true)][ValidateSet('build', 'sign', 'publish', 'upload', 'rotate-key')][string]$Stage,
+    [string]$BackupDir = 'D:\P2P-AI-cosign-backup',
     [string]$Root = '',
     [ValidatePattern('^v\d{1,4}\.\d{1,4}\.\d{1,4}(-rc\.\d{1,3})?$')][string]$DesktopVersion = 'v0.1.0',
     [ValidatePattern('^v\d{1,4}\.\d{1,4}\.\d{1,4}(-rc\.\d{1,3})?$')][string]$IdeVersion = 'v0.1.0',
@@ -145,6 +153,36 @@ try {
             Invoke-Step $Py @('-I', 'scripts\release.py', 'sign', '--version', $ImageVersion)
             Invoke-Step $Py @('-I', 'scripts\release.py', 'verify', '--version', $ImageVersion,
                 '--public-key', 'docs\files\release-signing-key.pub', '--images')
+        }
+        'rotate-key' {
+            $kd = Join-Path $env:USERPROFILE '.p2p-ai-release'
+            $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
+            $p1 = Read-Secret 'new cosign passphrase (at least 16 characters)'
+            $p2 = Read-Secret 'type it again'
+            if ($p1 -cne $p2) { throw 'the two passphrases differ; nothing was changed' }
+            if ($p1.Length -lt 16) { throw 'the passphrase must be at least 16 characters (NIST SP 800-63B); nothing was changed' }
+            $p2 = $null
+            if (Test-Path (Join-Path $kd 'cosign.key')) {
+                # SECURITY: the old key is retired, not deleted, so past signatures can still be explained (AU-10).
+                $old = "$kd.retired-$stamp"
+                Rename-Item -LiteralPath $kd -NewName (Split-Path -Leaf $old)
+                Write-Host "retired the old key folder to $old"
+            }
+            $env:COSIGN_PASSWORD = $p1
+            $p1 = $null
+            Invoke-Step $Py @('-I', 'scripts\release.py', 'keygen')
+            # SECURITY: owner and SYSTEM only on the key folder (NIST SP 800-57, CWE-732).
+            & icacls $kd /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" 'SYSTEM:(OI)(CI)F' | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'icacls failed on the key folder' }
+            $bk = Join-Path $BackupDir "key-$stamp"
+            New-Item -ItemType Directory -Path $bk -Force | Out-Null
+            Copy-Item (Join-Path $kd 'cosign.key'), (Join-Path $kd 'cosign.pub') -Destination $bk
+            & icacls $bk /inheritance:r /grant:r "$($env:USERNAME):(OI)(CI)F" 'SYSTEM:(OI)(CI)F' | Out-Null
+            Copy-Item (Join-Path $kd 'cosign.pub') -Destination (Join-Path $P2P 'docs\files\release-signing-key.pub') -Force
+            $hash = (Get-FileHash -Algorithm SHA256 (Join-Path $kd 'cosign.pub')).Hash.ToLower()
+            Write-Host "new key: $kd (backup copy in $bk)"
+            Write-Host "new public key written to docs\files\release-signing-key.pub, SHA-256 $hash"
+            Write-Host 'Store the new passphrase in your password manager now; the old key folder is kept beside it.'
         }
         'upload' {
             if ($AllowDirty) { throw 'upload refuses -AllowDirty: test builds are never uploaded' }
