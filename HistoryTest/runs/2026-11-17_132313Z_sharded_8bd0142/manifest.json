@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01da31d0b10082f2b47a81121e11982bb85c07224861dabca8547cd868eb062b",
+   "size": 2264
+  },
+  "command.txt": {
+   "sha256": "5f7e4a649d74a61da18a76c5f434068b8e7058f4a69dd17178bbc08301b4d8dd",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "3ececafa36e9d662b6715598c10a674d4ee9701ef48fff4d5973011f44cc4a2a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "785f4d212148e335d5282115448cda0020c99a43e672bb657c57cec740be120e",
+   "size": 2444
+  },
+  "projects/input/baseline-f32kv.patch": {
+   "sha256": "49acbee1d5bb048baa3ffe4b5bdc1fe0ae585982f00f4376486601db41239d9f",
+   "size": 892
+  },
+  "projects/input/make_tiny_qwen3moe.py": {
+   "sha256": "ddaedfe6a85e5a4629c96aa0d415306721bf83ac15ba1f49d2ba7e13cea831b2",
+   "size": 5079
+  },
+  "projects/input/s3brun.sh": {
+   "sha256": "4b09d692218906f321030501047f79a30c73f35f3fa1f2b3bec51075c077b390",
+   "size": 992
+  },
+  "results/summary.txt": {
+   "sha256": "ffef10ff5a184770b263c20c452bb448fbb3468729d7a5fb8d1738c9359e0add",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d606ff80681d60ddc07f6a91b4d0ac507aa35f2c7e0425ce7b23daa16e98af0",
+  "run_id": "2026-11-17_131828Z_sharded_8bd0142"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "8bd01424804ebb9e757b35d6cefbd39166e75713",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:23:13Z",
+  "dirty": true,
+  "duration_s": 119.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132313Z_sharded_8bd0142",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S3b)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

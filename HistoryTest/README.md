@@ -155,9 +155,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 13:27:10 | tandemforge | `d410dc6` | pass | [TandemForge desktop: npm audit, lint and build (re-run)](runs/2026-11-17_132710Z_tandemforge_d410dc6/RUN.md) |
 | 2026-11-17 13:26:44 | tandemforge | `b279d97` | pass | [TandemForge cargo fmt --check](runs/2026-11-17_132644Z_tandemforge_b279d97/RUN.md) |
 | 2026-11-17 13:26:35 | tandemforge | `b279d97` | fail | [TandemForge desktop: npm audit, lint and build with typescript-eslint 8 and vite 6](runs/2026-11-17_132635Z_tandemforge_b279d97/RUN.md) |
+| 2026-11-17 13:25:29 | sharded | `8bd0142` | fail | [S3b Qwen3 MoE stages, Vulkan (llvmpipe): split vs llama.cpp on Qwen3 dense and tiny qwen3moe](runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md) |
 | 2026-11-17 13:24:38 | tandemforge | `b279d97` | pass | [TandemForge Python suite after the no-AF_UNIX fix](runs/2026-11-17_132438Z_tandemforge_b279d97/RUN.md) |
+| 2026-11-17 13:23:13 | sharded | `8bd0142` | pass | [S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)](runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md) |
 | 2026-11-17 13:19:42 | licence-review | `e04fd85` | pass | [PR 559: licence_review unit tests after the merge fix](runs/2026-11-17_131942Z_licence-review_e04fd85/RUN.md) |
 | 2026-11-17 13:19:26 | licence-review | `e04fd85` | fail | [PR 559: licence report after merging the punch requirements](runs/2026-11-17_131926Z_licence-review_e04fd85/RUN.md) |
+| 2026-11-17 13:18:28 | sharded | `8bd0142` | fail | [S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe](runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md) |
 | 2026-11-17 13:17:55 | accounts | `8482f97` | pass | [PR 559 final: hub accounts end-to-end with the moved TLS pair](runs/2026-11-17_131755Z_accounts_8482f97/RUN.md) |
 | 2026-11-17 13:17:11 | licences | `1194595` | fail | [Licence review with the node-punch lockfile](runs/2026-11-17_131711Z_licences_1194595/RUN.md) |
 | 2026-11-17 13:16:03 | gateway | `8482f97` | pass | [PR 559 final: Go module tests after merging A2b](runs/2026-11-17_131603Z_gateway_8482f97/RUN.md) |
