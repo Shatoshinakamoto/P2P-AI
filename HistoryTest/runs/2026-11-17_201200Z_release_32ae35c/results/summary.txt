@@ -1,0 +1,11 @@
+id: 2026-11-17_201200Z_release_32ae35c
+verdict: pass
+verdict_reason: not recorded
+passed: 17
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 32ae35c7
+machine: pc
