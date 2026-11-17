@@ -1,0 +1,77 @@
+gateway-1  | {"time":"2026-11-17T08:46:36.546567197Z","level":"INFO","msg":"p2p-gateway listening on 0.0.0.0:8080"}
+gateway-1  | {"time":"2026-11-17T08:46:36.576831314Z","level":"INFO","msg":"node attachment listening on [::]:8090 (gateway_id=volunteer-gw gateway_public_key_hex=5f790199e8fc6d47a2e16f364720fb48e768003783e0d2535cdca37c1776bdd8)"}
+gateway-1  | {"time":"2026-11-17T08:46:36.584612547Z","level":"INFO","msg":"tls certificate loaded (subject=\"gateway\" not_after=2027-11-17T08:46:08Z)"}
+gateway-1  | {"time":"2026-11-17T08:46:41.551956205Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:36933: EOF"}
+gateway-1  | {"time":"2026-11-17T08:46:46.588164937Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:34531: EOF"}
+gateway-1  | {"time":"2026-11-17T08:46:48.200079427Z","level":"INFO","msg":"node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 authenticated from [REDACTED:private-ip]"}
+gateway-1  | {"time":"2026-11-17T08:46:50.897536788Z","level":"INFO","msg":"node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 routed as volunteer-node-7af988 (cluster edge)"}
+gateway-1  | {"time":"2026-11-17T08:46:50.897620398Z","level":"INFO","msg":"workspace sync: keep-list of 0 copy(ies) sent to peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094"}
+gateway-1  | {"time":"2026-11-17T08:46:51.648826037Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:42267: EOF"}
+gateway-1  | {"time":"2026-11-17T08:46:54.646133216Z","level":"INFO","msg":"http: TLS handshake error from [REDACTED:private-ip]:52400: EOF"}
+gateway-1  | {"time":"2026-11-17T08:46:56.693165254Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:45075: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:01.737146316Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:41721: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:06.774351137Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:42429: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:11.813411113Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:37601: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:16.852417719Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:36387: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:21.889153537Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:38175: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:26.926208378Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:33713: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:31.970877642Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:44931: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:37.00655097Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:40301: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:42.043483131Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:36631: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:47.082375748Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:35885: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:52.119296632Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:42391: EOF"}
+gateway-1  | {"time":"2026-11-17T08:47:57.154653697Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:36323: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:02.190918372Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:42003: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:02.321878172Z","level":"INFO","msg":"request","request_id":"req-e78a8df23ce56d86","method":"POST","route":"admin","path":"/v1/admin/keys","status":201,"duration_ms":0,"client_ip":"[REDACTED:private-ip]","key_id":"admin-root"}
+gateway-1  | {"time":"2026-11-17T08:48:07.260894595Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:35169: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:08.969645986Z","level":"INFO","msg":"request","request_id":"req-2dae30daba01c294","method":"POST","route":"inference","path":"/v1/chat/completions","status":200,"duration_ms":5192,"client_ip":"[REDACTED:private-ip]","key_id":"kddb1a6d404","job_id":"job-3eb6118fc7436f45","model":"llama3.2:1b","node":"volunteer-node-7af988","tier":"edge","node_attempts":1}
+gateway-1  | {"time":"2026-11-17T08:48:12.328797265Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:40313: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:14.313158971Z","level":"INFO","msg":"node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 (volunteer-node-7af988) did not acknowledge a job within 5s; out of routing until it heartbeats again"}
+gateway-1  | {"time":"2026-11-17T08:48:14.313410301Z","level":"ERROR","msg":"request","request_id":"req-159a9a1312f08a06","method":"POST","route":"inference","path":"/v1/chat/completions","status":502,"duration_ms":5001,"client_ip":"[REDACTED:private-ip]","key_id":"kddb1a6d404","error_code":"upstream_error","job_id":"job-16671f24f0596f9c","model":"llama3.2:1b","node":"volunteer-node-7af988","tier":"edge","node_attempts":1}
+gateway-1  | {"time":"2026-11-17T08:48:14.648538697Z","level":"ERROR","msg":"request","request_id":"req-a78db568561c03f4","method":"POST","route":"inference","path":"/v1/chat/completions","status":503,"duration_ms":0,"client_ip":"[REDACTED:private-ip]","key_id":"kddb1a6d404","error_code":"no_capacity","model":"not-a-model:1b"}
+gateway-1  | {"time":"2026-11-17T08:48:17.365700859Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:44541: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:18.729112329Z","level":"INFO","msg":"node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 routed as volunteer-node-7af988 (cluster edge)"}
+gateway-1  | {"time":"2026-11-17T08:48:22.403221796Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:42589: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:27.441710672Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:37345: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:32.47755437Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:43895: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:37.516818311Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:38211: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:42.5522829Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:45439: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:47.589794085Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:34381: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:52.628959607Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:35479: EOF"}
+gateway-1  | {"time":"2026-11-17T08:48:57.664185278Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:38559: EOF"}
+gateway-1  | {"time":"2026-11-17T08:49:02.727753418Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:44245: EOF"}
+gateway-1  | {"time":"2026-11-17T08:49:07.796192644Z","level":"INFO","msg":"http: TLS handshake error from 127.0.0.1:39177: EOF"}
+p2p-node-1  | node-native-entrypoint: starting go node volunteer-node
+p2p-node-1  | 2026/11/17 08:46:53 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+p2p-node-1  | auto-loaded llama3.2:1b
+p2p-node-1  | auto-loaded embeddinggemma:latest
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 818 bytes

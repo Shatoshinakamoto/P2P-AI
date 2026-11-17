@@ -38,9 +38,39 @@ test("input rules: email, password (SP 800-63B), and DGW_ACCOUNTS_* settings", (
   assert.throws(() => dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_SIGNUP: "maybe" }), DConfigError);
   assert.throws(() => dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_MAX: "0" }), DConfigError);
   assert.throws(() => dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_SESSION_HOURS: "1.5" }), DConfigError);
-  assert.deepEqual(dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x" }).accounts, { file: "/x", signup: "closed", max: 1000, monthlyCap: 200000, sessionHours: 12 });
+  assert.deepEqual(dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x" }).accounts, { file: "/x", signup: "closed", max: 1000, monthlyCap: 200000, sessionHours: 12, hash: "scrypt", pbkdf2Iterations: 600000 });
   assert.deepEqual(dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_SIGNUP: "open", DGW_ACCOUNTS_MAX: "5", DGW_ACCOUNTS_MONTHLY_CAP: "none", DGW_ACCOUNTS_SESSION_HOURS: "2" }).accounts,
-    { file: "/x", signup: "open", max: 5, monthlyCap: null, sessionHours: 2 });
+    { file: "/x", signup: "open", max: 5, monthlyCap: null, sessionHours: 2, hash: "scrypt", pbkdf2Iterations: 600000 });
+  assert.equal(dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_HASH: "PBKDF2" }).accounts?.hash, "pbkdf2");
+  // SECURITY: only the two allowed hashes (CWE-20); a typo or a weak name stops start-up.
+  for (const bad of ["md5", "sha256", "bcrypt", "pbkdf2-sha1"]) assert.throws(() => dConfigFromEnv({ DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: "/x", DGW_ACCOUNTS_HASH: bad }), DConfigError);
+});
+
+test("FIPS option: DGW_ACCOUNTS_HASH=pbkdf2 stores PBKDF2-HMAC-SHA-256; switching either way re-hashes at sign-in, nobody is locked out", async () => {
+  const { dir, file } = tmp(); const keys = new KeyStore("admin-x", 0);
+  const fips = { ...defaultAccountsConfig(file), signup: "open" as const, hash: "pbkdf2" as const, pbkdf2Iterations: 2000 };
+  const s = new AccountStore(fips, keys, 10);
+  const a = await s.register("f@example.org", PW, "F", "ip");
+  const stored = () => (JSON.parse(readFileSync(file, "utf8")).accounts as { id: string; hash: string }[]).find((x) => x.id === a.id)!.hash;
+  assert.match(stored(), /^pbkdf2-sha256\$2000\$[A-Za-z0-9+/=]{24}\$[A-Za-z0-9+/=]{44}$/);
+  assert.ok((await s.login("f@example.org", PW, undefined, "ip")).token);
+  await rejects(s.login("f@example.org", "a wrong password", undefined, "ip"), 401, "invalid_credentials");
+  // Back to scrypt: the PBKDF2 hash still verifies and is replaced by scrypt at the next sign-in.
+  const s2 = new AccountStore({ ...fips, hash: "scrypt" }, keys, 10);
+  assert.ok((await s2.login("f@example.org", PW, undefined, "ip")).token);
+  assert.match(stored(), /^scrypt\$10\$8\$1\$/);
+  // And to PBKDF2 again, now with more iterations: the scrypt hash verifies, then becomes PBKDF2 at the higher cost.
+  const s3 = new AccountStore({ ...fips, pbkdf2Iterations: 3000 }, keys, 10);
+  assert.ok((await s3.login("f@example.org", PW, undefined, "ip")).token);
+  assert.match(stored(), /^pbkdf2-sha256\$3000\$/);
+  assert.ok(!readFileSync(file, "utf8").includes(PW));
+  // SECURITY: a file whose PBKDF2 count is out of range (too cheap or minutes per sign-in) is refused (CWE-916, CWE-400).
+  for (const n of ["999", "99999999"]) {
+    const doc = JSON.parse(readFileSync(file, "utf8")); doc.accounts[0].hash = stored().replace(/\$3000\$/, `$${n}$`);
+    const bad = path.join(dir, `bad-${n}.json`); writeFileSync(bad, JSON.stringify(doc), { mode: 0o600 });
+    assert.throws(() => new AccountStore({ ...fips, file: bad }, keys, 10), /invalid entry/);
+  }
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test("sign-up: closed by default, then open with checks, per-IP limit and total cap; each account gets a capped user key", async () => {

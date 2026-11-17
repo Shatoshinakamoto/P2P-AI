@@ -1,0 +1,7 @@
+key made
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"\"Hello, friend.\"","role":"assistant"}}],"created":1794905288,"id":"chatcmpl-addb30e455b33f27","model":"llama3.2:1b","object":"chat.completion","usage":{"completion_tokens":6,"prompt_tokens":7,"total_tokens":13}}
+{"error":{"code":"upstream_error","message":"node error 503","type":"upstream_error"}}
+{"error":{"code":"no_capacity","message":"no capacity for this model","type":"no_capacity"}}
+{"data":[{"time":1794905283,"command":"run_inference","outcome":"ok","ms":4891},{"time":1794905213,"command":"workspace_prune","outcome":"ok","ms":0}],"object":"list","total":2}
+
+traffic-done

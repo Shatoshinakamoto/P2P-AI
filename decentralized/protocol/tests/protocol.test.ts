@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { canonicalize, parseStrict, GatewayKey, signAdvert, verifyAdvert, shouldReplace, validateEndpoint, answerProbe, verifyProbe, newNonce } from "../src/index.js";
+import { canonicalize, parseStrict, GatewayKey, signAdvert, verifyAdvert, shouldReplace, validateEndpoint, addressBlocked, connectLookup, answerProbe, verifyProbe, newNonce } from "../src/index.js";
 
 const key = new GatewayKey(Buffer.alloc(32, 7));
 const NOW = 1800000100;
@@ -129,4 +129,25 @@ test("signAdvert refuses a relay name for another gateway and accepts plain adve
   const other = "0".repeat(40) + ".reach.p2p-ai.invalid";
   assert.throws(() => signAdvert(key, { ...body(), endpoints: { ...body().endpoints, api: `https://${other}/` }, reach: { relays: ["https://relay.example.org/"], rendezvous: [] } }));
   assert.ok(verifyAdvert(signAdvert(key, body()), NOW).ok);
+});
+
+test("connect-time check: private, mapped and odd resolved addresses are blocked; public ones pass (DNS rebinding, CWE-918, CWE-367)", async () => {
+  for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1",
+    "::1", "::", "fc00::1", "fd12::1", "fe80::1", "ff02::1", "::ffff:127.0.0.1", "::ffff:10.0.0.1", "64:ff9b::a00:1", "2002:a00:1::1", "not-an-ip", ""])
+    assert.equal(addressBlocked(ip), true, ip);
+  for (const ip of ["93.184.215.14", "1.1.1.1", "2606:4700:4700::1111", "::ffff:8.8.8.8"]) assert.equal(addressBlocked(ip), false, ip);
+  // The lookup function: "localhost" resolves to loopback, so the connect is refused before any socket opens.
+  const look = (allowPrivate: boolean, all: boolean) => new Promise<{ err: NodeJS.ErrnoException | null; address: unknown }>((ok) =>
+    connectLookup(allowPrivate)("localhost", { all } as any, (err: NodeJS.ErrnoException | null, address: unknown) => ok({ err, address })));
+  for (const all of [false, true]) {
+    const r = await look(false, all); assert.equal(r.err?.code, "EADDRNOTALLOWED", `all=${all}`);
+    const dev = await look(true, all); assert.equal(dev.err, null, `allowPrivate all=${all}`); // INSECURE — DEV ONLY flag
+  }
+  // A real request through the lookup is refused, and never reaches the local listener.
+  const http = await import("node:http"); let hits = 0;
+  const srv = http.createServer((_q, s) => { hits++; s.end("x"); }); await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+  const port = (srv.address() as { port: number }).port;
+  const code = await new Promise<string>((ok) => http.get({ host: "localhost", port, agent: false, lookup: connectLookup(false) }, () => ok("connected"))
+    .on("error", (e: NodeJS.ErrnoException) => ok(e.code ?? "error")));
+  srv.close(); assert.equal(code, "EADDRNOTALLOWED"); assert.equal(hits, 0);
 });

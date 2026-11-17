@@ -280,6 +280,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 * The Tauri shell is not compiled in the cloud (no webkit2gtk); it builds on Windows (below). The R1 and R2 pages were checked in the real window on the PC (see Test evidence); the three R2 fixes were checked in the cloud only.
 * No installer yet: `npm run tauri build` makes one, unsigned until step 8.
 
+* **Activity: what "ok" means for a job.** For `run_inference` the node answers when it accepts the job, so "ok" and
+  the time are for accepting it; how the job itself ended is on the gateway's Live jobs page. A job's model is not
+  shown yet (the command carries a digest, not a name).
+
 ## 7. Troubleshooting
 
 | Message | Fix |
@@ -292,6 +296,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
+
+* Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 
 * Sign-ins and keys and the wider .env read-back (2026-11-17): core, shell, UI smoke 52 of 52 ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)). Not yet run against a real setup folder on the PC.
 

@@ -11,6 +11,28 @@ Pheonix took the recommended answers to ADR-030's U1-U6 (2026-11-17); this is th
 - Real binary smoke test, 25 of 25 checks ([run](../HistoryTest/runs/2026-11-17_090202Z_accounts_b09f584/RUN.md)).
 - `govulncheck` with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_090215Z_accounts_b09f584/RUN.md)). With the container's Go 1.26.0: 31 standard library findings, so build with Go 1.27.4+ ([run](../HistoryTest/runs/2026-11-17_090229Z_accounts_b09f584/RUN.md)).
 
+## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
+
+### Tests
+- Windows PC, real setup from main 4a3de497 (node plus gateway, llama3.2:1b, website): Sign-ins and keys, the website read back on Open, Models and Activity, 5 of 5 ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); build ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
+- Found while testing: back-to-back chat requests can fail with 502 when the node accepts a job after the gateway's 5 s wait (the node took 9.4 s); handed to the real-model and soak test thread.
+
+## 2026-11-17 - Security to-do sweep, part 1: FIPS password hash option, DNS-rebinding check, TandemForge CSP
+
+From the resolved-threads audit; Pheonix: "finish those for me" (2026-11-17).
+
+### Added
+- `DGW_ACCOUNTS_HASH=scrypt|pbkdf2` on the decentralized gateway: `pbkdf2` stores new passwords as PBKDF2-HMAC-SHA-256 with 600000 iterations for FIPS 140-3 deployments. Both kinds always verify, and each person's hash moves to the chosen kind at their next sign-in ([features/decentralized-accounts.md](features/decentralized-accounts.md)).
+- `connectLookup()` and `addressBlocked()` in the shared protocol library (and the TypeScript node's identical copy): a connect-time check of the resolved address against loopback, private, link-local, metadata, multicast, NAT64, 6to4 and Teredo ranges ([features/decentralized-protocol.md](features/decentralized-protocol.md)).
+
+### Changed
+- The TypeScript gateway posts its advertisement to directories through `connectLookup` (it used `fetch`, which had no address check), still without redirects.
+- TandemForge (its PR #161, merged): the desktop UI has a strict Content-Security-Policy on both of its sources (bundled `csp` was `null`; the backend's dropped `'unsafe-inline'`).
+
+### Tests
+- Cloud: protocol 14 passed ([run](../HistoryTest/runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md)), decentralized gateway 81 passed ([run](../HistoryTest/runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md)), TypeScript node 327 passed ([run](../HistoryTest/runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md)).
+- TandemForge: all 17 pages under the new CSP with 0 violations plus a negative control ([run](../HistoryTest/runs/2026-11-17_084030Z_tandemforge_45b0c36/RUN.md)); backend 911 passed, 6 skipped ([run](../HistoryTest/runs/2026-11-17_084329Z_tandemforge_45b0c36/RUN.md)). Two earlier suite runs are kept as invalid (test setup).
+
 ## 2026-11-17 - Universal accounts design (ADR-030, accepted)
 
 Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, the IDE and TandemForge (2026-11-17).
