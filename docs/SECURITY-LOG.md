@@ -1,3 +1,17 @@
+## 2026-11-17 — Desktop Connectivity page (ADR-026 phase 5)
+- **Type:** hardening (new read-only feature with its controls)
+- **CVE / CWE / advisory:** none fixed. CWE-20, CWE-79, CWE-88, CWE-117, CWE-250, CWE-359, CWE-400, CWE-532; NIST AC-6, AC-21, CM-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Desktop/core/src/connectivity.rs`, `app/src-tauri/src/main.rs` (`reach_status`, `nat_check`), `app/src/pages/Connectivity.tsx`.
+- **What changed:**
+  - The NAT check runs only on a click, in a throw-away container: `--pull never`, read-only, all capabilities dropped, no new privileges, user 10008, 64 MiB, 32 pids, 5 s STUN timeout. Image and relay URLs come from `.env` through allow-lists; at most 4 servers; the answer is read up to 64 KiB.
+  - Public STUN servers are asked only when the operator ticks a box that names who then sees the address (decision Q2). The public address is hidden until Show.
+  - Agent logs are read with a fixed Compose project and container names, the last 2000 lines; every IPv4 and bracketed IPv6 address is masked in Rust; fields are cut and cleaned; the page renders text only.
+  - Automatic refresh is opt-in, 10 s apart, and stops with the page.
+- **Why it is secure now:** the page reads and never changes the setup (NIST AC-6); the check container has least privilege (CWE-250, CM-7); the public address is shared only on an informed choice (CWE-359, AC-21) and never logged (CWE-532); hostile text stays text (CWE-79, CWE-117).
+- **Dependency check:** no new crate or npm package (regex, serde and serde_json were already locked; checked on OSV.dev 2026-11-15/16, see [desktop-app-core.md](features/desktop-app-core.md#5-dependencies)).
+- **Verification:** cloud tests and UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); PC live NAT check 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+
 ## 2026-11-17 — Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
 - **Type:** hardening (new opt-in feature with its controls), plus one test race fix
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-345, CWE-362 (test race), CWE-400, CWE-441, CWE-532, CWE-918; NIST SC-7, CM-7, AC-6.
