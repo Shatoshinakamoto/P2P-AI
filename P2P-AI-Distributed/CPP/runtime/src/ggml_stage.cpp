@@ -24,7 +24,7 @@ GgmlStageExecutor::~GgmlStageExecutor() = default;
 Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlStageConfig&) {
   return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml (-DP2PGPU_WITH_LLAMA=ON)");
 }
-Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path&, const std::string&) {
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path&, const std::string&, uint64_t) {
   return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml");
 }
 uint32_t GgmlStageExecutor::layer_begin() const { return 0; }
@@ -36,6 +36,10 @@ uint32_t GgmlStageExecutor::n_vocab() const { return 0; }
 Status GgmlStageExecutor::reset() { return Err(ErrorCode::InvalidTransition, "disabled"); }
 Result<StageOutput> GgmlStageExecutor::run(const StageInput&) { return Err(ErrorCode::InvalidTransition, "disabled"); }
 uint64_t GgmlStageExecutor::weight_bytes() const { return 0; }
+uint64_t GgmlStageExecutor::kv_bytes() const { return 0; }
+uint64_t GgmlStageExecutor::host_weight_bytes() const { return 0; }
+std::string GgmlStageExecutor::backend_name() const { return {}; }
+std::string GgmlStageExecutor::device_name() const { return {}; }
 struct LlamaTokenizer::Impl {};
 LlamaTokenizer::LlamaTokenizer() = default;
 LlamaTokenizer::~LlamaTokenizer() = default;
@@ -51,8 +55,18 @@ std::string LlamaTokenizer::piece(int32_t) const { return {}; }
 
 namespace {
 
+// Upper bound on graph nodes per stage step: about 40 per layer today, 64 reserved, plus the head/tail ops.
+// SECURITY: sized from the layer count so a long stage cannot overflow the graph (ggml aborts on that, CWE-617).
+size_t stage_graph_nodes(size_t n_local_layers) { return 256 + n_local_layers * 64; }
+
+// Supported dense architectures. qwen3 differs from qwen2 by an RMS norm on each query and key head (before RoPE),
+// no Q/K/V biases, and a head size that may differ from n_embd / n_head (attention.key_length).
+enum class Arch { kQwen2, kQwen3 };
+
 struct Meta {
+  Arch arch = Arch::kQwen2;
   uint32_t n_layer = 0, n_embd = 0, n_head = 0, n_kv = 0, n_ff = 0, n_ctx_train = 0;
+  uint32_t head_dim = 0;  // per-head size of Q, K and V
   float eps = 1e-6f, freq_base = 10000.f;
 };
 
@@ -71,21 +85,37 @@ bool kv_f32(const gguf_context* g, const std::string& k, float& out) {
 
 Result<Meta> read_meta(const gguf_context* g) {
   const int64_t a = gguf_find_key(g, "general.architecture");
-  if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING || std::string(gguf_get_val_str(g, a)) != "qwen2")
-    return Err(ErrorCode::ModelNotAllowed, "only architecture qwen2 is supported for stage execution");
+  // SECURITY: allow-list of architectures whose forward pass is implemented here; anything else is refused before
+  // any tensor is touched (fail closed, CWE-20).
+  if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING)
+    return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+  const std::string an = gguf_get_val_str(g, a);
   Meta m;
-  const std::string p = "qwen2.";
+  if (an == "qwen2") m.arch = Arch::kQwen2;
+  else if (an == "qwen3") m.arch = Arch::kQwen3;
+  else return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+  const std::string p = an + ".";
   if (!kv_u32(g, p + "block_count", m.n_layer) || !kv_u32(g, p + "embedding_length", m.n_embd) ||
       !kv_u32(g, p + "attention.head_count", m.n_head) || !kv_u32(g, p + "attention.head_count_kv", m.n_kv) ||
       !kv_u32(g, p + "feed_forward_length", m.n_ff) || !kv_u32(g, p + "context_length", m.n_ctx_train))
-    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong qwen2 hyperparameters");
+    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong " + an + " hyperparameters");
   (void)kv_f32(g, p + "attention.layer_norm_rms_epsilon", m.eps);
   (void)kv_f32(g, p + "rope.freq_base", m.freq_base);
+  // Head size: attention.key_length when present (qwen3 files carry it), else n_embd / n_head. K and V heads must
+  // have the same size here (this executor has one head_dim).
+  uint32_t kl = 0, vl = 0;
+  const bool has_kl = kv_u32(g, p + "attention.key_length", kl);
+  const bool has_vl = kv_u32(g, p + "attention.value_length", vl);
+  if (has_kl != has_vl || (has_kl && kl != vl)) return Err(ErrorCode::InvalidArgument, "key and value head sizes differ");
   // SECURITY: bounds before any size arithmetic (CWE-190/CWE-770).
   if (m.n_layer == 0 || m.n_layer > kMaxLayers || m.n_embd == 0 || m.n_embd > 16384 || m.n_head == 0 ||
-      m.n_head > 256 || m.n_kv == 0 || m.n_kv > m.n_head || m.n_head % m.n_kv != 0 || m.n_embd % m.n_head != 0 ||
-      m.n_ff == 0 || m.n_ff > 262144 || (m.n_embd / m.n_head) % 2 != 0 || !(m.eps > 0.f) || !std::isfinite(m.freq_base))
+      m.n_head > 256 || m.n_kv == 0 || m.n_kv > m.n_head || m.n_head % m.n_kv != 0 ||
+      (!has_kl && m.n_embd % m.n_head != 0) || m.n_ff == 0 || m.n_ff > 262144 || !(m.eps > 0.f) ||
+      !std::isfinite(m.freq_base))
     return Err(ErrorCode::InvalidArgument, "hyperparameters out of range");
+  m.head_dim = has_kl ? kl : m.n_embd / m.n_head;
+  if (m.head_dim == 0 || m.head_dim > 1024 || m.head_dim % 2 != 0 || static_cast<uint64_t>(m.head_dim) * m.n_head > 65536)
+    return Err(ErrorCode::InvalidArgument, "head size out of range");
   return m;
 }
 
@@ -95,24 +125,41 @@ struct GgmlStageExecutor::Impl {
   Meta m;
   uint32_t lb = 0, le = 0, n_ctx = 0, n_vocab = 0, hd = 0;
   bool head = false, tail = false;
+  // `backend` runs the stage and holds its weights and KV cache: a GPU device backend, or `cpu` itself.
+  // `cpu` always exists: it is the scheduler's fallback for any op the GPU backend does not implement.
   ggml_backend_t backend = nullptr;
+  ggml_backend_t cpu = nullptr;
+  ggml_backend_sched_t sched = nullptr;
+  std::string backend_name, device_name;
   ggml_context* wctx = nullptr;
   ggml_backend_buffer_t wbuf = nullptr;
+  // Weights the device backend cannot use for their op (e.g. an output matrix larger than the device's largest
+  // storage buffer) stay in host memory; the scheduler then runs that op on the CPU.
+  ggml_context* wctx_host = nullptr;
+  ggml_backend_buffer_t wbuf_host = nullptr;
   ggml_context* kctx = nullptr;
   ggml_backend_buffer_t kbuf = nullptr;
   struct Layer {
-    ggml_tensor *an, *wq, *bq, *wk, *bk, *wv, *bv, *wo, *fn, *wg, *wu, *wd, *kc, *vc;
+    // bq/bk/bv: qwen2 only; qn/kn (per-head Q/K RMS norm weights): qwen3 only. Unused ones stay null.
+    ggml_tensor *an = nullptr, *wq = nullptr, *bq = nullptr, *wk = nullptr, *bk = nullptr, *wv = nullptr,
+                *bv = nullptr, *wo = nullptr, *fn = nullptr, *wg = nullptr, *wu = nullptr, *wd = nullptr,
+                *qn = nullptr, *kn = nullptr, *kc = nullptr, *vc = nullptr;
   };
   std::vector<Layer> layers;
   ggml_tensor *tok_embd = nullptr, *out_norm = nullptr, *out_w = nullptr;
   uint32_t n_past = 0;
-  uint64_t wbytes = 0;
+  uint64_t wbytes = 0, kbytes = 0, host_wbytes = 0;
   ~Impl() {
+    // The scheduler refers to the backends and the buffers to their devices: free in reverse order of creation.
+    if (sched) ggml_backend_sched_free(sched);
     if (wbuf) ggml_backend_buffer_free(wbuf);
+    if (wbuf_host) ggml_backend_buffer_free(wbuf_host);
     if (kbuf) ggml_backend_buffer_free(kbuf);
     if (wctx) ggml_free(wctx);
+    if (wctx_host) ggml_free(wctx_host);
     if (kctx) ggml_free(kctx);
-    if (backend) ggml_backend_free(backend);
+    if (backend && backend != cpu) ggml_backend_free(backend);
+    if (cpu) ggml_backend_free(cpu);
   }
 };
 
@@ -125,6 +172,10 @@ uint32_t GgmlStageExecutor::n_embd() const { return impl_->m.n_embd; }
 uint32_t GgmlStageExecutor::n_ctx() const { return impl_->n_ctx; }
 uint32_t GgmlStageExecutor::n_vocab() const { return impl_->n_vocab; }
 uint64_t GgmlStageExecutor::weight_bytes() const { return impl_->wbytes; }
+uint64_t GgmlStageExecutor::kv_bytes() const { return impl_->kbytes; }
+uint64_t GgmlStageExecutor::host_weight_bytes() const { return impl_->backend == impl_->cpu ? 0 : impl_->host_wbytes; }
+std::string GgmlStageExecutor::backend_name() const { return impl_->backend_name; }
+std::string GgmlStageExecutor::device_name() const { return impl_->device_name; }
 
 Status GgmlStageExecutor::reset() {
   impl_->n_past = 0;
@@ -133,6 +184,31 @@ Status GgmlStageExecutor::reset() {
 }
 
 namespace {
+
+// True if `dev` can run the op that reads weight `w` with `w` in the device's own buffer type: get_rows for the
+// head's embedding table, mul_mat for other matrices, mul/add for vectors (norm weights and biases). Mirrors
+// llama.cpp's weight_buft_supported. A zero-size dummy buffer marks the tensor as device-resident for the query.
+bool weight_op_supported(ggml_backend_dev_t dev, const ggml_tensor* w, bool is_embedding_lookup) {
+  ggml_init_params p{ggml_tensor_overhead() * 8, nullptr, true};
+  ggml_context* c = ggml_init(p);
+  if (!c) return false;
+  ggml_tensor* t = ggml_dup_tensor(c, w);
+  ggml_backend_buffer_t dummy = ggml_backend_buft_alloc_buffer(ggml_backend_dev_buffer_type(dev), 0);
+  t->buffer = dummy;
+  ggml_tensor* op = nullptr;
+  if (ggml_n_dims(w) == 1) {
+    op = ggml_mul(c, ggml_new_tensor_2d(c, GGML_TYPE_F32, w->ne[0], 1), t);
+  } else if (is_embedding_lookup) {
+    op = ggml_get_rows(c, t, ggml_new_tensor_1d(c, GGML_TYPE_I32, 1));
+  } else {
+    op = ggml_mul_mat(c, t, ggml_new_tensor_2d(c, GGML_TYPE_F32, w->ne[0], 1));
+  }
+  const bool ok = op && ggml_backend_dev_supports_op(dev, op);
+  t->buffer = nullptr;
+  if (dummy) ggml_backend_buffer_free(dummy);
+  ggml_free(c);
+  return ok;
+}
 
 struct GgufHandle {
   gguf_context* g = nullptr;
@@ -149,9 +225,10 @@ Result<Unit> open_gguf(const std::filesystem::path& p, GgufHandle& h) {
 
 }  // namespace
 
-Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& sha) {
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& sha, uint64_t max_model_bytes) {
   InferenceConfig ic;
   ic.expected_sha256 = sha;
+  ic.max_model_bytes = max_model_bytes;  // same bounded cap as load(); the caller chooses it
   std::string arch;
   if (auto s = validate_gguf_for_inference(model, ic, &arch); !s.ok()) return s.error();
   GgufHandle h;
@@ -176,18 +253,40 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   if (!meta.ok()) return meta.error();
   const Meta m = meta.value();
   if (cfg.layer_end > m.n_layer) return Err(ErrorCode::InvalidArgument, "layer range beyond model");
+  // SECURITY: resolve the EXACT requested device before allocating anything; a missing build flag, driver or
+  // device index is an error, never a silent CPU fallback that would misreport this node's capacity (CWE-636).
+  std::string devname = "CPU";
+  if (cfg.backend != BackendKind::kCpu) {
+    auto d = resolve_inference_device(cfg.backend, cfg.gpu_device_index);
+    if (!d.ok()) return d.error();
+    devname = d.value();
+  }
 
   std::unique_ptr<GgmlStageExecutor> ex(new GgmlStageExecutor());
   ex->impl_ = std::make_unique<Impl>();
   Impl& I = *ex->impl_;
   I.m = m; I.lb = cfg.layer_begin; I.le = cfg.layer_end; I.n_ctx = cfg.n_ctx;
-  I.hd = m.n_embd / m.n_head;
+  I.hd = m.head_dim;
   I.head = cfg.layer_begin == 0;
   I.tail = cfg.layer_end == m.n_layer;
-  I.backend = ggml_backend_cpu_init();
-  if (!I.backend) return Err(ErrorCode::DeviceInvalid, "cpu backend init failed");
+  I.cpu = ggml_backend_cpu_init();
+  if (!I.cpu) return Err(ErrorCode::DeviceInvalid, "cpu backend init failed");
   const int thr = cfg.n_threads > 0 ? cfg.n_threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-  ggml_backend_cpu_set_n_threads(I.backend, thr);
+  ggml_backend_cpu_set_n_threads(I.cpu, thr);
+  ggml_backend_dev_t gpu_dev = nullptr;
+  if (cfg.backend == BackendKind::kCpu) {
+    I.backend = I.cpu;
+  } else {
+    gpu_dev = ggml_backend_dev_by_name(devname.c_str());
+    if (!gpu_dev) return Err(ErrorCode::DeviceInvalid, "gpu device disappeared after enumeration");
+    I.backend = ggml_backend_dev_init(gpu_dev, nullptr);
+    if (!I.backend) return Err(ErrorCode::DeviceInvalid, "gpu backend init failed for " + devname);
+  }
+  I.backend_name = backend_kind_name(cfg.backend);
+  // SECURITY: the device name comes from the driver and is printed to logs: keep printable ASCII only, bounded
+  // (CWE-117 log injection).
+  for (char c : devname)
+    if (c >= 0x20 && c < 0x7f && I.device_name.size() < 128) I.device_name.push_back(c);
 
   const uint32_t kv_dim = m.n_kv * I.hd;
   const uint32_t q_dim = m.n_head * I.hd;
@@ -195,6 +294,8 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   ggml_init_params wp{ggml_tensor_overhead() * (static_cast<size_t>(nl) * 16 + 16), nullptr, true};
   I.wctx = ggml_init(wp);
   if (!I.wctx) return Err(ErrorCode::ResourceExhausted, "ggml ctx");
+  I.wctx_host = ggml_init(wp);
+  if (!I.wctx_host) return Err(ErrorCode::ResourceExhausted, "ggml ctx");
 
   struct Want { ggml_tensor** slot; std::string name; int64_t ne0, ne1; bool optional; ggml_tensor* src; };
   std::vector<Want> wants;
@@ -207,11 +308,16 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     auto& L = I.layers[i];
     W(&L.an, b + "attn_norm.weight", m.n_embd, 0);
     W(&L.wq, b + "attn_q.weight", m.n_embd, q_dim);
-    W(&L.bq, b + "attn_q.bias", q_dim, 0);
     W(&L.wk, b + "attn_k.weight", m.n_embd, kv_dim);
-    W(&L.bk, b + "attn_k.bias", kv_dim, 0);
     W(&L.wv, b + "attn_v.weight", m.n_embd, kv_dim);
-    W(&L.bv, b + "attn_v.bias", kv_dim, 0);
+    if (m.arch == Arch::kQwen2) {
+      W(&L.bq, b + "attn_q.bias", q_dim, 0);
+      W(&L.bk, b + "attn_k.bias", kv_dim, 0);
+      W(&L.bv, b + "attn_v.bias", kv_dim, 0);
+    } else {
+      W(&L.qn, b + "attn_q_norm.weight", I.hd, 0);
+      W(&L.kn, b + "attn_k_norm.weight", I.hd, 0);
+    }
     W(&L.wo, b + "attn_output.weight", q_dim, m.n_embd);
     W(&L.fn, b + "ffn_norm.weight", m.n_embd, 0);
     W(&L.wg, b + "ffn_gate.weight", m.n_embd, m.n_ff);
@@ -234,7 +340,10 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     if (!ok) return Err(ErrorCode::InvalidArgument, "unexpected shape for " + w.name);
     if (src->type == GGML_TYPE_COUNT) return Err(ErrorCode::InvalidArgument, "type " + w.name);
     w.src = src;
-    ggml_tensor* dst = ggml_dup_tensor(I.wctx, src);
+    // On a GPU, keep the tensor in device memory only if the device can run the op that will read it (the same
+    // check llama.cpp makes when it places weights); otherwise it stays in host memory (see Impl::wctx_host).
+    const bool on_device = gpu_dev == nullptr || weight_op_supported(gpu_dev, src, I.head && w.name == "token_embd.weight");
+    ggml_tensor* dst = ggml_dup_tensor(on_device ? I.wctx : I.wctx_host, src);
     ggml_set_name(dst, w.name.c_str());
     *w.slot = dst;
   }
@@ -243,8 +352,35 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   if (I.n_vocab == 0 || I.n_vocab > (1u << 22)) return Err(ErrorCode::InvalidArgument, "vocab size");
   if (I.head && I.tail) return Err(ErrorCode::InvalidArgument, "single-stage range; use GgufInferenceEngine");
   if (!I.tail && I.n_vocab == 0) return Err(ErrorCode::InvalidArgument, "vocab");
-  I.wbuf = ggml_backend_alloc_ctx_tensors(I.wctx, I.backend);
-  if (!I.wbuf) return Err(ErrorCode::ResourceExhausted, "weight allocation");
+  // SECURITY: check the device has room for this stage BEFORE allocating, and fail with a clear message instead of
+  // letting a driver allocation fail half way (CWE-400/CWE-770). Need = weights + f32 KV cache + a margin for the
+  // per-token compute buffers (5% + 256 MiB). Overflow-safe: every term is bounded by the checks above.
+  {
+    uint64_t need_w = 0;
+    for (const auto& w : wants)
+      if (ggml_get_tensor(I.wctx, w.name.c_str())) need_w += ggml_nbytes(w.src);  // device-resident weights only
+    const uint64_t need_kv = 2ull * nl * kv_dim * cfg.n_ctx * sizeof(float);
+    const uint64_t need = need_w + need_kv + (need_w + need_kv) / 20 + (256ull << 20);
+    if (gpu_dev) {
+      size_t free_b = 0, total_b = 0;
+      ggml_backend_dev_memory(gpu_dev, &free_b, &total_b);
+      if (free_b > 0 && need > free_b)
+        return Err(ErrorCode::ResourceExhausted,
+                   "stage needs about " + std::to_string(need >> 20) + " MiB on " + devname + " but only " +
+                       std::to_string(static_cast<uint64_t>(free_b) >> 20) + " MiB are free (use fewer layers or a smaller n_ctx)");
+    }
+  }
+  // ggml returns no buffer for a context without tensors, so allocate each context only when it holds some.
+  if (ggml_get_first_tensor(I.wctx)) {
+    I.wbuf = ggml_backend_alloc_ctx_tensors(I.wctx, I.backend);
+    if (!I.wbuf) return Err(ErrorCode::ResourceExhausted, "weight allocation");
+  }
+  if (ggml_get_first_tensor(I.wctx_host)) {
+    I.wbuf_host = ggml_backend_alloc_ctx_tensors(I.wctx_host, I.cpu);
+    if (!I.wbuf_host) return Err(ErrorCode::ResourceExhausted, "host weight allocation");
+    for (ggml_tensor* t = ggml_get_first_tensor(I.wctx_host); t; t = ggml_get_next_tensor(I.wctx_host, t))
+      I.host_wbytes += ggml_nbytes(t);
+  }
 
   std::ifstream f(cfg.model, std::ios::binary);
   if (!f) return Err(ErrorCode::InvalidArgument, "open model");
@@ -277,6 +413,14 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   I.kbuf = ggml_backend_alloc_ctx_tensors(I.kctx, I.backend);
   if (!I.kbuf) return Err(ErrorCode::ResourceExhausted, "kv allocation");
   ggml_backend_buffer_clear(I.kbuf, 0);
+  I.kbytes = ggml_backend_buffer_get_size(I.kbuf);
+  // One scheduler for the stage's lifetime. Order = priority: the stage's device first, the CPU last (ggml
+  // requires the CPU backend last). Ops whose inputs live in device memory run on the device; ops the device
+  // backend does not support are copied to the CPU and back by the scheduler.
+  ggml_backend_t backs[2] = {I.backend, I.cpu};
+  const int nb = I.backend == I.cpu ? 1 : 2;
+  I.sched = ggml_backend_sched_new(I.backend == I.cpu ? &I.cpu : backs, nullptr, nb, stage_graph_nodes(nl), false, false);
+  if (!I.sched) return Err(ErrorCode::ResourceExhausted, "scheduler");
   (void)q_dim;
   return ex;
 }
@@ -299,7 +443,7 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   const size_t row_bytes = static_cast<size_t>(nkv) * hd * sizeof(float);
 
   const size_t nl = I.layers.size();
-  const size_t graph_nodes = 8192;
+  const size_t graph_nodes = stage_graph_nodes(nl);
   std::vector<uint8_t> arena(ggml_tensor_overhead() * (nl * 64 + 64) + ggml_graph_overhead_custom(graph_nodes, false) + (1u << 16));
   ggml_init_params gp{arena.size(), arena.data(), true};
   ggml_context* ctx = ggml_init(gp);
@@ -317,11 +461,16 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   for (auto& L : I.layers) {
     ggml_tensor* inp = cur;
     cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.an);
-    ggml_tensor* q = ggml_add(ctx, ggml_mul_mat(ctx, L.wq, cur), L.bq);
-    ggml_tensor* k = ggml_add(ctx, ggml_mul_mat(ctx, L.wk, cur), L.bk);
-    ggml_tensor* v = ggml_add(ctx, ggml_mul_mat(ctx, L.wv, cur), L.bv);
+    ggml_tensor* q = ggml_mul_mat(ctx, L.wq, cur);
+    ggml_tensor* k = ggml_mul_mat(ctx, L.wk, cur);
+    ggml_tensor* v = ggml_mul_mat(ctx, L.wv, cur);
+    if (L.bq) { q = ggml_add(ctx, q, L.bq); k = ggml_add(ctx, k, L.bk); v = ggml_add(ctx, v, L.bv); }  // qwen2
     q = ggml_reshape_3d(ctx, q, hd, nh, nt);
     k = ggml_reshape_3d(ctx, k, hd, nkv, nt);
+    if (L.qn) {  // qwen3: RMS norm over each head's hd values, before RoPE (as llama.cpp's qwen3 graph)
+      q = ggml_mul(ctx, ggml_rms_norm(ctx, q, m.eps), L.qn);
+      k = ggml_mul(ctx, ggml_rms_norm(ctx, k, m.eps), L.kn);
+    }
     q = ggml_rope_ext(ctx, q, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
     k = ggml_rope_ext(ctx, k, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
     ggml_tensor* kdst = ggml_view_2d(ctx, L.kc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
@@ -352,9 +501,11 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   ggml_set_output(out);
   ggml_build_forward_expand(gf, out);
 
-  ggml_gallocr_t ga = ggml_gallocr_new(ggml_backend_get_default_buffer_type(I.backend));
-  struct FreeGa { ggml_gallocr_t g; ~FreeGa() { ggml_gallocr_free(g); } } free_ga{ga};
-  if (!ga || !ggml_gallocr_alloc_graph(ga, gf)) return Err(ErrorCode::ResourceExhausted, "graph allocation");
+  // The scheduler assigns each op to a backend, allocates the compute buffers and copies between devices. It is
+  // reset before every graph (and after, by the guard) so no tensor of this graph outlives `ctx`.
+  ggml_backend_sched_reset(I.sched);
+  struct ResetSched { ggml_backend_sched_t s; ~ResetSched() { ggml_backend_sched_reset(s); } } reset_sched{I.sched};
+  if (!ggml_backend_sched_alloc_graph(I.sched, gf)) return Err(ErrorCode::ResourceExhausted, "graph allocation");
 
   if (I.head) ggml_backend_tensor_set(tokens, in.tokens.data(), 0, static_cast<size_t>(nt) * sizeof(int32_t));
   else ggml_backend_tensor_set(hidden_in, in.hidden.data(), 0, in.hidden.size() * sizeof(float));
@@ -366,7 +517,7 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
     for (uint32_t j = 0; j < n_kv_tot; ++j) mk[static_cast<size_t>(i) * n_kv_tot + j] = (j <= I.n_past + i) ? 0.f : -INFINITY;
   ggml_backend_tensor_set(mask, mk.data(), 0, mk.size() * sizeof(float));
 
-  if (ggml_backend_graph_compute(I.backend, gf) != GGML_STATUS_SUCCESS)
+  if (ggml_backend_sched_graph_compute(I.sched, gf) != GGML_STATUS_SUCCESS)
     return Err(ErrorCode::ResourceExhausted, "graph compute failed");
   I.n_past += nt;
   StageOutput so;

@@ -12,6 +12,75 @@
 - `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
 - After merging main (request tracing): full module pass ([run](../HistoryTest/runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md)), hub e2e 13 of 13 ([run](../HistoryTest/runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md)).
 
+## 2026-11-17 - Sharded runtime: a stage can run on a GPU
+
+Pheonix chose Vulkan first, the project's own stage runtime (not llama.cpp RPC), Qwen3 next, and tests on the PC only for now. Plan: "Sharded inference and GPU backends plan" (project doc). Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
+
+### Added
+- C++ stage executor: `GgmlStageConfig::backend` and `gpu_device_index`. A stage's weights and KV cache go to one GPU device (Vulkan, ROCm/HIP, CUDA or Metal, as compiled in), and each step runs through a ggml scheduler with the CPU as fallback.
+- `p2p_stage_worker` and `p2p_stage_head`: `--backend cpu|vulkan|rocm|hip|cuda|metal` and `--gpu-device N` ([worker](commands/p2p-stage-worker.md), [head](commands/p2p-stage-head.md)). A startup line names the device and how much memory the stage uses.
+- `resolve_inference_device()` (gguf_inference.hpp): the device rule the whole-model engine already used, shared with the stages.
+- `test_sharded`: `P2PGPU_TEST_STAGE_BACKEND`, `P2PGPU_TEST_HEAD_GPU`, `P2PGPU_TEST_TAIL_GPU` run the real-model split on a GPU and compare it with single-node llama.cpp on the CPU. For the PC run with a 32B model: `P2PGPU_TEST_SPLIT` (uneven split), `P2PGPU_TEST_MAX_MODEL_GIB` and `P2PGPU_TEST_BASELINE=0`, plus a tokens-per-second line.
+- Stage executor: Qwen3 dense models (`qwen3`): a norm on each Q and K head, no biases, and the head size from `attention.key_length` ([guide](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#qwen3-dense)).
+
+### Changed
+- Weights the device cannot use for their op stay in host memory. Example: the 0.5B model's 145 MB output matrix is larger than the software Vulkan driver's largest storage buffer, so it stays on the CPU.
+- Stages check the device's free memory before allocating, and the graph size grows with the stage's layer count.
+
+### Fixed
+- `test_inference` assumed no GPU device would ever be present. With one, loading its non-runnable test file gives `ModelNotAllowed`, which is right.
+
+### Tests
+- S0, before the change: the real Qwen2.5-0.5B split on the CPU, 19 of 19 suites ([run](../HistoryTest/runs/2026-11-17_085509Z_sharded_7d7ef72/RUN.md)).
+- CPU build after the change: 19 of 19 ([run](../HistoryTest/runs/2026-11-17_090744Z_sharded_b2cf6ca/RUN.md); re-run [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md)).
+- Vulkan build, both stages on Vulkan with Mesa's software driver: first run 18 of 19 because of the test expectation above ([run](../HistoryTest/runs/2026-11-17_090832Z_sharded_b2cf6ca/RUN.md)), re-run 19 of 19 plus the whole-model Vulkan smoke ([run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md)). The split's 12 tokens equal the CPU baseline.
+- Test knobs for the PC run: 19 of 19 with an uneven 16:8 split ([run](../HistoryTest/runs/2026-11-17_124621Z_sharded_b0085b4/RUN.md)); 19 of 19 after freeing the first stage pair before the tamper check ([run](../HistoryTest/runs/2026-11-17_125010Z_sharded_620d6a9/RUN.md)).
+- Qwen3-0.6B split 14:14: the same 12 tokens as single-node llama.cpp, on the CPU ([run](../HistoryTest/runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md)) and with both stages on Vulkan ([run](../HistoryTest/runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md)). Each run also has the full ctest with Qwen2, 19 of 19.
+- Not yet run on a real GPU. The 7900 XT + RX 580 run on Pheonix's PC is next (single host).
+
+## 2026-11-17 - Go node: file history of project copies
+
+### Added
+- NODE-SPEC 9.2 and the Go node's file history (gap G2 for the desktop Files and history page): every file a workspace tool created, changed, moved or deleted, folders made, snapshot restores and copy refreshes, with sizes and line counts, kept per project copy in `.hist-<id>.jsonl` and served on the loopback status server as `GET /changes`. Metadata only; removed with the copy.
+
+### Tests
+- Cloud: 4 new tests and every Go package ([run](../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+## 2026-11-17 - Desktop app and IDE installers, licence gate, multi-arch images with signed provenance
+
+Thread "Ship signed installers and releases". Pheonix's choice (2026-11-17): the first installers have no Authenticode
+signature; cosign-signed `SHA256SUMS` only.
+
+### Added
+- `scripts/release_app.py` (`build`, `sign`, `verify`, `upload`): Windows NSIS/MSI and Linux .deb/.rpm installers for the
+  desktop app (`--app desktop`, tag `desktop-vX.Y.Z`) and the IDE (`--app ide --repo ...`), with LICENSE, NOTICE, notices,
+  SBOM and build info; signed with the project cosign key; uploaded to a **draft** GitHub release with `gh`
+  ([command](commands/release-app.md), [feature](features/desktop-installers.md)). Optional `--sign-thumbprint` for Authenticode later.
+- `deploy/Dockerfile.build.tauri-linux`: pinned, non-root build environment for the Linux packages.
+- `scripts/release-pc.ps1`: runs the build, sign, publish and upload stages on the Windows PC, reading the cosign passphrase and GHCR token with `Read-Host -AsSecureString` ([command](commands/release-pc.md)).
+- `scripts/third_party_notices.py`: deny-by-default licence gate and `THIRD-PARTY-NOTICES.txt`, now committed in
+  `P2P-AI-Desktop/app/src-tauri/` and bundled into the app ([command](commands/third-party-notices.md)).
+- `release.py publish --platforms linux/amd64,linux/arm64`: multi-arch images with buildx, `cosign sign --recursive`, and
+  cosign-signed SLSA provenance and SBOM per platform; `verify --images` checks them ([command](commands/release.md)).
+- `release.py sign --dir` (a folder inside `dist/` only).
+- Licence review of what ships: [files/licence-review.md](files/licence-review.md).
+
+### Changed
+- `tauri.conf.json` of the desktop app: publisher, licence, per-user NSIS install, SHA-256 signing digest, licence resources.
+- `release.py publish` checks that `COSIGN_PASSWORD` unlocks `cosign.key` and that it matches `cosign.pub` before it builds or pushes anything. The first PC run pushed a test image and only then failed to sign it.
+- The Linux builder now uses `rust:1.93-bookworm`; Tauri 2.12 needs Rust 1.90 or later, and the first PC build failed on 1.88.
+- `release-pc.ps1` works in Windows PowerShell 5.1 without `-Root`, and has a `rotate-key` stage.
+
+### Tests
+- Cloud: release_app and notices unit tests 12 of 12 ([run](../HistoryTest/runs/2026-11-17_085240Z_release_13b1bc5/RUN.md)); release.py
+  35 of 36, the one failure is on main already (desktop-commander sandbox missing from `IMAGES`)
+  ([run](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5/RUN.md)); licence gate on the desktop app
+  ([run](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5-2/RUN.md)); Linux .deb/.rpm build with the licence files installed
+  ([run](../HistoryTest/runs/2026-11-17_085431Z_installers_13b1bc5/RUN.md); an earlier attempt is marked invalid:
+  [run](../HistoryTest/runs/2026-11-17_085339Z_installers_13b1bc5/RUN.md)). Windows installers, the Docker builder, signing and the
+  upload are pending the first PC run.
+- PC, first run: desktop Windows NSIS + MSI built; the Linux builder failed on Rust 1.88 (fixed: 1.93); a GHCR test push succeeded but signing failed on the passphrase, leaving an unsigned test image (fixed: key check before push) ([run](../HistoryTest/runs/2026-11-17_124411Z_installers_db30056/RUN.md)). Cloud unit tests after the fixes ([run](../HistoryTest/runs/2026-11-17_124344Z_release_479c891/RUN.md)).
+
 ## 2026-11-17 - Opt-in end-to-end request tracing (OpenTelemetry)
 
 From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes and the desktop app, opt-in, with no prompt contents or secrets in spans. Feature page: [features/request-tracing.md](features/request-tracing.md).

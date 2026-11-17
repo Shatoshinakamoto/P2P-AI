@@ -153,13 +153,18 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 13:04:39 | accounts | `4cfc1f1` | pass | [Hub carries accounts e2e on the merged tree (13 checks)](runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md) |
+| 2026-11-17 13:03:55 | distributed-cpp | `7d4f082` | invalid | [INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+](runs/2026-11-17_130355Z_distributed-cpp_7d4f082/RUN.md) |
 | 2026-11-17 13:02:49 | gateway | `4cfc1f1` | pass | [Go module full suite after merging main (tracing) into the A2b branch](runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md) |
+| 2026-11-17 13:02:05 | release | `2052686` | fail | [PR 564 (installers) with main merged: release tests](runs/2026-11-17_130205Z_release_2052686/RUN.md) |
 | 2026-11-17 13:01:51 | docs | `3e5004c` | pass | [Relative links in the A2b docs](runs/2026-11-17_130151Z_docs_3e5004c/RUN.md) |
+| 2026-11-17 13:00:05 | node-go | `b21c1a0` | pass | [Go node file history (GET /changes): new tests and every Go package](runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md) |
 | 2026-11-17 12:59:36 | gateway | `d17b0e0` | pass | [go vet and govulncheck v1.9.0 on the Go module after A2b](runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md) |
 | 2026-11-17 12:59:27 | accounts | `d17b0e0` | pass | [Account service smoke after the hub API (25 checks)](runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md) |
 | 2026-11-17 12:59:24 | accounts | `d17b0e0` | pass | [A2a regression: gateway with pinned homes accepts account tokens (14 checks)](runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md) |
 | 2026-11-17 12:59:05 | accounts | `d17b0e0` | pass | [Hub carries accounts to a member: real account service, hub and member (13 checks)](runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md) |
+| 2026-11-17 12:58:59 | sharded | `9ff9c55` | pass | [S3a: Qwen3 dense split, Vulkan build, both stages on Vulkan (llvmpipe), plus full ctest with Qwen2](runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md) |
 | 2026-11-17 12:57:29 | gateway | `69f8999` | pass | [PR 563 (tracing) with main merged: Go module tests with -race](runs/2026-11-17_125729Z_gateway_69f8999/RUN.md) |
+| 2026-11-17 12:57:20 | sharded | `9ff9c55` | pass | [S3a: Qwen3 dense split, CPU build (plus full ctest with Qwen2)](runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md) |
 | 2026-11-17 12:57:00 | gateway | `d17b0e0` | pass | [Go gateway module, full test suite, after A2b (hub carries accounts)](runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md) |
 | 2026-11-17 12:56:39 | node-go | `8018c5b` | pass | [p2psandbox: go vet for Windows after replacing its stale TODO(security) comment](runs/2026-11-17_125639Z_node-go_8018c5b/RUN.md) |
 | 2026-11-17 12:56:32 | node-go | `b0c1ac0` | invalid | [INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla](runs/2026-11-17_125632Z_node-go_b0c1ac0/RUN.md) |
@@ -167,13 +172,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 12:51:53 | node-python | `ddcfc2b` | pass | [Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite](runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md) |
 | 2026-11-17 12:51:34 | gateway | `e64f39d` | pass | [Go gateway and contextpool after merging main (key_issuer role)](runs/2026-11-17_125134Z_gateway_e64f39d/RUN.md) |
 | 2026-11-17 12:51:23 | desktop | `f6b2b81` | pass | [Network page: core network.rs, node_link command, page and UI smoke](runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md) |
+| 2026-11-17 12:50:10 | sharded | `620d6a9` | pass | [S2 prep: Vulkan build ctest after freeing the first stage pair before the tamper check (llvmpipe)](runs/2026-11-17_125010Z_sharded_620d6a9/RUN.md) |
 | 2026-11-17 12:49:15 | tracing | `644074c` | pass | [Go gateway after the race fix: tracing tests x30 with -race, full suite](runs/2026-11-17_124915Z_tracing_644074c/RUN.md) |
 | 2026-11-17 12:48:31 | gateway | `3aaf665` | pass | [Go gateway and contextpool after merging main (A2a account tokens)](runs/2026-11-17_124831Z_gateway_3aaf665/RUN.md) |
 | 2026-11-17 12:47:54 | gateway | `529e5fa` | pass | [Go gateway suite after merging main (account tokens) into the key_issuer branch](runs/2026-11-17_124754Z_gateway_529e5fa/RUN.md) |
 | 2026-11-17 12:47:17 | node-python | `8703dd3` | pass | [Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent](runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md) |
+| 2026-11-17 12:46:21 | sharded | `b0085b4` | pass | [S2 prep: Vulkan build ctest with an unequal split (16:8) and the new test knobs (llvmpipe)](runs/2026-11-17_124621Z_sharded_b0085b4/RUN.md) |
 | 2026-11-17 12:46:05 | local-ci | `dcf890c` | pass | [local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)](runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md) |
 | 2026-11-17 12:45:56 | tandemforge | `1f81834` | pass | [TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)](runs/2026-11-17_124556Z_tandemforge_1f81834/RUN.md) |
+| 2026-11-17 12:44:11 | installers | `db30056` | fail | [First PC run: installer build (Windows ok, Linux builder failed) and GHCR test publish (pushed, signing failed)](runs/2026-11-17_124411Z_installers_db30056/RUN.md) |
 | 2026-11-17 12:44:09 | contextpool | `1f024b5` | pass | [Context pool unit tests and large-repo build after the rebuild fix](runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md) |
+| 2026-11-17 12:43:44 | release | `479c891` | partial | [release.py, release_app.py and local_ci unit tests after the PC-run fixes](runs/2026-11-17_124344Z_release_479c891/RUN.md) |
 | 2026-11-17 12:43:43 | desktop | `2c13468` | pass | [Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs](runs/2026-11-17_124343Z_desktop_2c13468/RUN.md) |
 | 2026-11-17 12:41:46 | docs | `d9b3222` | pass | [Link check of the A2a docs](runs/2026-11-17_124146Z_docs_d9b3222/RUN.md) |
 | 2026-11-17 09:17:16 | gateway | `babbfc1` | pass | [govulncheck of the whole Go gateway module with the pinned toolchain](runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md) |
@@ -197,9 +206,13 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 09:12:32 | desktop | `e58ac0e` | pass | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)](runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md) |
 | 2026-11-17 09:12:08 | desktop | `25e6672` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)](runs/2026-11-17_091208Z_desktop_25e6672/RUN.md) |
 | 2026-11-17 09:11:51 | desktop | `b26bdac` | fail | [Connectivity page after merging main's Security page: core, shell, UI tests and smoke](runs/2026-11-17_091151Z_desktop_b26bdac/RUN.md) |
+| 2026-11-17 09:10:53 | sharded | `8639108` | pass | [S1 re-run: C++ runtime ctest, Vulkan build, both stages on Vulkan (llvmpipe software driver), plus whole-model Vulkan sm](runs/2026-11-17_091053Z_sharded_8639108/RUN.md) |
+| 2026-11-17 09:10:06 | sharded | `8639108` | pass | [S1 re-run: C++ runtime ctest, CPU build, real model](runs/2026-11-17_091006Z_sharded_8639108/RUN.md) |
 | 2026-11-17 09:09:23 | test-matrix | `cc11aa0` | fail | [test_matrix real stack on the three dev-core images](runs/2026-11-17_090923Z_test-matrix_cc11aa0/RUN.md) |
 | 2026-11-17 09:09:20 | sandbox-images | `cc11aa0` | fail | [Cloud build of sandbox dev-core-ubi9 (re-run 2)](runs/2026-11-17_090920Z_sandbox-images_cc11aa0/RUN.md) |
 | 2026-11-17 09:08:54 | desktop | `412d9d9` | pass | [Security page: core security.rs, two Tauri commands, page and UI smoke](runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md) |
+| 2026-11-17 09:08:32 | sharded | `b2cf6ca` | fail | [S1: C++ runtime ctest, Vulkan build, both stages on Vulkan (Mesa llvmpipe software driver)](runs/2026-11-17_090832Z_sharded_b2cf6ca/RUN.md) |
+| 2026-11-17 09:07:44 | sharded | `b2cf6ca` | pass | [S1: C++ runtime ctest, CPU build, real model, stages through the new scheduler path](runs/2026-11-17_090744Z_sharded_b2cf6ca/RUN.md) |
 | 2026-11-17 09:07:36 | desktop | `dc53265` | pass | [Connectivity NAT check live with Docker and the real reach image (PC)](runs/2026-11-17_090736Z_desktop_dc53265/RUN.md) |
 | 2026-11-17 09:06:55 | desktop | `dc53265` | pass | [Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)](runs/2026-11-17_090655Z_desktop_dc53265/RUN.md) |
 | 2026-11-17 09:04:00 | web | `db23e15` | pass | [npm audit of the web app after the Next.js bump](runs/2026-11-17_090400Z_web_db23e15/RUN.md) |
@@ -216,10 +229,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md) |
 | 2026-11-17 08:57:19 | desktop | `4a3de49` | pass | [Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)](runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md) |
 | 2026-11-17 08:56:36 | local-ci | `debaf30` | partial | [local-ci first scheduled passes on the Windows PC (10 commits, 3 repos)](runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md) |
+| 2026-11-17 08:55:09 | sharded | `7d7ef72` | pass | [S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process](runs/2026-11-17_085509Z_sharded_7d7ef72/RUN.md) |
 | 2026-11-17 08:55:03 | tracing | `25c2313` | fail | [Go gateway: tracing unit tests, full suite, vet, govulncheck](runs/2026-11-17_085503Z_tracing_25c2313/RUN.md) |
 | 2026-11-17 08:54:40 | node-typescript | `dbacfaa` | pass | [TypeScript node suite with the updated protocol copy (endpoint.ts)](runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md) |
+| 2026-11-17 08:54:31 | installers | `13b1bc5` | pass | [Linux .deb/.rpm bundle of the desktop app with the new bundle settings (re-run)](runs/2026-11-17_085431Z_installers_13b1bc5/RUN.md) |
 | 2026-11-17 08:54:06 | decentralized-gateway | `dbacfaa` | pass | [Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check](runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md) |
 | 2026-11-17 08:54:04 | decentralized-protocol | `dbacfaa` | pass | [Protocol library tests with the connect-time address check](runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md) |
+| 2026-11-17 08:53:39 | installers | `13b1bc5` | invalid | [INVALID (The check script exited 2: 'dpkg-deb -c \| grep -q' broke the pipe under set -o pipefail. The bundle itself built and listed LICENSE, NOTICE and THIRD-PARTY-NOTICES.txt, but the verdict pass w](runs/2026-11-17_085339Z_installers_13b1bc5/RUN.md) |
+| 2026-11-17 08:52:41 | release | `13b1bc5` | pass | [Licence gate: desktop app](runs/2026-11-17_085241Z_release_13b1bc5-2/RUN.md) |
+| 2026-11-17 08:52:41 | release | `13b1bc5` | partial | [release.py unit tests incl. new multi-arch and sign --dir checks](runs/2026-11-17_085241Z_release_13b1bc5/RUN.md) |
+| 2026-11-17 08:52:40 | release | `13b1bc5` | pass | [release_app.py and third_party_notices.py unit tests](runs/2026-11-17_085240Z_release_13b1bc5/RUN.md) |
 | 2026-11-17 08:51:29 | tandemforge | `5234ad3` | pass | [TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)](runs/2026-11-17_085129Z_tandemforge_5234ad3/RUN.md) |
 | 2026-11-17 08:49:40 | sandbox-images | `cc11aa0` | pass | [Cloud build of sandbox dev-core-ubuntu2604 (re-run)](runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/RUN.md) |
 | 2026-11-17 08:49:40 | sandbox-images | `cc11aa0` | fail | [Cloud build of sandbox dev-core-ubi9 (re-run)](runs/2026-11-17_084940Z_sandbox-images_cc11aa0/RUN.md) |

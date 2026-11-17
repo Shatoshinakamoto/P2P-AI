@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd121086c9e77f3f3c5995440b0ed52df293b1a89cc83adc22e18d9719795fab",
+   "size": 1512
+  },
+  "command.txt": {
+   "sha256": "081e41cdb39cedd7da0c3117dfa883ca82b546fd3dd97481ae502df271465f6d",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "9da4822acf48e46d0a5c701009349715f723e64cc8cab2302d639818dc184b89",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c07c521718c8efc8459f3cdf66497bb0ef00155e6beff782889b80deaa37a981",
+   "size": 1237
+  },
+  "results/summary.txt": {
+   "sha256": "9518ed3a87c33b2066fcdc82a517d44c50c3db25c93767619eaa31fba6a37748",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "claude/project-thread-mf0qoc",
+  "collected_utc": "",
+  "commit": "13b1bc570320c611f33f7c71a0b31f0da46922f6",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:52:40Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085240Z_release_13b1bc5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release_app.py and third_party_notices.py unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

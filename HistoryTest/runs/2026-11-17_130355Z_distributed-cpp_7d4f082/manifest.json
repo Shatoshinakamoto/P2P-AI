@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6195b4adf3650bce98607cd0e615bc61f4fcf2f4263292d0827b8b477e4363ac",
+   "size": 1743
+  },
+  "command.txt": {
+   "sha256": "f65455aec8da8ef1293f906a67d636bd26fe4fc488e4bcd26d2b71b304430f9a",
+   "size": 491
+  },
+  "environment.md": {
+   "sha256": "a91f02310b2621b40b18c850180f0b3c7b2c088b4a9c0f4ca0ea482a4a6ef4b2",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "1f0ed0256f884beac4e43f71e097964f90948a1b0a88a5ac01d4087da78e35df",
+   "size": 5776
+  },
+  "results/summary.txt": {
+   "sha256": "08d9a0c171b3354fb0e6ef5e7c6f63a8237ea14c671bdfdcc5ca69d88e99b0e1",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32b15d7f52564a00e6a4745f4e803efa0dd3b3e055e4385b1a4ab18210b1b2e7",
+  "run_id": "2026-11-17_130205Z_release_2052686"
+ },
+ "run": {
+  "area": "distributed-cpp",
+  "branch_or_pr": "569",
+  "collected_utc": "",
+  "commit": "7d4f08236861819cbde3af1debd443a1e7a0b8c1",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:03:55Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130355Z_distributed-cpp_7d4f082",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 569 (sharded GPU runtime) with main merged: C++ build and ctest",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

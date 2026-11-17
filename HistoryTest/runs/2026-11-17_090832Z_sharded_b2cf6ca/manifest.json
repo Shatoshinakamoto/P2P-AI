@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "81c6a6e4c113b51bcf49bc2e06ef3ab5c06e212eae9a2098c8bb343345d77839",
+   "size": 2132
+  },
+  "command.txt": {
+   "sha256": "d3b99cf3c45abeabfe2b105f74c7249e9900209d2cb579dbb2ebc8c95b0bb501",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "bed0456964167ad22d726767c8ace7bce4ab861e785647471bc851aa744667aa",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "04f535f230dc084dfd4356037bedc060bb98e5782a6496b0b997f832a08768c4",
+   "size": 14621
+  },
+  "logs/output.log": {
+   "sha256": "7c93046cc5f1bd1783796724c3c0c1af4f7fcfd14e46496a1ed9e93f64f4591d",
+   "size": 2637
+  },
+  "results/summary.txt": {
+   "sha256": "cba95d84e38e8651622bbb9ff30c86d8e9622204d3abca96b9571bee223c2ea5",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72fc8bf2be4b7859d15738491a03430220e8cfb2b2a62be80d4fc0e6bd556f69",
+  "run_id": "2026-11-17_090744Z_sharded_b2cf6ca"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "b2cf6ca3a15e52541c03061df5ecca895575820f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T09:08:32Z",
+  "dirty": false,
+  "duration_s": 52.6,
+  "exit_code": 8,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090832Z_sharded_b2cf6ca",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S1",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S1: C++ runtime ctest, Vulkan build, both stages on Vulkan (Mesa llvmpipe software driver)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 8."
+ },
+ "schema": 1
+}

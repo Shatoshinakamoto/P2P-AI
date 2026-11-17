@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+ctest --test-dir /tmp/claude-0/build-vk --output-on-failure -j2

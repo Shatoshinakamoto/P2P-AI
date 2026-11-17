@@ -123,6 +123,16 @@ func (n *Node) runWorkspaceTool(body map[string]any) (map[string]any, error) {
 		case <-ctx.Done():
 		}
 	}()
+	// File history (file_history.go): what the paths held before a write tool runs, on project copies only.
+	// SECURITY: contents are read only to count lines and never kept (CWE-200).
+	root := n.Workspaces.rootPath
+	var before map[string]fileState
+	if spec.Write && histEnabled(wsID) {
+		before = map[string]fileState{}
+		for _, p := range histPaths(tool, args) {
+			before[p] = statePath(root, wsID, p)
+		}
+	}
 	start := time.Now()
 	res, err := h.Call(ctx, wsID, tool, args)
 	ms := time.Since(start).Milliseconds()
@@ -139,6 +149,13 @@ func (n *Node) runWorkspaceTool(body map[string]any) (map[string]any, error) {
 		outcome = "tool error"
 	}
 	log.Printf("workspace tool: %s in %s: %s in %d ms", tool, wsID, outcome, ms)
+	if before != nil && !res.IsError {
+		after := map[string]fileState{}
+		for _, p := range histPaths(tool, args) {
+			after[p] = statePath(root, wsID, p)
+		}
+		recordChanges(root, wsID, time.Now(), toolChanges(tool, args, before, after, res.Structured))
+	}
 	out := map[string]any{"workspace_id": wsID, "tool": tool, "is_error": res.IsError, "untrusted": true}
 	if res.Structured != nil {
 		out["structured"] = res.Structured

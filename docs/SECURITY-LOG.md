@@ -16,6 +16,49 @@
   - A hub you join can sign people in at your gateway through the home it announces, as any trusted home can, so join only hubs you trust.
 - **Why it is secure now:** deny by default (NIST CM-7, AC-3), signed distribution of trust anchors (SC-13, CWE-345), least privilege for the new key (AC-6), and timely account disablement (AC-2(3)). These are implemented controls, not a compliance assessment.
 - **Verification:** [full module pass](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md), [hub e2e 13 of 13](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md), [A2a e2e 14 of 14](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md), [vet and govulncheck clean](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
+- **Type:** hardening (new compute path with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp`, `gguf_inference.cpp`, `stage_worker.cpp`, `stage_head.cpp`, both stage binaries.
+- **What changed:**
+  - A stage runs on exactly the backend and device named. Not compiled in, no such device, or an index past the last device fails the load with `DeviceInvalid`; there is no CPU fallback and `--backend auto` or lists are refused, so a node never reports GPU capacity it is not using.
+  - The stage checks the device's free memory before allocating weights and KV cache, and fails with `ResourceExhausted` and the numbers.
+  - The graph's node limit grows with the stage's layer count. Before, a stage of about 200 layers or more could overflow the fixed 8192-node graph and abort.
+  - The driver's device name is cut to printable ASCII before it is logged.
+  - Plans, signatures, replay checks and mTLS are unchanged for GPU stages.
+  - The stage executor's architecture allow-list grows from qwen2 to qwen2 and qwen3. Qwen3's head size is bounded (even, at most 1024, heads × size at most 65536), and K and V must have the same size. Everything else, including `qwen3moe`, is still refused before a tensor is read.
+- **Why it is secure now:** fail closed on device choice (CWE-636), bounded resources (CWE-400, CWE-770, NIST SC-6), no reachable abort from a long layer range (CWE-617), sanitized logs (CWE-117), allow-listed CLI values (CWE-20, NIST SI-10).
+- **Dependencies:** no new runtime dependency and the pins are unchanged (llama.cpp/ggml 8642541b, zstd 1.5.7, lz4 1.10.0, libsodium 1.0.20). Vulkan builds need the Vulkan headers, loader and `glslc` at build time and the GPU driver's Vulkan loader at run time. No live CVE lookup was run for this change because no version moved.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md) (CPU, 19 of 19) and [run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (Vulkan on Mesa llvmpipe, 19 of 19, split output equal to the CPU baseline). The refusal of an absent backend (Metal) and of a device index past the last device are checked in `test_sharded`; `--backend`/`--gpu-device` parsing in `test_mtls`.
+
+## 2026-11-17 — Go node file history: metadata only, owner-only, bounded, removed with the copy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-200, CWE-532, CWE-59, CWE-367, CWE-22, CWE-117, CWE-400; NIST SI-12, AU-9, AC-6.
+- **Severity:** not scored (new feature; no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/file_history.go` (new), `workspace_tool.go`, `workspace_sync.go`, `workspace_prune.go`, `node.go` (`/changes`); NODE-SPEC 9.2.
+- **What changed:** the node records what changed in each project copy, for the volunteer's Files and history view.
+- **Why it is secure now:** contents are read only to count lines and never stored or served (CWE-200, CWE-532); files are lstat'ed, opened and checked to be the same file, and the history file is never written or read through a link (CWE-59, CWE-367); the query id must match the copy pattern before any file is opened (CWE-22); strings are cleaned and cut, the file is cut to its newest half above 1 MiB and reads are capped (CWE-117, CWE-400); the file is 0600 and goes with the copy on drop and prune (AU-9, SI-12); the route is loopback only and read-only (AC-6).
+- **Verification:** `file_history_test.go` (links, bounds, hostile paths, contents never served, drop) and every Go package ([run](../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+## 2026-11-17 — Signed installers, licence gate and signed SLSA provenance for images
+- **Type:** hardening (supply chain)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-78, CWE-88, CWE-116, CWE-214, CWE-400, CWE-494, CWE-540, CWE-1357; NIST SI-7, SR-3, SR-4, CM-2, CM-3, AC-6; SSDF PS.2, PS.3, PO.1.3; SLSA build integrity.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `scripts/release_app.py`, `scripts/third_party_notices.py`, `scripts/release.py` (`publish --platforms`, `sign --dir`), `deploy/Dockerfile.build.tauri-linux`, `P2P-AI-Desktop/app/src-tauri/tauri.conf.json`.
+- **What changed:**
+  - Installers are built only from a clean tree at the release tag; Linux builds use a `git archive` copy in a digest-pinned, APT-snapshot builder as UID 10001 with all capabilities dropped.
+  - Every app release folder gets a cosign-signed `SHA256SUMS`; `upload` verifies it first and only creates a draft release, never replacing an asset.
+  - A deny-by-default licence allow-list runs before every installer build, and the licence texts ship inside the installers.
+  - Multi-arch images carry BuildKit SLSA provenance and SBOMs, re-attached as attestations signed with the project key, and the index plus every manifest is signed.
+  - `sign --dir` refuses folders outside `dist/`.
+  - `publish` refuses to start unless the passphrase unlocks the key and the key matches `cosign.pub`, so a wrong passphrase can no longer leave an unsigned image in the registry (fail closed, NIST SI-7). Found on the first PC run: test image `ghcr.io/shatoshinakamoto/p2p-ai-test-gateway:v0.1.0-rc.1` was pushed unsigned and must not be used.
+- **Accepted risk (Pheonix, 2026-11-17):** Windows installers are not Authenticode-signed for now. Users see a SmartScreen warning and must check `SHA256SUMS` with the published key. Review when a certificate (Azure Artifact Signing or OV/EV) is bought.
+- **Accepted risk:** the PC is the trusted builder for apps and images (same as the Docker release); provenance `mode=max` records build arguments, and none of ours are secret.
+- **Why it is secure now:** integrity and origin of each download can be checked with the project key (NIST SI-7, SLSA); builds trace to a tagged commit (CM-2); licences are gated (SR-3).
+- **Dependency check:** no new library. Builder bases reuse the existing pins (`rust:1.88-bookworm`, `node:22-bookworm-slim`), already scanned with their images. A live CVE scan of the builder image is pending the PC run (`trivy image p2p-ai-tauri-linux-builder:local`).
+- **Verification:** [unit tests](../HistoryTest/runs/2026-11-17_085240Z_release_13b1bc5/RUN.md), [release.py tests](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5/RUN.md), [licence gate](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5-2/RUN.md), [Linux bundle](../HistoryTest/runs/2026-11-17_085431Z_installers_13b1bc5/RUN.md). gitleaks 8.30.1 on the new files and run folders: no leaks.
+
 ## 2026-11-17 — Python node: built-in relay dial (ADR-026 phase 2b, part 1)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-117, CWE-295, CWE-319, CWE-400, CWE-441, CWE-532, CWE-770, CWE-918, CWE-1287; NIST SC-7, SC-8.

@@ -58,7 +58,8 @@ func TestWorkspacePrune(t *testing.T) {
 		sort.Strings(out)
 		return out
 	}
-	want := []string{".meta-" + busyID + ".json", ".meta-" + keepID + ".json", busyID, job, keepID, "prj-short"}
+	// Each copy keeps its file history (file_history.go) until the copy goes; the pruned one lost its history too.
+	want := []string{".hist-" + busyID + ".jsonl", ".hist-" + keepID + ".jsonl", ".meta-" + busyID + ".json", ".meta-" + keepID + ".json", busyID, job, keepID, "prj-short"}
 	sort.Strings(want)
 	if got := names(); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("after prune:\n got  %v\n want %v", got, want)

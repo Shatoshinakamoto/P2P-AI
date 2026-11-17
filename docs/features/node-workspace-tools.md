@@ -209,6 +209,25 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+### File history of project copies (Go node, added 2026-11-17)
+
+After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
+`.hist-<copy id>.jsonl` beside the copy under `workspace_root`: `created` / `changed` (`write_file`; an identical
+write records nothing), `mkdir`, `moved` (with `from`), `deleted`, `restored` (`workspace_restore`, with a file count),
+and `synced` after each `workspace_materialize` (version and file count). Each line holds the time, path, sizes and,
+for text files up to 1 MiB, lines added and removed; never contents (NODE-SPEC 9.2). The loopback status server serves
+it: `GET /changes` lists the copies with a history, `GET /changes?workspace=<id>&limit=N` the entries, newest first.
+The desktop app's Files and history page reads it. The file is owner-only, never written through a link, cut to its
+newest half above 1 MiB, survives restarts and goes with the copy (`workspace_drop`, `workspace_prune`). Tests:
+`internal/node/file_history_test.go` ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+```text
+$ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'
+{"object":"list","workspace":"prj-0123...","data":[
+ {"time":1794900000,"kind":"changed","path":"src/main.go","bytes_before":30,"bytes_after":58,"added":1,"removed":1,"lines":true,"source":"tool","tool":"write_file"},
+ {"time":1794899990,"kind":"synced","bytes_before":0,"bytes_after":0,"added":0,"removed":0,"lines":false,"files":12,"version":3,"source":"sync"}]}
+```
+
 ### Python node (TandemForge's embedded node, 2026-11-17)
 
 The Python node (`P2P-AI-Nodes/Python`, the node TandemForge embeds) runs the same toolkit the same way, so a gateway
@@ -438,6 +457,9 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.
 - Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
   `unavailable` (503) until it is back.
+
+* File history (2026-11-17): Go node only, project copies only; changes made by a sandbox job or a process session
+  are not in it, and line counts are multiset counts (a moved line is not counted as a change).
 
 ## 7. Troubleshooting
 

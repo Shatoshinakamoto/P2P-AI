@@ -146,6 +146,11 @@ struct GgufInferenceEngine::Impl {};
 GgufInferenceEngine::GgufInferenceEngine() = default;
 GgufInferenceEngine::~GgufInferenceEngine() = default;
 std::vector<InferenceDevice> enumerate_inference_devices() { return {}; }
+Result<std::string> resolve_inference_device(BackendKind want, uint32_t) {
+  // Without llama.cpp nothing can run; report the same actionable error as the engine.
+  if (auto s = check_backend_request(llama_build_info(), {}, want); !s.ok()) return s.error();
+  return Err(ErrorCode::InvalidTransition, "real inference unavailable: built without llama.cpp");
+}
 
 Result<std::unique_ptr<GgufInferenceEngine>> GgufInferenceEngine::load(const std::filesystem::path& model,
                                                                       const InferenceConfig& cfg) {
@@ -217,6 +222,23 @@ std::vector<InferenceDevice> enumerate_inference_devices() {
   std::vector<InferenceDevice> out;
   for (const auto& r : raw_devices()) out.push_back(r.info);
   return out;
+}
+
+// See gguf_inference.hpp. Same selection rule as GgufInferenceEngine::load: the index counts only devices of the
+// requested kind, in ggml's enumeration order.
+// SECURITY: exact backend or an error; never substitutes CPU or another GPU kind (fail closed, CWE-636).
+Result<std::string> resolve_inference_device(BackendKind want, uint32_t index) {
+  const auto raw = raw_devices();
+  std::vector<InferenceDevice> inv;
+  for (const auto& r : raw) inv.push_back(r.info);
+  if (auto s = check_backend_request(llama_build_info(), inv, want); !s.ok()) return s.error();
+  if (!is_gpu(want)) return std::string("CPU");
+  uint32_t seen = 0;
+  for (const auto& r : raw) {
+    if (r.info.kind != want) continue;
+    if (seen++ == index) return r.info.name;
+  }
+  return Err(ErrorCode::DeviceInvalid, "gpu device index out of range for the requested backend");
 }
 
 struct GgufInferenceEngine::Impl {
