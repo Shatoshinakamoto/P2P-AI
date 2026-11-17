@@ -1,5 +1,7 @@
 # deploy/gateway: host a network that other machines' nodes join
 
+> **Deprecated (ADR-025 follow-up, 2026-11-17).** This stack is replaced by [`deploy/volunteer`](../volunteer/) and the P2P-AI desktop app and is removed after the next release. It still works and still gets security fixes until then.
+
 The Go gateway with TLS and node approval on, publishing only its node port. Optional web app (profile `web`).
 **Step-by-step guide: [dockers.md section 5](../../dockers.md#5-host-a-network-the-peer-gateway).**
 
