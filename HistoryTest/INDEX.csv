@@ -869,3 +869,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_034128Z_tandemforge_06bc376,2026-11-17T03:41:28Z,tandemforge,06bc376,claude/project-thread-c44h2m,cloud container,pass,,,,semgrep on the host runner with process sessions
 2026-11-17_035729Z_tandemforge-windows_cc3073a,2026-11-17T03:57:29Z,tandemforge-windows,cc3073a,TandemForge main cc3073a,user PC (Windows),fail,172,11,,TandemForge Windows sandbox on Windows 11: first run (probe cannot start)
 2026-11-17_041235Z_tandemforge-windows_c8e6cf2,2026-11-17T04:12:35Z,tandemforge-windows,c8e6cf2,TandemForge claude/project-thread-c44h2m (c8e6cf2),user PC (Windows),pass,182,,5,TandemForge Windows sandbox on Windows 11 after the start fixes: self-test 11/11
+2026-11-17_042949Z_node-python_9465a2d,2026-11-17T04:29:49Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Python node test suite with project copies and snapshots
+2026-11-17_043344Z_node-python_9465a2d,2026-11-17T04:33:44Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the Python node's changed files
+2026-11-17_043345Z_node-python_9465a2d,2026-11-17T04:33:45Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the Python node's changed files
