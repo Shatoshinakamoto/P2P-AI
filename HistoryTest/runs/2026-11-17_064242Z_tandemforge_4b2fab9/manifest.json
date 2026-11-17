@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca4b1072854518322b7094daedf3fa1de997769fbb39cb26bf7e7d69ea17f07a",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "3677016fe789d41b2ea23d9521c573bee4fb49cb008b9edbfade58a65b0f8d71",
+   "size": 347
+  },
+  "environment.md": {
+   "sha256": "4b3e6445adfd6de42c87181245951ea489030a540fd44e33d4f7a4ca6eb67ccf",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "4ba0df05046c563d653b69a9f57d97c10c6d7a08a19ecb7ee412d6432e8f0a26",
+   "size": 8858
+  },
+  "results/summary.txt": {
+   "sha256": "7a525996eeecc2c309f2e8ad7eced206cab04fde670f5725d798c13ce92781a2",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a4c90ceac6456c4f222918fd96009a63608d010a2ef1285fb6c2c1bcc2a19a5",
+  "run_id": "2026-11-17_064238Z_tandemforge_4b2fab9-2"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "4b2fab9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:42:42Z",
+  "dirty": false,
+  "duration_s": 12.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_064242Z_tandemforge_4b2fab9",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop type check, i18n and eslint for the gateway mission panel",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
