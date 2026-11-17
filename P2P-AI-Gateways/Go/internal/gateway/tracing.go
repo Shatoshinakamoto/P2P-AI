@@ -93,7 +93,7 @@ const (
 )
 
 // traceFlushEvery is how often the exporter sends what it has (a variable only so tests can
-// slow it down; it is read once when a tracer starts).
+// slow it down; newTracer reads it once, before the exporter goroutine starts).
 var traceFlushEvery = 2 * time.Second
 
 // Span kinds and status codes of OTLP (opentelemetry/proto/trace/v1/trace.proto).
@@ -349,7 +349,8 @@ func newTracer(cfg Config, log *slog.Logger) *tracer {
 	for k, v := range cfg.TracingHeaders {
 		t.headers.Set(k, v) // SECURITY: validated in config (CWE-113); values are never logged
 	}
-	go t.loop()
+	// Read the interval here, not in the goroutine, so a test that changes it never races a running exporter.
+	go t.loop(traceFlushEvery)
 	return t
 }
 
@@ -489,10 +490,10 @@ func (t *tracer) enqueue(s *span) {
 	}
 }
 
-// loop sends batches every traceFlushEvery, sooner when a batch is full, until close.
-func (t *tracer) loop() {
+// loop sends batches every `every` (traceFlushEvery at start), sooner when a batch is full, until close.
+func (t *tracer) loop(every time.Duration) {
 	defer close(t.done)
-	tick := time.NewTicker(traceFlushEvery)
+	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
 		select {
