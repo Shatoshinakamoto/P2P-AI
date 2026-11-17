@@ -86,7 +86,7 @@ readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays=""
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
@@ -156,6 +156,8 @@ Own gateway (roles both and gateway):
   --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
                        ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
+  --rendezvous LIST    with --relay: 1-4 https rendezvous URLs, comma separated, that also carry the hole-punch
+                       signaling, as a fallback when the relay cannot (EXPERIMENTAL, ADR-026 phase 3b)
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -168,6 +170,7 @@ Remote gateway (role node, instead of the own gateway):
                        relay connect to that one address (default: public addresses only)
   --gateway-relays LIST  the relays of a gateway behind NAT, 1-4 https URLs separated by commas; needed when
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
+  --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
 Other:
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
@@ -215,6 +218,8 @@ while [ $# -gt 0 ]; do
         --serve-nodes) serve_nodes=1; shift ;;
         --relay) need "$@"; relay="$2"; shift 2 ;;
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
+        --rendezvous) need "$@"; rendezvous="$2"; shift 2 ;;
+        --gateway-rendezvous) need "$@"; gateway_rendezvous="$2"; shift 2 ;;
         --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
         --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
@@ -299,6 +304,25 @@ match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model n
 [ -z "$public_host" ] || match "$public_host" "$host_re" || die 2 "--public-host: a DNS name or an IPv4 address"
 # SECURITY: relay URLs are https host[:port] only, no user info or path (CWE-918, CWE-319); the agents check them
 # again and verify the relay's certificate (CWE-295).
+# check_https_list NAME VALUE: 1 to 4 https://host[:port] URLs separated by commas, none a relay name.
+check_https_list() {
+    match "$2" "$https_list_re" || die 2 "$1: 1 to 4 https://host[:port] URLs separated by commas"
+    local u
+    for u in ${2//,/ }; do
+        match "${u#https://}" "$reach_name_re" && die 2 "$1: an entry cannot be a relay name"
+    done
+    return 0
+}
+# SECURITY: rendezvous URLs follow the relay rules (https host[:port] only, CWE-918, CWE-319); they are a fallback for
+# the punch signaling only and are refused without relays, so a setup always keeps the relay path (ADR-026 phase 3b).
+if [ -n "$rendezvous" ]; then
+    [ -n "$relay" ] || die 1 "--rendezvous needs --relay (a node for a remote gateway uses --gateway-rendezvous)"
+    check_https_list --rendezvous "$rendezvous"
+fi
+if [ -n "$gateway_rendezvous" ]; then
+    [ -n "$gateway_relays" ] || die 1 "--gateway-rendezvous needs --gateway-relays"
+    check_https_list --gateway-rendezvous "$gateway_rendezvous"
+fi
 if [ -n "$relay" ]; then
     [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
     [ "$serve_nodes" = 1 ] || die 1 "--relay needs --serve-nodes (other machines' nodes reach this gateway through the relay)"
@@ -815,7 +839,9 @@ if [ "$mode" = remote ]; then
 P2P_RELAY_TARGETS=$relay_target
 P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
 # A gateway behind NAT (setup.sh --gateway-relays, ADR-026): its relays; empty = off.
-P2P_RELAY_REACH_RELAYS=$gateway_relays"
+P2P_RELAY_REACH_RELAYS=$gateway_relays
+# Its rendezvous services (setup.sh --gateway-rendezvous, phase 3b): a fallback for the punch signaling; empty = off.
+P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous"
 fi
 
 # A gateway behind NAT (setup.sh --relay, ADR-026): the connectivity agent's own key, in its own named volume. The
@@ -840,7 +866,9 @@ if [ -n "$relay" ]; then
 # https://\$P2P_REACH_NAME:8090 through the relay. P2P_REACH_NAME is read by the desktop app for join files.
 P2P_REACH_RELAY=$relay
 P2P_REACH_KEY_VOLUME=$reach_volume
-P2P_REACH_NAME=$reach_name"
+P2P_REACH_NAME=$reach_name
+# Rendezvous services (setup.sh --rendezvous, phase 3b): a fallback for the punch signaling; empty = relay only.
+P2P_REACH_RENDEZVOUS=$rendezvous"
 fi
 
 # Addresses the probes must NOT reach: this host's default router and its own LAN address. Best effort;
@@ -1177,7 +1205,7 @@ if [ "$role" = gateway ]; then
     node_addr="https://$public_host:8090" relay_args="" lan_hint="
             (plus --gateway-on-lan when $public_host is a private address)"
     if [ -n "$reach_name" ]; then
-        node_addr="https://$reach_name:8090" relay_args=" --gateway-relays $relay" lan_hint="
+        node_addr="https://$reach_name:8090" relay_args=" --gateway-relays $relay${rendezvous:+ --gateway-rendezvous $rendezvous}" lan_hint="
             (no port forwarding needed: nodes reach this gateway through the relay $relay)"
     fi
     cat <<MSG

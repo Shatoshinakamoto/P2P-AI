@@ -220,6 +220,53 @@ fn relays_come_with_a_relay_name_and_become_an_argument() {
 }
 
 #[test]
+fn rendezvous_comes_with_relays_and_becomes_an_argument() {
+    let relay_url = format!("https://{RELAY_NAME}:8090");
+    let j = with(|v| {
+        v["gateway_url"] = json!(relay_url);
+        v["reach_relays"] = json!(["https://relay.example.org"]);
+        v["reach_rendezvous"] = json!(["https://hub.example.org:8443", "https://dir.example.org/"]);
+    })
+    .unwrap();
+    assert_eq!(j.reach_rendezvous.len(), 2);
+    let dir = std::env::temp_dir().join(format!("p2p-join-rv-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    assert_eq!(
+        j.write_and_choices(&dir).unwrap()["gateway-rendezvous"],
+        json!("https://hub.example.org:8443,https://dir.example.org/")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    let field =
+        |r: Result<JoinFile, JoinError>| matches!(r, Err(JoinError::Field("gateway rendezvous")));
+    // SECURITY: without relays, empty, http, a relay name, too many (CWE-20, CWE-918).
+    assert!(field(with(
+        |v| v["reach_rendezvous"] = json!(["https://hub.example.org"])
+    )));
+    for bad in [
+        json!([]),
+        json!(["http://hub.example.org"]),
+        json!([format!("https://{RELAY_NAME}")]),
+        json!([
+            "https://a.org",
+            "https://b.org",
+            "https://c.org",
+            "https://d.org",
+            "https://e.org"
+        ]),
+    ] {
+        assert!(
+            field(with(|v| {
+                v["gateway_url"] = json!(relay_url);
+                v["reach_relays"] = json!(["https://relay.example.org"]);
+                v["reach_rendezvous"] = bad.clone();
+            })),
+            "accepted {bad}"
+        );
+    }
+}
+
+#[test]
 fn relay_fields_are_checked() {
     let relay_url = format!("https://{RELAY_NAME}:8090");
     let field =

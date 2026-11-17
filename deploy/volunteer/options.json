@@ -381,6 +381,30 @@
       "needs": []
     },
     {
+      "id": "rendezvous",
+      "flag": "--rendezvous",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Rendezvous (punch fallback)",
+      "hint": "With a relay: 1 to 4 https rendezvous services, separated by commas, that also carry the setup of direct connections when the relay cannot. A hub, a directory or p2preach rendezvous can offer one. Join files carry them.",
+      "pattern": "https_list",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "An outbound HTTPS connection from this computer to each rendezvous; it only passes signed connection offers.",
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "relay",
+          "not": ""
+        }
+      ]
+    },
+    {
       "id": "website",
       "flag": "--website",
       "type": "bool",
@@ -549,6 +573,29 @@
       "opens": null,
       "profiles": [],
       "needs": []
+    },
+    {
+      "id": "gateway-rendezvous",
+      "flag": "--gateway-rendezvous",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Gateway rendezvous",
+      "hint": "For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection. Comes in the join file.",
+      "pattern": "https_list",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "gateway-relays",
+          "not": ""
+        }
+      ]
     },
     {
       "id": "linux",

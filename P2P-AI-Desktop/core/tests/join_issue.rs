@@ -186,6 +186,23 @@ fn a_gateway_behind_nat_gets_its_relay_name_and_relay() {
         back.reach_relays,
         vec!["https://relay.example.org:8443".to_string()]
     );
+    assert!(back.reach_rendezvous.is_empty());
+    assert!(!got.text().contains("reach_rendezvous"));
+    // Phase 3b: rendezvous services from P2P_REACH_RENDEZVOUS come with the relays.
+    fs::write(
+        d.join(".env"),
+        format!("P2P_GATEWAY_ID=volunteer-gw\nP2P_PUBLIC_HOST=\nP2P_REACH_RELAY=https://relay.example.org:8443\nP2P_REACH_NAME={name}\nP2P_REACH_RENDEZVOUS=https://hub.example.org:8443,https://dir.example.org\n"),
+    )
+    .unwrap();
+    let got = issue(&d, NOW, 24).unwrap();
+    let back = JoinFile::parse(got.text(), NOW).unwrap();
+    assert_eq!(
+        back.reach_rendezvous,
+        vec![
+            "https://hub.example.org:8443".to_string(),
+            "https://dir.example.org".to_string()
+        ]
+    );
     // A public host name wins: the direct path, no relays in the file (older apps refuse unknown fields).
     fs::write(
         d.join(".env"),

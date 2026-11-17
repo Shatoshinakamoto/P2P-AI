@@ -41,6 +41,7 @@ cd deploy/volunteer
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
+| Rendezvous (punch fallback) | `--rendezvous` | none | text | **Experimental.** With a relay: 1 to 4 https rendezvous services, separated by commas, that also carry the setup of direct connections when the relay cannot. A hub, a directory or p2preach rendezvous can offer one. Join files carry them. **Opens:** An outbound HTTPS connection from this computer to each rendezvous; it only passes signed connection offers. Roles: both, gateway. |
 
 ## Extra containers
 
@@ -60,6 +61,7 @@ cd deploy/volunteer
 | Certificate pin | `--pin` | none | text | SHA-256 of the gateway's certificate, up to four separated by commas (the current one and backups for a change). Comes in the join file. Roles: node. |
 | The gateway is on my own network | `--gateway-on-lan` | off | on or off | For a gateway on your LAN, a VPN or this computer: lets the gateway relay reach that one private address and port. Loopback and cloud metadata stay closed. **Opens:** The gateway relay may connect to the gateway's one private address and port. Roles: node. |
 | Gateway relays | `--gateway-relays` | none | text | **Experimental.** For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file. Roles: node. |
+| Gateway rendezvous | `--gateway-rendezvous` | none | text | **Experimental.** For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection. Comes in the join file. Roles: node. |
 
 ## Work environments
 

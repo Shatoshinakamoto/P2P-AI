@@ -1,0 +1,10 @@
+2026/11/17 03:15:30 p2preach 0.3.0: serving gateway c2215cd7f3bdf30a1c0738d748c0c8a4936cada0 through relay relay.test (nodes dial c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid)
+2026/11/17 03:15:30 reach tunnel kind=register outcome=ok gateway=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0
+2026/11/17 03:15:30 reach rendezvous kind=register n=1 outcome=ok gateway=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0
+2026/11/17 03:15:51 reach punch kind=answer outcome=ok cands=4 targets=0
+2026/11/17 03:15:52 reach tunnel kind=connect port=8090 outcome=ok bytes_in=7340 bytes_out=5829 ms=1053
+2026/11/17 03:15:52 reach tunnel kind=connect port=8090 outcome=ok bytes_in=1623 bytes_out=2428 ms=243
+2026/11/17 03:15:52 reach tunnel kind=connect port=8090 outcome=ok bytes_in=2593 bytes_out=2867 ms=246
+2026/11/17 03:15:55 reach tunnel kind=connect port=8090 outcome=ok bytes_in=0 bytes_out=0 ms=3
+2026/11/17 03:15:56 reach tunnel kind=connect port=8090 outcome=ok bytes_in=5629 bytes_out=4223 ms=2037
+2026/11/17 03:16:01 reach tunnel kind=session outcome=ended err="read tcp <lan-ip>:62116-><lan-ip>:62111: wsarecv: An existing connection was forcibly closed by the remote host." retry_s=1

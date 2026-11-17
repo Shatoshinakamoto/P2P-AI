@@ -9,6 +9,7 @@
 //! | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
 //! | `gateway_url` | `.env`, `P2P_PUBLIC_HOST`, as `https://<host>:8090`; without one, `P2P_REACH_NAME` (a gateway behind NAT, setup.sh `--relay`) |
 //! | `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME` |
+//! | `reach_rendezvous` | `.env`, `P2P_REACH_RENDEZVOUS` (comma separated, setup.sh `--rendezvous`), only with `reach_relays` |
 //! | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (copied out of the running gateway by setup.sh) |
 //! | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt` |
 //! | `ca_pem` | `gateway/ca.pem` (the local CA's public certificate) |
@@ -249,6 +250,18 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
     // which refuse unknown fields.
     if !relays.is_empty() {
         doc["reach_relays"] = json!(relays);
+        // Phase 3b: the gateway's rendezvous services; the field is left out when there are none, for older apps.
+        let rv: Vec<String> = env_value(&env, "P2P_REACH_RENDEZVOUS")
+            .map(|v| {
+                v.split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !rv.is_empty() {
+            doc["reach_rendezvous"] = json!(rv);
+        }
     }
     let text = serde_json::to_string_pretty(&doc)
         .map_err(|_| IssueError::SelfCheck("serialization".into()))?;

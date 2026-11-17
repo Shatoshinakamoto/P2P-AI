@@ -58,6 +58,8 @@ services:
       # <gateway id>.reach.p2p-ai.invalid:<port> and these are its relays (https URLs from its signed advert).
       # Empty (default) = off. The relay hop is verified TLS; the node's own TLS and pin run inside it.
       P2P_EGRESS_REACH_RELAYS: ${P2P_RELAY_REACH_RELAYS:-}
+      # Phase 3b (setup.sh --gateway-rendezvous): the gateway's rendezvous services, a fallback for the punch signaling.
+      P2P_EGRESS_REACH_RENDEZVOUS: ${P2P_RELAY_REACH_RENDEZVOUS:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true

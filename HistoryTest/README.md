@@ -159,6 +159,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:25:21 | tandemforge | `2a94c32` | pass | [TandemForge full Python suite with the gateway-mission Stop](runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:24:44 | tandemforge | `2a94c32` | pass | [Gateway panel clicked through in Chromium on a real Go gateway, node and sandbox, with Stop (after the Stop fix)](runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:21:58 | tandemforge | `73a7764` | fail | [Gateway panel clicked through in Chromium on a real Go gateway, node and sandbox, with Stop](runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md) |
+| 2026-11-17 08:18:31 | reach | `705d292` | pass | [Setup rendezvous options: volunteer reach and options tests, desktop core join files](runs/2026-11-17_081831Z_reach_705d292/RUN.md) |
+| 2026-11-17 08:18:23 | reach | `705d292` | pass | [remote_gateway_e2e --via-reach with a rendezvous: full node join through a relay, setup.sh --gateway-rendezvous](runs/2026-11-17_081823Z_reach_705d292/RUN.md) |
 | 2026-11-17 08:03:29 | reach | `d220965` | pass | [Phase 3b unit suites: Go reach agent and commands, Go gateway with the rendezvous, TypeScript directory](runs/2026-11-17_080329Z_reach_d220965/RUN.md) |
 | 2026-11-17 08:03:21 | reach | `a773b6e` | pass | [punch_nat_e2e --scenario all: relay punch (cone, symmetric) and no-relay rendezvous punch (Go rendezvous, TypeScript dir](runs/2026-11-17_080321Z_reach_a773b6e/RUN.md) |
 | 2026-11-17 07:57:11 | desktop | `b34c26b` | pass | [Missions and Experimental controls in the real app window on the PC (dk20)](runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md) |
