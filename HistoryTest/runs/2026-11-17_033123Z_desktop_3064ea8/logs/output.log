@@ -1,0 +1,181 @@
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/src/control.rs:298:
+     fn pull_body_needs_a_target_and_valid_ids() {
+         let id = "0123456789abcdef0123456789abcdef01234567".to_string();
+         let b: Value =
+[31m-            serde_json::from_str(&pull_body("m:1b", "", std::slice::from_ref(&id), false).unwrap()).unwrap();
+[m[32m+            serde_json::from_str(&pull_body("m:1b", "", std::slice::from_ref(&id), false).unwrap())
+[m[32m+                .unwrap();
+[m         assert_eq!(b["model"], "m:1b");
+         assert_eq!(b["peer_ids"][0], id.as_str());
+         assert!(b.get("digest").is_none());
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/pull_live.rs:23:
+     let dir = PathBuf::from(std::env::var("P2P_LIVE_GATEWAY_DIR").ok()?);
+     let model = std::env::var("P2P_LIVE_MODEL").unwrap_or_else(|_| "live-test:1b".into());
+     let digest = std::env::var("P2P_LIVE_DIGEST").unwrap_or_default();
+[31m-    Some((Admin::from_setup(&dir).expect("setup folder"), model, digest))
+[m[32m+    Some((
+[m[32m+        Admin::from_setup(&dir).expect("setup folder"),
+[m[32m+        model,
+[m[32m+        digest,
+[m[32m+    ))
+[m }
+ 
+ #[test]
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/pull_live.rs:30:
+ #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
+ fn slow_local_pull_outlasts_the_short_timeout() {
+[31m-    let Some((a, model, digest)) = setup() else { return };
+[m[32m+    let Some((a, model, digest)) = setup() else {
+[m[32m+        return;
+[m[32m+    };
+[m     let t = Instant::now();
+     let p = pull_model(&a, &model, &digest, &[], true).expect("pull answer");
+     let secs = t.elapsed().as_secs_f64();
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/pull_live.rs:36:
+[31m-    println!("status={} results={:?} after {secs:.1} s", p.status, p.results);
+[m[32m+    println!(
+[m[32m+        "status={} results={:?} after {secs:.1} s",
+[m[32m+        p.status, p.results
+[m[32m+    );
+[m     assert_eq!(p.status, "success");
+     assert!(secs > 10.0, "the fake Ollama answers after more than 10 s");
+ }
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/pull_live.rs:41:
+ #[test]
+ #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
+ fn failed_pull_returns_each_target() {
+[31m-    let Some((a, _, digest)) = setup() else { return };
+[m[32m+    let Some((a, _, digest)) = setup() else {
+[m[32m+        return;
+[m[32m+    };
+[m     // The fake Ollama refuses this name, so every target fails and the gateway answers 502 with the results.
+     let p = pull_model(&a, "refuse-me:1b", &digest, &[], true).expect("502 still carries results");
+     println!("status={} results={:?}", p.status, p.results);
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/pull_live.rs:53:
+ #[test]
+ #[ignore = "needs a live gateway (P2P_LIVE_GATEWAY_DIR)"]
+ fn second_pull_while_one_runs_gets_a_plain_message() {
+[31m-    let Some((a, model, digest)) = setup() else { return };
+[m[32m+    let Some((a, model, digest)) = setup() else {
+[m[32m+        return;
+[m[32m+    };
+[m     let dir = PathBuf::from(std::env::var("P2P_LIVE_GATEWAY_DIR").unwrap());
+     let (m2, d2) = (model.clone(), digest.clone());
+     let first = std::thread::spawn(move || {
+# pass 16
+# fail 0
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-tooltip/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-tooltip/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-focus-scope/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-focus-scope/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-portal/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-portal/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-primitive/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-primitive/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-popper/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-popper/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-presence/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-presence/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-arrow/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-arrow/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-visually-hidden/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-visually-hidden/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/Icon.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/context.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+38 passed, 0 failed

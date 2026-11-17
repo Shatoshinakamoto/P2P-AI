@@ -130,13 +130,18 @@ list capped at 1000; a feature that is off on the gateway (404 or 503) comes bac
 
 ### Admin actions (`control`, added 2026-11-17)
 
-Ported from the website's admin pages (plan section 5.5, step 1). Each goes through `Admin`, so the admin key stays in
+Ported from the website's admin pages (plan section 5.5, steps 1 and 2). Each goes through `Admin`, so the admin key stays in
 Rust and TLS is checked.
 
 | Function | What it does |
 |---|---|
 | `control::rebalance(&admin)` | `POST /v1/admin/rebalance`; returns the nodes that moved (node, from, to), at most 500, each string cut and cleaned. An unexpected answer fails closed |
 | `control::set_node_state(&admin, node, state)` | `POST /v1/admin/nodes/state`; the node name must match the gateway's `nameRe` (`^[\w .@-]{1,64}$`, ASCII) and the state must be `draining`, `quarantined` or `ready`, checked before sending (CWE-20) |
+| `control::pull_model(&admin, model, digest, peer_ids, local)` | `POST /api/pull` (step 2): asks the attached nodes `peer_ids` (40 hex each, at most 64) and, when `local`, the gateway's own Ollama to download and load `model`. Checked before sending: the gateway's `modelNameRe`, a digest that is empty or `^(sha256:)?[0-9a-f]{64}$`, at least one target (CWE-20). Uses `Admin::post_long` with `PULL_TIMEOUT` (62 minutes: the gateway's 30 for the nodes in parallel, then up to 30 for its Ollama). Reads `{status, model, digest, results[{target, ok, error}]}` from both 200 and 502; status must be `success`, `partial` or `failed`, strings are cut and cleaned (CWE-117, CWE-400). 400, 404 and 409 become plain messages (digest needed, not in the catalog or attachment off, another pull running) |
+
+`Admin::post_long(path, body, timeout, accept)` is the one long call: the same agent (same CA, no proxy, no
+redirects), a per-request timeout instead of the agent's 10 s, the 1 MiB body cap, and the listed extra statuses
+(here 502) read like 2xx. Every other non-2xx status is still `AdminError::Status` without its body (CWE-209).
 
 ### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
@@ -254,6 +259,7 @@ this crate.
 
 ## 8. Test evidence
 
+* `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](../../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](../../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](../../HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](../../HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](../../HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).

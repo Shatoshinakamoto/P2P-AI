@@ -12631,13 +12631,18 @@ list capped at 1000; a feature that is off on the gateway (404 or 503) comes bac
 
 #### Admin actions (`control`, added 2026-11-17)
 
-Ported from the website's admin pages (plan section 5.5, step 1). Each goes through `Admin`, so the admin key stays in
+Ported from the website's admin pages (plan section 5.5, steps 1 and 2). Each goes through `Admin`, so the admin key stays in
 Rust and TLS is checked.
 
 | Function | What it does |
 |---|---|
 | `control::rebalance(&admin)` | `POST /v1/admin/rebalance`; returns the nodes that moved (node, from, to), at most 500, each string cut and cleaned. An unexpected answer fails closed |
 | `control::set_node_state(&admin, node, state)` | `POST /v1/admin/nodes/state`; the node name must match the gateway's `nameRe` (`^[\w .@-]{1,64}$`, ASCII) and the state must be `draining`, `quarantined` or `ready`, checked before sending (CWE-20) |
+| `control::pull_model(&admin, model, digest, peer_ids, local)` | `POST /api/pull` (step 2): asks the attached nodes `peer_ids` (40 hex each, at most 64) and, when `local`, the gateway's own Ollama to download and load `model`. Checked before sending: the gateway's `modelNameRe`, a digest that is empty or `^(sha256:)?[0-9a-f]{64}$`, at least one target (CWE-20). Uses `Admin::post_long` with `PULL_TIMEOUT` (62 minutes: the gateway's 30 for the nodes in parallel, then up to 30 for its Ollama). Reads `{status, model, digest, results[{target, ok, error}]}` from both 200 and 502; status must be `success`, `partial` or `failed`, strings are cut and cleaned (CWE-117, CWE-400). 400, 404 and 409 become plain messages (digest needed, not in the catalog or attachment off, another pull running) |
+
+`Admin::post_long(path, body, timeout, accept)` is the one long call: the same agent (same CA, no proxy, no
+redirects), a per-request timeout instead of the agent's 10 s, the 1 MiB body cap, and the listed extra statuses
+(here 502) read like 2xx. Every other non-2xx status is still `AdminError::Status` without its body (CWE-209).
 
 #### Saved gateway settings (`gwsettings`, added 2026-11-17)
 
@@ -12755,6 +12760,7 @@ this crate.
 
 ### 8. Test evidence
 
+* `control::pull_model` (2026-11-17): unit tests for names, digests, targets and the bounded answer ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); live against a real Go gateway over TLS with a slow fake Ollama, 3 of 3 (`tests/pull_live.rs`, ignored by default) ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)).
 * `P2P-AI-Desktop/core/tests/options_list.rs`, 9 of 9: [2026-11-15_173456Z_desktop_da77963](HistoryTest/runs/2026-11-15_173456Z_desktop_da77963/RUN.md).
 * With `tests/join_file.rs` (4 more): 13 of 13, [2026-11-15_173719Z_desktop_23a43d9](HistoryTest/runs/2026-11-15_173719Z_desktop_23a43d9/RUN.md).
 * With `tests/gateway_admin.rs` (node approval client, 4 more): 21 of 21, [2026-11-16_030212Z_desktop_805747e](HistoryTest/runs/2026-11-16_030212Z_desktop_805747e/RUN.md).
@@ -12887,7 +12893,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-five typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-six typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -12962,6 +12968,15 @@ and cuts that person off at once (their projects and files stay on the gateway).
 (hover for the peer id), claimed hardware, loaded models and state. **Approve** asks once, then lets the node receive
 work with its current claims as limits and the trust level picked above the list; **Revoke** stops it at once.
 
+**Gateway view: load a model on nodes** (added 2026-11-17, ported from the website's model slots, plan section 5.5
+step 2). Below the node list, type the model's name (for example `llama3.2:1b`), optionally its `sha256:` digest, tick
+the nodes (and, if you like, **This gateway's own Ollama**) and press **Load model**. The app asks once, then the
+gateway sends each node its signed load command and waits. Each node decides for itself: it downloads only when its
+own operator allows pulls and that model, and keeps the result only when the content has the signed digest. The
+answer lists every target as loaded or failed with a short code (`not_approved`, `pull_failed`, `unreachable`, ...).
+Large models take many minutes; the app waits up to about an hour and the gateway runs one pull at a time. Without a
+digest the gateway uses its catalog's pin or the digest a node already reports; if neither exists, give the digest.
+
 ### 5. Dependencies
 
 | Name | Version | Purpose | CVE check (2026-11-15) |
@@ -13011,6 +13026,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
+* Load a model on nodes (cloud, 2026-11-17): core fmt, clippy and every Rust test (3 new in `control`), 16 view tests, build and UI smoke 38 of 38 with the new Load a model check ([run](HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md)); `pull_model` against a real Go gateway over TLS with a fake Ollama: a 14 s pull returned (past the old 10 s limit), a failed pull's 502 was read with its result, a second pull got the "another pull" message, 3 of 3 ([run](HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md)). An earlier record of the first is **invalid** (a fmt failure skipped the core part) ([run](HistoryTest/runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md)). Not yet run on the PC or with a real attached node.
 * Agent runs and Save to this setup (cloud, 2026-11-17): core fmt, clippy and 54 Rust tests (6 new in `gwsettings.rs`) ([run](HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md)); view tests 15, build, `npm audit` 0, UI smoke 32 of 32 with the saved list, a refused save, a good save and Remove ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)); Go gateway suite with `TestAdminAgentRunsList` ([run](HistoryTest/runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md)); Compose loads `gateway-settings.env` and keeps its own values on top ([run](HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md)). PC real window check with dk14, 5 of 5: save, refusal of a Compose-managed setting, Start, the running gateway's environment, Remove ([run](HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md)); the first try with dk13 found that the gateway judged one setting alone, fixed with the validate overlay ([Go run](HistoryTest/runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md)).
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
 * R2 slice 3 (cloud, 2026-11-17): core fmt, clippy and 47 Rust tests (8 new in `insight.rs`) ([run](HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, `npm audit` 0 and UI smoke 32 of 32 with screenshots of the five new pages ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). On the PC: full build, clippy, 51 Rust tests and the release exe ([run](HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)); real window check pending.
@@ -40043,7 +40059,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-five commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's thirty-six commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -51925,7 +51941,7 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 | Network overview: top models by tokens | `/v1/admin/usage` | heaviest keys only | add to Gateway overview (step 1) |
 | Gateway: cluster status, distributed nodes, nodes, usage caps per key | status, usage, keys | yes (Gateway overview, API keys) | done |
 | Decentralized network: recommendations, attach a node, federation, other gateways | `/v1/admin/federation`, `/v1/admin/discovery` | read-only (Federation page); join files | add recommendations (step 3) |
-| Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | `/v1/admin/nodes/state`, plans | no | port (step 2) |
+| Peers and model slots: **assign models**, **auto-assign recommended**, **remove** a node | website's own model-slot table; gateway equivalent `POST /api/pull` (load a model on chosen nodes), revoke | load a model: yes (Nodes page); revoke: yes | step 2 built; auto-assign stays with the gateway's own auto-provisioning |
 | Federation writes: approve members, set a member's cluster, tokens, leave, hub, placement | `/v1/admin/federation/*` | read-only | port (step 3), each with a confirmation |
 | Experimental: per-project Autopilot and Auto Improve flags, **start**, **pause**, **resume**, **cancel** missions, **accept**, **snooze**, **dismiss** proposals, **approve** or **deny** a step, completion dossier | `/v1/experimental/*`, `/v1/admin/experimental/enable` and `disable` | read-only (Missions, Experimental) | port (step 4) |
 | Self-training (auto-train) **pause** and **resume** | `/v1/admin/self-training/pause` and `resume` | no | port (step 4); admin-only, as Pheonix set: auto-train is controlled only from the gateway's admin side |
@@ -51934,6 +51950,10 @@ came with the gateway stack) into the app. Inventory of the website's admin side
 Progress: step 1 Rebalance plus node Drain, Quarantine and Ready **built 2026-11-17** (core `control.rs`; the Go gateway
 already had both routes). Top models **built 2026-11-17**: the Go gateway now counts tokens per model in its hourly history (`top_models` in
 `GET /v1/admin/usage/history`, kept in Redis and the history file too) and the overview shows the ten heaviest.
+Step 2 **built 2026-11-17**: the website's model slots are rows in the website's own database, not a gateway setting;
+the gateway's equivalent is `POST /api/pull`, which loads a model on chosen attached nodes (each node checks its own
+allow-list and the signed digest). The Nodes page has **Load a model on nodes** on it; removing a node is Revoke, which
+was already there.
 
 Order: 1 rebalance and top models, 2 node model assignment, 3 federation controls, 4 Autopilot, Auto Improve and
 self-training controls. Every write asks first (NIST AC-3), uses the admin key held in Rust, and goes to an allow-listed

@@ -894,3 +894,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_031400Z_volunteer_e6f6814,2026-11-17T03:14:00Z,volunteer,e6f6814,,user PC (Windows),pass,,,,"PC dk18: Windows toolkits stage build, all four downloaded and hash-checked"
 2026-11-17_032041Z_gateway_5c6ee41,2026-11-17T03:20:41Z,gateway,5c6ee41,,cloud container,pass,4,0,1,Go gateway suite with per-model usage history (top_models)
 2026-11-17_032216Z_desktop_5c6ee41,2026-11-17T03:22:16Z,desktop,5c6ee41,,cloud container,pass,,,,Desktop core and view after top models
+2026-11-17_033123Z_desktop_3064ea8,2026-11-17T03:31:23Z,desktop,3064ea8,PR #512,cloud container,invalid,,,,"INVALID (cargo fmt --check failed (control.rs test and pull_live.rs not formatted), so the && chain skipped clippy and the core tests; the recorder saw exit 0 from the last command and the verdict pas"
+2026-11-17_033148Z_desktop_3cf6514,2026-11-17T03:31:48Z,desktop,3cf6514,PR #512,cloud container,pass,,,,"Desktop app: Load a model on nodes (admin port step 2), core + app + UI smoke (rerun after fmt)"
+2026-11-17_033252Z_desktop_3cf6514,2026-11-17T03:32:52Z,desktop,3cf6514,PR #512,cloud container,pass,3,0,0,"Desktop core pull_model against a live Go gateway (TLS, fake slow Ollama)"

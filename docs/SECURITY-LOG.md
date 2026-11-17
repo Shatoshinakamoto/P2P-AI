@@ -1,3 +1,13 @@
+## 2026-11-17 — Desktop app: load a model on nodes
+- **Type:** hardening (a new admin write path in the app; the gateway route already existed)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-209, CWE-400, CWE-494, CWE-522; NIST AC-3, AU-2, SC-8; ADR-005.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/control.rs` (`pull_model`), `admin.rs` (`post_long`), `core/tests/pull_live.rs` (new, ignored); `app/src-tauri/src/main.rs` (command `pull_model`); `app/src/pages/Nodes.tsx`, `ipc.ts`.
+- **What changed:** the operator can ask chosen attached nodes, and the gateway's own Ollama, to download and load a model. The model name, digest and peer ids are checked against the gateway's own patterns before sending, at most 64 nodes, at least one target. The call has its own bounded timeout (62 minutes) on the same TLS agent; the gateway's 502 answer is read for its per-target results, and every string in it is cut and cleaned.
+- **Why it is secure now:** the admin key stays in Rust (CWE-522) and TLS is still pinned to the stack's CA (SC-8); input allow-listed (CWE-20); the operator confirms first (AC-3) and the gateway logs every target (AU-2); the gateway signs the digest and each node refuses other content and pulls only what its own operator allows (ADR-005, CWE-494); bounded wait and answer (CWE-400); node error codes cannot inject text (CWE-117, CWE-79 in the view); other error statuses carry no body (CWE-209).
+- **Dependency check:** no new dependency (ureq 3.5.2's per-request config is used).
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md) (unit tests and UI smoke 38 of 38), [run](../HistoryTest/runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md) (live gateway over TLS: 14 s pull, 502 results, 409 message; 3 of 3). Not yet run on the PC or with a real attached node.
+
 ## 2026-11-17 — Gateway: per-model token totals in the admin usage history
 - **Type:** hardening (new data in an admin-only answer)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400; NIST AU-2.
