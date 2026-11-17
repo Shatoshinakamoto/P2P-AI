@@ -1,0 +1,16 @@
+PASS: a throw-away key on the gateway
+PASS: the node attached and serves the model
+PASS: refused when the project is set to this computer only
+PASS: project, upload, copy to the node, tool list, run and collection happen in order
+PASS: the run asked for the file tools and run_tests the gateway offers, never run_command
+PASS: only the three tracked files without secrets were sent (not .env)
+PASS: TandemForge approved the write and run_tests
+PASS: the project's tests passed in the node's sandbox after the fix
+PASS: the change set holds the fix
+PASS: the user's project is unchanged (review first)
+PASS: the mission counted against the connection's caps
+PASS: a follow-up mission reuses the gateway project
+PASS: clean-up deletes the gateway project after a day
+{"passed": 11, "failed": 0}
+PASS: the project's .env value is not in any file the gateway stored
+SUMMARY: 14 passed, 0 failed

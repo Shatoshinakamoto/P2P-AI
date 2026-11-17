@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bandit -ll scripts/tandemforge_gateway_mission_e2e.py
