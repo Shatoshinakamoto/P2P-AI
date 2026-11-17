@@ -84,6 +84,14 @@ function mock(optionsText) {
         case "check_host": return { docker: "29.9.2", ollama: "0.40.16" };
         case "load_options": return optionsText;
         case "current_setup": return null;
+        // "Sign-ins and keys" (2026-11-17): plain items, a showable secret, a missing one and a never-shown key.
+        case "setup_details": return { set_up: true, secrets_dir: "D:\\P2P-AI\\deploy\\volunteer\\secrets", items: [
+          { label: "Website", value: "http://localhost:3000", note: "This computer only.", secret: "", present: false, showable: false },
+          { label: "Website admin e-mail", value: "<i>admin</i>@example.org", note: "", secret: "", present: false, showable: false },
+          { label: "Website admin password", value: "", note: "Sign in with it.", secret: "website_admin_password", present: true, showable: true },
+          { label: "Windows VM password", value: "", note: "", secret: "windows_password", present: false, showable: true },
+          { label: "Gateway signing key", value: "", note: "", secret: "signing_key", present: true, showable: false }] };
+        case "reveal_secret": return args.name === "website_admin_password" ? "Pw_<b>x</b>-1" : (() => { throw "not shown"; })();
         case "preview_command": return ["--role", args.request.role, "--web", "docs"];
         case "import_join": return { "gateway-url": "https://gw.example.org:8090", pin: "ab".repeat(32) };
         case "run_setup": {
@@ -238,6 +246,7 @@ const check = async (name, fn) => {
 
 for (const scheme of ["light", "dark"]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, deviceScaleFactor: 1 });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
   const page = await ctx.newPage();
   const violations = [];
   const errors = [];
@@ -307,6 +316,25 @@ for (const scheme of ["light", "dark"]) {
     const c = (await calls()).filter((x) => x.cmd === "compose").at(-1);
     assert.equal(c.args.action, "start");
     assert.equal(c.args.onLine, "channel", "Start uses the streaming channel");
+  });
+  await check(`${scheme}: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)`, async () => {
+    const list = page.getByRole("list", { name: "Sign-ins and keys" });
+    await list.getByText("<i>admin</i>@example.org").waitFor(); // text, not markup (CWE-79)
+    assert.ok(!(await calls()).some((c) => c.cmd === "reveal_secret"), "no secret is read before Show");
+    assert.equal(await page.getByText("Pw_<b>x</b>-1").count(), 0);
+    await page.getByRole("button", { name: "Show Website admin password" }).click();
+    await page.getByText("Pw_<b>x</b>-1").waitFor();
+    assert.equal(await page.locator("main b, main i").count(), 0);
+    await page.getByRole("button", { name: "Hide Website admin password" }).click();
+    assert.equal(await page.getByText("Pw_<b>x</b>-1").count(), 0, "Hide drops the value");
+    await page.getByRole("button", { name: "Copy Website admin password" }).click();
+    await page.getByText("Website admin password copied.", { exact: false }).waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "Pw_<b>x</b>-1");
+    await list.getByText("not made yet: run Set up").waitFor();
+    await list.getByText("never shown").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Show Gateway signing key" }).count(), 0);
+    assert.ok((await calls()).filter((c) => c.cmd === "reveal_secret").every((c) => c.args.name === "website_admin_password"));
+    if (scheme === "light") await page.screenshot({ path: join(shots, "signins-light.png"), fullPage: true });
   });
   await check(`${scheme}: Status with nothing running says so`, async () => {
     await page.getByRole("button", { name: "Status", exact: true }).click();

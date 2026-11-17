@@ -1,0 +1,11 @@
+id: 2026-11-17_084109Z_desktop_63c480c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 19.9
+commit: 63c480ce7d967e3d97b048f147ac5facd9b00e33
+machine: cloud

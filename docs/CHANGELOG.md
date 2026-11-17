@@ -1,3 +1,17 @@
+## 2026-11-17 - Desktop app: Sign-ins and keys; Open keeps the website and Windows choices
+
+Pheonix's ask of 2026-11-17: the values the setup makes, such as the website admin e-mail and password, should be visible in the desktop app. Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Setup page, **Sign-ins and keys**: the website address and admin e-mail, gateway API, id and address for nodes, node name and models, Windows VM user, and the secrets setup made (website admin password, gateway admin key, node enrollment token, Windows VM password) masked until **Show**, with **Copy**. The signing key and website data key are listed as never shown.
+- Core module `setup_info.rs`; Rust commands `setup_details` and `reveal_secret` (46 in all).
+
+### Fixed
+- Open read back only seven settings, so an existing setup's Website box, its admin e-mail and the Windows VM choices showed as defaults and Set up again with Replace dropped them. They now come back from `.env` (`COMPOSE_FILE`, `WEBSITE_ADMIN_EMAIL`, `P2P_WINDOWS_*`).
+
+### Tests
+- Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 
 ### Added

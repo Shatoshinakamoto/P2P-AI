@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-four commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these forty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -36,7 +36,8 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, control, current, experimental_control, federation, gwsettings, host, insight,
-    issue, keys, node_local, observe, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    issue, keys, node_local, observe, setup_info, Admin, Attached, Catalog, Current, JoinFile,
+    KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -196,6 +197,40 @@ fn current_setup(dir: String) -> Result<Option<Current>, String> {
     }
     let text = std::fs::read_to_string(&env).map_err(|_| ".env cannot be read".to_string())?;
     Ok(current::from_env(&catalog(&d)?, &text))
+}
+
+/// What setup made for this folder: addresses, the website admin e-mail, names, and which secret files exist (Setup
+/// page, "Sign-ins and keys"). No secret value is in the answer (core setup_info.rs, CWE-200).
+///
+/// Security: `.env` is read like in `current_setup` (regular file, at most 64 KB; CWE-59, CWE-400); secret files are
+/// only checked for existence, by fixed names.
+#[tauri::command]
+fn setup_details(dir: String) -> Result<setup_info::SetupInfo, String> {
+    let d = setup_dir(&dir)?;
+    let env = d.join(".env");
+    let text = match std::fs::symlink_metadata(&env) {
+        Ok(m) if m.is_file() && m.len() <= 64 << 10 => {
+            std::fs::read_to_string(&env).unwrap_or_default()
+        }
+        _ => String::new(),
+    };
+    let secrets = d.join("secrets");
+    Ok(setup_info::summary(
+        &text,
+        &secrets.display().to_string(),
+        |id| std::fs::symlink_metadata(secrets.join(id)).is_ok_and(|m| m.is_file()),
+    ))
+}
+
+/// One secret of this setup, for Show or Copy on the Setup page, when the person pressed one of them.
+///
+/// Security: `name` must be one of the fixed showable ids in core setup_info.rs (never a path, CWE-22); the file must
+/// be a plain, small, printable file (CWE-59, CWE-400); the error never holds the value (CWE-209). The page keeps the
+/// value only while shown and hides it again after 30 seconds.
+#[tauri::command]
+fn reveal_secret(dir: String, name: String) -> Result<String, String> {
+    let d = setup_dir(&dir)?;
+    setup_info::read_secret(&d, &name).map_err(|e| e.to_string())
 }
 
 /// What this computer has: Docker's engine version and a local Ollama's version (None when missing or stopped).
@@ -1214,6 +1249,8 @@ fn main() {
             experimental_switch,
             local_node,
             node_activity,
+            setup_details,
+            reveal_secret,
             gateway_settings,
             gateway_explain,
             check_settings
