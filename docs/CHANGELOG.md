@@ -1,3 +1,9 @@
+## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
+
+### Tests
+- Windows PC, real setup from main 4a3de497 (node plus gateway, llama3.2:1b, website): Sign-ins and keys, the website read back on Open, Models and Activity, 5 of 5 ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); build ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
+- Found while testing: back-to-back chat requests can fail with 502 when the node accepts a job after the gateway's 5 s wait (the node took 9.4 s); handed to the real-model and soak test thread.
+
 ## 2026-11-17 - Universal accounts design (ADR-030, accepted)
 
 Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, the IDE and TandemForge (2026-11-17).

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9e6d3f677575281658d252636d5d3a5e621ca663495e0dc9f7122cb2bcdee87",
+   "size": 1677
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4816d40d67a5bedc83fe4270079136f3266722922cf1ce9429209ab908a605c1",
+   "size": 128
+  },
+  "logs/dk21.txt": {
+   "sha256": "8e17ac939fa56750ad68ecd8adf5ea459a3153a8855dfa4901b666237bc1365e",
+   "size": 41554
+  },
+  "results/summary.txt": {
+   "sha256": "bbc0d7f6d30b24d3877936564c218c23507023449c76c9632675a29120badaed",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83c06eea50263ca350dafe70359def99708978216de5d5e732610769c6e53861",
+  "run_id": "2026-11-17_085129Z_tandemforge_5234ad3"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#554",
+  "collected_utc": "2026-11-17T08:57:19Z",
+  "commit": "4a3de497",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:57:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085719Z_desktop_4a3de49",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop thread, Pheonix's env visibility ask",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

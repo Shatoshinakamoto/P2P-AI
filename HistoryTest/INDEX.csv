@@ -1025,3 +1025,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084638Z_node-python_24eb9fd,2026-11-17T08:46:38Z,node-python,24eb9fd,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit and Semgrep on the Python node delta change and its e2e script
 2026-11-17_084755Z_reach_26eb878,2026-11-17T08:47:55Z,reach,26eb878,claude/project-thread-vldxj2,cloud container,pass,9,0,0,"Phase 4 router mapping: Go unit tests with the race detector, vet, gofmt and govulncheck (Nodes Go module), after the br"
 2026-11-17_085129Z_tandemforge_5234ad3,2026-11-17T08:51:29Z,tandemforge,5234ad3,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)
+2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
+2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
