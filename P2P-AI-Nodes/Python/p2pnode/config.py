@@ -2,7 +2,7 @@
 import json
 import os
 
-from . import netpolicy, selftrain
+from . import netpolicy, reach, selftrain
 
 VERSION = "0.1.0"
 MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
@@ -28,6 +28,9 @@ DEFAULTS = {
     "status_listen": "127.0.0.1:8081", "hardware": {"cpu_cores": 0, "ram_gb": 0, "gpus": []},
     # Idle-time self-training (selftrain.py, ADR-023): the operator's opt-in with its caps; off by default.
     "self_training": selftrain.DEFAULTS,
+    # The node's own relay dial (reach.py, ADR-026 phase 2b): relays for a gateway_url that is a relay name; off when
+    # empty. Replaces a separate `p2preach dial` process and gateway_dial.
+    "reach": reach.DEFAULTS,
 }
 
 
@@ -128,6 +131,17 @@ def validate(cfg):
             raise ConfigError("gateway_dial must be empty when discovery is auto")
         if not cfg["gateway_url"].startswith("https://"):
             raise ConfigError("gateway_dial needs an https:// gateway_url")
+    try:
+        # SECURITY: relay URLs are allow-listed https URLs to public hosts (CWE-918), only for a relay-name gateway_url
+        # (CWE-441); TLS to the relay is verified and the node's own TLS runs end to end inside (reach.py, CWE-295).
+        cfg["reach"] = reach.validate(cfg["reach"], cfg["gateway_url"])
+    except reach.ReachError as e:
+        raise ConfigError(str(e)) from e
+    if cfg["reach"]["relays"]:
+        if auto:
+            raise ConfigError("reach.relays must be empty when discovery is auto")
+        if gd:
+            raise ConfigError("use reach.relays or gateway_dial, not both")
     s = cfg["sandbox_socket"]
     # SECURITY: the p2psandbox runner's Unix socket (docs/features/sandbox-runner.md). Empty (default) refuses every
     # run_job (NIST CM-7). An absolute path of at most 100 bytes (the sun_path limit), normalised, so a relative path

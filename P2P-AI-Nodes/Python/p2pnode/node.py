@@ -28,7 +28,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval, workspace
+from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -61,7 +61,13 @@ class Node:
         self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
         self.ollama = ollama or OllamaClient(cfg["ollama_url"], allow_remote=cfg["ollama_allow_remote"])
         # gateway_dial: a loopback forwarder (p2preach dial) for a gateway behind NAT; TLS stays end to end (config.py).
-        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None)
+        dial = parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None
+        # reach.relays: the same forwarder in-process (reach.py, ADR-026 phase 2b), so no p2preach binary is needed.
+        # SECURITY: loopback only, fixed gateway id and port; TLS to the gateway is still end to end (CWE-441, CWE-295).
+        self.reach = reach.RelayForwarder.from_config(cfg["gateway_url"], cfg.get("reach") or {})
+        if self.reach is not None:
+            dial = self.reach.start()
+        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=dial)
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
         # Sent only on hello; never logged (CWE-532).
@@ -1018,6 +1024,8 @@ class Node:
                 continue
             self.stop.wait(max(0.0, interval - elapsed))
         self.drained = self._drain()
+        if self.reach is not None:
+            self.reach.stop()  # no new relayed connections after shutdown
         return 0
 
     def shutdown(self):
