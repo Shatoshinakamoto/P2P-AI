@@ -7166,11 +7166,11 @@ also limit them to listed networks. Every change is written to the audit log.
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
 | `GET` | `/v1/status` | admin | Build info, clusters, every node with state, devices, resident models, speed and failure rate | [gateway-scheduler.md](docs/features/gateway-scheduler.md) |
-| `POST` | `/v1/admin/keys` | admin | Create a key `{name, role?, monthly_token_cap?, rps?, models?, min_trust?}`; `role` is `user` (default), `admin` or `monitor` (read-only federation hub routes, [federation-hub.md](docs/features/federation-hub.md) 2.6); the secret is shown once | [per-user-gateway-keys.md](docs/features/per-user-gateway-keys.md) |
+| `POST` | `/v1/admin/keys` | admin or `key_issuer` | Create a key `{name, role?, monthly_token_cap?, rps?, models?, min_trust?}`; `role` is `user` (default), `admin`, `monitor` (read-only federation hub routes, [federation-hub.md](docs/features/federation-hub.md) 2.6) or `key_issuer` (Go gateway: may only create `user` keys and delete the ones it created; its keys carry `issuer`); a `key_issuer` key may ask only for `user` (403 otherwise, 429 above 5 per second); the secret is shown once | [per-user-gateway-keys.md](docs/features/per-user-gateway-keys.md) |
 | `PATCH` | `/v1/admin/keys/{id}` | admin | **Go gateway only.** Change a user key's limits in place: `{monthly_token_cap?, min_trust?}` (a whole number from 0 up or `null` for the default cap; `private`, `trusted`, `public` or `""` for the default level). Any other field is refused with 400; admin and monitor keys and `admin-root` are refused; the id, secret and usage stay. Answers the key's public record (desktop app redesign R2) | [per-user-gateway-keys.md](docs/features/per-user-gateway-keys.md) |
 | `GET` | `/v1/admin/keys` | admin | List keys (never the secrets) | |
 | `GET` | `/v1/admin/agents/runs?limit=N` | admin | **Go gateway only** (2026-11-17). Every key's agent runs, newest first (`limit` 1 to 1000, default 200): state, key id, model, step counts, approvals waiting, timestamps, plus `states` (counts) and `waiting_approval`. Never a run's result or a tool call's arguments. 404 when `AGENT_RUNS` is off; 400 for a bad `limit` (desktop app Agent runs page) | [agent-runs.md](docs/features/agent-runs.md) |
-| `DELETE` | `/v1/admin/keys/{id}` | admin | Revoke a key; answers what data the key still holds | |
+| `DELETE` | `/v1/admin/keys/{id}` | admin or `key_issuer` | Revoke a key; answers what data the key still holds. A `key_issuer` key may revoke only the `user` keys it created; any other id answers 404 | |
 | `GET` | `/v1/admin/keys/{id}/data` | admin | What a key (also a deleted one, or `admin-root`) holds: uploads, files, artifacts, projects, memberships | [retention-and-data-deletion.md](docs/features/retention-and-data-deletion.md) |
 | `DELETE` | `/v1/admin/keys/{id}/data` | admin | Delete all of it | |
 | `GET` | `/v1/admin/projects` | admin | Every project's metadata, `?owner=&orphaned=1&limit=&offset=` | |
@@ -24848,8 +24848,8 @@ Rules:
 #### Modes (`GATEWAY_PER_USER_KEYS`, Compose `WEB_GATEWAY_PER_USER_KEYS`)
 | Value | Behaviour |
 |---|---|
-| `auto` (default) | On when `GATEWAY_ADMIN_KEY` and a valid data key are both set; otherwise the shared `GATEWAY_API_KEY`. |
-| `true` | Required. If the admin key or data key is missing, chat returns 503 and the log says why. Recommended for production. Any unrecognised value also means `true`, so a typo cannot quietly turn isolation off. |
+| `auto` (default) | On when an issuing key (`GATEWAY_KEY_ISSUER_KEY` or `GATEWAY_ADMIN_KEY`) and a valid data key are both set; otherwise the shared `GATEWAY_API_KEY`. |
+| `true` | Required. If the issuing key or data key is missing, chat returns 503 and the log says why. Recommended for production. Any unrecognised value also means `true`, so a typo cannot quietly turn isolation off. |
 | `false` | Always the shared key (single-tenant, legacy, `scripts/compose-smoke.py`). |
 
 ### How it is secure
@@ -24862,6 +24862,7 @@ Rules:
 | Disabled user keeps a working key | Row deleted at once and gateway delete retried; trigger queues every removed key | NIST AC-2(3), CWE-613, CWE-459 |
 | Silent fallback to the shared key | Required mode fails closed with 502/503; the shared key is never used for a user in per-user mode | CWE-636 |
 | Privilege escalation | Issued keys are role `user` only | CWE-269 |
+| Web server compromise hands over the gateway | With `GATEWAY_KEY_ISSUER_KEY` the web app holds a `key_issuer` key instead of the admin key: the Go gateway lets it create only `user` keys and delete only the keys it created (others answer 404); every other route is 403; 5 requests/s per key | NIST AC-6, AC-3, CWE-269, CWE-639, CWE-770 |
 | Secrets in logs | Audit and console messages carry key ids and status codes only; a test checks the audit log for key-shaped strings | CWE-532, NIST AU-9 |
 | Gateway hammering | One retry on 401, one issuance per user at a time, 10 s admin-call timeout, revocation retries at most once a minute | CWE-400, CWE-307 |
 
@@ -24880,6 +24881,16 @@ These are engineering controls, not a compliance certification.
    docker compose --profile p2p-node up -d --build --wait gateway web
    ```
    `WEB_GATEWAY_API_KEY` is no longer needed for chat.
+   **Least privilege (Go gateway, recommended):** instead of handing the web app the admin key, create a
+   `key_issuer` key once and give it that:
+   ```bash
+   curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" -H 'Content-Type: application/json' \
+     -d '{"name":"web-app","role":"key_issuer"}' https://gateway.example.org/v1/admin/keys   # shows "key" once
+   export WEB_GATEWAY_KEY_ISSUER_KEY=p2p-...   # from your secrets manager; or GATEWAY_KEY_ISSUER_KEY_FILE
+   ```
+   Then leave `GATEWAY_ADMIN_KEY` out of the web service if you do not need its admin status and usage views.
+   Keys an admin created earlier are not the issuer's: the web app still revokes them through the admin key if
+   it has one; otherwise delete them on the gateway once.
 3. Check: after a user chats, `GET /api/users` (as a web admin) shows a `gatewayKey` id for them, and
    `GET /v1/admin/keys` on the gateway lists `web-user-<user id>` with role `user`.
 
@@ -44239,6 +44250,7 @@ In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix
 | `SIMULATED_PEERS` | bool | `true` | `false` disables | no | Demo peers in built-in mode. | Set `false` in production built-in mode. | not passed |
 | `GATEWAY_URL` | URL | empty | operator URL | no | Gateway mode when set. | Operator-set only (no SSRF, CWE-918). Use `https://` off-host. | fixed `http://gateway:8080` |
 | `GATEWAY_ADMIN_KEY` | **secret** | empty | gateway admin key | for per-user keys | Admin status/usage views; issues per-user gateway keys. | Server-side only, never sent to browsers. From a secrets manager. | `GATEWAY_ADMIN_KEY` |
+| `GATEWAY_KEY_ISSUER_KEY` | **secret** | empty | Go gateway key of role `key_issuer` (also `GATEWAY_KEY_ISSUER_KEY_FILE`) | no | Issues and revokes per-user gateway keys instead of the admin key. | **Recommended**: that key can only create `user` keys and delete the ones it created, so the web server does not need `GATEWAY_ADMIN_KEY` for per-user keys (NIST AC-6). Without the admin key the admin status and usage views stay empty. | `WEB_GATEWAY_KEY_ISSUER_KEY` |
 | `GATEWAY_API_KEY` | **secret** | empty | gateway `user` key | no | Shared service key: chat when per-user keys are off; model list. | Not needed with per-user keys (the admin key covers read-only calls). | `WEB_GATEWAY_API_KEY` |
 | `GATEWAY_ROUTING_MODE` | enum | empty | `""`, `climb`, `tiered` | no | Sent as `X-P2P-Mode`. | none | not passed |
 | `GATEWAY_PER_USER_KEYS` | enum | `auto` | `auto`, `true`, `false`; anything else = `true` | no | Per-user gateway keys ([features/per-user-gateway-keys.md](docs/features/per-user-gateway-keys.md)). | **`true` in production** (fail closed). `false` shares one key across all users. | `WEB_GATEWAY_PER_USER_KEYS` |
@@ -47012,7 +47024,11 @@ node enrollment with `ENROLL_TOKEN` and subsequent calls with the issued per-nod
 
 ### 2. Auth
 `Authorization: Bearer <key>` (or `x-api-key`). Keys are stored only as SHA-256 hashes. Roles: `admin`
-(unrestricted: no rate limit, no quota) and `user` (capped). Node endpoints accept the enroll token
+(unrestricted: no rate limit, no quota) and `user` (capped). **Go gateway** also has `monitor` (four federation hub
+read routes) and `key_issuer` (2026-11-17): `POST /v1/admin/keys` for role `user` only (the key records the issuer's
+id as `issuer`) and `DELETE /v1/admin/keys/{id}` for those keys only (any other id answers 404); every other route is
+403; 5 requests/s, burst 20, per issuer key. Only an admin can create one. The other three gateways refuse the role
+(400) until they add it. Node endpoints accept the enroll token
 (register) or a node token (heartbeat/deregister). All secret comparisons are constant-time or hash-lookups.
 **Go gateway:** a key may carry a model allow-list (`models` on create: names or `prefix*`, at most 64; none = every
 model; admin never limited). Listing and every inference route apply the same check, and a refused model answers 404
@@ -47052,7 +47068,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `POST /v1/admin/federation/leave` | admin | **Go gateway.** Leaves the federation at once: running federated requests are cancelled, the hub is told once (best effort), and `<FEDERATION_KEY_FILE>.left` keeps the gateway out after restarts until it is deleted. `{left, left_at}`; repeating it answers the same. 500 `leave_not_recorded` when the marker cannot be written (the link is still down until the restart). 404 when `FEDERATION=off` |
 | `POST /v1/admin/plans` | admin | **Go gateway.** `{model:{name, digest, layer_count}, stages:[{peer_id, device_index, layer_begin, layer_end}], ttl_s?}` → `{plan:{...}, plan_b64, plan_sha256, gateway_id, gateway_public_key_hex}`. Stages (2-64) must tile `[0, layer_count)`; `ttl_s` 30-3600, default 600; the gateway picks plan id, session id and nonce. `plan_b64` is the C++ `encode_plan` form. 400 with the reason for a bad plan, 404 when off |
 | `POST /v1/admin/rebalance` | admin | `{moved:[{node,from,to}]}` |
-| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin | create returns the secret once; body `{name, role?, monthly_token_cap?, rps?, models?}` (`models`: model allow-list, all four gateways). **Go gateway:** delete also returns `data_kept`, what the revoked key still holds |
+| `POST /v1/admin/keys` · `GET /v1/admin/keys` · `DELETE /v1/admin/keys/{id}` | admin (Go gateway: a `key_issuer` key may POST role `user` and DELETE the keys it created) | create returns the secret once; body `{name, role?, monthly_token_cap?, rps?, models?}` (`models`: model allow-list, all four gateways). **Go gateway:** delete also returns `data_kept`, what the revoked key still holds |
 | `GET /v1/admin/agents/runs?limit=N` | admin | **Go gateway only** (2026-11-17): every key's agent runs, newest first, `limit` 1..1000 (default 200, otherwise 400); each row is the run's public view plus `key_id`, with `states` counts and `waiting_approval`; never a result or tool arguments; 404 when `AGENT_RUNS` is off. The other three gateways answer 404 |
 | `PATCH /v1/admin/keys/{id}` | admin | **Go gateway only** (2026-11-17): change a user key's `monthly_token_cap` (whole number or `null` for the default) and `min_trust` (`private`, `trusted`, `public`, or `""` for the default) in place; any other field is 400; admin, monitor and `admin-root` keys are 400; unknown id 404. The other three gateways answer 404 or 405 until they add it |
 | `GET` · `DELETE /v1/admin/keys/{id}/data` | admin | **Go gateway.** What a key (also a deleted one) holds on this replica, or delete all of it: upload sessions, files, artifacts, owned projects, memberships. Delete answers `complete` and what it could not remove ([retention-and-data-deletion.md](docs/features/retention-and-data-deletion.md)) |
