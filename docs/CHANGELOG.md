@@ -9,6 +9,7 @@ signature; cosign-signed `SHA256SUMS` only.
   SBOM and build info; signed with the project cosign key; uploaded to a **draft** GitHub release with `gh`
   ([command](commands/release-app.md), [feature](features/desktop-installers.md)). Optional `--sign-thumbprint` for Authenticode later.
 - `deploy/Dockerfile.build.tauri-linux`: pinned, non-root build environment for the Linux packages.
+- `scripts/release-pc.ps1`: runs the build, sign, publish and upload stages on the Windows PC, reading the cosign passphrase and GHCR token with `Read-Host -AsSecureString` ([command](commands/release-pc.md)).
 - `scripts/third_party_notices.py`: deny-by-default licence gate and `THIRD-PARTY-NOTICES.txt`, now committed in
   `P2P-AI-Desktop/app/src-tauri/` and bundled into the app ([command](commands/third-party-notices.md)).
 - `release.py publish --platforms linux/amd64,linux/arm64`: multi-arch images with buildx, `cosign sign --recursive`, and

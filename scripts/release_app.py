@@ -181,7 +181,8 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path, work: Pat
     release.run(["docker", "build", "-f", str(ROOT / "deploy" / "Dockerfile.build.tauri-linux"), "-t", BUILDER_TAG,
                  str(ROOT)], capture=False, timeout=3600)
     archive = work / "src.tar"
-    release.run(["git", "archive", "--format=tar", "-o", str(archive), "HEAD"], cwd=repo)
+    # core.autocrlf=false: on Windows, git archive would otherwise write CRLF line endings into the Linux build tree.
+    release.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", "-o", str(archive), "HEAD"], cwd=repo)
     src = work / "src"
     src.mkdir()
     shutil.unpack_archive(str(archive), str(src))  # our own git archive: repository paths only
