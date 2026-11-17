@@ -82,8 +82,8 @@ func loadOrCreateSecret(path string, n int) ([]byte, error) {
 	}
 	defer f.Close()
 	// SECURITY: a key file others can read is refused (CWE-732).
-	if st, err := f.Stat(); err != nil || st.Mode().Perm()&0o077 != 0 {
-		return nil, fmt.Errorf("%s must be owner-only (chmod 600)", path)
+	if err := checkPrivateFile(f); err != nil {
+		return nil, err
 	}
 	raw := make([]byte, 256)
 	m, _ := f.Read(raw)

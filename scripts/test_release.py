@@ -186,7 +186,13 @@ class Products(unittest.TestCase):
         setup = (Path(R.__file__).resolve().parent.parent / "deploy/peer-node/setup.sh").read_text()
         choices = setup.split('case "$o" in base | ', 1)[1].split(")", 1)[0].split(" | ")
         for c in ["base", *choices]:
-            self.assertIn("P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_"), names.values(), c)
+            var = "P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_")
+            if c in R.SETUP_ONLY_SANDBOXES:
+                # Built locally by setup.sh, deliberately not published: must not appear in a release.
+                self.assertNotIn(var, names.values(), c)
+                continue
+            self.assertIn(var, names.values(), c)
+        self.assertTrue(set(R.SETUP_ONLY_SANDBOXES) <= set(choices), "SETUP_ONLY_SANDBOXES names a setup.sh choice")
 
     def test_peer_gateway_archive(self):
         ref = f"ghcr.io/o/p2p-ai-gateway@{DIGEST}"

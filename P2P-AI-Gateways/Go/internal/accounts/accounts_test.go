@@ -670,32 +670,32 @@ func TestStoreFiles(t *testing.T) {
 	if err != nil || st.accounts[id] == nil || st.byDigest[digest(rt)] == nil {
 		t.Fatalf("reload: %v", err)
 	}
+	// Owner-only: 0600/0700 on POSIX, a DACL for only the user, SYSTEM and Administrators on Windows.
+	assertPrivate(t, f.dir)
 	for _, name := range []string{"accounts.json", "signing.key", "pairwise.key"} {
-		info, _ := os.Stat(filepath.Join(f.dir, name))
-		if info.Mode().Perm() != 0o600 {
-			t.Fatalf("%s mode %v", name, info.Mode().Perm())
-		}
+		assertPrivate(t, filepath.Join(f.dir, name))
 	}
 	// Loose permissions and damage stop start-up.
-	_ = os.Chmod(filepath.Join(f.dir, "accounts.json"), 0o644)
+	loosen(t, filepath.Join(f.dir, "accounts.json"))
 	if _, err := OpenStore(f.dir); err == nil {
 		t.Fatal("0644 state file accepted")
 	}
-	_ = os.Chmod(filepath.Join(f.dir, "accounts.json"), 0o600)
+	tighten(t, filepath.Join(f.dir, "accounts.json"))
 	_ = os.WriteFile(filepath.Join(f.dir, "accounts.json"), []byte(`{"version":1,"accounts":[],"sessions":[],"revocations":[],"admin":true}`), 0o600)
 	if _, err := OpenStore(f.dir); err == nil {
 		t.Fatal("unknown field accepted")
 	}
-	_ = os.Chmod(filepath.Join(f.dir, "signing.key"), 0o644)
+	loosen(t, filepath.Join(f.dir, "signing.key"))
 	if _, err := LoadOrCreateKeys(f.dir); err == nil {
 		t.Fatal("0644 key accepted")
 	}
 	loose := filepath.Join(t.TempDir(), "loose")
-	_ = os.Mkdir(loose, 0o755)
+	_ = os.Mkdir(loose, 0o700)
+	loosen(t, loose)
 	if _, err := OpenStore(loose); err == nil {
 		t.Fatal("0755 data dir accepted")
 	}
-	_ = os.Chmod(loose, 0o700)
+	tighten(t, loose)
 	kf := filepath.Join(loose, "admin.key")
 	_ = os.WriteFile(kf, []byte("short\n"), 0o600)
 	if _, err := LoadAdminKey(kf); err == nil {
@@ -705,7 +705,7 @@ func TestStoreFiles(t *testing.T) {
 	if k, err := LoadAdminKey(kf); err != nil || k != adminKey {
 		t.Fatal("good admin key refused")
 	}
-	_ = os.Chmod(kf, 0o644)
+	loosen(t, kf)
 	if _, err := LoadAdminKey(kf); err == nil {
 		t.Fatal("0644 admin key")
 	}

@@ -6,7 +6,7 @@
 // Trust boundary: the data directory must be owner-only; the file is checked on load and a damaged
 // or loosely permitted file stops start-up instead of silently dropping accounts (fail closed, CWE-636).
 // Security controls:
-//   - Files 0600 in a 0700 directory, written to a temporary file then renamed, so a crash never
+//   - Files 0600 in a 0700 directory (an owner-only DACL on Windows, perms.go), written to a temporary file then renamed, so a crash never
 //     leaves half a file (NIST SC-28, CWE-732, CWE-367).
 //   - Refresh tokens are kept only as SHA-256 digests; a stolen file does not hand out sessions
 //     (CWE-256, CWE-312). Passwords only as PBKDF2 hashes (password.go).
@@ -83,24 +83,6 @@ type Store struct {
 	revoked  []Revocation
 }
 
-// CheckPrivateDir refuses a data directory that others can read or write (CWE-732).
-func CheckPrivateDir(dir string) error {
-	st, err := os.Stat(dir)
-	if errors.Is(err, os.ErrNotExist) {
-		return os.MkdirAll(dir, 0o700)
-	}
-	if err != nil {
-		return err
-	}
-	if !st.IsDir() {
-		return fmt.Errorf("%s is not a directory", dir)
-	}
-	if st.Mode().Perm()&0o077 != 0 {
-		return fmt.Errorf("%s must be owner-only (chmod 700)", dir)
-	}
-	return nil
-}
-
 // OpenStore loads (or creates) the state file in dir.
 func OpenStore(dir string) (*Store, error) {
 	if err := CheckPrivateDir(dir); err != nil {
@@ -117,8 +99,8 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	defer f.Close()
 	// SECURITY: check the permissions of the opened file, not the path, to avoid a TOCTOU swap (CWE-367).
-	if st, err := f.Stat(); err != nil || st.Mode().Perm()&0o077 != 0 {
-		return nil, fmt.Errorf("%s must be owner-only (chmod 600)", s.path)
+	if err := checkPrivateFile(f); err != nil {
+		return nil, err
 	}
 	var st state
 	dec := json.NewDecoder(f)
@@ -179,7 +161,8 @@ func writeFileAtomic(path string, data []byte) error {
 	}
 	name := tmp.Name()
 	defer os.Remove(name) // no-op after a successful rename
-	if err := tmp.Chmod(0o600); err != nil {
+	// SECURITY: owner-only before any secret byte is written (0600, or a protected DACL on Windows).
+	if err := restrictFile(tmp); err != nil {
 		tmp.Close()
 		return err
 	}
