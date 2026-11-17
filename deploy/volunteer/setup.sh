@@ -11,7 +11,8 @@
 # Guide: docs/features/volunteer-all-in-one.md. Every option: docs/commands/volunteer-setup.md.
 #
 # Synopsis:
-#   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off]
+#   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|
+#       dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off]
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
 #       [--docker-tests] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N]]
@@ -100,7 +101,9 @@ Sets up and starts the all-in-one volunteer stack in deploy/volunteer (EXPERIMEN
 Default: node + its own volunteer gateway on this machine, one Linux environment, Ollama chosen for this host.
 
 What runs:
-  --linux KIND         Linux environment: base (default), dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, off
+  --linux KIND         Linux environment: base (default), dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604,
+                       dev-data-debian12, dev-systems-debian12, dev-web-debian12, desktop-commander-debian12,
+                       dev-all-debian12 (everything in one image, about 5 GB), off
   --web MODE           web tools: off (default), docs (documentation sites only), open (any public site)
   --browser            with --web: a headless browser in the web runner for web_browse (Playwright MCP,
                        Chromium; about 1 GB of memory)
@@ -254,7 +257,7 @@ if [ "$role" = gateway ]; then
         || die 1 "--role gateway needs --public-host (the DNS name or IPv4 address nodes will connect to) or --relay"
     linux="off" serve_nodes=1
 fi
-case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or off" ;; esac
+case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-data-debian12, dev-systems-debian12, dev-web-debian12, desktop-commander-debian12, dev-all-debian12 or off" ;; esac
 case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
 # SECURITY: the browser exists only inside the web runner, behind the egress proxy (fail closed).
 [ "$browser" = 1 ] && [ "$web" = off ] && die 1 "--browser needs --web docs or --web open"

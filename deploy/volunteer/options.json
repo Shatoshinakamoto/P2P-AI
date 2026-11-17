@@ -556,7 +556,7 @@
       "group": "environments",
       "default": "base",
       "label": "Linux environment",
-      "hint": "The sandbox where code jobs run: a hardened container with no network, a non-root user and a read-only root. The dev-core images add compilers and tools (1 to 3 GB each).",
+      "hint": "Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB).",
       "choices": [
         {
           "value": "base",
@@ -573,6 +573,26 @@
         {
           "value": "dev-core-ubuntu2604",
           "label": "Developer tools, Ubuntu 26.04"
+        },
+        {
+          "value": "dev-data-debian12",
+          "label": "Data tools (numpy, pandas, pyarrow), Debian 12"
+        },
+        {
+          "value": "dev-systems-debian12",
+          "label": "Compiled languages (Go, Rust, clang, cmake), Debian 12"
+        },
+        {
+          "value": "dev-web-debian12",
+          "label": "Web testing (Chromium, Playwright), Debian 12"
+        },
+        {
+          "value": "desktop-commander-debian12",
+          "label": "Desktop Commander MCP server, Debian 12"
+        },
+        {
+          "value": "dev-all-debian12",
+          "label": "Everything in one image (about 5 GB), Debian 12"
         },
         {
           "value": "off",

@@ -65,7 +65,7 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | The sandbox where code jobs run: a hardened container with no network, a non-root user and a read-only root. The dev-core images add compilers and tools (1 to 3 GB each). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
+| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
 | Docker compose tests | `--docker-tests` | off | on or off | **Experimental.** A broker starts tested compose stacks on this computer's Docker with no network and removes them afterwards. It is the one container that holds the Docker socket. **Opens:** A broker container gets this computer's Docker socket (no network, runs only signed tests). **Needs:** linux-engine, docker-26. Roles: both, node. |
 
 ## Internet tools
