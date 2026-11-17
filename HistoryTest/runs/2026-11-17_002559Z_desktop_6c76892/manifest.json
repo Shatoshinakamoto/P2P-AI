@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f05a9a698098cd2e42bc495c64c67ce6e6abe1183bd7715b9c210432f74be535",
+   "size": 2470
+  },
+  "artifacts/ui-smoke-shots/audit-dark.png": {
+   "sha256": "f131f6d3a4deb150b475febc348aa2c75299bec39c8126c90d66cf2bcde143c2",
+   "size": 90077
+  },
+  "artifacts/ui-smoke-shots/containers-light.png": {
+   "sha256": "244a696bd5727d738569b776f07718b34468bb84b6514b72628173852ac345a1",
+   "size": 123573
+  },
+  "artifacts/ui-smoke-shots/home-light.png": {
+   "sha256": "0533b23dc9f1e9c238c989d799ac8ac5d3b10e518d9d9fcf0cfdb1317d72c36b",
+   "size": 63472
+  },
+  "artifacts/ui-smoke-shots/keys-dark.png": {
+   "sha256": "53f8d8dbfecfd81e38642179f8a81c8448d1627bf96bc37b8ef56508362ea56e",
+   "size": 113870
+  },
+  "artifacts/ui-smoke-shots/nodes-dark.png": {
+   "sha256": "617a4784ea61944744f40735a9e7120f9475d9fb80d883baa4f1d9ffeb62a94a",
+   "size": 131098
+  },
+  "artifacts/ui-smoke-shots/nodes-light.png": {
+   "sha256": "cbc3c66088ce4ff259afa98933f99f9867387fc67448bf3909c35957f9c0c2b2",
+   "size": 129205
+  },
+  "artifacts/ui-smoke-shots/overview-dark.png": {
+   "sha256": "dc779c3da9e0ec75a07176891c40cf54d06dd07560a98d3debc7bdb029bb63f7",
+   "size": 112937
+  },
+  "artifacts/ui-smoke-shots/overview-light.png": {
+   "sha256": "d13fe8b652fb1f65145158df5bf4922fac0a5666e7ac8affba8e4a0d913e3378",
+   "size": 111572
+  },
+  "artifacts/ui-smoke-shots/setup-light.png": {
+   "sha256": "036d60dda42a0525c596c73b086cc95923d4b77f8e5547db03e32e7ebdca817a",
+   "size": 184798
+  },
+  "artifacts/ui-smoke-shots/tools-light.png": {
+   "sha256": "10830cc0fad4b98b9e393ff5930f3a934130194cbc5f6edb9524a1f394cbe71f",
+   "size": 114278
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c6f3bb9657fa43263497d722ac77843d6d8fbe79de09c7f88ab2524019ac707c",
+   "size": 126
+  },
+  "logs/core.txt": {
+   "sha256": "b538d1477110e5a80c6961bb82038b0e47aae0d4f4b2531d76fe5b7e3e605800",
+   "size": 3667
+  },
+  "logs/view.txt": {
+   "sha256": "a96d7b77ea58f1152066928f996392a53067bc517fc8e549f2e5beacc195ee59",
+   "size": 2372
+  },
+  "results/summary.txt": {
+   "sha256": "2ba61f21613b27327bb3bfb35e24be10ca2daf35c2f7585f28ca445f3ee521af",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1218e4409de2a38e0ac81a909c0d4897178eb08322e81f011db90342d31ace7",
+  "run_id": "2026-11-17_002559Z_gateway_6c76892"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-17T00:25:59Z",
+  "commit": "6c76892a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:25:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_002559Z_desktop_6c76892",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R2: Edit limits on API keys (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}

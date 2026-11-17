@@ -107,7 +107,7 @@ func (g *Gateway) embedInputs(ctx context.Context, key *APIKey, need Trust, mode
 			pt += EstimateTokens(s)
 		}
 	}
-	g.Keys.Record(key.ID, pt, 0)
+	g.Keys.RecordModel(key.ID, model, pt, 0)
 	return vecs, nil
 }
 

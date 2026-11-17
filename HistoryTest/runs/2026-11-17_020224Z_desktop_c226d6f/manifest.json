@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1cd3d3d12877fdacee156295da0c8a4a112547cd93c209f14edbc855d37d08c4",
+   "size": 2308
+  },
+  "artifacts/shots5/audit-dark.png": {
+   "sha256": "db137d16d089115de62b9f8a28ba4f0e91a1864139a8063a7522579e88a4bb1e",
+   "size": 92400
+  },
+  "artifacts/shots5/containers-light.png": {
+   "sha256": "80e9677251a8cba9c4e641adc5ae52f07bae8f1d9e274921ac389b7f41d8fde1",
+   "size": 125246
+  },
+  "artifacts/shots5/explain-light.png": {
+   "sha256": "9c1e04637213d01f62da15464171985396089ec0a10575e9ff55dd1d8ca01a8a",
+   "size": 121823
+  },
+  "artifacts/shots5/gwsettings-light.png": {
+   "sha256": "876b65d4da4f1f991706e557df6c5883c02d00d098893b0c7d813e70cf3871e0",
+   "size": 162489
+  },
+  "artifacts/shots5/home-light.png": {
+   "sha256": "83ea788f9f16dd9584062abee6863b42b7e57108407297bc9d6ce3ee75cf874d",
+   "size": 66018
+  },
+  "artifacts/shots5/keys-dark.png": {
+   "sha256": "13972a080d6c8e69ce0e39f39f97a294f361fdf12ffdfed6335e01c1ab679a7a",
+   "size": 116053
+  },
+  "artifacts/shots5/missions-dark.png": {
+   "sha256": "f5091d6fdadfc9e0d62a9a49c0497b3e385a6a5d05117f21c406040e050752a0",
+   "size": 105554
+  },
+  "artifacts/shots5/nodes-dark.png": {
+   "sha256": "043645e80a1ea55b58ce53ea62e34fc7eb384c38c54d1a982239f09a61cce65f",
+   "size": 133276
+  },
+  "artifacts/shots5/nodes-light.png": {
+   "sha256": "51761717bb5ccd28b58f21eb61cccf5d7cba0bfe25bc7a2db6842c04e7336e0c",
+   "size": 131429
+  },
+  "artifacts/shots5/overview-dark.png": {
+   "sha256": "d1f3b38d3a155e64bdc7cde6b9751736062ffb1c81204a4f7406e5e60ce4e4f7",
+   "size": 115008
+  },
+  "artifacts/shots5/overview-light.png": {
+   "sha256": "fab5687b45a777da430a9e33761be5a2d3e47b28a71d8d67f339edf44303f741",
+   "size": 113650
+  },
+  "artifacts/shots5/setup-light.png": {
+   "sha256": "67270da3502278ebe0931e38a80ea264038fb7fcfa2322f958de10f462603206",
+   "size": 190919
+  },
+  "artifacts/shots5/tools-light.png": {
+   "sha256": "c0fcacf0908277e4d671ccea8fd93fe4259e51005e7ed4fe9d1ea7d83ea97490",
+   "size": 116783
+  },
+  "command.txt": {
+   "sha256": "665332d0fd6c05e89b692a34811f3422a2b6d91465c1de5292dfdce1310598f3",
+   "size": 263
+  },
+  "environment.md": {
+   "sha256": "11cce64354fcb3ae95f1de0ab8959ed610d0e7f6324c887f9ca61a033bdb5088",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7e991599bec7c89fc9fd4bf8037d0c52e7812ca7132f58b3ca84cedaf9e2d54a",
+   "size": 13442
+  },
+  "results/summary.txt": {
+   "sha256": "80658f45b195b4d03946116025c918962be2b1564f1c5fbf3a1153be93f93275",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02d087f7fdda330d641de10522e85c7ff41a6973bc959c52c4a8a2ffddde7936",
+  "run_id": "2026-11-17_020203Z_desktop_c226d6f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c226d6f24ef7322f5bc688412dfd5c1fdacd341c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:02:24Z",
+  "dirty": false,
+  "duration_s": 8.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020224Z_desktop_c226d6f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop view: tests, build, audit and UI smoke with Save to this setup and Agent runs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

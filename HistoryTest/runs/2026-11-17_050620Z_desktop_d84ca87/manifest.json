@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54b0a8fb0877d4bb437c131ed800c531c63505f0da5f3832483f4966f9451cad",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "68c21c7c5d57508e748e2fdcbac06990a3ff691a00fe688029ce0c70ea9f2b43",
+   "size": 340
+  },
+  "environment.md": {
+   "sha256": "230cf35556a40200c09526d3dd40870e1f9d58c5c4be920a8bcd2c50ce795444",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ccc37fd76dab2cf5390f3642356153947391cf1634a009fa45cfdafc64bbac8d",
+   "size": 1004
+  },
+  "results/summary.txt": {
+   "sha256": "17112cc463f85a6b5adbe71b4fbb03223984c688df16fc209913b692d168e7ef",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18bb3db92c4bbef28314496ac6fb5444e36179d044105a7011b779744ea53a18",
+  "run_id": "2026-11-17_044313Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #512",
+  "collected_utc": "",
+  "commit": "d84ca878fce3f4b8784e69a738ebc420b8f4b655",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:06:20Z",
+  "dirty": false,
+  "duration_s": 8.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_050620Z_desktop_d84ca87",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check before merging PR #512 (main merged in)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

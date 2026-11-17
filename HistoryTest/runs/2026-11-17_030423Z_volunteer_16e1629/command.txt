@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c sh deploy/volunteer/windows/fetch-toolkits.sh node deploy/volunteer/windows/toolkits.lock /tmp/tmp.kZhpilVppP/ok && sha256sum /tmp/tmp.kZhpilVppP/ok/*.msi && printf 'node 26.13.1 node-v26.13.1-x64.msi %064d https://nodejs.org/dist/v26.13.1/node-v26.13.1-x64.msi\n' 0 > /tmp/tmp.kZhpilVppP/bad.lock; sh deploy/volunteer/windows/fetch-toolkits.sh node /tmp/tmp.kZhpilVppP/bad.lock /tmp/tmp.kZhpilVppP/bad; echo "wrong-pin exit $? (expected 4)"; ls /tmp/tmp.kZhpilVppP/bad

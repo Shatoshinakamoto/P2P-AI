@@ -1,0 +1,11 @@
+id: 2026-11-17_002559Z_gateway_6c76892
+verdict: pass
+verdict_reason: every package ok
+passed: 775
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6c76892a
+machine: cloud

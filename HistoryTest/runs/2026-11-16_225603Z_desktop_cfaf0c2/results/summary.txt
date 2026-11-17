@@ -1,0 +1,11 @@
+id: 2026-11-16_225603Z_desktop_cfaf0c2
+verdict: pass
+verdict_reason: every step exited 0
+passed: 54
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cfaf0c21
+machine: pc

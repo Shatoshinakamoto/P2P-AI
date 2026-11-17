@@ -10,3 +10,5 @@
 **/.env
 deploy/.env
 HistoryTest
+# Gateway settings a volunteer saved with the desktop app stay on their machine, out of every image.
+**/gateway-settings.env

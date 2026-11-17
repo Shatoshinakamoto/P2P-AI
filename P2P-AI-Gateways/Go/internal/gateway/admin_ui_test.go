@@ -153,7 +153,7 @@ func TestConfigPresetsValidate(t *testing.T) {
 		if p.ID == "public" {
 			env["GATEWAY_METRICS_TOKEN"] = strings.Repeat("m", 64)
 		}
-		out, e := validateProposedConfig(Map{"env": env})
+		out, e := validateProposedConfig(Map{"env": env}, nil)
 		if e != nil || out["valid"] != true {
 			t.Fatalf("preset %s: %v %v", p.ID, out, e)
 		}
@@ -439,4 +439,54 @@ func TestAdminHistoryPersists(t *testing.T) {
 	}
 	e3 := setup(t, mod)
 	eq(t, e3.call("GET", "/v1/admin/audit", adminKey, nil).status, 200, "start with damaged file")
+}
+
+// Overlay mode (desktop app "Save to this setup"): a lone change is judged against this gateway's
+// own running environment, with the admin key read from its secret file as at start-up; a proposed
+// key wins over the base even when empty; a broken base fails closed; no secret is returned.
+func TestConfigValidateOverlay(t *testing.T) {
+	e := setup(t, nil)
+	dir := t.TempDir()
+	keyFile := filepath.Join(dir, "admin_key")
+	secret := strings.Repeat("s", 40)
+	if err := os.WriteFile(keyFile, []byte(secret+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GATEWAY_ADMIN_KEY", "")
+	t.Setenv("GATEWAY_ADMIN_KEY_FILE", keyFile)
+	t.Setenv("GATEWAY_IP_RATE_RPS", "5")
+	v := func(body Map) resp { return e.call("POST", "/v1/admin/config/validate", adminKey, body) }
+
+	// Without overlay a lone setting fails on the missing admin key (the old behaviour, unchanged).
+	r := v(Map{"env": Map{"GATEWAY_IP_RATE_RPS": "30"}})
+	eq(t, r.json["valid"], false, r.text)
+	// With overlay the running admin key (from its file) completes the set.
+	r = v(Map{"env": Map{"GATEWAY_IP_RATE_RPS": "30"}, "overlay": true})
+	eq(t, r.status, 200, r.text)
+	eq(t, r.json["valid"], true, r.text)
+	if strings.Contains(r.text, secret) {
+		t.Fatal("the running secret leaked into the answer")
+	}
+	// A bad proposed value still fails, named by key.
+	r = v(Map{"env": Map{"GATEWAY_IP_RATE_RPS": "-1"}, "overlay": true})
+	eq(t, r.json["valid"], false, r.text)
+	eq(t, r.json["key"], "GATEWAY_IP_RATE_RPS", r.text)
+	// A proposed empty admin key overrides the base: the removal is checked as a removal.
+	r = v(Map{"env": Map{"GATEWAY_ADMIN_KEY": ""}, "overlay": true})
+	eq(t, r.json["valid"], false, r.text)
+	// overlay must be a real boolean; anything else is the standalone check.
+	r = v(Map{"env": Map{"GATEWAY_IP_RATE_RPS": "30"}, "overlay": "true"})
+	eq(t, r.json["valid"], false, r.text)
+	// A base whose secret file is unreadable fails closed without saying which path.
+	t.Setenv("GATEWAY_ADMIN_KEY_FILE", filepath.Join(dir, "missing"))
+	r = v(Map{"env": Map{"GATEWAY_IP_RATE_RPS": "30"}, "overlay": true})
+	eq(t, r.json["valid"], false, r.text)
+	if strings.Contains(r.text, dir) {
+		t.Fatal("the base's file path leaked into the answer")
+	}
+	// A user key is refused as before.
+	r = e.call("POST", "/v1/admin/config/validate", "", Map{"env": Map{}, "overlay": true})
+	if r.status != 401 && r.status != 403 {
+		t.Fatalf("no key: %d", r.status)
+	}
 }

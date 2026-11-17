@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c271a96796edadbb3c1e0d70000275fe7d6b953472edc50417925888646c235a",
+   "size": 2253
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5251e05bc6e78ead5b49983db0721418981643e7c1342573773f55e466cc471a",
+   "size": 151
+  },
+  "logs/dk8.txt": {
+   "sha256": "6f2c21ec4ab2b0daf4d316f92b4f5f2e315733548f90047a2aa413fa50859e73",
+   "size": 37631
+  },
+  "results/summary.txt": {
+   "sha256": "bf157abb29864e348b5f3d84aaac26aaa85ea50fadf36598418396b46d91f105",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58f66168d754437be9949cc9b0e98536242133e8035e6caa1ba197261a558572",
+  "run_id": "2026-11-16_225735Z_desktop_cfaf0c2-2"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-16T23:03:55Z",
+  "commit": "cfaf0c21",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:56:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_225603Z_desktop_cfaf0c2",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 54,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\dk8.txt (collected 2026-11-16 ~23:05Z)",
+  "title": "Desktop app R2: full PC build, checks and release exe",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}

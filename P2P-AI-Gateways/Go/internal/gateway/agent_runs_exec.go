@@ -708,7 +708,7 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 	if k == 0 {
 		k = EstimateTokens(contentOf(msg))
 	}
-	g.Keys.Record(key.ID, p, k)
+	g.Keys.RecordModel(key.ID, model, p, k)
 	g.setJobState(j, "done")
 	return res, j.ID, p, k, nil
 }

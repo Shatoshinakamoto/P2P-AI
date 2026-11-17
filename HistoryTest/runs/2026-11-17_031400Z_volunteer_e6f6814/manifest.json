@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "502a58b90fac78e426ba73f8607ad5bf5989d25097a5f28b72b5ef25071eb6bc",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "182bf0995d2bdbdd4533bb3c707cc6b1edcf4c2e3735cea30bc6b72400efbb2e",
+   "size": 35
+  },
+  "environment.md": {
+   "sha256": "76b61446525971d7ccdb47898d4df2d1e30309419f375a894cb1defe1f9f4b7a",
+   "size": 130
+  },
+  "logs/dk18-toolkits.txt": {
+   "sha256": "a02ccfb04928809d823ab927316129d21181744b688f6bb169847266c9820a7b",
+   "size": 8453
+  },
+  "results/summary.txt": {
+   "sha256": "5ee76092b0603f708fdedee3fa4852a76e798c0d59d22732f8c3c98c36e99f8b",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c05181bdcfc25f535423d9255f6cb77e0bc08dbbcb2b42117a1ca8fc6a8720c5",
+  "run_id": "2026-11-17_032216Z_desktop_5c6ee41"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T03:23:22Z",
+  "commit": "e6f6814f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:14:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031400Z_volunteer_e6f6814",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC dk18: Windows toolkits stage build, all four downloaded and hash-checked",
+  "verdict": "pass",
+  "verdict_reason": "Windows VM toolkits after the dk17 fix"
+ },
+ "schema": 1
+}

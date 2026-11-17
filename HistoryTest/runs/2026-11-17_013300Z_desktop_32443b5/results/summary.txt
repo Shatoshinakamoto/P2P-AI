@@ -1,0 +1,11 @@
+id: 2026-11-17_013300Z_desktop_32443b5
+verdict: partial
+verdict_reason: three UI findings, fixed in the next commit; the fixes themselves were checked in the cloud, not yet in the PC window
+passed: 18
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 32443b5b
+machine: pc

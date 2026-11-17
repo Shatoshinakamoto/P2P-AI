@@ -190,7 +190,7 @@ func (g *Gateway) embeddings(w http.ResponseWriter, r *http.Request, ip string) 
 			pt += EstimateTokens(s)
 		}
 	}
-	g.Keys.Record(k.ID, pt, 0)
+	g.Keys.RecordModel(k.ID, q.Model, pt, 0)
 	switch q.API {
 	case "legacy":
 		return ok(w, Map{"embedding": vecs[0]})

@@ -628,6 +628,34 @@ func TestSharedAdminHistory(t *testing.T) {
 	if err != nil || len(win[hour].byKey) > usageKeysPerHr+2 || win[hour].byKey["other"] == 0 {
 		t.Fatalf("per-hour key limit: %v %v", err, win[hour])
 	}
+	// Per-model totals travel through Redis too, with odd names never read back (2026-11-17).
+	if err := a.gw.shared.AddUsage(map[int64]*usageBucket{hour: {tokens: 1, requests: 1, byKey: map[string]int64{"k": 1},
+		byModel: map[string]int64{"qwen2.5:7b": 40, "llama3.2:3b": 2}}}); err != nil {
+		t.Fatal(err)
+	}
+	mr.HSet(a.gw.shared.usageHistKey(hour)+":m", "k:<script>", "5")
+	win, err = a.gw.shared.UsageWindow(1)
+	if err != nil || win[hour].byModel["qwen2.5:7b"] != 40 || win[hour].byModel["llama3.2:3b"] != 2 || win[hour].byModel["<script>"] != 0 {
+		t.Fatalf("per-model history in Redis: %v %v", err, win[hour])
+	}
+	h := a.call("GET", "/v1/admin/usage/history?hours=1", adminKey, nil)
+	top := h.json["top_models"].([]any)
+	if len(top) < 2 || top[0].(map[string]any)["model"] != "qwen2.5:7b" || strings.Contains(h.text, "script") {
+		t.Fatalf("top models: %s", h.text)
+	}
+	// The per-hour model limit holds in Redis too (an hour of its own, so the planted field above does not count).
+	prev := hour - 3600
+	many2 := map[string]int64{}
+	for i := 0; i < usageModelsPerHr+5; i++ {
+		many2["m"+strconv.Itoa(i)] = 1
+	}
+	if err := a.gw.shared.AddUsage(map[int64]*usageBucket{prev: {tokens: 1, requests: 1, byKey: map[string]int64{"k": 1}, byModel: many2}}); err != nil {
+		t.Fatal(err)
+	}
+	win, err = a.gw.shared.UsageWindow(2)
+	if err != nil || len(win[prev].byModel) > usageModelsPerHr+2 || win[prev].byModel["other"] == 0 {
+		t.Fatalf("per-hour model limit: %v %v", err, win[prev])
+	}
 	// Redis gone: the page falls back to this replica's view.
 	mr.Close()
 	r := a.call("GET", "/v1/admin/audit", adminKey, nil)

@@ -5,13 +5,15 @@
 //! start `setup.sh` or `docker compose` with fixed argument lists. The Gateway view (phase 2) adds `issue_join`,
 //! which writes a join file for a volunteer, `nodes` and `set_approval`, which list, approve and revoke the nodes
 //! attached to this gateway, and `keys`, `create_key` and `delete_key`, which manage people's API keys, all through
-//! the gateway's admin API on 127.0.0.1.
+//! the gateway's admin API on 127.0.0.1. Redesign R2 adds read-only views: `containers` and `container_logs` (this
+//! setup's Compose project only) and `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools` and `gateway_models` (admin API reads); Start
+//! and Stop now stream their output to the live log like Set up.
 //!
 //! Trust boundaries: the webview (untrusted input to every command), the setup folder the person picks, join files
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fourteen commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -33,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, current, host, issue, keys, Admin, Attached, Catalog, Current, JoinFile, KeyRow,
-    Request,
+    build_args, control, current, gwsettings, host, insight, issue, keys, observe, Admin, Attached,
+    Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -427,6 +429,27 @@ async fn create_key(
     .map_err(|_| "making the key stopped unexpectedly".to_string())?
 }
 
+/// Changes one user key's monthly token cap (None: the gateway's default) and lowest node trust level ("" for the
+/// default) in place (redesign R2). The view asks first when the level becomes public.
+///
+/// Security: the core allow-lists the id, cap and level and sends only those two fields (CWE-20, CWE-915); the gateway
+/// refuses admin keys (NIST AC-6); the admin key stays in Rust (CWE-522).
+#[tauri::command]
+async fn update_key(
+    dir: String,
+    id: String,
+    cap: Option<i64>,
+    trust: String,
+) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        keys::update(&a, &id, cap, &trust).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "changing the key stopped unexpectedly".to_string())?
+}
+
 /// Deletes one user key by id; the view asks first, because its owner is cut off at once.
 #[tauri::command]
 async fn delete_key(dir: String, id: String) -> Result<(), String> {
@@ -437,6 +460,49 @@ async fn delete_key(dir: String, id: String) -> Result<(), String> {
     })
     .await
     .map_err(|_| "deleting the key stopped unexpectedly".to_string())?
+}
+
+/// Runs a prepared program with no stdin, streams each masked output line to `on_line` (the live log) and returns
+/// the exit code and the masked tail. `what` names the program in errors ("setup", "Docker").
+///
+/// Security: both pipes are read at once so neither fills and blocks the program; every line passes `safe_output`
+/// before it leaves Rust (CWE-532) and lines and the kept tail are bounded (CWE-400). A send fails only when the
+/// window closed, and then the program still runs to its end. On Windows no console window opens.
+fn streamed(mut cmd: Command, on_line: Channel<String>, what: &str) -> Result<RunResult, String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        /// CREATE_NO_WINDOW from the Windows process creation flags.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| format!("{what} could not be started"))?;
+    let (out, err) = match (child.stdout.take(), child.stderr.take()) {
+        (Some(o), Some(e)) => (o, e),
+        _ => return Err(format!("{what} could not be started")),
+    };
+    let err_line = on_line.clone();
+    let err_reader = std::thread::spawn(move || {
+        pump(err, |l| {
+            let _ = err_line.send(l);
+        })
+    });
+    let mut all = pump(out, |l| {
+        let _ = on_line.send(l);
+    });
+    all.extend(err_reader.join().unwrap_or_default());
+    let status = child
+        .wait()
+        .map_err(|_| format!("{what} stopped unexpectedly"))?;
+    Ok(RunResult {
+        code: status.code(),
+        output: safe_output(&all),
+    })
 }
 
 /// Runs setup with the choices. On Windows through setup.ps1 (which runs setup.sh in Git Bash), elsewhere bash.
@@ -468,45 +534,9 @@ async fn run_setup(
         };
         // Setup asks nothing (every choice is an argument), so stdin is closed; a prompt would end, not hang.
         // On Windows, no console window: setup's output already reaches the app's own log, and a console popping up
-        // over the window looked like a second program (seen on the PC, 2026-11-16).
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            /// CREATE_NO_WINDOW from the Windows process creation flags.
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            cmd.creation_flags(CREATE_NO_WINDOW);
-        }
-        let mut child = cmd
-            .args(&args)
-            .current_dir(&d)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|_| "setup could not be started".to_string())?;
-        let (out, err) = match (child.stdout.take(), child.stderr.take()) {
-            (Some(o), Some(e)) => (o, e),
-            _ => return Err("setup could not be started".to_string()),
-        };
-        // Both streams are read at once, so neither pipe fills up and blocks setup. Lines go to the view as they
-        // come (the live log); a send fails only when the window closed, and then setup still runs to its end.
-        let err_line = on_line.clone();
-        let err_reader = std::thread::spawn(move || {
-            pump(err, |l| {
-                let _ = err_line.send(l);
-            })
-        });
-        let mut all = pump(out, |l| {
-            let _ = on_line.send(l);
-        });
-        all.extend(err_reader.join().unwrap_or_default());
-        let status = child
-            .wait()
-            .map_err(|_| "setup stopped unexpectedly".to_string())?;
-        Ok(RunResult {
-            code: status.code(),
-            output: safe_output(&all),
-        })
+        // over the window looked like a second program (seen on the PC, 2026-11-16); `streamed` sets that.
+        cmd.args(&args).current_dir(&d);
+        streamed(cmd, on_line, "setup")
     })
     .await
     .map_err(|_| "setup stopped unexpectedly".to_string())?
@@ -541,9 +571,27 @@ async fn status(dir: String) -> Result<RunResult, String> {
     .map_err(|_| "the status check stopped unexpectedly".to_string())?
 }
 
-/// Starts or stops this setup's containers (`docker compose up -d --wait` / `stop`), only our project.
+/// `docker compose -p p2p-volunteer` in the setup folder, with no console window on Windows.
+/// SECURITY: a fixed program and project; callers add only fixed or allow-listed arguments (CWE-78, CWE-88, NIST AC-6).
+fn compose_cmd(d: &Path) -> Command {
+    let mut cmd = Command::new("docker");
+    cmd.args(["compose", "-p", PROJECT]).current_dir(d);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd
+}
+
+/// Starts or stops this setup's containers (`docker compose up -d --wait` / `stop`), only our project. The output
+/// streams to the live log line by line (redesign R2), so a long first start shows its pulls as they happen.
 #[tauri::command]
-async fn compose(dir: String, action: String) -> Result<RunResult, String> {
+async fn compose(
+    dir: String,
+    action: String,
+    on_line: Channel<String>,
+) -> Result<RunResult, String> {
     let d = setup_dir(&dir)?;
     // SECURITY: an allow-list of two actions mapped to fixed arguments (CWE-20, CWE-78); never down -v.
     let verb: &[&str] = match action.as_str() {
@@ -553,21 +601,356 @@ async fn compose(dir: String, action: String) -> Result<RunResult, String> {
     };
     let verb: Vec<String> = verb.iter().map(|s| s.to_string()).collect();
     tauri::async_runtime::spawn_blocking(move || {
-        let out = Command::new("docker")
-            .args(["compose", "-p", PROJECT])
+        let mut cmd = Command::new("docker");
+        cmd.args(["compose", "-p", PROJECT])
             .args(&verb)
-            .current_dir(&d)
+            .current_dir(&d);
+        streamed(cmd, on_line, "Docker")
+    })
+    .await
+    .map_err(|_| "Docker stopped unexpectedly".to_string())?
+}
+
+/// Runs `cmd` and returns its stdout (at most `MAX_OUTPUT` bytes kept) when it exits 0; otherwise its masked stderr.
+fn output_ok(mut cmd: Command) -> Result<String, String> {
+    let out = cmd
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+    if !out.status.success() {
+        let e = safe_output(&out.stderr);
+        return Err(if e.trim().is_empty() {
+            "Docker could not answer; is Docker Desktop running?".into()
+        } else {
+            e.trim().chars().take(400).collect()
+        });
+    }
+    let start = out.stdout.len().saturating_sub(4 * MAX_OUTPUT);
+    Ok(String::from_utf8_lossy(&out.stdout[start..]).into_owned())
+}
+
+/// This setup's containers with state, health and image (Containers and logs page). Read-only.
+#[tauri::command]
+async fn containers(dir: String) -> Result<Vec<observe::ContainerRow>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = compose_cmd(&d);
+        cmd.args(["ps", "--all", "--format", "json"]);
+        output_ok(cmd).map(|o| observe::parse_ps(&o))
+    })
+    .await
+    .map_err(|_| "the container list stopped unexpectedly".to_string())?
+}
+
+/// The newest `lines` (10 to 2000) log lines of one service of this setup, with timestamps. Read-only.
+///
+/// Security: the service name must pass `observe::service_ok` (no leading '-', fixed alphabet) so it cannot become an
+/// option (CWE-88); only our Compose project is asked (NIST AC-6); output is masked and bounded (CWE-532, CWE-400).
+#[tauri::command]
+async fn container_logs(dir: String, service: String, lines: u32) -> Result<String, String> {
+    let d = setup_dir(&dir)?;
+    if !observe::service_ok(&service) {
+        return Err("that is not one of this setup's containers".into());
+    }
+    let tail = lines.clamp(10, 2000).to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = compose_cmd(&d);
+        cmd.args([
+            "logs",
+            "--no-color",
+            "--timestamps",
+            "--tail",
+            tail.as_str(),
+            service.as_str(),
+        ]);
+        // Compose writes container logs to stdout and its own errors to stderr; both are shown, masked.
+        let out = cmd
+            .stdin(Stdio::null())
             .output()
             .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
         let mut all = out.stdout;
         all.extend_from_slice(&out.stderr);
-        Ok(RunResult {
-            code: out.status.code(),
-            output: safe_output(&all),
-        })
+        Ok(safe_output(&all))
     })
     .await
-    .map_err(|_| "Docker stopped unexpectedly".to_string())?
+    .map_err(|_| "reading the log stopped unexpectedly".to_string())?
+}
+
+/// The one log stream that may run at a time: its id and the `docker compose logs --follow` process.
+/// SECURITY: one at a time, replaced or stopped by the view, and stopped after [`FOLLOW_MAX`] in any case, so a page
+/// left open cannot pile up Docker processes (CWE-400, CWE-404).
+static FOLLOW: std::sync::Mutex<Option<(u64, std::process::Child)>> = std::sync::Mutex::new(None);
+static FOLLOW_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+/// Longest a log stream runs before it stops by itself.
+const FOLLOW_MAX: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+/// Stops the log stream `id` (or any stream when `id` is None). Killing the Docker CLI ends `logs --follow`;
+/// the containers are not touched.
+fn stop_stream(id: Option<u64>) {
+    let mut slot = FOLLOW.lock().unwrap_or_else(|p| p.into_inner());
+    if slot
+        .as_ref()
+        .is_some_and(|(cur, _)| id.is_none_or(|i| i == *cur))
+    {
+        if let Some((_, mut child)) = slot.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Streams one service's log as it grows (Containers and logs page, Follow): the newest 200 lines first, then every
+/// new line, each masked, to `on_line`. Returns at once with the stream's id; the stream runs until `stop_logs`, a new
+/// `follow_logs`, the container's end, or 30 minutes.
+///
+/// Security: the same checks as `container_logs`: an allow-listed service name that cannot become an option (CWE-88),
+/// only our Compose project (NIST AC-6), every line masked and bounded in Rust (CWE-532, CWE-400); one stream at a
+/// time with a time limit (CWE-400); no console window on Windows.
+#[tauri::command]
+async fn follow_logs(
+    dir: String,
+    service: String,
+    on_line: Channel<String>,
+) -> Result<u64, String> {
+    let d = setup_dir(&dir)?;
+    if !observe::service_ok(&service) {
+        return Err("that is not one of this setup's containers".into());
+    }
+    stop_stream(None);
+    let mut cmd = compose_cmd(&d);
+    cmd.args([
+        "logs",
+        "--no-color",
+        "--timestamps",
+        "--follow",
+        "--tail",
+        "200",
+        service.as_str(),
+    ]);
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+    let (out, err) = match (child.stdout.take(), child.stderr.take()) {
+        (Some(o), Some(e)) => (o, e),
+        _ => {
+            let _ = child.kill();
+            return Err("the log stream could not be started".into());
+        }
+    };
+    let id = FOLLOW_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    *FOLLOW.lock().unwrap_or_else(|p| p.into_inner()) = Some((id, child));
+    let err_line = on_line.clone();
+    std::thread::spawn(move || {
+        pump(err, |l| {
+            let _ = err_line.send(l);
+        });
+    });
+    std::thread::spawn(move || {
+        pump(out, |l| {
+            let _ = on_line.send(l);
+        });
+        // The container stopped or the stream was stopped: free the slot if it is still ours.
+        stop_stream(Some(id));
+    });
+    std::thread::spawn(move || {
+        std::thread::sleep(FOLLOW_MAX);
+        stop_stream(Some(id));
+    });
+    Ok(id)
+}
+
+/// Stops the running log stream, if any. Changes nothing else.
+#[tauri::command]
+fn stop_logs() {
+    stop_stream(None);
+}
+
+/// Runs one read-only admin call on a blocking thread.
+async fn admin_read<T: Send + 'static>(
+    dir: String,
+    f: fn(&Admin) -> Result<T, p2p_desktop_core::AdminError>,
+) -> Result<T, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| f(&a))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway read stopped unexpectedly".to_string())?
+}
+
+/// The gateway at a glance: version, nodes, last 24 hours of tokens (Overview page). Read-only, admin key in Rust.
+#[tauri::command]
+async fn gateway_overview(dir: String) -> Result<observe::Overview, String> {
+    admin_read(dir, observe::overview).await
+}
+
+/// The gateway's newest jobs (Live jobs page). Read-only.
+#[tauri::command]
+async fn gateway_jobs(dir: String) -> Result<observe::Jobs, String> {
+    admin_read(dir, observe::jobs).await
+}
+
+/// The gateway's admin audit log (Audit log page). Read-only.
+#[tauri::command]
+async fn gateway_audit(dir: String) -> Result<observe::Audit, String> {
+    admin_read(dir, observe::audit).await
+}
+
+/// The gateway's toolkit call counters and newest calls (Toolkit calls page). Read-only; no call arguments.
+#[tauri::command]
+async fn gateway_tools(dir: String) -> Result<observe::ToolStats, String> {
+    admin_read(dir, observe::tool_stats).await
+}
+
+/// The gateway's model catalog and pulls in progress (Model catalog page). Read-only.
+#[tauri::command]
+async fn gateway_models(dir: String) -> Result<observe::ModelCatalog, String> {
+    admin_read(dir, observe::model_catalog).await
+}
+
+/// Re-evaluates the nodes' clusters and prunes long-dead nodes (Gateway overview's Rebalance button, ported from the
+/// website). The view asks first; the gateway audits it (NIST AC-3, AU-2).
+#[tauri::command]
+async fn gateway_rebalance(dir: String) -> Result<Vec<control::Moved>, String> {
+    admin_read(dir, control::rebalance).await
+}
+
+/// Drains, quarantines or readies one node (Gateway overview's node table, ported from the website).
+///
+/// Security: the name and state are allow-listed in Rust before sending (CWE-20); the view asks first (NIST AC-3).
+#[tauri::command]
+async fn set_node_state(dir: String, node: String, state: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| control::set_node_state(&a, &node, &state))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
+/// Loads a model on chosen attached nodes, and optionally the gateway's own Ollama (Nodes page, "Load a model",
+/// admin port step 2). Waits until every target answered, up to about an hour.
+///
+/// Security: the model name, digest and peer ids are allow-listed in Rust before sending (CWE-20); each node checks
+/// the signed digest and its own operator's allow-list before it pulls (ADR-005, CWE-494); the view asks first
+/// (NIST AC-3).
+#[tauri::command]
+async fn pull_model(
+    dir: String,
+    model: String,
+    digest: String,
+    peer_ids: Vec<String>,
+    local: bool,
+) -> Result<control::Pulled, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| control::pull_model(&a, &model, &digest, &peer_ids, local))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway call stopped unexpectedly".to_string())?
+}
+
+/// Every key's agent runs, summaries only (Agent runs page). Read-only; needs the Go gateway from 2026-11-17.
+#[tauri::command]
+async fn gateway_agent_runs(dir: String) -> Result<insight::AgentRuns, String> {
+    admin_read(dir, insight::agent_runs).await
+}
+
+/// Every Autopilot and auto-improve mission with its checks and tasks (Missions page). Read-only.
+#[tauri::command]
+async fn gateway_missions(dir: String) -> Result<insight::Missions, String> {
+    admin_read(dir, insight::missions).await
+}
+
+/// The experimental features, their switches and idle-evaluation scores (Experimental page). Read-only.
+#[tauri::command]
+async fn gateway_experimental(dir: String) -> Result<insight::Experimental, String> {
+    admin_read(dir, insight::experimental).await
+}
+
+/// How this gateway links to others: member link, hub members, discovery (Network page). Read-only.
+#[tauri::command]
+async fn gateway_federation(dir: String) -> Result<insight::Federation, String> {
+    admin_read(dir, insight::federation).await
+}
+
+/// Every gateway setting with its type, range and help, plus presets (Settings page). Read-only; no current values.
+#[tauri::command]
+async fn gateway_settings(dir: String) -> Result<insight::Settings, String> {
+    admin_read(dir, insight::settings).await
+}
+
+/// Which node the scheduler would pick for `model` and why (Why this node? page). A dry run: reserves nothing.
+/// SECURITY: `model` and `trust` are allow-listed in the core before anything is sent (CWE-20).
+#[tauri::command]
+async fn gateway_explain(
+    dir: String,
+    model: String,
+    trust: String,
+) -> Result<insight::Explain, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| insight::explain(&a, &model, &trust))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the gateway read stopped unexpectedly".to_string())?
+}
+
+/// Runs the gateway's own config rules on proposed settings (Settings page). Saves nothing.
+/// SECURITY: names allow-listed, values bounded, secret names refused in the core (CWE-20, CWE-522).
+#[tauri::command]
+async fn check_settings(
+    dir: String,
+    pairs: Vec<(String, String)>,
+) -> Result<insight::Check, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| insight::check_settings(&a, &pairs))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the settings check stopped unexpectedly".to_string())?
+}
+
+/// This setup's saved gateway settings (`gateway-settings.env`) and the names `compose.yml` sets itself
+/// (Gateway settings page). Reads two files in the setup folder; asks the gateway nothing.
+#[tauri::command]
+async fn gateway_saved_settings(dir: String) -> Result<gwsettings::Saved, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || gwsettings::read(&d).map_err(|e| e.to_string()))
+        .await
+        .map_err(|_| "reading the saved settings stopped unexpectedly".to_string())?
+}
+
+/// Saves checked settings to this setup's `gateway-settings.env` (an empty value removes one). The gateway checks the
+/// whole merged set first; nothing is written unless it passes. Applies on the next Start.
+/// SECURITY: names allow-listed, unsafe values refused, Compose-managed and secret names refused, atomic write, all in
+/// the core (CWE-20, CWE-74, CWE-522, CWE-693, CWE-367).
+#[tauri::command]
+async fn save_gateway_settings(
+    dir: String,
+    pairs: Vec<(String, String)>,
+) -> Result<gwsettings::SaveResult, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| gwsettings::save(&a, &d, &pairs))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "saving the settings stopped unexpectedly".to_string())?
 }
 
 fn main() {
@@ -584,12 +967,40 @@ fn main() {
             keys,
             create_key,
             delete_key,
+            update_key,
             run_setup,
             status,
-            compose
+            compose,
+            containers,
+            container_logs,
+            follow_logs,
+            stop_logs,
+            gateway_overview,
+            gateway_jobs,
+            gateway_audit,
+            gateway_tools,
+            gateway_models,
+            gateway_agent_runs,
+            gateway_rebalance,
+            set_node_state,
+            pull_model,
+            gateway_saved_settings,
+            save_gateway_settings,
+            gateway_missions,
+            gateway_experimental,
+            gateway_federation,
+            gateway_settings,
+            gateway_explain,
+            check_settings
         ])
-        .run(tauri::generate_context!())
-        .expect("the P2P-AI window could not start");
+        .build(tauri::generate_context!())
+        .expect("the P2P-AI window could not start")
+        // SECURITY: a log stream must not outlive the app as an orphan Docker process (CWE-404).
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop_stream(None);
+            }
+        });
 }
 
 #[cfg(test)]

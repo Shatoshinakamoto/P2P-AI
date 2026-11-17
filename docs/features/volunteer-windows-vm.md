@@ -226,6 +226,8 @@ cd deploy/volunteer
 ./setup.sh --windows --windows-version 11e --windows-ram 12 --windows-cpus 6 --windows-disk 128
 # Slow connection: allow 8 hours for the one-time download and install
 ./setup.sh --windows --windows-prepare-minutes 480
+# With toolkits in the VM (each downloaded at build time and checked against its pinned SHA-256)
+./setup.sh --windows --windows-git --windows-python --windows-node --windows-pwsh
 # Write the files only; the next run without --no-start prepares the VM
 ./setup.sh --windows --no-start
 ```
@@ -274,6 +276,7 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | `ghcr.io/dockur/windows` | 6.06 (released 2026-10-05), `sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea`, same digest on Docker Hub | QEMU, passt, dnsmasq, nginx and noVNC with dockur's install scripts | **No live scan was possible on 2026-11-12**: trivy and grype could not be downloaded in the cloud session. Inside: Debian 13, QEMU 11.1.1, passt 2026_07_28.f8df3f1, dnsmasq 2.91, nginx 1.26.3. A web search that day found no advisory confirmed for these versions. Run `trivy image ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea` before relying on it (TODO(security): PC run) |
+| Optional toolkits | Git for Windows 2.56.1, Python 3.14.10, Node.js 26.13.1 LTS, PowerShell 7.7.0 (2026-11-17) | tools for Windows jobs, only when chosen | pinned by SHA-256 in [toolkits.lock](../files/windows-toolkits-lock.md); each is the publisher's newest release of 2026-11-10 to 2026-10-26; no advisory was looked up for these exact versions in this session (run `osv-scanner` or check the publishers' security pages before relying on them) |
 | Windows media | the edition's current ISO from Microsoft | the guest | Microsoft's own media; the guest gets no updates in run mode (section 6) |
 | `p2p-ai/egress` (`p2pegress`) | built from this repository | the Microsoft-only proxy | covered by the project's govulncheck runs; this change only raises the per-connection ceiling to 14400 s |
 | `p2p-ai/isolation-probe` | built from this repository | `probe-windows`, `probe-windows-prep` | Python standard library only |

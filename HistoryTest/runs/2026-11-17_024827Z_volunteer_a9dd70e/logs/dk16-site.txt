@@ -1,0 +1,239 @@
+== date Mon 11/16/2026 21:48:27.40
+SHA256 hash of dk16-src-a9dd70e8.tar.gz:
+f69d0cc78551b2b17a9d879a7cfdb5f2bdfa7f59d7e4dd0dac0fefd576d83944
+CertUtil: -hashfile command completed successfully.
+== update the dk7 test copy to a9dd70e8
+dk7-updated
+== setup with the website
+setup: --force: stopping the running stack before replacing its files
+2026/11/17 02:48:34 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: role gateway; mode local; Ollama none; profiles gateway; files written in /d/p2p-ai-ci/dk7/deploy/volunteer
+setup: website admin [REDACTED:email]; its password is in secrets/website_admin_password (never printed)
+ Image p2p-ai/gateway:go Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/web:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.41kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway.go
+#2 transferring dockerfile: 1.24kB done
+#2 DONE 0.0s
+
+#3 [website internal] load build definition from Dockerfile
+#3 transferring dockerfile: 2.86kB done
+#3 DONE 0.0s
+
+#4 [p2p-node internal] load build definition from Dockerfile.node.go
+#4 transferring dockerfile: 3.23kB done
+#4 DONE 0.0s
+
+#5 [p2p-node internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#6 DONE 0.1s
+
+#7 [website internal] load metadata for docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#7 DONE 0.1s
+
+#8 [p2p-node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#8 DONE 0.1s
+
+#9 [p2p-node internal] load .dockerignore
+#9 transferring context: 174B done
+#9 DONE 0.0s
+
+#10 [website internal] load .dockerignore
+#10 transferring context: 905B done
+#10 DONE 0.0s
+
+#11 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#11 DONE 0.1s
+
+#12 [p2p-node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#12 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#12 DONE 0.1s
+
+#13 [p2p-node build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#13 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#13 DONE 0.1s
+
+#14 [website builder 1/6] FROM docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#14 resolve docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 0.1s done
+#14 DONE 0.1s
+
+#15 [website internal] load build context
+#15 transferring context: 9.22kB 0.0s done
+#15 DONE 0.0s
+
+#16 [gateway internal] load build context
+#16 transferring context: 21.26kB 0.0s done
+#16 DONE 0.0s
+
+#17 [p2p-node internal] load build context
+#17 transferring context: 1.81MB 0.1s done
+#17 DONE 0.1s
+
+#18 [website builder 2/6] WORKDIR /build
+#18 CACHED
+
+#19 [website builder 5/6] COPY . .
+#19 CACHED
+
+#20 [website runtime 5/6] COPY --from=builder /build/.next/static ./.next/static
+#20 CACHED
+
+#21 [website runtime 4/6] COPY --from=builder /build/.next/standalone ./
+#21 CACHED
+
+#22 [website builder 6/6] RUN npm run build
+#22 CACHED
+
+#23 [website builder 3/6] COPY package.json package-lock.json ./
+#23 CACHED
+
+#24 [website runtime 2/6] WORKDIR /app
+#24 CACHED
+
+#25 [website builder 4/6] RUN npm ci --no-audit --no-fund
+#25 CACHED
+
+#26 [website runtime 3/6] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*  && adduser -D -s /bin/sh p2p && mkdir -p /data && chown p2p:p2p /data
+#26 CACHED
+
+#27 [website runtime 6/6] COPY --from=builder /build/public ./public
+#27 CACHED
+
+#28 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#28 CACHED
+
+#29 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#29 CACHED
+
+#30 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#30 CACHED
+
+#31 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#31 CACHED
+
+#32 [p2p-node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#32 CACHED
+
+#33 [p2p-node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#33 CACHED
+
+#34 [p2p-node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#34 CACHED
+
+#35 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#35 CACHED
+
+#36 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#36 CACHED
+
+#37 [p2p-node build 2/4] WORKDIR /src
+#37 CACHED
+
+#38 [p2p-node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#38 CACHED
+
+#39 [website] exporting to image
+#39 exporting layers done
+#39 exporting manifest sha256:41db85534a005dd7bf6a80d03105a5e6cdca59bd273753661bdda0efab85f6df done
+#39 exporting config sha256:ecc18f01cacf22b4b9536a19def67fb05fd2cd60bca87d5f0b276e0c97f84f83 done
+#39 exporting attestation manifest sha256:b2bd7010e3cf3ba0ec86774979de74b3879df2de34f87649a369b4cd688650b8 0.1s done
+#39 exporting manifest list sha256:50bf13a6cbc92834c1642f1286e72c89bbed32f1f8b7bbdfc71006c076a5fe4c
+#39 exporting manifest list sha256:50bf13a6cbc92834c1642f1286e72c89bbed32f1f8b7bbdfc71006c076a5fe4c 0.0s done
+#39 naming to docker.io/p2p-ai/web:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/web:dev 0.0s done
+#39 DONE 0.2s
+
+#40 [gateway] exporting to image
+#40 exporting layers done
+#40 exporting manifest sha256:0ae5db5f7a5a627e1f8ad7c375d87d02a49f0a73cc7f19df65668fa66a380b74 done
+#40 exporting config sha256:0f05dad5ce29d2141bd9d41be95a565398519948d05c7ce0816d69d44c65859f done
+#40 exporting attestation manifest sha256:9e54e5593f2c50f469be74eb2128cd70a59a1a5b70e114c06dc24f0c74256838 0.1s done
+#40 exporting manifest list sha256:ade80735ffa63fbdc69414a0c63465dcaa8d72f48b103e309e6cce1742964a5d 0.0s done
+#40 naming to docker.io/p2p-ai/gateway:go done
+#40 unpacking to docker.io/p2p-ai/gateway:go 0.0s done
+#40 DONE 0.2s
+
+#41 [p2p-node] exporting to image
+#41 exporting layers done
+#41 exporting manifest sha256:f93d30d73dbb814711f9698225e8da65a015af0f929d6a4ef9d5019149f9ea48 done
+#41 exporting config sha256:d90de6b5633aea58a94e40813a583045161f09c914df13d496f4e732e37b2409 0.0s done
+#41 exporting attestation manifest sha256:523082ec338df9e1d31567490bb8a9bea1171c28f4585ac80363973c4123dc41 0.0s done
+#41 exporting manifest list sha256:c421ad6c6c5f634e9a4dda2b97cfdda826411148b9279ccdd81fa100d8cc1839 0.0s done
+#41 naming to docker.io/p2p-ai/node:go done
+#41 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#41 DONE 0.2s
+
+#42 [gateway] resolving provenance for metadata file
+#42 DONE 0.1s
+
+#43 [website] resolving provenance for metadata file
+#43 DONE 0.0s
+
+#44 [p2p-node] resolving provenance for metadata file
+#44 DONE 0.0s
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/web:dev Built 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_site_internal Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_site_public Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_site_public Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_site_internal Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_site_public Created 
+ Network p2p-volunteer_site_public Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_site_internal Created 
+ Network p2p-volunteer_site_internal Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-website-1 Creating 
+ Container p2p-volunteer-website-1 Created 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-website-1 Starting 
+ Container p2p-volunteer-website-1 Started 
+ Container p2p-volunteer-website-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-website-1 Healthy 
+setup: internal networks have no host address
+service "website" depends on undefined service "gateway": invalid compose project
+setup: building the probe image failed
+setup-exit 4
+gateway running Up 14 seconds (healthy)
+website running Up 8 seconds (healthy)
+== website health
+{"status":"ok","component":"web"}
+health-exit 0
+{"status":"not_ready","mode":"gateway","checks":{"gateway":"ok","nodes":"fail","models":"fail"},"checked_at":"2026-11-17T02:48:51.492Z"}
+inference-exit 0
+== website reachable from other addresses? (must not be)
+  TCP    127.0.0.1:3000         0.0.0.0:0              LISTENING       28452
+== website log tail
+website-1  | ▲ Next.js 16.4.3
+website-1  | - Local:         http://localhost:3000
+website-1  | - Network:       http://0.0.0.0:3000
+website-1  | ✓ Ready in 0ms
+website-1  | ✓ Running next.config took 2ms
+website-done

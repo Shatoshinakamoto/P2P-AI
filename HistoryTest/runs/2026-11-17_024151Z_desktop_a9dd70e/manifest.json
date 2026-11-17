@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "20b0cd0a5fcc0794c915cb046f2cf533171409b92afdf80b4d7ece02d21179a6",
+   "size": 1432
+  },
+  "command.txt": {
+   "sha256": "cf6735f4031c4a47524c59ae41d585eedb611d07f9e951f7e02db28c03cb8409",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "47d94959135907c7abb33885e88335b7f10757d5fdb4abd42a79a9444b5f1898",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "faaeea3d3a0ff75f914f010801964262d1d0182bce2847355e63a63a420abd4d",
+   "size": 3180
+  },
+  "results/summary.txt": {
+   "sha256": "395e2c29e963671dd4f9a46206a205744ade3ed6732f8b3dd5901129e939891a",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42aa3f08a87d5b20dc0e5153b4553781b74db8d2a750eac57f9dc9ae86a77cfb",
+  "run_id": "2026-11-17_024149Z_volunteer_a9dd70e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9dd70e89f8d51b83433438ba8f64b0411307c57",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:41:51Z",
+  "dirty": false,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_024151Z_desktop_a9dd70e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests and UI smoke after live logs and Linux list",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
