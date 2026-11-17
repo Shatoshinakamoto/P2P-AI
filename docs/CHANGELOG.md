@@ -1,3 +1,16 @@
+## 2026-11-17 - Volunteer setup points gateways and nodes at a rendezvous (ADR-026 phase 3b)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17).
+
+### Added
+- `setup.sh --rendezvous URL[,URL...]` (a gateway behind NAT, with `--relay`) and `--gateway-rendezvous` (its nodes, with `--gateway-relays`): rendezvous services as a fallback for the hole-punch signaling ([commands/volunteer-setup.md](commands/volunteer-setup.md)). They are written as `P2P_REACH_RENDEZVOUS` and `P2P_RELAY_REACH_RENDEZVOUS` and passed to the reach agent (`--rendezvous`) and the node's gateway relay (`P2P_EGRESS_REACH_RENDEZVOUS`).
+- The desktop app's options list gets both, and join files carry `reach_rendezvous` (only with `reach_relays`).
+- `remote_gateway_e2e.py --via-reach` also runs a throw-away `p2preach rendezvous` and checks the new options.
+
+### Tests
+- PC: full node join through a relay with the rendezvous configured, 24 of 24 ([run](../HistoryTest/runs/2026-11-17_081823Z_reach_705d292/RUN.md)).
+- Cloud: volunteer reach and options tests, desktop core 75 passed ([run](../HistoryTest/runs/2026-11-17_081831Z_reach_705d292/RUN.md)).
+
 ## 2026-11-17 - Rendezvous for hole punching, beside the relays (ADR-026 phase 3b)
 
 Pheonix's choice of 2026-11-17 ("Both so there is fallbacks here"): relays keep carrying the punch signaling, and an HTTPS rendezvous is a second path, or the only one where no relay is set. Specification: [features/reach-rendezvous.md](features/reach-rendezvous.md).

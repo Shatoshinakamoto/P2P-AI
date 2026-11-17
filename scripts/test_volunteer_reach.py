@@ -8,6 +8,8 @@ programs (no Docker daemon, no network) and --no-start, and check what it writes
     --force run (the relay name must not change under the nodes' join files);
   * node side, --gateway-url https://<id>.reach.p2p-ai.invalid:8090 --gateway-relays URL: the relay target is the
     relay name and P2P_RELAY_REACH_RELAYS holds the relays;
+  * phase 3b: --rendezvous (gateway, with --relay) and --gateway-rendezvous (node, with --gateway-relays) land in
+    P2P_REACH_RENDEZVOUS / P2P_RELAY_REACH_RENDEZVOUS;
   * refusals: --relay without --serve-nodes or for a remote gateway, http or relay-name relays, a relay name
     without --gateway-relays, relays with an ordinary gateway URL, more than 4 relays, --gateway-on-lan with a
     relay name;
@@ -140,6 +142,19 @@ class Reach(unittest.TestCase):
         self.assertEqual(s["P2P_RELAY_REACH_RELAYS"], "https://relay.example.org/,https://r2.example.org:8443")
         self.assertEqual(s["P2P_GATEWAY_NODE_URL"], "https://" + RELAY_NAME + ":8090")
 
+    def test_rendezvous_both_sides(self) -> None:
+        r = self.run_setup("--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous",
+                           "https://hub.example.org:8443,https://dir.example.org")
+        self.ok(r)
+        self.assertEqual(self.settings()["P2P_REACH_RENDEZVOUS"], "https://hub.example.org:8443,https://dir.example.org")
+        self.ok(self.run_setup("--force", *self.node_args(), "--gateway-relays", "https://relay.example.org",
+                               "--gateway-rendezvous", "https://hub.example.org:8443"))
+        self.assertEqual(self.settings()["P2P_RELAY_REACH_RENDEZVOUS"], "https://hub.example.org:8443")
+
+    def test_relay_without_rendezvous_is_empty(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--relay", "https://relay.example.org"))
+        self.assertEqual(self.settings()["P2P_REACH_RENDEZVOUS"], "")
+
     def test_ordinary_node_has_no_relays(self) -> None:
         self.ok(self.run_setup(*self.node_args("https://gw.example.org:8090")))
         self.assertEqual(self.settings()["P2P_RELAY_REACH_RELAYS"], "")
@@ -164,6 +179,14 @@ class Reach(unittest.TestCase):
         self.refused(2, *self.node_args(), "--gateway-relays", ",".join(f"https://r{i}.example.org" for i in range(5)))
         self.refused(1, *self.node_args(), "--gateway-relays", "https://relay.example.org", "--gateway-on-lan")
         self.refused(1, "--gateway-relays", "https://relay.example.org")  # no --gateway-url
+        # Phase 3b: a rendezvous is a fallback only, so it needs relays; same URL rules as relays (CWE-918, CWE-319).
+        self.refused(1, "--role", "gateway", "--public-host", "gw.example.org", "--rendezvous", "https://hub.example.org")
+        self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous", "http://hub.example.org")
+        self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous", "https://" + RELAY_NAME)
+        self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous",
+                     ",".join(f"https://h{i}.example.org" for i in range(5)))
+        self.refused(1, *self.node_args(), "--gateway-rendezvous", "https://hub.example.org")
+        self.refused(2, *self.node_args(), "--gateway-relays", "https://relay.example.org", "--gateway-rendezvous", "https://hub.example.org/x")
 
     # ---- the overlay renders ----------------------------------------------------------------------
     @unittest.skipUnless(have_compose(), "docker compose not installed")
@@ -183,6 +206,8 @@ class Reach(unittest.TestCase):
         self.assertTrue(agent["read_only"])
         self.assertEqual(agent["cap_drop"], ["ALL"])
         self.assertEqual(agent["command"][agent["command"].index("--forward") + 1], "8090=gateway:8090")
+        # Phase 3b: no rendezvous set renders as an empty --rendezvous value, which the agent reads as none.
+        self.assertEqual(agent["command"][agent["command"].index("--rendezvous") + 1], "")
         self.assertTrue(cfg["networks"]["reach_internal"]["internal"])
         self.assertEqual(cfg["volumes"]["reach_key"]["name"], "p2p-reach-key-0a0b0c0d")
 

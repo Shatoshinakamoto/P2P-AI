@@ -361,6 +361,7 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 | `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
 | `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
 | `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh --gateway-relays` writes it (a join file carries the relays) |
+| `P2P_RELAY_REACH_RENDEZVOUS` | URL list | empty (off) | 1-4 https URLs | optional, only with `P2P_RELAY_REACH_RELAYS` | the gateway's rendezvous services (`setup.sh --gateway-rendezvous`, ADR-026 phase 3b), passed to the gateway relay as `P2P_EGRESS_REACH_RENDEZVOUS`: a fallback for the hole-punch signaling | TLS verified; the answer is signed by the gateway key, so a rendezvous cannot redirect the node (CWE-345, CWE-918) |
 
 Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
 the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port. With `--windows`,
@@ -384,6 +385,7 @@ set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegr
 | `P2P_REACH_RELAY` | https URL | empty | `https://host[:port]`, not a relay name | with the overlay | the relay to hold a tunnel to (`--relay`) | TLS to the relay is always verified with the image's CA bundle (CWE-295); the relay sees ciphertext only |
 | `P2P_REACH_KEY_VOLUME` | volume name | `p2p-reach-key-<8 random hex>` | `p2p-reach-key-[0-9a-f]{8}` | with the overlay | the named volume holding the agent's key; kept across `setup.sh --force` so the relay name stays the same | the key is made by `p2preach keygen` in the reach image (no network, no capabilities), mode 0600, UID 10008, mounted read-only into the agent only (NIST SC-12, CWE-732). Deleting the volume changes the relay name, and every join file must be written again |
 | `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
+| `P2P_REACH_RENDEZVOUS` | URL list | empty | 0-4 `https://host[:port]` URLs, commas | no | rendezvous services the agent also registers at (`--rendezvous`, phase 3b); passed as `--rendezvous`, where an empty value means none | TLS verified with the system roots; registrations are signed by the agent key for each host (CWE-290). Read by the desktop app for join files |
 | `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |
 
 Fixed in the overlay: `--forward 8090=gateway:8090` (the only port the relay can reach, CWE-441), user `10008:10008`,

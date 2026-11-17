@@ -1,0 +1,5 @@
+gateway-relay-1  | 2026/11/17 08:15:46 p2pegress 0.1.0: listening on :3128, mode gateway, targets c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8090, private addresses false
+gateway-relay-1  | 2026/11/17 08:15:51 reach dial kind=punch gateway=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0 outcome=failed err="reach: no usable gateway candidate"
+gateway-relay-1  | 2026/11/17 08:15:52 egress kind=relay target=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=7340 bytes_down=5829 ms=1056
+gateway-relay-1  | 2026/11/17 08:15:52 egress kind=relay target=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=1623 bytes_down=2428 ms=245
+gateway-relay-1  | 2026/11/17 08:15:52 egress kind=relay target=c2215cd7f3bdf30a1c0738d748c0c8a4936cada0.reach.p2p-ai.invalid:8090 outcome=ok bytes_up=2593 bytes_down=2867 ms=249

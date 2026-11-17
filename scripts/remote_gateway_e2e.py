@@ -28,7 +28,10 @@ With --via-reach (ADR-026, a gateway behind NAT) the same checks run, but the no
       --gateway-url https://<relay name>:8090 --gateway-relays https://relay.test:<port> --no-start; a test-only
       overlay (compose.zz-reach-test.yml, removed afterwards) lets the gateway relay trust the test relay's CA and
       resolve relay.test to the LAN address, and the stack is started with it (setup.sh's own probes do not run);
-    * the relay's and the agent's logs must show the registration and the node's connection with bytes both ways.
+    * the relay's and the agent's logs must show the registration and the node's connection with bytes both ways;
+    * phase 3b (setup.sh --gateway-rendezvous): a throw-away `p2preach rendezvous` runs next to the relay with the same
+      test certificate; the agent registers there too (--rendezvous), setup.sh refuses --gateway-rendezvous without
+      --gateway-relays (exit 1), writes P2P_RELAY_REACH_RENDEZVOUS, and the node's sidecar starts with it.
 
 Inputs: the checkout; --replace (required: it replaces deploy/volunteer's .env, secrets/ and gateway/, and stops a
 running p2p-volunteer stack), --lan-ip, --no-build, --linux, --bash, --setup-timeout, --out, --keep, --via-reach.
@@ -351,11 +354,14 @@ def main() -> int:
         print(f"gateway: up (admin API 127.0.0.1, node port <lan-ip>:{node_port}, approval on)")
 
         # ---- 3b. With --via-reach: a test relay and the gateway's agent, both on the LAN address only ----------
-        relay_port = 0
+        relay_port = rv_port = 0
         if args.via_reach:
             with socket.socket() as s:
                 s.bind((lan_ip, 0))
                 relay_port = s.getsockname()[1]
+            with socket.socket() as s:
+                s.bind((lan_ip, 0))
+                rv_port = s.getsockname()[1]
             rt = work / "relaytls"
             # The relay's name is relay.test, which only the stack resolves (extra_hosts); the agent on this host is
             # told where to connect with --connect and still checks the certificate and registration for relay.test.
@@ -363,16 +369,22 @@ def main() -> int:
             for name, argv in (
                     ("reach-relay", [str(reach_bin), "relay", "--listen", f"{lan_ip}:{relay_port}", "--name", RELAY_HOST,
                                      "--cert", str(rt / "server" / "tls.crt"), "--key", str(rt / "server" / "tls.key")]),
+                    # Phase 3b: a rendezvous with the same throw-away certificate, on the LAN address only (SC-7).
+                    ("reach-rendezvous", [str(reach_bin), "rendezvous", "--listen", f"{lan_ip}:{rv_port}",
+                                          "--cert", str(rt / "server" / "tls.crt"), "--key", str(rt / "server" / "tls.key")]),
                     # SECURITY: the agent forwards one port, 8090, to the gateway's node port and nothing else; the
                     # relay is on a private address only because this is a LAN test (--allow-private-relay).
                     ("reach-agent", [str(reach_bin), "serve", "--relay", relay_url, "--key-file", str(reach_key),
                                      "--connect", f"{lan_ip}:{relay_port}", "--forward", f"8090={lan_ip}:{node_port}",
-                                     "--ca", str(rt / "ca" / "ca.pem"), "--allow-private-relay"])):
+                                     "--ca", str(rt / "ca" / "ca.pem"), "--allow-private-relay",
+                                     # The agent addresses the rendezvous by the LAN address (its certificate names
+                                     # it); TLS is verified against the test CA (CWE-295).
+                                     "--rendezvous", f"https://{lan_ip}:{rv_port}/"])):
                 log = open(work / f"{name}.log", "wb")
                 reach_procs.append((name, subprocess.Popen(argv, cwd=work, env=child_env(work, {}),
                                                            stdin=subprocess.DEVNULL, stdout=log,
                                                            stderr=subprocess.STDOUT), log))
-                if name == "reach-relay":
+                if name in ("reach-relay", "reach-rendezvous"):
                     time.sleep(1)
 
             def reach_log(name: str) -> str:
@@ -383,6 +395,11 @@ def main() -> int:
             if not check(bool(registered) and "kind=register gateway=" + reach_name.split(".")[0] + " outcome=ok"
                          in reach_log("reach-relay"), "reach: the gateway's agent registered at the relay (signed)"):
                 return 1
+            gid = reach_name.split(".")[0]
+            rv_ok = wait_for("agent registered at the rendezvous",
+                             lambda: "reach rendezvous kind=register n=1 outcome=ok" in reach_log("reach-agent"), 30, 1)
+            check(bool(rv_ok) and f"kind=register gateway={gid} outcome=ok" in reach_log("reach-rendezvous"),
+                  "reach: the gateway's agent registered at the rendezvous too (signed, phase 3b)")
 
         url = f"https://{reach_name}:8090" if args.via_reach else f"https://{lan_ip}:{node_port}"
         common = ["--gateway-id", GATEWAY_ID, "--pubkey-file", pub_file.as_posix(), "--token-file", token_file.as_posix(),
@@ -393,11 +410,14 @@ def main() -> int:
         # ---- 4. setup.sh refuses what it must refuse, before writing anything -------------------------------
         env_file = VOL / ".env"
         before = env_file.stat().st_mtime_ns if env_file.exists() else None
-        relays_arg = ["--gateway-relays", f"https://{RELAY_HOST}:{relay_port}"]
+        relays_arg = ["--gateway-relays", f"https://{RELAY_HOST}:{relay_port}",
+                      "--gateway-rendezvous", f"https://{RELAY_HOST}:{rv_port}"]
         refusals = (
             (("a relay name without --gateway-relays", ["--gateway-url", url], "--gateway-relays", 1),
              ("a relay name with --gateway-on-lan", ["--gateway-url", url, *relays_arg, "--gateway-on-lan"],
-              "--gateway-on-lan", 1))
+              "--gateway-on-lan", 1),
+             ("--gateway-rendezvous without --gateway-relays",
+              ["--gateway-url", url, "--gateway-rendezvous", f"https://{RELAY_HOST}:{rv_port}"], "--gateway-rendezvous", 1))
             if args.via_reach else (
                 ("a private address without --gateway-on-lan", ["--gateway-url", url], "has a private address", 2),
                 ("a loopback address", ["--gateway-url", f"https://127.0.0.1:{node_port}", "--gateway-on-lan"],
@@ -424,7 +444,8 @@ def main() -> int:
             out, code = str(e.stdout or "") + str(e.stderr or ""), -1
         saved["setup.log"] = out
         took = time.monotonic() - t0
-        shown = (f"--gateway-url https://<relay name>:8090 --gateway-relays https://{RELAY_HOST}:{relay_port}"
+        shown = (f"--gateway-url https://<relay name>:8090 --gateway-relays https://{RELAY_HOST}:{relay_port} "
+                 f"--gateway-rendezvous https://{RELAY_HOST}:{rv_port}"
                  if args.via_reach else f"--gateway-url https://<lan-ip>:{node_port} --gateway-on-lan")
         if not check(code == 0, f"setup.sh {shown} (exit {code}, {took:.0f} s)"):
             print(red(out[-3000:]))
@@ -435,6 +456,8 @@ def main() -> int:
             check(settings.get("P2P_RELAY_TARGETS") == f"{reach_name}:8090", "setup: the relay target is the relay name")
             check(settings.get("P2P_RELAY_REACH_RELAYS") == f"https://{RELAY_HOST}:{relay_port}",
                   "setup: P2P_RELAY_REACH_RELAYS holds the relay")
+            check(settings.get("P2P_RELAY_REACH_RENDEZVOUS") == f"https://{RELAY_HOST}:{rv_port}",
+                  "setup: P2P_RELAY_REACH_RENDEZVOUS holds the rendezvous (phase 3b)")
             # TEST ONLY: trust the throw-away relay's CA and resolve relay.test to the LAN address. A real relay has a
             # public name and a public certificate, so a deployment needs neither (docs/commands/remote-gateway-e2e.md).
             shutil.copy(work / "relaytls" / "ca" / "ca.pem", VOL / REACH_CA)

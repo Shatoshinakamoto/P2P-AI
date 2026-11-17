@@ -1,0 +1,4 @@
+p2p-node-1  | node-native-entrypoint: starting go node remote-e2e-node
+p2p-node-1  | 2026/11/17 08:15:51 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+p2p-node-1  | node-native-entrypoint: starting go node remote-e2e-node
+p2p-node-1  | 2026/11/17 08:15:54 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy

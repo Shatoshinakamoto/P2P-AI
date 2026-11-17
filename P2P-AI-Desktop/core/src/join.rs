@@ -38,6 +38,9 @@ struct Raw {
     /// Relays of a gateway behind NAT (ADR-026), 1 to 4 https URLs; only with a relay-name `gateway_url`.
     #[serde(default)]
     reach_relays: Option<Vec<String>>,
+    /// Rendezvous services of that gateway (ADR-026 phase 3b), 1 to 4 https URLs; only with `reach_relays`.
+    #[serde(default)]
+    reach_rendezvous: Option<Vec<String>>,
     enroll_token: String,
     created: String,
     expires: String,
@@ -52,6 +55,8 @@ pub struct JoinFile {
     pub ca_pem: Option<String>,
     /// The relays of a gateway behind NAT; empty for an ordinary gateway.
     pub reach_relays: Vec<String>,
+    /// Its rendezvous services, a fallback for the punch signaling; empty when none.
+    pub reach_rendezvous: Vec<String>,
     pub expires_unix: i64,
     token: String,
 }
@@ -276,6 +281,23 @@ impl JoinFile {
         {
             return Err(JoinError::Field("gateway relays"));
         }
+        // SECURITY: rendezvous services only beside relays (a fallback, never the only path set up by a join file),
+        // same URL rules as relays (CWE-20, CWE-918); an explicitly empty list is refused, like relays.
+        let reach_rendezvous = match r.reach_rendezvous {
+            None => Vec::new(),
+            Some(list) => {
+                if reach_relays.is_empty()
+                    || list.is_empty()
+                    || list.len() > 4
+                    || !list
+                        .iter()
+                        .all(|u| https_url(u) && !is_reach_host(url_host(u)))
+                {
+                    return Err(JoinError::Field("gateway rendezvous"));
+                }
+                list
+            }
+        };
         // The token is opaque text from the gateway: printable ASCII without spaces, bounded.
         if !all(&r.enroll_token, 512, |b| b.is_ascii_graphic()) || r.enroll_token.len() < 16 {
             return Err(JoinError::Field("enrollment token"));
@@ -295,6 +317,7 @@ impl JoinFile {
             tls_pins: r.tls_pins,
             ca_pem: r.ca_pem,
             reach_relays,
+            reach_rendezvous,
             expires_unix: expires,
             token: r.enroll_token,
         })
@@ -323,6 +346,12 @@ impl JoinFile {
             out.insert(
                 "gateway-relays".to_string(),
                 json!(self.reach_relays.join(",")),
+            );
+        }
+        if !self.reach_rendezvous.is_empty() {
+            out.insert(
+                "gateway-rendezvous".to_string(),
+                json!(self.reach_rendezvous.join(",")),
             );
         }
         out.insert("token".to_string(), json!(path_str(&token_path)?));

@@ -28,7 +28,10 @@ services:
     depends_on:
       gateway: { condition: service_started }
     command: ["serve", "--relay", "${P2P_REACH_RELAY:?Set P2P_REACH_RELAY in .env (setup.sh --relay)}",
-              "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090"]
+              "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090",
+              # Phase 3b: rendezvous services as a fallback for the punch signaling (setup.sh --rendezvous); an empty
+              # value means none. TLS to them is verified like the relay's (CWE-295).
+              "--rendezvous", "${P2P_REACH_RENDEZVOUS:-}"]
     volumes:
       - reach_key:/key:ro
     networks: [reach_internal, reach_out]

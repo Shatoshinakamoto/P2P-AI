@@ -6441,6 +6441,7 @@ cd deploy/volunteer
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
+| Rendezvous (punch fallback) | `--rendezvous` | none | text | **Experimental.** With a relay: 1 to 4 https rendezvous services, separated by commas, that also carry the setup of direct connections when the relay cannot. A hub, a directory or p2preach rendezvous can offer one. Join files carry them. **Opens:** An outbound HTTPS connection from this computer to each rendezvous; it only passes signed connection offers. Roles: both, gateway. |
 
 ### Extra containers
 
@@ -6460,6 +6461,7 @@ cd deploy/volunteer
 | Certificate pin | `--pin` | none | text | SHA-256 of the gateway's certificate, up to four separated by commas (the current one and backups for a change). Comes in the join file. Roles: node. |
 | The gateway is on my own network | `--gateway-on-lan` | off | on or off | For a gateway on your LAN, a VPN or this computer: lets the gateway relay reach that one private address and port. Loopback and cloud metadata stay closed. **Opens:** The gateway relay may connect to the gateway's one private address and port. Roles: node. |
 | Gateway relays | `--gateway-relays` | none | text | **Experimental.** For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file. Roles: node. |
+| Gateway rendezvous | `--gateway-rendezvous` | none | text | **Experimental.** For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection. Comes in the join file. Roles: node. |
 
 ### Work environments
 
@@ -12707,6 +12709,7 @@ It is JSON with exactly these fields; any other field is refused:
 | `tls_pins` | list | 1 to 4 SHA-256 pins, 64 lowercase hex each |
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
 | `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
+| `reach_rendezvous` | list, optional (added 2026-11-17, ADR-026 phase 3b) | 1 to 4 https URLs, none a relay name; only together with `reach_relays` (an empty list is refused). Becomes the `gateway-rendezvous` choice |
 | `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
@@ -12726,6 +12729,7 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | `gateway_id` | `.env`, `P2P_GATEWAY_ID` |
 | `gateway_url` | `.env`, `P2P_PUBLIC_HOST` (written by setup.sh since 2026-11-16), as `https://<host>:8090`; when it is empty, `P2P_REACH_NAME` (a gateway behind NAT, `setup.sh --relay`) |
 | `reach_relays` | `.env`, `P2P_REACH_RELAY`, only with `P2P_REACH_NAME`; left out otherwise, so older apps (which refuse unknown fields) still read files for ordinary gateways |
+| `reach_rendezvous` | `.env`, `P2P_REACH_RENDEZVOUS` (comma separated), only with `reach_relays`; left out when empty |
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |
@@ -25473,6 +25477,8 @@ p2preach dial --rendezvous https://hub.example.org:8443/ --stun stun.example.org
 ```
 
 The reach sidecar does the same with `P2P_EGRESS_REACH_RENDEZVOUS` and `P2P_EGRESS_REACH_STUN` ([p2pegress.md](docs/commands/p2pegress.md)).
+
+**Volunteer setup** ([volunteer-setup.md](docs/commands/volunteer-setup.md)): a gateway behind NAT adds `--rendezvous URL[,URL...]` to `--relay`, and its nodes get `--gateway-rendezvous` (join files carry `reach_rendezvous`). Setup always keeps the relay: a rendezvous without a relay is refused there.
 
 ### 5. Dependencies
 
@@ -38378,6 +38384,7 @@ python3 scripts/remote_gateway_e2e.py --replace [--lan-ip IP] [--no-build] [--li
 | `--out` | none | a folder | Writes `setup.log`, `gateway.log`, `relay.log`, `p2p-node.log`, `gateway-relay.log`, `relay-probe.jsonl` and `summary.json`, all redacted. | The LAN address becomes `<lan-ip>`, the work folder `<work>`, the checkout `<repo>`, the home folder `~` (also in its Git Bash form), and every key and token `<redacted>` (CWE-532, CWE-200). |
 | `--keep` | off | | Leaves the stack running and keeps the work folder (its throw-away keys and the gateway log). The gateway itself stops when the script ends. | Delete the work folder when done; run `docker compose down` in `deploy/volunteer`. |
 | `--via-reach` | off | | (2026-11-17, ADR-026) The node finds the gateway by its relay name `<id>.reach.p2p-ai.invalid` through a reach relay, as for a gateway behind NAT with no port forwarded. The script builds `p2preach`, makes the reach key with `p2preach keygen`, adds the relay name to the gateway's test certificate, runs a throw-away `p2preach relay` (name `relay.test`, its own one-day CA) and the gateway agent `p2preach serve --connect` on the LAN address, checks that setup refuses a relay name without `--gateway-relays` and with `--gateway-on-lan`, runs `setup.sh --gateway-url https://<relay name>:8090 --gateway-relays https://relay.test:<port> --no-start`, and starts the stack with the test-only overlay `compose.zz-reach-test.yml` (trusts the test relay's CA, resolves `relay.test` to the LAN address; removed afterwards). The same join, approval, chat, restart and target checks follow, plus the relay's and the agent's logs. `--out` adds `reach-relay.log`, `reach-agent.log` and `compose-up.log`. | The node's TLS, CA, pin and token run end to end inside the relay hop, which is TLS too (CWE-295, CWE-319). The reach key is made with mode 0600 in the private work folder and never printed (NIST SC-12). setup.sh's own isolation probes do not run in this mode (the stack is started by the script); the target probe still does. A real relay has a public name and certificate, so a deployment needs neither overlay setting. |
+| | | | Since 2026-11-17 (phase 3b) `--via-reach` also runs a throw-away `p2preach rendezvous` next to the relay: the agent registers there too, setup.sh gets `--gateway-rendezvous` (and must refuse it without `--gateway-relays`), and `P2P_RELAY_REACH_RENDEZVOUS` must hold it |
 | `-h`, `--help` | | | Usage. | none |
 
 Exit codes: 0 every check passed, 1 a check failed, 2 a setup error (missing tool, no private LAN address, a build
@@ -40036,9 +40043,9 @@ deploy/volunteer/setup.sh [--role both] [--linux KIND] [--web MODE [--browser]] 
                           [--windows-node] [--windows-pwsh]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
-                          [--gateway-relays URL[,URL...]]
+                          [--gateway-relays URL[,URL...] [--gateway-rendezvous URL[,URL...]]]
                           [options]                              # --role node, the default with --gateway-url
-deploy/volunteer/setup.sh --role gateway (--public-host NAME | --relay URL) [--gateway-id ID] [--dev-tools] [--no-start]
+deploy/volunteer/setup.sh --role gateway (--public-host NAME | --relay URL [--rendezvous URL[,URL...]]) [--gateway-id ID] [--dev-tools] [--no-start]
                           [--no-build] [--no-probe] [--force]
 ```
 
@@ -40084,12 +40091,14 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--public-host` | name | none | DNS name or IPv4 | adds a name to the gateway certificate for clients on other machines | also set `GATEWAY_API_BIND` to publish the API |
 | `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
 | `--relay` | https URL | none | `https://host[:port]`, not a relay name; own gateway with `--serve-nodes` (role `gateway` has it) | EXPERIMENTAL (ADR-026, 2026-11-16). No port forwarding: makes the connectivity agent's key (`p2preach keygen`, its own volume), adds the relay name `<id>.reach.p2p-ai.invalid` to the gateway certificate, adds `compose.reach-gateway.yml` and writes `P2P_REACH_RELAY`, `P2P_REACH_KEY_VOLUME`, `P2P_REACH_NAME`. With role `gateway`, `--public-host` becomes optional; the end message prints the relay name and `--gateway-relays` for node operators | the relay can reach only the gateway's node port (CWE-441), its certificate is verified (CWE-295), and it sees ciphertext only. Nodes still need approval |
+| `--rendezvous` | URL list | none | 1 to 4 `https://host[:port]` URLs, commas, none a relay name; only with `--relay` | EXPERIMENTAL (ADR-026 phase 3b, 2026-11-17). Rendezvous services that also carry the hole-punch signaling, a fallback when the relay cannot ([features/reach-rendezvous.md](docs/features/reach-rendezvous.md)). Written as `P2P_REACH_RENDEZVOUS`; join files carry them as `reach_rendezvous`, and the printed node command adds `--gateway-rendezvous`. | Same URL rules as `--relay` (CWE-918, CWE-319); refused without `--relay`, so the relay path is always kept. TLS to each is verified. A rendezvous sees signed offers only and cannot forge a path (CWE-345). |
 | `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex list | none | 64 lower-case hex, or up to four separated by commas | SHA-256 pin of the remote gateway's leaf certificate; later entries are backups for a certificate rotation | a backup pin trusts that certificate's key too; remove retired pins |
 | `--gateway-relays` | URL list | none | 1 to 4 `https://host[:port]` URLs, commas, none a relay name; remote mode with a relay-name `--gateway-url` only | EXPERIMENTAL (ADR-026). The relays of a gateway behind NAT; writes `P2P_RELAY_REACH_RELAYS`, so the gateway relay carries the node's connection through them. A relay-name `--gateway-url` without it, or it with an ordinary URL, stops setup (exit 1) | the relay hop is verified TLS, and the node's own TLS, pin and token run end to end inside it (CWE-295, CWE-319); `--gateway-on-lan` does not apply |
+| `--gateway-rendezvous` | URL list | none | 1 to 4 `https://host[:port]` URLs, commas, none a relay name; only with `--gateway-relays` | EXPERIMENTAL (phase 3b). The gateway's rendezvous services, written as `P2P_RELAY_REACH_RENDEZVOUS` for the node's gateway relay (`P2P_EGRESS_REACH_RENDEZVOUS`). Comes in the join file. | As for `--gateway-relays`; private addresses are refused by the sidecar (CWE-918). |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |
@@ -42677,6 +42686,7 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 | `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
 | `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
 | `P2P_RELAY_REACH_RELAYS` | URL list | empty (off) | 1-4 https URLs | optional | a gateway behind NAT with no port forwarding (ADR-026): set `P2P_RELAY_TARGETS` to `<gateway id>.reach.p2p-ai.invalid:<port>` and list its relays (from its signed advert) here; passed to `P2P_EGRESS_REACH_RELAYS` | relay hop is verified TLS; the node's TLS and pin run end to end inside it (CWE-295, CWE-319). `setup.sh --gateway-relays` writes it (a join file carries the relays) |
+| `P2P_RELAY_REACH_RENDEZVOUS` | URL list | empty (off) | 1-4 https URLs | optional, only with `P2P_RELAY_REACH_RELAYS` | the gateway's rendezvous services (`setup.sh --gateway-rendezvous`, ADR-026 phase 3b), passed to the gateway relay as `P2P_EGRESS_REACH_RENDEZVOUS`: a fallback for the hole-punch signaling | TLS verified; the answer is signed by the gateway key, so a rendezvous cannot redirect the node (CWE-345, CWE-918) |
 
 Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
 the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port. With `--windows`,
@@ -42700,6 +42710,7 @@ set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegr
 | `P2P_REACH_RELAY` | https URL | empty | `https://host[:port]`, not a relay name | with the overlay | the relay to hold a tunnel to (`--relay`) | TLS to the relay is always verified with the image's CA bundle (CWE-295); the relay sees ciphertext only |
 | `P2P_REACH_KEY_VOLUME` | volume name | `p2p-reach-key-<8 random hex>` | `p2p-reach-key-[0-9a-f]{8}` | with the overlay | the named volume holding the agent's key; kept across `setup.sh --force` so the relay name stays the same | the key is made by `p2preach keygen` in the reach image (no network, no capabilities), mode 0600, UID 10008, mounted read-only into the agent only (NIST SC-12, CWE-732). Deleting the volume changes the relay name, and every join file must be written again |
 | `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
+| `P2P_REACH_RENDEZVOUS` | URL list | empty | 0-4 `https://host[:port]` URLs, commas | no | rendezvous services the agent also registers at (`--rendezvous`, phase 3b); passed as `--rendezvous`, where an empty value means none | TLS verified with the system roots; registrations are signed by the agent key for each host (CWE-290). Read by the desktop app for join files |
 | `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |
 
 Fixed in the overlay: `--forward 8090=gateway:8090` (the only port the relay can reach, CWE-441), user `10008:10008`,
