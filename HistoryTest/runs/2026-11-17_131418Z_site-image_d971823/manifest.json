@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39069ae1c1ee8fed50e670b65acfcee4fa40b1b36a5ce2eb6fbc6e8a30ec5588",
+   "size": 1650
+  },
+  "command.txt": {
+   "sha256": "d959bd4cb9db42584bf1bd927ef2bec861f54fc97784d46b682ff91390493d79",
+   "size": 444
+  },
+  "environment.md": {
+   "sha256": "457060148aa79b95e530b7c9420276c9e1f76e9df6fb80e9283803daf6790b3a",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "704507d20f23030e3aa5a9dd8aaebfc3e7e838429627b2e1e03036219e8611a5",
+   "size": 5649
+  },
+  "results/summary.txt": {
+   "sha256": "dbfb7aa9d33ed762a7f6f5e63ced138d47a06e83fa4491d7176840facf0eca52",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc7e78ed405ebb263be83d285febf39efa2be408ea17e1d3fecd3233ba289d81",
+  "run_id": "2026-11-17_131338Z_decentralized-gateway_d971823"
+ },
+ "run": {
+  "area": "site-image",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "d971823c403924604f66c663a6962a03ba5302bc",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:14:18Z",
+  "dirty": false,
+  "duration_s": 13.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131418Z_site-image_d971823",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559 (re-run 2): docker build of deploy/Dockerfile.site with the build CA secret",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

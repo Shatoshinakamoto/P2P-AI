@@ -1,3 +1,27 @@
+## 2026-11-17 - Go is the only gateway (ADR-031)
+
+Pheonix's choice of 2026-11-17 on the decision card ("Go only, retire the rest"). Decision: [DECISIONS.md ADR-031](DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).
+
+### Removed
+- `P2P-AI-Gateways/Python`, `P2P-AI-Gateways/Rust` and `P2P-AI-Gateways/NodeBridge`; `deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.bridge`, `deploy/bridge_keygen.py`, `deploy/requirements/{bridge.in,bridge.txt,gateway.txt}`. The last commit with them is 56e497b.
+- The `gateway-python`, `gateway-rust` and `gateway-typescript` release images (`scripts/release.py`).
+- `scripts/e2e-tiers.ps1` and `scripts/e2e_tiers.py`: they needed NodeBridge's made-up hardware profiles and request log. A Go node-port version is a follow-up in [MASTER-TODO.md](MASTER-TODO.md).
+
+### Changed
+- `P2P-AI-Gateways/TypeScript` moved to `decentralized/gateway-core` (same package `p2p-gateway`): the decentralized gateway and the site image (`deploy/Dockerfile.site`) build on it. Its TLS test pair moved with it from the Rust gateway's fixtures (`.gitleaks.toml` updated).
+- `scripts/e2e-matrix.py` attaches each node language straight to the Go gateway's node port (`GATEWAY_NODE_LISTEN`, enrollment token in an owner-only file), with no bridge; `scripts/e2e-matrix.ps1` is now a wrapper around it.
+- The conformance runner defaults to `go`; `--gateway dts` builds `decentralized/gateway-core`.
+- `scripts/test-all.*`, `lint-all.sh`, `build-all.sh`, `p2p.py setup|matrix`, `check_api_docs.py`, `decentralized/run.mjs setup`, CI jobs and audits, and the docs point at the Go gateway only.
+- `scripts/local-ci.json` (merged from main): the `test-all` checks install only the Python node's requirements.
+- `scripts/e2e_check.py`: a tool round trip that answers with `content: null` is a failed check instead of a crash.
+- `docs/api/node-port.md` documents the decentralized gateway's loopback `/n/{secret}/api/chat` proxy route (it was only documented under NodeBridge).
+
+### Tests
+- Conformance: Go 129 of 129 and decentralized gateway 129 of 129 [run](../HistoryTest/runs/2026-11-17_084851Z_gateway-conformance_8120fba/RUN.md).
+- `decentralized/gateway-core` 64 of 64 and `decentralized/gateway` 80 of 80 [run](../HistoryTest/runs/2026-11-17_084928Z_decentralized-gateway_8120fba/RUN.md).
+- Node matrix on the Go node port with a mock Ollama, Python, Go and TypeScript nodes: 17 of 18 checks each; the one miss is the mock's tool answer (partial) [run](../HistoryTest/runs/2026-11-17_085018Z_e2e-matrix_8120fba/RUN.md).
+- Script tests: 3 failures, all the same on main 56e497b (partial) [run](../HistoryTest/runs/2026-11-17_085151Z_scripts_5110a8c/RUN.md). An earlier run of these was recorded wrongly as pass and is marked invalid [run](../HistoryTest/runs/2026-11-17_085039Z_scripts_8120fba/RUN.md).
+
 ## 2026-11-17 - Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
 
 Pheonix: D8 "both" (2026-11-16); the coordinator: "Go ahead with part 2" (2026-11-17).

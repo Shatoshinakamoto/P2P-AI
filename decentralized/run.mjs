@@ -76,8 +76,9 @@ function devSecret(name, bytes) {
 }
 
 function setup() {
-  // The decentralized gateway builds on the original TypeScript gateway (package p2p-gateway), so that is built first.
-  const base = path.join(repo, "P2P-AI-Gateways", "TypeScript");
+  // The decentralized gateway builds on its base library (package p2p-gateway, decentralized/gateway-core; it was the
+  // standalone TypeScript gateway until ADR-031), so that is built first.
+  const base = path.join(here, "gateway-core");
   run(npm, ["ci"], base); run(npm, ["run", "build"], base);
   for (const p of PARTS) { run(npm, ["ci"], path.join(here, p)); run(npm, ["run", "build"], path.join(here, p)); }
   console.log("\nsetup done. Next: node decentralized/run.mjs start");

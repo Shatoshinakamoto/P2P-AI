@@ -4,7 +4,7 @@ Phases 4a, 4b (projects and memory), 4c-1 (admin overview) and 6a (coordinator r
 
 ## 1. Overview
 The maintainer's own gateway, written in TypeScript. Phase 4a is the skeleton: the proven TypeScript gateway
-(`P2P-AI-Gateways/TypeScript`, zero runtime dependencies, passes the shared conformance suite) plus the decentralized layer in a new package.
+(now `decentralized/gateway-core` since ADR-031, zero runtime dependencies, passes the shared conformance suite) plus the decentralized layer in a new package.
 Phase 4b adds projects, files and persistent memory (section 2.1). Later slices add chat that uses a project's instructions and memory, load balancing and the cross-gateway admin view (4c).
 
 ## 2. How it works
@@ -90,7 +90,7 @@ The quickest way is the run script: `node decentralized/run.mjs setup`, then `no
 
 ```
 cd decentralized/protocol && npm ci && npm run build
-cd ../../P2P-AI-Gateways/TypeScript && npm ci && npm run build
+cd ../gateway-core && npm ci && npm run build
 cd ../../decentralized/gateway && npm ci && npm test && npm run build
 GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... node dist/src/main.js
 ```

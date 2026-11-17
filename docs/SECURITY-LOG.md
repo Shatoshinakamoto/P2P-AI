@@ -1,3 +1,12 @@
+## 2026-11-17 — Go is the only gateway: Python, TypeScript and Rust gateways and NodeBridge removed (ADR-031)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Attack-surface reduction: NIST SP 800-53 CM-7, SA-8, SI-2; CWE-287, CWE-306 (one implementation of each authentication boundary).
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Gateways/{Python,Rust,NodeBridge}` (removed), `P2P-AI-Gateways/TypeScript` (moved to `decentralized/gateway-core`), `deploy/Dockerfile.{gateway.python,gateway.rust,gateway.typescript,bridge,site}`, `deploy/requirements/{bridge,gateway}.*`, `scripts/e2e-matrix.*`, `.gitleaks.toml`, CI.
+- **What changed:** three gateway implementations, NodeBridge and their images and Python dependency locks are gone, so no unmaintained copy of the gateway's authentication, quota and node-attach code is left to drift or ship with unpatched dependencies. NodeBridge had no TLS, no per-IP hello limit and no node approval (ADR-017). The host node matrix now attaches nodes to the Go node port with the enrollment token in an owner-only file (0600, `O_EXCL`), never argv or the node's environment (CWE-214, CWE-526), and reads only the gateway's public key. The gitleaks allow-list follows the test-only TLS key to its new path; it allows that one file only.
+- **Why it is secure now:** one gateway carries every control and gets every fix (NIST CM-7 least functionality, SA-8). Fewer images and locks to scan (NIST SP 800-161). Compliance still needs a formal assessment.
+- **Verification:** conformance Go 129/129 and decentralized 129/129 ([run](../HistoryTest/runs/2026-11-17_084851Z_gateway-conformance_8120fba/RUN.md)); gateway-core 64/64 and decentralized gateway 80/80 ([run](../HistoryTest/runs/2026-11-17_084928Z_decentralized-gateway_8120fba/RUN.md)); node matrix on the Go node port, 17/18 per node with a mock Ollama ([run](../HistoryTest/runs/2026-11-17_085018Z_e2e-matrix_8120fba/RUN.md)); script tests with 3 failures that also fail on main ([run](../HistoryTest/runs/2026-11-17_085151Z_scripts_5110a8c/RUN.md)). gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-17 — Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
 - **Type:** hardening (new opt-out feature with its controls), new optional dependency
 - **CVE / CWE / advisory:** none fixed. CWE-125, CWE-290, CWE-295, CWE-330, CWE-345, CWE-347, CWE-400, CWE-406, CWE-441, CWE-532, CWE-770, CWE-918; NIST SC-7, SC-8, SC-24.

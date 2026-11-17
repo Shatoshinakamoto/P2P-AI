@@ -61,7 +61,7 @@ python3 scripts/sast_gate.py check --bandit sast-reports/bandit.json \
     --semgrep sast-reports/semgrep.json
 
 # Common: run the scanners locally (Windows PC: Semgrep through Docker), then the gate.
-bandit -r P2P-AI-Nodes/Python P2P-AI-Gateways/Python scripts deploy -x '*/tests/*,*/test_*.py' -f json -o b.json -q
+bandit -r P2P-AI-Nodes/Python scripts deploy -x '*/tests/*,*/test_*.py' -f json -o b.json -q
 (cd P2P-AI-Gateways/Go && gosec -quiet -fmt json -out ../../g1.json ./...)
 (cd P2P-AI-Gateways/Go && GOOS=linux gosec -quiet -fmt json -out ../../g1-linux.json ./...)   # Linux-only files too
 docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.184.0 semgrep scan --config p/default --metrics off --json -o s.json

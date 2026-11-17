@@ -1,0 +1,11 @@
+id: 2026-11-17_084928Z_decentralized-gateway_8120fba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 144
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 38.3
+commit: 8120fbab81b26f63890169fe4b3c392fd273b502
+machine: cloud

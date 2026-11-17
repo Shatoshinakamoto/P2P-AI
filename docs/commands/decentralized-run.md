@@ -24,7 +24,7 @@ node decentralized/run.mjs help
 
 | Command | What it does |
 |---|---|
-| `setup` | `npm ci` and `npm run build` in `P2P-AI-Gateways/TypeScript` (the base library), then `protocol`, `directory`, `gateway`, `web`. Stops at the first failure with its exit code. |
+| `setup` | `npm ci` and `npm run build` in `decentralized/gateway-core` (the base library), then `protocol`, `directory`, `gateway`, `web`. Stops at the first failure with its exit code. |
 | `test` | `npm test` in `protocol`, `directory`, `gateway`, `web`. |
 | `start` | Starts `gateway/dist/src/main.js` with the web app from `web/dist`, projects in `.dev/projects`, peer observations in `.dev/peers.json`, email accounts in `.dev/accounts.json` (sign-up closed unless `--signup open`) and signed node attachment on. Creates the dev secrets on first use (see below). Runs until `Ctrl+C`. |
 | `node-config` | Writes `.dev/node.json` for an original node: gateway URL, the gateway id and public key derived from `.dev/node-attach.key`, the enrollment token file, the Ollama URL, `mode: PUBLIC`. Prints the command to start that language's node. Needs one `start` first. |

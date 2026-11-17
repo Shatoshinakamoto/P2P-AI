@@ -10,13 +10,12 @@ The exact Python packages installed into the two Python images built from `deplo
 | `node-punch.txt` | `deploy/Dockerfile.punch-python` (TEST ONLY two-NAT test), operators who install the direct path | Lock: aioquic and its tree, exact versions and SHA-256 hashes. |
 | `node.txt` | `deploy/Dockerfile.node`, CI `pip-audit` | Lock: `cryptography`, `cffi`, `pycparser`, each with an exact version and SHA-256 hashes. |
 | `bridge.in` | maintainers, Dependabot | Direct runtime dependencies of the NodeBridge image (`aiohttp`, `cryptography`). |
-| `bridge.txt` | `deploy/Dockerfile.bridge`, CI `pip-audit` | Lock: 13 packages (aiohttp and its dependencies, cryptography, cffi, pycparser, typing-extensions, and so on). |
 | `sandbox-dev-core.in` | maintainers, Dependabot | Python packages for jobs in the dev-core sandbox images (`pytest`). |
 | `sandbox-dev-data.in` | maintainers, Dependabot | Python packages for jobs in the dev-data sandbox image (numpy, pandas, pyarrow). |
 | `sandbox-dev-data.txt` | `deploy/Dockerfile.sandbox.dev-data-debian12`, `-ubuntu2604`, `-ubi9`, CI `pip-audit` | Lock: numpy, pandas, pyarrow, python-dateutil, tzdata. Only the cp312, cp313 and cp314 manylinux x86_64/aarch64 wheels and pure-Python wheels are hashed, so only Python 3.12 to 3.14 on Linux can install it (UBI 9, Debian 12, Ubuntu 26.04). |
 | `sandbox-dev-core.txt` | `deploy/Dockerfile.sandbox.dev-core-debian12`, `deploy/Dockerfile.sandbox.dev-core-ubi9`, CI `pip-audit` | Lock: pytest, iniconfig, packaging, pluggy, pygments. All pure Python, so one lock serves Python 3.13 (Debian) and 3.12 (UBI). |
 
-The project `requirements.txt` files (for example `P2P-AI-Gateways/NodeBridge/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into a node, gateway or bridge image. The one exception is on purpose: the dev-core sandbox images install pytest for the users' jobs, which have no network to fetch it ([features/dev-images.md](../features/dev-images.md)).
+The project `requirements.txt` files (for example `P2P-AI-Nodes/Python/requirements.txt`) stay as they are for development and tests. Test-only packages such as pytest are never installed into a node, gateway or bridge image. The one exception is on purpose: the dev-core sandbox images install pytest for the users' jobs, which have no network to fetch it ([features/dev-images.md](../features/dev-images.md)).
 
 ## Format
 pip requirements syntax, as produced by `pip-compile --generate-hashes`:
@@ -39,7 +38,6 @@ pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt
 | cryptography | 50.0.2 | Ed25519 identity and signatures (node and bridge) | 2026-11-02 |
 | cffi | 2.1.1 | required by cryptography | 2026-11-02 |
 | pycparser | 3.12 | required by cffi | 2026-11-02 |
-| aiohttp | 3.14.5 | NodeBridge HTTP server and client. Same pin as `P2P-AI-Gateways/NodeBridge/requirements.txt` | 2026-11-02 |
 | aiohappyeyeballs, aiosignal, attrs, frozenlist, multidict, propcache, yarl, idna | see `bridge.txt` | required by aiohttp | 2026-11-02 |
 | typing-extensions | 4.16.0 | required by aiohttp and aiosignal on Python < 3.13 | 2026-11-02 |
 | pytest | 9.2.0 | `sandbox-dev-core.txt`: lets a job run a project's tests offline. Requested by the platform roadmap (section 5, the dev-core toolkit; phase 4) | 2026-11-08 |

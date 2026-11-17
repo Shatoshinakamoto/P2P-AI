@@ -1,6 +1,0 @@
-# bridge.in: direct runtime dependencies of the NodeBridge image (deploy/Dockerfile.bridge).
-# Lock: bridge.txt (exact versions + hashes). Test-only packages (pytest, pytest-asyncio)
-# stay out of the image. Keep aiohttp in step with P2P-AI-Gateways/NodeBridge/requirements.txt.
-# Docs: docs/files/deploy-requirements.md
-aiohttp==3.14.5   # HTTP server and client (p2p_nodebridge)
-cryptography>=42  # Ed25519 signatures and HMAC helpers (p2p_nodebridge)

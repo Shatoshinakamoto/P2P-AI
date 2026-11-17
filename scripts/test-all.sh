@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the real test command of every maintained component (Linux/macOS).
 # Usage: scripts/test-all.sh [--e2e]
-# SECURITY: strict mode; no listeners opened unless --e2e (needs e2e-matrix.ps1 / PowerShell).
+# SECURITY: strict mode; no listeners opened unless --e2e (needs e2e-matrix.ps1 / PowerShell); --e2e binds 127.0.0.1 only.
 # The legacy p2p-ai-model-network gateway (never compiled) was removed on 2026-11-08; P2P-AI-Gateways/Go replaces it.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,12 +10,11 @@ cd "$root"
 step() { echo "==> $1"; }
 
 step "Gateway Go";     (cd P2P-AI-Gateways/Go && go vet ./... && go test ./...)
-step "Gateway Rust";   (cd P2P-AI-Gateways/Rust && cargo test)
-step "Gateway Python"; (cd P2P-AI-Gateways/Python && python3 -m pytest -q)
-step "Gateway TS";     (cd P2P-AI-Gateways/TypeScript && npm ci && npm test)
-# Same requests against all four gateways on loopback with a mock node (docs/commands/gateway-conformance.md).
+# The Go gateway is the only gateway (ADR-031); the Python, TypeScript and Rust gateways and NodeBridge were removed.
+# Its TypeScript core lives on as a library of the decentralized gateway (decentralized/gateway-core).
+step "Gateway core TS (decentralized)"; (cd decentralized/gateway-core && npm ci && npm test)
+# The gateway contract checked on loopback with a mock node (docs/commands/gateway-conformance.md).
 step "Gateway conformance"; python3 -m unittest P2P-AI-Gateways/conformance/test_run.py && python3 P2P-AI-Gateways/conformance/run.py
-step "NodeBridge";     (cd P2P-AI-Gateways/NodeBridge && python3 -m pytest -q)
 # Deterministic node tests: no host GPU probing; mocked nvidia-smi/rocm-smi/WMI output is tested.
 export P2P_NODE_GPU_PROBE=0
 step "Node Go";        (cd P2P-AI-Nodes/Go && go test ./...)
@@ -33,7 +32,7 @@ step "Web";            (cd P2P-AI-Web/TypeScript && npm ci && npm run typecheck 
 if [[ "${1:-}" == "--e2e" ]]; then
   step "E2E matrix"
   pwsh -NoProfile -File scripts/e2e-matrix.ps1
-  step "E2E tiers + web live"
-  pwsh -NoProfile -File scripts/e2e-tiers.ps1 -Gateways python,go -Web
+  # TODO: the tier + web live run (e2e-tiers.ps1) needed NodeBridge's fake hardware profiles and was removed
+  # with it (ADR-031); a Go node-port version is a follow-up (docs/MASTER-TODO.md).
 fi
 echo "All component tests passed."

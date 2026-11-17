@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "acf3ba2ce79ab46d43cd6c9342f49d3ee0c5239f2ff7835fc36dd23c32580502",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "3c27629ba692e9b8bd107a5875343c6b1a587c02d1df82bd709f312442929d12",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "900ea4c2a93cad0b946a8c4da824a66b1db186276f0078d95364f063d46ebacf",
+   "size": 2180054
+  },
+  "results/summary.txt": {
+   "sha256": "4139754246b02665e42c50d675a7d125e7d48b5d82a226fd34c3b603132738c3",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e1be83073f9f9e4732b99e3901dd339200fab4c7379951098e5157e942f3b78",
+  "run_id": "2026-11-17_130355Z_distributed-cpp_7d4f082"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "559",
+  "collected_utc": "",
+  "commit": "b72189057071a797af1bfde9a3d8f147e97be841",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T13:06:45Z",
+  "dirty": false,
+  "duration_s": 101.7,
+  "exit_code": 1,
+  "failed": 39,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130645Z_gateway_b721890",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 559 (Go-only gateway) with main merged: Go module tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

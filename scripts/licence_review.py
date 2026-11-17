@@ -49,19 +49,16 @@ LOCKFILES: list[tuple[str, str, str]] = [
     ("decentralized-directory", "npm", "decentralized/directory/package-lock.json"),
     ("decentralized-protocol", "npm", "decentralized/protocol/package-lock.json"),
     ("protocol-control", "npm", "protocol/control/package-lock.json"),
-    ("gateway-typescript", "npm", "P2P-AI-Gateways/TypeScript/package-lock.json"),
+    ("decentralized-gateway-core", "npm", "decentralized/gateway-core/package-lock.json"),  # ADR-031: was P2P-AI-Gateways/TypeScript
     ("desktop-app-shell", "cargo", "P2P-AI-Desktop/app/src-tauri/Cargo.toml"),
     ("desktop-core", "cargo", "P2P-AI-Desktop/core/Cargo.toml"),
     ("node-rust", "cargo", "P2P-AI-Nodes/Rust/Cargo.toml"),
-    ("gateway-rust", "cargo", "P2P-AI-Gateways/Rust/Cargo.toml"),
     ("gateway-go", "go", "P2P-AI-Gateways/Go/go.mod"),
     ("node-go", "go", "P2P-AI-Nodes/Go/go.mod"),
     ("client-go", "go", "P2P-AI-Clients/Go/go.mod"),
     ("node-python-image", "pypi", "deploy/requirements/node.txt"),
     # The Python node's optional direct path (aioquic, ADR-026 phase 2b), added 2026-11-17.
     ("node-python-punch", "pypi", "deploy/requirements/node-punch.txt"),
-    ("gateway-python-image", "pypi", "deploy/requirements/gateway.txt"),
-    ("bridge-image", "pypi", "deploy/requirements/bridge.txt"),
     ("sandbox-dev-core", "pypi", "deploy/requirements/sandbox-dev-core.txt"),
     ("sandbox-dev-data", "pypi", "deploy/requirements/sandbox-dev-data.txt"),
 ]

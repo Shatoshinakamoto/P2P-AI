@@ -9,7 +9,7 @@ Inputs and trust boundaries: HTTP requests from the gateway under test on 127.0.
 never runs anything a request contains, it bounds the request body it reads, and it binds to loopback so nothing
 outside the machine can reach it.
 
-Routes (Ollama API subset that all four gateways use):
+Routes (Ollama API subset that the gateways use):
     GET  /api/tags, /api/version, /api/ps
     POST /api/chat, /api/generate (stream or not), /api/show (with a modelfile and a license, which gateways must not
          pass on), /api/embed, /api/embeddings

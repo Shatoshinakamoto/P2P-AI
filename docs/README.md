@@ -18,7 +18,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 |---|---|
 | [api/README.md](api/README.md) | Index of every service and its address, shared conventions (credentials, errors, request ids, streaming, limits), quick-start calls |
 | [api/gateway.md](api/gateway.md) | The Go gateway's main API: health, models and inference, jobs, files, workspaces, projects, agent runs, toolkits, experimental features, discovery, administration; and the other gateway languages |
-| [api/node-port.md](api/node-port.md) | The node attachment protocol, the federation member protocol and NodeBridge |
+| [api/node-port.md](api/node-port.md) | The node attachment protocol and the federation member protocol |
 | [api/web.md](api/web.md) | The web app's routes: sign-in and MFA, chat and models, conversations and projects, the legacy peer registry, administration and health |
 | [api/decentralized.md](api/decentralized.md) | The decentralized gateway's added routes (projects, accounts, operator, federation) and the discovery directory |
 | [api/node-local.md](api/node-local.md) | Services on a volunteer's machine: node status port, Node Manager, sandbox runner, web runner, egress proxy, the node's Ollama calls, the Ollama guard, ingress, mock Ollama |

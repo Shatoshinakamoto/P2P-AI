@@ -1,0 +1,11 @@
+id: 2026-11-17_131418Z_site-image_d971823
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 13.2
+commit: d971823c403924604f66c663a6962a03ba5302bc
+machine: cloud
