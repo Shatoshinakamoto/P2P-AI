@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80e54f50bd4861b65b619ac28d61d3ef26c5f6c6e94e6272e49d6e585df5ef42",
+   "size": 1922
+  },
+  "command.txt": {
+   "sha256": "2c96be49c913dc280db26fe8e13374d9f8092fdb8b1728877dee28e947f461c4",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "133b460dfbb494a09c0f74326266b56d5503e50956009a1d04acec885c9930b9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "projects/input/activity.go": {
+   "sha256": "98110e07169d58f62507252e3cdae772a2c7d9a1d956a886def5a0b492afc169",
+   "size": 7133
+  },
+  "projects/input/activity_test.go": {
+   "sha256": "311709f2536c459937b2753d6cdaf358021bf2f1f457ca53a5429a0b7d4c1650",
+   "size": 5741
+  },
+  "results/summary.txt": {
+   "sha256": "8b0ebdd06f495ef02a798b25d21b6737b6ab910edd4f66cd6204a24c5036ce5b",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8ec90e1e456d4ddbfa74962a25153ad00989e1af7f4ea80729722b51847d972",
+  "run_id": "2026-11-17_065217Z_desktop_3a2d436"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "b9edb7333f78f05fb25cddbf37dde7a10ce06e1f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T07:10:02Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_071002Z_node-go_b9edb73",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop admin port thread, R3 G1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node: activity list (G1) and full suite",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

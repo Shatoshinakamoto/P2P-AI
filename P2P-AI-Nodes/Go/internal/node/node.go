@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -85,6 +86,9 @@ type Node struct {
 	// power source of a CI runner are not under a test's control). It is unexported, never set by production code
 	// and not reachable from the config file or any command.
 	probeHook func(*IdleProbe)
+	// act is the activity list for the volunteer's desktop app (activity.go, NODE-SPEC 9.1): metadata of the last
+	// commands and how each ended, never their contents. Read through the loopback status server only.
+	act *Activity
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -120,7 +124,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{}), act: NewActivity()}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	if cfg.AllowPull && QuotaBytes(cfg.MaxModelDiskGB) == 0 {
 		// NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
@@ -389,6 +393,7 @@ func (n *Node) result(id string, ok bool, code, msg string, extra map[string]any
 	if !ok {
 		body["error"] = map[string]any{"code": code, "message": msg}
 	}
+	n.act.End(id, ok, code)                           // SECURITY: only ok and the code are kept, never msg or extra (CWE-200)
 	_ = n.send("/v1/node/command_result", body, true) // best effort, retried per NODE-SPEC 11
 }
 
@@ -424,9 +429,17 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		if wire == "" {
 			wire = "unauthenticated"
 		}
+		// SECURITY: an unverified envelope's payload is not trusted, so only "unverified" and the code are kept.
+		n.act.Refused("unverified", wire)
 		n.result(e.CommandID, false, wire, code, nil)
 		return
 	}
+	// The activity list keys a command by the id its result will carry (the payload's, else the envelope's).
+	actID := str(cmd, "command_id")
+	if actID == "" {
+		actID = e.CommandID
+	}
+	n.act.Begin(actID, str(cmd, "type"), sub(cmd, str(cmd, "type")))
 	// SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default
 	// false). One gate for every command type, before any handler, so no path can forget it. The gateway
 	// filters too; this is the node's own enforcement and stays even if the gateway mislabels or ignores the
@@ -452,6 +465,7 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "run_job":
 		// Forwarded with the original signed envelope so the runner can verify it itself.
 		n.handleRunJob(e, cmd)
+		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "eval_job":
 		// Passed the idle-work gate above (self_training enabled, kind listed); see selftrain_eval.go.
@@ -460,18 +474,22 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "cancel_run":
 		// Also forwarded unchanged: the runner checks the gateway's signature and the job id.
 		n.handleCancelRun(e, cmd)
+		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "session_open", "session_op":
 		// Process sessions (sandbox_session.go): forwarded unchanged; the runner verifies them.
 		n.handleSession(e, cmd)
+		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "web_fetch", "web_browse":
 		// Forwarded with the original signed envelope so the web runner can verify it itself.
 		n.handleWebFetch(e, cmd)
+		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "compose_up_test":
 		// Forwarded unchanged to the compose broker, which verifies it and alone holds the engine (compose_client.go).
 		n.handleComposeTest(e, cmd)
+		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "load_model", "unload_model":
 		// A pull or a large load can take minutes: run it on the model worker so heartbeats go on (modelwork.go).
@@ -1019,6 +1037,20 @@ func (n *Node) startStatus() error {
 	}
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) { wj(w, map[string]any{"ok": true}) })
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) { wj(w, n.Status()) })
+	// GET /activity?limit=N: the last commands, newest first (activity.go). SECURITY: loopback only (above), read-only,
+	// metadata only, and limit is parsed as a bounded integer; anything else falls back to 100 (CWE-20, CWE-400).
+	mux.HandleFunc("/activity", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+		if err != nil {
+			limit = 100
+		}
+		data, total := n.act.List(limit)
+		wj(w, map[string]any{"object": "list", "data": data, "total": total})
+	})
 	n.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = n.srv.Serve(ln) }()
 	return nil

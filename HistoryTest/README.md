@@ -155,6 +155,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 07:13:43 | federation | `ea821d2` | pass | [Hub link through a CONNECT proxy: Go gateway, TypeScript gateway and runner tests (phase 3a)](runs/2026-11-17_071343Z_federation_ea821d2/RUN.md) |
 | 2026-11-17 07:13:37 | federation | `ea821d2` | pass | [docker-federation --via-reach: hub behind one NAT, members behind another, member links through a relay (pass)](runs/2026-11-17_071337Z_federation_ea821d2/RUN.md) |
 | 2026-11-17 07:11:39 | federation | `f38719f` | fail | [docker-federation --via-reach: hub behind one NAT, members behind another, member links through a relay (first PC run)](runs/2026-11-17_071139Z_federation_f38719f/RUN.md) |
+| 2026-11-17 07:11:31 | desktop | `b9edb73` | pass | [Desktop app: Models and Activity pages (core, shell, view tests, UI smoke)](runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md) |
+| 2026-11-17 07:10:21 | node-go | `b9edb73` | pass | [Go node: activity list (G1) and full suite (re-run)](runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md) |
+| 2026-11-17 07:10:02 | node-go | `b9edb73` | fail | [Go node: activity list (G1) and full suite](runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md) |
 | 2026-11-17 06:58:31 | tandemforge | `cb5d6b7` | fail | [Bandit on the C4c real-stack script](runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md) |
 | 2026-11-17 06:58:28 | tandemforge | `86330e2` | pass | [Semgrep on the gateway missions module (C4c)](runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md) |
 | 2026-11-17 06:58:27 | tandemforge | `86330e2` | pass | [Bandit on the gateway missions module (C4c)](runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md) |

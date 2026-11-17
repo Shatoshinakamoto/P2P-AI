@@ -1,0 +1,11 @@
+id: 2026-11-17_071002Z_node-go_b9edb73
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.1
+commit: b9edb7333f78f05fb25cddbf37dde7a10ce06e1f
+machine: cloud

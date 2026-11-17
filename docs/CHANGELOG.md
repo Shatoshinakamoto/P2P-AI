@@ -1,4 +1,17 @@
-<<<<<<< HEAD
+## 2026-11-17 - Node activity list (G1) and the desktop app's Models and Activity pages (R3)
+
+Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missing there for the node"). Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (R3, gap G1, pages V2/V3 and V8).
+
+### Added
+- Go node: **`GET /activity`** on the loopback status server (NODE-SPEC 9.1): the last 500 commands the gateway sent, newest first, with the command, workspace tool and path, model name, outcome (ok, refused, failed, forwarded), error code and time taken. Never contents. New file `internal/node/activity.go`.
+- Desktop app, **Models** page (Node, Both): served models, what Ollama holds on disk and in memory, and this computer's CPU, memory and GPU readings, read through the node container.
+- Desktop app, **Activity** page (Node, Both): the node's activity list with a refused-and-failed filter; on a gateway-only computer it points to Live jobs and the Audit log.
+- Core module `node_local.rs`; Rust commands `local_node` and `node_activity` (44 commands in all); `bytesText()` in view.ts.
+
+### Tests
+- Go node: activity tests and every Go package pass ([run](../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)); a first attempt stopped on an unformatted file already on main and is kept with a note ([run](../HistoryTest/runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md)).
+- Desktop: core and shell tests, UI smoke 50 of 50 ([run](../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). A live check against a running node stack is still to do.
+
 ## 2026-11-17 - Hubs behind NAT: members reach a hub through a relay (ADR-026 phase 3a)
 
 Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-traversal-design.md](features/nat-traversal-design.md#48-the-gateway-of-gateways-hub-and-hubs-behind-nat).
@@ -12,7 +25,7 @@ Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-
 ### Tests
 - PC: [first run](../HistoryTest/runs/2026-11-17_071139Z_federation_f38719f/RUN.md) failed one over-broad log check (the hub's audit log records client addresses by design), with everything else passing. [Rerun](../HistoryTest/runs/2026-11-17_071337Z_federation_ea821d2/RUN.md): 56/56 pass. The hole punch to the hub succeeded and later links went over QUIC.
 - Cloud: Go gateway, TypeScript gateway and runner suites ([run](../HistoryTest/runs/2026-11-17_071343Z_federation_ea821d2/RUN.md)).
-=======
+
 ## 2026-11-17 - TandemForge missions checked on a real gateway, node and sandbox (ADR-028 C4c)
 
 ### Added
@@ -29,7 +42,6 @@ Pheonix's ask of 2026-11-17 ("Continue on with phase 3"). Design: [features/nat-
   [Bandit, no issues](../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md);
   [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md);
   [Bandit on the script, fail on a triaged false positive](../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
->>>>>>> origin/main
 
 ## 2026-11-17 - Desktop app: mission and experimental controls (admin port step 4)
 
