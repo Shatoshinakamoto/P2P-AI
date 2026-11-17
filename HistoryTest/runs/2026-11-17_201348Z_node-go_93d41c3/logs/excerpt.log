@@ -1,0 +1,14 @@
+# Excerpt relayed from the Windows PC (commit 93d41c3), P2P-AI-Nodes/Go. go1.27.3 windows/amd64, Node.js v24.21.0.
+go vet ./internal/node/ -> exit 0
+AppContainer tests -> exit 0
+    toolhost_windows_test.go:122: contained child: map[inside:true write:true]
+--- PASS: TestStartContainedRawChild (1.22s)
+workspace tools: fake 9.9.9 ready (Node.js v24.21.0, 14 tools, read-only false, network isolated true)
+--- PASS: TestToolHostAppContainerRequired (0.44s)
+TestToolHostSupervision -> PASS (network isolated true)
+-run "ToolHost|Workspace" -> exit 0, 26 PASS, 0 FAIL, 0 EPERM
+Finding: 4 lines "the toolkit did not start with network isolation; running it without (network_isolation auto)" in TestToolHostHandshakeChecks:
+toolkits refused at the handshake were retried once without isolation (fixed in 787ab81).
+go test ./internal/node/ ./internal/sandbox/ ./internal/reach/ ./cmd/p2psandbox/ ./cmd/p2pegress/ -> exit 1:
+--- FAIL: TestHistoryFileBoundsLinksAndDrop (0.00s)  file_history_test.go:121: history mode -rw-rw-rw-  (same on main 5343372)
+ok internal/sandbox 23.758s; ok internal/reach 17.950s; ok cmd/p2psandbox 1.440s; ok cmd/p2pegress 1.378s

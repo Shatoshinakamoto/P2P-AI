@@ -1,0 +1,11 @@
+id: 2026-11-17_200500Z_node-go_c45565d
+verdict: fail
+verdict_reason: not recorded
+passed: 1
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c45565d
+machine: pc

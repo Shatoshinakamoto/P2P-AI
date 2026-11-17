@@ -1,3 +1,24 @@
+## 2026-11-17 — Windows: workspace toolkit in an AppContainer (no network)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-250, CWE-732, CWE-403, CWE-404, CWE-636; NIST SC-7, AC-6, SC-39.
+- **Severity:** not scored. Before, a changed or exploited toolkit on a Windows node could open network connections
+  and read anything the node's user can read; the Node.js permission model was the only file boundary.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/{toolhost.go,toolhost_windows.go,toolhost_linux.go,toolhost_other.go}`, Go node on Windows.
+- **What changed:** the toolkit child starts suspended in a per-user AppContainer (`P2PAI.Node.Toolkit`) with zero
+  capabilities, inherits only its three pipes, and runs in a job object (kill on close, one active process). The
+  profile's SID gets read and execute on the toolkit folder and modify on `workspace_root` only. Under `auto`, a
+  toolkit refused at the handshake is no longer retried without isolation (fail closed). Resolves the
+  `TODO(security)` for Windows in `toolhost_other.go`.
+- **Why it is secure now:** Windows denies app containers without network capabilities every connection, loopback
+  included, and every object whose ACL does not name them, so the node's key and token files and the user's profile
+  are out of reach even if the Node.js permission model were bypassed (defence in depth). Implemented controls, not
+  an assessment.
+- **Accepted risk:** an administrator loopback exemption for the profile would undo the loopback block; the granted
+  ACEs stay on the two folders after the node stops; the Python node on Windows and macOS still have no OS isolation.
+- **Verification:** [Linux and Windows vet](../HistoryTest/runs/2026-11-17_201651Z_node-go_787ab81/RUN.md), Windows PC rounds [1](../HistoryTest/runs/2026-11-17_195600Z_node-go_ed5ecfe/RUN.md) (fail), [2](../HistoryTest/runs/2026-11-17_200500Z_node-go_c45565d/RUN.md) (fail), [3](../HistoryTest/runs/2026-11-17_201348Z_node-go_93d41c3/RUN.md) (partial) and [4](../HistoryTest/runs/2026-11-17_201658Z_node-go_787ab81/RUN.md) (pass). The raw contained child could not reach a
+  loopback listener or 1.1.1.1, read a file outside its folders or start whoami.exe; the same child outside the
+  AppContainer could (control).
+
 ## 2026-11-17 — Passkey sign-in for universal accounts; sign-in page Origin fix
 - **Type:** hardening (new phishing-resistant authenticator) and patch (sign-in form refused by real browsers)
 - **CVE / CWE / advisory:** none. CWE-294, CWE-347, CWE-327, CWE-326, CWE-400, CWE-20, CWE-352, CWE-287, CWE-1021; NIST IA-2(1), IA-2(8), IA-5, AC-7; SP 800-63B AAL2/AAL3 verifier-impersonation resistance.
