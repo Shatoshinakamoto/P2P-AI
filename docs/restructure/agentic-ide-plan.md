@@ -72,6 +72,12 @@ flowchart LR
     with workspace trust (untrusted folders get no extension host), no access to gateway keys, and its own working
     folder. This sidecar is the one place Node ships inside the app; the rest stays Rust + React.
   Not every extension will work (some depend on Electron or on Microsoft-only APIs); section 11 lists the limits.
+  * **Optional Electron compatibility host** (Pheonix, 2026-11-17: bundle Electron only for the extensions that need
+    it, never as the main app). Some extensions ship native modules built for Electron's Node version. For those, the
+    IDE can run the Node extension host on Electron's own runtime (`ELECTRON_RUN_AS_NODE`, no window, no Chromium UI).
+    It is a separate download fetched on first need, pinned by version and hash, off by default, and it gets the same
+    sandbox rules as the Node sidecar. The app itself stays Tauri. Extensions that need Microsoft-only services still
+    will not work; that gap is the same in VSCodium.
 * **Layout** copies the VS Code arrangement so people feel at home:
   * activity bar: Explorer, Search, Chat, Missions, Network;
   * side bar, editor tabs with splits, and a bottom panel for problems, the agent's log and test output;
