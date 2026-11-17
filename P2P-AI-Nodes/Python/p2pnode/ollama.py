@@ -1,5 +1,8 @@
 """Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
 import json
+import socket
+import threading
+import time
 
 from . import model_info, netpolicy
 from .breaker import Breaker
@@ -7,6 +10,15 @@ from .httpx import AbortableStream, Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
 EMBED_IDLE_S = 120  # NODE-SPEC 3.2 "Embeddings": longest an embed request may go without data
+#: /api/tags and /api/ps run on the heartbeat loop (worker_status) and before a job is acknowledged (the policy check),
+#: so one read may take at most STATUS_TIMEOUT_S; when it times out, the last good answer is used if it is at most
+#: STATUS_STALE_S old, and for STATUS_RETRY_S after a timeout that answer is used without asking the backend again (so
+#: one job's policy check, which reads both, never waits more than one timeout). The first real-model load runs of
+#: 2026-11-17 saw heartbeats come about 20 s late while a model was busy, and the gateway then failed the node's jobs
+#: (busy keep-alive). Module values so tests can shorten them.
+STATUS_TIMEOUT_S = 2
+STATUS_STALE_S = 60
+STATUS_RETRY_S = 2
 
 
 # Bounds of the optional "format" schema of run_inference (NODE-SPEC section 4).
@@ -58,18 +70,53 @@ class OllamaClient:
         self.ec = Http(base_url, timeout=EMBED_IDLE_S, addr_policy=allow_remote, breaker=b)
         # SECURITY: model_info asks get a 10 s idle limit, so a stalled backend frees the slot (CWE-400).
         self.sc = Http(base_url, timeout=model_info.TIMEOUT_S, addr_policy=allow_remote, breaker=b)
+        # SECURITY: status reads (tags, ps) get STATUS_TIMEOUT_S, so a slow backend cannot hold up the heartbeat or a
+        # job acknowledgement (CWE-400). Same address policy and breaker.
+        self.qc = Http(base_url, timeout=STATUS_TIMEOUT_S, addr_policy=allow_remote, breaker=b)
+        self._status_lock = threading.Lock()
+        self._status = {}  # path -> (monotonic time, decoded answer) of the last good read
+        self._status_timeout_at = {}  # path -> monotonic time of the last read that timed out
 
     def down(self):
         """True while the backend is treated as unreachable (breaker.py)."""
         return self.breaker.is_open()
 
+    def _status_read(self, path):
+        """GET ``path`` (``/api/tags`` or ``/api/ps``) within STATUS_TIMEOUT_S and remember the answer.
+
+        On a timeout the last good answer is returned when it is at most STATUS_STALE_S old, and for STATUS_RETRY_S
+        after that timeout the same answer is returned without a new read; any other error (backend down, breaker
+        open) is raised at once, as before, so a dead backend still fails fast.
+        Security: bounded wait (CWE-400); the cached answer is this node's own earlier reading, never older than
+        STATUS_STALE_S, and the policy still checks every job against it (NIST AC-3).
+        """
+        now = time.monotonic()
+        with self._status_lock:
+            hit = self._status.get(path)
+            timed_out = self._status_timeout_at.get(path)
+        fresh_enough = hit is not None and now - hit[0] <= STATUS_STALE_S
+        if fresh_enough and timed_out is not None and now - timed_out < STATUS_RETRY_S:
+            return hit[1]  # the backend was too slow a moment ago: do not wait for it again yet
+        try:
+            r = self.qc.json("GET", path)
+        except (TimeoutError, socket.timeout):  # the same class since Python 3.10
+            with self._status_lock:
+                self._status_timeout_at[path] = time.monotonic()
+            if fresh_enough:
+                return hit[1]
+            raise
+        with self._status_lock:
+            self._status[path] = (time.monotonic(), r)
+            self._status_timeout_at.pop(path, None)
+        return r
+
     def tags(self):
-        r = self.h.json("GET", "/api/tags")
+        r = self._status_read("/api/tags")
         return [{"name": m.get("name") or m.get("model"), "digest": (m.get("digest") or "").lower(),
                  "size": m.get("size", 0)} for m in r.get("models", [])]
 
     def ps(self):
-        r = self.h.json("GET", "/api/ps")
+        r = self._status_read("/api/ps")
         return [{"name": m.get("name") or m.get("model"), "digest": (m.get("digest") or "").lower(),
                  "vram_bytes": m.get("size_vram", 0), "size": m.get("size", 0)} for m in r.get("models", [])]
 

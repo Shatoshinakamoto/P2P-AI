@@ -58,6 +58,15 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
+20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
+jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
+a job is acknowledged are bounded (the Go and Python nodes: 2 s), and after a timeout the node uses its last good
+reading (at most 60 s old) instead of waiting; any other backend error is reported at once as before. A gateway SHOULD
+count every authenticated request of a node (job events, command results, heartbeats) as proof that it is connected, and
+give a node that is running a job it acknowledged at least its heartbeat timeout before taking it for gone; the Go
+gateway does both.
+
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
 
