@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fec78bb70e787e780bd7872aef81bcedbd5f4c5774579aea04f0844173ff4201",
+   "size": 1453
+  },
+  "command.txt": {
+   "sha256": "57a7f79054c344ecbbb7a9a5a65bff59e4d7a985b27b8193f7d241bf8d1740c6",
+   "size": 475
+  },
+  "environment.md": {
+   "sha256": "64a03233ca6648b647d50fdad2d5364a449b2427e0cf922357eaf5d3032cdf8f",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "4c6d3d37bd047f73b4fa1ec37478124b081730269368eeefd62c83990da46d8f",
+   "size": 807
+  },
+  "results/summary.txt": {
+   "sha256": "b2d20fc9459da6e3d883754261b78dc492b5090219993101e8882d1fc989f81e",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6b1a8d78e869306291e479a8ec2048bc05b6cebf3360f61d9603973c3af5f806",
+  "run_id": "2026-11-17_055719Z_tandemforge_3f41b98"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "3f41b98",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:57:20Z",
+  "dirty": false,
+  "duration_s": 6.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_055720Z_tandemforge_3f41b98",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Semgrep on TandemForge C3 routing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

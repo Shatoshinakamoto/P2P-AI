@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1b82453d0c3cf1004880c14067d39f66f3241329c588bf82809edadb44043a71",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "38799e60b515847855e2e6cab2121f2dd8f66ab8ba0ece161a4a75c5a76344a7",
+   "size": 240
+  },
+  "environment.md": {
+   "sha256": "1426985fad1ff5207c72bd79f5e29abb49cd5d680e47bc75b50a59833a88e12c",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "ea0cb22efadd13c1c6858c56945474523b9d42b91fca5d88dedd40b597207e14",
+   "size": 60
+  },
+  "results/summary.txt": {
+   "sha256": "82ef3cd0cbb49f40b776bbc2a5004a8cc77ccde1db019e23aec81b9d541108f6",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40f6706b571a33548ffd58c89d28d32f8bddfe4d021bd15d333f287db42c36e8",
+  "run_id": "2026-11-17_054204Z_tandemforge_1df3340-2"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "1df3340",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:42:08Z",
+  "dirty": false,
+  "duration_s": 11.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_054208Z_tandemforge_1df3340",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge desktop type check, i18n check and lint (Gateways page)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

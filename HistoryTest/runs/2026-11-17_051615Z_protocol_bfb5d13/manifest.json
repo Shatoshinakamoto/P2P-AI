@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21421282ea9cbeda11e647857b58b26bde2b2b3b17ba4c4cbe2e434306c94715",
+   "size": 1510
+  },
+  "command.txt": {
+   "sha256": "22f2b4486cf20a144c1128aa9d06fdf554a950db9a2b579fbb97b1074c8207b4",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "7ea9aec5a35ddc29840b0d0974e6ff2015ef76f8c9f23635298734504e1e4f14",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "baa525b7cf8f09b81bfa5fba907fda8a3b14b5ed96bff6d1d7e157e44f0c9b82",
+   "size": 2984
+  },
+  "results/summary.txt": {
+   "sha256": "c195dd257d13d0bdfa0c3f9feda92154b6c214f94c82eb15888d41ac79f73dd9",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18bb3db92c4bbef28314496ac6fb5444e36179d044105a7011b779744ea53a18",
+  "run_id": "2026-11-17_044313Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "protocol",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "bfb5d13f135d61628707b337b5386f7e4420b6ac",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T05:16:15Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_051615Z_protocol_bfb5d13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C1",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Protocol library with client_access vectors",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61596904d6077a0a6db96ec3621b220ac20d51c9770d146a7a8451788ada4267",
+   "size": 1499
+  },
+  "command.txt": {
+   "sha256": "eb4dc72e8c24f45b902aa701d21239eb0dfed825adc3b82fb9223d79f156bfaa",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "a8f54588282721ba22eb519e0c85a07e772359127d9153d1cc833f18c82e9d8e",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "3fde2657737dc5a3175619c62ec5d44537b6bbad37cc496a66971fa40736e491",
+   "size": 2284
+  },
+  "results/summary.txt": {
+   "sha256": "1569a733257f14a62c5807a6ce40aad6e3cc284c0cc5ebf10b76fafadab371e8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6f8e6f41b308ad96ea25dd50f15485337a8fd0a74f6ce5eeef0864aa1640827",
+  "run_id": "2026-11-17_061021Z_tandemforge_8415fcf"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "8415fcf",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:10:24Z",
+  "dirty": false,
+  "duration_s": 11.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_061024Z_tandemforge_8415fcf",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C3-usage",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop type check, i18n and eslint for the usage counters UI",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

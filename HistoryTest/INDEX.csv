@@ -883,6 +883,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_024151Z_desktop_a9dd70e,2026-11-17T02:41:51Z,desktop,a9dd70e,,cloud container,pass,,,,Desktop core tests and UI smoke after live logs and Linux list
 2026-11-17_024201Z_web_a9dd70e,2026-11-17T02:42:01Z,web,a9dd70e,,cloud container,pass,,,,Web secret-file config tests
 2026-11-17_024827Z_volunteer_a9dd70e,2026-11-17T02:48:27Z,volunteer,a9dd70e,,user PC (Windows),partial,,,,"PC dk16: website overlay for real (Gateway role, --website)"
+2026-11-17_025908Z_docs_4e61a2b,2026-11-17T02:59:08Z,docs,4e61a2b,claude/project-thread-dfop2y,cloud container,pass,,,,Link check of the agentic IDE plan page
 2026-11-17_030419Z_volunteer_16e1629,2026-11-17T03:04:19Z,volunteer,16e1629,,cloud container,pass,16,0,0,"Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check"
 2026-11-17_030423Z_volunteer_16e1629,2026-11-17T03:04:23Z,volunteer,16e1629,,cloud container,pass,,,,fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused
 2026-11-17_030424Z_desktop_16e1629,2026-11-17T03:04:24Z,desktop,16e1629,,cloud container,pass,,,,"Desktop view: model tests, type check, build, UI smoke with Select all"
@@ -918,6 +919,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_042949Z_node-python_9465a2d,2026-11-17T04:29:49Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Python node test suite with project copies and snapshots
 2026-11-17_043344Z_node-python_9465a2d,2026-11-17T04:33:44Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the Python node's changed files
 2026-11-17_043345Z_node-python_9465a2d,2026-11-17T04:33:45Z,node-python,9465a2d,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the Python node's changed files
+2026-11-17_043350Z_docs_c64d52c,2026-11-17T04:33:50Z,docs,c64d52c,525,cloud container,pass,,,,"Link check of the IDE plan, ADR-029 and docs index after the answers"
 2026-11-17_044132Z_tandemforge_686cee9,2026-11-17T04:41:32Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,"Project copies end to end: mock gateway, embedded node, host runner (host-os)"
 2026-11-17_044136Z_tandemforge_686cee9,2026-11-17T04:41:36Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge Python suite with workspace snapshots and the copies setting
 2026-11-17_044308Z_tandemforge_686cee9,2026-11-17T04:43:08Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the phase 5b TandemForge files
@@ -925,8 +927,40 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_044313Z_tandemforge_686cee9,2026-11-17T04:43:13Z,tandemforge,686cee9,claude/project-thread-c44h2m,cloud container,pass,,,,Desktop type check after the copies setting
 2026-11-17_050620Z_desktop_d84ca87,2026-11-17T05:06:20Z,desktop,d84ca87,PR #512,cloud container,fail,,,,Post-merge check before merging PR #512 (main merged in)
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
+2026-11-17_051127Z_docs_7266343,2026-11-17T05:11:27Z,docs,7266343,525,cloud container,pass,,,,"Link check of the IDE plan, DECISIONS and docs index after merging main"
 2026-11-17_051606Z_desktop_6511d9c,2026-11-17T05:16:06Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,,,,"Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke"
+2026-11-17_051615Z_protocol_bfb5d13,2026-11-17T05:16:15Z,protocol,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,13,0,0,Protocol library with client_access vectors
+2026-11-17_051616Z_gateway_bfb5d13,2026-11-17T05:16:16Z,gateway,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go gateway suite with client_access settings and advert
 2026-11-17_051719Z_desktop_6511d9c,2026-11-17T05:17:19Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,2,0,0,Desktop core federation controls against a live Go hub and member gateway (TLS)
+2026-11-17_051749Z_node-go_bfb5d13,2026-11-17T05:17:49Z,node-go,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go node suite with client_access parsing
+2026-11-17_051820Z_node-python_bfb5d13,2026-11-17T05:18:20Z,node-python,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with client_access parsing
+2026-11-17_051849Z_reach_2441246,2026-11-17T05:18:49Z,reach,2441246,claude/project-thread-vldxj2,user PC (Windows),pass,21,0,,"Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)"
+2026-11-17_052058Z_node-ts_bfb5d13,2026-11-17T05:20:58Z,node-ts,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,327,0,0,TypeScript node suite with client_access parsing
+2026-11-17_052113Z_node-rust_bfb5d13,2026-11-17T05:21:13Z,node-rust,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Rust node suite with client_access parsing
+2026-11-17_052133Z_node-cpp_bfb5d13,2026-11-17T05:21:33Z,node-cpp,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,C++ node suite with client_access parsing
+2026-11-17_052759Z_node-python_702a080,2026-11-17T05:27:59Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with discover_clients
+2026-11-17_053046Z_node-python_702a080,2026-11-17T05:30:46Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on discovery.py (discover_clients)
+2026-11-17_053047Z_node-python_702a080,2026-11-17T05:30:47Z,node-python,702a080,claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep p/python on discovery.py (discover_clients)
+2026-11-17_054042Z_tandemforge_1df3340,2026-11-17T05:40:42Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with gateway connections (C2)
+2026-11-17_054204Z_tandemforge_1df3340,2026-11-17T05:42:04Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on TandemForge gateway connections
+2026-11-17_054204Z_tandemforge_1df3340-2,2026-11-17T05:42:04Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep on TandemForge gateway connections
+2026-11-17_054208Z_tandemforge_1df3340,2026-11-17T05:42:08Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (Gateways page)"
+2026-11-17_054254Z_tandemforge_1df3340,2026-11-17T05:42:54Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Browser check of the P2P-AI gateways page
+2026-11-17_054517Z_reach_404c2cc,2026-11-17T05:45:17Z,reach,404c2cc,claude/project-thread-vldxj2,user PC (Windows),pass,22,0,,"Hole punching through two NATs in containers: direct QUIC path with cone NATs, clean relay fallback with a symmetric NAT"
+2026-11-17_054517Z_reach_a52477f,2026-11-17T05:45:17Z,reach,a52477f,claude/project-thread-vldxj2,user PC (Windows),fail,9,3,,"Two-NAT hole punching test, cone scenario with packet capture: punch missed (test routers without a firewall)"
+2026-11-17_054528Z_reach_404c2cc,2026-11-17T05:45:28Z,reach,404c2cc,,cloud container,fail,0,2,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck"
+2026-11-17_054636Z_reach_404c2cc,2026-11-17T05:46:36Z,reach,404c2cc,,cloud container,pass,13,0,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck;"
+2026-11-17_055556Z_tandemforge_3f41b98,2026-11-17T05:55:56Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with routing to gateway connections (C3)
+2026-11-17_055719Z_tandemforge_3f41b98,2026-11-17T05:57:19Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on TandemForge C3 routing
+2026-11-17_055720Z_tandemforge_3f41b98,2026-11-17T05:57:20Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on TandemForge C3 routing
+2026-11-17_055726Z_tandemforge_3f41b98,2026-11-17T05:57:26Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (C3)"
+2026-11-17_060858Z_tandemforge_8415fcf,2026-11-17T06:08:58Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,TandemForge suite with saved gateway usage counters
+2026-11-17_061020Z_tandemforge_8415fcf,2026-11-17T06:10:20Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the saved usage counters change
+2026-11-17_061021Z_tandemforge_8415fcf,2026-11-17T06:10:21Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the saved usage counters change
+2026-11-17_061024Z_tandemforge_8415fcf,2026-11-17T06:10:24Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"Desktop type check, i18n and eslint for the usage counters UI"
+2026-11-17_061113Z_tandemforge_a8ff0d3,2026-11-17T06:11:13Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with saved gateway usage counters (after the in-memory fix)
+2026-11-17_061235Z_tandemforge_a8ff0d3,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the saved usage counters change
+2026-11-17_061235Z_tandemforge_a8ff0d3-2,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the saved usage counters change
 2026-11-17_062005Z_desktop_e05a099,2026-11-17T06:20:05Z,desktop,e05a099,PR #533,cloud container,pass,,,,"Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)"
 2026-11-17_062139Z_desktop_17b2e9e,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC build and tests of the desktop app with federation controls (source bundle without deploy folder)
 2026-11-17_062139Z_desktop_17b2e9e-2,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),pass,,,,PC re-run of the desktop tests with the deploy folder

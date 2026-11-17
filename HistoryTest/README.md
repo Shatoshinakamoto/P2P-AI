@@ -156,8 +156,40 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 06:21:39 | desktop | `17b2e9e` | pass | [PC re-run of the desktop tests with the deploy folder](runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md) |
 | 2026-11-17 06:21:39 | desktop | `17b2e9e` | partial | [PC build and tests of the desktop app with federation controls (source bundle without deploy folder)](runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md) |
 | 2026-11-17 06:20:05 | desktop | `e05a099` | pass | [Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)](runs/2026-11-17_062005Z_desktop_e05a099/RUN.md) |
+| 2026-11-17 06:12:35 | tandemforge | `a8ff0d3` | pass | [Semgrep on the saved usage counters change](runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md) |
+| 2026-11-17 06:12:35 | tandemforge | `a8ff0d3` | pass | [Bandit on the saved usage counters change](runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md) |
+| 2026-11-17 06:11:13 | tandemforge | `a8ff0d3` | pass | [TandemForge suite with saved gateway usage counters (after the in-memory fix)](runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md) |
+| 2026-11-17 06:10:24 | tandemforge | `8415fcf` | pass | [Desktop type check, i18n and eslint for the usage counters UI](runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md) |
+| 2026-11-17 06:10:21 | tandemforge | `8415fcf` | pass | [Semgrep on the saved usage counters change](runs/2026-11-17_061021Z_tandemforge_8415fcf/RUN.md) |
+| 2026-11-17 06:10:20 | tandemforge | `8415fcf` | pass | [Bandit on the saved usage counters change](runs/2026-11-17_061020Z_tandemforge_8415fcf/RUN.md) |
+| 2026-11-17 06:08:58 | tandemforge | `8415fcf` | fail | [TandemForge suite with saved gateway usage counters](runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md) |
+| 2026-11-17 05:57:26 | tandemforge | `3f41b98` | pass | [TandemForge desktop type check, i18n check and lint (C3)](runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md) |
+| 2026-11-17 05:57:20 | tandemforge | `3f41b98` | pass | [Semgrep on TandemForge C3 routing](runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md) |
+| 2026-11-17 05:57:19 | tandemforge | `3f41b98` | fail | [Bandit on TandemForge C3 routing](runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md) |
+| 2026-11-17 05:55:56 | tandemforge | `3f41b98` | pass | [TandemForge suite with routing to gateway connections (C3)](runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md) |
+| 2026-11-17 05:46:36 | reach | `404c2cc` | pass | [Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck;](runs/2026-11-17_054636Z_reach_404c2cc/RUN.md) |
+| 2026-11-17 05:45:28 | reach | `404c2cc` | fail | [Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck](runs/2026-11-17_054528Z_reach_404c2cc/RUN.md) |
+| 2026-11-17 05:45:17 | reach | `a52477f` | fail | [Two-NAT hole punching test, cone scenario with packet capture: punch missed (test routers without a firewall)](runs/2026-11-17_054517Z_reach_a52477f/RUN.md) |
+| 2026-11-17 05:45:17 | reach | `404c2cc` | pass | [Hole punching through two NATs in containers: direct QUIC path with cone NATs, clean relay fallback with a symmetric NAT](runs/2026-11-17_054517Z_reach_404c2cc/RUN.md) |
+| 2026-11-17 05:42:54 | tandemforge | `1df3340` | pass | [Browser check of the P2P-AI gateways page](runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md) |
+| 2026-11-17 05:42:08 | tandemforge | `1df3340` | pass | [TandemForge desktop type check, i18n check and lint (Gateways page)](runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md) |
+| 2026-11-17 05:42:04 | tandemforge | `1df3340` | fail | [Semgrep on TandemForge gateway connections](runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md) |
+| 2026-11-17 05:42:04 | tandemforge | `1df3340` | pass | [Bandit on TandemForge gateway connections](runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md) |
+| 2026-11-17 05:40:42 | tandemforge | `1df3340` | pass | [TandemForge suite with gateway connections (C2)](runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md) |
+| 2026-11-17 05:30:47 | node-python | `702a080` | pass | [Semgrep p/python on discovery.py (discover_clients)](runs/2026-11-17_053047Z_node-python_702a080/RUN.md) |
+| 2026-11-17 05:30:46 | node-python | `702a080` | pass | [Bandit on discovery.py (discover_clients)](runs/2026-11-17_053046Z_node-python_702a080/RUN.md) |
+| 2026-11-17 05:27:59 | node-python | `702a080` | pass | [Python node suite with discover_clients](runs/2026-11-17_052759Z_node-python_702a080/RUN.md) |
+| 2026-11-17 05:21:33 | node-cpp | `bfb5d13` | pass | [C++ node suite with client_access parsing](runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md) |
+| 2026-11-17 05:21:13 | node-rust | `bfb5d13` | pass | [Rust node suite with client_access parsing](runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md) |
+| 2026-11-17 05:20:58 | node-ts | `bfb5d13` | pass | [TypeScript node suite with client_access parsing](runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md) |
+| 2026-11-17 05:18:49 | reach | `2441246` | pass | [Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)](runs/2026-11-17_051849Z_reach_2441246/RUN.md) |
+| 2026-11-17 05:18:20 | node-python | `bfb5d13` | pass | [Python node suite with client_access parsing](runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md) |
+| 2026-11-17 05:17:49 | node-go | `bfb5d13` | pass | [Go node suite with client_access parsing](runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md) |
 | 2026-11-17 05:17:19 | desktop | `6511d9c` | pass | [Desktop core federation controls against a live Go hub and member gateway (TLS)](runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md) |
+| 2026-11-17 05:16:16 | gateway | `bfb5d13` | pass | [Go gateway suite with client_access settings and advert](runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md) |
+| 2026-11-17 05:16:15 | protocol | `bfb5d13` | pass | [Protocol library with client_access vectors](runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md) |
 | 2026-11-17 05:16:06 | desktop | `6511d9c` | pass | [Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke](runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md) |
+| 2026-11-17 05:11:27 | docs | `7266343` | pass | [Link check of the IDE plan, DECISIONS and docs index after merging main](runs/2026-11-17_051127Z_docs_7266343/RUN.md) |
 | 2026-11-17 05:06:41 | desktop | `d84ca87` | pass | [Post-merge check before merging PR #512, without the Python step](runs/2026-11-17_050641Z_desktop_d84ca87/RUN.md) |
 | 2026-11-17 05:06:20 | desktop | `d84ca87` | fail | [Post-merge check before merging PR #512 (main merged in)](runs/2026-11-17_050620Z_desktop_d84ca87/RUN.md) |
 | 2026-11-17 04:43:13 | tandemforge | `686cee9` | pass | [Desktop type check after the copies setting](runs/2026-11-17_044313Z_tandemforge_686cee9/RUN.md) |
@@ -165,6 +197,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 04:43:08 | tandemforge | `686cee9` | fail | [Bandit on the phase 5b TandemForge files](runs/2026-11-17_044308Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:41:36 | tandemforge | `686cee9` | pass | [TandemForge Python suite with workspace snapshots and the copies setting](runs/2026-11-17_044136Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:41:32 | tandemforge | `686cee9` | pass | [Project copies end to end: mock gateway, embedded node, host runner (host-os)](runs/2026-11-17_044132Z_tandemforge_686cee9/RUN.md) |
+| 2026-11-17 04:33:50 | docs | `c64d52c` | pass | [Link check of the IDE plan, ADR-029 and docs index after the answers](runs/2026-11-17_043350Z_docs_c64d52c/RUN.md) |
 | 2026-11-17 04:33:45 | node-python | `9465a2d` | pass | [Semgrep on the Python node's changed files](runs/2026-11-17_043345Z_node-python_9465a2d/RUN.md) |
 | 2026-11-17 04:33:44 | node-python | `9465a2d` | pass | [Bandit on the Python node's changed files](runs/2026-11-17_043344Z_node-python_9465a2d/RUN.md) |
 | 2026-11-17 04:29:49 | node-python | `9465a2d` | pass | [Python node test suite with project copies and snapshots](runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md) |
@@ -200,6 +233,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 03:04:24 | desktop | `16e1629` | pass | [Desktop view: model tests, type check, build, UI smoke with Select all](runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) |
 | 2026-11-17 03:04:23 | volunteer | `16e1629` | pass | [fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused](runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) |
 | 2026-11-17 03:04:19 | volunteer | `16e1629` | pass | [Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check](runs/2026-11-17_030419Z_volunteer_16e1629/RUN.md) |
+| 2026-11-17 02:59:08 | docs | `4e61a2b` | pass | [Link check of the agentic IDE plan page](runs/2026-11-17_025908Z_docs_4e61a2b/RUN.md) |
 | 2026-11-17 02:48:27 | volunteer | `a9dd70e` | partial | [PC dk16: website overlay for real (Gateway role, --website)](runs/2026-11-17_024827Z_volunteer_a9dd70e/RUN.md) |
 | 2026-11-17 02:42:01 | web | `a9dd70e` | pass | [Web secret-file config tests](runs/2026-11-17_024201Z_web_a9dd70e/RUN.md) |
 | 2026-11-17 02:41:51 | desktop | `a9dd70e` | pass | [Desktop core tests and UI smoke after live logs and Linux list](runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md) |

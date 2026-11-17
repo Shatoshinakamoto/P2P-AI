@@ -446,6 +446,19 @@ type Config struct {
 	// nodes older than 2026-11-16 refuse an advert with reach.
 	DiscoveryReachRelays     []string
 	DiscoveryReachRendezvous []string
+	// ADR-028 client side (2026-11-17, docs/features/discovery-client-access.md): list this gateway for users.
+	// GATEWAY_DISCOVERY_CLIENT_ACCESS off (default) | key (people ask the operator for a key) | signup (an open
+	// sign-up page). With key or signup the advert carries a signed client_access block: the API address, the sign-up
+	// page, the features offered, the terms, and the operator's statement on prompt logging, which must be set
+	// explicitly (GATEWAY_DISCOVERY_CLIENT_LOGS_PROMPTS true|false). Off by default because parsers older than
+	// 2026-11-17 refuse an advert with client_access.
+	DiscoveryClientAccess        string
+	DiscoveryClientAPIURL        string
+	DiscoveryClientSignupURL     string
+	DiscoveryClientFeatures      []string
+	DiscoveryClientTermsURL      string
+	DiscoveryClientLogsPrompts   string // "true" | "false"; "" = not stated (refused when client access is on)
+	DiscoveryClientRetentionDays int
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -949,6 +962,13 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
+	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
+	c.DiscoveryClientAPIURL = strings.TrimSpace(g("DISCOVERY_CLIENT_API_URL", ""))
+	c.DiscoveryClientSignupURL = strings.TrimSpace(g("DISCOVERY_CLIENT_SIGNUP_URL", ""))
+	c.DiscoveryClientFeatures = splitList(strings.ToLower(g("DISCOVERY_CLIENT_FEATURES", "chat,openai_api")))
+	c.DiscoveryClientTermsURL = strings.TrimSpace(g("DISCOVERY_CLIENT_TERMS_URL", ""))
+	c.DiscoveryClientLogsPrompts = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_LOGS_PROMPTS", "")))
+	c.DiscoveryClientRetentionDays = int(num("DISCOVERY_CLIENT_RETENTION_DAYS", 0))
 	return c, firstErr
 }
 

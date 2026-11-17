@@ -1,0 +1,3 @@
+setup: --force: stopping the running stack before replacing its files
+setup: role node; mode remote; Ollama mock; profiles ; files written in <repo>/deploy/volunteer
+setup: --no-start: run 'docker compose up -d --wait' in <repo>/deploy/volunteer when ready

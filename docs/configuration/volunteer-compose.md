@@ -373,6 +373,12 @@ Added 2026-11-16 (ADR-026, EXPERIMENTAL). For a gateway with no forwarded port: 
 nodes reach the gateway at `https://<P2P_REACH_NAME>:8090` through it. The gateway certificate lists that name, and
 join files carry the name and the relay.
 
+Since 2026-11-17 (phase 2, `p2preach` 0.3.0) the agent and the node's gateway relay also punch a direct QUIC path
+through both NATs after the first relayed connection, and new connections use it when it works
+([commands/p2preach.md](../commands/p2preach.md#hole-punching-a-direct-path-through-both-nats-phase-2-030)). Nothing
+needs to be set: both sides need outbound UDP only, and the relay stays the fallback. To keep a node on the relay,
+set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegress.md](../commands/p2pegress.md)).
+
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
 | `P2P_REACH_RELAY` | https URL | empty | `https://host[:port]`, not a relay name | with the overlay | the relay to hold a tunnel to (`--relay`) | TLS to the relay is always verified with the image's CA bundle (CWE-295); the relay sees ciphertext only |

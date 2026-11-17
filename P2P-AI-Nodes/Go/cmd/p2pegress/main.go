@@ -147,7 +147,13 @@ func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, 
 	if len(entries) > 4 {
 		return nil, errors.New("P2P_EGRESS_REACH_RELAYS: at most 4 relays")
 	}
-	d := &reach.Dialer{}
+	// Phase 2: a direct QUIC path through both NATs after the first relayed connection, on unless
+	// P2P_EGRESS_REACH_PUNCH=0 (for example where UDP is blocked and the attempts only add log lines).
+	punch := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_PUNCH"))
+	if punch != "" && punch != "0" && punch != "1" {
+		return nil, errors.New("P2P_EGRESS_REACH_PUNCH must be 0 or 1")
+	}
+	d := &reach.Dialer{Punch: punch != "0", Logf: log.Printf}
 	for _, e := range entries {
 		ep, err := reach.ParseRelayURL(e, allowPrivate)
 		if err != nil {

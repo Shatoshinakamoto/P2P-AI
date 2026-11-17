@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a1e2327af8c923e119ebf00ff2685919b4104210593cdbc60153f3f14884515",
+   "size": 1545
+  },
+  "artifacts/linkcheck.py": {
+   "sha256": "3e618fefd08059a6f0549edb1bcde1b92388c11e94dcf7838e9509dffe6b610f",
+   "size": 560
+  },
+  "command.txt": {
+   "sha256": "02503e7204dcb7da1f4e4c57ea8ef0148e8147935293e26a5cc73c876bdc99ba",
+   "size": 227
+  },
+  "environment.md": {
+   "sha256": "be07cb56e7471386f2d4dc4b68379aea06a0b6e07f55cbf6809dba8e27834397",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "15002de44f3111fd0ce7cd0556c974b910b44dadba4c2d0c399da46d2a6742fc",
+   "size": 17817
+  },
+  "results/summary.txt": {
+   "sha256": "14beece6a92416dfd76964f44ecf5b3952da10619aa9ba6c5b723240d2954df4",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "09ff2ace4402795c71c41cf8d061bcf412ca22713e90eea91caaf15c5c2b8c62",
+  "run_id": "2026-11-17_041235Z_tandemforge-windows_c8e6cf2"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "525",
+  "collected_utc": "",
+  "commit": "c64d52c31d454713b14ad7d1d9a1d0267326907d",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:33:50Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_043350Z_docs_c64d52c",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan an agentic IDE for the network",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the IDE plan, ADR-029 and docs index after the answers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

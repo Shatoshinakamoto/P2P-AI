@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "246777edc70f33ba81d44220f0a66cdc9bf6d32349a4682305766c342993615e",
+   "size": 1494
+  },
+  "artifacts/linkcheck.py": {
+   "sha256": "3e618fefd08059a6f0549edb1bcde1b92388c11e94dcf7838e9509dffe6b610f",
+   "size": 560
+  },
+  "command.txt": {
+   "sha256": "239a9d37620ee2a84c5b458cf3e34bcca702ba48f717ba95e6c8172790d753d8",
+   "size": 227
+  },
+  "environment.md": {
+   "sha256": "42f035da52e22b349fc9bc0027c45669761c05488b0c2122cf04cee441f82c52",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "37f7e33609f757cc7b910ff2dcec6a495eaddde3ed9cbd574c03d52d5f1ca0f5",
+   "size": 18202
+  },
+  "results/summary.txt": {
+   "sha256": "d49a97867794b9187f926a93182ecb852396d037a9324d7f4fe94a5cdd512796",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "45d13286fe3dfbfe9ac5dee3e33c938b2573cf67c92c0dcc30569a0b48e10285",
+  "run_id": "2026-11-17_050641Z_desktop_d84ca87"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "525",
+  "collected_utc": "",
+  "commit": "726634349dd10f045306a01c05e7d563fb740e3b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:11:27Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_051127Z_docs_7266343",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan an agentic IDE for the network",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the IDE plan, DECISIONS and docs index after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -48,6 +48,26 @@ TEST(discovery_reach_vectors) {
   }
 }
 
+// ADR-028 client side (2026-11-17): the listed-for-users advert verifies; every refused client_access case fails with
+// the reference error code; a plain advert is not listed for users.
+TEST(discovery_client_access_vectors) {
+  json v = proto_vectors();
+  int64_t now = v["now"];
+  Advert a;
+  CHECK_EQ(verify_advert(v["advert_client"].get<std::string>(), now, false, a), std::string());
+  CHECK(a.client_access);
+  CHECK_EQ(v["advert_client_refused"].size(), (size_t)14);
+  for (auto& c : v["advert_client_refused"]) {
+    Advert b;
+    std::string got = verify_advert(c["text"].get<std::string>(), now, false, b);
+    if (got != c["error"].get<std::string>()) std::fprintf(stderr, "case %s: %s\n", c["name"].get<std::string>().c_str(), got.c_str());
+    CHECK_EQ(got, c["error"].get<std::string>());
+  }
+  Advert plain;
+  CHECK_EQ(verify_advert(v["advert"].get<std::string>(), now, false, plain), std::string());
+  CHECK(!plain.client_access);
+}
+
 TEST(discovery_refusals) {
   json v = proto_vectors();
   std::string text = v["advert"];

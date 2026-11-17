@@ -1,0 +1,11 @@
+id: 2026-11-17_054528Z_reach_404c2cc
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 50.2
+commit: 404c2cc673dd0e8fdf09c99299d43e8701a0a5a7
+machine: cloud

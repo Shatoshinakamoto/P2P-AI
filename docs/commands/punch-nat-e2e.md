@@ -1,0 +1,63 @@
+# `scripts/punch_nat_e2e.py`
+
+Purpose: prove hole punching through two NATs (ADR-026 phase 2) with the real `p2p-ai/reach` image, in containers on
+one machine. It runs [deploy/compose.punch-test.yml](../configuration/compose-punch-test.md) from a clean stack once
+per scenario:
+
+| Scenario | NAT B | Must happen |
+|---|---|---|
+| `cone` | `MASQUERADE` (one public port per socket) | first 4 MiB download through the relay; the punch succeeds; the second download goes over QUIC (`path=quic`); the gateway agent serves a QUIC stream; the relay logs the punch |
+| `symmetric` | `MASQUERADE --random-fully` (a new port per destination) | the punch fails cleanly; both downloads go through the relay |
+
+Both scenarios also check that no address appears in the agents' or the relay's logs (CWE-532).
+
+## Synopsis
+
+```
+python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both] [--no-build] [--out DIR] [--keep] [--capture]
+```
+
+| Flag | Default | Allowed | What it does | Security |
+|---|---|---|---|---|
+| `--scenario` | `both` | `cone`, `symmetric`, `both` | Which scenarios run, each from a clean stack | none |
+| `--no-build` | off | | Uses `p2p-ai/reach:dev` and `p2p-ai/punch-test:dev` as they are | Make sure they are from this checkout |
+| `--out` | none | a folder | Writes each scenario's container logs, the routers' NAT rules, packet counters and UDP connection-tracking entries, and `summary.json` | Only the test networks' documentation-range addresses appear; no key is ever logged |
+| `--keep` | off | | Leaves the last stack running (`docker compose -p p2p-punch-test -f deploy/compose.punch-test.yml down -v` to remove it) | throw-away keys stay in its volumes until then |
+| `--capture` | off | | Records the routers' UDP packets with tcpdump into `--out` (diagnostics) | the routers already hold `NET_RAW`; nothing else gets it |
+| `-h`, `--help` | | | Usage | none |
+
+Exit codes: 0 every check passed, 1 a check failed, 2 setup error (no Docker Compose). Needs: Python 3.9+, Docker
+with Compose 2.24+ (Linux Docker Engine or Docker Desktop). No root on the host. Environment read: `PATH`, Docker's
+own settings. Each scenario sets `PUNCH_TEST_ID` and `PUNCH_TEST_NAT_B_FLAGS` for Compose itself.
+
+## Examples
+
+```
+# Basic: both scenarios, images built from this checkout.
+python3 scripts/punch_nat_e2e.py
+# Common: keep the evidence for HistoryTest.
+python3 scripts/punch_nat_e2e.py --out ./punch-out
+# Advanced: diagnose a failing punch with a packet capture on both routers.
+python3 scripts/punch_nat_e2e.py --scenario cone --capture --out ./punch-out
+```
+
+## Security
+
+Argument lists only (CWE-78). Everything runs on throw-away Docker networks; the relay certificate and the gateway key
+are made inside volumes by one-shot services and removed with the stack (`down -v`, also after a failure, CWE-459).
+Nothing is published on the host. See the Compose page for each container's privileges.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `cone`: the punch fails with `no recent network activity` | The routers accept unsolicited packets to themselves, so an early probe blocks the port the NAT wanted (connection-tracking collision) | Keep the routers' `INPUT` drop rule (in the Compose file); see the diagnostic run below |
+| `images build` fails | Docker Hub rate limit or no network for `apk` | Retry later, or build once and use `--no-build` |
+| the stack does not start | another `p2p-punch-test` project still runs | `docker compose -p p2p-punch-test -f deploy/compose.punch-test.yml down -v` |
+
+## Test evidence
+
+- [HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc](../../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md):
+  Windows PC, Docker Desktop, both scenarios, 22 of 22.
+- [HistoryTest/runs/2026-11-17_054517Z_reach_a52477f](../../HistoryTest/runs/2026-11-17_054517Z_reach_a52477f/RUN.md):
+  the diagnostic `--capture` run (fail) that found the test routers' missing firewall.

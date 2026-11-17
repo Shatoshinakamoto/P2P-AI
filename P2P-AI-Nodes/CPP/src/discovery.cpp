@@ -34,7 +34,7 @@ constexpr int64_t AD_MAX_LIFETIME = 86400, AD_MAX_SKEW = 120;
 constexpr double SWITCH_MIN_GAIN_MS = 20.0, SWITCH_MIN_GAIN_PCT = 0.25;
 const char* const FIELDS[] = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id",
                               "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url",
-                              "contact", "reach", "sig"};
+                              "contact", "reach", "client_access", "sig"};
 // ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 const std::string REACH_SUFFIX = ".reach.p2p-ai.invalid";
 
@@ -219,6 +219,37 @@ static bool ad_endpoint(const std::string& raw, bool allow_private, const std::s
   return has_reach && valid_ad_url(raw, true) && url_host(raw) == gateway_id + REACH_SUFFIX;
 }
 
+// The optional client_access object (ADR-028 client side, 2026-11-17; decentralized/protocol/src/advert.ts is the
+// reference): exactly its seven keys, mode key|signup, public https URLs that are never relay names (signup_url ""
+// exactly for key, terms_url "" or set), 1-3 distinct known features, a boolean logs_prompts and retention_days
+// 0-3650 (0 when prompts are not logged). SECURITY: no private targets or relay names (CWE-918); closed sets (CWE-20).
+static bool ad_client(const json& c, bool allow_private) {
+  static const std::vector<std::string> keys = {"mode", "api_url", "signup_url", "features", "terms_url", "logs_prompts", "retention_days"};
+  static const std::vector<std::string> feats = {"chat", "openai_api", "agent_runs"};
+  if (!c.is_object() || c.size() != keys.size()) return false;
+  for (const auto& k : keys)
+    if (!c.contains(k)) return false;
+  for (const char* k : {"mode", "api_url", "signup_url", "terms_url"})
+    if (!c[k].is_string()) return false;
+  auto url = [&](const std::string& u) { return !u.empty() && u.size() <= 256 && !is_reach_host(u) && valid_ad_url(u, allow_private); };
+  std::string mode = c["mode"], api = c["api_url"], signup = c["signup_url"], terms = c["terms_url"];
+  bool mode_ok = (mode == "key" && signup.empty()) || (mode == "signup" && url(signup));
+  if (!mode_ok || !url(api) || (!terms.empty() && !url(terms))) return false;
+  const json& f = c["features"];
+  if (!f.is_array() || f.empty() || f.size() > feats.size()) return false;
+  std::vector<std::string> seen;
+  for (const auto& e : f) {
+    if (!e.is_string()) return false;
+    std::string x = e;
+    if (std::find(feats.begin(), feats.end(), x) == feats.end() || std::find(seen.begin(), seen.end(), x) != seen.end()) return false;
+    seen.push_back(x);
+  }
+  if (!c["logs_prompts"].is_boolean() || !c["retention_days"].is_number_integer()) return false;
+  bool logs = c["logs_prompts"];
+  int64_t days = c["retention_days"].get<int64_t>();
+  return days >= 0 && days <= 3650 && (logs || days == 0);
+}
+
 // The optional reach object: exactly relays (1-4) and rendezvous (0-4), public https URLs, no duplicates, no relay names.
 static bool ad_reach(const json& r, bool allow_private, Advert& a) {
   if (!r.is_object() || r.size() != 2 || !r.contains("relays") || !r.contains("rendezvous")) return false;
@@ -253,6 +284,10 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
   Advert a;
   bool has_reach = m.contains("reach");
   if (has_reach && !ad_reach(m["reach"], allow_private, a)) return "bad_shape";
+  if (m.contains("client_access")) {
+    if (!ad_client(m["client_access"], allow_private)) return "bad_shape";
+    a.client_access = true;
+  }
   std::string claimed_id = m.contains("gateway_id") && m["gateway_id"].is_string() ? m["gateway_id"].get<std::string>() : "";  // checked against the key below
   for (auto& [k, dst] : std::vector<std::pair<const char*, std::string*>>{{"api", &a.api}, {"attach", &a.attach}, {"probe", &a.probe}}) {
     if (!ep.contains(k) || !ep[k].is_string() || !ad_endpoint(ep[k].get<std::string>(), allow_private, claimed_id, has_reach)) return "bad_endpoint";

@@ -1,0 +1,3 @@
+consent buttons 2
+public consent disabled before ack true
+public consent disabled after ack false

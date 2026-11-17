@@ -1,0 +1,11 @@
+id: 2026-11-17_054517Z_reach_404c2cc
+verdict: pass
+verdict_reason: every check passed in both scenarios
+passed: 22
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 404c2cc
+machine: pc

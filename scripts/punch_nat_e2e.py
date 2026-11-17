@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Hole punching through two NATs in containers (ADR-026 phase 2): deploy/compose.punch-test.yml.
+
+Purpose (docs/commands/punch-nat-e2e.md): prove that p2preach serve (behind NAT A) and p2preach dial (behind NAT B)
+find a direct QUIC path through both NATs after the first connection went through the relay, that new connections
+use it, and that with a symmetric NAT on one side the punch fails cleanly and the relay keeps carrying the traffic.
+
+Scenarios (each from a clean stack):
+    cone       both routers use plain MASQUERADE (port-preserving): the punch must succeed; a 4 MiB download goes
+               over QUIC; the relay saw the punch; the gateway agent served a QUIC stream.
+    symmetric  router B uses MASQUERADE --random-fully (a new port per destination): the punch must fail; the
+               download still works through the relay.
+
+Inputs: the checkout (images are built from it unless --no-build), Docker with Compose 2.24+, --scenario, --out.
+Outputs: PASS/FAIL lines and a summary; with --out, each scenario's container logs and summary.json.
+Exit 0 when every check passed, 1 when a check failed, 2 on a setup error.
+Trust boundaries: everything runs on throw-away Docker networks with a throw-away relay certificate and gateway key
+made inside volumes; nothing is published on the host. The logs hold no secret (the agents never log keys) and only
+the test networks' documentation-range addresses.
+Security notes: argument lists only, never a shell string (CWE-78); fixed environment values; the stack and its
+volumes are removed at the end, also after a failure (CWE-459).
+Dependencies: Python 3.9+ standard library and Docker.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
+PROJECT = "p2p-punch-test"
+ID_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+class Run:
+    """One scenario: the Compose project with its environment, and the checks."""
+
+    def __init__(self, scenario: str, build: bool):
+        self.scenario, self.build = scenario, build
+        self.env = {**os.environ, "PUNCH_TEST_ID": "0" * 40,
+                    "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if scenario == "symmetric" else ""}
+        self.passed, self.failed, self.checks = 0, 0, []
+
+    def dc(self, *a: str, timeout: int = 600) -> subprocess.CompletedProcess:
+        return subprocess.run(["docker", "compose", "-p", PROJECT, "-f", str(COMPOSE), *a], env=self.env,
+                              capture_output=True, text=True, timeout=timeout)
+
+    def check(self, ok: bool, text: str) -> bool:
+        line = f"{'PASS' if ok else 'FAIL'}: [{self.scenario}] {text}"
+        print(line, flush=True)
+        self.checks.append({"ok": bool(ok), "check": text})
+        if ok:
+            self.passed += 1
+        else:
+            self.failed += 1
+        return ok
+
+    def logs(self, svc: str) -> str:
+        r = self.dc("logs", "--no-color", svc, timeout=60)
+        return r.stdout + r.stderr
+
+    def wait_log(self, svc: str, pattern: str, seconds: float) -> bool:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if re.search(pattern, self.logs(svc)):
+                return True
+            time.sleep(1)
+        return False
+
+    def fetch(self) -> tuple[bool, float]:
+        """Download the 4 MiB blob through agent-b's local forwarder; return (ok, seconds)."""
+        t0 = time.monotonic()
+        r = self.dc("exec", "-T", "netns-b", "sh", "-c",
+                    "wget -q -O - http://127.0.0.1:18090/blob | wc -c", timeout=120)
+        took = time.monotonic() - t0
+        return r.returncode == 0 and r.stdout.strip() == "4194304", took
+
+
+def scenario(name: str, args) -> Run:
+    run = Run(name, not args.no_build)
+    run.dc("down", "-v", "--remove-orphans", timeout=300)
+    try:
+        if run.build:
+            r = run.dc("build", timeout=1800)
+            if not run.check(r.returncode == 0, "images build (reach from this checkout, helper)"):
+                print((r.stdout + r.stderr)[-3000:])
+                return run
+        r = run.dc("run", "--rm", "keygen", timeout=120)
+        lines = r.stdout.split()
+        gid = lines[0] if lines else ""
+        if not run.check(r.returncode == 0 and bool(ID_RE.match(gid)), "keygen made the gateway key (id printed)"):
+            print((r.stdout + r.stderr)[-2000:])
+            return run
+        run.env["PUNCH_TEST_ID"] = gid
+        r = run.dc("up", "-d", "relay", "router-a", "router-b", "netns-a", "web-a", "agent-a", "netns-b", "agent-b",
+                   timeout=600)
+        if not run.check(r.returncode == 0, "stack up (relay, two NATs, two agents)"):
+            print((r.stdout + r.stderr)[-3000:])
+            return run
+        run.check(run.wait_log("relay", rf"kind=register gateway={gid} outcome=ok", 30),
+                  "the gateway agent behind NAT A registered at the relay")
+        if args.capture:
+            # Diagnostics only: the routers' UDP packets (documentation-range test addresses) into their tmpfs.
+            for svc in ("router-a", "router-b"):
+                run.dc("exec", "-d", svc, "sh", "-c", "tcpdump -n -l -i any -c 400 udp > /run/udp.txt 2>&1", timeout=60)
+            time.sleep(2)
+        ok, took = run.fetch()
+        run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
+        run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
+        if name == "cone":
+            run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=ok", 20),
+                      "the punch through both NATs succeeded")
+            ok, took = run.fetch()
+            run.check(ok, f"second download (4 MiB) after the punch ({took:.1f} s)")
+            run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=quic", 10), "the second connection used QUIC")
+            run.check(run.wait_log("agent-a", r"reach quic kind=stream port=8090 outcome=ok", 10),
+                      "the gateway agent served a QUIC stream to its forwarded port")
+            run.check(bool(re.search(rf"kind=punch gateway={gid} outcome=ok", run.logs("relay"))),
+                      "the relay carried the signed offer and answer")
+        else:
+            run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=failed", 25),
+                      "the punch through a symmetric NAT failed cleanly")
+            ok, took = run.fetch()
+            run.check(ok, f"second download (4 MiB) still works ({took:.1f} s)")
+            run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay(?s:.*)path=relay", 10),
+                      "the second connection used the relay again")
+        # SECURITY: no key material or private address in the agents' logs (CWE-532).
+        text = run.logs("agent-a") + run.logs("agent-b") + run.logs("relay")
+        run.check(not re.search(r"10\.81\.|198\.18\.0\.", text), "no address in the agents' or relay's logs")
+        return run
+    finally:
+        if args.out is not None:
+            d = args.out / name
+            d.mkdir(parents=True, exist_ok=True)
+            for svc in ("relay", "agent-a", "agent-b", "router-a", "router-b", "web-a"):
+                (d / f"{svc}.log").write_text(run.logs(svc))
+            # Diagnostics: each router's NAT rules with packet counters and its UDP connection-tracking entries.
+            for svc in ("router-a", "router-b"):
+                r = run.dc("exec", "-T", svc, "sh", "-c",
+                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; conntrack -L -p udp 2>&1; "
+                           "cat /run/udp.txt 2>/dev/null",
+                           timeout=60)
+                (d / f"{svc}-nat.txt").write_text(r.stdout + r.stderr)
+        if not args.keep:
+            run.dc("down", "-v", "--remove-orphans", timeout=300)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--scenario", choices=("cone", "symmetric", "both"), default="both")
+    ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
+    ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
+    ap.add_argument("--keep", action="store_true", help="leave the last stack running")
+    ap.add_argument("--capture", action="store_true", help="record the routers' UDP packets (tcpdump) into --out")
+    args = ap.parse_args()
+    if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
+        print("docker compose is required", file=sys.stderr)
+        return 2
+    runs = [scenario(s, args) for s in (("cone", "symmetric") if args.scenario == "both" else (args.scenario,))]
+    passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)
+    print(f"punch-nat-e2e: {passed} passed, {failed} failed")
+    if args.out is not None:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "summary.json").write_text(json.dumps(
+            {"passed": passed, "failed": failed, "runs": [{"scenario": r.scenario, "checks": r.checks} for r in runs]},
+            indent=1) + "\n")
+    return 0 if failed == 0 and passed > 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

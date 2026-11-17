@@ -1,0 +1,147 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd2948e54b254e6450fc99cdb600f50685de3b775e83b0f93873e9b2593eed35",
+   "size": 3502
+  },
+  "artifacts/punch.ps1": {
+   "sha256": "c5ddc00de4abadbb346d2a572331226d8c7d909e1d83142f4573179934bd947c",
+   "size": 517
+  },
+  "command.txt": {
+   "sha256": "28deb55834d2caad83d773a1e4924438b0c31455de61307a3952167e767b4f6e",
+   "size": 73
+  },
+  "environment.md": {
+   "sha256": "0bf68960409f4e52dd21142a7872971e098c660801e21dc2afe1dd2eb3770128",
+   "size": 126
+  },
+  "logs/punch-console.txt": {
+   "sha256": "f31747231d17fd992667b24791b15e672a3902ff1db2dbc54a491bb125edc458",
+   "size": 2836
+  },
+  "logs/punch-out/cone/agent-a.log": {
+   "sha256": "657ef07b184844990edeb7a2b7ae32fd43dd7b05c2583ca6e995f085435641e2",
+   "size": 711
+  },
+  "logs/punch-out/cone/agent-b.log": {
+   "sha256": "6af91a4e2fc5619aa65a20a002d49ef4030647e24078809642b9d3f6b1ae4c09",
+   "size": 569
+  },
+  "logs/punch-out/cone/relay.log": {
+   "sha256": "f16ed89da1d6e6f84db9b207752a9180b0a6ec0b4bc2febe656aa90f7c1a1eab",
+   "size": 474
+  },
+  "logs/punch-out/cone/router-a-nat.txt": {
+   "sha256": "edddb6ee9d149f7de7cc8e65cad7203dcb5d0da01d5129eb4fd8053d612fe60a",
+   "size": 1030
+  },
+  "logs/punch-out/cone/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/punch-out/cone/router-b-nat.txt": {
+   "sha256": "60009f7954c8a5a4ca776ad39dc4f5ed5a6980afbc22c030a493cc7441ad93b8",
+   "size": 1031
+  },
+  "logs/punch-out/cone/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/punch-out/cone/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/punch-out/summary.json": {
+   "sha256": "00a9c87e8182b4a165d405822b6292fcb3e0e476171598e3cf7a78ddc6044b61",
+   "size": 2250
+  },
+  "logs/punch-out/symmetric/agent-a.log": {
+   "sha256": "788e2cd51ba923cad9c73b7dd5542bf4794559d4868ef41eb2996e3631fda929",
+   "size": 648
+  },
+  "logs/punch-out/symmetric/agent-b.log": {
+   "sha256": "c35bd802d331ab6cbf06fcde7ec27143332f68d3f17d449e978780110d2e3c51",
+   "size": 610
+  },
+  "logs/punch-out/symmetric/relay.log": {
+   "sha256": "9fb58f50af16aa27fcaecea7c4c6528c88083a7f2c71eed24cf9e751e30f5a9d",
+   "size": 625
+  },
+  "logs/punch-out/symmetric/router-a-nat.txt": {
+   "sha256": "6cffa9e6ed21e9a1a8398d017488b165fa3569e1c93a7b476d3e0439b17868e5",
+   "size": 1029
+  },
+  "logs/punch-out/symmetric/router-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/punch-out/symmetric/router-b-nat.txt": {
+   "sha256": "99fcc90ef2f2ecc51487ddb59373565b3d52ccc60d7ceb9283499cd76864a084",
+   "size": 1044
+  },
+  "logs/punch-out/symmetric/router-b.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/punch-out/symmetric/web-a.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.json": {
+   "sha256": "00a9c87e8182b4a165d405822b6292fcb3e0e476171598e3cf7a78ddc6044b61",
+   "size": 2250
+  },
+  "results/summary.txt": {
+   "sha256": "21b55bdfc478a9f2405991dc671633eaf333db7b605c7a95054acc4901fcf2ec",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b081e84342c6f2918514919f64715afe124a484d730bf78c8fb278739af665fc",
+  "run_id": "2026-11-17_054517Z_reach_a52477f"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T05:45:17Z",
+  "commit": "404c2cc",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:45:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_054517Z_reach_404c2cc",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {
+   "logs/punch-out/cone/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "logs/punch-out/cone/router-b-nat.txt": {
+    "private-ip": 4
+   },
+   "logs/punch-out/symmetric/router-a-nat.txt": {
+    "private-ip": 4
+   },
+   "logs/punch-out/symmetric/router-b-nat.txt": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hole punching through two NATs in containers: direct QUIC path with cone NATs, clean relay fallback with a symmetric NAT",
+  "verdict": "pass",
+  "verdict_reason": "every check passed in both scenarios"
+ },
+ "schema": 1
+}

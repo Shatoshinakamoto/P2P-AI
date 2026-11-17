@@ -1,0 +1,24 @@
+2026/11/17 00:17:32 p2p-gateway listening on 127.0.0.1:58121
+2026/11/17 00:17:32 node attachment listening on <lan-ip>:58122 (gateway_id=remote-e2e-gw gateway_public_key_hex=8253aa292bdf80c46747104997af7dd563f2b064ecba6005e0f06d8cfd414342)
+2026/11/17 00:17:32 tls certificate loaded (subject="7a42d183309adecf043834827f3b894930bdd729.reach.p2p-ai.invalid" not_after=2026-11-18T05:17:31Z)
+2026/11/17 00:17:57 INFO request request_id=req-a274532cf4a1a832 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:58 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 authenticated from <lan-ip>
+2026/11/17 00:17:58 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 (remote-e2e-node-7af988) is awaiting operator approval (POST /v1/admin/nodes/approve)
+2026/11/17 00:17:58 workspace sync: keep-list of 0 copy(ies) sent to peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094
+2026/11/17 00:17:58 INFO request request_id=req-4a4ac9885fafd9f2 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:58 node approval: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 approved by key admin-root (max_vram_gb=0 max_ram_gb=8 max_cpu_cores=20 trust=trusted)
+2026/11/17 00:17:58 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 routed as remote-e2e-node-7af988 (cluster edge)
+2026/11/17 00:17:58 INFO request request_id=req-99730b1e56c222d5 method=POST route=admin path=/v1/admin/nodes/approve status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:58 INFO request request_id=req-53a01d576913de27 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:58 INFO request request_id=req-51239136b84bad20 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:58 INFO request request_id=req-dcca14be19b01468 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=18 client_ip=127.0.0.1 key_id=k2b6ee8f250 job_id=job-ad1323b5967499a5 model=mock-model:1b node=remote-e2e-node-7af988 tier=edge node_attempts=1
+2026/11/17 00:17:58 INFO request request_id=req-9293639b733feeaa method=DELETE route=admin path=/v1/admin/keys/k2b6ee8f250 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:17:59 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 (remote-e2e-node-7af988) closed its held heartbeat; out of routing until it heartbeats again
+2026/11/17 00:17:59 INFO request request_id=req-ea066b62c4985033 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:18:00 INFO request request_id=req-43f96f967194ae4f method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:18:00 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 authenticated from <lan-ip>
+2026/11/17 00:18:00 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 routed as remote-e2e-node-7af988 (cluster edge)
+2026/11/17 00:18:00 workspace sync: keep-list of 0 copy(ies) sent to peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094
+2026/11/17 00:18:01 INFO request request_id=req-59316ff6324aea78 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 00:18:02 http: TLS handshake error from <lan-ip>:61694: EOF
+2026/11/17 00:18:03 node attach: peer 7af988c7cbb1f17bfa2c0556d9a0195dab7f8094 (remote-e2e-node-7af988) closed its held heartbeat; out of routing until it heartbeats again

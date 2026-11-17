@@ -59,3 +59,7 @@ deploy/volunteer/gateway-settings.env
 # Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
 enroll.token
 *.token
+
+# A p2preach binary built in place (go build ./cmd/p2preach); release builds go to dist/.
+/P2P-AI-Nodes/Go/p2preach
+/P2P-AI-Nodes/Go/p2preach.exe

@@ -164,7 +164,7 @@ func offerDecode(dec *json.Decoder, depth int) (any, error) {
 
 var offerFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true,
 	"issued_at": true, "expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true,
-	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "sig": true}
+	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "sig": true}
 
 // offerAdvert is the part of a verified advert the hub choice needs.
 type offerAdvert struct {
@@ -198,6 +198,55 @@ func offerReachOK(v any, urlOK func(string) bool) bool {
 		}
 	}
 	return true
+}
+
+// offerClientOK checks the optional client_access object with the node parsers' rules (ADR-028 client side): exactly
+// its seven keys, mode key|signup, URLs that pass urlOK and are never relay names (signup_url "" exactly for key,
+// terms_url "" or set), 1-3 distinct known features, a boolean logs_prompts and retention_days 0-3650 (0 unlogged).
+// The hub choice does not use the block; it only must not refuse a gateway that lists itself for users.
+func offerClientOK(v any, urlOK func(string) bool) bool {
+	m, isMap := v.(map[string]any)
+	if !isMap || len(m) != 7 {
+		return false
+	}
+	str := func(k string) (string, bool) { s, ok := m[k].(string); return s, ok }
+	good := func(u string) bool { return u != "" && len(u) <= 256 && !isReachHost(u) && urlOK(u) }
+	mode, ok := str("mode")
+	if !ok || (mode != "key" && mode != "signup") {
+		return false
+	}
+	if api, ok := str("api_url"); !ok || !good(api) {
+		return false
+	}
+	signup, ok := str("signup_url")
+	if !ok || (mode == "key" && signup != "") || (mode == "signup" && !good(signup)) {
+		return false
+	}
+	if terms, ok := str("terms_url"); !ok || (terms != "" && !good(terms)) {
+		return false
+	}
+	arr, isArr := m["features"].([]any)
+	if !isArr || len(arr) < 1 || len(arr) > len(clientFeatureOrder) {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, e := range arr {
+		f, isStr := e.(string)
+		known := false
+		for _, k := range clientFeatureOrder {
+			known = known || f == k
+		}
+		if !isStr || !known || seen[f] {
+			return false
+		}
+		seen[f] = true
+	}
+	logs, ok := m["logs_prompts"].(bool)
+	if !ok {
+		return false
+	}
+	days, ok := offerInt(m, "retention_days")
+	return ok && days <= 3650 && (logs || days == 0)
 }
 
 func offerInt(m map[string]any, k string) (int64, bool) {
@@ -256,6 +305,9 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 	a := &offerAdvert{}
 	_, hasReach := m["reach"]
 	if hasReach && !offerReachOK(m["reach"], urlOK) {
+		return nil, "bad_shape"
+	}
+	if cv, has := m["client_access"]; has && !offerClientOK(cv, urlOK) {
 		return nil, "bad_shape"
 	}
 	claimedID, _ := m["gateway_id"].(string) // checked against the key below

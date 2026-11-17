@@ -1,0 +1,11 @@
+id: 2026-11-17_054517Z_reach_a52477f
+verdict: fail
+verdict_reason: the punch failed; the cause is the test routers, fixed in the next run
+passed: 9
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a52477f
+machine: pc

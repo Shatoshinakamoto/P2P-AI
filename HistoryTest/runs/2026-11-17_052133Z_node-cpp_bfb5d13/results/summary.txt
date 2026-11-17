@@ -1,0 +1,11 @@
+id: 2026-11-17_052133Z_node-cpp_bfb5d13
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 44.3
+commit: bfb5d13f135d61628707b337b5386f7e4420b6ac
+machine: cloud

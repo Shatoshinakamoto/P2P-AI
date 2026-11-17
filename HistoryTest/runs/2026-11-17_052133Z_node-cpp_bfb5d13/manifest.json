@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "801ea2b21e6e89af10d7a2ccf8506d566a70345d59582432b8c0756b93d98199",
+   "size": 1868
+  },
+  "command.txt": {
+   "sha256": "49c0c2faa24273bc2642b434d23f4eb15186716a6b9e9e237904f1e1f9e49836",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "2d460f090ce90e0765cee2e925e79db0d263a6d7b2cce7409c0c1ca7b8b0e985",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "1a691733f3ff7ef20056d8cc7e10e7286af47801d6748eed2fcb16d3f6fa694b",
+   "size": 8895
+  },
+  "results/summary.txt": {
+   "sha256": "a5ec59a59e8ebe8c11e1cf495d69b955f9324cd81c6434d1db274fe8f4df1d71",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f84f1eefaebf72b07f8e8ed2be4b3a0479f9e3712b30d1e3e763b49a4cbd014",
+  "run_id": "2026-11-17_052113Z_node-rust_bfb5d13"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "bfb5d13f135d61628707b337b5386f7e4420b6ac",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:21:33Z",
+  "dirty": true,
+  "duration_s": 44.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_052133Z_node-cpp_bfb5d13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite with client_access parsing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

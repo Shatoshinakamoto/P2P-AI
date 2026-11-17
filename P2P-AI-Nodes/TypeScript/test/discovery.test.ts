@@ -15,6 +15,7 @@ import { parse, ConfigError } from "../src/config.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const VEC = JSON.parse(readFileSync(path.join(here, "..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"), "utf8")) as {
   now: number; advert: string; advert_reach: string; advert_reach_refused: { name: string; error: string; text: string }[];
+  advert_client: string; advert_client_refused: { name: string; error: string; text: string }[];
 };
 const NOW = VEC.now;
 
@@ -31,6 +32,19 @@ test("reach vectors verify and refuse like the reference", () => {
   assert.deepEqual((r as any).advert.reach.relays, ["https://relay.example.org/"]);
   assert.equal(VEC.advert_reach_refused.length, 11);
   for (const c of VEC.advert_reach_refused) {
+    const got = verifyAdvert(c.text, NOW);
+    assert.equal(got.ok, false, c.name);
+    assert.equal((got as any).error, c.error, c.name);
+  }
+});
+
+// ADR-028 client side (2026-11-17): a gateway listed for users verifies; each refused client_access fails like the reference.
+test("client_access vectors verify and refuse like the reference", () => {
+  const r = verifyAdvert(VEC.advert_client, NOW);
+  assert.ok(r.ok);
+  assert.equal((r as any).advert.client_access.mode, "signup");
+  assert.equal(VEC.advert_client_refused.length, 14);
+  for (const c of VEC.advert_client_refused) {
     const got = verifyAdvert(c.text, NOW);
     assert.equal(got.ok, false, c.name);
     assert.equal((got as any).error, c.error, c.name);

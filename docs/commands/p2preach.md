@@ -1,7 +1,8 @@
 # `p2preach`: the connectivity agent
 
-Status: **0.2.1, phases 0 and 1 of ADR-026** (2026-11-16). This version has the NAT check, the STUN responder and
-the relay path (`relay`, `serve`, `dial`). Rendezvous and hole punching come in phase 2. Design:
+Status: **0.3.0, phases 0, 1 and 2 of ADR-026** (2026-11-17). This version has the NAT check, the STUN responder,
+the relay path (`relay`, `serve`, `dial`) and hole punching with QUIC through both NATs, with the relay as signaling
+channel and fallback. Rendezvous on directories and hubs, and hubs behind NAT, come in phase 3. Design:
 [features/nat-traversal-design.md](../features/nat-traversal-design.md). Code: `P2P-AI-Nodes/Go/cmd/p2preach/`
 and `P2P-AI-Nodes/Go/internal/reach/`.
 
@@ -12,11 +13,11 @@ p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--
                   [--timeout 5s] [--allow-private-stun] [--json]
 p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
-               [--dials-per-min 120]
+               [--dials-per-min 120] [--stun=true|false]
 p2preach serve --relay URL --key-file FILE --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64]
-               [--allow-private-relay]
+               [--allow-private-relay] [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
 p2preach dial --relay URL[,...] --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
-              [--allow-private-relay]
+              [--allow-private-relay] [--punch=true|false]
 p2preach keygen --out FILE
 p2preach version
 ```
@@ -103,7 +104,8 @@ An opt-in role of a public gateway or hub (decision Q5).
 | `--listen` | TCP address | `:8443` | `host:port` | Where gateways and dialers connect. No privilege needed |
 | `--allow-ids` | file | empty (any gateway may register) | one 40-hex gateway id per line, `#` comments | An operator allow-list. Any other line stops the start (fail closed) |
 | `--max-gateways` | int | `256` | 1 to 10000 | Registered gateways at once (CWE-770) |
-| `--dials-per-min` | int | `120` | 1 to 6000 | Dials per minute from each source /24 (IPv4) or /56 (IPv6) (NIST SC-5) |
+| `--dials-per-min` | int | `120` | 1 to 6000 | Dials per minute from each source /24 (IPv4) or /56 (IPv6) (NIST SC-5). Punch requests count against the same budget |
+| `--stun` | bool | `true` | `--stun=false` to turn off | (0.3.0) Also answers STUN Binding requests over UDP on the `--listen` port, so agents learn their public address for hole punching. Only well-formed 20-byte requests, at most 2.2x their size, within per-source (10 per second per /24 or /56) and global (2000 per second) budgets (CWE-406, CWE-400). Open UDP on that port in the firewall |
 
 Fixed limits: 32 streams per gateway, 2048 connections in all, 10 s for the handshake and first line, 10 s for the
 gateway to answer a dial, 5 min idle per stream, 60 s of control-channel silence. Logs carry gateway ids, outcomes
@@ -119,6 +121,9 @@ and byte counts, never addresses (CWE-532).
 | `--ca` | PEM file | system roots | at least one certificate | CAs for the relay. Verification is always on (CWE-295) |
 | `--max-conns` | int | `64` | 1 to 1024 | Forwarded streams at once (CWE-770) |
 | `--allow-private-relay` | bool | off | | Allows a relay on a private or loopback address (LAN, tests) |
+| `--connect` | `HOST:PORT` | the URL's own | a host and port, same private-address rule as `--relay` | (0.2.2) Where to connect, when the relay's name does not resolve here (split DNS, tests). Only the address changes: the certificate is still checked for the URL's name and the signed registration still names it, so a wrong address fails closed (CWE-295, CWE-918) |
+| `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) Answers punch requests and accepts direct QUIC connections (phase 2, below). Off: dialers keep the relay path |
+| `--punch-bind` | UDP address | `:0` | `host:port` | The one UDP socket for STUN, probes and QUIC. A fixed port helps only if you also forward it; it is not needed |
 
 It pings every 20 s, redials with backoff from 1 s up to 60 s with jitter, and waits 60 s after an allow-list refusal.
 
@@ -133,8 +138,58 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 | `--to` | address | none, **required** | `<40 hex>.reach.p2p-ai.invalid:<port>` | The gateway and port |
 | `--listen` | address | `127.0.0.1:18090` | a loopback address and port | Local connections are carried to the gateway. Loopback only, so it is not a relay for the LAN (CWE-441) |
 | `--ca`, `--allow-private-relay` | | | | As for `serve` |
+| `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) After the first relayed connection, tries a direct QUIC path in the background; new connections use it once it is up. Each connection's log line says `path=relay` or `path=quic` |
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
+
+## Hole punching: a direct path through both NATs (phase 2, 0.3.0)
+
+```mermaid
+sequenceDiagram
+  participant N as node agent (dial or p2pegress)
+  participant R as relay (also answers STUN over UDP)
+  participant A as gateway agent (serve, behind NAT)
+  N->>R: STUN over UDP: my public address
+  N->>R: TLS, "PUNCH <gateway id>", offer {nonce, my candidates}
+  R->>A: control message punch {id, nonce, the candidates from the dialer's own address}
+  A->>R: STUN over UDP: my public address
+  A->>R: punch_answer {its candidates, the QUIC certificate, signed with the gateway key}
+  R-->>N: answer (the dialer checks key = gateway id, signature, certificate key)
+  A-->>N: 1-byte probes (open NAT A towards N)
+  N-->>A: probes and QUIC Initial (open NAT B towards A)
+  N->>A: QUIC, TLS 1.3, ALPN p2preach/1, the pinned certificate as the only root
+  N->>A: one stream per TCP connection: 2-byte port, then the node's own TLS end to end
+```
+
+* **Relay first, then upgrade.** The first connection to a gateway always goes through the relay, so nothing waits
+  for the punch. The punch runs in the background (8 s at most); when it succeeds, new connections use QUIC; when
+  it fails, the dialer tries again after 2 minutes. A QUIC path silent for 60 s is dropped (keepalive every 15 s).
+* **One UDP socket per agent** carries STUN, probes and QUIC, so the address STUN reports is the one the peer punches
+  through. The relay host is the STUN server (decision Q2: our own servers, no public STUN by default).
+* **Signaling is the relay connection** (as built; the design's separate rendezvous endpoint on directories and hubs
+  is phase 3). The relay is not trusted with it: the answer is signed by the gateway key over the dialer's nonce, the
+  gateway id, both candidate lists and the hash of the QUIC certificate, and the QUIC handshake proves the same key
+  again.
+* **Candidates** (at most 8): the STUN-mapped address and up to 3 private interface addresses. Never unspecified,
+  multicast, link-local (cloud metadata) or loopback. Private (LAN) candidates are used only when both sides have
+  the same public address (the same NAT).
+* **Against reflection** (design R4, CWE-406): the relay passes on only the dialer's public candidates whose address is
+  the one its TLS connection came from; the gateway answers at most 30 punch requests a minute and only requests with
+  one public address; probes are 1 byte, at most 12 per candidate over 3 s; QUIC's anti-amplification limit applies.
+* **Limits**: 64 QUIC connections at once per gateway agent, 64 streams per connection, the shared `--max-conns`
+  stream cap, a 10 s deadline for a stream's 2-byte port, the `--forward` map for every stream (CWE-441, CWE-770).
+
+What works: two NATs that keep one public port per socket (most home routers, "cone" NATs) with the usual firewall
+that drops unsolicited packets. What falls back to the relay: a symmetric NAT on either side (a new port per
+destination; many mobile and carrier-grade NATs), UDP blocked, or a NAT that accepts unsolicited packets to itself
+(it then remaps the punch; TTL-limited first probes would cover it and are a follow-up). Proof: the two-NAT container
+test, [commands/punch-nat-e2e.md](punch-nat-e2e.md).
+
+Log lines (never addresses): relay `reach relay kind=punch gateway=<id> outcome=ok|refused:<why>|failed:timeout`;
+gateway agent `reach punch kind=answer outcome=ok cands=<n> targets=<n>`, `reach quic kind=conn outcome=ok`,
+`reach quic kind=stream port=<p> outcome=ok bytes_in=<n> bytes_out=<n> ms=<n>` or `outcome=refused:port|busy`;
+dialer `reach dial kind=punch gateway=<id> outcome=ok ms=<n>` or `outcome=failed err=...`,
+`reach dial kind=path gateway=<id> path=relay reason=quic_closed`.
 
 ### `keygen`: the agent's own key (0.2.1)
 
@@ -181,10 +236,24 @@ p2preach serve --relay https://relay.example.org:8443/ --key-file /data/discover
 
 ## Build
 
-`cd P2P-AI-Nodes/Go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" ./cmd/p2preach`. It uses the standard library
-only, so the build downloads nothing. A Windows binary: add `GOOS=windows GOARCH=amd64`.
+`cd P2P-AI-Nodes/Go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" ./cmd/p2preach`. Since 0.3.0 it
+imports quic-go v0.65.0 (with golang.org/x/crypto v0.59.0, x/net v0.62.0, x/sys v0.50.0), downloaded by `go build`
+and checked against `go.sum`. A Windows binary: add `GOOS=windows GOARCH=amd64`.
 
 ## Test evidence
+
+- Phase 2 (0.3.0), Windows PC containers: two NATs, a direct QUIC path after the first relayed connection (punch in
+  17 ms), and a clean relay fallback with a symmetric NAT, 22 of 22
+  ([run](../../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)); the diagnostic run before it, whose packet
+  capture showed why test routers without a firewall miss the punch
+  ([run](../../HistoryTest/runs/2026-11-17_054517Z_reach_a52477f/RUN.md)). Cloud: punch upgrade, fallback, forged
+  answers, candidate rules, relay and gateway refusals, race detector, govulncheck clean
+  ([run](../../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md); the run before it failed only in its own
+  Python step, see its notes).
+
+- Full node join (0.2.2), Windows PC: a real volunteer node set up by `setup.sh --gateway-url https://<relay name>:8090
+  --gateway-relays ...` enrolls, is approved, serves a model and answers a chat through a relay and `serve --connect`,
+  21 of 21 checks ([run](../../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 
 - Phase 1, cloud: relay protocol, forged and replayed registrations, refused ports, rate limit, strict messages, the
   three subcommands end to end, the p2pegress hook, all pass with the race detector

@@ -1,0 +1,104 @@
+{
+ "passed": 22,
+ "failed": 0,
+ "runs": [
+  {
+   "scenario": "cone",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.2 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through both NATs succeeded"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) after the punch (0.2 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used QUIC"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent served a QUIC stream to its forwarded port"
+    },
+    {
+     "ok": true,
+     "check": "the relay carried the signed offer and answer"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  },
+  {
+   "scenario": "symmetric",
+   "checks": [
+    {
+     "ok": true,
+     "check": "images build (reach from this checkout, helper)"
+    },
+    {
+     "ok": true,
+     "check": "keygen made the gateway key (id printed)"
+    },
+    {
+     "ok": true,
+     "check": "stack up (relay, two NATs, two agents)"
+    },
+    {
+     "ok": true,
+     "check": "the gateway agent behind NAT A registered at the relay"
+    },
+    {
+     "ok": true,
+     "check": "first download (4 MiB) through the relay (0.2 s)"
+    },
+    {
+     "ok": true,
+     "check": "the first connection used the relay"
+    },
+    {
+     "ok": true,
+     "check": "the punch through a symmetric NAT failed cleanly"
+    },
+    {
+     "ok": true,
+     "check": "second download (4 MiB) still works (0.2 s)"
+    },
+    {
+     "ok": true,
+     "check": "the second connection used the relay again"
+    },
+    {
+     "ok": true,
+     "check": "no address in the agents' or relay's logs"
+    }
+   ]
+  }
+ ]
+}

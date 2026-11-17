@@ -1,0 +1,15 @@
+# deploy/Dockerfile.punch-test -- TEST ONLY: the helper image of deploy/compose.punch-test.yml (ADR-026 phase 2).
+#
+# Purpose: the NAT routers (iptables MASQUERADE), the network namespaces that route through them (ip route), the
+# throw-away relay certificate (openssl) and the web target and client (busybox httpd and wget) of the two-NAT
+# hole-punching test. It never ships in a deployment; the agents in that test run the real p2p-ai/reach image.
+#
+# Security: pinned base image by digest (SLSA, NIST SP 800-161), the same Alpine 3.24 digest as the other images
+# here; five packages from Alpine's signed repository (apk verifies their signatures). The compose file gives
+# NET_ADMIN only to the router and namespace containers, which need it to route, and runs everything else as a
+# non-root user with no capabilities.
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+# iptables: the routers' NAT; openssl: the test relay certificate; busybox-extras: httpd for the web target;
+# conntrack-tools and tcpdump: the routers' NAT table and UDP packets in the test's diagnostics (--capture).
+# Nothing else is added.
+RUN apk add --no-cache iptables openssl busybox-extras conntrack-tools tcpdump

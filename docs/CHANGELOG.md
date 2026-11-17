@@ -14,6 +14,140 @@ Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/
 - PC (Windows, commit 17b2e9e): build ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed below).
 - After the fixes: UI smoke 40 of 40, which now covers both ([run](../HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)); the same test against the old page fails both Federation checks.
 
+## 2026-11-17 - TandemForge saves gateway usage counters (ADR-028 C3 follow-up)
+
+Pheonix's ask of 2026-11-17: "create a persistent saved limit and usage counter". TandemForge PR #155.
+
+### Changed
+- TandemForge saves each gateway connection's calls and output tokens (last minute, today, in total) in an owner-only
+  `usage.json` before every call, so the per-connection caps hold across restarts. A call whose count cannot be saved
+  is refused; a malformed counters file is refused, not reset. The Gateways page shows the counters, can reset them,
+  and can save caps for the gateway from settings.
+
+### Test evidence
+- [Suite at 8415fcf, fail (3 phase 1 provider tests, in-memory case)](../HistoryTest/runs/2026-11-17_060858Z_tandemforge_8415fcf/RUN.md);
+  [suite at a8ff0d3 after the fix, 889 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061113Z_tandemforge_a8ff0d3/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_061235Z_tandemforge_a8ff0d3-2/RUN.md);
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_061024Z_tandemforge_8415fcf/RUN.md).
+
+## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
+
+Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),
+[features/nat-traversal-design.md](features/nat-traversal-design.md).
+
+### Added
+- `p2preach` 0.3.0: a direct QUIC path between the node's agent and the gateway's agent through both NATs (UDP hole
+  punching). The first connection uses the relay; the punch runs in the background and new connections use QUIC when
+  it works; symmetric NATs and blocked UDP stay on the relay. Signaling rides the relay connection (`PUNCH`, a signed
+  answer with the gateway's QUIC certificate). `relay --stun` (STUN on the relay's port, on), `serve --punch`,
+  `--punch-bind`, `dial --punch` (on). p2pegress: `P2P_EGRESS_REACH_PUNCH` (on), so volunteer nodes punch too.
+- `deploy/compose.punch-test.yml`, `deploy/Dockerfile.punch-test` and `scripts/punch_nat_e2e.py` (TEST ONLY): two NAT
+  routers in containers; cone pair punches (17 ms), symmetric pair falls back, 22 of 22 on the Windows PC
+  ([run](../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)).
+- Dependency: `github.com/quic-go/quic-go` v0.65.0 with `golang.org/x/crypto` v0.59.0, `x/net` v0.62.0, `x/sys`
+  v0.50.0 (OSV, govulncheck and KEV checked 2026-11-17).
+
+### Fixed
+- Relay: the 10 s handshake deadline also covered the wait for a gateway's data connection, so the relay's
+  `ERR timeout` answer was cut mid-record and the dialer saw `tls: bad record MAC`. The wait now has its own deadline
+  (`RelayConfig.HandshakeWait`, test `TestRelayAnswersTimeoutCleanly`).
+
+### Tests
+- Cloud: punch upgrade, fallback, forged answers, candidate rules, relay and gateway refusals, race detector, whole
+  module, govulncheck ([run](../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md); the run before it failed
+  only in its own Python step, see its notes).
+
+## 2026-11-17 - A full node join through a relay (ADR-026)
+
+Pheonix's ask of 2026-11-17: finish a full node join through a relay alongside phase 2. Guides:
+[commands/remote-gateway-e2e.md](commands/remote-gateway-e2e.md), [commands/p2preach.md](commands/p2preach.md).
+
+### Added
+- `scripts/remote_gateway_e2e.py --via-reach`: a real volunteer node stack joins a gateway it knows only by its relay
+  name, through a reach relay and the gateway's agent, with enrollment, approval, a chat, a restart and the relay's
+  target policy checked. Windows PC: 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
+- `p2preach` 0.2.2: `serve --connect HOST:PORT` connects to another address than the relay URL's (split DNS, tests);
+  the certificate and the signed registration still use the URL's name.
+## 2026-11-17 - TandemForge routes work to gateway connections (ADR-028 C3)
+
+Changes are in the TandemForge repository (commit `3f41b98`, PR #154); this repository gets the test evidence.
+
+### Added
+- Model refs `p2pai:<connection>/<model>` in every TandemForge model picker; a per-project setting for which
+  gateways may answer (this computer only by default, my gateways, public gateways too), enforced by the router;
+  calls-per-minute and daily output-token caps per connection; Auto Pilot never auto-applies edits a public gateway
+  helped write.
+
+### Security
+- SECURITY-LOG 2026-11-17 (routing to gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 885 passed, 6 skipped](../HistoryTest/runs/2026-11-17_055556Z_tandemforge_3f41b98/RUN.md), [Bandit, one triaged finding in an unchanged line](../HistoryTest/runs/2026-11-17_055719Z_tandemforge_3f41b98/RUN.md), [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_055720Z_tandemforge_3f41b98/RUN.md), [type check, i18n, lint](../HistoryTest/runs/2026-11-17_055726Z_tandemforge_3f41b98/RUN.md).
+
+## 2026-11-17 - TandemForge keeps several gateway connections (ADR-028 C2)
+
+Changes are in the TandemForge repository (commit `1df3340`, PR #153); this repository gets the test evidence.
+
+### Added
+- TandemForge's new **P2P-AI gateways** page and `/api/p2pai/connections/*`: connections added from discovery
+  (`discover_clients`, pinned gateway key), on this computer or network, or by address; one owner-only key each;
+  trust labels `mine`, `local`, `public`; consent off by default, plus an acknowledgement for public gateways.
+  TandemForge vendors the Python node at `429f874`.
+
+### Security
+- SECURITY-LOG 2026-11-17 (gateway connections on TandemForge).
+
+### Test evidence
+- [suite, 873 passed, 6 skipped](../HistoryTest/runs/2026-11-17_054042Z_tandemforge_1df3340/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340/RUN.md),
+  [Semgrep, fail on one triaged false positive in an unchanged line](../HistoryTest/runs/2026-11-17_054204Z_tandemforge_1df3340-2/RUN.md),
+  [type check, i18n, lint](../HistoryTest/runs/2026-11-17_054208Z_tandemforge_1df3340/RUN.md), [browser check](../HistoryTest/runs/2026-11-17_054254Z_tandemforge_1df3340/RUN.md).
+
+## 2026-11-17 - Python node lists gateways open to users (ADR-028 C2)
+
+### Added
+- `p2pnode.discovery.discover_clients(directories, probes=3)`: verified, self-probed list of gateways whose advert
+  carries `client_access`, for client apps such as TandemForge
+  ([discovery-client-access.md](features/discovery-client-access.md)). Verified adverts now keep `contact` and the
+  node counts.
+
+### Test evidence
+- [Python node suite, 909 passed, 7 skipped](../HistoryTest/runs/2026-11-17_052759Z_node-python_702a080/RUN.md), [Bandit, nothing at medium or higher](../HistoryTest/runs/2026-11-17_053046Z_node-python_702a080/RUN.md), [Semgrep p/python, no findings](../HistoryTest/runs/2026-11-17_053047Z_node-python_702a080/RUN.md).
+
+## 2026-11-17 - Gateways can list themselves for users (`client_access`, ADR-028 C1)
+
+### Added
+- Optional signed `client_access` block in the discovery advert: how people get access (`key` or `signup`), the API
+  URL, the features (`chat`, `openai_api`, `agent_runs`), the terms and the operator's prompt-logging statement.
+  Off by default; the Go gateway emits it with `GATEWAY_DISCOVERY_CLIENT_ACCESS=key|signup` and the other
+  `GATEWAY_DISCOVERY_CLIENT_*` settings ([discovery-client-access.md](features/discovery-client-access.md)).
+- Shared vectors `advert_client` and `advert_client_refused` (14 cases), run by the TypeScript library and node, the
+  Python, Go, Rust and C++ nodes and the Go gateway's hub choice.
+
+### Changed
+- Every advert parser accepts the new key and refuses a bad block with `bad_shape`. Parsers older than this refuse
+  a record that carries it, which is why it is off by default.
+
+### Security
+- SECURITY-LOG 2026-11-17 (client access statements in adverts).
+
+### Test evidence
+- All pass: [protocol library 13/13](../HistoryTest/runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md), [Go gateway package ok](../HistoryTest/runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md), [Go node package ok](../HistoryTest/runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md), [Python node 908 passed, 7 skipped](../HistoryTest/runs/2026-11-17_051820Z_node-python_bfb5d13/RUN.md), [TypeScript node 327/327](../HistoryTest/runs/2026-11-17_052058Z_node-ts_bfb5d13/RUN.md), [Rust node 188/188](../HistoryTest/runs/2026-11-17_052113Z_node-rust_bfb5d13/RUN.md), [C++ node 164/164](../HistoryTest/runs/2026-11-17_052133Z_node-cpp_bfb5d13/RUN.md). No new dependencies.
+
+## 2026-11-17 - Plan for an agentic IDE (docs only)
+
+Requested by Pheonix on 2026-11-17. Nothing is built. Pheonix answered D1-D4 the same day (ADR-029): Monaco with
+VS Code / VSCodium extension support in Tauri, a side VSCodium / VS Code extension, a new `P2P-AI-IDE` repository,
+configurable local or gateway agent tools, key-per-gateway sign-in now and universal accounts sketched for later.
+
+### Added
+- `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
+  chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
+  gateways, TandemForge reach through gateways, threat model, phases I0-I7, side track X and decisions D1-D4. `docs/DECISIONS.md`: ADR-029. Linked from `docs/README.md`.
+
+### Test evidence
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
+
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 
 Pheonix's asks of 2026-11-17: real-time container logs, the website (P2P-AI-Web) next to the all-in-one setup's gateway, and checkbox control of the extra containers and node toolkits. Guides: [features/desktop-app.md](features/desktop-app.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md), [features/dev-images.md](features/dev-images.md).

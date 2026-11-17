@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5cb5b1a4e9910a43d2e3cac2cf19901b0d0cfb63811e9738aa79a0477aa53b14",
+   "size": 1643
+  },
+  "artifacts/p2.sh": {
+   "sha256": "d09583f7353114c90c58357a159bd922ab8e42c7a05673e240960336b5540411",
+   "size": 870
+  },
+  "command.txt": {
+   "sha256": "748bf13d124445ed90a7f94374d906ec70ead6ed1e95a504eadd198f1b9c4582",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "a66171eacaaabae69a17940bcdbba88555e842115fbe3b00712e480967ae98bc",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "6edea8c4e9f285e783e9cb7eadd1dbb1a9d58fac57f42f29e172f8c0bc0ad72f",
+   "size": 6934
+  },
+  "results/summary.txt": {
+   "sha256": "d51c6c910a0c825cf368599127ba2633ad9a2860a35e50314990bf24eb46ba19",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c6d62f8e0f2cf17e17ceaf9fc1aafe9c454482d85ac26dfae6be800039de503",
+  "run_id": "2026-11-17_054528Z_reach_404c2cc"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "404c2cc673dd0e8fdf09c99299d43e8701a0a5a7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T05:46:36Z",
+  "dirty": false,
+  "duration_s": 49.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_054636Z_reach_404c2cc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck;",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
