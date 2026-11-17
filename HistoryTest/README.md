@@ -153,10 +153,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 13:17:55 | accounts | `8482f97` | pass | [PR 559 final: hub accounts end-to-end with the moved TLS pair](runs/2026-11-17_131755Z_accounts_8482f97/RUN.md) |
+| 2026-11-17 13:17:11 | licences | `1194595` | fail | [Licence review with the node-punch lockfile](runs/2026-11-17_131711Z_licences_1194595/RUN.md) |
 | 2026-11-17 13:16:03 | gateway | `8482f97` | pass | [PR 559 final: Go module tests after merging A2b](runs/2026-11-17_131603Z_gateway_8482f97/RUN.md) |
 | 2026-11-17 13:14:18 | site-image | `d971823` | pass | [PR 559 (re-run 2): docker build of deploy/Dockerfile.site with the build CA secret](runs/2026-11-17_131418Z_site-image_d971823/RUN.md) |
 | 2026-11-17 13:13:38 | decentralized-gateway | `d971823` | pass | [PR 559 (re-run): decentralized gateway tests with protocol built](runs/2026-11-17_131338Z_decentralized-gateway_d971823/RUN.md) |
 | 2026-11-17 13:13:33 | docs | `d971823` | fail | [PR 559 (re-run): docs bundle and API docs checks](runs/2026-11-17_131333Z_docs_d971823/RUN.md) |
+| 2026-11-17 13:12:46 | reach | `dc65c3c` | pass | [Two-NAT punch test, all seven scenarios incl. the Python node's dialer (python-cone, python-symmetric)](runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md) |
 | 2026-11-17 13:12:20 | site-image | `d971823` | fail | [PR 559 (re-run): docker build of deploy/Dockerfile.site (gateway-core moved)](runs/2026-11-17_131220Z_site-image_d971823/RUN.md) |
 | 2026-11-17 13:12:15 | decentralized-gateway | `d971823` | fail | [PR 559 (re-run): gateway-core and decentralized gateway tests](runs/2026-11-17_131215Z_decentralized-gateway_d971823/RUN.md) |
 | 2026-11-17 13:12:02 | release | `2cf072d` | pass | [release tests with SETUP_ONLY_SANDBOXES](runs/2026-11-17_131202Z_release_2cf072d/RUN.md) |
@@ -166,6 +168,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 13:08:34 | licence-review | `b721890` | fail | [PR 559: licence report without the retired gateways](runs/2026-11-17_130834Z_licence-review_b721890/RUN.md) |
 | 2026-11-17 13:08:31 | site-image | `b721890` | fail | [PR 559: docker build of deploy/Dockerfile.site (gateway-core moved)](runs/2026-11-17_130831Z_site-image_b721890/RUN.md) |
 | 2026-11-17 13:08:27 | decentralized-gateway | `b721890` | fail | [PR 559: gateway-core and decentralized gateway tests](runs/2026-11-17_130827Z_decentralized-gateway_b721890/RUN.md) |
+| 2026-11-17 13:08:17 | reach | `dc65c3c` | pass | [Python node direct QUIC path: Go interop test, Go reach package, Python suites with and without aioquic](runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md) |
+| 2026-11-17 13:07:56 | reach | `31c6d19` | fail | [Two-NAT punch test with the Python node's dialer (python-cone, python-symmetric), first try](runs/2026-11-17_130756Z_reach_31c6d19/RUN.md) |
 | 2026-11-17 13:06:45 | gateway | `b721890` | fail | [PR 559 (Go-only gateway) with main merged: Go module tests](runs/2026-11-17_130645Z_gateway_b721890/RUN.md) |
 | 2026-11-17 13:05:50 | desktop | `ac6eb53` | pass | [Files and history page: core file_history.rs, file_history command, page and UI smoke](runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md) |
 | 2026-11-17 13:04:39 | accounts | `4cfc1f1` | pass | [Hub carries accounts e2e on the merged tree (13 checks)](runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md) |

@@ -1134,6 +1134,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_130439Z_accounts_4cfc1f1,2026-11-17T13:04:39Z,accounts,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,,,,Hub carries accounts e2e on the merged tree (13 checks)
 2026-11-17_130550Z_desktop_ac6eb53,2026-11-17T13:05:50Z,desktop,ac6eb53,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Files and history page: core file_history.rs, file_history command, page and UI smoke"
 2026-11-17_130645Z_gateway_b721890,2026-11-17T13:06:45Z,gateway,b721890,559,cloud container,fail,0,39,0,PR 559 (Go-only gateway) with main merged: Go module tests
+2026-11-17_130756Z_reach_31c6d19,2026-11-17T13:07:56Z,reach,31c6d19,claude/project-thread-vldxj2,user PC (Windows),fail,13,9,,"Two-NAT punch test with the Python node's dialer (python-cone, python-symmetric), first try"
+2026-11-17_130817Z_reach_dc65c3c,2026-11-17T13:08:17Z,reach,dc65c3c,claude/project-thread-vldxj2,cloud container,pass,1,0,0,"Python node direct QUIC path: Go interop test, Go reach package, Python suites with and without aioquic"
 2026-11-17_130827Z_decentralized-gateway_b721890,2026-11-17T13:08:27Z,decentralized-gateway,b721890,559,cloud container,fail,62,0,0,PR 559: gateway-core and decentralized gateway tests
 2026-11-17_130831Z_site-image_b721890,2026-11-17T13:08:31Z,site-image,b721890,559,cloud container,fail,,,,PR 559: docker build of deploy/Dockerfile.site (gateway-core moved)
 2026-11-17_130834Z_licence-review_b721890,2026-11-17T13:08:34Z,licence-review,b721890,559,cloud container,fail,,,,PR 559: licence report without the retired gateways
@@ -1143,8 +1145,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131202Z_release_2cf072d,2026-11-17T13:12:02Z,release,2cf072d,,cloud container,pass,,,,release tests with SETUP_ONLY_SANDBOXES
 2026-11-17_131215Z_decentralized-gateway_d971823,2026-11-17T13:12:15Z,decentralized-gateway,d971823,559,cloud container,fail,63,0,0,PR 559 (re-run): gateway-core and decentralized gateway tests
 2026-11-17_131220Z_site-image_d971823,2026-11-17T13:12:20Z,site-image,d971823,559,cloud container,fail,,,,PR 559 (re-run): docker build of deploy/Dockerfile.site (gateway-core moved)
+2026-11-17_131246Z_reach_dc65c3c,2026-11-17T13:12:46Z,reach,dc65c3c,claude/project-thread-vldxj2,user PC (Windows),pass,93,0,,"Two-NAT punch test, all seven scenarios incl. the Python node's dialer (python-cone, python-symmetric)"
 2026-11-17_131333Z_docs_d971823,2026-11-17T13:13:33Z,docs,d971823,559,cloud container,fail,,,,PR 559 (re-run): docs bundle and API docs checks
 2026-11-17_131338Z_decentralized-gateway_d971823,2026-11-17T13:13:38Z,decentralized-gateway,d971823,559,cloud container,pass,81,0,0,PR 559 (re-run): decentralized gateway tests with protocol built
 2026-11-17_131418Z_site-image_d971823,2026-11-17T13:14:18Z,site-image,d971823,559,cloud container,pass,,,,PR 559 (re-run 2): docker build of deploy/Dockerfile.site with the build CA secret
 2026-11-17_131603Z_gateway_8482f97,2026-11-17T13:16:03Z,gateway,8482f97,559,cloud container,pass,5,0,2,PR 559 final: Go module tests after merging A2b
+2026-11-17_131711Z_licences_1194595,2026-11-17T13:17:11Z,licences,1194595,,cloud container,fail,,,,Licence review with the node-punch lockfile
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair

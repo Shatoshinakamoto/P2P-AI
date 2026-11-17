@@ -1,0 +1,11 @@
+id: 2026-11-17_130756Z_reach_31c6d19
+verdict: fail
+verdict_reason: not recorded
+passed: 13
+failed: 9
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 31c6d192
+machine: pc

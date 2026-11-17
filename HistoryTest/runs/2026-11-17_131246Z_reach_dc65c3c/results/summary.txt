@@ -1,0 +1,11 @@
+id: 2026-11-17_131246Z_reach_dc65c3c
+verdict: pass
+verdict_reason: not recorded
+passed: 93
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dc65c3cb
+machine: pc

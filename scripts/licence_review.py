@@ -57,6 +57,13 @@ LOCKFILES: list[tuple[str, str, str]] = [
     ("node-go", "go", "P2P-AI-Nodes/Go/go.mod"),
     ("client-go", "go", "P2P-AI-Clients/Go/go.mod"),
     ("node-python-image", "pypi", "deploy/requirements/node.txt"),
+<<<<<<< HEAD
+=======
+    # The Python node's optional direct path (aioquic, ADR-026 phase 2b), added 2026-11-17.
+    ("node-python-punch", "pypi", "deploy/requirements/node-punch.txt"),
+    ("gateway-python-image", "pypi", "deploy/requirements/gateway.txt"),
+    ("bridge-image", "pypi", "deploy/requirements/bridge.txt"),
+>>>>>>> origin/main
     ("sandbox-dev-core", "pypi", "deploy/requirements/sandbox-dev-core.txt"),
     ("sandbox-dev-data", "pypi", "deploy/requirements/sandbox-dev-data.txt"),
 ]
