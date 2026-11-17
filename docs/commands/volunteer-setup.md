@@ -11,7 +11,8 @@ deploy/volunteer/setup.sh [--role both] [--linux KIND] [--web MODE [--browser]] 
                           [--serve-nodes] [--docker-tests] [--no-start] [--no-build] [--no-probe] [--force]
                           [--mock-ollama]
                           [--windows [--windows-version V] [--windows-ram GB] [--windows-cpus N]
-                           [--windows-disk GB] [--windows-prepare-minutes N]]
+                           [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python]
+                          [--windows-node] [--windows-pwsh]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
                           [--gateway-relays URL[,URL...]]
@@ -47,6 +48,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--windows-ram` | GB | `8` | 4-256 | VM memory; the container limit is this plus 2 GB | Docker must have this plus 4 GB |
 | `--windows-cpus` | count | `4` | 1-64 | VM cores and the container's CPU limit | |
 | `--windows-disk` | GB | `64` | 64-2048 | VM disk (grows as Windows writes) | |
+| `--windows-git`, `--windows-python`, `--windows-node`, `--windows-pwsh` | none | off | with `--windows` (exit 1 otherwise) | toolkits installed in the VM at its first install: Git for Windows 2.56.1, Python 3.14.10, Node.js 26.13.1 LTS, PowerShell 7.7.0 ([files/windows-toolkits-lock.md](../files/windows-toolkits-lock.md)). The VM image build downloads them on this machine and passes them in through the OEM folder; `.env` records the list as `P2P_WINDOWS_TOOLKITS`. With `--no-build` the existing image is used as it is (setup says so) | every installer must match its pinned SHA-256, at build time and again in the VM before it runs; the VM itself still has no network |
 | `--windows-prepare-minutes` | minutes | `240` | 30-1440 | time limit of the one-time download and install; at the limit the VM is stopped (2 minutes to shut down) and setup stops with exit 4 | an interrupted prepare leaves no marker, so a half-installed VM never starts in run mode; the next run resumes |
 | `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama, and the GPU claim with the host Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux) | `amd` with the bundled Ollama is Linux only (devices `/dev/kfd`, `/dev/dri`) |
 | `--ollama` | mode | `auto` | `auto`, `host`, `bundled` | `auto` (since 2026-11-15): **the Ollama already on this host first**, through `ollama-guard`, when it answers where containers reach it: `127.0.0.1:11434` on Docker Desktop (Windows, macOS), the Docker bridge address (such as `172.17.0.1:11434`) on a native Linux engine. Otherwise the bundled Ollama container. `host`: always the host's Ollama. `bundled`: always the container | the guard reaches `host.docker.internal` only; setup warns, without stopping, when the host Ollama is older than 0.40, lacks a chosen model, or listens on all addresses (read with `ss` on Linux and `netstat` on Windows and macOS). On Linux an Ollama on `127.0.0.1` only is not used, and setup prints the bridge address to bind instead, never `0.0.0.0` |

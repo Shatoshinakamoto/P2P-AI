@@ -1,0 +1,27 @@
+# deploy/volunteer/windows/toolkits.lock -- the Windows VM's optional toolkits, pinned by version and SHA-256.
+#
+# Purpose: setup.sh --windows-git / --windows-python / --windows-node / --windows-pwsh (the Setup page's Windows
+# toolkit checkboxes, Pheonix's choice 2026-11-17: "Setup downloads them") builds the Windows VM image with the
+# chosen toolkits. fetch-toolkits.sh downloads only those lines on the build machine (never inside the VM, which has
+# no network after its prepare step), refuses any file whose SHA-256 differs, and the VM's first logon
+# (oem/p2p/install-toolkits.ps1) checks the same hash again before it installs.
+#
+# Format: one toolkit per line, five fields separated by single spaces:
+#   name version file sha256 url
+# name: git | python | node | pwsh. file: the installer's file name, letters, digits, '.', '_' and '-' only.
+# sha256: 64 lowercase hex. url: https only, from the publisher's own site or its official GitHub releases.
+#
+# Where each hash comes from (checked 2026-11-17; every entry: docs/files/windows-toolkits-lock.md):
+#   git     Git for Windows' release page (GitHub's asset digest of the official release)
+#   python  python.org: hash of the file downloaded over TLS from python.org (python.org publishes Sigstore
+#           bundles, not a SHA-256 list; verify with: python -m sigstore verify identity ... ; see the docs page)
+#   node    nodejs.org/dist/v26.13.1/SHASUMS256.txt (Node.js 26 "Lithium", the newest LTS line)
+#   pwsh    PowerShell's release page (GitHub's asset digest; 7.7 ships a zip for x64, no MSI)
+#
+# SECURITY: pinned exact versions and hashes (CWE-494, NIST SP 800-218 PS.3, SLSA). To update a line: take the new
+# version's hash from the publisher, change version, file, hash and url together, log it in docs/SECURITY-LOG.md and
+# in docs/files/windows-toolkits-lock.md, and rebuild the VM image (setup.sh --windows ... without --no-build).
+git 2.56.1 Git-2.56.1-64-bit.exe c330c72e10b408cc39994bfefdb63542b0d93d21699325c3e0bd874af8a5a559 https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe
+python 3.14.10 python-3.14.10-amd64.exe 92480239264744fe0386a1bd8275786fefa126e3129e56a68e22b52c73329965 https://www.python.org/ftp/python/3.14.10/python-3.14.10-amd64.exe
+node 26.13.1 node-v26.13.1-x64.msi 0398ced8446e119478c724d1aa37c5afd6aa1a76fceab12787eb9714c5ed8b45 https://nodejs.org/dist/v26.13.1/node-v26.13.1-x64.msi
+pwsh 7.7.0 PowerShell-7.7.0-win-x64.zip 7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.zip

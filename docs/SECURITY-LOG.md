@@ -1,3 +1,13 @@
+## 2026-11-17 — Windows VM toolkits from pinned, hash-checked installers
+- **Type:** hardening (a new supply-chain input, opt-in)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-78, CWE-319, CWE-426, CWE-494; NIST SP 800-218 PS.3, SI-7, SC-7; SLSA.
+- **Severity:** not scored.
+- **Affected:** `deploy/volunteer/windows/toolkits.lock`, `fetch-toolkits.sh`, `oem/p2p/install-toolkits.ps1` (new); `oem/install.bat`, `oem/p2p/config.ps1`, `deploy/Dockerfile.windows-vm`, `setup.sh`, `options.json`; the desktop app's Setup page (Select all).
+- **What changed:** four opt-in toolkits for the Windows VM. Their installers are pinned by version and SHA-256 (publisher digests for Git for Windows, PowerShell and Node.js; for Python the hash of the python.org file over TLS). The image build downloads only the chosen ones over https, refuses a mismatch and keeps nothing on failure; the VM checks every hash again before it runs an installer with a fixed argument list; the runner's PATH gets only a fixed list of Program Files folders that exist. "Select all" exists only for groups the options list marks, and does not skip the confirmation of options that open something.
+- **Why it is secure now:** no unpinned download, and none inside the VM, which keeps no network after prepare (CWE-494, SC-7); allow-listed inputs end to end (CWE-20, CWE-78); no PATH entry from a writable or external source (CWE-426). Accepted risk: the toolkits get no updates in run mode, like Windows itself; bump the lock when a publisher ships a fix. No advisory database lookup was made for these exact versions in this session (each is the publisher's newest release).
+- **Dependency check:** versions and hashes taken 2026-11-17 from nodejs.org, python.org and the official GitHub releases (read from the PC, since GitHub is blocked in the cloud session). The Node.js file was downloaded in the cloud and matched its SHASUMS256 line.
+- **Verification:** see the HistoryTest runs listed in CHANGELOG for this entry (setup tests incl. refusals and lock shape, UI smoke 34 of 34 incl. Select all).
+
 ## 2026-11-17 — Website container in the volunteer setup, live log stream, combined toolkit image
 - **Type:** hardening (a new opt-in container and a new local read stream); accepted risk carried over (Desktop Commander, chromium `--no-sandbox`)
 - **CVE / CWE / advisory:** none. CWE-295, CWE-400, CWE-522, CWE-526, CWE-532, CWE-494; CIS Docker 5.3, 5.10, 5.12, 5.13, 5.25, 5.28; NIST AC-6, CM-7.

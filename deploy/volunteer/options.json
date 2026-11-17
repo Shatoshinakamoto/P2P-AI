@@ -32,7 +32,8 @@
     },
     {
       "id": "windows",
-      "label": "Windows VM"
+      "label": "Windows VM",
+      "select_all": true
     },
     {
       "id": "advanced",
@@ -857,6 +858,98 @@
         "min": 30,
         "max": 1440
       },
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-git",
+      "flag": "--windows-git",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Git in the VM",
+      "hint": "Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-python",
+      "flag": "--windows-python",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Python in the VM",
+      "hint": "Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-node",
+      "flag": "--windows-node",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "Node.js in the VM",
+      "hint": "Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "windows",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "windows-pwsh",
+      "flag": "--windows-pwsh",
+      "type": "bool",
+      "group": "windows",
+      "default": false,
+      "label": "PowerShell 7 in the VM",
+      "hint": "Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there.",
       "roles": [
         "both",
         "node"

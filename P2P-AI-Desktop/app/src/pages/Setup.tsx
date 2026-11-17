@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
-import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, toRequest, type OptionDef } from "../model.ts";
+import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, selectAllIds, toRequest, type OptionDef } from "../model.ts";
 import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
@@ -210,6 +210,11 @@ export function SetupPage() {
         {groups.map((g) => (
           <fieldset key={g.id} className="m-0 flex flex-col gap-3 rounded-[10px] border border-line px-4 pb-4 pt-3.5">
             <legend className="px-1.5 text-[13px] font-semibold">{g.label}</legend>
+            {g.select_all && app.list && (
+              <div>
+                <Button onClick={() => { for (const id of selectAllIds(app.list!, app.role, g.id)) app.setValue(id, true); }} aria-label={`Select all: ${g.label}`}>Select all</Button>
+              </div>
+            )}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-[18px] gap-y-3.5">
               {g.options.map((o) => <OptionControl key={o.id} o={o} />)}
             </div>

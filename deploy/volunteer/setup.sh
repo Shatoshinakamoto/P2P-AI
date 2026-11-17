@@ -15,7 +15,8 @@
 #       dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off]
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
 #       [--docker-tests] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
-#       [--windows-disk GB] [--windows-prepare-minutes N]]
+#       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
+#       [--windows-pwsh]]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -86,6 +87,7 @@ gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" 
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays=""
+win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
@@ -120,6 +122,10 @@ What runs:
   --windows-cpus N     VM cores, 1-64 (default 4)
   --windows-disk GB    VM disk, 64-2048 (default 64; grows as Windows writes)
   --windows-prepare-minutes N   time limit of the one-time download and install, 30-1440 (default 240)
+  --windows-git, --windows-python, --windows-node, --windows-pwsh
+                       toolkits installed in the VM at its first install: Git for Windows, Python 3.14,
+                       Node.js 26 LTS, PowerShell 7. Setup downloads them while it builds the VM image, each
+                       checked against its pinned SHA-256 (windows/toolkits.lock); the VM installs them once
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
                        reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
@@ -188,6 +194,10 @@ while [ $# -gt 0 ]; do
         --windows-cpus) need "$@"; windows_cpus="$2"; shift 2 ;;
         --windows-disk) need "$@"; windows_disk="$2"; shift 2 ;;
         --windows-prepare-minutes) need "$@"; windows_minutes="$2"; shift 2 ;;
+        --windows-git) win_git=1; shift ;;
+        --windows-python) win_python=1; shift ;;
+        --windows-node) win_node=1; shift ;;
+        --windows-pwsh) win_pwsh=1; shift ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --role) need "$@"; role="$2"; shift 2 ;;
         --ollama) need "$@"; ollama_mode="$2"; shift 2 ;;
@@ -274,6 +284,14 @@ in_range "$windows_ram" 4 256 || die 2 "--windows-ram: 4-256 (GB)"
 in_range "$windows_cpus" 1 64 || die 2 "--windows-cpus: 1-64"
 in_range "$windows_disk" 64 2048 || die 2 "--windows-disk: 64-2048 (GB)"
 in_range "$windows_minutes" 30 1440 || die 2 "--windows-prepare-minutes: 30-1440"
+# The Windows toolkits: a fixed list of names built from fixed flags, so no free text reaches the image build
+# (CWE-20); fetch-toolkits.sh checks the list again and every file's pinned SHA-256 (CWE-494).
+win_toolkits=""
+[ "$win_git" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}git"
+[ "$win_python" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}python"
+[ "$win_node" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}node"
+[ "$win_pwsh" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}pwsh"
+[ -z "$win_toolkits" ] || [ "$windows" = 1 ] || die 1 "--windows-git, --windows-python, --windows-node and --windows-pwsh need --windows"
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
@@ -633,9 +651,12 @@ if [ "$windows" = 1 ]; then
     esac
     if [ "$build" = 1 ]; then
         echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
-        docker build -q -t "$windows_image" -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
+        [ -z "$win_toolkits" ] || echo "setup: with the Windows toolkits $win_toolkits (downloaded now, each checked against its pinned SHA-256)"
+        docker build -q -t "$windows_image" --build-arg "WINDOWS_TOOLKITS=$win_toolkits" \
+            -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the Windows VM image (p2p-ai/windows-vm:dev) failed"
     fi
+    [ "$build" = 1 ] || [ -z "$win_toolkits" ] || echo "setup: note: with --no-build the existing VM image is used as it is; the toolkits $win_toolkits are in it only if it was built with them"
     docker image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
     # Memory: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
     mem_total="$(docker info --format '{{.MemTotal}}' 2>/dev/null || true)"
@@ -781,6 +802,7 @@ if [ "$windows" = 1 ]; then
 P2P_WINDOWS_IMAGE=$windows_image
 P2P_WINDOWS_VERSION=$windows_version
 P2P_WINDOWS_RAM_GB=$windows_ram
+P2P_WINDOWS_TOOLKITS=$win_toolkits
 P2P_WINDOWS_CPUS=$windows_cpus
 P2P_WINDOWS_DISK_GB=$windows_disk
 P2P_WINDOWS_MEM_LIMIT_GB=$(( windows_ram + 2 ))

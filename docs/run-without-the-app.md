@@ -85,6 +85,10 @@ cd deploy/volunteer
 | VM cores | `--windows-cpus` | `4` | 1 to 64 | **Experimental.** CPU cores for the Windows VM. Roles: both, node. |
 | VM disk (GB) | `--windows-disk` | `64` | 64 to 2048 | **Experimental.** The VM's disk. It grows as Windows writes, up to this size. Roles: both, node. |
 | Install time limit (minutes) | `--windows-prepare-minutes` | `240` | 30 to 1440 | **Experimental.** How long the one-time download and install may take before setup gives up. Roles: both, node. |
+| Git in the VM | `--windows-git` | off | on or off | **Experimental.** Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256. Roles: both, node. |
+| Python in the VM | `--windows-python` | off | on or off | **Experimental.** Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
+| Node.js in the VM | `--windows-node` | off | on or off | **Experimental.** Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
+| PowerShell 7 in the VM | `--windows-pwsh` | off | on or off | **Experimental.** Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there. Roles: both, node. |
 
 ## Advanced
 

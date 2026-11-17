@@ -167,6 +167,42 @@ class Roles(unittest.TestCase):
         self.assert_refused(2, "--website", "--website-admin-email", "a@example.org\nX=1")
         self.assert_refused(1, *self.remote(), "--website", "--website-admin-email", "a@example.org")
 
+    # ---- Windows toolkits (2026-11-17) -----------------------------------------------------------
+    def test_windows_toolkits_need_windows(self) -> None:
+        for flag in ("--windows-git", "--windows-python", "--windows-node", "--windows-pwsh"):
+            self.assert_refused(1, "--ollama", "bundled", flag)
+
+    def test_fetch_toolkits_refuses_bad_lists(self) -> None:
+        """fetch-toolkits.sh: allow-listed names only, each once, and only names in the lock (CWE-20)."""
+        script = self.dir / "windows" / "fetch-toolkits.sh"
+        lock = self.dir / "windows" / "toolkits.lock"
+        for i, lst in enumerate(["git;id", "git,git", "ruby", "git,python,node,pwsh,git", "GIT", " git"]):
+            r = subprocess.run(["sh", str(script), lst, str(lock), str(self.tmp / f"o{i}")],
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 2, lst + r.stdout + r.stderr)
+        r = subprocess.run(["sh", str(script), "", str(lock), str(self.tmp / "empty")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.tmp / "empty" / "toolkits.lock").read_text(), "")
+        bad = self.tmp / "bad.lock"
+        bad.write_text("git 2.56.1 Git.exe c330 http://example.org/Git.exe\n")
+        r = subprocess.run(["sh", str(script), "git", str(bad), str(self.tmp / "b")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 2, r.stderr)
+
+    def test_toolkits_lock_shape(self) -> None:
+        """Every lock line: a known name, a file name, 64 hex and an https URL whose last part is the file."""
+        import re
+        names = set()
+        for line in (self.dir / "windows" / "toolkits.lock").read_text().splitlines():
+            if not line or line.startswith("#"):
+                continue
+            name, ver, file, sha, url = line.split(" ")
+            self.assertIn(name, {"git", "python", "node", "pwsh"})
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
+            self.assertTrue(url.startswith("https://") and url.endswith("/" + file), url)
+            self.assertIn(ver, file)
+            names.add(name)
+        self.assertEqual(names, {"git", "python", "node", "pwsh"})
+
     # ---- refusals -------------------------------------------------------------------------------
     def assert_refused(self, code: int, *args: str) -> None:
         r = self.run_setup(*args)

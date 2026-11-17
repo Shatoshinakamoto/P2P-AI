@@ -214,6 +214,17 @@ for (const scheme of ["light", "dark"]) {
     assert.deepEqual(req.confirmed, ["web"]);
     assert.equal(req.values.web, "docs");
   });
+
+  await check(`${scheme}: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again`, async () => {
+    await page.getByRole("button", { name: "Select all: Windows VM" }).click();
+    for (const name of ["Windows 11 VM (with Windows release)", "Git in the VM", "Python in the VM", "Node.js in the VM", "PowerShell 7 in the VM"]) {
+      assert.equal(await page.getByRole("checkbox", { name }).isChecked(), true, name);
+    }
+    // Groups without the mark have no such button (no risky options ticked at once).
+    assert.equal(await page.getByRole("button", { name: "Select all: Advanced" }).count(), 0);
+    await page.getByRole("checkbox", { name: "Windows 11 VM (with Windows release)" }).uncheck();
+    assert.equal(await page.getByRole("checkbox", { name: "Git in the VM" }).isDisabled(), true);
+  });
   await check(`${scheme}: Set up streams the live log and shows the result`, async () => {
     await page.getByRole("button", { name: "Set up" }).click();
     await page.getByText("Setup finished. Press Start.").waitFor();
