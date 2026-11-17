@@ -71,6 +71,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serveCmd(args[1:], stderr)
 	case "dial":
 		return dialCmd(args[1:], stderr)
+	case "rendezvous":
+		return rendezvousCmd(args[1:], stderr)
 	case "keygen":
 		return keygenCmd(args[1:], stdout, stderr)
 	case "version", "--version":
@@ -83,7 +85,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|keygen|version [flags] (see docs/commands/p2preach.md)")
+	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|rendezvous|keygen|version [flags] (see docs/commands/p2preach.md)")
 }
 
 // natcheck runs the NAT check and prints a short text or JSON report.

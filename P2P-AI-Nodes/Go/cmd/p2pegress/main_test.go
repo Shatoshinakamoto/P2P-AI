@@ -6,6 +6,7 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -92,5 +93,32 @@ func TestGatewayModeReachRelays(t *testing.T) {
 	t.Setenv("P2P_EGRESS_REACH_CA", t.TempDir()+"/missing.pem")
 	if _, _, err := loadRelayConfig(); err == nil {
 		t.Error("missing CA file accepted")
+	}
+	t.Setenv("P2P_EGRESS_REACH_CA", "")
+	// Phase 3b: a rendezvous beside the relays, or alone with STUN servers.
+	t.Setenv("P2P_EGRESS_REACH_RENDEZVOUS", "https://hub.example.org:8443/")
+	if cfg, _, err = loadRelayConfig(); err != nil || cfg.ReachDial == nil {
+		t.Fatalf("relay plus rendezvous: %v", err)
+	}
+	t.Setenv("P2P_EGRESS_REACH_RELAYS", "")
+	if _, _, err := loadRelayConfig(); err == nil {
+		t.Error("rendezvous only without STUN accepted")
+	}
+	t.Setenv("P2P_EGRESS_REACH_STUN", "stun.example.org:3478")
+	if cfg, _, err = loadRelayConfig(); err != nil || cfg.ReachDial == nil {
+		t.Fatalf("rendezvous only: %v", err)
+	}
+	for k, bad := range map[string]string{"P2P_EGRESS_REACH_STUN": "stun.example.org", "P2P_EGRESS_REACH_RENDEZVOUS": "http://hub.example.org/",
+		"P2P_EGRESS_REACH_PUNCH": "0"} {
+		prev := os.Getenv(k)
+		t.Setenv(k, bad)
+		if _, _, err := loadRelayConfig(); err == nil {
+			t.Errorf("accepted %s=%q", k, bad)
+		}
+		t.Setenv(k, prev)
+	}
+	t.Setenv("P2P_EGRESS_REACH_RENDEZVOUS", "https://10.0.0.1/")
+	if _, _, err := loadRelayConfig(); err == nil {
+		t.Error("private rendezvous accepted")
 	}
 }

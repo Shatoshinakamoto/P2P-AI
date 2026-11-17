@@ -58,12 +58,27 @@ type TunnelConfig struct {
 	PunchBind string
 	// AllowLoopback lets loopback addresses be candidates (tests only; never set from a command line).
 	AllowLoopback bool
+	// Rendezvous (phase 3b, rendezvous.go): HTTPS rendezvous services where the agent also registers, so dialers can
+	// signal a punch there when no relay can. They need Punch. With no relay at all the agent is reachable by punch
+	// only (no fallback path), which the command warns about.
+	Rendezvous []RendezvousEndpoint
+	// STUN lists extra STUN servers (host:port, UDP) for the punch candidates; the relay is always one when set.
+	STUN []string
 }
 
 // tunnelDefaults checks cfg and fills in defaults.
 func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
-	if cfg.RelayAddr == "" || cfg.RelayName == "" {
-		return cfg, errors.New("reach: tunnel needs the relay address and host name")
+	if (cfg.RelayAddr == "") != (cfg.RelayName == "") {
+		return cfg, errors.New("reach: tunnel needs the relay address and host name together")
+	}
+	if cfg.RelayAddr == "" && len(cfg.Rendezvous) == 0 {
+		return cfg, errors.New("reach: tunnel needs a relay or a rendezvous")
+	}
+	if len(cfg.Rendezvous) > 0 && !cfg.Punch {
+		return cfg, errors.New("reach: a rendezvous carries punch signaling only, so it needs Punch")
+	}
+	if cfg.RelayAddr == "" && len(cfg.STUN) == 0 {
+		return cfg, errors.New("reach: without a relay the agent needs at least one STUN server")
 	}
 	if len(cfg.Key) != ed25519.PrivateKeySize {
 		return cfg, errors.New("reach: tunnel needs the gateway's Ed25519 key")
@@ -131,6 +146,18 @@ func RunTunnel(ctx context.Context, cfg TunnelConfig) error {
 			cfg.Logf("reach punch kind=start outcome=failed err=%q (relay only)", err.Error())
 			ps = nil
 		}
+	}
+	if len(cfg.Rendezvous) > 0 {
+		if ps == nil {
+			return errors.New("reach: the rendezvous needs the QUIC side, which did not start")
+		}
+		for i, ep := range cfg.Rendezvous {
+			go runRendezvous(ctx, cfg, i+1, ep, ps)
+		}
+	}
+	if cfg.RelayAddr == "" {
+		<-ctx.Done() // rendezvous only: the punch server and the rendezvous loops do the work
+		return nil
 	}
 	backoff := time.Second
 	for ctx.Err() == nil {
@@ -272,7 +299,7 @@ func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}, ps *pu
 				continue // punching is off here: the dialer times out and keeps the relay path
 			}
 			go func(m controlMsg) {
-				if a, ok := ps.answer(ctx, m, []string{cfg.RelayAddr}); ok {
+				if a, ok := ps.answer(ctx, m, append([]string{cfg.RelayAddr}, cfg.STUN...)); ok {
 					_ = write(a)
 				}
 			}(m)

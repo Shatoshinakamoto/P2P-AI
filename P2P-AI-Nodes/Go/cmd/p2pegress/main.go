@@ -35,6 +35,10 @@
 //	                                  <gateway id>.reach.p2p-ai.invalid:<port> is then reached through these relays
 //	                                  (a gateway behind NAT with no port forwarding); default empty (off)
 //	P2P_EGRESS_REACH_CA               optional PEM file of CAs for the relays; default the system roots
+//	P2P_EGRESS_REACH_RENDEZVOUS       0-4 https rendezvous URLs (ADR-026 phase 3b): punch signaling over HTTPS, tried
+//	                                  after the relays, or the only signaling when no relay is set (then
+//	                                  P2P_EGRESS_REACH_STUN is required and the punched QUIC path is the only path)
+//	P2P_EGRESS_REACH_STUN             0-4 extra STUN servers HOST:PORT; the relays also answer STUN
 //
 // Mode socket (added 2026-11-12) runs the socket bridge instead (internal/egress/bridge.go, socket.go): a Unix
 // socket shared with a node, every connection carried to one private host:port, the Windows runner in the VM of the
@@ -140,7 +144,8 @@ func loadRelayConfig() (egress.RelayConfig, string, error) {
 // (CWE-918); the CA file is read once at start and certificate checks are always on (CWE-295).
 func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, error), error) {
 	text := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RELAYS"))
-	if text == "" {
+	rvText := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RENDEZVOUS"))
+	if text == "" && rvText == "" {
 		return nil, nil
 	}
 	entries := strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == ' ' })
@@ -160,6 +165,37 @@ func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, 
 			return nil, fmt.Errorf("P2P_EGRESS_REACH_RELAYS: %w", err)
 		}
 		d.Relays = append(d.Relays, ep)
+	}
+	// Phase 3b: rendezvous URLs (https only, same private-address rule as the relays, CWE-918) and STUN servers.
+	rvs := strings.FieldsFunc(rvText, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(rvs) > 4 {
+		return nil, errors.New("P2P_EGRESS_REACH_RENDEZVOUS: at most 4 URLs")
+	}
+	for _, e := range rvs {
+		ep, err := reach.ParseRendezvousURL(e, allowPrivate)
+		if err != nil {
+			return nil, fmt.Errorf("P2P_EGRESS_REACH_RENDEZVOUS: %w", err)
+		}
+		d.Rendezvous = append(d.Rendezvous, ep)
+	}
+	stun := strings.FieldsFunc(strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_STUN")), func(r rune) bool { return r == ',' || r == ' ' })
+	if len(stun) > 4 {
+		return nil, errors.New("P2P_EGRESS_REACH_STUN: at most 4 servers")
+	}
+	for _, e := range stun {
+		// SECURITY: HOST:PORT with a port in range; a STUN answer only ever becomes this proxy's own candidate (CWE-20).
+		h, p, err := net.SplitHostPort(e)
+		n, perr := strconv.Atoi(p)
+		if err != nil || h == "" || perr != nil || n < 1 || n > 65535 {
+			return nil, fmt.Errorf("P2P_EGRESS_REACH_STUN: bad server %q (want HOST:PORT)", e)
+		}
+	}
+	d.STUN = stun
+	if len(rvs) > 0 && !d.Punch {
+		return nil, errors.New("P2P_EGRESS_REACH_RENDEZVOUS carries punch signaling only, so it needs P2P_EGRESS_REACH_PUNCH=1")
+	}
+	if len(d.Relays) == 0 && len(stun) == 0 {
+		return nil, errors.New("P2P_EGRESS_REACH_STUN is required when P2P_EGRESS_REACH_RELAYS is empty")
 	}
 	if caFile := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_CA")); caFile != "" {
 		pool, err := reach.LoadCAFile(caFile)
