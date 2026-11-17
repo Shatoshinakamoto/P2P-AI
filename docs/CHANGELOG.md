@@ -1,3 +1,21 @@
+## 2026-11-17 - Busy nodes stay routed while a real model runs
+
+Found by the first real-model load runs (`load-soak.sh --real-model qwen2.5-coder:7b` on the PC): only 9 of 103 (Python nodes, [run](../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md)) and 2 of 50 (Go nodes, [run](../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md)) requests were answered. A busy node's next heartbeat came about 20 s late; the gateway's 6 s silence rule (acknowledgement timeout plus hold) then failed a second job queued for it, took the node out of routing and so also failed the job it was streaming. Every earlier soak used the instant mock Ollama.
+
+### Fixed
+- Go gateway (`node_attach.go`, busy keep-alive): every authenticated node request (heartbeat, token event, command result) counts as contact, and the silence and acknowledgement rules count from the latest one; a node running a job it acknowledged gets `GATEWAY_HEARTBEAT_TIMEOUT_SEC` (default 30 s) instead of the 6 s rule. Idle nodes and real partitions keep the fast failover. No new setting.
+- Go and Python nodes: Ollama `/api/tags` and `/api/ps` reads on the heartbeat loop and in the job policy check are bounded to 2 s; after a timeout the last good reading (at most 60 s old) is used and the backend is not asked again for 2 s. Other backend errors still fail at once. NODE-SPEC section 4 "Heartbeats while busy".
+
+### Added
+- `scripts/busy_heartbeat_e2e.py` ([commands/busy-heartbeat-e2e.md](commands/busy-heartbeat-e2e.md)): real gateway, two real nodes, real Ollama or the new busy-model mock (`MOCK_OLLAMA_BUSY_S` in `deploy/mock_ollama.py`: 8 s answers, status reads stall while one runs).
+
+### Tests
+- Busy-model mock BEFORE the fix (main bf6c7c3): Python nodes 0 of 12 answered ([run](../HistoryTest/runs/2026-11-17_141428Z_busy-heartbeat_bf6c7c3/RUN.md)), Go nodes 0 of 12 ([run](../HistoryTest/runs/2026-11-17_141553Z_busy-heartbeat_bf6c7c3/RUN.md)), with the PC's 502s and log lines (fail, as expected).
+- AFTER the fix: Python 12 of 12 ([run](../HistoryTest/runs/2026-11-17_141510Z_busy-heartbeat_75bd1b3/RUN.md)), Go 12 of 12 ([run](../HistoryTest/runs/2026-11-17_141645Z_busy-heartbeat_75bd1b3/RUN.md)), no false departure, both nodes online at every sample.
+- Real Ollama on the cloud machine (qwen2.5:0.5b on CPU, 2 clients, 10 requests, answers about 15-17 s each): Python nodes 10 of 10 ([run](../HistoryTest/runs/2026-11-17_151030Z_busy-heartbeat_75bd1b3/RUN.md)), Go nodes 10 of 10 ([run](../HistoryTest/runs/2026-11-17_151155Z_busy-heartbeat_75bd1b3/RUN.md)), no false departures, both nodes online at every sample. An earlier real-Ollama run is kept and marked invalid: the cloud Ollama runner wedged ([run](../HistoryTest/runs/2026-11-17_141735Z_busy-heartbeat_75bd1b3/RUN.md)). The PC re-run with `qwen2.5-coder:7b` is still to do.
+- Gateway unit tests, all packages pass ([run](../HistoryTest/runs/2026-11-17_140835Z_gateway_75bd1b3/RUN.md)); Go node all pass ([run](../HistoryTest/runs/2026-11-17_141039Z_node-go_75bd1b3/RUN.md)); Python node 979 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-17_141117Z_node-python_75bd1b3/RUN.md)); mock drift check 9 of 9 ([run](../HistoryTest/runs/2026-11-17_141424Z_mock-ollama_75bd1b3/RUN.md)).
+- Still to do on the PC: re-run `load-soak.sh --real-model qwen2.5-coder:7b` for Python and Go nodes once the 24 h soak frees Docker.
+
 ## 2026-11-17 - Go is the only gateway (ADR-031)
 
 Pheonix's choice of 2026-11-17 on the decision card ("Go only, retire the rest"). Decision: [DECISIONS.md ADR-031](DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).

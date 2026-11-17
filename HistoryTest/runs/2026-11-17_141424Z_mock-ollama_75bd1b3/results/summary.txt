@@ -1,0 +1,11 @@
+id: 2026-11-17_141424Z_mock-ollama_75bd1b3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.2
+commit: 75bd1b3fd9c8413feebf7a42e1986231c8ec43b3
+machine: cloud

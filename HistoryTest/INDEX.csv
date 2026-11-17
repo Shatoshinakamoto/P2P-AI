@@ -1154,3 +1154,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
 2026-11-17_131926Z_licence-review_e04fd85,2026-11-17T13:19:26Z,licence-review,e04fd85,559,cloud container,fail,,,,PR 559: licence report after merging the punch requirements
 2026-11-17_131942Z_licence-review_e04fd85,2026-11-17T13:19:42Z,licence-review,e04fd85,559,cloud container,pass,,,,PR 559: licence_review unit tests after the merge fix
+2026-11-17_140835Z_gateway_75bd1b3,2026-11-17T14:08:35Z,gateway,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,5,0,2,Go gateway unit tests with the busy keep-alive
+2026-11-17_141039Z_node-go_75bd1b3,2026-11-17T14:10:39Z,node-go,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests with bounded Ollama status reads
+2026-11-17_141117Z_node-python_75bd1b3,2026-11-17T14:11:17Z,node-python,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,Python node unit tests with bounded Ollama status reads
+2026-11-17_141424Z_mock-ollama_75bd1b3,2026-11-17T14:14:24Z,mock-ollama,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,9,0,0,Mock Ollama drift check with the busy-model mode
+2026-11-17_141428Z_busy-heartbeat_bf6c7c3,2026-11-17T14:14:28Z,busy-heartbeat,bf6c7c3,claude/project-thread-s7n6l5,cloud container,fail,,,,"BEFORE the fix: python nodes, busy-model mock (8 s answers, status reads stall)"
+2026-11-17_141510Z_busy-heartbeat_75bd1b3,2026-11-17T14:15:10Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: python nodes, busy-model mock (8 s answers, status reads stall)"
+2026-11-17_141553Z_busy-heartbeat_bf6c7c3,2026-11-17T14:15:53Z,busy-heartbeat,bf6c7c3,claude/project-thread-s7n6l5,cloud container,fail,,,,"BEFORE the fix: go nodes, busy-model mock (8 s answers, status reads stall)"
+2026-11-17_141645Z_busy-heartbeat_75bd1b3,2026-11-17T14:16:45Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: go nodes, busy-model mock (8 s answers, status reads stall)"
+2026-11-17_141735Z_busy-heartbeat_75bd1b3,2026-11-17T14:17:35Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,invalid,,,,"INVALID (Environment fault, not the code under test: the cloud's Ollama 0.40.16 (CPU, llama-server runner) stopped answering every /api/chat from the start of the run (each request ended after the nod"
+2026-11-17_151030Z_busy-heartbeat_75bd1b3,2026-11-17T15:10:30Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: python nodes, real Ollama qwen2.5:0.5b on CPU (re-run)"
+2026-11-17_151155Z_busy-heartbeat_75bd1b3,2026-11-17T15:11:55Z,busy-heartbeat,75bd1b3,claude/project-thread-s7n6l5,cloud container,pass,,,,"AFTER the fix: go nodes, real Ollama qwen2.5:0.5b on CPU (re-run)"

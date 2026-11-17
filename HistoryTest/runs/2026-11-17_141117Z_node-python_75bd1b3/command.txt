@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Python`, as an argument list (no shell)
+/home/user/venv/bin/python -m pytest -q

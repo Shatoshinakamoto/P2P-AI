@@ -1,0 +1,11 @@
+PASS: gateway: both nodes attached, online and serving the model
+  12 requests in 48 s: 0 ok (p50 0.0 s, max 0.0 s), 68 retried no-capacity refusals, failed statuses [502]
+FAIL: clients: every request answered 200 (0/12)
+  gateway:  14:16:03 node attach: peer b2bdf73b65911b43d36aa4dee874ccf222a1cb5c (busy-b-b2bdf7) did not heartbeat again after its last answer; out of routing until it does
+  gateway: 4:16:03 node attach: peer cef1e19cabebe667ca0165fbfbafcc9ff5cdc832 (busy-a-cef1e1) did not acknowledge a job within 5s; out of routing until it heartbeats again
+  gateway:  14:16:11 node attach: peer b2bdf73b65911b43d36aa4dee874ccf222a1cb5c (busy-b-b2bdf7) did not heartbeat again after its last answer; out of routing until it does
+  gateway: 4:16:19 node attach: peer cef1e19cabebe667ca0165fbfbafcc9ff5cdc832 (busy-a-cef1e1) did not acknowledge a job within 5s; out of routing until it heartbeats again
+  gateway:  14:16:20 node attach: peer b2bdf73b65911b43d36aa4dee874ccf222a1cb5c (busy-b-b2bdf7) did not heartbeat again after its last answer; out of routing until it does
+FAIL: gateway: no busy node was taken for gone (7 false departure line(s))
+FAIL: gateway: both nodes online at every sample (48 samples, 55 offline)
+busy-heartbeat-e2e (go nodes, mock-model:1b): 1 passed, 3 failed
