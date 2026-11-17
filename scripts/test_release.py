@@ -493,5 +493,97 @@ class Binaries(unittest.TestCase):
             R.build_binary_archive("v1.2.3", "c" * 40, 1, "linux-arm64", tmp / "e", tmp / "d", {})
 
 
+class MultiArch(unittest.TestCase):
+    """publish --platforms: input checks and parsing of buildx output (fail closed, CWE-20)."""
+
+    def test_platforms(self):
+        self.assertEqual(R.select_platforms(None), [])
+        self.assertEqual(R.select_platforms("linux/arm64, linux/amd64"), ["linux/amd64", "linux/arm64"])
+        for bad in ("linux/386", "windows/amd64", "linux/amd64;rm -rf /", ",", "linux/arm64/v8"):
+            with self.assertRaises(R.ReleaseError, msg=bad):
+                R.select_platforms(bad)
+
+    def test_by_platform(self):
+        multi = {"linux/amd64": {"SLSA": {"buildDefinition": {}}}, "linux/arm64": {"SLSA": {"builder": {}}}}
+        got = R.by_platform(multi, "SLSA", ["linux/amd64", "linux/arm64"])
+        self.assertIn("buildDefinition", got["linux/amd64"])
+        single = {"SLSA": {"buildDefinition": {}}}
+        self.assertEqual(list(R.by_platform(single, "SLSA", ["linux/amd64"])), ["linux/amd64"])
+        for bad in (None, [], {"linux/amd64": {"SLSA": {}}}, {"linux/amd64": {"SPDX": {}}}):
+            with self.assertRaises(R.ReleaseError, msg=repr(bad)):
+                R.by_platform(bad if bad != {"linux/amd64": {"SLSA": {}}} else {"linux/amd64": {"x": 1}},
+                              "SLSA", ["linux/amd64", "linux/arm64"])
+
+    def test_platform_digests(self):
+        d1, d2, d3 = "sha256:" + "a" * 64, "sha256:" + "b" * 64, "sha256:" + "c" * 64
+        index = {"manifests": [
+            {"digest": d1, "platform": {"os": "linux", "architecture": "amd64"}},
+            {"digest": d2, "platform": {"os": "linux", "architecture": "arm64"}},
+            {"digest": d3, "platform": {"os": "unknown", "architecture": "unknown"}},  # attestation manifest
+        ]}
+        pinned = "ghcr.io/o/p2p-ai-gateway@sha256:" + "f" * 64
+        with mock.patch.object(R, "run", return_value=json.dumps(index)):
+            got = R.platform_digests(pinned, ["linux/amd64", "linux/arm64"])
+        self.assertEqual(got["linux/amd64"], "ghcr.io/o/p2p-ai-gateway@" + d1)
+        self.assertEqual(got["linux/arm64"], "ghcr.io/o/p2p-ai-gateway@" + d2)
+        bad = {"manifests": [{"digest": "sha256:zz", "platform": {"os": "linux", "architecture": "amd64"}}]}
+        with mock.patch.object(R, "run", return_value=json.dumps(bad)):
+            with self.assertRaises(R.ReleaseError):
+                R.platform_digests(pinned, ["linux/amd64"])
+
+    def test_platform_line(self):
+        ok = "gateway linux/arm64 ghcr.io/o/p2p-ai-gateway@sha256:" + "a" * 64 + " slsaprovenance1"
+        self.assertTrue(R.PLATFORM_LINE_RE.fullmatch(ok))
+        for bad in (ok.replace("slsaprovenance1", "custom"), ok.replace("linux/arm64", "linux/s390x"),
+                    ok.replace("@sha256:", ":latest@x"), ok + " extra"):
+            self.assertIsNone(R.PLATFORM_LINE_RE.fullmatch(bad), bad)
+
+
+class SignDir(unittest.TestCase):
+    """sign --dir (used by release_app.py) must stay inside dist/ (CWE-22)."""
+
+    def test_inside_dist(self):
+        a = mock.Mock(dir=str(R.ROOT / "dist" / "apps" / "desktop" / "v0.1.0"))
+        self.assertEqual(R.release_dir(a, "v0.1.0"), (R.ROOT / "dist" / "apps" / "desktop" / "v0.1.0").resolve())
+        self.assertEqual(R.release_dir(mock.Mock(dir=None), "v0.1.0"), R.dist_dir("v0.1.0"))
+
+    def test_outside_refused(self):
+        for bad in (str(R.ROOT), str(R.ROOT / "dist" / ".." / "docs"), tempfile.gettempdir(), "/"):
+            with self.assertRaises(R.ReleaseError, msg=bad):
+                R.release_dir(mock.Mock(dir=bad), "v0.1.0")
+
+
+class KeyPreflight(unittest.TestCase):
+    """publish checks the passphrase before pushing anything (unsigned image left behind on 2026-11-17)."""
+
+    PUB = "-----BEGIN PUBLIC KEY-----\nAAAA\n-----END PUBLIC KEY-----\n"
+
+    def _kd(self, d):
+        kd = Path(d)
+        (kd / "cosign.key").write_text("encrypted")
+        (kd / "cosign.pub").write_text(self.PUB)
+        return kd
+
+    def test_match_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(R, "tool_run", return_value=self.PUB.replace("\n", "\r\n")):
+                R.check_key(self._kd(d), {})
+
+    def test_wrong_passphrase_or_other_key_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            kd = self._kd(d)
+            with mock.patch.object(R, "tool_run", side_effect=R.ReleaseError("decryption failed")):
+                with self.assertRaisesRegex(R.ReleaseError, "nothing was pushed"):
+                    R.check_key(kd, {})
+            with mock.patch.object(R, "tool_run", return_value=self.PUB.replace("AAAA", "BBBB")):
+                with self.assertRaisesRegex(R.ReleaseError, "does not match"):
+                    R.check_key(kd, {})
+
+    def test_missing_key_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(R.ReleaseError):
+                R.check_key(Path(d), {})
+
+
 if __name__ == "__main__":
     unittest.main()

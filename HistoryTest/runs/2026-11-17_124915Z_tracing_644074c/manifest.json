@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd88b0a7ba85de77974c90531098aab76c6a257a2f908090eaaf9cf8b1f53a26",
+   "size": 1863
+  },
+  "command.txt": {
+   "sha256": "df616aebeeb93e2c6627adce6dbb7ae771723682c36840c58e25612a15cf0d1f",
+   "size": 232
+  },
+  "environment.md": {
+   "sha256": "e06b1cc55785ad9f160a74379511a64d679cca3f9bbcead130c8c54ffd9733b3",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ec5a104c57104dd3c7bb4024a3abaf437a0aa3ab3158f3f8701f3af6bba6470e",
+   "size": 437
+  },
+  "results/summary.txt": {
+   "sha256": "fae12920d1a229251c495c3f2d5c9c830fb31af3580e7967e9f6ef2a432b85b2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c2be866bd665957b752c612adc05c4f953342be54bfd70cd2b72b1ece4caa89a",
+  "run_id": "2026-11-17_085734Z_tracing_25c2313"
+ },
+ "run": {
+  "area": "tracing",
+  "branch_or_pr": "claude/project-thread-j5b45a",
+  "collected_utc": "",
+  "commit": "644074cc46245cbabf48aab79f12f5c5fab059b9",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:49:15Z",
+  "dirty": false,
+  "duration_s": 144.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124915Z_tracing_644074c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add end-to-end request tracing",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway after the race fix: tracing tests x30 with -race, full suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

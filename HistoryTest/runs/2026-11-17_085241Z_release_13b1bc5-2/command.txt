@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I scripts/third_party_notices.py --app-dir P2P-AI-Desktop/app --check

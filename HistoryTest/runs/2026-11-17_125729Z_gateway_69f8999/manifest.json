@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "303b63e47e945d3369fe747dcc6846cafdea6f50b5a29eec913448f4cda62488",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "5a5d1bcfb712e41ff72395706c09220e7b793e58aa99e3aee73c40239c9baec0",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "1fdaf0889cbde80147bb0cab8eac9824ee0dc2809625bb9290f81b3bfc6f43ee",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "232d8dbf4ebba6618f9cb4d85f847f3b1dfa9fe0a94adc2dc6be9a14a97abaf7",
+   "size": 519
+  },
+  "results/summary.txt": {
+   "sha256": "2eb3c7b7130730c277d3c040905c035e516d1e7995d340b9344396ab678bdf1c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58dbfd8042f154f5ab3d1ec183fa7ef3881583ad4a20315eab4de8891d737505",
+  "run_id": "2026-11-17_125247Z_desktop_f6b2b81"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "563",
+  "collected_utc": "",
+  "commit": "69f89998e0fa93f8c47a2f5bc90d6e8510012bbb",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:57:29Z",
+  "dirty": false,
+  "duration_s": 176.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125729Z_gateway_69f8999",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 563 (tracing) with main merged: Go module tests with -race",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

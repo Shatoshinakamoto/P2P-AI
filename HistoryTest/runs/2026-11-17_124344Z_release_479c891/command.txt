@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I scripts/test_release.py; python3 -I scripts/test_release_app.py; python3 -I scripts/test_local_ci.py

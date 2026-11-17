@@ -163,6 +163,9 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_METRICS_TOKEN` | **secret** | empty | 16+ characters, not the admin key | no | Turns on `/metrics` behind this token ([features/gateway-metrics.md](../features/gateway-metrics.md)). |
 | `GATEWAY_LOG_FORMAT` | string | `json` | `json`, `text` | no | Log line format. JSON suits a log collector (NIST AU-3). |
 | `GATEWAY_ACCESS_LOG` | boolean | `true` | `true`, `false` | no | One line per request with method, path, status, duration and request id (`X-Request-Id`). Keep it on for audit (AU-12). |
+| `GATEWAY_TRACING` | enum | `off` | `off`, `otlp` | no | Opt-in request traces ([features/request-tracing.md](../features/request-tracing.md)); every tracing key and its security impact: [gateway-tracing.md](gateway-tracing.md). |
+| `GATEWAY_TRACING_ENDPOINT` | URL | empty | `https://...`; `http://` only to a local or private collector | with `otlp` | OTLP/HTTP collector base URL. |
+| `GATEWAY_TRACING_SAMPLE` | number | `1` | `0`-`1` | no | Share of requests traced; lower it on a busy public gateway. |
 | `GATEWAY_PUBLIC_HOST` | host name | `gateway` | for profile `web` | gateway, web | A name in the gateway certificate. The gateway answers to it on the Compose network and the web app calls `https://<name>:8080`. |
 | `WEB_GATEWAY_CA_DIR`, `WEB_GATEWAY_CA_FILE` | path, file | `./tls-ca`, empty | no | web | Private CA for the web app's calls to the gateway: folder with `ca.pem` mounted read-only, and `/ca/ca.pem`. Public CAs need neither. |
 | `WEB_BIND`, `WEB_PORT` | address, port | `127.0.0.1`, `3000` | no | web-tls | Where the HTTPS web app is published (profile `web`). |
