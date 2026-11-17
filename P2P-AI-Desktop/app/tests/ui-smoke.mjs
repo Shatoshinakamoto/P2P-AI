@@ -112,6 +112,7 @@ function mock(optionsText) {
         case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
         case "keys": return state.keys;
         case "create_key": { const k = { id: "k-team-02", name: args.name, role: "user", monthly_cap: args.cap, min_trust: args.trust || "public", total_tokens: 0, requests: 0 }; state.keys = [...state.keys, k]; return k; }
+        case "update_key": state.keys = state.keys.map((k) => k.id === args.id ? { ...k, monthly_cap: args.cap, min_trust: args.trust || "trusted" } : k); return null;
         case "delete_key": state.keys = state.keys.filter((k) => k.id !== args.id); return null;
         default: throw new Error(`unknown command ${cmd}`);
       }
@@ -225,6 +226,23 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Delete" }).last().click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await page.getByText("The key for carol is deleted.").waitFor();
+  });
+  await check(`${scheme}: API keys: Edit limits asks before public, then saves cap and trust (R2)`, async () => {
+    await page.getByRole("row", { name: /alice/ }).getByRole("button", { name: "Edit limits" }).click();
+    await page.getByRole("button", { name: "Save limits" }).waitFor();
+    const form = page.locator("tr.bg-well");
+    await form.getByLabel("Monthly tokens").fill("2000");
+    await form.getByLabel("Nodes allowed").selectOption("public");
+    await page.getByRole("button", { name: "Save limits" }).click();
+    await page.getByRole("heading", { name: "Let alice's prompts go to public nodes?" }).waitFor();
+    await page.getByRole("button", { name: "Cancel" }).last().click();
+    assert.ok(!(await calls()).some((c) => c.cmd === "update_key"), "Cancel changes nothing");
+    await page.getByRole("button", { name: "Save limits" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Allow public" }).click();
+    await page.getByText("The limits of alice's key are changed.").waitFor();
+    const u = (await calls()).find((c) => c.cmd === "update_key").args;
+    assert.deepEqual({ id: u.id, cap: u.cap, trust: u.trust }, { id: "k-team-01", cap: 2000, trust: "public" });
+    assert.equal(await page.getByRole("button", { name: "Edit limits" }).count(), 1, "no Edit on the admin key");
   });
   if (scheme === "dark") await page.screenshot({ path: join(shots, "keys-dark.png"), fullPage: true });
   await check(`${scheme}: Gateway overview, live jobs and audit log render; hostile text stays text (R2)`, async () => {

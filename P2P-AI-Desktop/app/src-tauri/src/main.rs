@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these twenty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these twenty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -429,6 +429,27 @@ async fn create_key(
     .map_err(|_| "making the key stopped unexpectedly".to_string())?
 }
 
+/// Changes one user key's monthly token cap (None: the gateway's default) and lowest node trust level ("" for the
+/// default) in place (redesign R2). The view asks first when the level becomes public.
+///
+/// Security: the core allow-lists the id, cap and level and sends only those two fields (CWE-20, CWE-915); the gateway
+/// refuses admin keys (NIST AC-6); the admin key stays in Rust (CWE-522).
+#[tauri::command]
+async fn update_key(
+    dir: String,
+    id: String,
+    cap: Option<i64>,
+    trust: String,
+) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        keys::update(&a, &id, cap, &trust).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "changing the key stopped unexpectedly".to_string())?
+}
+
 /// Deletes one user key by id; the view asks first, because its owner is cut off at once.
 #[tauri::command]
 async fn delete_key(dir: String, id: String) -> Result<(), String> {
@@ -714,6 +735,7 @@ fn main() {
             keys,
             create_key,
             delete_key,
+            update_key,
             run_setup,
             status,
             compose,

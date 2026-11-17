@@ -416,6 +416,68 @@ func (k *KeyStore) Delete(id string) bool {
 	return true
 }
 
+// Errors of UpdateLimits; the admin route maps them to 404 and 400.
+var (
+	errKeyNotFound = errors.New("key not found")
+	errKeyNotUser  = errors.New("only user keys have editable limits")
+)
+
+// UpdateLimits changes a user key's monthly token cap and its lowest node trust level, keeping its id, secret, name
+// and usage (PATCH /v1/admin/keys/{id}, desktop app redesign R2).
+//
+//   - setCap false leaves the cap; with setCap true, cap nil means GATEWAY_DEFAULT_MONTHLY_TOKENS and otherwise the
+//     value (checked >= 0 by the caller).
+//   - minTrust nil leaves the level; "" means GATEWAY_DEFAULT_MIN_TRUST; otherwise exactly private, trusted or public.
+//
+// SECURITY: admin-only route; the level is allow-listed (CWE-20); admin and monitor keys and admin-root are refused,
+// so this cannot change who is an administrator (NIST AC-6). With shared state the record is rewritten in Redis first
+// and the local copy only after that succeeded (fail closed). The read-modify-write is not atomic across replicas:
+// two admins editing the same key at the same moment keep the later write, which is acceptable for a manual,
+// admin-only change.
+func (k *KeyStore) UpdateLimits(id string, setCap bool, cap *int64, minTrust *string) (*APIKey, error) {
+	if minTrust != nil && *minTrust != "" {
+		if _, ok := ParseTrust(*minTrust); !ok {
+			return nil, errors.New("min_trust must be private, trusted or public")
+		}
+	}
+	if id == "admin-root" {
+		return nil, errKeyNotUser
+	}
+	cur := k.lookup(id)
+	if cur == nil {
+		return nil, errKeyNotFound
+	}
+	if cur.Role != "user" {
+		return nil, errKeyNotUser
+	}
+	next := *cur // a copy: readers holding the old record never see a half-changed one
+	if setCap {
+		c := k.defaultCap
+		if cap != nil {
+			c = *cap
+		}
+		next.MonthlyCap = &c
+	}
+	if minTrust != nil {
+		next.MinTrust = *minTrust
+	}
+	k.mu.Lock()
+	s := k.shared
+	k.mu.Unlock()
+	if s != nil {
+		if err := s.PutKey(&next, false); err != nil {
+			return nil, fmt.Errorf("could not store key in shared state: %v", sanitizeRedisErr(err))
+		}
+	}
+	k.mu.Lock()
+	if _, here := k.keys[id]; here || s == nil {
+		k.keys[id] = &next
+		k.dirty = true
+	}
+	k.mu.Unlock()
+	return &next, nil
+}
+
 // Authenticate looks up by digest: no timing oracle on the secret.
 func (k *KeyStore) Authenticate(token string) *APIKey {
 	if token == "" {

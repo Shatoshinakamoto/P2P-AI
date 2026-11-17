@@ -271,6 +271,13 @@ impl Admin {
                 .delete(&url)
                 .header("Authorization", &auth)
                 .call(),
+            // PATCH: a user key's limits (keys::update, redesign R2).
+            ("PATCH", Some(b)) => self
+                .agent
+                .patch(&url)
+                .header("Authorization", &auth)
+                .header("Content-Type", "application/json")
+                .send(b),
             (_, Some(b)) => self
                 .agent
                 .post(&url)

@@ -59,6 +59,9 @@ export const createKey = (dir: string, name: string, cap: number | null, trust: 
   call<KeyRow>("create_key", { dir, name, cap, trust, path });
 /** Deletes one user key. */
 export const deleteKey = (dir: string, id: string) => call<null>("delete_key", { dir, id });
+/** Changes a user key's monthly cap (null: the gateway's default) and lowest node trust ("" for the default). */
+export const updateKey = (dir: string, id: string, cap: number | null, trust: string) =>
+  call<null>("update_key", { dir, id, cap, trust });
 /** Container status of this setup. */
 export const status = (dir: string) => call<RunResult>("status", { dir });
 /** Starts or stops this setup's containers. */

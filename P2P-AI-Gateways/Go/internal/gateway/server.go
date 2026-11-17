@@ -1138,6 +1138,54 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, Map{"keys": g.Keys.List()})
+	case m == "PATCH" && keyIDRe.MatchString(p):
+		// Edit a user key's limits in place (desktop app redesign R2): monthly_token_cap (a whole number >= 0, or
+		// null for the gateway default) and min_trust (private, trusted, public, or "" for the default). Fields that
+		// are absent stay as they are. The key's id, secret and usage do not change.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		for f := range b {
+			// SECURITY: only these two fields; a role or models change is refused, not ignored (CWE-915).
+			if f != "monthly_token_cap" && f != "min_trust" {
+				return newErr(400, "only monthly_token_cap and min_trust can be changed", "invalid_request")
+			}
+		}
+		setCap, cap := false, (*int64)(nil)
+		if v, has := b["monthly_token_cap"]; has {
+			setCap = true
+			if v != nil {
+				f, isNum := v.(float64)
+				if !isNum || f < 0 || f != math.Trunc(f) || f > 1e15 {
+					return newErr(400, "monthly_token_cap must be a whole number from 0 up, or null", "invalid_request")
+				}
+				c := int64(f)
+				cap = &c
+			}
+		}
+		var minTrust *string
+		if v, has := b["min_trust"]; has {
+			str, isStr := v.(string)
+			if !isStr {
+				return newErr(400, "min_trust must be private, trusted, public or empty", "invalid_request")
+			}
+			minTrust = &str
+		}
+		if !setCap && minTrust == nil {
+			return newErr(400, "nothing to change", "invalid_request")
+		}
+		key, err := g.Keys.UpdateLimits(keyIDRe.FindStringSubmatch(p)[1], setCap, cap, minTrust)
+		switch {
+		case errors.Is(err, errKeyNotFound):
+			return newErr(404, "key not found", "not_found")
+		case err != nil:
+			return newErr(400, err.Error(), "invalid_request")
+		}
+		return ok(w, g.Keys.Public(key))
 	case m == "DELETE" && keyIDRe.MatchString(p):
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
