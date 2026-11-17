@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "56cc67cd425d6918e590c8defd99b7956cc319af8bc87c56feee4c0dcccddd5b",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "586178619033263c336d313d681515ca442a19c09dfbb21c0de17d447214199a",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "dce4a1b3a191d4488976bb03eb550dbcf08bad24818f41eb96a498efd925a8c0",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a6d7232cf5878d2cc4359f6fa689dcad5a63652e86bb242ec99f4a94d360cb63",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "da6d5064c2484ccbfba0a613bfce52580d4f19b8186bbf9f4b720a255983c0d0",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "85e3de03c34d1568b486e43a372436e521febdc70438ab72280569e452d80c89",
+  "run_id": "2026-11-17_201658Z_node-go_787ab81"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "PR #594 merged with main",
+  "collected_utc": "",
+  "commit": "fa612981f05b007c12bad5e59fe49ec0ee6705cc",
+  "count_unit": "",
+  "date_utc": "2026-11-17T21:05:10Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_210510Z_release_fa61298",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py tests after merging main into PR 594",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

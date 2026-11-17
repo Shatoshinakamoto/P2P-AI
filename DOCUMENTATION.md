@@ -14117,7 +14117,9 @@ No new library dependency. The licence results are in [files/licence-review.md](
 * Cloud, 2026-11-17: unit tests for `release_app.py`, `third_party_notices.py` and the new `release.py`
   checks; licence gate on both apps; real `tauri build --bundles deb,rpm` of both apps with the new bundle
   settings ([HistoryTest runs](HistoryTest/README.md), listed in the CHANGELOG entry of this date).
-* Windows installers, the Linux build container, signing and the draft upload: pending the first PC run.
+* PC, 2026-11-17: all eight installers (both apps, Windows and Linux) built and signed, `verify` PASS ([run 2](HistoryTest/runs/2026-11-17_194142Z_installers_3017a96/RUN.md)); first run: desktop only
+  ([run](HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md)). The draft
+  upload still to run (needs the release tags).
 
 
 <!-- source: docs/features/dev-images.md -->
@@ -41051,6 +41053,7 @@ An ordinary Windows user with Docker Desktop, Python, Node 22, Rust (MSVC) and `
 | `sign` | cosign passphrase | `release_app.py sign` then `verify` for each app |
 | `publish` | GHCR token, cosign passphrase | `docker login ghcr.io --password-stdin`, `release.py publish --platforms linux/amd64,linux/arm64`, `sign`, `verify --images`, then `docker logout ghcr.io` |
 | `rotate-key` | new cosign passphrase, twice (at least 16 characters) | Renames `%USERPROFILE%\.p2p-ai-release` to `.p2p-ai-release.retired-<UTC stamp>` (never deleted), runs `release.py keygen`, limits the new folder to the owner and SYSTEM (`icacls`), copies the pair to `<BackupDir>\key-<stamp>\`, and writes the new `cosign.pub` to `docs\files\release-signing-key.pub` for a reviewed commit |
+| `delete-test-images` | GHCR token (`delete:packages`) | Deletes the GHCR packages `<prefix name>-<image>` for `-Images`; refuses anything that is not a `p2p-ai-test*` package. **Added 2026-11-17** to remove a test image that was pushed unsigned |
 | `upload` | none (gh's own login) | `release_app.py upload` for each app (draft releases; refuses `-AllowDirty`) |
 
 ### Parameters
@@ -41066,9 +41069,17 @@ An ordinary Windows user with Docker Desktop, Python, Node 22, Rust (MSVC) and `
 | `-Images` | comma list | `gateway,node-go` | names from `release.py --images` | publish: which images |
 | `-RegistryUser` | string | `Shatoshinakamoto` | GitHub user name | publish: GHCR login name |
 | `-BackupDir` | path | `D:\P2P-AI-cosign-backup` | | rotate-key: where the dated backup copy of the new key pair goes |
+| `-FromEnv` | switch | off | | Read `COSIGN_PASSWORD` and `GHCR_TOKEN` from the environment (this process, then the current user's) instead of prompting, so a stage runs unattended. For `rotate-key`, `COSIGN_PASSWORD` is the new passphrase (16+ characters) |
 | `-AllowDirty` | switch | off | | **TEST RUNS ONLY**: passes `--allow-dirty` (no tag needed). `upload` refuses it |
 
 ### Environment variables
+
+**Since 2026-11-17 (Pheonix's choice):** `GHCR_TOKEN` and `COSIGN_PASSWORD` are kept as user environment variables on the
+release PC, so release stages can run while the owner is away (`-FromEnv`). **Accepted risk:** any program running as
+that Windows user can read them. Mitigations: the token has only the package scopes it needs, the key file stays
+encrypted and owner-only, and both should be rotated if the PC is suspected compromised. Remove them with
+`[Environment]::SetEnvironmentVariable('GHCR_TOKEN', $null, 'User')` when unattended runs are no longer needed.
+
 
 Set only inside the script, only while needed: `COSIGN_PASSWORD`, `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`. Never set
 them yourself in a shared shell profile.
@@ -41166,14 +41177,14 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--tlog` | publish, manifest, sign, verify | none | off | | Also record signatures in the public Rekor transparency log (and, in verify, require them). Off by default because a private project's artifact hashes and public key would become public. Turn it on for public releases: it gives users an independent, timestamped record of every signature. |
 | `--public-key` | verify | file | required | | The project's `cosign.pub`, obtained from a trusted place (see "Distributing the public key"). |
 | `--dir` | verify | directory | `dist/<version>` | | Where the downloaded release is. |
-| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). |
+| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). For a multi-arch release (`published-platforms.txt`), the index is checked for its signature and each platform manifest for its provenance and SBOM attestations. |
 
 #### Environment variables
 
 | Variable | Used by | Secret | Description |
 |---|---|---|---|
 | `COSIGN_PASSWORD` | keygen, publish, sign | **yes** | Passphrase of `cosign.key`, at least 16 characters. Passed to the cosign container by name only (`-e COSIGN_PASSWORD`), so its value is not in any command line or `docker inspect` output. Keep it in a password manager; set it in the shell only for the signing session. |
-| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
+| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish; verify `--images` (optional) | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). `verify --images` uses them, when set, to pull private packages (new GHCR packages are private); public images verify without them. Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
 | `SOURCE_DATE_EPOCH` | build (set by the script) | no | The commit time, so the images' creation time comes from the source, not the build clock. |
 
 #### Third-party tools used
