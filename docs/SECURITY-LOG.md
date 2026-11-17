@@ -18,6 +18,16 @@
 - **Dependency check:** no new dependency.
 - **Verification:** Go: [run](../HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md) (775 tests incl. the new route's refusals and the two-replica case); app: [run](../HistoryTest/runs/2026-11-17_002559Z_desktop_6c76892/RUN.md) (core allow-list test, UI smoke 30 of 30).
 
+## 2026-11-17 — Gateways send code to host runners only when told to; TandemForge host runner built
+- **Type:** hardening (new fail-closed rules) and accepted risk (implemented with its safeguards)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-78, CWE-184, CWE-269, CWE-345, CWE-400, CWE-636; NIST AC-3, AC-4, AC-6, CM-7, SC-7, SI-6, AU-2.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (`runs.go`, `node_attach.go`, `config.go`, `node_workspace_sandbox.go`, `shell_session_tools.go`, `test_matrix_tool.go`, `probe.go`, `admin_ui.go`); TandemForge `tandemforge.hostrun` (separate repository).
+- **What changed:** the gateway reads `isolation` from every sandbox record and drops a runner it does not accept before any code path can choose it; `host-os`, `policy-only` and public-network code to host runners each need their own switch, off by default; unknown values are invalid. TandemForge's host runner reports `host-os` only after a self-test in the real sandbox passed (namespaces when available, Landlock, seccomp, rlimits), verifies each envelope itself, and runs only allow-listed commands outside the deny floor and protected paths.
+- **Accepted risk (D3, D4):** `policy-only` hosts are now possible. The safeguards required by the 2026-11-16 entry are in place: three gateway switches off, a separate INSECURE confirmation on every TandemForge start, `policy-only` and `network: "host"` visible to the gateway, an audit line per job and step, deny floor and protected paths still applied. The red banner is the `insecure` flag in the node status; TandemForge has no node settings screen yet, so the UI part is a follow-up.
+- **Why it is secure now:** deny by default at the gateway (NIST AC-4, CM-7) and at the host (NIST AC-3, AC-6); the host's claim is backed by a self-test, not assumed (NIST SI-6).
+- **Verification:** [gateway suite](../HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md), [escape tests as an ordinary user](../HistoryTest/runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md), [end to end](../HistoryTest/runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md).
+
 ## 2026-11-16 — Desktop app read-only views of containers and the gateway admin API (redesign R2)
 - **Type:** hardening (new read paths)
 - **CVE / CWE / advisory:** none. CWE-88, CWE-20, CWE-79, CWE-117, CWE-400, CWE-1333, CWE-522; NIST AC-6, AU-9.
@@ -37,16 +47,6 @@
 - **Why it is secure now:** React escapes every value it renders (ASVS V5.3.3); Tailwind builds one CSS file and lucide icons are inline SVG, so the CSP `style-src 'self'` and `script-src 'self'` still hold with no `unsafe-inline` (ASVS V14.4); Radix's dialog was not used because its scroll lock injects a `<style>` element the CSP refuses. Approve and delete still need an explicit click (NIST AC-2, AC-3). Versions were chosen at least 14 days old where a newer one was very recent (lucide-react, tailwindcss), to lower the risk of a compromised fresh release (NIST SP 800-161, SLSA).
 - **Dependency check:** `npm audit` 2026-11-16: 0 vulnerabilities in the whole tree (and with `--omit=dev --audit-level=high` as CI runs it).
 - **Verification:** [run](../HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md) (check, tests, build, audit); [run](../HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md) (UI smoke test 20/20 under the real CSP: no violations, no remote requests, a node named `<img src=x onerror=alert(1)>` rendered as text, Cancel approves and deletes nothing).
-
-## 2026-11-17 — Gateways send code to host runners only when told to; TandemForge host runner built
-- **Type:** hardening (new fail-closed rules) and accepted risk (implemented with its safeguards)
-- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-78, CWE-184, CWE-269, CWE-345, CWE-400, CWE-636; NIST AC-3, AC-4, AC-6, CM-7, SC-7, SI-6, AU-2.
-- **Severity:** not scored.
-- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (`runs.go`, `node_attach.go`, `config.go`, `node_workspace_sandbox.go`, `shell_session_tools.go`, `test_matrix_tool.go`, `probe.go`, `admin_ui.go`); TandemForge `tandemforge.hostrun` (separate repository).
-- **What changed:** the gateway reads `isolation` from every sandbox record and drops a runner it does not accept before any code path can choose it; `host-os`, `policy-only` and public-network code to host runners each need their own switch, off by default; unknown values are invalid. TandemForge's host runner reports `host-os` only after a self-test in the real sandbox passed (namespaces when available, Landlock, seccomp, rlimits), verifies each envelope itself, and runs only allow-listed commands outside the deny floor and protected paths.
-- **Accepted risk (D3, D4):** `policy-only` hosts are now possible. The safeguards required by the 2026-11-16 entry are in place: three gateway switches off, a separate INSECURE confirmation on every TandemForge start, `policy-only` and `network: "host"` visible to the gateway, an audit line per job and step, deny floor and protected paths still applied. The red banner is the `insecure` flag in the node status; TandemForge has no node settings screen yet, so the UI part is a follow-up.
-- **Why it is secure now:** deny by default at the gateway (NIST AC-4, CM-7) and at the host (NIST AC-3, AC-6); the host's claim is backed by a self-test, not assumed (NIST SI-6).
-- **Verification:** [gateway suite](../HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md), [escape tests as an ordinary user](../HistoryTest/runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md), [end to end](../HistoryTest/runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md).
 
 ## 2026-11-16 — TandemForge as a node: isolation levels for job runners (design) and an accepted risk
 - **Type:** accepted risk (design; nothing built yet)
