@@ -978,3 +978,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_064238Z_tandemforge_4b2fab9-2,2026-11-17T06:42:38Z,tandemforge,4b2fab9,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the gateway mission routes
 2026-11-17_064242Z_tandemforge_4b2fab9,2026-11-17T06:42:42Z,tandemforge,4b2fab9,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"Desktop type check, i18n and eslint for the gateway mission panel"
 2026-11-17_064320Z_tandemforge_9cea02c,2026-11-17T06:43:20Z,tandemforge,9cea02c,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with the gateway mission view (after the settings test fix)
+2026-11-17_065057Z_desktop_cec3362,2026-11-17T06:50:57Z,desktop,cec3362,claude/project-thread-de9owl,cloud container,pass,0,2,0,"Desktop view: build, unit tests and UI smoke with the header logo"
+2026-11-17_065217Z_desktop_3a2d436,2026-11-17T06:52:17Z,desktop,3a2d436,claude/project-thread-de9owl,cloud container,pass,42,0,,"Desktop view: build, unit tests and UI smoke with the header logo (after test fix)"

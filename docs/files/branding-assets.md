@@ -13,6 +13,7 @@ logo changes.
 | `branding/variants/p2p-ai-{desktop,ide,web,node}.png` | PNG 512 RGBA | badge per app | people | Reference images of each app's icon |
 | `branding/variants/p2p-ai-tray-base.png` | PNG 512 RGBA | Node badge upper-left | people | Reference for the tray (light added at run time) |
 | `P2P-AI-Desktop/app/src-tauri/icons/{32x32,128x128,128x128@2x,icon}.png`, `icon.ico`, `icon.icns` | PNG 32/128/256/512; ICO 16-256; ICNS 16-1024 | desktop badge | `tauri-build`, Tauri bundler (`bundle.icon`) | Window, taskbar, installers |
+| `P2P-AI-Desktop/app/public/logo.png` | PNG 64 RGBA | desktop badge | the desktop view's sidebar header (`App.tsx` `Logo`) and `index.html` tab icon | Header mark inside the app window; in `public/` so it is served same-origin (CSP `img-src 'self'`) rather than inlined as `data:` |
 | `P2P-AI-Web/TypeScript/src/app/favicon.ico`, `icon.png` (512), `apple-icon.png` (180) | ICO, PNG | website badge | Next.js app router | Browser tab, bookmarks, home screen |
 | `P2P-AI-Nodes/Python/p2pmanager/static/logo-node.png` | PNG 256 RGBA | node badge | `tray.make_app_icon`, Node Manager `GET /static/logo-node.png` (allow-listed, session needed), packaging scripts | Program/installer icon, dashboard tab icon and header |
 | `P2P-AI-Nodes/Python/p2pmanager/static/logo-tray.png` | PNG 256 RGBA | Node badge upper-left | `tray.make_icon_image` | Tray background; not served over HTTP |

@@ -1,3 +1,19 @@
+## 2026-11-17 - Desktop app: the logo in the window header
+
+Follow-up to "One logo for every app" (Pheonix's ask of 2026-11-17), now that the desktop redesign PR is merged.
+Guide: [features/branding.md](features/branding.md).
+
+### Changed
+- The desktop app's sidebar header shows the P2P-AI logo with the desktop badge (`public/logo.png`, built by
+  `branding/make_icons.py`) instead of the inline drawn mark; the webview also gets it as its tab icon.
+
+### Tests
+- `tests/ui-smoke.mjs`: new check that the logo loads same-origin under the app's CSP; the two XSS checks that
+  allowed no `<img>` at all now ignore only the logo (`img:not([src="/logo.png"])`), so an injected image still
+  fails. First run failed 38/4 on exactly those checks
+  ([run](../HistoryTest/runs/2026-11-17_065057Z_desktop_cec3362/RUN.md)); after the fix 42 of 42, unit tests 16 of
+  16 ([run](../HistoryTest/runs/2026-11-17_065217Z_desktop_3a2d436/RUN.md)).
+
 ## 2026-11-17 - One logo for every app
 
 Pheonix's ask of 2026-11-17: "For our logo across all applications is this" (the brain with network nodes) and "add
