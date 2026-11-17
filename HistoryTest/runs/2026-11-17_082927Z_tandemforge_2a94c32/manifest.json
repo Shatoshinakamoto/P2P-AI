@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "051b2453f70f4fc6bd6d39ab52b1e1a8f73c340b6ae54d87281f6027e9938101",
+   "size": 1482
+  },
+  "command.txt": {
+   "sha256": "daec04dcd4446c0fcb3bcb0c3839d1345f7b1580fbc017c78ecf6e8497328fd9",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "d53319e59e70089619dfc1a400ecf57a84ae8b14aad79a5eb78ba6f402791feb",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f8769a0c4b2eb00d7367da3cf25b8acab574e380868724ae4951f73f426ba087",
+   "size": 286
+  },
+  "results/summary.txt": {
+   "sha256": "55613a2cf1f1f7d90630cf5ce001f844ea02d36812d7b33254a075e4498fd3f8",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dce8739a26bf59905b1a11500ba9aa460ffaf533c893c47f2d6e92b27c68892e",
+  "run_id": "2026-11-17_082913Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2a94c32",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:29:27Z",
+  "dirty": false,
+  "duration_s": 14.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_082927Z_tandemforge_2a94c32",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge desktop: type check, i18n check and build with the Stop button",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

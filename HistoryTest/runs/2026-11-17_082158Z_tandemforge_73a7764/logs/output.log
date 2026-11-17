@@ -1,0 +1,39 @@
+PASS: a throw-away key on the gateway
+PASS: the node attached and serves the model
+PASS: refused when the project is set to this computer only
+PASS: project, upload, copy to the node, tool list, run and collection happen in order
+PASS: the run asked for the file tools and run_tests the gateway offers, never run_command
+PASS: only the three tracked files without secrets were sent (not .env)
+PASS: TandemForge approved the write and run_tests
+PASS: the project's tests passed in the node's sandbox after the fix
+PASS: the change set holds the fix
+PASS: the user's project is unchanged (review first)
+PASS: the mission counted against the connection's caps
+PASS: a follow-up mission reuses the gateway project
+PASS: clean-up deletes the gateway project after a day
+{"passed": 11, "failed": 0}
+PASS: the project's .env value is not in any file the gateway stored
+PASS: TandemForge's backend started with its built UI
+PASS: the backend refuses API calls without the per-launch token (401)
+PASS: project added (200)
+PASS: gateway connection added (trust: mine) ({"id":"ui-gateway","name":"UI gateway","url":"http://127.0.0.1:36219","trust":"mine","source":"local","fingerprint":"","consent":false,"blocked":"","statement":null,"created_at":1794903730,"rate_per_m)
+PASS: key saved (write-only)
+PASS: consent given
+PASS: mission created ({"mission_id":"7333101e-f1c2-4516-a916-0b13f35b9df3","state":"running","max_cycles":20,"model_size_b":1.0,"attempt_policy":[9,3],"note":"Auto Pilot mission created. Bounded cycles, owner acceptance ch)
+PASS: with the project on 'this computer only' the panel offers no gateway
+PASS: project set to my gateways
+PASS: the preview says 3 tracked files are sent (Files sent: 3 (1 KB) from git's tracked files. Files left out: 1. The copy on the gateway is kept for 24 hours for follow-up steps, then deleted.)
+PASS: no public-gateway warning for my own gateway
+PASS: the left-out list names .env
+PASS: Load models filled the model list from the gateway
+PASS: the panel shows the step running on the gateway
+PASS: the run finished and the panel says the edits wait for review
+PASS: the run summary says the tests passed on the node
+PASS: the proposed edit for src/app.py is shown for review
+PASS: nothing was written to the project before review
+PASS: Stop ended the running step and the panel shows Stopped
+FAIL: the backend recorded the stop and the gateway cancel (["project","uploaded"])
+FAIL: the run is cancelled on the gateway too
+PASS: no page errors
+{"passed":19,"failed":2}
+SUMMARY: 34 passed, 2 failed

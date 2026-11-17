@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real-stack check of TandemForge missions on a gateway (ADR-028 client side C4c).
+"""Real-stack check of TandemForge missions on a gateway (ADR-028 client side C4c, --ui added in the C4 follow-up).
 
 Purpose: TandemForge's gateway mission client (``tandemforge/p2pai_missions.py``) is unit-tested against a fake
 gateway. This script runs it against the real parts of this checkout, the way the mission view does
@@ -18,14 +18,21 @@ and runs it; TandemForge approves the write and run_tests and nothing else; the 
 the change set holds the fix and the user's project is unchanged; the caps counted the mission; a follow-up mission
 reuses the gateway project; clean-up deletes it after a day.
 
+With --ui, TandemForge's own backend serves its built UI (apps/desktop/dist) with a per-launch API token, and
+scripts/tandemforge_gateway_mission_ui.mjs clicks through the mission's gateway panel in Chromium: no gateway on
+"this computer only"; then preview, left-out list, Load models, Run, the review text, and Stop (the run is
+cancelled on the gateway too).
+
 Inputs: the checkout; --tandemforge (path of a TandemForge checkout), --python (a Python with TandemForge's
-dependencies, default this one), --image, --no-build, --keep. No environment variable is read.
+dependencies, default this one), --image, --no-build, --keep, --ui, --shots DIR. No environment variable is read,
+except that --ui passes NODE_PATH and PLAYWRIGHT_BROWSERS_PATH on to the browser script (where Playwright lives).
 Outputs: PASS/FAIL lines, a summary line and exit 0 (all passed), 1 (a check failed) or 2 (setup error).
 Trust boundaries: every listener is on 127.0.0.1 with an ephemeral port. The runner container has no network.
 
 Security notes:
   - SECURITY: keys and tokens are generated per run with a CSPRNG (secrets), live in a 0700 mkdtemp folder and are
-    never printed (CWE-532, CWE-798). The work folder and the container are removed unless --keep.
+    never printed (CWE-532, CWE-798). The work folder and the container are removed unless --keep. Children get
+    the gateway key and the TandemForge token through owner-only files, never argv (CWE-214).
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78); children get an environment built from
     scratch (CWE-526).
   - SECURITY: the runner uses the production hardening of deploy/peer-node/compose.yml (CIS Docker 5.x).
@@ -44,6 +51,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +62,8 @@ GATEWAY_ID = "tf-mission-e2e"
 RUNNER_UID, RUNNER_GID = 10002, 10001
 MODEL = "mock-model:1b"
 FIXED = "def add(a, b):\n    return a + b\n"
+SLOW_S = 120  # how long the scripted model waits while ui-slow.flag exists (longer than the Stop check needs)
+UI_SCRIPT = ROOT / "scripts" / "tandemforge_gateway_mission_ui.mjs"
 
 
 # ---------------------------------------------------------------------------
@@ -76,6 +86,10 @@ def mock_ollama(port: int) -> int:
         def do_POST(self):
             b = self.body()
             if self.path == "/api/chat" and b.get("tools"):
+                # --ui's Stop check: while the flag file exists (cwd = the work folder), the model "thinks" for a
+                # long time, so the step is still running when the browser presses Stop.
+                if Path("ui-slow.flag").exists():
+                    time.sleep(SLOW_S)
                 done = sum(1 for m in b.get("messages") or [] if isinstance(m, dict) and m.get("role") == "tool")
                 script = [("read_file", {"path": "src/app.py"}),
                           ("write_file", {"path": "src/app.py", "text": FIXED}),
@@ -100,7 +114,7 @@ def mock_ollama(port: int) -> int:
 
 
 # ---------------------------------------------------------------------------
-# The TandemForge side (run as a child: --client WORK GATEWAY_URL KEY)
+# The TandemForge side (run as a child: --client WORK GATEWAY_URL KEY_FILE)
 # ---------------------------------------------------------------------------
 
 def client(work: Path, gateway: str, key: str) -> int:
@@ -114,17 +128,7 @@ def client(work: Path, gateway: str, key: str) -> int:
     c = Checks()
     pm.POLL_SECONDS = 0.5
     root = work / "tf-project"
-    (root / "src").mkdir(parents=True)
-    (root / "src" / "app.py").write_text("def add(a, b):\n    return a - b\n")
-    (root / "test_app.py").write_text(
-        "import unittest\nfrom src.app import add\n\n\nclass T(unittest.TestCase):\n"
-        "    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n")
-    (root / "src" / "__init__.py").write_text("# package\n")
-    (root / ".env").write_text("TOKEN=" + secrets.token_hex(8) + "\n")
-    git = ["git", "-C", str(root), "-c", "user.email=e2e@example.org", "-c", "user.name=e2e"]
-    subprocess.run(git + ["init", "-q"], check=True)
-    subprocess.run(git + ["add", "."], check=True)
-    subprocess.run(git + ["commit", "-qm", "start"], check=True)
+    make_project(root)
     secret = (root / ".env").read_text()
 
     conn = pc.add("local", "E2E gateway", gateway, "mine")
@@ -180,6 +184,75 @@ def client(work: Path, gateway: str, key: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# --ui: TandemForge's own backend and built UI, driven in Chromium
+# ---------------------------------------------------------------------------
+
+def make_project(root: Path) -> None:
+    """The throw-away git project both parts use: a bug in src/app.py, a unittest test, a .env with a random value."""
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "app.py").write_text("def add(a, b):\n    return a - b\n")
+    (root / "test_app.py").write_text(
+        "import unittest\nfrom src.app import add\n\n\nclass T(unittest.TestCase):\n"
+        "    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n")
+    (root / "src" / "__init__.py").write_text("# package\n")
+    (root / ".env").write_text("TOKEN=" + secrets.token_hex(8) + "\n")
+    git = ["git", "-C", str(root), "-c", "user.email=e2e@example.org", "-c", "user.name=e2e"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-qm", "start"], check=True)
+
+
+def ui_part(c, args, work: Path, tf_src: Path, tf_dist: Path, gateway: str, key: str, ol: str, start, node_js: str) -> None:
+    """Start TandemForge's backend with its built UI on loopback and run the Playwright click-through.
+
+    SECURITY: a per-launch API token (CSPRNG) is required on every /api call, as in the desktop app; the token
+    and the gateway key reach the browser script through owner-only files, never argv (CWE-214); the backend
+    gets an environment built from scratch (CWE-526) and its own database and connections folder in the work
+    folder, so the user's TandemForge data is never touched.
+    """
+    ui = work / "tf-ui"
+    ui.mkdir(mode=0o700)
+    root = ui / "project"
+    make_project(root)
+    token = secrets.token_hex(24)
+    for name, value in (("token", token), ("key", key)):
+        (ui / name).write_text(value)
+        (ui / name).chmod(0o600)
+    port = free_port()
+    tf = f"http://127.0.0.1:{port}"
+    srv = start("tandemforge", [args.python, str(tf_src.parent / "server.py")], child_env(work, {
+        "PYTHONPATH": str(tf_src) + os.pathsep + str(tf_src.parent), "TANDEMFORGE_HOST": "127.0.0.1",
+        "TANDEMFORGE_PORT": str(port), "TANDEMFORGE_DB": str(ui / "db" / "tandemforge.sqlite"),
+        "TANDEMFORGE_SEED_DEMO": "0", "TANDEMFORGE_FRONTEND_DIST": str(tf_dist), "TANDEMFORGE_API_TOKEN": token,
+        "TANDEMFORGE_P2PAI_CONNECTIONS_DIR": str(ui / "conns"), "OLLAMA_BASE_URL": ol}))
+    if not c.check(bool(wait_for("TandemForge backend", lambda: call(tf, "GET", "/api/health", timeout=2)[0] == 200
+                                 or srv.poll() is not None, 60)) and srv.poll() is None,
+                   "TandemForge's backend started with its built UI"):
+        return
+    cfg = {"tf": tf, "token_file": str(ui / "token"), "gateway": gateway, "key_file": str(ui / "key"),
+           "root": str(root), "model": MODEL, "slow_flag": str(work / "ui-slow.flag"),
+           "shots": str(Path(args.shots).resolve()) if args.shots else ""}
+    if args.shots:
+        Path(args.shots).mkdir(parents=True, exist_ok=True)
+    (ui / "ui.json").write_text(json.dumps(cfg))
+    (ui / "ui.json").chmod(0o600)
+    # Only where Playwright and its browser live are passed on (no secrets in either variable).
+    pw_env = {k: os.environ[k] for k in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH") if os.environ.get(k)}
+    out = subprocess.run([node_js, str(UI_SCRIPT), str(ui / "ui.json")], cwd=ui, env=child_env(work, pw_env),
+                         capture_output=True, text=True, timeout=900)
+    print(out.stdout, end="", flush=True)
+    if out.returncode != 0 and out.stderr.strip():
+        print(out.stderr[-2000:], file=sys.stderr)
+    try:
+        sub = json.loads(out.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        sub = {"passed": 0, "failed": 1}
+    c.passed += int(sub.get("passed", 0))
+    c.failed += max(int(sub.get("failed", 1)), 1 if out.returncode != 0 else 0)
+    (work / "ui-slow.flag").unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------
 # The stack
 # ---------------------------------------------------------------------------
 
@@ -187,13 +260,17 @@ def main() -> int:
     if len(sys.argv) >= 3 and sys.argv[1] == "--mock-ollama":
         return mock_ollama(int(sys.argv[2]))
     if len(sys.argv) >= 5 and sys.argv[1] == "--client":
-        return client(Path(sys.argv[2]), sys.argv[3], sys.argv[4])
+        # SECURITY: the key comes from an owner-only file named on the command line, never argv itself (CWE-214).
+        return client(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]).read_text().strip())
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--tandemforge", required=True, help="path of a TandemForge checkout")
     ap.add_argument("--python", default=sys.executable, help="a Python with TandemForge's dependencies")
     ap.add_argument("--image", default="p2p-ai/sandbox:dev", help="runner image (default p2p-ai/sandbox:dev)")
     ap.add_argument("--no-build", action="store_true", help="use the image as it is (default: build it first)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder and the runner container")
+    ap.add_argument("--ui", action="store_true",
+                    help="also click through TandemForge's gateway panel in Chromium (needs apps/desktop/dist and Playwright)")
+    ap.add_argument("--shots", metavar="DIR", help="with --ui: save the screenshots in this folder")
     args = ap.parse_args()
     tf_src = Path(args.tandemforge).resolve() / "packages" / "python" / "src"
     if not (tf_src / "tandemforge" / "p2pai_missions.py").is_file():
@@ -206,6 +283,10 @@ def main() -> int:
     node_js = shutil.which("node")
     if node_js is None:
         print("Node.js 22.13+ is required", file=sys.stderr)
+        return 2
+    tf_dist = Path(args.tandemforge).resolve() / "apps" / "desktop" / "dist"
+    if args.ui and not (tf_dist / "index.html").is_file():
+        print("--ui needs TandemForge's built UI: run `npx vite build` in apps/desktop first", file=sys.stderr)
         return 2
 
     work = Path(tempfile.mkdtemp(prefix="tf-mission-e2e-"))  # SECURITY: 0700, unique (CWE-377)
@@ -308,7 +389,9 @@ def main() -> int:
 
         # The TandemForge side runs in its own Python with TandemForge on the path and its own folders.
         tf_env = child_env(work, {"PYTHONPATH": str(tf_src), "TANDEMFORGE_P2PAI_CONNECTIONS_DIR": str(work / "tf-conns")})
-        out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G, key],
+        (work / "client.key").write_text(key)
+        (work / "client.key").chmod(0o600)
+        out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G, str(work / "client.key")],
                              cwd=work, env=tf_env, capture_output=True, text=True, timeout=900)
         print(out.stdout, end="", flush=True)
         if out.returncode != 0 and out.stderr.strip():
@@ -328,6 +411,8 @@ def main() -> int:
             if path.is_file() and secret.encode() in path.read_bytes():
                 leaked = True
         c.check(not leaked, "the project's .env value is not in any file the gateway stored")
+        if args.ui:
+            ui_part(c, args, work, tf_src, tf_dist, G, key, ol, start, node_js)
     finally:
         for p in procs:
             p.terminate()

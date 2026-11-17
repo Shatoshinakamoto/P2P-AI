@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ded8222661da6a89aa95cffa33885d0d765620e21ccc5ffce179e4c43e7d562c",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "3445bfc80d33b7a1b8ec8c03c810d55ff35fc531eef46d982d4d2fe191d94bcf",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "1f981e8c1ca95f1587837341cda6ee107864bc0e59036fd90db63f763ea0097d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "726a982ab2ac13a3fc202e2bdbe5c27ab75df97c7944975e7c09e07b6a9c6ff3",
+   "size": 5354
+  },
+  "results/summary.txt": {
+   "sha256": "1b005eb021a4f3840a23ac81fec7fa5c64754c80e95f61d85bc10ed44b3c1c0b",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5bfad4ab8aef40cb959fa9d8f60dca0474f040dcfefb45c15bf6821aac826a2b",
+  "run_id": "2026-11-17_082444Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2a94c32",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:25:21Z",
+  "dirty": false,
+  "duration_s": 124.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_082521Z_tandemforge_2a94c32",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge full Python suite with the gateway-mission Stop",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

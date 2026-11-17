@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+semgrep scan --quiet --metrics=off --error --config p/python --config p/javascript --config p/typescript scripts/tandemforge_gateway_mission_e2e.py scripts/tandemforge_gateway_mission_ui.mjs /home/user/tandemforge/packages/python/src/tandemforge/p2pai_missions.py /home/user/tandemforge/packages/python/src/tandemforge/api/gateway_mission_routes.py /home/user/tandemforge/apps/desktop/src/components/autopilot/MissionGatewayPanel.tsx

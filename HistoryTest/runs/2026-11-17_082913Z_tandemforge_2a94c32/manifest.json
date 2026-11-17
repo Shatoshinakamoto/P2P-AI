@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92540c29a1f215ebc814266c6eccba74d52633c52c3aa3f32ff8634c7f32895a",
+   "size": 1505
+  },
+  "command.txt": {
+   "sha256": "2563879edc5c53e62982a077c6e858420a8b9962faac5ba6047952a89875a32a",
+   "size": 497
+  },
+  "environment.md": {
+   "sha256": "bb167f0f28cd0483264dbcb7161e03c33e5e3b71d5886ddcf4ca9b6e0689d221",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "87139cdc8acb293a7b861329e9dd4150ac03838127dcd58c4dfb0cfa67abf1b2",
+   "size": 1079
+  },
+  "results/summary.txt": {
+   "sha256": "34fd8316324b1ff87d70d9f90ce3e8b66ef184201afd1413cdf88adc0da7d576",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fb4db5f1d7dfab214d16359e02ddd64fa8ed6d7dd00f1151025ad1968929e39f",
+  "run_id": "2026-11-17_082847Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2a94c32",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:29:13Z",
+  "dirty": false,
+  "duration_s": 4.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d4755dc3",
+  "id": "2026-11-17_082913Z_tandemforge_2a94c32",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Semgrep again on the e2e scripts after the argv fix",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
