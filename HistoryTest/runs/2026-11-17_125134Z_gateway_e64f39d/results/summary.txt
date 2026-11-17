@@ -1,0 +1,11 @@
+id: 2026-11-17_125134Z_gateway_e64f39d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 100.9
+commit: e64f39de90c93518d1d14fd0eda02e67ad3b9b7d
+machine: cloud

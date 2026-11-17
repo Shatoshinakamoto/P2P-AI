@@ -1086,3 +1086,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
 2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
 2026-11-17_124831Z_gateway_3aaf665,2026-11-17T12:48:31Z,gateway,3aaf665,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (A2a account tokens)
+2026-11-17_125134Z_gateway_e64f39d,2026-11-17T12:51:34Z,gateway,e64f39d,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (key_issuer role)
