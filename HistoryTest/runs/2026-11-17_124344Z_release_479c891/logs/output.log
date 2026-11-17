@@ -1,0 +1,54 @@
+....................F..................
+======================================================================
+FAIL: test_peer_node_lists_every_sandbox_image_with_the_setup_script_names (__main__.Products.test_peer_node_lists_every_sandbox_image_with_the_setup_script_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/user/P2P-AI/scripts/test_release.py", line 189, in test_peer_node_lists_every_sandbox_image_with_the_setup_script_names
+    self.assertIn("P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_"), names.values(), c)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'P2P_SANDBOX_IMAGE_DESKTOP_COMMANDER_DEBIAN12' not found in dict_values(['P2P_NODE_IMAGE_GO', 'P2P_NODE_IMAGE_PYTHON', 'P2P_NODE_IMAGE_RUST', 'P2P_NODE_IMAGE_TYPESCRIPT', 'P2P_NODE_IMAGE_CPP', 'P2P_EGRESS_IMAGE', 'P2P_SANDBOX_IMAGE_BASE', 'P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_CORE_UBI9', 'P2P_SANDBOX_IMAGE_DEV_CORE_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_DATA_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_WEB_DEBIAN12', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBI9', 'P2P_SANDBOX_IMAGE_DEV_DATA_UBUNTU2604', 'P2P_SANDBOX_IMAGE_DEV_DATA_UBI9']) : desktop-commander-debian12
+
+----------------------------------------------------------------------
+Ran 39 tests in 0.314s
+
+FAILED (failures=1)
+NOTE: peer-node without node-python, node-rust, node-typescript, node-cpp, egress, sandbox, sandbox-dev-core-debian12, sandbox-dev-core-ubi9, sandbox-dev-core-ubuntu2604, sandbox-dev-systems-debian12, sandbox-dev-data-debian12, sandbox-dev-web-debian12, sandbox-dev-systems-ubuntu2604, sandbox-dev-systems-ubi9, sandbox-dev-data-ubuntu2604, sandbox-dev-data-ubi9 (not published in this release)
+==> p2p-test-dist-mip_bf8e/products/p2p-ai-peer-node-v1.2.3.tar.gz (48377 bytes, 1 image(s))
+NOTE: everything without ingress (not published in this release)
+==> p2p-test-dist-mip_bf8e/products/p2p-ai-everything-v1.2.3.tar.gz (22602 bytes, 3 image(s))
+NOTE: peer-gateway without ingress (not published in this release)
+==> p2p-test-dist-mip_bf8e/products/p2p-ai-peer-gateway-v1.2.3.tar.gz (13757 bytes, 2 image(s))
+run `release.py sign` next, so SHA256SUMS and its signature cover the product archives
+==> probe sandbox
+==> probe sandbox-dev-core-debian12
+signed 2 image(s): p2p-test-dist-ab09by_0/toolchain-manifest.json + toolchain-manifest.sigstore.json
+run `release.py sign` next, so SHA256SUMS covers them; gateways pin cosign.pub (GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE)
+test_allowed (__main__.LicencePolicy.test_allowed) ... ok
+test_denied (__main__.LicencePolicy.test_denied) ... ok
+test_dedupe_and_failures (__main__.Notices.test_dedupe_and_failures) ... ok
+test_missing_file_and_mpl_source (__main__.Notices.test_missing_file_and_mpl_source) ... ok
+test_npm_name_check (__main__.Notices.test_npm_name_check) ... ok
+test_clean_tree_and_tag (__main__.ReleaseAppChecks.test_clean_tree_and_tag) ... ok
+test_collect_renames (__main__.ReleaseAppChecks.test_collect_renames) ... ok
+test_conf_version (__main__.ReleaseAppChecks.test_conf_version) ... ok
+test_ide_needs_repo (__main__.ReleaseAppChecks.test_ide_needs_repo) ... ok
+test_names_pass_sums_check (__main__.ReleaseAppChecks.test_names_pass_sums_check) ... ok
+test_signing_inputs (__main__.ReleaseAppChecks.test_signing_inputs) ... ok
+test_upload_is_draft_and_never_clobbers (__main__.ReleaseAppChecks.test_upload_is_draft_and_never_clobbers) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.098s
+
+OK
+    p2p-ai-ide-v0.1.0-windows-x64-setup.exe
+==> create draft release v0.1.0 on Shatoshinakamoto/P2P-AI-IDE
+==> upload 1 file(s)
+uploaded to the draft release v0.1.0; publish it on GitHub after a last look
+...........config error: cannot read missing.json: FileNotFoundError
+--sha must be a 40-character lowercase hex commit
+--max must be 1-50
+............
+----------------------------------------------------------------------
+Ran 23 tests in 8.408s
+
+OK

@@ -1,0 +1,22 @@
+PC installer build, release-pc.ps1 -Stage build -AllowDirty -Root D:/p2p-ai-ci/rel-apps
+Source: D:\p2p-ai-ci\logs\rel-apps-build.log (3,245 lines, kept on the PC), collected 2026-11-17 09:23Z by the Remote Control session.
+Commit: P2P-AI db30056e. Host: Windows, rustc 1.99.1, node v24.21.0 (docs ask for 22), Docker Desktop.
+
+Desktop app, Windows: PASS
+  p2p-ai-desktop-v0.1.0-windows-x64-setup.exe 3,690,960 bytes
+  p2p-ai-desktop-v0.1.0-windows-x64.msi       5,468,160 bytes
+  p2p-ai-desktop-v0.1.0.cdx.json (SBOM)         692,056 bytes
+  THIRD-PARTY-NOTICES.txt 662,060 bytes, LICENSE 11,754, NOTICE 666 (CRLF on Windows)
+  BUILD-INFO-windows.json: test_build true, authenticode false
+Desktop app, Linux (Docker builder): FAIL
+  "error: rustc 1.88.0 is not supported by the following packages": tauri 2.12.5, muda 0.20.0, tauri-build/codegen/macros 2.7.4,
+  tauri-runtime 2.12.2, tauri-runtime-wry 2.12.3, tauri-utils 2.10.2 need rustc 1.90; uuid 1.29.2 needs 1.89.
+IDE: not built (the stage stopped at the desktop Linux failure).
+Script issue: release-pc.ps1 needed -Root under Windows PowerShell 5.1 (PSScriptRoot empty in param defaults).
+
+Fixes on the branch: rust:1.93-bookworm builder (479c891), -Root default resolved in the body (dd9f405).
+
+Publish stage (run by the owner, 09:20Z): the gateway test image was built for amd64+arm64 and pushed as
+ghcr.io/shatoshinakamoto/p2p-ai-test-gateway:v0.1.0-rc.1 (index sha256:56cb5472...), then cosign sign failed:
+"reading key: decrypt: encrypted: decryption failed" (the passphrase typed does not unlock the existing key).
+The test image is UNSIGNED and must not be used. Fix: publish now checks the key before pushing (479c891).
