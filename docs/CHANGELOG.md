@@ -1,3 +1,15 @@
+## 2026-11-17 - MCP exec sessions: models call sandbox tools with per-call approvals (T4)
+
+Toolkit phase T4 (ADR-019): models could call sandbox tools only in agent runs. MCP clients such as the P2P-AI IDE (phase I5) can now too.
+
+### Added
+- `GATEWAY_MCP_EXEC` (default `false`; needs `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC`): MCP sessions opened with `?access=exec` by an editor whose key the exec policy covers. They list the write tools plus the sandbox tools (`run_command`, `run_tests`, `test_matrix`, `run_python`, git reads, `diagnostics`, `lookup_docs`, OS info, shell sessions where on) ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)).
+- Per-call approvals in exec sessions, with the same shape as agent-run approvals: a call that runs caller-chosen code answers the tool error `approval_pending` with `approval_id` and `arguments_sha256`; `GET`/`POST /v1/projects/{id}/mcp/approvals` (with `Mcp-Session-Id`) lists and decides; the same call again runs once.
+- `tools/list` gives each tool `_meta["p2p-ai/approval"]` (`auto`, `session`, `required`); `GET /v1/toolkits` gives `mcp_sessions` per tool.
+
+### Tests
+- Cloud: `go vet` and `go test ./... -race` of the Go gateway module ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)).
+
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 
 ### Added
