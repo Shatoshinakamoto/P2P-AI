@@ -1,0 +1,17 @@
+PC unattended release run (release-pc.ps1 -FromEnv), reported by the PC session. P2P-AI 728f1348, P2P-AI-IDE 377af6f.
+1 rotate-key        exit 0  19:28:05Z  old folder retired (.retired-20261117-192805), backup key-20261117-192805; new pub SHA-256 7fd02cac5cf4d3a9fc62666a44807aabf39942650248e21ab662082d47b6845d
+2 delete-test-images exit 0 deleted p2p-ai-test-gateway; p2p-ai-test-node-go 404 (already gone)
+3 build             exit 1  19:28:07Z-19:36:42Z
+  desktop windows OK (licence gate 379 packages; rustc 1.99.1, node v24.21.0)
+  desktop linux   OK (builder sha256:97e91daf4aadc93ab606e8ccf6ebdf1e5937cb9333279ff4ecaef6dbad38c5d0, rust:1.93-bookworm)
+  ide windows     FAIL at licence gate: THIRD-PARTY-NOTICES.txt is stale (fixed in P2P-AI-IDE branch claude/project-thread-mf0qoc)
+  ide linux       not reached
+4 sign, 5 publish   not run (stops at first failure)
+dist/apps/desktop/v0.1.0:
+  p2p-ai-desktop-v0.1.0-windows-x64-setup.exe 3778747
+  p2p-ai-desktop-v0.1.0-windows-x64.msi       5611520
+  p2p-ai-desktop-v0.1.0-linux-amd64.deb       6291448
+  p2p-ai-desktop-v0.1.0-linux-x86_64.rpm      6296074
+  p2p-ai-desktop-v0.1.0.cdx.json              692056
+  THIRD-PARTY-NOTICES.txt 662060, LICENSE 11754, NOTICE 666, BUILD-INFO-windows.json 552, BUILD-INFO-linux.json 644
+  BUILD-INFO: commit 728f1348, test_build true, authenticode false

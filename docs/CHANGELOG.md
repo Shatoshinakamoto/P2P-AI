@@ -4,6 +4,12 @@
 - `scripts/release-pc.ps1 -FromEnv`: the `sign`, `publish` and `rotate-key` stages read `COSIGN_PASSWORD` and `GHCR_TOKEN` from the process or the current user's environment instead of prompting, so the operator can leave a run unattended ([commands/release-pc.md](commands/release-pc.md)). With `rotate-key`, `COSIGN_PASSWORD` is the new key's passphrase (16 characters or more, unchanged rule).
 - `release-pc.ps1 -Stage delete-test-images`: deletes the `p2p-ai-test-*` GHCR packages left by test publishes (only names that match `^p2p-ai-test[a-z0-9-]*$`; a missing package is reported, not an error).
 
+### Changed
+- New release signing key in `docs/files/release-signing-key.pub` (rotated on the PC; the old key's passphrase was too short to use). No public release was signed with the old key.
+
+### Tests
+- PC unattended run ([run](../HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md)): key rotated, test packages deleted, desktop Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` built (the Linux builder now works on Rust 1.93). The IDE stopped at the licence gate (stale notices file, fixed in P2P-AI-IDE); sign and publish were not reached.
+
 ## 2026-11-17 - Busy nodes stay routed while a real model runs
 
 Found by the first real-model load runs (`load-soak.sh --real-model qwen2.5-coder:7b` on the PC): only 9 of 103 (Python nodes, [run](../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md)) and 2 of 50 (Go nodes, [run](../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md)) requests were answered. A busy node's next heartbeat came about 20 s late; the gateway's 6 s silence rule (acknowledgement timeout plus hold) then failed a second job queued for it, took the node out of routing and so also failed the job it was streaming. Every earlier soak used the instant mock Ollama.

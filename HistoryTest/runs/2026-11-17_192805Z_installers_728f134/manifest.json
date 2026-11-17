@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "68ed12660ae77f02212bfa39064d315ca518e61056c446743db6987122dc0bbc",
+   "size": 1753
+  },
+  "command.txt": {
+   "sha256": "2fa9da8bbcbcd5c0a385f5f4c1f3f14743d000fe85430a4e260082b00ee2fcb0",
+   "size": 79
+  },
+  "environment.md": {
+   "sha256": "02a2d2a5db24f3c8485e80d7820fb331f45331b4f1156c6ac9801e0b45d5b968",
+   "size": 131
+  },
+  "results/pc-run-results.txt": {
+   "sha256": "e2f3ff39e7ac13944c389932315710b3c2894b9b760ba2bbb9464f5badb9c696",
+   "size": 1350
+  },
+  "results/summary.txt": {
+   "sha256": "0edf1d9f2c2c5d1de2df3c6e89bb3d2089af5269de6368d0da492041d66416e5",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d8a5ecc674c354af46510d21f03f8d1fae93425eac4cd5290eae8cd0610b098",
+  "run_id": "2026-11-17_185041Z_node-python_7d1c3e0"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "594",
+  "collected_utc": "2026-11-17T19:39:30Z",
+  "commit": "728f1348",
+  "count_unit": "",
+  "date_utc": "2026-11-17T19:28:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_192805Z_installers_728f134",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Ship signed installers and releases",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC unattended release run: key rotated, test image deleted, desktop installers built, IDE stopped at licence gate",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
