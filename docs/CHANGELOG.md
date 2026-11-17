@@ -1,3 +1,15 @@
+## 2026-11-17 - Plan for an agentic IDE (docs only)
+
+Requested by Pheonix on 2026-11-17. Nothing is built; four decisions are pending.
+
+### Added
+- `docs/restructure/agentic-ide-plan.md`: an end-user IDE app (Tauri + React + Monaco with a VS Code-style layout),
+  chat with history, local and gateway-side agent work, Autopilot and Auto Improve switches, local / public / manual
+  gateways, TandemForge reach through gateways, threat model, phases I0-I6 and decisions D1-D4. Linked from `docs/README.md`.
+
+### Test evidence
+- Link check of the new page: see the HistoryTest run named in the PR.
+
 ## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
 
 Changes are in the TandemForge repository (commit `2341627`); this repository gets the test evidence and docs.
