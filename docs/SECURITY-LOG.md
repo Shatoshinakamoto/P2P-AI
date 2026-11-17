@@ -6,7 +6,7 @@
 - **What changed:** the app can rebalance the gateway's clusters and drain, quarantine or ready one node. The node name is checked against the gateway's own name pattern and the state against its three values before anything is sent; the answer is bounded and cleaned; each action needs a confirmation in the view.
 - **Why it is secure now:** the admin key never leaves Rust (CWE-522); input allow-listed (CWE-20); operator confirms every change (AC-3), which the gateway logs and audits (AU-2); errors carry no internals (CWE-209).
 - **Dependency check:** no new dependency.
-- **Verification:** core tests incl. `control` (hostile names, three states only, bounded answer) and UI smoke 36 of 36 with Cancel-then-confirm for both actions; see the HistoryTest runs linked in CHANGELOG.
+- **Verification:** core tests incl. `control` (hostile names, three states only, bounded answer) and UI smoke 36 of 36 with Cancel-then-confirm for both actions; [run](../HistoryTest/runs/2026-11-17_031305Z_desktop_5273a22/RUN.md).
 
 ## 2026-11-17 — Windows VM toolkits from pinned, hash-checked installers
 - **Type:** hardening (a new supply-chain input, opt-in)

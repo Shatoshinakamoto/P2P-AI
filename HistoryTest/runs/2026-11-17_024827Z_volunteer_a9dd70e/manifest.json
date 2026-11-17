@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4c09b097535f9132efa35927726fef4f2053e24748fe779006b8c219846dda37",
+   "size": 2294
+  },
+  "command.txt": {
+   "sha256": "339fce2bbc480ddd81a4d2a81c620c21cd180cb95733eeaea868aadaf6b4ff03",
+   "size": 35
+  },
+  "environment.md": {
+   "sha256": "3ce17cf14d6a2ccabb143a638d10bb9116849bc4a7545acdb644d7407f014263",
+   "size": 130
+  },
+  "logs/dk16-site.txt": {
+   "sha256": "2cfd7f1014323f55bf841abea40251efecfa07444cd321c96f53a12477ba1519",
+   "size": 10370
+  },
+  "results/summary.txt": {
+   "sha256": "54e6ba5095d8b8deb11ef6974f7f7c5129519d7ca1708530454eea2c1dcbee5a",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee79d5143970731f3be9ca5dd80e2d40e55dfa22f44f904506a51c7af5fc0953",
+  "run_id": "2026-11-17_030600Z_volunteer_9a7ed61"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T03:08:32Z",
+  "commit": "a9dd70e8",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:48:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_024827Z_volunteer_a9dd70e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/dk16-site.txt": {
+    "email": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC dk16: website overlay for real (Gateway role, --website)",
+  "verdict": "partial",
+  "verdict_reason": "Pheonix chose the opt-in Website checkbox"
+ },
+ "schema": 1
+}
