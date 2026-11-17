@@ -1065,3 +1065,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
 2026-11-17_124621Z_sharded_b0085b4,2026-11-17T12:46:21Z,sharded,b0085b4,569,cloud container,pass,,,,S2 prep: Vulkan build ctest with an unequal split (16:8) and the new test knobs (llvmpipe)
+2026-11-17_125010Z_sharded_620d6a9,2026-11-17T12:50:10Z,sharded,620d6a9,569,cloud container,pass,,,,S2 prep: Vulkan build ctest after freeing the first stage pair before the tamper check (llvmpipe)

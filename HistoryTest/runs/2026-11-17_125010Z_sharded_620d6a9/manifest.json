@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd24c9bd4ff635388d6aa769d35a6b74f83ea5b5c258859e2b8356f238ba2889",
+   "size": 1698
+  },
+  "command.txt": {
+   "sha256": "d3b99cf3c45abeabfe2b105f74c7249e9900209d2cb579dbb2ebc8c95b0bb501",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "e6c34a53471490a70edafdf476238f42204085cc3e37d3f31be982f5f0713881",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "60465193f75aa303ea41024e915358bbfe470d6eb43c38f850eb189104f2ebb4",
+   "size": 14533
+  },
+  "logs/output.log": {
+   "sha256": "bc5a5e5d57981ee80d3d590a4d3ec45501e29c5848295cdd2201323d8b675d20",
+   "size": 2169
+  },
+  "results/summary.txt": {
+   "sha256": "0a53a594fb1d7c3d83afd018dff1cfa619a7d7e87443a336b8ed579ec77a1fe9",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3eb3510c18d3f0b20b9e1d859b3374d8ebe5556ae78a4f1761c9b2cb50459f0a",
+  "run_id": "2026-11-17_124621Z_sharded_b0085b4"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "569",
+  "collected_utc": "",
+  "commit": "620d6a9eb0f40bcd3630be8b526a7cbab975cc00",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:50:10Z",
+  "dirty": false,
+  "duration_s": 50.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125010Z_sharded_620d6a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S2-prep",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S2 prep: Vulkan build ctest after freeing the first stage pair before the tamper check (llvmpipe)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
