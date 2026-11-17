@@ -12,8 +12,8 @@
 // Revocation: deleting a gateway_credentials row (rotation, disable, user deletion) queues the old key id
 // through a database trigger; processRevocations() calls DELETE /v1/admin/keys/{id} with retries.
 //
-// Inputs: user ids from authenticated contexts only; operator config (GATEWAY_URL, GATEWAY_ADMIN_KEY,
-// GATEWAY_PER_USER_KEYS, WEB_DATA_KEY[_FILE]).
+// Inputs: user ids from authenticated contexts only; operator config (GATEWAY_URL, GATEWAY_KEY_ISSUER_KEY or
+// GATEWAY_ADMIN_KEY, GATEWAY_PER_USER_KEYS, WEB_DATA_KEY[_FILE]).
 // Trust boundary: web app -> gateway admin API (server to server). Keys never reach browsers or logs.
 // SECURITY:
 //   * Least privilege and accountability (NIST SP 800-53 AC-6, IA-2, IA-4, AU-10; OWASP API4:2023): each
@@ -23,6 +23,8 @@
 //   * Fail closed (CWE-636): when per-user keys are required but cannot be issued, chat is refused; it never
 //     silently falls back to the shared key.
 //   * Issued keys are role "user" only, never "admin" (CWE-269).
+//   * With GATEWAY_KEY_ISSUER_KEY (a gateway key of role "key_issuer") the web server never needs the gateway
+//     admin key for this: that key can only create user keys and delete the ones it created (NIST AC-6).
 //   * Only the operator-configured GATEWAY_URL is contacted (no SSRF, CWE-918); bounded timeouts (CWE-400).
 //   * Audit records for issue/rotate/revoke with key ids only, never secrets (NIST AU-2, AU-3; CWE-532).
 // Dependencies: none beyond Node and the app's own modules.
@@ -43,17 +45,18 @@ const aad = (userId: string) => `gateway-key:${userId}`;
  * Whether completions use per-user gateway keys.
  *   GATEWAY_PER_USER_KEYS=true  -> required: missing admin key or data key is an error (fail closed).
  *   GATEWAY_PER_USER_KEYS=false -> the shared GATEWAY_API_KEY for everyone (legacy, single-tenant).
- *   auto (default)              -> on when GATEWAY_ADMIN_KEY and a valid data key are both configured.
+ *   auto (default)              -> on when an issuing key (GATEWAY_KEY_ISSUER_KEY or GATEWAY_ADMIN_KEY) and a
+ *                                  valid data key are both configured.
  * @throws ApiError 503 when required but not configured.
  */
 export function perUserKeysEnabled(): boolean {
   if (config.gatewayUrl === "") return false;
   const mode = config.gatewayPerUserKeys;
   if (mode === "false") return false;
-  const ready = config.gatewayAdminKey !== "" && dataKey() !== null;
+  const ready = issuingKey() !== "" && dataKey() !== null;
   if (mode === "true" && !ready) {
     // SECURITY: generic message to the client; the operator sees the reason in the log (no secrets).
-    console.error("[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_ADMIN_KEY and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE");
+    console.error("[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_KEY_ISSUER_KEY (or GATEWAY_ADMIN_KEY) and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE");
     throw new ApiError(503, "Gateway credentials are not configured", "gateway_credentials_unconfigured");
   }
   return ready;
@@ -65,13 +68,21 @@ function desiredCap(userId: string): number | null {
   return l.unlimited || l.monthlyTokenCap === null ? null : l.monthlyTokenCap;
 }
 
+/**
+ * The key that issues and revokes per-user keys: the key_issuer key when configured, else the admin key.
+ * SECURITY: prefers the narrower credential (NIST AC-6); both stay server-side (CWE-522).
+ */
+function issuingKey(): string {
+  return config.gatewayKeyIssuerKey || config.gatewayAdminKey;
+}
+
 /** Calls the gateway admin API. Upstream bodies are never reflected to clients (CWE-209). */
 async function adminCall(method: "POST" | "DELETE", path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
   let res: Response;
   try {
     res = await fetch(`${config.gatewayUrl}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${config.gatewayAdminKey}`, ...(body ? { "content-type": "application/json" } : {}) },
+      headers: { Authorization: `Bearer ${issuingKey()}`, ...(body ? { "content-type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(ADMIN_TIMEOUT_MS),
     });
@@ -177,7 +188,8 @@ let sweeping: Promise<void> | null = null;
 export function processRevocations(force = false): Promise<void> {
   if (sweeping) return sweeping;
   if (!force && Date.now() - lastSweep < 5_000) return Promise.resolve();
-  if (config.gatewayUrl === "" || config.gatewayAdminKey === "") return Promise.resolve();
+  // The same issuing key as for creating keys (key_issuer key, else admin key).
+  if (config.gatewayUrl === "" || issuingKey() === "") return Promise.resolve();
   lastSweep = Date.now();
   sweeping = (async () => {
     const due = all<Revocation>(

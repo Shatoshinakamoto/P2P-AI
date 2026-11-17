@@ -1051,6 +1051,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091232Z_desktop_e58ac0e,2026-11-17T09:12:32Z,desktop,e58ac0e,567,cloud container,pass,17,0,0,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)"
 2026-11-17_091233Z_gateway_7435590,2026-11-17T09:12:33Z,gateway,7435590,claude/project-thread-xj1lbo,cloud container,fail,0,2,0,"Go gateway module, full test suite with account tokens (Go 1.27.4)"
 2026-11-17_091310Z_node-python_5bb4573,2026-11-17T09:13:10Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with workspace tools (tools_v1)
+2026-11-17_091317Z_gateway_36a3944,2026-11-17T09:13:17Z,gateway,36a3944,claude/project-thread-1x3ij1,cloud container,pass,5,0,0,Go gateway full test suite with the key_issuer role
+2026-11-17_091321Z_web_36a3944,2026-11-17T09:13:21Z,web,36a3944,claude/project-thread-1x3ij1,cloud container,pass,,,,Web unit tests with GATEWAY_KEY_ISSUER_KEY
 2026-11-17_091524Z_gateway_babbfc1,2026-11-17T09:15:24Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full suite after the schema fix (Go 1.27.4)"
 2026-11-17_091608Z_node-python_5bb4573,2026-11-17T09:16:08Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,Python node tools_v1 + delta against the real Go gateway
 2026-11-17_091615Z_node-python_5bb4573,2026-11-17T09:16:15Z,node-python,5bb4573,claude/project-thread-c44h2m,cloud container,pass,,,,"Python node delta against the real Go gateway (no tools, regression)"
@@ -1062,3 +1064,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
 2026-11-17_124556Z_tandemforge_1f81834,2026-11-17T12:45:56Z,tandemforge,1f81834,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
+2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
