@@ -851,3 +851,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_020432Z_tandemforge_2341627,2026-11-17T02:04:32Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"P2P-AI node page UI flow (Playwright, real backend, fresh node folder)"
 2026-11-17_020441Z_tandemforge_2341627,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on the host runner and node code
 2026-11-17_020441Z_tandemforge_2341627-2,2026-11-17T02:04:41Z,tandemforge,2341627,tandemforge:claude/project-thread-c44h2m,cloud container,pass,,,,"Semgrep (p/python, p/security-audit) on the host runner and node code"
+2026-11-17_025908Z_docs_4e61a2b,2026-11-17T02:59:08Z,docs,4e61a2b,claude/project-thread-dfop2y,cloud container,pass,,,,Link check of the agentic IDE plan page

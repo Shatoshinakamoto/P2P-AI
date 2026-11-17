@@ -8,7 +8,7 @@ Requested by Pheonix on 2026-11-17. Nothing is built; four decisions are pending
   gateways, TandemForge reach through gateways, threat model, phases I0-I6 and decisions D1-D4. Linked from `docs/README.md`.
 
 ### Test evidence
-- Link check of the new page: see the HistoryTest run named in the PR.
+- Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing).
 
 ## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
 
