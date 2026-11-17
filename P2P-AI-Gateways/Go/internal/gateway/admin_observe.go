@@ -48,7 +48,10 @@ const (
 	auditPathMax    = 120 // longest path stored (the path of a refused request is client text)
 	usageHours      = 168 // 7 days of hourly buckets
 	usageKeysPerHr  = 64  // distinct keys per bucket before the rest count as "other"
-	adminAllowMax   = 32  // most entries in GATEWAY_ADMIN_ALLOW_CIDRS
+	// usageModelsPerHr: distinct models per bucket before the rest count as "other" (top models on the desktop app's
+	// Gateway overview, ported from the website, 2026-11-17). SECURITY: bounds memory and Redis fields (CWE-400).
+	usageModelsPerHr = 32
+	adminAllowMax    = 32 // most entries in GATEWAY_ADMIN_ALLOW_CIDRS
 )
 
 // auditEvent is one audit record.
@@ -145,22 +148,40 @@ type usageHistory struct {
 type usageBucket struct {
 	tokens, requests int64
 	byKey            map[string]int64
+	byModel          map[string]int64 // nil until a request names a model
 }
 
 func newUsageHistory() *usageHistory { return &usageHistory{buckets: map[int64]*usageBucket{}} }
 
-// addTo counts tokens of key id in b, folding keys past the per-bucket limit into "other".
-func addTo(b *usageBucket, id string, tokens int) {
+// addTo counts tokens of key id (and of model, when not empty) in b, folding keys and models past the per-bucket
+// limits into "other".
+func addTo(b *usageBucket, id, model string, tokens int) {
 	b.tokens += int64(tokens)
 	b.requests++
 	if _, known := b.byKey[id]; !known && len(b.byKey) >= usageKeysPerHr {
 		id = "other"
 	}
 	b.byKey[id] += int64(tokens)
+	if model == "" {
+		return
+	}
+	// SECURITY: the model name comes from the request; only a well-formed name is kept, anything else counts as
+	// "other", so no odd text reaches the admin view, the history file or Redis (CWE-20, CWE-117).
+	if !explainModelRe.MatchString(model) {
+		model = "other"
+	}
+	if b.byModel == nil {
+		b.byModel = map[string]int64{}
+	}
+	if _, known := b.byModel[model]; !known && len(b.byModel) >= usageModelsPerHr {
+		model = "other"
+	}
+	b.byModel[model] += int64(tokens)
 }
 
-// add counts one finished request of key id that used tokens tokens. Safe on a nil receiver.
-func (h *usageHistory) add(id string, tokens int) {
+// add counts one finished request of key id for model (may be empty) that used tokens tokens. Safe on a nil
+// receiver.
+func (h *usageHistory) add(id, model string, tokens int) {
 	if h == nil {
 		return
 	}
@@ -178,7 +199,7 @@ func (h *usageHistory) add(id string, tokens int) {
 			}
 		}
 	}
-	addTo(b, id, tokens)
+	addTo(b, id, model, tokens)
 	if h.collect.Load() {
 		if h.pending == nil {
 			h.pending = map[int64]*usageBucket{}
@@ -188,7 +209,7 @@ func (h *usageHistory) add(id string, tokens int) {
 			p = &usageBucket{byKey: map[string]int64{}}
 			h.pending[hour] = p
 		}
-		addTo(p, id, tokens)
+		addTo(p, id, model, tokens)
 	}
 }
 
@@ -219,6 +240,20 @@ func (h *usageHistory) restorePending(old map[int64]*usageBucket) {
 		for k, v := range b.byKey {
 			p.byKey[k] += v
 		}
+		mergeModels(p, b.byModel)
+	}
+}
+
+// mergeModels adds the per-model totals of from into b.
+func mergeModels(b *usageBucket, from map[string]int64) {
+	if len(from) == 0 {
+		return
+	}
+	if b.byModel == nil {
+		b.byModel = map[string]int64{}
+	}
+	for m, v := range from {
+		b.byModel[m] += v
 	}
 }
 
@@ -237,7 +272,7 @@ func buildUsageView(hours int, buckets map[int64]*usageBucket, replicaOnly bool)
 	}
 	now := time.Now().Unix() / 3600 * 3600
 	rows := make([]Map, 0, hours)
-	perKey := map[string]int64{}
+	perKey, perModel := map[string]int64{}, map[string]int64{}
 	for i := hours - 1; i >= 0; i-- {
 		t := now - int64(i)*3600
 		tok, req := int64(0), int64(0)
@@ -246,22 +281,32 @@ func buildUsageView(hours int, buckets map[int64]*usageBucket, replicaOnly bool)
 			for k, v := range b.byKey {
 				perKey[k] += v
 			}
+			for m, v := range b.byModel {
+				perModel[m] += v
+			}
 		}
 		rows = append(rows, Map{"start": t, "tokens": tok, "requests": req})
 	}
-	top := make([]Map, 0, len(perKey))
-	for k, v := range perKey {
-		top = append(top, Map{"key_id": k, "tokens": v})
+	return Map{"bucket_s": 3600, "buckets": rows, "top_keys": topTen(perKey, "key_id"),
+		"top_models": topTen(perModel, "model"), "replica_only": replicaOnly}
+}
+
+// topTen lists the ten names with the most tokens, most first, as {field: name, "tokens": n}.
+func topTen(per map[string]int64, field string) []Map {
+	top := make([]Map, 0, len(per))
+	for k, v := range per {
+		top = append(top, Map{field: k, "tokens": v})
 	}
-	for i := 1; i < len(top); i++ { // few entries: insertion sort, most tokens first
-		for j := i; j > 0 && top[j]["tokens"].(int64) > top[j-1]["tokens"].(int64); j-- {
+	for i := 1; i < len(top); i++ { // few entries: insertion sort, most tokens first, then by name (stable output)
+		for j := i; j > 0 && (top[j]["tokens"].(int64) > top[j-1]["tokens"].(int64) ||
+			(top[j]["tokens"].(int64) == top[j-1]["tokens"].(int64) && top[j][field].(string) < top[j-1][field].(string))); j-- {
 			top[j], top[j-1] = top[j-1], top[j]
 		}
 	}
 	if len(top) > 10 {
 		top = top[:10]
 	}
-	return Map{"bucket_s": 3600, "buckets": rows, "top_keys": top, "replica_only": replicaOnly}
+	return top
 }
 
 // parseAdminAllow turns GATEWAY_ADMIN_ALLOW_CIDRS entries (CIDR blocks or single addresses) into prefixes.
@@ -320,6 +365,7 @@ type usageRow struct {
 	Tokens   int64            `json:"tokens"`
 	Requests int64            `json:"requests"`
 	ByKey    map[string]int64 `json:"by_key"`
+	ByModel  map[string]int64 `json:"by_model,omitempty"` // since 2026-11-17; older files have none
 }
 
 const adminHistoryMaxBytes = 8 << 20 // larger files are ignored (CWE-770)
@@ -372,8 +418,16 @@ func (g *Gateway) loadAdminHistory() {
 	h := g.usageHist
 	h.mu.Lock()
 	for t, r := range f.Usage {
-		if t%3600 == 0 && t >= now-int64(usageHours)*3600 && t <= now && len(r.ByKey) <= usageKeysPerHr+1 {
-			h.buckets[t] = &usageBucket{tokens: r.Tokens, requests: r.Requests, byKey: r.ByKey}
+		if t%3600 == 0 && t >= now-int64(usageHours)*3600 && t <= now && len(r.ByKey) <= usageKeysPerHr+1 &&
+			len(r.ByModel) <= usageModelsPerHr+1 {
+			// SECURITY: the file is ours, but a damaged or edited one must not put odd names in the view (CWE-20).
+			byModel := map[string]int64{}
+			for m, v := range r.ByModel {
+				if (m == "other" || explainModelRe.MatchString(m)) && v >= 0 {
+					byModel[m] = v
+				}
+			}
+			h.buckets[t] = &usageBucket{tokens: r.Tokens, requests: r.Requests, byKey: r.ByKey, byModel: byModel}
 		}
 	}
 	h.mu.Unlock()
@@ -419,7 +473,14 @@ func (g *Gateway) saveAdminHistory() {
 		for k, v := range b.byKey {
 			by[k] = v
 		}
-		f.Usage[t] = usageRow{Tokens: b.tokens, Requests: b.requests, ByKey: by}
+		var bm map[string]int64
+		if len(b.byModel) > 0 {
+			bm = make(map[string]int64, len(b.byModel))
+			for m, v := range b.byModel {
+				bm[m] = v
+			}
+		}
+		f.Usage[t] = usageRow{Tokens: b.tokens, Requests: b.requests, ByKey: by, ByModel: bm}
 	}
 	g.usageHist.mu.Unlock()
 	b, err := json.Marshal(f)

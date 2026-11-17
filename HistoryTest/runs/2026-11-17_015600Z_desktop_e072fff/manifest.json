@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "984aa6d412f5b544f7d6265ec9cde4d9e705c32b204685dc9d34972fa70653b1",
+   "size": 1578
+  },
+  "command.txt": {
+   "sha256": "316076733fec661dae2e232bc5fb55858a32227c0e826fa17770fa2a168390e6",
+   "size": 42
+  },
+  "environment.md": {
+   "sha256": "6fc037cf819d2f05ad25bfcf1fcb163c4756d96e6cbd5e8a5ddd5b77f5ee8cb2",
+   "size": 128
+  },
+  "logs/dk12/dk12.txt": {
+   "sha256": "928352095ee2960419d944e3e764fbf84314041c0163c638325454f780b7d98d",
+   "size": 38272
+  },
+  "results/summary.txt": {
+   "sha256": "5e16f4c6c6ad79a9cb3eae7055dfcab4e5a5fa6bd794555693d57aecb110c154",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89104893457c88a7f332078f1a19867f42472205990ab2ff5cac8f6e0ad2d6a9",
+  "run_id": "2026-11-17_021745Z_desktop_d7f1d7f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T02:23:55Z",
+  "commit": "e072fff8",
+  "count_unit": "",
+  "date_utc": "2026-11-17T01:56:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_015600Z_desktop_e072fff",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 51,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC build dk12: the window-check fixes (Windows, release exe)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

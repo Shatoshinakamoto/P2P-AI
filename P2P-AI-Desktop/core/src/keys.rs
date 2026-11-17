@@ -10,6 +10,7 @@
 //! | [`list`] | `GET /v1/admin/keys` and `GET /v1/admin/usage`, joined by key id |
 //! | [`create`] | `POST /v1/admin/keys` `{name, role: "user", monthly_token_cap?, min_trust?}` |
 //! | [`delete`] | `DELETE /v1/admin/keys/{id}` |
+//! | [`update`] | `PATCH /v1/admin/keys/{id}` `{monthly_token_cap, min_trust}` (Go gateway, since 2026-11-17) |
 //!
 //! Inputs and trust boundaries: the key name, monthly cap, trust level and key id come from the webview (untrusted,
 //! allow-listed here before any request); the gateway's answers are parsed into fixed types and bounded.
@@ -102,6 +103,26 @@ pub fn create_body(
         b["min_trust"] = json!(t);
     }
     Ok(b.to_string())
+}
+
+/// The JSON body that changes a user key's limits. `cap` None means the gateway's default cap; `trust` "" its default
+/// level. Both fields are always sent, so the key ends up exactly as the form shows it.
+///
+/// SECURITY: the same allow-lists as [`create_body`]; nothing else (role, models) can be sent (CWE-20, CWE-915).
+pub fn update_body(cap: Option<i64>, trust: &str) -> Result<String, AdminError> {
+    if let Some(c) = cap {
+        if !(0..=MAX_CAP).contains(&c) {
+            return Err(AdminError::Invalid(
+                "the monthly token cap must be a whole number from 0 up",
+            ));
+        }
+    }
+    if !trust.is_empty() && !TRUST_LEVELS.contains(&trust) {
+        return Err(AdminError::Invalid(
+            "the trust level must be private, trusted or public",
+        ));
+    }
+    Ok(json!({ "monthly_token_cap": cap, "min_trust": trust }).to_string())
 }
 
 fn clean(s: &str, n: usize) -> String {
@@ -238,6 +259,28 @@ pub fn create(
     })
 }
 
+/// Changes a user key's monthly token cap and lowest node trust level in place; its secret and usage stay.
+///
+/// Security: only ids of keys the gateway made (`k` and 10 hex, never `admin-root`) are sent (CWE-20); the gateway
+/// refuses admin keys too (NIST AC-6). A 404 or 405 from a gateway without the route is reported plainly.
+pub fn update(a: &Admin, id: &str, cap: Option<i64>, trust: &str) -> Result<(), AdminError> {
+    if !key_id_ok(id) {
+        return Err(AdminError::Invalid(
+            "that key cannot be changed from the app",
+        ));
+    }
+    let body = update_body(cap, trust)?;
+    a.send("PATCH", &format!("/v1/admin/keys/{id}"), Some(body))
+        .map(|_| ())
+        .map_err(|e| match e {
+            AdminError::Status(404) | AdminError::Status(405) => AdminError::Invalid(
+                "this gateway cannot change a key's limits yet (needs the Go gateway from 2026-11-17 or later), or the key is gone",
+            ),
+            AdminError::Status(400) => AdminError::Invalid("the gateway refused those limits"),
+            other => other,
+        })
+}
+
 /// Deletes a key; its owner's requests fail at once. The gateway keeps the key's data (projects, files) for the
 /// operator to move or purge with the admin API.
 pub fn delete(a: &Admin, id: &str) -> Result<(), AdminError> {
@@ -252,4 +295,25 @@ pub fn delete(a: &Admin, id: &str) -> Result<(), AdminError> {
             AdminError::Status(404) => AdminError::Invalid("that key does not exist any more"),
             other => other,
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn update_body_is_allow_listed() {
+        assert_eq!(
+            update_body(Some(500), "private").unwrap(),
+            r#"{"min_trust":"private","monthly_token_cap":500}"#
+        );
+        assert_eq!(
+            update_body(None, "").unwrap(),
+            r#"{"min_trust":"","monthly_token_cap":null}"#
+        );
+        assert!(update_body(Some(-1), "").is_err());
+        assert!(update_body(Some(MAX_CAP + 1), "").is_err());
+        assert!(update_body(None, "everyone").is_err());
+        assert!(update_body(None, "admin").is_err());
+    }
 }

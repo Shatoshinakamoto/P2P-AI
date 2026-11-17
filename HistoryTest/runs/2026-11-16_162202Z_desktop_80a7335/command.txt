@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c set -euo pipefail; npm ci --no-fund; npm run check; npm test; npm run build 2>&1 | grep -v MODULE_LEVEL_DIRECTIVE; npm audit; npm audit --omit=dev --audit-level=high

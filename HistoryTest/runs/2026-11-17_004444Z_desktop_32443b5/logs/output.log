@@ -1,0 +1,103 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-ecbc0a323f926196)
+
+running 16 tests
+test insight::tests::explain_body_checks_values ... ok
+test insight::tests::experimental_with_and_without_self_training ... ok
+test insight::tests::explain_parses_scores_and_reasons ... ok
+test insight::tests::model_and_setting_names_are_allow_listed ... ok
+test insight::tests::missions_parse_and_sort_states ... ok
+test insight::tests::federation_parts_are_optional ... ok
+test insight::tests::off_maps_missing_features ... ok
+test keys::tests::update_body_is_allow_listed ... ok
+test observe::tests::a_404_names_an_older_gateway ... ok
+test insight::tests::settings_and_checks ... ok
+test observe::tests::jobs_and_audit_parse_and_clamp ... ok
+test observe::tests::model_catalog_parses_and_fails_closed ... ok
+test observe::tests::service_names_are_allow_listed ... ok
+test observe::tests::overview_is_bounded_and_fails_closed ... ok
+test observe::tests::ps_reads_lines_and_arrays_and_drops_bad_names ... ok
+test observe::tests::tool_stats_newest_first_and_bounded ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/current_setup.rs (target/debug/deps/current_setup-ce56a12bb03c366c)
+
+running 2 tests
+test edited_or_foreign_files_fail_closed ... ok
+test roles_and_values_come_back ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-37a8db3bc48287b2)
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-c81237e84101d6fc)
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_check.rs (target/debug/deps/host_check-790ff681587fab61)
+
+running 2 tests
+test versions_are_plain_and_short ... ok
+test local_listener_answers_or_not ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/join_file.rs (target/debug/deps/join_file-c8aa8bff09329119)
+
+running 6 tests
+test relay_fields_are_checked ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test utc_times ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/join_issue.rs (target/debug/deps/join_issue-c7ecec52592a9e4e)
+
+running 5 tests
+test pin_matches_openssl ... ok
+test utc_round_trip ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test issues_a_file_the_importer_accepts ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/options_list.rs (target/debug/deps/options_list-d5ebffe362930f2d)
+
+running 9 tests
+test every_opens_option_needs_a_second_confirmation ... ok
+test every_choice_value_becomes_its_flag ... ok
+test bools_numbers_and_requires ... ok
+test force_is_added_only_when_asked ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test options_are_limited_to_their_roles ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s

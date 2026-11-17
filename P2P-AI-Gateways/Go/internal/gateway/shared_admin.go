@@ -121,6 +121,17 @@ func (s *SharedState) AddUsage(deltas map[int64]*usageBucket) error {
 		if err := usageAddLua.Run(ctx, s.c, []string{s.usageHistKey(hour)}, args...).Err(); err != nil {
 			return err
 		}
+		if len(b.byModel) == 0 {
+			continue
+		}
+		// Per-model totals in their own hash (same script, its own cap); its 't' and 'r' fields are not read.
+		margs := []any{b.tokens, b.requests, usageModelsPerHr, int64(usageHistTTL / time.Second)}
+		for m, v := range b.byModel {
+			margs = append(margs, m, v)
+		}
+		if err := usageAddLua.Run(ctx, s.c, []string{s.usageHistKey(hour) + ":m"}, margs...).Err(); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -132,9 +143,11 @@ func (s *SharedState) UsageWindow(hours int) (map[int64]*usageBucket, error) {
 	now := time.Now().Unix() / 3600 * 3600
 	pipe := s.c.Pipeline()
 	cmds := make(map[int64]*redis.MapStringStringCmd, hours)
+	mcmds := make(map[int64]*redis.MapStringStringCmd, hours)
 	for i := 0; i < hours; i++ {
 		t := now - int64(i)*3600
 		cmds[t] = pipe.HGetAll(ctx, s.usageHistKey(t))
+		mcmds[t] = pipe.HGetAll(ctx, s.usageHistKey(t)+":m")
 	}
 	if _, err := pipe.Exec(ctx); err != nil && !errors.Is(err, redis.Nil) {
 		return nil, err
@@ -152,6 +165,18 @@ func (s *SharedState) UsageWindow(hours int) (map[int64]*usageBucket, error) {
 			if id, ok := strings.CutPrefix(f, "k:"); ok {
 				if n, err := strconv.ParseInt(v, 10, 64); err == nil && n >= 0 {
 					b.byKey[clip(id, 64)] = n
+				}
+			}
+		}
+		// SECURITY: model names from Redis are checked like new ones; a bloated hash is skipped (CWE-20, CWE-400).
+		if mm, err := mcmds[t].Result(); err == nil && len(mm) > 0 && len(mm) <= usageModelsPerHr+4 {
+			for f, v := range mm {
+				name, ok := strings.CutPrefix(f, "k:")
+				if !ok || (name != "other" && !explainModelRe.MatchString(name)) {
+					continue
+				}
+				if n, err := strconv.ParseInt(v, 10, 64); err == nil && n >= 0 {
+					mergeModels(b, map[string]int64{name: n})
 				}
 			}
 		}
@@ -183,6 +208,7 @@ func (g *Gateway) usageHistoryView(hours int) Map {
 		for k, v := range p.byKey {
 			b.byKey[k] += v
 		}
+		mergeModels(b, p.byModel)
 	}
 	g.usageHist.mu.Unlock()
 	return buildUsageView(hours, win, false)

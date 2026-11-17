@@ -17,6 +17,9 @@ rem      disables (SAMBA=N in the entry wrapper).
 rem   3. Windows Firewall on for every profile, inbound AND outbound blocked by default, and the Remote Desktop,
 rem      Network Discovery and File and Printer Sharing rule groups off. Groups are named by their resource
 rem      strings, so this works in every display language.
+rem   4a. The Windows toolkits chosen in setup (oem\p2p\install-toolkits.ps1): Git, Python, Node.js, PowerShell 7,
+rem      each checked against its pinned SHA-256 again, installed silently; a failure is logged and the prepare
+rem      step goes on.
 rem   4. The Windows sandbox runner (oem\p2p\setup-runner.ps1): its own standard account with no stored password,
 rem      C:\p2p with access lists, no outbound allow rule but the DHCP client's, one inbound rule for the runner's
 rem      port 7400 from the VM's own subnet only, and the two scheduled tasks that configure and start it at boot
@@ -49,6 +52,11 @@ netsh.exe advfirewall firewall set rule group="@FirewallAPI.dll,-32752" new enab
 echo [p2p] exit code %ERRORLEVEL%
 rem File and Printer Sharing
 netsh.exe advfirewall firewall set rule group="@FirewallAPI.dll,-28502" new enable=No
+echo [p2p] exit code %ERRORLEVEL%
+
+echo [p2p] 4a. Windows toolkits chosen in setup (none unless chosen)
+rem SECURITY: each installer is checked against its pinned SHA-256 again before it runs (docs/files/windows-toolkits-lock.md).
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\OEM\p2p\install-toolkits.ps1"
 echo [p2p] exit code %ERRORLEVEL%
 
 echo [p2p] 4. Windows sandbox runner

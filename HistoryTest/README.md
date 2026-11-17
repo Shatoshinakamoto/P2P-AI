@@ -159,11 +159,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 05:17:49 | node-go | `bfb5d13` | pass | [Go node suite with client_access parsing](runs/2026-11-17_051749Z_node-go_bfb5d13/RUN.md) |
 | 2026-11-17 05:16:16 | gateway | `bfb5d13` | pass | [Go gateway suite with client_access settings and advert](runs/2026-11-17_051616Z_gateway_bfb5d13/RUN.md) |
 | 2026-11-17 05:16:15 | protocol | `bfb5d13` | pass | [Protocol library with client_access vectors](runs/2026-11-17_051615Z_protocol_bfb5d13/RUN.md) |
+| 2026-11-17 05:11:27 | docs | `7266343` | pass | [Link check of the IDE plan, DECISIONS and docs index after merging main](runs/2026-11-17_051127Z_docs_7266343/RUN.md) |
+| 2026-11-17 05:06:41 | desktop | `d84ca87` | pass | [Post-merge check before merging PR #512, without the Python step](runs/2026-11-17_050641Z_desktop_d84ca87/RUN.md) |
+| 2026-11-17 05:06:20 | desktop | `d84ca87` | fail | [Post-merge check before merging PR #512 (main merged in)](runs/2026-11-17_050620Z_desktop_d84ca87/RUN.md) |
 | 2026-11-17 04:43:13 | tandemforge | `686cee9` | pass | [Desktop type check after the copies setting](runs/2026-11-17_044313Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:43:09 | tandemforge | `686cee9` | fail | [Semgrep on the phase 5b TandemForge files](runs/2026-11-17_044309Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:43:08 | tandemforge | `686cee9` | fail | [Bandit on the phase 5b TandemForge files](runs/2026-11-17_044308Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:41:36 | tandemforge | `686cee9` | pass | [TandemForge Python suite with workspace snapshots and the copies setting](runs/2026-11-17_044136Z_tandemforge_686cee9/RUN.md) |
 | 2026-11-17 04:41:32 | tandemforge | `686cee9` | pass | [Project copies end to end: mock gateway, embedded node, host runner (host-os)](runs/2026-11-17_044132Z_tandemforge_686cee9/RUN.md) |
+| 2026-11-17 04:33:50 | docs | `c64d52c` | pass | [Link check of the IDE plan, ADR-029 and docs index after the answers](runs/2026-11-17_043350Z_docs_c64d52c/RUN.md) |
 | 2026-11-17 04:33:45 | node-python | `9465a2d` | pass | [Semgrep on the Python node's changed files](runs/2026-11-17_043345Z_node-python_9465a2d/RUN.md) |
 | 2026-11-17 04:33:44 | node-python | `9465a2d` | pass | [Bandit on the Python node's changed files](runs/2026-11-17_043344Z_node-python_9465a2d/RUN.md) |
 | 2026-11-17 04:29:49 | node-python | `9465a2d` | pass | [Python node test suite with project copies and snapshots](runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md) |
@@ -176,44 +180,91 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 03:39:23 | tandemforge | `06bc376` | pass | [Desktop app type check after the session setting](runs/2026-11-17_033923Z_tandemforge_06bc376/RUN.md) |
 | 2026-11-17 03:38:07 | tandemforge | `58d14a6` | pass | [Process sessions end to end through the embedded P2P-AI node (host-os, as an ordinary user)](runs/2026-11-17_033807Z_tandemforge_58d14a6/RUN.md) |
 | 2026-11-17 03:37:35 | tandemforge | `e2874b5` | invalid | [INVALID (Mislabelled and not a test of the intended code: the commit field is the P2P-AI commit e2874b5, not a TandemForge commit, because the step that committed the TandemForge change did not run (a](runs/2026-11-17_033735Z_tandemforge_e2874b5/RUN.md) |
+| 2026-11-17 03:32:52 | desktop | `3cf6514` | pass | [Desktop core pull_model against a live Go gateway (TLS, fake slow Ollama)](runs/2026-11-17_033252Z_desktop_3cf6514/RUN.md) |
 | 2026-11-17 03:32:18 | node-python | `7f7e526` | pass | [Python node suite with session forwarding](runs/2026-11-17_033218Z_node-python_7f7e526/RUN.md) |
+| 2026-11-17 03:31:48 | desktop | `3cf6514` | pass | [Desktop app: Load a model on nodes (admin port step 2), core + app + UI smoke (rerun after fmt)](runs/2026-11-17_033148Z_desktop_3cf6514/RUN.md) |
+| 2026-11-17 03:31:23 | desktop | `3064ea8` | invalid | [INVALID (cargo fmt --check failed (control.rs test and pull_live.rs not formatted), so the && chain skipped clippy and the core tests; the recorder saw exit 0 from the last command and the verdict pas](runs/2026-11-17_033123Z_desktop_3064ea8/RUN.md) |
+| 2026-11-17 03:22:16 | desktop | `5c6ee41` | pass | [Desktop core and view after top models](runs/2026-11-17_032216Z_desktop_5c6ee41/RUN.md) |
+| 2026-11-17 03:20:41 | gateway | `5c6ee41` | pass | [Go gateway suite with per-model usage history (top_models)](runs/2026-11-17_032041Z_gateway_5c6ee41/RUN.md) |
 | 2026-11-17 03:20:31 | tandemforge | `1378d00` | pass | [semgrep on the host runner with the macOS adapter](runs/2026-11-17_032031Z_tandemforge_1378d00/RUN.md) |
 | 2026-11-17 03:20:30 | tandemforge | `1378d00` | fail | [bandit on the host runner with the macOS adapter](runs/2026-11-17_032030Z_tandemforge_1378d00/RUN.md) |
 | 2026-11-17 03:20:01 | tandemforge | `1378d00` | pass | [TandemForge host-runner tests as an ordinary user (macOS adapter change)](runs/2026-11-17_032001Z_tandemforge_1378d00/RUN.md) |
 | 2026-11-17 03:18:55 | tandemforge | `1378d00` | pass | [TandemForge full Python suite with the macOS sandbox adapter](runs/2026-11-17_031855Z_tandemforge_1378d00/RUN.md) |
+| 2026-11-17 03:14:00 | volunteer | `e6f6814` | pass | [PC dk18: Windows toolkits stage build, all four downloaded and hash-checked](runs/2026-11-17_031400Z_volunteer_e6f6814/RUN.md) |
+| 2026-11-17 03:13:05 | desktop | `5273a22` | pass | [Rebalance and node states: core tests, clippy, view tests, UI smoke](runs/2026-11-17_031305Z_desktop_5273a22/RUN.md) |
 | 2026-11-17 03:11:11 | tandemforge | `f940b5a` | pass | [semgrep on the host runner with the Windows adapter](runs/2026-11-17_031111Z_tandemforge_f940b5a/RUN.md) |
 | 2026-11-17 03:11:09 | tandemforge | `f940b5a` | fail | [bandit on the host runner with the Windows adapter](runs/2026-11-17_031109Z_tandemforge_f940b5a/RUN.md) |
 | 2026-11-17 03:10:25 | tandemforge | `f940b5a` | pass | [TandemForge host-runner tests as an ordinary user (Windows adapter change)](runs/2026-11-17_031025Z_tandemforge_f940b5a/RUN.md) |
+| 2026-11-17 03:10:00 | desktop | `ceb78be` | pass | [PC dk17: desktop app build (Linux list, toolkits, Select all, live logs, website option)](runs/2026-11-17_031000Z_desktop_ceb78be/RUN.md) |
+| 2026-11-17 03:09:30 | volunteer | `ceb78be` | fail | [PC dk17: Windows toolkits stage build (found a bug)](runs/2026-11-17_030930Z_volunteer_ceb78be/RUN.md) |
 | 2026-11-17 03:09:11 | tandemforge | `f940b5a` | pass | [TandemForge full Python suite with the Windows sandbox adapter](runs/2026-11-17_030911Z_tandemforge_f940b5a/RUN.md) |
+| 2026-11-17 03:08:30 | volunteer | `ceb78be` | pass | [PC dk17: website overlay after the profile fix](runs/2026-11-17_030830Z_volunteer_ceb78be/RUN.md) |
+| 2026-11-17 03:06:00 | volunteer | `9a7ed61` | pass | [Website overlay keeps the Compose project valid under setup's probe profile](runs/2026-11-17_030600Z_volunteer_9a7ed61/RUN.md) |
+| 2026-11-17 03:04:24 | desktop | `16e1629` | pass | [Desktop view: model tests, type check, build, UI smoke with Select all](runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) |
+| 2026-11-17 03:04:23 | volunteer | `16e1629` | pass | [fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused](runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) |
+| 2026-11-17 03:04:19 | volunteer | `16e1629` | pass | [Windows toolkits: setup flags, fetch-toolkits refusals, lock shape, options check](runs/2026-11-17_030419Z_volunteer_16e1629/RUN.md) |
+| 2026-11-17 02:59:08 | docs | `4e61a2b` | pass | [Link check of the agentic IDE plan page](runs/2026-11-17_025908Z_docs_4e61a2b/RUN.md) |
+| 2026-11-17 02:48:27 | volunteer | `a9dd70e` | partial | [PC dk16: website overlay for real (Gateway role, --website)](runs/2026-11-17_024827Z_volunteer_a9dd70e/RUN.md) |
+| 2026-11-17 02:42:01 | web | `a9dd70e` | pass | [Web secret-file config tests](runs/2026-11-17_024201Z_web_a9dd70e/RUN.md) |
+| 2026-11-17 02:41:51 | desktop | `a9dd70e` | pass | [Desktop core tests and UI smoke after live logs and Linux list](runs/2026-11-17_024151Z_desktop_a9dd70e/RUN.md) |
+| 2026-11-17 02:41:49 | volunteer | `a9dd70e` | pass | [Linux list, Website overlay: options check, setup tests, Dockerfile pins](runs/2026-11-17_024149Z_volunteer_a9dd70e/RUN.md) |
+| 2026-11-17 02:22:00 | desktop | `d7f1d7f` | pass | [PC window check: save a gateway setting, Start, the running gateway gets it](runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md) |
+| 2026-11-17 02:17:45 | desktop | `d7f1d7f` | pass | [Desktop core with validate overlay and removals checked](runs/2026-11-17_021745Z_desktop_d7f1d7f/RUN.md) |
+| 2026-11-17 02:16:06 | gateway | `d7f1d7f` | pass | [Go gateway suite with validate overlay mode](runs/2026-11-17_021606Z_gateway_d7f1d7f/RUN.md) |
+| 2026-11-17 02:15:45 | desktop | `d7f1d7f` | pass | [PC build dk14: validate overlay fix, test gateway image rebuilt (Windows, release exe)](runs/2026-11-17_021545Z_desktop_d7f1d7f/RUN.md) |
+| 2026-11-17 02:05:00 | desktop | `c226d6f` | pass | [PC build dk13: Agent runs and saving gateway settings (Windows, release exe)](runs/2026-11-17_020500Z_desktop_c226d6f/RUN.md) |
+| 2026-11-17 02:04:46 | volunteer | `c226d6f` | pass | [compose.yml loads gateway-settings.env and keeps its own settings on top](runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md) |
 | 2026-11-17 02:04:41 | tandemforge | `2341627` | pass | [Semgrep (p/python, p/security-audit) on the host runner and node code](runs/2026-11-17_020441Z_tandemforge_2341627-2/RUN.md) |
 | 2026-11-17 02:04:41 | tandemforge | `2341627` | fail | [Bandit on the host runner and node code](runs/2026-11-17_020441Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 02:04:32 | tandemforge | `2341627` | pass | [P2P-AI node page UI flow (Playwright, real backend, fresh node folder)](runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 02:03:30 | tandemforge | `2341627` | pass | [Desktop UI smoke test, all 16 pages incl. P2P-AI node](runs/2026-11-17_020330Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 02:03:29 | tandemforge | `2341627` | invalid | [INVALID (Harness state, not the product: the backend's node folder still held the policy saved by an earlier manual run of the same script, so the script's 'add a command' step found two rows (strict-](runs/2026-11-17_020329Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 02:03:09 | tandemforge | `2341627` | pass | [Host runner and escape tests as an unprivileged user (private /dev/shm)](runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 02:02:45 | gateway | `c226d6f` | pass | [Go gateway suite with the admin-wide agent run list (GET /v1/admin/agents/runs)](runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md) |
+| 2026-11-17 02:02:24 | desktop | `c226d6f` | pass | [Desktop view: tests, build, audit and UI smoke with Save to this setup and Agent runs](runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md) |
+| 2026-11-17 02:02:03 | desktop | `c226d6f` | pass | [Desktop core: fmt, clippy and Rust tests with saved gateway settings (gwsettings) and Agent runs](runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md) |
 | 2026-11-17 02:01:45 | tandemforge | `2341627` | pass | [TandemForge full Python suite after the private /dev/shm fix](runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 01:56:00 | desktop | `e072fff` | pass | [PC build dk12: the window-check fixes (Windows, release exe)](runs/2026-11-17_015600Z_desktop_e072fff/RUN.md) |
+| 2026-11-17 01:37:06 | desktop | `02be839` | pass | [UI smoke 32/32 after the fixes from the R2 window check](runs/2026-11-17_013706Z_desktop_02be839/RUN.md) |
+| 2026-11-17 01:33:00 | desktop | `32443b5` | partial | [Desktop app R2: real window check of every R2 page on the PC](runs/2026-11-17_013300Z_desktop_32443b5/RUN.md) |
 | 2026-11-17 00:58:03 | tandemforge | `908285c` | pass | [Host runner end to end through a real P2P-AI gateway (ADR-0006 phase 4)](runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md) |
 | 2026-11-17 00:57:33 | tandemforge | `908285c` | pass | [Host runner tests as an ordinary user: OS sandbox escape tests (ADR-0006 phase 4)](runs/2026-11-17_005733Z_tandemforge_908285c/RUN.md) |
 | 2026-11-17 00:56:13 | tandemforge | `908285c` | pass | [TandemForge suite with the host runner (ADR-0006 phase 4), as root](runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md) |
 | 2026-11-17 00:54:28 | gateway | `078432e` | pass | [Go gateway suite with the host runner switches (ADR-028 phase 4)](runs/2026-11-17_005428Z_gateway_078432e/RUN.md) |
+| 2026-11-17 00:45:54 | desktop | `32443b5` | pass | [Desktop app R2 slice 3 (five new gateway pages): full PC build](runs/2026-11-17_004554Z_desktop_32443b5/RUN.md) |
+| 2026-11-17 00:44:54 | desktop | `32443b5` | pass | [Desktop view tests, build and UI smoke 32/32 with the five new gateway pages (R2 slice 3)](runs/2026-11-17_004454Z_desktop_32443b5/RUN.md) |
+| 2026-11-17 00:44:44 | desktop | `32443b5` | pass | [Desktop core tests and clippy with the insight module (R2 slice 3)](runs/2026-11-17_004444Z_desktop_32443b5/RUN.md) |
+| 2026-11-17 00:28:38 | desktop | `b6434c1` | pass | [Desktop app R2 (all slices so far, main merged): full PC build](runs/2026-11-17_002838Z_desktop_b6434c1/RUN.md) |
+| 2026-11-17 00:25:59 | gateway | `6c76892` | pass | [Go gateway: PATCH /v1/admin/keys/{id} (edit a key's cap and trust), full Go suite](runs/2026-11-17_002559Z_gateway_6c76892/RUN.md) |
+| 2026-11-17 00:25:59 | desktop | `6c76892` | pass | [Desktop app R2: Edit limits on API keys (cloud)](runs/2026-11-17_002559Z_desktop_6c76892/RUN.md) |
 | 2026-11-16 23:56:07 | tandemforge | `d188007` | pass | [TandemForge node behind a real p2preach relay to a NAT-style Go gateway (ADR-0006 phase 3)](runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md) |
 | 2026-11-16 23:54:57 | tandemforge | `d188007` | pass | [TandemForge Python suite with relay join files, p2preach supervision and discovery (ADR-0006 phase 3)](runs/2026-11-16_235457Z_tandemforge_d188007/RUN.md) |
 | 2026-11-16 23:49:40 | node-python | `d26ae89` | pass | [Python node suite with gateway_dial and relays in discovery entries](runs/2026-11-16_234940Z_node-python_d26ae89/RUN.md) |
 | 2026-11-16 23:11:17 | tandemforge | `db3d82b` | pass | [TandemForge inference-only node against a real Go gateway with TLS, pin and approval (ADR-0006 phase 2)](runs/2026-11-16_231117Z_tandemforge_db3d82b/RUN.md) |
 | 2026-11-16 23:10:02 | tandemforge | `db3d82b` | pass | [TandemForge Python suite with the inference-only P2P-AI node (ADR-0006 phase 2)](runs/2026-11-16_231002Z_tandemforge_db3d82b/RUN.md) |
+| 2026-11-16 23:07:02 | desktop | `aa2a4a6` | pass | [Desktop app R2 slice 2: Toolkit calls and Model catalog (cloud)](runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md) |
+| 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: UI smoke test, 26 of 26 (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md) |
+| 2026-11-16 22:57:35 | desktop | `cfaf0c2` | pass | [Desktop app R2: core and view checks (cloud)](runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md) |
 | 2026-11-16 22:56:31 | tandemforge | `f5b9b8e` | pass | [TandemForge chats through a real P2P-AI Go gateway (phase 1 e2e)](runs/2026-11-16_225631Z_tandemforge_f5b9b8e/RUN.md) |
+| 2026-11-16 22:56:03 | desktop | `cfaf0c2` | pass | [Desktop app R2: full PC build, checks and release exe](runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md) |
 | 2026-11-16 22:55:23 | tandemforge | `f5b9b8e` | pass | [TandemForge Python suite with the P2P-AI provider (phase 1)](runs/2026-11-16_225523Z_tandemforge_f5b9b8e/RUN.md) |
 | 2026-11-16 22:24:13 | reach | `1856a21` | pass | [Relay settings in setup.sh, options.json and join files; p2preach keygen (ADR-026)](runs/2026-11-16_222413Z_reach_1856a21/RUN.md) |
 | 2026-11-16 22:24:02 | reach | `1856a21` | pass | [Volunteer gateway set up with setup.sh --relay, reached through a relay by its relay name (ADR-026)](runs/2026-11-16_222402Z_reach_1856a21/RUN.md) |
 | 2026-11-16 16:42:58 | reach | `a211f5d` | pass | [govulncheck of the nodes Go module after p2preach 0.2.0 (ADR-026 phase 1)](runs/2026-11-16_164258Z_reach_a211f5d/RUN.md) |
 | 2026-11-16 16:41:36 | reach | `a211f5d` | fail | [p2preach 0.2.0 relay, serve, dial and the egress relay-name hook (ADR-026 phase 1)](runs/2026-11-16_164136Z_reach_a211f5d/RUN.md) |
 | 2026-11-16 16:41:30 | reach | `a211f5d` | pass | [Relay path in containers (ADR-026 phase 1): egress, relay, gateway agent, verified TLS end to end](runs/2026-11-16_164130Z_reach_a211f5d/RUN.md) |
+| 2026-11-16 16:40:00 | desktop | `93ba9bd` | pass | [Desktop app R1: real window checked on the PC](runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md) |
+| 2026-11-16 16:24:14 | desktop | `93ba9bd` | pass | [Desktop app R1 (React view): full PC build, checks and release exe](runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md) |
 | 2026-11-16 16:23:23 | reach | `130cf66` | pass | [Advert reach field (ADR-026 phase 0b): shared vectors in every parser, full suites](runs/2026-11-16_162323Z_reach_130cf66/RUN.md) |
+| 2026-11-16 16:22:18 | desktop | `80a7335` | pass | [Desktop app R1: UI smoke test under the app CSP (light and dark)](runs/2026-11-16_162218Z_desktop_80a7335/RUN.md) |
+| 2026-11-16 16:22:02 | desktop | `80a7335` | pass | [Desktop app R1: type check, view tests, build, npm audit](runs/2026-11-16_162202Z_desktop_80a7335/RUN.md) |
 | 2026-11-16 16:15:18 | docs | `6b21756` | pass | [Link check of the TandemForge interop design (ADR-028)](runs/2026-11-16_161518Z_docs_6b21756/RUN.md) |
 | 2026-11-16 16:06:06 | reach | `64df4fa` | pass | [govulncheck on p2preach and internal/reach](runs/2026-11-16_160606Z_reach_64df4fa/RUN.md) |
 | 2026-11-16 16:02:52 | reach | `9f4b823` | pass | [p2preach natcheck on the Windows PC against public STUN servers](runs/2026-11-16_160252Z_reach_9f4b823/RUN.md) |
 | 2026-11-16 16:01:24 | reach | `9f4b823` | pass | [p2preach 0.1.0 phase 0a: reach package and command tests, vet, 60 s fuzz of the STUN parser](runs/2026-11-16_160124Z_reach_9f4b823/RUN.md) |
+| 2026-11-16 15:44:08 | docs | `013145c` | pass | [Link check after recording ADR-026](runs/2026-11-16_154408Z_docs_013145c/RUN.md) |
 | 2026-11-16 15:19:04 | reach-design | `66e7b44` | pass | [CVE lookup for quic-go proposed by the NAT traversal design (ADR-026)](runs/2026-11-16_151904Z_reach-design_66e7b44/RUN.md) |
+| 2026-11-16 15:15:49 | docs | `86dc692` | pass | [Link check of the desktop visibility and redesign plan](runs/2026-11-16_151549Z_docs_86dc692/RUN.md) |
 | 2026-11-16 14:49:53 | desktop | `e7d43f8` | pass | [Desktop core and view checks for the host check (cloud)](runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md) |
 | 2026-11-16 14:49:48 | desktop | `e7d43f8` | pass | [Desktop app on Windows: Check this computer shows Docker and Ollama (dk13)](runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md) |
 | 2026-11-16 07:51:55 | desktop | `29da40f` | pass | [Desktop core 26 tests (current_setup new), clippy, fmt; view 9 tests and build](runs/2026-11-16_075155Z_desktop_29da40f/RUN.md) |

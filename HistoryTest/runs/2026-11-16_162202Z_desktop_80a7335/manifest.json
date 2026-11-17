@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "264cec5de3b87974567a730c647821edc2065eda179bcdb3ebe1fd822ebc093a",
+   "size": 1552
+  },
+  "command.txt": {
+   "sha256": "7a32e9ec1654e097dc1b38e3400aa78ae260438720d871be312e05f042d8cc21",
+   "size": 254
+  },
+  "environment.md": {
+   "sha256": "24ceaac5782579e3ec8376659c571a267dc87f193066f844224d732dda75dfd7",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "2a969aa84721a2577f8cc55f9d9404bfae8411068c32742a007adca5e5adc850",
+   "size": 8294
+  },
+  "results/summary.txt": {
+   "sha256": "f39456b5ee719af6fc10f9dc2e9aeb14f6899ff71cf0325fdb822eefe6f1733d",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f907cfec9d8dfa53b926dcdeb3239df53997c33bad27fcb085dfe7d89dcf693",
+  "run_id": "2026-11-16_160606Z_reach_64df4fa"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 512",
+  "collected_utc": "",
+  "commit": "80a73354fd05ed51be04e7acaa4a4fe965bcffba",
+  "count_unit": "packages",
+  "date_utc": "2026-11-16T16:22:02Z",
+  "dirty": false,
+  "duration_s": 6.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_162202Z_desktop_80a7335",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R1: type check, view tests, build, npm audit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

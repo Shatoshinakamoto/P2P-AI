@@ -1,0 +1,33 @@
+
+> p2p-ai-desktop@0.1.0 ui-smoke
+> node tests/ui-smoke.mjs
+
+pass  light: opens on Setup with the host line
+pass  light: Open loads the options list and draws the groups
+pass  light: an option that opens something asks twice; Cancel stops Show command
+pass  light: Set up streams the live log and shows the result
+pass  light: Start streams Docker's lines into the live log (R2)
+pass  light: Status with nothing running says so
+pass  light: role Node shows Join and hides the gateway pages
+pass  light: Gateway: join file, nodes with confirm, hostile name as text
+pass  light: API keys: bad cap refused, make, delete with confirm
+pass  light: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  light: Containers and logs: table, log filter, script text stays text (R2)
+pass  light: Home, planned pages and Settings render
+pass  light: no CSP violations, page errors or remote requests
+pass  dark: opens on Setup with the host line
+pass  dark: Open loads the options list and draws the groups
+pass  dark: an option that opens something asks twice; Cancel stops Show command
+pass  dark: Set up streams the live log and shows the result
+pass  dark: Start streams Docker's lines into the live log (R2)
+pass  dark: Status with nothing running says so
+pass  dark: role Node shows Join and hides the gateway pages
+pass  dark: Gateway: join file, nodes with confirm, hostile name as text
+pass  dark: API keys: bad cap refused, make, delete with confirm
+pass  dark: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  dark: Containers and logs: table, log filter, script text stays text (R2)
+pass  dark: Home, planned pages and Settings render
+pass  dark: no CSP violations, page errors or remote requests
+
+26 passed, 0 failed
+smoke-exit 0

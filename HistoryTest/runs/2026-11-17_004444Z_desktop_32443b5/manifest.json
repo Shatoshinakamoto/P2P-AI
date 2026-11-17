@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5fb905cadc54db539047109e7f00e6825ac1ccbb7e19ed746ec534e9384b158f",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "32f5be1b0e42c82c1968c893ccbb6cfdbf1170b9b148b86c68191e903eb10626",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "cd63ef8d23aff008db11bb6df0a3dd79b129b220d9e3026f1c78512e148f5c54",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "77ff7d4089e46d3c9a49eb69ce16618a3d49a3a8b39839a5ad2d471f61ffb1f4",
+   "size": 4274
+  },
+  "results/summary.txt": {
+   "sha256": "6c4ad3493f7e175e194b0c38429d77645215ef71959f680e9861a336925bc3ff",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a23fb56d320ca472bbc5c8d7a3050a4c100154a9e6bcfef2b2c3956c2cd10c4",
+  "run_id": "2026-11-17_002838Z_desktop_b6434c1"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "",
+  "commit": "32443b5b84651172283f8d5bd3aadb6e3d537243",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:44:44Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_004444Z_desktop_32443b5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 slice 3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests and clippy with the insight module (R2 slice 3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

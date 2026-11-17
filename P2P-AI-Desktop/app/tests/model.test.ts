@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, toRequest, usageText } from "../src/model.ts";
+import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, selectAllIds, toRequest, usageText } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -86,4 +86,22 @@ test("live setup log keeps only the newest lines", () => {
 test("host line says what is missing", () => {
   assert.match(hostText("29.1.0", "0.12.3"), /^Docker 29\.1\.0 is running\. Ollama 0\.12\.3 is on this computer/);
   assert.match(hostText(null, null), /^Docker is not running.*No Ollama answers/);
+});
+
+test("Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark", () => {
+  // The Windows group carries select_all in options.json; its yes/no options are the VM and the four toolkits.
+  assert.deepEqual(selectAllIds(list, "both", "windows").sort(), ["windows", "windows-git", "windows-node", "windows-pwsh", "windows-python"]);
+  // SECURITY: groups without the mark (Advanced, Internet tools) give nothing, so no risky option is ticked at once.
+  assert.deepEqual(selectAllIds(list, "both", "advanced"), []);
+  assert.deepEqual(selectAllIds(list, "both", "web"), []);
+  assert.deepEqual(selectAllIds(list, "both", "no-such-group"), []);
+  // The gateway role has no Windows VM, so nothing to tick there.
+  assert.deepEqual(selectAllIds(list, "gateway", "windows"), []);
+  // After Select all the toolkits are enabled (their requirement on the VM holds) and reach the request.
+  const values: Record<string, boolean> = {};
+  for (const id of selectAllIds(list, "both", "windows")) values[id] = true;
+  const req = toRequest(list, "both", values, new Set(), false);
+  assert.equal(req.values["windows-python"], true);
+  // The VM "opens" something, so it still needs its confirmation before Set up.
+  assert.ok(needsConfirmation(list, values, new Set()).some((o) => o.id === "windows"));
 });

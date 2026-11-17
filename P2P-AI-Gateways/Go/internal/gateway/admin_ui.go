@@ -8,7 +8,11 @@
 //	GET  /v1/admin/audit, /v1/admin/usage/history   audit trail and hourly usage (admin_observe.go)
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
-//	                                            proposed setting set; nothing is applied
+//	                                            proposed setting set; nothing is applied. With
+//	                                            "overlay": true the proposal is laid over this
+//	                                            gateway's own running environment (desktop app)
+//	GET  /v1/admin/agents/runs?limit=           every key's agent runs, newest first (summaries only:
+//	                                            no prompt, result or tool arguments; desktop app G-5)
 //
 // The page also reads routes other files serve (all admin-only, see docs/features/gateway-admin-gui.md):
 // /v1/status (with the build info below), /v1/admin/discovery, /v1/admin/scheduler/explain,
@@ -26,17 +30,22 @@
 //     caching (CWE-79, CWE-1021, ASVS V14.4).
 //   - The config validator accepts only known GATEWAY_* keys with bounded values, enforces the
 //     schema's types and ranges, runs the same parse + rules as start-up, never touches the
-//     file system (no TLS file loads, CWE-22/CWE-200) and never echoes submitted values
-//     (secrets, CWE-532). The page sends placeholders for secrets, not the secrets.
+//     file system for anything the request names (no TLS file loads, CWE-22/CWE-200) and never
+//     echoes submitted values (secrets, CWE-532). The page sends placeholders for secrets, not the
+//     secrets. In overlay mode the base is the gateway's own process environment, with its
+//     GATEWAY_*_FILE secrets resolved exactly as at start-up; those paths come from the operator's
+//     own deployment, never from the request, and no secret is returned.
 //
 // Dependencies: standard library only.
 package gateway
 
 import (
 	"embed"
+	"fmt"
 	"log"
 	"math"
 	"net/http"
+	"os"
 	"regexp"
 	"runtime/debug"
 	"sort"
@@ -157,6 +166,26 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			hours = n
 		}
 		return true, ok(w, g.usageHistoryView(hours))
+	case m == "GET" && p == "/v1/admin/agents/runs":
+		// Every key's agent runs for the operator (desktop app G-5). The per-key route
+		// GET /v1/agents/runs lists only the caller's own runs, so an admin could not see them.
+		// SECURITY: admin only (adminGuard and auth, NIST AC-3); summaries only, never a prompt,
+		// result or tool argument (CWE-200); bounded by limit (CWE-400).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		if g.agents == nil {
+			return true, newErr(404, "agent runs are not enabled on this gateway", "not_found")
+		}
+		limit := 100
+		if v := r.URL.Query().Get("limit"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > agentAdminListMax {
+				return true, newErr(400, fmt.Sprintf("limit must be a whole number from 1 to %d", agentAdminListMax), "invalid_request")
+			}
+			limit = n
+		}
+		return true, ok(w, g.agents.adminView(limit))
 	case m == "GET" && p == "/v1/admin/config/schema":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e
@@ -170,7 +199,17 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 		if e != nil {
 			return true, e
 		}
-		out, e := validateProposedConfig(b)
+		// SECURITY: overlay is opt-in and its base is this process's own environment, never a path
+		// or value from the request (CWE-73); a base that cannot be read fails closed (CWE-636).
+		var base func(string) string
+		if o, _ := b["overlay"].(bool); o {
+			get, err := withSecretFiles(os.Getenv)
+			if err != nil {
+				return true, ok(w, Map{"valid": false, "error": "this gateway's running settings could not be read"})
+			}
+			base = get
+		}
+		out, e := validateProposedConfig(b, base)
 		if e != nil {
 			return true, e
 		}
@@ -504,13 +543,16 @@ const (
 
 // validateProposedConfig checks a proposed setting set without applying it.
 //
-// Body: {"env": {"GATEWAY_KEY": "value", ...}}. Empty values mean "use the default".
+// Body: {"env": {"GATEWAY_KEY": "value", ...}, "overlay"?: bool}. Empty values mean "use the
+// default". base, when not nil, supplies every setting the proposal does not name (overlay mode:
+// "would this gateway still start with these changes?"); a proposed key always wins, also when
+// its value is empty, so a removal is checked as a removal.
 // Returns {"valid": true} or {"valid": false, "error": "<message>", "key": "<GATEWAY_KEY>"}.
 // A malformed body (unknown key, wrong JSON type, oversized value) is a 400 error instead.
 //
 // Security: allow-listed keys and bounded values (CWE-20); the message never includes a
 // submitted value (CWE-532); no file system or network access (CWE-22, CWE-918).
-func validateProposedConfig(b Map) (Map, *apiErr) {
+func validateProposedConfig(b Map, base func(string) string) (Map, *apiErr) {
 	raw, isMap := b["env"].(map[string]any)
 	if !isMap {
 		return nil, newErr(400, "env must be an object of GATEWAY_* strings", "invalid_request")
@@ -543,7 +585,12 @@ func validateProposedConfig(b Map) (Map, *apiErr) {
 		}
 	}
 	// Then the gateway's own parse and rules, exactly as at start-up minus the TLS file load.
-	c, err := parseEnv(func(k string) string { return env[k] })
+	c, err := parseEnv(func(k string) string {
+		if v, named := env[k]; named || base == nil {
+			return v
+		}
+		return base(k)
+	})
 	if err == nil {
 		err = c.validateRules()
 	}

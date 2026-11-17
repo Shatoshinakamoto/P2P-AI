@@ -134,6 +134,76 @@ class Roles(unittest.TestCase):
         self.assertEqual(self.settings()["GATEWAY_EXEC"], "admin")
         self.assertEqual(self.settings()["GATEWAY_WORKSPACE_SYNC"], "true")
 
+    # ---- the website (setup.sh --website; Pheonix's choice 2026-11-17: opt-in, this computer only) ---
+    def test_website_overlay_and_secrets(self) -> None:
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--website",
+                           "--website-admin-email", "admin@example.org")
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.website.yml", s["COMPOSE_FILE"].split(":"))
+        self.assertEqual(s["WEBSITE_ADMIN_EMAIL"], "admin@example.org")
+        key = (self.dir / "secrets" / "website_data_key").read_text()
+        pw = (self.dir / "secrets" / "website_admin_password").read_text()
+        self.assertRegex(key, r"^[A-Za-z0-9_-]{43}$")  # 32 CSPRNG bytes, URL-safe base64
+        self.assertRegex(pw, r"^[A-Za-z0-9_-]{43}$")
+        self.assertNotIn(pw, r.stdout + r.stderr, "the password is never printed")
+        self.assertIn("secrets/website_admin_password", r.stdout)
+        # --force keeps both, so the website's stored keys and first admin still match.
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--website",
+                           "--website-admin-email", "admin@example.org", "--force")
+        self.ok(r)
+        self.assertEqual((self.dir / "secrets" / "website_data_key").read_text(), key)
+        self.assertEqual((self.dir / "secrets" / "website_admin_password").read_text(), pw)
+
+    def test_website_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled"))
+        self.assertNotIn("compose.website.yml", self.settings()["COMPOSE_FILE"])
+        self.assertFalse((self.dir / "secrets" / "website_data_key").exists())
+
+    def test_website_refusals(self) -> None:
+        self.assert_refused(1, "--website")
+        self.assert_refused(1, "--website-admin-email", "a@example.org")
+        self.assert_refused(2, "--website", "--website-admin-email", "not-an-email")
+        self.assert_refused(2, "--website", "--website-admin-email", "a@example.org\nX=1")
+        self.assert_refused(1, *self.remote(), "--website", "--website-admin-email", "a@example.org")
+
+    # ---- Windows toolkits (2026-11-17) -----------------------------------------------------------
+    def test_windows_toolkits_need_windows(self) -> None:
+        for flag in ("--windows-git", "--windows-python", "--windows-node", "--windows-pwsh"):
+            self.assert_refused(1, "--ollama", "bundled", flag)
+
+    def test_fetch_toolkits_refuses_bad_lists(self) -> None:
+        """fetch-toolkits.sh: allow-listed names only, each once, and only names in the lock (CWE-20)."""
+        script = self.dir / "windows" / "fetch-toolkits.sh"
+        lock = self.dir / "windows" / "toolkits.lock"
+        for i, lst in enumerate(["git;id", "git,git", "ruby", "git,python,node,pwsh,git", "GIT", " git"]):
+            r = subprocess.run(["sh", str(script), lst, str(lock), str(self.tmp / f"o{i}")],
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 2, lst + r.stdout + r.stderr)
+        # The output's parent folder may not exist yet, as /out in the image build (PC run dk17).
+        r = subprocess.run(["sh", str(script), "", str(lock), str(self.tmp / "out" / "toolkits")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.tmp / "out" / "toolkits" / "toolkits.lock").read_text(), "")
+        bad = self.tmp / "bad.lock"
+        bad.write_text("git 2.56.1 Git.exe c330 http://example.org/Git.exe\n")
+        r = subprocess.run(["sh", str(script), "git", str(bad), str(self.tmp / "b")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 2, r.stderr)
+
+    def test_toolkits_lock_shape(self) -> None:
+        """Every lock line: a known name, a file name, 64 hex and an https URL whose last part is the file."""
+        import re
+        names = set()
+        for line in (self.dir / "windows" / "toolkits.lock").read_text().splitlines():
+            if not line or line.startswith("#"):
+                continue
+            name, ver, file, sha, url = line.split(" ")
+            self.assertIn(name, {"git", "python", "node", "pwsh"})
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
+            self.assertTrue(url.startswith("https://") and url.endswith("/" + file), url)
+            self.assertIn(ver, file)
+            names.add(name)
+        self.assertEqual(names, {"git", "python", "node", "pwsh"})
+
     # ---- refusals -------------------------------------------------------------------------------
     def assert_refused(self, code: int, *args: str) -> None:
         r = self.run_setup(*args)

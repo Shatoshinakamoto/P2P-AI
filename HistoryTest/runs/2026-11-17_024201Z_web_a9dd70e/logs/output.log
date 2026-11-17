@@ -1,0 +1,9 @@
+
+ RUN  v5.0.5 /home/user/P2P-AI/P2P-AI-Web/TypeScript
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  02:42:01
+   Duration  133ms (import 42%, transform 24%, tests 21%, worker 13%)
+

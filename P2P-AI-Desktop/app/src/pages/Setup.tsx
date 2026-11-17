@@ -1,0 +1,243 @@
+/**
+ * pages/Setup.tsx -- the first page of the app, moved into the new look without changing what it does (phase R1):
+ * the setup folder and Open, the Docker and Ollama line, the join file import (Node), one control per options-list
+ * entry, Replace, Show command, Set up, Start, Stop, Status and the live log.
+ *
+ * Trust boundary: option labels, hints and choices come from deploy/volunteer/options.json after the Rust core
+ * checked it; setup and Docker output comes from Rust, already masked and bounded. Everything is rendered as React
+ * text, never as HTML (CWE-79, ASVS V5.3.3). The person's input is checked again in Rust before setup runs (CWE-20).
+ * Security: an option with `opens` is confirmed twice before Show command or Set up, as before (NIST CM-7); a changed
+ * value must be confirmed again (state.tsx). The live log keeps the newest LIVE_LINES lines only (CWE-400).
+ * Dependencies: react 19.3.1, the app's ui components, model.ts and ipc.ts.
+ */
+import { useEffect, useRef, useState } from "react";
+import * as ipc from "../ipc.ts";
+import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, selectAllIds, toRequest, type OptionDef } from "../model.ts";
+import { liveCompose } from "../live.ts";
+import { useApp } from "../state.tsx";
+import { ROLES, runText, type Role } from "../view.ts";
+import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "../components/ui/index.tsx";
+import { useConfirm } from "../components/ui/confirm.tsx";
+
+/** The Docker and Ollama line, checked when the window opens and on every Open. */
+export function HostLine() {
+  const { host } = useApp();
+  if (!host) return <p className="m-0 text-[13px] text-muted" aria-live="polite">Checking this computer for Docker and Ollama...</p>;
+  return (
+    <p className="m-0 flex items-start gap-2 text-[13px]" aria-live="polite">
+      <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", host.docker ? "bg-ok" : "bg-err")} aria-hidden="true" />
+      <span>{hostText(host.docker, host.ollama)}</span>
+    </p>
+  );
+}
+
+/** Text, number, list, file and secret options: typed freely, stored when the field loses focus. */
+function OptionText({ o, value, disabled, onCommit }: { o: OptionDef; value: string; disabled: boolean; onCommit: (raw: string) => void }) {
+  // A local draft, so trimming (fromInput) never eats a space while the person is still typing.
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <TextInput
+      type={o.type === "number" ? "number" : "text"}
+      min={o.range?.min}
+      max={o.range?.max}
+      value={draft}
+      disabled={disabled}
+      placeholder={o.type === "secret" || o.type === "file" ? "full path of the file" : undefined}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => { if (draft !== value) onCommit(draft); }}
+    />
+  );
+}
+
+function OptionControl({ o }: { o: OptionDef }) {
+  const { list, values, setValue } = useApp();
+  if (!list) return null;
+  const current = effective(o, values);
+  const off = !enabled(list, o, values);
+  const set = (raw: string | boolean) => setValue(o.id, fromInput(o, raw));
+  const tag = o.experimental ? <Badge tone="info">Experimental</Badge> : null;
+  const opens = o.opens && !off && current !== o.default
+    ? <span className="text-xs leading-snug text-warn">Opens: {o.opens} You will be asked to confirm.</span>
+    : null;
+
+  if (o.type === "bool") {
+    return <div className="flex flex-col gap-1"><Checkbox label={o.label} hint={o.hint} checked={current === true} disabled={off} onChange={set} extra={tag} />{opens}</div>;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Field label={<>{o.label}{tag}</>} hint={o.hint}>
+        {o.type === "choice" ? (
+          <Select value={String(current)} disabled={off} onChange={(e) => set(e.target.value)}>
+            {(o.choices ?? []).map((c) => <option key={c.value} value={c.value} title={c.hint}>{c.label}</option>)}
+          </Select>
+        ) : (
+          <OptionText o={o} value={String(current)} disabled={off} onCommit={set} />
+        )}
+      </Field>
+      {opens}
+    </div>
+  );
+}
+
+export function SetupPage() {
+  const app = useApp();
+  const ask = useConfirm();
+  const [joinPath, setJoinPath] = useState("");
+  const logBox = useRef<HTMLPreElement>(null);
+  const dir = app.dir.trim();
+
+  const refreshHost = async () => {
+    const h = await ipc.checkHost();
+    if (h.ok) app.setHost(h.value);
+  };
+
+  const open = async () => {
+    const text = await ipc.loadOptions(dir);
+    if (!text.ok) return app.fail(text.error);
+    let list;
+    try {
+      list = parseList(text.value);
+    } catch (e) {
+      return app.fail(String(e));
+    }
+    app.setList(list);
+    void refreshHost(); // Open checks this computer again (for example after Docker was started)
+    // An existing setup in this folder: show its choices instead of the defaults (read back from .env in Rust, each
+    // value already checked against the options list).
+    const now = await ipc.currentSetup(dir);
+    if (!now.ok) return app.fail(now.error);
+    if (now.value) {
+      const r = now.value.role;
+      // SECURITY: the role picks which controls show; only the three known roles are accepted (CWE-20).
+      if ((ROLES as readonly string[]).includes(r)) app.setRole(r as Role);
+      app.replaceValues(now.value.values);
+      app.say("This folder already has a setup; the form shows its current choices. Change what you need, tick Replace " +
+        "the existing setup files and press Set up." + (r === "node" ? " For a node, import the join file again first." : ""));
+    } else {
+      app.replaceValues({});
+      app.say("Options loaded. Hover over a setting to see what it does.");
+    }
+  };
+
+  const importJoin = async () => {
+    const got = await ipc.importJoin(joinPath.trim());
+    if (!got.ok) return app.fail(got.error);
+    app.mergeValues(got.value);
+    app.say("Join file imported. The token is kept in the app's private folder; you can delete the file you received.");
+  };
+
+  /**
+   * Asks twice for every changed option that opens something.
+   * @returns the confirmed set to send, or null when the person said no
+   */
+  const confirmOpens = async (): Promise<Set<string> | null> => {
+    if (!app.list) return null;
+    const done = new Set(app.confirmed);
+    for (const o of needsConfirmation(app.list, app.values, done)) {
+      const msg = `${o.label}: ${o.opens}`;
+      if (!(await ask({ title: "This choice opens something", body: msg, yes: "Continue" }))) return null;
+      if (!(await ask({ title: "Are you sure?", body: msg, yes: "Yes, open it" }))) return null;
+      done.add(o.id);
+      app.confirm(o.id);
+    }
+    return done;
+  };
+
+  const preview = async () => {
+    const done = await confirmOpens();
+    if (!done || !app.list) return;
+    const args = await ipc.previewCommand(dir, toRequest(app.list, app.role, app.values, done, app.force));
+    if (!args.ok) return app.fail(args.error);
+    app.setLog(["setup.sh", ...args.value].join(" "));
+  };
+
+  /** Keeps the log box on the newest line unless the person scrolled up to read (within 40 px counts as following). */
+  const follow = () => {
+    const box = logBox.current;
+    const at = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (at) requestAnimationFrame(() => { if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; });
+  };
+
+  const run = async () => {
+    const done = await confirmOpens();
+    if (!done || !app.list) return;
+    app.setLog("Setting up. This can take several minutes the first time.");
+    const live = new LiveLog(LIVE_LINES);
+    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, app.force), (line) => {
+      app.setLog(live.push(line));
+      follow();
+    });
+    if (!r.ok) return app.fail(r.error);
+    app.setLog(runText(r.value));
+  };
+
+  const docker = async (what: "start" | "stop" | "status") => {
+    // Start and Stop stream Docker's lines into the live log (redesign R2); Status is quick and returns at once.
+    if (what !== "status") { await liveCompose(app, what, follow); return; }
+    const r = await ipc.status(dir);
+    if (!r.ok) return app.fail(r.error);
+    app.setLog(runText(r.value));
+  };
+
+  const groups = app.list ? layout(app.list, app.role) : [];
+
+  return (
+    <>
+      <Panel title="Setup folder">
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Folder" hint="The deploy/volunteer folder of a release." className="min-w-[260px] flex-1">
+            <TextInput className="font-mono" value={app.dir} onChange={(e) => app.setDir(e.target.value)} placeholder="the deploy/volunteer folder of a release" />
+          </Field>
+          <Button onClick={() => void open()}>Open</Button>
+        </div>
+        <HostLine />
+      </Panel>
+
+      {app.role === "node" && (
+        <Panel title="Join a gateway" note="Import the join file your gateway operator sent you. It fills in the gateway's address, key and pin; the token stays in the app's private folder.">
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Join file" className="min-w-[260px] flex-1">
+              <TextInput className="font-mono" value={joinPath} onChange={(e) => setJoinPath(e.target.value)} placeholder="full path of the join file from your gateway" />
+            </Field>
+            <Button onClick={() => void importJoin()}>Import</Button>
+          </div>
+        </Panel>
+      )}
+
+      <Panel title="Choices for this computer" actions={app.list ? <span className="text-xs text-muted">Hover any choice for what it does</span> : null}>
+        {!app.list && <p className="m-0 text-[13px] text-muted">Type the setup folder above and press Open to see the choices.</p>}
+        {groups.map((g) => (
+          <fieldset key={g.id} className="m-0 flex flex-col gap-3 rounded-[10px] border border-line px-4 pb-4 pt-3.5">
+            <legend className="px-1.5 text-[13px] font-semibold">{g.label}</legend>
+            {g.select_all && app.list && (
+              <div>
+                <Button onClick={() => { for (const id of selectAllIds(app.list!, app.role, g.id)) app.setValue(id, true); }} aria-label={`Select all: ${g.label}`}>Select all</Button>
+              </div>
+            )}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-[18px] gap-y-3.5">
+              {g.options.map((o) => <OptionControl key={o.id} o={o} />)}
+            </div>
+          </fieldset>
+        ))}
+      </Panel>
+
+      <Panel>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="mr-auto">
+            <Checkbox label="Replace the existing setup files" hint="Write new settings and keys over the ones already in this folder." checked={app.force} onChange={app.setForce} />
+          </div>
+          <Button onClick={() => void preview()}>Show command</Button>
+          <Button variant="primary" onClick={() => void run()}>Set up</Button>
+          <Button onClick={() => void docker("start")}>Start</Button>
+          <Button onClick={() => void docker("stop")}>Stop</Button>
+          <Button onClick={() => void docker("status")}>Status</Button>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-semibold text-muted">Live log · secrets masked</span>
+          <pre ref={logBox} aria-live="polite" className="m-0 max-h-[280px] min-h-[140px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{app.log}</pre>
+        </div>
+      </Panel>
+    </>
+  );
+}

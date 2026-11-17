@@ -1,0 +1,320 @@
+== date Mon 11/16/2026 22:08:17.95
+SHA256 hash of D:\p2p-ai-ci\dk17-src-ceb78beb.tar.gz:
+a4e0fb53cb8efb36e1c2950ba6aa1e6adc9b1b44796c8b4b7934eb2f8f94321b
+CertUtil: -hashfile command completed successfully.
+== update the dk7 test copy to ceb78beb
+dk7-updated
+== setup with the website
+setup: --force: stopping the running stack before replacing its files
+2026/11/17 03:08:25 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: role gateway; mode local; Ollama none; profiles gateway; files written in /d/p2p-ai-ci/dk7/deploy/volunteer
+setup: website admin [REDACTED:email]; its password is in secrets/website_admin_password (never printed)
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/web:dev Building 
+ Image p2p-ai/gateway:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.41kB done
+#1 DONE 0.0s
+
+#2 [website internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.86kB done
+#2 DONE 0.0s
+
+#3 [p2p-node internal] load build definition from Dockerfile.node.go
+#3 transferring dockerfile: 3.23kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway.go
+#4 transferring dockerfile: 1.24kB done
+#4 DONE 0.0s
+
+#5 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#6 DONE 0.0s
+
+#7 [gateway internal] load .dockerignore
+#7 transferring context: 174B done
+#7 DONE 0.0s
+
+#8 [gateway internal] load build context
+#8 DONE 0.0s
+
+#9 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#9 DONE 0.0s
+
+#10 [gateway build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#10 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#10 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#10 DONE 0.0s
+
+#8 [gateway internal] load build context
+#8 ...
+
+#7 [p2p-node internal] load .dockerignore
+#7 transferring context: 174B done
+#7 DONE 0.0s
+
+#10 [p2p-node build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#10 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#10 DONE 0.0s
+
+#11 [website internal] load metadata for docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#11 DONE 0.5s
+
+#12 [p2p-node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#12 DONE 0.5s
+
+#13 [website internal] load .dockerignore
+#13 transferring context: 905B done
+#13 DONE 0.0s
+
+#14 [p2p-node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#14 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.0s done
+#14 DONE 0.0s
+
+#15 [website builder 1/6] FROM docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#15 resolve docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 0.0s done
+#15 DONE 0.0s
+
+#8 [gateway internal] load build context
+#8 transferring context: 3.99MB 0.6s done
+#8 DONE 0.6s
+
+#16 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#16 CACHED
+
+#17 [gateway build 2/4] WORKDIR /src
+#17 CACHED
+
+#18 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#18 CACHED
+
+#19 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#19 CACHED
+
+#20 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#20 CACHED
+
+#21 [gateway] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:0ae5db5f7a5a627e1f8ad7c375d87d02a49f0a73cc7f19df65668fa66a380b74 done
+#21 exporting config sha256:0f05dad5ce29d2141bd9d41be95a565398519948d05c7ce0816d69d44c65859f done
+#21 ...
+
+#22 [website internal] load build context
+#22 transferring context: 790.86kB 0.2s done
+#22 DONE 0.2s
+
+#23 [website runtime 4/6] COPY --from=builder /build/.next/standalone ./
+#23 CACHED
+
+#24 [website builder 2/6] WORKDIR /build
+#24 CACHED
+
+#25 [website builder 4/6] RUN npm ci --no-audit --no-fund
+#25 CACHED
+
+#26 [website runtime 5/6] COPY --from=builder /build/.next/static ./.next/static
+#26 CACHED
+
+#27 [website builder 3/6] COPY package.json package-lock.json ./
+#27 CACHED
+
+#28 [website runtime 3/6] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*  && adduser -D -s /bin/sh p2p && mkdir -p /data && chown p2p:p2p /data
+#28 CACHED
+
+#29 [website builder 6/6] RUN npm run build
+#29 CACHED
+
+#30 [website runtime 2/6] WORKDIR /app
+#30 CACHED
+
+#31 [website builder 5/6] COPY . .
+#31 CACHED
+
+#32 [website runtime 6/6] COPY --from=builder /build/public ./public
+#32 CACHED
+
+#21 [gateway] exporting to image
+#21 exporting attestation manifest sha256:415983e39f1c3111415db17dc209d30c915779b411ec409aa59f160adcfcfe19 0.0s done
+#21 exporting manifest list sha256:ff2355b7b2f0a135ea8b0dc18e91086838a905f593db15003ba9a011176b9046 0.0s done
+#21 naming to docker.io/p2p-ai/gateway:go done
+#21 unpacking to docker.io/p2p-ai/gateway:go done
+#21 DONE 0.1s
+
+#33 [website] exporting to image
+#33 exporting layers done
+#33 exporting manifest sha256:41db85534a005dd7bf6a80d03105a5e6cdca59bd273753661bdda0efab85f6df done
+#33 exporting config sha256:ecc18f01cacf22b4b9536a19def67fb05fd2cd60bca87d5f0b276e0c97f84f83 done
+#33 exporting attestation manifest sha256:9abc9d62f09c54b5cb24592943d41f1289c8dde8446c8fb59409df31c28dee59 0.1s done
+#33 exporting manifest list sha256:746be9818ee6bcbbf8cbbb483621febc44d3e4f3d04ca7eaea0202311755002f
+#33 exporting manifest list sha256:746be9818ee6bcbbf8cbbb483621febc44d3e4f3d04ca7eaea0202311755002f 0.0s done
+#33 naming to docker.io/p2p-ai/web:dev done
+#33 unpacking to docker.io/p2p-ai/web:dev done
+#33 DONE 0.2s
+
+#34 [gateway] resolving provenance for metadata file
+#34 DONE 0.0s
+
+#35 [p2p-node internal] load build context
+#35 transferring context: 1.94MB 0.5s done
+#35 DONE 0.5s
+
+#17 [p2p-node build 2/4] WORKDIR /src
+#17 CACHED
+
+#36 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#36 DONE 0.1s
+
+#37 [website] resolving provenance for metadata file
+#37 DONE 0.0s
+
+#38 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#38 DONE 7.0s
+
+#39 [p2p-node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#39 CACHED
+
+#40 [p2p-node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#40 DONE 0.0s
+
+#41 [p2p-node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#41 DONE 0.0s
+
+#42 [p2p-node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 DONE 0.0s
+
+#43 [p2p-node] exporting to image
+#43 exporting layers
+#43 exporting layers 0.4s done
+#43 exporting manifest sha256:d5fe74edd1544ae7ab9c09a9f4c92d82f8dd35c3c8b407f78758cd38f8e6a006 0.0s done
+#43 exporting config sha256:30e9e6bed004072ce9072eaf9f98a7bc1e7cb85cdcbdf6d988d28a85072fab46 0.0s done
+#43 exporting attestation manifest sha256:659eea105ddae8133d392bfe9a9be965ae5f5265ef1ba9d2e4938fe9160ad703 0.0s done
+#43 exporting manifest list sha256:5a4ec6560799cbc4b0c8e29ee73ece1e5be4b075685c1eb820683dac8c0f50b4 0.0s done
+#43 naming to docker.io/p2p-ai/node:go
+#43 naming to docker.io/p2p-ai/node:go done
+#43 unpacking to docker.io/p2p-ai/node:go 0.1s done
+#43 DONE 0.6s
+
+#44 [p2p-node] resolving provenance for metadata file
+#44 DONE 0.0s
+ Image p2p-ai/web:dev Built 
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/node:go Built 
+ Network p2p-volunteer_site_public Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_site_public Creating 
+ Network p2p-volunteer_site_internal Creating 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_site_internal Creating 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_site_internal Created 
+ Network p2p-volunteer_site_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_site_public Created 
+ Network p2p-volunteer_site_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-website-1 Creating 
+ Container p2p-volunteer-website-1 Created 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-website-1 Starting 
+ Container p2p-volunteer-website-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-website-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-website-1 Healthy 
+setup: internal networks have no host address
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/ollama-guard:dev Built 
+ Container p2p-volunteer-probe-backend-run-fc181ad2016b Creating 
+ Container p2p-volunteer-probe-backend-run-fc181ad2016b Created 
+{"probe": "backend", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "backend", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+{"probe": "backend", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "backend", "summary": true, "checks": 19, "failed": 0, "verdict": "isolated"}
+setup: probe-backend: isolated
+ Container p2p-volunteer-probe-gateway-run-5dbbedc0a4f7 Creating 
+ Container p2p-volunteer-probe-gateway-run-5dbbedc0a4f7 Created 
+{"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "gw_internal", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+{"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "gw_internal", "summary": true, "checks": 20, "failed": 0, "verdict": "isolated"}
+setup: probe-gateway: isolated
+
+Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes need your approval).
+  API (HTTPS, this machine only): https://127.0.0.1:8080   Admin key: /d/p2p-ai-ci/dk7/deploy/volunteer/secrets/admin_key (keep it private)
+  Give each node operator: the gateway id (volunteer-gw), the address https://gw7.example.test:8090, the public key in
+  /d/p2p-ai-ci/dk7/deploy/volunteer/gateway/gateway_public_key_hex, the CA certificate /d/p2p-ai-ci/dk7/deploy/volunteer/gateway/ca.pem, and the pin f6bc38d49114b1da6897807797a9728a214c0694ec66307f4337409529a74ff2.
+  Send the enrollment token (/d/p2p-ai-ci/dk7/deploy/volunteer/secrets/enroll_token) privately, never in a public channel.
+  They run: ./setup.sh --gateway-url https://gw7.example.test:8090 --gateway-id volunteer-gw --pubkey-file gateway_public_key_hex \
+              --ca-file ca.pem --pin f6bc38d49114b1da6897807797a9728a214c0694ec66307f4337409529a74ff2 --token-stdin < enroll_token
+            (plus --gateway-on-lan when gw7.example.test is a private address)
+  Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in /d/p2p-ai-ci/dk7/deploy/volunteer)
+Website: http://localhost:3000 (this computer only). Sign in as [REDACTED:email] with the password in /d/p2p-ai-ci/dk7/deploy/volunteer/secrets/website_admin_password.
+setup-exit 0
+gateway running Up 19 seconds (healthy)
+website running Up 13 seconds (healthy)
+== website health
+{"status":"ok","component":"web"}
+health-exit 0
+{"status":"not_ready","mode":"gateway","checks":{"gateway":"ok","nodes":"fail","models":"fail"},"checked_at":"2026-11-17T03:08:56.359Z"}
+inference-exit 0
+== listening sockets on port 3000, expected 127.0.0.1 only
+  TCP    127.0.0.1:3000         0.0.0.0:0              LISTENING       28452
+== website log tail
+website-1  | ▲ Next.js 16.4.3
+website-1  | - Local:         http://localhost:3000
+website-1  | - Network:       http://0.0.0.0:3000
+website-1  | ✓ Ready in 0ms
+website-1  | ✓ Running next.config took 2ms
+website-done

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd0832d8cc4f70401c4fd33be8e906ad89df1f99485d4481eaf7e29bf5eb0524",
+   "size": 2147
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "279e79b8b8135bf40a3b90270ea511b150f01dd51cbd78df927a93053cbcd7b8",
+   "size": 124
+  },
+  "logs/core.txt": {
+   "sha256": "64233b1e135a7ec8ef19fd43b2d2c082fbce733117cb745478bfe2558a149038",
+   "size": 3484
+  },
+  "logs/view.txt": {
+   "sha256": "765f334f1ded72d838987daf43782f7248247044eabf815e7377a3c25f6077aa",
+   "size": 11204
+  },
+  "results/summary.txt": {
+   "sha256": "72d93b1722c46ed3412b53acc7e9c17e52b57db499c74c2ebace44b991079a4d",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a02005f027d8a23b637d212d60e99395512f7d9fa62e7b63ee52fa18dba9e29",
+  "run_id": "2026-11-16_164000Z_desktop_93ba9bd"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-16T22:57:35Z",
+  "commit": "cfaf0c21",
+  "count_unit": "",
+  "date_utc": "2026-11-16T22:57:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-16_225735Z_desktop_cfaf0c2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 48,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app R2: core and view checks (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}

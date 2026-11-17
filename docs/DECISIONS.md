@@ -565,6 +565,31 @@ One agent to build, fuzz and patch instead of nine. Gateways and nodes of every 
 
 Threat model R1 to R12 in the design: TLS end to end with pinned keys (NIST SC-8, SC-23, IA-3; CWE-295, CWE-345), traversal confers no trust (CWE-807), signed and replay-protected candidates with the `p2pegress` address policy against reflection (CWE-918, CWE-294, CWE-406), relays that are not open proxies (CWE-441), quotas (CWE-400, CWE-770; NIST SC-5), truncated IPs in logs (CWE-532), FIPS-capable TLS 1.3 suites (FIPS 140-3; SP 800-52r2).
 
+## ADR-027 — Desktop App Visibility and React Redesign: Owned Radix Components, a Node Activity List, Port Before New Pages, Metadata Only
+
+* **Status:** Accepted 2026-11-16 by the maintainer's answers to four questions. Plan only; nothing is built yet.
+* **Deciders:** the maintainer; thread "Plan desktop app visibility and React redesign".
+* **Sources:** [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md); [restructure/desktop-app.md](restructure/desktop-app.md); ADR-025.
+
+### Context
+
+The desktop app shows whether the stack is running but not what it is doing. Volunteers cannot see what the gateway asks of their computer (commands, MCP tool calls, file changes), because nodes keep no list of it. The front end is hand-written DOM code with 27 lines of CSS.
+
+### Decision
+
+1. **Components:** React 19 + TypeScript with Tailwind CSS 4 and Radix UI primitives, styled copies kept in our repository (the shadcn pattern), lucide icons; no full UI kit.
+2. **Volunteer activity:** a new read-only, loopback-only `GET /activity` list on the node's status server (NODE-SPEC section 9), bounded, Go node first; the app does not parse container logs for it.
+3. **Order:** a clickable mockup for approval (R0), then a port of today's features with no behaviour change (R1), then new pages.
+4. **Content:** activity feeds show metadata only (tool, path, outcome, size, time); diffs of workspace copies open on click on the volunteer's own machine; prompts are never shown.
+
+### Consequences
+
+NODE-SPEC and five nodes gain a new route and conformance vectors; non-Go volunteers see less until their node has it. The redesign starts with no new features, so the first visible change is the look. New UI libraries are added one pull request at a time, each pinned and scanned.
+
+### Security notes
+
+Metadata-only feeds and a secret-free activity list keep prompts, file contents and keys off screen and out of diagnostics (CWE-200, CWE-532, NIST AU-9). The list is loopback-only and read-only (NIST AC-6, SC-7) and bounded (CWE-400, CWE-770). React renders node and user text as text under a strict CSP (CWE-79, ASVS V14.4). Owned component copies keep the dependency set small and reviewable (NIST SSDF PW.4, SP 800-161).
+
 ## ADR-028 — TandemForge Joins P2P-AI as a Node: Embedded Python Node, Runners by Isolation Level, Code Opt-In
 
 * **Status:** Accepted 2026-11-16 by the maintainer's answers to eight questions (D1 to D8). Design only; phase 0 records it. Numbered 028 because ADR-027 is expected for the desktop visibility plan (PR #512).
@@ -590,3 +615,31 @@ No protocol fork: TandemForge passes the same vectors as the other nodes. The ga
 ### Security notes
 
 Deny-by-default execution (NIST CM-7), canonical-path command lists with a deny floor (CWE-78, CWE-184), file scopes with OS enforcement (CWE-22, CWE-59, CWE-367; NIST AC-3, AC-6), no network for jobs on `host-os` (NIST SC-7, CWE-918), isolation-aware routing (NIST AC-4), resource limits (CWE-400, CWE-770), separate keys (CWE-732). The public-code-on-`policy-only` risk is accepted and logged in SECURITY-LOG with its safeguards.
+
+## ADR-029 — An End-User Agentic IDE: Monaco With VS Code Extension Support in Tauri, Its Own Repository
+
+* **Status:** Accepted 2026-11-17 by the maintainer's answers to D1 to D4. Design only; nothing built. Numbered 029 because ADR-027 is expected for the desktop visibility plan (PR #512).
+* **Deciders:** the maintainer; thread "Plan an agentic IDE for the network".
+* **Sources:** maintainer request 2026-11-17; [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md); ADR-022, ADR-025, ADR-026, ADR-028.
+
+### Context
+
+End users reach the network through a gateway's web app. The maintainer wants an agentic IDE instead: a real editor with chat, chat history, Autopilot and Auto Improve switches and a gateway picker, in a VS Code-style layout, built in Rust + React (Tauri), not Electron, and interoperable with TandemForge.
+
+### Decision
+
+1. The editor is Monaco inside a Tauri + React app with a VS Code-style layout, with VS Code / VSCodium extension support through `@codingame/monaco-vscode-api` and Open VSX; Node-based extensions run in a separate sidecar process (D1).
+2. A VSCodium / VS Code extension is built as a side track, sharing one TypeScript gateway client with the IDE (D1).
+3. The app lives in a new repository, `P2P-AI-IDE`; the plan and ADR stay here (D2).
+4. Chat tools run locally on the open folder by default, with a setting to run them on the gateway; missions always run on the gateway (D3).
+5. Sign-in is a key per gateway plus email sign-in where the gateway offers accounts; universal accounts on the gateway of gateways get their own design later (D4).
+6. The IDE never holds an admin key and has no Auto Train control.
+
+### Consequences
+
+A third app to maintain, smaller than the desktop app. A Node runtime ships inside the IDE only for extensions. Missions and server runs need a Go gateway until the other gateways catch up.
+
+### Security notes
+
+Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); keys in the OS keychain (CWE-522); signed adverts verified client-side (CWE-345); edits only as reviewed patches; extensions only from Open VSX by user action, in a separate process with workspace trust (CWE-829, CWE-494, NIST SA-12); strict CSP in the web view (CWE-79).
+

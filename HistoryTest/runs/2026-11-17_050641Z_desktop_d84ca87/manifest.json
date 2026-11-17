@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "46bfe9950f79326e9d0cb3e6039d22181d5e39783f01dbf778d4b6d937dd33d3",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "2b558a5ab657d8ec865a14b5ab53fa61c951177cfb9cf2c649e9f699a087eadc",
+   "size": 419
+  },
+  "environment.md": {
+   "sha256": "f80c2f4235511aad94dc1b890d39fbd7964a1c065b6af6e0e3ff2f4e6d07e07b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "40461b994904df67e2b33bc8cf3befd87f9d072886a7f61b41b45de9880e0fa2",
+   "size": 1273
+  },
+  "results/summary.txt": {
+   "sha256": "8a02f104a1509047eb558d91eb299686590bd95e0943df19fd1f1d0b63e75299",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9ed535aa592a364ebb1dffdd5c985b6146180fea989029ab44ef2040abaf790",
+  "run_id": "2026-11-17_050620Z_desktop_d84ca87"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #512",
+  "collected_utc": "",
+  "commit": "d84ca878fce3f4b8784e69a738ebc420b8f4b655",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T05:06:41Z",
+  "dirty": false,
+  "duration_s": 107.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_050641Z_desktop_d84ca87",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check before merging PR #512, without the Python step",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

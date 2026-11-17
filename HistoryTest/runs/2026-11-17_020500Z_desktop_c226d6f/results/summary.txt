@@ -1,0 +1,11 @@
+id: 2026-11-17_020500Z_desktop_c226d6f
+verdict: pass
+verdict_reason: not recorded
+passed: 58
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c226d6f2
+machine: pc

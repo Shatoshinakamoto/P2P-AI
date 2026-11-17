@@ -19,7 +19,7 @@ export interface OptionDef {
   choices?: Choice[]; range?: { min: number; max: number }; pattern?: string | null; roles: string[];
   experimental: boolean; opens: string | null; requires?: Require[]; needs: string[];
 }
-export interface OptionsList { schema: string; groups: { id: string; label: string }[]; patterns: Record<string, string>; options: OptionDef[] }
+export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[] }
 
 /** What the webview sends to the Rust commands `preview_command` and `run_setup`. */
 export interface RequestDto { role: string; values: Record<string, Value>; confirmed: string[]; force: boolean }
@@ -59,13 +59,28 @@ export function groupFor(o: OptionDef, role: string): string {
 }
 
 /** The groups and their controls for a role, in the list's order; empty groups are left out. */
-export function layout(list: OptionsList, role: string): { id: string; label: string; options: OptionDef[] }[] {
+export function layout(list: OptionsList, role: string): { id: string; label: string; select_all?: boolean; options: OptionDef[] }[] {
   return list.groups
     .map((g) => ({
       ...g,
       options: list.options.filter((o) => groupFor(o, role) === g.id && o.id !== ROLE_ID && o.roles.includes(role)),
     }))
     .filter((g) => g.options.length > 0);
+}
+
+/**
+ * The checkboxes "Select all" turns on in a group marked `select_all` in the options list (Pheonix, 2026-11-17: "a
+ * simple check all button"): every yes/no option of that group offered in this role. Text, number and list options
+ * are left alone. Groups without the mark get no button, so a dangerous group (Advanced) can never be ticked at once.
+ * Security: only ids from the list's own options come back; anything that "opens" something is still asked about
+ * before Set up (needsConfirmation), so Select all skips no confirmation (NIST AC-3).
+ */
+export function selectAllIds(list: OptionsList, role: string, groupId: string): string[] {
+  const g = list.groups.find((x) => x.id === groupId);
+  if (!g || g.select_all !== true) return [];
+  return list.options
+    .filter((o) => o.type === "bool" && o.id !== ROLE_ID && groupFor(o, role) === groupId && o.roles.includes(role))
+    .map((o) => o.id);
 }
 
 /** Options the person changed that open something and are not confirmed yet (the view asks twice for each). */

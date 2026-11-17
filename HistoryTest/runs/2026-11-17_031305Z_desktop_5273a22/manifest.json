@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4fc77db8926579a8fa05c065fc9815d25495aa91ac24ec36a0a01e724d0d95d",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "ec5e5412312e99e440a9320259aacbdd8cf1bef505f05da27c74bc011b759d67",
+   "size": 381
+  },
+  "environment.md": {
+   "sha256": "182111038a71d7af41bf62e82642147f55e88c7581435975b4e5625b0ca73f49",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e1676b78f50f17ecba214ce2638d8813e72f631f80e17daf4e259dc0fd5adf53",
+   "size": 8863
+  },
+  "results/summary.txt": {
+   "sha256": "ac0a600e613a5c1ffd9423fe6019f4b999c374923df1fe82669ee1d7638752b7",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee79d5143970731f3be9ca5dd80e2d40e55dfa22f44f904506a51c7af5fc0953",
+  "run_id": "2026-11-17_030600Z_volunteer_9a7ed61"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5273a22976b5519abce14f71ed77a73dabff0c48",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:13:05Z",
+  "dirty": false,
+  "duration_s": 11.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031305Z_desktop_5273a22",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rebalance and node states: core tests, clippy, view tests, UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
