@@ -1,0 +1,18 @@
+DOCUMENTATION.md is up to date
+gateway-go: 155 routes, 6 missing  (docs/api/gateway.md, docs/api/node-port.md)
+  MISSING /v1/reach  [literal: P2P-AI-Gateways/Go/internal/gateway/federation_hub.go]
+  MISSING /v1/reach/answer  [literal: P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go]
+  MISSING /v1/reach/connect  [literal: P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go]
+  MISSING /v1/reach/inbox  [literal: P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go]
+  MISSING /v1/reach/register  [literal: P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go]
+  MISSING /v1/traces  [literal: P2P-AI-Gateways/Go/internal/gateway/tracing.go]
+web: 57 routes, 0 missing  (docs/api/web.md)
+decentralized: 117 routes, 5 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+  MISSING /v1/reach  [literal: decentralized/directory/src/rendezvous.ts]
+  MISSING /v1/reach/answer  [literal: decentralized/directory/src/rendezvous.ts]
+  MISSING /v1/reach/connect  [literal: decentralized/directory/src/rendezvous.ts]
+  MISSING /v1/reach/inbox  [literal: decentralized/directory/src/rendezvous.ts]
+  MISSING /v1/reach/register  [literal: decentralized/directory/src/rendezvous.ts]
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 373 routes, 11 missing

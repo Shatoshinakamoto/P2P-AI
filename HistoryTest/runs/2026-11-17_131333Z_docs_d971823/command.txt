@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/build_docs_bundle.py --check && python3 scripts/check_api_docs.py
