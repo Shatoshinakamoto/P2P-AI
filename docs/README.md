@@ -302,6 +302,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/check-autopilot-evals.md](commands/check-autopilot-evals.md) | `scripts/check_autopilot_evals.py`: checks that every Autopilot eval task fails as shipped and passes with its reference fix |
 | [commands/decentralized-run.md](commands/decentralized-run.md) | `decentralized/run.mjs`: setup, test and start the decentralized gateway and web app, write an original node's config, run a local directory, and check that the original nodes and Go federation hub connect |
 | [tutorials/decentralized-quickstart.md](tutorials/decentralized-quickstart.md) | Tutorial: run the decentralized gateway, attach an original node in any language, join an original Go hub, discovery, production checklist |
+| [commands/licence-review.md](commands/licence-review.md) | `scripts/licence_review.py`: per-dependency licence review of every lockfile against the licence policy (R-017) |
 | [commands/history-test.md](commands/history-test.md) | `scripts/history_test.py`: record every test run in `HistoryTest/` (description, commands, environment, results, logs, projects before and after, checksums) and verify the records |
 | [commands/build-docs-bundle.md](commands/build-docs-bundle.md) | `scripts/build_docs_bundle.py`: builds `DOCUMENTATION.md`, every documentation page in one file |
 | [commands/peer-agent.md](commands/peer-agent.md) | `scripts/peer-agent.mjs`: the legacy heartbeat agent for the web app's peer registry (moved from `p2p-ai-model-network/cli/`) |
@@ -323,6 +324,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/autopilot-approve-guard.md](files/autopilot-approve-guard.md) | The Auto-approve guard: protected paths and credential patterns Autopilot never approves on its own, why each is listed, how to change the list |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
+| [files/licence-policy.md](files/licence-policy.md) | Licence policy for third-party packages: allowed, conditional, denied, review; how to accept an exception; open findings |
+| [files/dependency-licences.md](files/dependency-licences.md) | Generated inventory of every third-party package and its licence (`scripts/licence_review.py`) |
+| [files/licence-exceptions.txt](files/licence-exceptions.txt) | Accepted licence exceptions, one dated line each |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |
 | [files/image-vulnerability-review.md](files/image-vulnerability-review.md) | Every HIGH/CRITICAL trivy finding in the release images: unfixed ones accepted with reasons, fixable ones with the planned fix; re-reviewed at every release |
 | [files/os-package-pinning.md](files/os-package-pinning.md) | `deploy/apt-install-pinned.sh` and `ARG APT_SNAPSHOT`: OS packages from a dated archive snapshot; every package, why, and how to move the date |

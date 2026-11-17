@@ -1,3 +1,11 @@
+## 2026-11-17 - Per-dependency licence review
+
+### Added
+- `scripts/licence_review.py` ([command](commands/licence-review.md)): lists every third-party package of the shipped npm, Cargo, Go and hash-locked Python lockfiles with its licence and checks it against the new [licence policy](files/licence-policy.md). Unknown or missing licences are "review", never guessed as allowed. Report: [files/dependency-licences.md](files/dependency-licences.md); exceptions: [files/licence-exceptions.txt](files/licence-exceptions.txt). Unit tests in `scripts/test_licence_review.py`.
+
+### Findings
+- 2 283 packages: 2 197 allowed, 84 conditional (MPL-2.0 CSS crates in the desktop shell, LGPL `sharp-libvips` prebuilt libraries, `lightningcss` build tools), 1 accepted, 1 open: `buffers` 0.1.1 in the Desktop Commander image declares no licence.
+
 ## 2026-11-17 - Security to-do sweep, part 2: web app without inline style attributes; Next.js 16.4.6
 
 ### Changed
@@ -119,6 +127,7 @@ Pheonix's ask of 2026-11-17: the values the setup makes, such as the website adm
 
 ### Tests
 - Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
 
 ## 2026-11-17 - Node Manager and the old Compose stacks are deprecated
 
