@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04c187828fefd2922b0f765d4faad722c574e37030d527cfb548f7f1d0b86074",
+   "size": 1680
+  },
+  "command.txt": {
+   "sha256": "95378fa13a5e77463bf35652603778461a1976fe9b509372fbdae3eb27902943",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "b00239e36a35d8d9bd9d55e568936b3ef4d611b469bad845ce3d1fbbeebe82d6",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "3112a9cb1f50336f950d2584eae434f29f8837e6d0aa35dcf15282784a2ff269",
+   "size": 5354
+  },
+  "results/summary.txt": {
+   "sha256": "6c5b5777e91e4882ecaa4b184dab125259eedba46acc8403fd5da4505c6a0db6",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fca607387bf028263c936ccf9d573a7373fcd015f6b8ecffe3681a224e1eca06",
+  "run_id": "2026-11-17_131942Z_licence-review_e04fd85"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-0kt5oi",
+  "collected_utc": "",
+  "commit": "b279d97",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:24:38Z",
+  "dirty": false,
+  "duration_s": 117.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132438Z_tandemforge_b279d97",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite after the no-AF_UNIX fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

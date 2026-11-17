@@ -1154,3 +1154,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
 2026-11-17_131926Z_licence-review_e04fd85,2026-11-17T13:19:26Z,licence-review,e04fd85,559,cloud container,fail,,,,PR 559: licence report after merging the punch requirements
 2026-11-17_131942Z_licence-review_e04fd85,2026-11-17T13:19:42Z,licence-review,e04fd85,559,cloud container,pass,,,,PR 559: licence_review unit tests after the merge fix
+2026-11-17_132438Z_tandemforge_b279d97,2026-11-17T13:24:38Z,tandemforge,b279d97,TandemForge claude/project-thread-0kt5oi,cloud container,pass,,,,TandemForge Python suite after the no-AF_UNIX fix
+2026-11-17_132635Z_tandemforge_b279d97,2026-11-17T13:26:35Z,tandemforge,b279d97,TandemForge claude/project-thread-0kt5oi,cloud container,fail,,,,"TandemForge desktop: npm audit, lint and build with typescript-eslint 8 and vite 6"
+2026-11-17_132644Z_tandemforge_b279d97,2026-11-17T13:26:44Z,tandemforge,b279d97,TandemForge claude/project-thread-0kt5oi,cloud container,pass,,,,TandemForge cargo fmt --check
+2026-11-17_132710Z_tandemforge_d410dc6,2026-11-17T13:27:10Z,tandemforge,d410dc6,TandemForge claude/project-thread-0kt5oi,cloud container,pass,,,,"TandemForge desktop: npm audit, lint and build (re-run)"

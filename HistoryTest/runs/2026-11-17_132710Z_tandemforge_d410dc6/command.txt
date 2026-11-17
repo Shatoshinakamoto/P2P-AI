@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+bash -c npm audit --audit-level=high && npm run lint && npm run build
