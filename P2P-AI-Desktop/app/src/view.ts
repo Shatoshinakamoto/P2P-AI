@@ -51,7 +51,7 @@ export const PAGES: readonly PageDef[] = [
   { id: "audit", label: "Audit log", gatewayOnly: true, bottom: false, built: true, sub: "Every admin change and every refused admin request: when, what, which key, from where." },
   { id: "network", label: "Network", gatewayOnly: false, bottom: false, built: false, sub: "The gateway this computer is joined to, the federation map, and later the direct or relay path of each node." },
   { id: "connectivity", label: "Connectivity", gatewayOnly: false, bottom: false, built: true, sub: "Can others reach this computer without a forwarded port? The NAT check, this setup's relays and rendezvous services, and the direct or relayed paths its agents use." },
-  { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: false, sub: "Isolation checks, refused outgoing requests, the audit log and security events." },
+  { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: true, sub: "Run the isolation check again, see every request web tools sent out and what was refused." },
   { id: "containers", label: "Containers and logs", gatewayOnly: false, bottom: false, built: true, sub: "Every container of this setup with its state, health and image, and each one's newest log lines." },
   { id: "setup", label: "Setup", gatewayOnly: false, bottom: true, built: true, sub: "Folder, join file, choices, Set up, Start, Stop, Status and the live log." },
   { id: "settings", label: "Settings", gatewayOnly: false, bottom: true, built: true, sub: "How the app looks." },

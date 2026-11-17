@@ -1042,5 +1042,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
 2026-11-17_090328Z_web_db23e15,2026-11-17T09:03:28Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,"Web browser suite: no style attributes, no CSP violations, Next.js 16.4.6"
 2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
-2026-11-17_090655Z_desktop_dc53265,2026-11-17T09:06:55Z,desktop,dc53265,claude/project-thread-vldxj2,cloud container,pass,17,0,0,"Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)"
-2026-11-17_090736Z_desktop_dc53265,2026-11-17T09:07:36Z,desktop,dc53265,claude/project-thread-vldxj2,user PC (Windows),pass,1,0,,Connectivity NAT check live with Docker and the real reach image (PC)
+2026-11-17_090854Z_desktop_412d9d9,2026-11-17T09:08:54Z,desktop,412d9d9,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Security page: core security.rs, two Tauri commands, page and UI smoke"

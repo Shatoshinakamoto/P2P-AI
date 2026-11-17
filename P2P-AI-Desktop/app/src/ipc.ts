@@ -329,3 +329,16 @@ export interface SetupInfo { items: InfoItem[]; secrets_dir: string; set_up: boo
 export const setupDetails = (dir: string) => call<SetupInfo>("setup_details", { dir });
 /** One showable secret of this setup, only when the person pressed Show or Copy. `name` is a fixed id. */
 export const revealSecret = (dir: string, name: string) => call<string>("reveal_secret", { dir, name });
+/** One connection an isolation probe tried (core security.rs). */
+export interface ProbeCheck { check: string; target: string; expect: string; ok: boolean; detail: string }
+/** One isolation probe's run: verdict is "isolated" only with its summary line, exit 0 and no failed check. */
+export interface ProbeResult {
+  probe: string; network: string; verdict: "isolated" | "not_isolated" | "error"; checks: ProbeCheck[]; failed: number; error: string;
+}
+/** Runs this setup's isolation probes again, one short-lived container per internal network. Read-only. */
+export const isolationCheck = (dir: string) => call<ProbeResult[]>("isolation_check", { dir });
+/** One request a web tool sent out through the egress proxy. Never a body or a header. */
+export interface EgressRow { time: string; kind: string; host: string; outcome: string; refused: boolean; bytes_up: number; bytes_down: number; ms: number }
+/** The egress proxy's request lines, newest first; `enabled` is false when this setup has no web tools. */
+export interface EgressLog { enabled: boolean; rows: EgressRow[]; error: string }
+export const egressLog = (dir: string) => call<EgressLog>("egress_log", { dir });

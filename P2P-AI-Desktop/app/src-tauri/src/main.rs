@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these forty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these forty-eight commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -36,7 +36,7 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, connectivity, control, current, experimental_control, federation, gwsettings, host,
-    insight, issue, keys, node_local, observe, setup_info, Admin, Attached, Catalog, Current,
+    insight, issue, keys, node_local, observe, security, setup_info, Admin, Attached, Catalog, Current,
     JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
@@ -662,6 +662,107 @@ fn output_ok(mut cmd: Command) -> Result<String, String> {
     }
     let start = out.stdout.len().saturating_sub(4 * MAX_OUTPUT);
     Ok(String::from_utf8_lossy(&out.stdout[start..]).into_owned())
+}
+
+/// Runs `cmd` and returns whether it exited 0 together with its stdout (at most `4 * MAX_OUTPUT` bytes kept), so a
+/// check that exits non-zero on a finding (the isolation probes exit 1) still shows what it found.
+/// SECURITY: stdout is cut before it is decoded (CWE-400); the caller parses and cleans it (CWE-117).
+fn output_any(mut cmd: Command) -> Result<(bool, String), String> {
+    let out = cmd
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+    let start = out.stdout.len().saturating_sub(4 * MAX_OUTPUT);
+    Ok((
+        out.status.success(),
+        String::from_utf8_lossy(&out.stdout[start..]).into_owned(),
+    ))
+}
+
+/// This setup's `.env` as text, or empty when it is missing, not a regular file or over 64 KB (CWE-59, CWE-400).
+fn read_env(d: &Path) -> String {
+    let env = d.join(".env");
+    match std::fs::symlink_metadata(&env) {
+        Ok(m) if m.is_file() && m.len() <= 64 << 10 => {
+            std::fs::read_to_string(&env).unwrap_or_default()
+        }
+        _ => String::new(),
+    }
+}
+
+/// Runs this setup's isolation probes again (Security page, redesign R3 V10), one after the other, and returns each
+/// probe's checks and verdict. Each probe is a short-lived container on one internal network that tries what must
+/// stay unreachable (LAN, router, host, cloud metadata, internet) and what must work.
+///
+/// Security: the probe names come only from the fixed list in core security.rs, chosen from `.env` the way setup.sh
+/// chooses them, with fixed arguments (`--profile probe run --rm -T --no-deps`; CWE-78, CWE-88, NIST AC-6). A probe
+/// without its summary line, or one that exited non-zero, is never shown as isolated (fail closed, NIST SC-7).
+#[tauri::command]
+async fn isolation_check(dir: String) -> Result<Vec<security::ProbeResult>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let env = read_env(&d);
+        security::probes_for(&env)
+            .into_iter()
+            .map(|p| {
+                let Some(args) = security::probe_args(p) else {
+                    return security::parse_probe(p, "", false);
+                };
+                let mut cmd = compose_cmd(&d);
+                cmd.args(args);
+                match output_any(cmd) {
+                    Ok((ok, out)) => security::parse_probe(p, &out, ok),
+                    Err(e) => security::ProbeResult {
+                        probe: p.into(),
+                        verdict: "error".into(),
+                        error: e,
+                        ..Default::default()
+                    },
+                }
+            })
+            .collect()
+    })
+    .await
+    .map_err(|_| "the isolation check stopped unexpectedly".to_string())
+}
+
+/// The egress proxy's request lines (Security page, redesign R3 V7): every request a web tool sent out, and the ones
+/// the proxy refused. Read-only: `docker compose logs --no-color --timestamps --tail 2000 egress`.
+///
+/// Security: fixed arguments and our project's fixed service only (CWE-78, CWE-88, NIST AC-6); the proxy logs no
+/// request body or header (only kind, host, outcome, sizes, time), and core security.rs cleans and caps every field
+/// (CWE-117, CWE-400).
+#[tauri::command]
+async fn egress_log(dir: String) -> Result<security::EgressLog, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !security::egress_enabled(&read_env(&d)) {
+            return security::EgressLog::default();
+        }
+        let mut cmd = compose_cmd(&d);
+        cmd.args([
+            "logs",
+            "--no-color",
+            "--timestamps",
+            "--tail",
+            "2000",
+            "egress",
+        ]);
+        match output_ok(cmd) {
+            Ok(out) => security::EgressLog {
+                enabled: true,
+                rows: security::parse_egress(&out),
+                error: String::new(),
+            },
+            Err(_) => security::EgressLog {
+                enabled: true,
+                error: "the egress proxy's log could not be read; is the setup running?".into(),
+                ..Default::default()
+            },
+        }
+    })
+    .await
+    .map_err(|_| "reading the egress log stopped unexpectedly".to_string())
 }
 
 /// What this computer's own node and its Ollama report (Models page and Home, redesign R3): the node's loopback
@@ -1351,6 +1452,8 @@ fn main() {
             experimental_switch,
             local_node,
             node_activity,
+            isolation_check,
+            egress_log,
             setup_details,
             reveal_secret,
             gateway_settings,

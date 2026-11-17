@@ -96,6 +96,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Security** (every role, added 2026-11-17): **Run the isolation check** runs this setup's isolation probes again
+  (the same `probe-*` services setup runs after every start, chosen from `.env` as setup.sh chooses them) and shows,
+  per internal network, each address tried, what it must be and whether that held. A probe without its summary line
+  or with a non-zero exit is never shown as isolated. **Outgoing requests** lists every request a web tool sent
+  through the egress proxy (time, kind, host, outcome, sizes, time taken), refused ones marked, with **Show only
+  refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
+  refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
 
 **Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
 Read-only, in every role:
@@ -166,7 +173,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only forty-eight typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only fifty typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -290,7 +297,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 6. Limitations and known risks
 
-* React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: Files and history and Network are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -305,6 +312,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 * **Activity: what "ok" means for a job.** For `run_inference` the node answers when it accepts the job, so "ok" and
   the time are for accepting it; how the job itself ended is on the gateway's Live jobs page. A job's model is not
   shown yet (the command carries a digest, not a name).
+* **Security: the isolation check takes a while.** Each probe is a new container that waits on addresses that must
+  not answer; with all five probes it can take a minute. The check needs the setup's probe image (setup builds it);
+  if it was removed the probe shows "could not run". The egress list is the proxy's newest 2000 log lines, so it
+  starts again when the egress container is recreated.
 
 ## 7. Troubleshooting
 
@@ -320,6 +331,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 ## 8. Test evidence
 
 * Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
+
+* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
 
 * Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 

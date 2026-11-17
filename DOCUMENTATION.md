@@ -1121,7 +1121,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/make-icons.md](docs/commands/make-icons.md) | `branding/make_icons.py` (builds every app icon from the logo; `--check` finds stale icons) and `branding/verify_icons.py` |
 | [files/branding-assets.md](docs/files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
 | [files/account-service-data.md](docs/files/account-service-data.md) | `ACCOUNTS_DATA_DIR`: the account service's state file and keys, format, permissions, backup and restore |
-| [features/desktop-app.md](docs/features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
+| [features/desktop-app.md](docs/features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
 | [commands/desktop-app.md](docs/commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](docs/configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](docs/features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
@@ -13120,6 +13120,20 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+#### Security page (`security`, added 2026-11-17)
+
+* `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
+  `probe-gateway`, `probe-web` and `probe-windows` when their `P2P_PROBE_*_PASS` is set, `probe-relay` when
+  `COMPOSE_FILE` has `compose.remote-gateway.yml`. Names come only from the fixed `PROBES` list.
+* `probe_args(name)` gives `--profile probe run --rm -T --no-deps <name>` (None for any other name; CWE-78, CWE-88).
+* `parse_probe(probe, out, exit_ok)` reads the probe's JSON lines (at most 128 checks). The verdict is `isolated` only
+  with the summary line, exit 0 and no failed check; no summary is `error` (fail closed, NIST SC-7).
+* `parse_egress(logs)` reads `egress kind=K host=H outcome=O bytes_up=N bytes_down=N ms=N` lines from
+  `docker compose logs --no-color --timestamps`, newest first, at most 2000; `refused:<code>` outcomes are marked.
+  `egress_enabled(env)` is true when `COMPOSE_PROFILES` has `web`.
+* Shell commands: `isolation_check` (runs each probe in turn; keeps stdout on a non-zero exit so the failed checks
+  show) and `egress_log`. Every string is cut and cleaned of control characters (CWE-117).
+
 #### Sign-ins and keys (`setup_info`, added 2026-11-17)
 
 `setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
@@ -13139,30 +13153,7 @@ of control characters and cut to 300 characters. `setup_info::read_secret(dir, i
 
 The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
 errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
-(46 commands in all).
-
-#### Connectivity (`connectivity`, added 2026-11-17)
-
-For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
-
-* `setup_from_env(env)` reads `P2P_REACH_RELAY`, `P2P_REACH_RENDEZVOUS`, `P2P_REACH_NAME`, `P2P_RELAY_REACH_RELAYS`,
-  `P2P_RELAY_REACH_RENDEZVOUS` and `P2P_REACH_IMAGE`. Each URL must be `https://` with a plain host name or address
-  and an optional port; the image must be a plain image reference. Anything else is dropped.
-* `stun_servers(setup)` turns each relay into `host:port` (443 when no port is given), at most 4.
-* `natcheck_args(servers, public, image)` builds the fixed `docker run` argument list (`--rm --pull never --read-only
-  --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32 IMAGE natcheck
-  --json --timeout 5s`, then `--stun a,b` and `--use-public-stun` only when asked). It refuses when there is no server
-  and the public servers are not allowed.
-* `parse_natcheck(stdout)` reads the JSON from the first line that starts with `{`, at most 64 KiB, into
-  `NatReport { ipv4, ipv6 }`: the NAT type (unknown types become `unknown`, a missing family `no_udp`), the public
-  address, each server's answer and a sentence saying what it means.
-* `agent_status(log)` reads `reach ...` and `p2preach dial` lines of a `reach-agent` or `gateway-relay` log into
-  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
-  address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
-
-The shell's `reach_status(dir)` reads `.env` (at most 256 KiB) and the last 2000 log lines of the agent containers;
-`nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
-"No such image" into a plain hint.
+(46 commands then; 48 with the Security page).
 
 #### Reading an existing setup back (added 2026-11-16)
 
@@ -13268,7 +13259,7 @@ this crate.
 
 ### 8. Test evidence
 
-* `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
@@ -13386,24 +13377,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
-
-**Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](docs/features/nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
-Read-only, in every role:
-
-* **Can others reach me?**: **Check now** runs the reach image's NAT self-test (`p2preach natcheck --json`) in a
-  locked-down throw-away container on this computer's Docker network, against this setup's relays (each relay is also a
-  STUN server). The answer per IPv4 and IPv6: Open, Cone NAT (punching works), Symmetric NAT, No UDP or Unknown, in
-  plain words, with each server's round trip. **Also ask public STUN servers** is off by default and says that Google
-  and Cloudflare then see this computer's public address (decision Q2). The public address stays hidden until **Show**.
-* **This setup's connectivity**: the gateway's relay, rendezvous services and the name nodes dial, and the node's
-  gateway relays and rendezvous, all read from `.env`. Settings stay on the Setup page.
-* **Gateway's connectivity agent** (`reach-agent`) and **Node's way to its gateway** (`gateway-relay`): the relay
-  tunnel, each rendezvous registration, punches that worked and did not, the last punch, direct and relayed
-  connections, the path in use now and router mapping, read from the last 2000 lines of the container's log.
-  **Refresh every 10 s** is opt-in.
-
-Not in this version: per-link round trips and bytes, operator statistics for relays, and the reach settings switch
-(planned with the native agent, phase 6).
+* **Security** (every role, added 2026-11-17): **Run the isolation check** runs this setup's isolation probes again
+  (the same `probe-*` services setup runs after every start, chosen from `.env` as setup.sh chooses them) and shows,
+  per internal network, each address tried, what it must be and whether that held. A probe without its summary line
+  or with a non-zero exit is never shown as isolated. **Outgoing requests** lists every request a web tool sent
+  through the egress proxy (time, kind, host, outcome, sizes, time taken), refused ones marked, with **Show only
+  refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
+  refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
 
 ### 2. How it works
 
@@ -13456,7 +13436,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only forty-eight typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-nine typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -13487,10 +13467,6 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A saved value is read differently by Compose (2026-11-17) | Values are one line with no quote, backslash, backtick, `#` or `$`, so no quoting, comment cut or `${}` substitution applies | CWE-74, CWE-20 |
 | An unchecked or half-written settings file (2026-11-17) | The gateway validates the whole merged set before the write; the file is a new temp file renamed into place, owner-only on Unix; secret-type settings are refused by the gateway's schema | NIST CM-3, CWE-367, CWE-732, CWE-522 |
 | The Agent runs page leaks run contents (G-5) | The admin route returns state, counts and ids only, never a result or tool arguments (a Go test checks for a leaked argument); strings are cut in Rust and shown as text | CWE-200, CWE-79 |
-| The NAT check leaks this computer's public address (Connectivity) | Only this setup's own relays are asked unless the operator ticks the public STUN box, which names who then sees the address; the address is hidden on the page until Show; log lines have every IPv4 and bracketed IPv6 address replaced by `<address>` in Rust | CWE-359, CWE-532, NIST AC-21 |
-| The NAT check container gets more than it needs (Connectivity) | `docker run --rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32`, a 5 s STUN timeout; the image name and every relay URL must pass allow-lists from `.env`; at most 4 STUN servers; the answer is read up to 64 KiB | CWE-250, CWE-400, CWE-88, NIST AC-6, CM-7 |
-| Hostile text in agent logs or STUN answers (Connectivity) | Parsed into typed fields in Rust, details cut and stripped of control characters; the page renders text only (the UI smoke test names a server `<img src=x onerror=...>`) | CWE-79, CWE-117 |
-| The Connectivity page polls too often | Refresh is a button; the 10 s refresh is opt-in and stops when the page closes | CWE-400 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
 This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
@@ -13580,7 +13556,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 6. Limitations and known risks
 
-* React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: Files and history and Network are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -13595,6 +13571,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 * **Activity: what "ok" means for a job.** For `run_inference` the node answers when it accepts the job, so "ok" and
   the time are for accepting it; how the job itself ended is on the gateway's Live jobs page. A job's model is not
   shown yet (the command carries a digest, not a name).
+* **Security: the isolation check takes a while.** Each probe is a new container that waits on addresses that must
+  not answer; with all five probes it can take a minute. The check needs the setup's probe image (setup builds it);
+  if it was removed the probe shows "could not run". The egress list is the proxy's newest 2000 log lines, so it
+  starts again when the egress container is recreated.
 
 ### 7. Troubleshooting
 
@@ -13609,7 +13589,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
-* Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
+* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
 
 * Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 
@@ -19661,11 +19641,6 @@ over QUIC.
 
 #### 4.9 What users and operators see (desktop app)
 
-**Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
-setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
-[desktop-app.md](docs/features/desktop-app.md) and [desktop-app-core.md](docs/features/desktop-app-core.md). Per-link round trips and bytes,
-operator statistics and the settings below are still planned.
-
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 
 * "Can others reach me?": NAT type (open, cone, symmetric, no UDP), public address shown only on click, router mapping
@@ -19717,7 +19692,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
 | **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](docs/features/reach-portmap.md); the volunteer Docker setup waits for the native agent) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
-| **5** Desktop app (**v1 built 2026-11-17**: the Connectivity page with the NAT check, this setup's relays and rendezvous, and the agents' state, [desktop-app.md](docs/features/desktop-app.md); per-link stats, operator stats and the settings switch wait for the native agent) | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
+| **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
 | **7** Optional TURN, LAN mDNS | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
@@ -42656,7 +42631,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's forty-eight commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's forty-two commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -54992,7 +54967,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
-| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Open: G3 readings, V5/V6 and the Security page, the other four nodes |
+| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Security page (V10 isolation check on request, V7 outgoing and refused requests) built 2026-11-17, cloud only ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Open: G3 readings, V5/V6, the other four nodes |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | |

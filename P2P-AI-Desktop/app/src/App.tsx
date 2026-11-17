@@ -28,6 +28,7 @@ import { ContainersPage } from "./pages/Containers.tsx";
 import { ConnectivityPage } from "./pages/Connectivity.tsx";
 import { ModelsPage } from "./pages/Models.tsx";
 import { ActivityPage } from "./pages/Activity.tsx";
+import { SecurityPage } from "./pages/Security.tsx";
 import { AuditPage, CatalogPage, JobsPage, OverviewPage, ToolsPage } from "./pages/Gateway.tsx";
 import { AgentRunsPage, ExperimentalPage, ExplainPage, FederationPage, GatewaySettingsPage, MissionsPage } from "./pages/Insight.tsx";
 
@@ -161,6 +162,7 @@ function Shell() {
         {shown === "connectivity" && <ConnectivityPage />}
         {shown === "models" && <ModelsPage />}
         {shown === "activity" && <ActivityPage go={go} />}
+        {shown === "security" && <SecurityPage go={go} />}
         {shown === "overview" && <OverviewPage />}
         {shown === "jobs" && <JobsPage />}
         {shown === "audit" && <AuditPage />}

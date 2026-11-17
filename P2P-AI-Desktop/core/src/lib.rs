@@ -49,6 +49,7 @@ pub mod keys;
 pub mod node_local;
 pub mod observe;
 pub mod options;
+pub mod security;
 pub mod setup_info;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
