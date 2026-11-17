@@ -1032,3 +1032,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085404Z_decentralized-protocol_dbacfaa,2026-11-17T08:54:04Z,decentralized-protocol,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,14,0,0,Protocol library tests with the connect-time address check
 2026-11-17_085406Z_decentralized-gateway_dbacfaa,2026-11-17T08:54:06Z,decentralized-gateway,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,81,0,0,Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
+2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
+2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
