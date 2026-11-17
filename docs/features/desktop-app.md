@@ -281,6 +281,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
+* Admin port step 4 in the real Windows window (2026-11-17): Pause, Resume, Stop, missions off and on, idle evaluations paused and resumed, 7 of 7 against a real Go gateway over TLS ([run](../../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); the release build it used ([run](../../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
 * R3 Models and Activity pages (2026-11-17): core, shell and view tests, UI smoke 50 of 50 ([run](../../HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)); the Go node's activity list and every Go package ([run](../../HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md)). Not yet run against a live node stack.
 
 * Federation controls (cloud, 2026-11-17): core and Tauri shell fmt, clippy and tests (4 new in `federation.rs`; the shell now also builds in the cloud), 16 view tests and UI smoke 40 of 40 with the new Federation check ([run](../../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and a real member gateway over TLS: the member joined with the token file the app wrote, then approve, move, the refusals, leave, revoke and cluster delete all behaved as expected ([run](../../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)). PC window check in the next line.

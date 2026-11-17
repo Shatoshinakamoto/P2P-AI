@@ -994,3 +994,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_071139Z_federation_f38719f,2026-11-17T07:11:39Z,federation,f38719f,claude/project-thread-vldxj2,user PC (Windows),fail,55,1,,"docker-federation --via-reach: hub behind one NAT, members behind another, member links through a relay (first PC run)"
 2026-11-17_071337Z_federation_ea821d2,2026-11-17T07:13:37Z,federation,ea821d2,claude/project-thread-vldxj2,user PC (Windows),pass,56,0,,"docker-federation --via-reach: hub behind one NAT, members behind another, member links through a relay (pass)"
 2026-11-17_071343Z_federation_ea821d2,2026-11-17T07:13:43Z,federation,ea821d2,,cloud container,pass,44,0,0,"Hub link through a CONNECT proxy: Go gateway, TypeScript gateway and runner tests (phase 3a)"
+2026-11-17_075702Z_desktop_b34c26b,2026-11-17T07:57:02Z,desktop,b34c26b,#542,user PC (Windows),pass,,,,Desktop app release build on the Windows PC (dk20)
+2026-11-17_075711Z_desktop_b34c26b,2026-11-17T07:57:11Z,desktop,b34c26b,#542,user PC (Windows),pass,7,0,,Missions and Experimental controls in the real app window on the PC (dk20)

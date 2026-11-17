@@ -1,3 +1,8 @@
+## 2026-11-17 - Desktop app: mission and experimental controls checked on the PC
+
+### Tests
+- Real Windows window against a real Go gateway over TLS: pause, resume, stop, missions off and on, idle evaluations paused and resumed, 7 of 7 ([run](../HistoryTest/runs/2026-11-17_075711Z_desktop_b34c26b/RUN.md)); release build ([run](../HistoryTest/runs/2026-11-17_075702Z_desktop_b34c26b/RUN.md)).
+
 ## 2026-11-17 - Node activity list (G1) and the desktop app's Models and Activity pages (R3)
 
 Pheonix's go-ahead of 2026-11-17 ("keep moving forward ... a few tabs are missing there for the node"). Plan: [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (R3, gap G1, pages V2/V3 and V8).
