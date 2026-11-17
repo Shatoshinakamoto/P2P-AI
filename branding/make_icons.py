@@ -19,6 +19,7 @@ Inputs (trusted, from this repository only)
 Outputs (only inside the given repository roots; nothing is fetched or executed)
     branding/p2p-ai-logo-transparent.png, branding/variants/*.png
     P2P-AI-Desktop/app/src-tauri/icons/{icon.png,32x32.png,128x128.png,128x128@2x.png,icon.ico,icon.icns}
+    P2P-AI-Desktop/app/public/logo.png (the header mark inside the app window)
     P2P-AI-Web/TypeScript/src/app/{favicon.ico,icon.png,apple-icon.png}
     P2P-AI-Nodes/Python/p2pmanager/static/{logo-node.png,logo-tray.png}
     with --ide-root DIR: DIR/app/src-tauri/icons/{...same set as the desktop app...}
@@ -199,6 +200,9 @@ def plan(ide_root=None, tf_root=None):
     files[ROOT / "branding" / "variants" / "p2p-ai-tray-base.png"] = _png(tray, 512)
     for name, blob in tauri_set(v["desktop"]).items():
         files[ROOT / "P2P-AI-Desktop/app/src-tauri/icons" / name] = blob
+    # Header mark in the app window (28 px shown, 64 px for high-DPI); public/ is served same-origin, so the CSP's
+    # img-src 'self' allows it (an imported asset this small would be inlined as a data: URI, which the CSP blocks).
+    files[ROOT / "P2P-AI-Desktop/app/public/logo.png"] = _png(v["desktop"], 64)
     web = ROOT / "P2P-AI-Web/TypeScript/src/app"
     # Next.js app-router file conventions: these become <link rel="icon"> / apple-touch-icon with no code changes.
     files[web / "favicon.ico"] = _ico(v["web"])

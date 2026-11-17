@@ -215,6 +215,12 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("heading", { level: 1, name: "Setup" }).waitFor();
     await page.getByText("Docker 29.9.2 is running.").waitFor();
   });
+  await check(`${scheme}: the header shows the P2P-AI logo, loaded same-origin under the CSP`, async () => {
+    const logo = page.locator('aside img[src="/logo.png"]');
+    await logo.waitFor();
+    // naturalWidth is 0 when the image was blocked or failed to load.
+    assert.equal(await logo.evaluate((img) => img.complete && img.naturalWidth), 64);
+  });
   await check(`${scheme}: Open loads the options list and draws the groups`, async () => {
     await page.getByPlaceholder("the deploy/volunteer folder of a release").fill("D:\\P2P-AI\\deploy\\volunteer");
     await page.getByRole("button", { name: "Open" }).click();
