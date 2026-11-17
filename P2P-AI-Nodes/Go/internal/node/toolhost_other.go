@@ -26,6 +26,9 @@ func toolProcAttr(isolate bool) *syscall.SysProcAttr { return nil }
 // containedStart is false: isolation here is a process attribute (toolProcAttr), not a launcher.
 const containedStart = false
 
+// containedExtraEnv is only used on Windows.
+var containedExtraEnv []string
+
 // startContained is only used on Windows (toolhost_windows.go).
 func startContained(bin string, args, env []string, dir, readDir, writeDir string) (procHandle, io.WriteCloser, io.ReadCloser, io.ReadCloser, error) {
 	return nil, nil, nil, nil, errors.New("not supported on this system")

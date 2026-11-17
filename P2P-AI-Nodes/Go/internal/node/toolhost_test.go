@@ -20,6 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -311,7 +312,18 @@ func TestToolHostSupervision(t *testing.T) {
 		want = []any{"LANG", "SystemRoot", "TZ"}
 	}
 	r, _ = call(t, h, "env", nil, 5*time.Second)
-	if env := r.Structured["env"].([]any); fmt.Sprint(env) != fmt.Sprint(want) {
+	env := r.Structured["env"].([]any)
+	if h.Describe()["network_isolated"] == true && len(containedExtraEnv) > 0 {
+		// Windows AppContainer: the folder variables it needs are passed too (toolhost_windows.go).
+		var kept []any
+		for _, k := range env {
+			if !slices.Contains(containedExtraEnv, k.(string)) {
+				kept = append(kept, k)
+			}
+		}
+		env = kept
+	}
+	if fmt.Sprint(env) != fmt.Sprint(want) {
 		t.Fatalf("environment: %v, want %v", env, want)
 	}
 	// The permission model: the workspace root is readable, a key file elsewhere is not.

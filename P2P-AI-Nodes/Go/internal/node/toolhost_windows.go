@@ -240,6 +240,20 @@ func (c *containedProc) Kill() error {
 	return windows.TerminateProcess(c.process, 1)
 }
 
+// containedExtraEnv are the variables an AppContainer start needs besides toolEnv.
+var containedExtraEnv = []string{"APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "USERPROFILE"}
+
+// containerEnv returns KEY=VALUE for each containedExtraEnv variable the node has.
+func containerEnv() []string {
+	var out []string
+	for _, k := range containedExtraEnv {
+		if v := os.Getenv(k); v != "" {
+			out = append(out, k+"="+v)
+		}
+	}
+	return out
+}
+
 // envBlock builds a CreateProcess UTF-16 environment block from KEY=VALUE strings.
 func envBlock(env []string) (*uint16, error) {
 	var b []uint16
@@ -278,10 +292,11 @@ func startContained(bin string, args, env []string, dir, readDir, writeDir strin
 	}
 	if !readableByAppContainers(bin) {
 		// node.exe outside Program Files (for example a per-user install): give this one
-		// AppContainer read and execute on the program file itself, nothing more.
-		if err := grant(bin, sid, rx, windows.NO_INHERITANCE, "node.exe"); err != nil {
-			return nil, nil, nil, nil, err
-		}
+		// AppContainer read and execute on the program file itself, nothing more. Under
+		// Program Files a non-elevated node cannot change the ACL (error 5) and does not need
+		// to (ALL APPLICATION PACKAGES may read there), so a refusal is not an error here:
+		// CreateProcess fails cleanly if the container really cannot run the program.
+		_ = grant(bin, sid, rx, windows.NO_INHERITANCE, "node.exe")
 	}
 
 	// Pipes: the child's ends are inheritable, the parent's are not.
@@ -348,7 +363,10 @@ func startContained(bin string, args, env []string, dir, readDir, writeDir strin
 	if err != nil {
 		return fail("folder", err)
 	}
-	envp, err := envBlock(env)
+	// Windows rewrites TEMP, TMP and LOCALAPPDATA to the container's own folder and fails
+	// CreateProcess with error 203 when they are missing, so they are passed (paths, no
+	// secrets; the child sees the container folder, CWE-526).
+	envp, err := envBlock(append(append([]string(nil), env...), containerEnv()...))
 	if err != nil {
 		return fail("environment", err)
 	}
