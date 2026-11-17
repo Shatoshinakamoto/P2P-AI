@@ -83,10 +83,16 @@ fn controls() {
 
     // Idle evaluations ("auto-train"): pause and resume, read back from the gateway.
     assert!(xc::set_self_training_paused(&a, true).expect("pause evals"));
-    let st = insight::experimental(&a).expect("view").self_training.expect("self-training on");
+    let st = insight::experimental(&a)
+        .expect("view")
+        .self_training
+        .expect("self-training on");
     assert!(st.paused);
     assert!(!xc::set_self_training_paused(&a, false).expect("resume evals"));
-    let st = insight::experimental(&a).expect("view").self_training.expect("self-training on");
+    let st = insight::experimental(&a)
+        .expect("view")
+        .self_training
+        .expect("self-training on");
     assert!(!st.paused);
     println!("idle evaluations paused and resumed");
     println!("controls done");

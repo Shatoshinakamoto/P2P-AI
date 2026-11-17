@@ -1,0 +1,24 @@
+Diff in /home/user/P2P-AI/P2P-AI-Desktop/core/tests/experimental_live.rs:83:
+ 
+     // Idle evaluations ("auto-train"): pause and resume, read back from the gateway.
+     assert!(xc::set_self_training_paused(&a, true).expect("pause evals"));
+[31m-    let st = insight::experimental(&a).expect("view").self_training.expect("self-training on");
+[m[32m+    let st = insight::experimental(&a)
+[m[32m+        .expect("view")
+[m[32m+        .self_training
+[m[32m+        .expect("self-training on");
+[m     assert!(st.paused);
+     assert!(!xc::set_self_training_paused(&a, false).expect("resume evals"));
+[31m-    let st = insight::experimental(&a).expect("view").self_training.expect("self-training on");
+[m[32m+    let st = insight::experimental(&a)
+[m[32m+        .expect("view")
+[m[32m+        .self_training
+[m[32m+        .expect("self-training on");
+[m     assert!(!st.paused);
+     println!("idle evaluations paused and resumed");
+     println!("controls done");
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.19s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+# pass 16
+# fail 0
+42 passed, 0 failed
