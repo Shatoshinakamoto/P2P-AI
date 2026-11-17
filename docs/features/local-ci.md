@@ -134,3 +134,4 @@ See every option in [commands/local-ci.md](../commands/local-ci.md) and every ke
 - Unit and end-to-end tests (fake `gh`, local origin): [run](../../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md).
 - Same tests after keeping trust-store/proxy variables and making dry runs record no state: [run](../../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md).
 - Dry run on the real P2P-AI-IDE repository (main and PR #4, cloud, no statuses posted): core, webview, supply-chain pass; shell fails only because the cloud lacks WebKitGTK: [run](../../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md).
+- First scheduled passes on the Windows PC (10 commits, all three repos): [run](../../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md). Fixes after it: [run](../../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md).
