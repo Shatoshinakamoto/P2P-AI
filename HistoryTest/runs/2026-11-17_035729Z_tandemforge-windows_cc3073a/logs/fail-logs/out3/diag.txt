@@ -1,0 +1,3 @@
+{"py": "C:\\Users\\<user>\\AppData\\Local\\Programs\\Python\\Python312\\python.exe", "python": {"error": "_StartError: the command could not be started", "last_error": 203}, "whoami": {"error": "_StartError: the command could not be started", "last_error": 203}}
+
+--stderr--

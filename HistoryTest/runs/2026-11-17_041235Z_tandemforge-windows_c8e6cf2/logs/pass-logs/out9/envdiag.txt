@@ -1,0 +1,13 @@
+TEMP set outside
+TMP set outside
+LOCALAPPDATA set outside
+USERPROFILE unset outside
+temp_write ok
+rc 0
+container_files_after_job 1
+cleared True
+container_files_after_clear 0
+
+--stderr--
+
+rc=0

@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge Windows sandbox: start fixes and a shared temp folder, found on Windows 11
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-459 (incomplete cleanup: data left between jobs), CWE-59; NIST SC-4, AC-6.
+- **Severity:** not scored. Before the fix the sandbox could not start any program, so `host-os` was never offered on Windows (fail closed held); the shared-folder issue would have let one job leave files for a later job of the same runner once jobs could start.
+- **Affected:** TandemForge `tandemforge.hostrun` (`winsandbox.py`, `runner.py`) up to `cc3073a` (separate repository).
+- **What changed:** found by the first run on a Windows 11 PC. (1) The job environment carries `LOCALAPPDATA`, without which `CreateProcessW` refuses an AppContainer process (error 203). (2) Jobs start with `DETACHED_PROCESS` instead of `CREATE_NO_WINDOW`: a hidden console needs a `conhost.exe` child, which the no-child-process policy refuses (exit `0xC0000142`); the policy stays on. (3) Windows points a contained job's `TEMP`, `TMP` and `LOCALAPPDATA` at the profile's own `AC` folder, which every job of the runner shares; the runner now empties it after each job and session and when it starts, removing links without following them.
+- **Why it is secure now:** the child-process policy and every other control are unchanged (NIST AC-6); nothing a job writes outside its own folder survives it (CWE-459, NIST SC-4); the cleanup cannot be pointed elsewhere by a link (CWE-59).
+- **Verification:** [first run, fail: probe could not start](../HistoryTest/runs/2026-11-17_035729Z_tandemforge-windows_cc3073a/RUN.md); [after the fixes, pass: self-test 11/11, 182 Windows and policy tests passed, 5 POSIX-only skipped, container folder empty after a job](../HistoryTest/runs/2026-11-17_041235Z_tandemforge-windows_c8e6cf2/RUN.md). TandemForge suite on Linux 801 passed, 6 skipped (recorded with the next TandemForge evidence run).
+
 ## 2026-11-17 — Process sessions on TandemForge host runners and in the Python node
 - **Type:** hardening (new capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-78, CWE-284, CWE-345, CWE-400, CWE-404, CWE-770; NIST CM-7, SC-4.

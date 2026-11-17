@@ -1,0 +1,7 @@
+23:16:05 extract
+23:16:05 envdiag
+23:16:24 envdiag done
+23:16:24 selftest
+23:16:45 selftest done
+23:16:45 pytest
+23:16:47 pytest rc=0

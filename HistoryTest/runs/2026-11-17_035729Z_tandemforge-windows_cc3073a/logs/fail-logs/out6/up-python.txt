@@ -1,0 +1,6 @@
+RESULT {"error": "_StartError: the command could not be started", "last_error": 203}
+
+--stderr--
+createprocess ok=0 err=203
+
+rc=0

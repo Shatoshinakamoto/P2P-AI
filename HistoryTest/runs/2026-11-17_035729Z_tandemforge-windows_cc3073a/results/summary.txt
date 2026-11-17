@@ -1,0 +1,11 @@
+id: 2026-11-17_035729Z_tandemforge-windows_cc3073a
+verdict: fail
+verdict_reason: The sandbox could not start any program on Windows 11 at this commit; fail closed held (no host-os offered).
+passed: 172
+failed: 11
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 960.0
+commit: cc3073a
+machine: pc
