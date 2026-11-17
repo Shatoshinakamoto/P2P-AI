@@ -23629,7 +23629,9 @@ when its user turns this on.
   sends them. Before, they were nested under `result`, and a real Go gateway refused every copy from a Python node as
   `manifest_mismatch`. The mock gateway in the unit tests had accepted the nested shape; the real-stack check
   `scripts/python_node_delta_e2e.py` ([command](docs/commands/python-node-delta-e2e.md)) found it.
-- **Not implemented:** `workspace_tool` (`tools_v1`) and `archive_*`.
+- **Workspace tools** (`tools_v1`, 2026-11-17): `workspace_tool` runs the same pinned fs-workspace toolkit under
+  Node.js 22.13+ as the Go node; see [node-workspace-tools.md](docs/features/node-workspace-tools.md), section "Python node".
+- **Not implemented:** `archive_*`.
 
 ### 3. How it is secure
 
@@ -23754,7 +23756,8 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ### 6. Limitations and known risks
 
 - **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies, sends snapshots and brings
-  changes back (`delta_v1`), but has no `tools_v1`, so nothing on it writes to a copy unless a later feature does. The Rust, TypeScript and C++ nodes do not
+  changes back (`delta_v1`), and since 2026-11-17 runs the workspace tools (`tools_v1`) when `mcp_host` is on and
+  Node.js 22.13+ is present. The Rust, TypeScript and C++ nodes do not
   advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
@@ -23832,7 +23835,7 @@ requests. Runs since then:
 
 <!-- source: docs/features/node-workspace-tools.md -->
 
-## Node workspace tools (Go node, MCP host)
+## Node workspace tools (Go and Python nodes, MCP host)
 
 Code: `P2P-AI-Nodes/Go/internal/node/toolhost.go` (the supervisor and MCP client), `toolhost_linux.go` and
 `toolhost_other.go` (process attributes, network namespace), `toolkits.go` (the built-in toolkit and its pinned
@@ -24043,6 +24046,33 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+#### Python node (TandemForge's embedded node, 2026-11-17)
+
+The Python node (`P2P-AI-Nodes/Python`, the node TandemForge embeds) runs the same toolkit the same way, so a gateway
+cannot tell the two apart. Code: `p2pnode/toolhost.py` (supervisor, MCP client, `workspace_tool`), `p2pnode/toolkit.py`
+(file pins, manifest pin, tool table) and the toolkit files in `p2pnode/toolkits/fs_workspace/`, a byte-for-byte copy
+of the Go node's `toolkits/fs-workspace/`. Tests: `tests/test_toolhost.py`.
+
+- **Same configuration.** The `mcp_host` block of `node.json` has the Go node's keys, defaults and ranges (table in
+  section 4). It needs `workspace_root`; a bad value is a config error and a toolkit that cannot start stops the node
+  with exit code 2, as on the Go node.
+- **Same checks before the call** (`run_workspace_tool`): the tool table, read-only rule, snapshot tools on `prj-`
+  copies only, path arguments (`workspace.valid_path` plus the `.p2p-tmp-` prefix), 4 MiB of arguments, `lstat` of
+  the workspace folder, the copy's lock (busy answers `unavailable`), and the deadline rule. The node's policy
+  (mode and origin) runs first, as for every workspace command. Results are flat, with `untrusted: true`.
+- **Same child.** The same Node.js flags, minimal environment, handshake, manifest digest, message size cap, refused
+  child requests, sanitized stderr, ping, restart backoff and crash-loop limit. On Linux the child gets an empty
+  network namespace (`network_isolation` auto/required, through `os.unshare` before exec) and dies with the node;
+  on Windows it has no console window.
+- **Pinned files.** Python has no `go:embed`, so `toolkit.py` pins the SHA-256 of every toolkit file. The node hashes
+  the files before each start and writes the checked bytes, not the files on disk, into a fresh 0700 folder with
+  0400 files. A changed file keeps the tools off. The manifest digest is computed with Go's JSON encoding, so the
+  same pinned digest serves both nodes.
+- **Advertised while running.** `tools_v1` and the `tools` description are in `capabilities.workspace` only while the
+  toolkit runs; the node re-sends its capabilities at the next heartbeat when that changes.
+- **TandemForge** turns the tools on only when its owner enabled project copies and a Node.js 22.13+ binary is found
+  (`toolhost.find_node()` resolves it once to an absolute path); otherwise the tools stay off.
+
 ### 3. How it is secure
 
 Threat model (STRIDE): the arguments come from a model that may be steered by prompt injection; the workspace
@@ -24194,6 +24224,8 @@ and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools"
 ```sh
 cd P2P-AI-Nodes/Go && go test -race ./...                       # needs node 22.13+ on PATH, else these tests skip
 cd P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace && npm test   # or: node --test test/*.test.mjs
+cd P2P-AI-Nodes/Python && python -m pytest -q tests/test_toolhost.py  # real-toolkit tests skip without node 22.13+
+python3 scripts/python_node_delta_e2e.py --tools                  # Python node + real Go gateway (docs/commands)
 ```
 
 #### Changing the toolkit
@@ -24202,7 +24234,9 @@ Any change to a tool's name, description or schema changes the manifest digest, 
 fails. Bump the toolkit version (in `tools.mjs`, `package.json`, `package-lock.json` and `toolkits.go`), review the change,
 and pin the new digest that the test prints. Handler-only changes keep the digest. Then bring the gateway's copy of the
 table (`builtinWorkspaceTools`) in line: `TestWorkspaceToolTableMatchesToolkit` in the Go gateway compares its names,
-write flags, descriptions and schemas with `tools.mjs`.
+write flags, descriptions and schemas with `tools.mjs`. Copy the changed files to the Python node's
+`p2pnode/toolkits/fs_workspace/` and update the pins in `p2pnode/toolkit.py` (`FILES`, `MANIFEST_SHA256`, `VERSION`,
+`TOOLS`); `test_toolkit_files_match_their_pins_and_the_go_copy` fails until both copies and the pins agree.
 
 ### 5. Dependencies
 
@@ -24228,8 +24262,11 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - `openSame` and the atomic write close the link races the node can see; a local user who can write into the
   workspace root can still race intermediate folders. The workspace root should be owned by the node's user, mode
   0700.
-- Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
-  then answer `unavailable`).
+- Go node: tools are advertised at registration; a toolkit that stops later is still listed until the node
+  re-registers (calls then answer `unavailable`). The Python node re-sends its capabilities at the next heartbeat.
+- Python node: the network namespace needs a kernel that allows unprivileged user namespaces (the same as the Go
+  node); the set-up runs between fork and exec in a threaded process and uses system calls only. The PyInstaller
+  build of the Python node ships the toolkit files, but Node.js itself is not bundled.
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
 - There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
   directly through these routes. In agent runs every write call waits for an approval ([agent-runs.md](docs/features/agent-runs.md#approvals)). Nothing reaches the project until an editor runs the delta.
@@ -24251,6 +24288,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 | `network_isolation "required" is only supported on Linux` | Use `auto` or `off` on Windows and macOS. |
 | Calls answer `unavailable` "the workspace is busy" | A copy, delta or another call of that workspace is running; retry. |
 | Calls answer `deadline_exceeded` | The tool took longer than `timeout_ms` or `call_timeout_s`; narrow the search or raise the timeout. |
+| Python node: `a toolkit file does not match its pinned digest` | The files under `p2pnode/toolkits/fs_workspace/` were changed; reinstall the node or restore them from the release. |
 | Log `the toolkit failed 5 times in 10m0s; workspace tools stay off` | Look at the `workspace tools: toolkit:` lines before it, fix the cause, restart the node. |
 | JS tests fail with `ERR_ACCESS_DENIED` on another machine | The tests must run from a folder without `,` or `*` in its path. |
 | Gateway answers 503 `service_unavailable` on `…/workspace/tools` | Set `GATEWAY_WORKSPACE_TOOLS=true` (and `GATEWAY_WORKSPACE_SYNC=true`). |
@@ -28442,7 +28480,7 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
 | 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows and macOS adapters written 2026-11-17** (Windows: AppContainer, Job Object, no child processes; macOS: deny-by-default Seatbelt profile; each with a self-test). **Windows checked on Windows 11 the same day**: self-test 11 of 11 after two start fixes; macOS not yet run on a Mac |
-| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); **5b project copies built 2026-11-17** (opt-in with a size cap: TandemForge runner `workspace_v1`, Python node `sync_v1`/`prune_v1`); the node's workspace tools are not ported |
+| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); **5b project copies built 2026-11-17** (opt-in with a size cap: TandemForge runner `workspace_v1`, Python node `sync_v1`/`prune_v1`); the node's workspace tools (`tools_v1`) **ported 2026-11-17** (fs-workspace under Node.js 22.13+, on only when Node.js is found) |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
 ### 5. Dependencies
@@ -28477,8 +28515,8 @@ Objects, `aioquic` for the native Python dial side.
 * Project copies (phase 5b) are off until the TandemForge user turns them on, and kept only while code execution is
   on; the Go gateway's `shell-session` tools open sessions only on the node holding the project's copy, so sessions
   reach a TandemForge peer only with copies on. Since 2026-11-17 the Python node brings a copy's changes back
-  (`delta_v1`); the node's workspace tools (`tools_v1`) are not ported yet, so gateway missions that need file tools
-  still go to Go nodes.
+  (`delta_v1`), and runs the gateway's workspace tools (`tools_v1`) with the same pinned fs-workspace toolkit as the
+  Go node, under Node.js 22.13+. Without Node.js the tools stay off and missions that need them go to Go nodes.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -39263,7 +39301,7 @@ Python node (`python3 -m p2pnode`) on loopback. Added 2026-11-17.
 ### Synopsis
 
 ```
-python3 scripts/python_node_delta_e2e.py [--python PY] [--keep]
+python3 scripts/python_node_delta_e2e.py [--python PY] [--tools [--node NODE]] [--keep]
 ```
 
 Needs Go and Python 3.10+ with the Python node's requirements (`P2P-AI-Nodes/Python/requirements.txt`) in `--python`.
@@ -39274,6 +39312,8 @@ Linux or macOS. It needs no Docker and no sandbox runner, and runs as a normal u
 | Option | Argument | Default | What it does |
 |---|---|---|---|
 | `--python` | interpreter | this Python | The Python that runs the node (needs its requirements) |
+| `--tools` | none | off | Also run the node's workspace tools (`tools_v1`, added 2026-11-17): the node gets `mcp_host` on, the gateway `GATEWAY_WORKSPACE_TOOLS=true`, and step 4 uses the tools |
+| `--node` | path | `node` on `PATH`, resolved to an absolute path | The Node.js 22.13+ binary for `--tools`. The node itself is given the absolute path and never searches `PATH` |
 | `--keep` | none | off | Keep the work folder (logs, the node's copy) |
 | `-h`, `--help` | none | | Print the help |
 
@@ -39289,6 +39329,9 @@ enrollment token, node key and gateway key until you delete it. They are valid o
    127.0.0.1.
 3. Creates a throw-away key and a project with three files, and copies the project to the node.
 4. Edits the copy on the node's disk, as a workspace tool or job would: it changes one file, adds one and deletes one.
+   With `--tools` it does this through the gateway instead (`POST /v1/projects/{id}/workspace/tools/{tool}` with
+   `write_file` and `delete_path`), after checking that the gateway lists the node's tools, that `read_file` returns
+   the file marked `untrusted`, and that `../node.json` is refused (400). Then it checks the copy on disk.
 5. Checks the delta:
    - `POST /v1/projects/{id}/workspace/sync/delta` is accepted. The gateway accepts it only from a node that
      advertises `delta_v1`.
@@ -39313,6 +39356,9 @@ python3 scripts/python_node_delta_e2e.py
 
 # With a virtualenv that has the node's requirements, keeping the logs.
 python3 scripts/python_node_delta_e2e.py --python ~/venvs/p2pnode/bin/python --keep
+
+# Make the changes with the node's workspace tools (needs Node.js 22.13+).
+python3 scripts/python_node_delta_e2e.py --tools --node /usr/local/bin/node
 ```
 
 ### Security

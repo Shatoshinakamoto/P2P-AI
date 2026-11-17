@@ -14,7 +14,13 @@ changed (one file edited, one added, one deleted: what a workspace tool or a job
 the changes back as a new project version whose files on the gateway hold exactly those changes; a second delta
 with nothing changed answers unchanged; the gateway copies the new version back to the node.
 
-Inputs: --python (the Python that runs the node; needs the node's requirements), --keep. No environment variable is
+With --tools (tools_v1, added 2026-11-17) the node also runs the fs-workspace toolkit under Node.js 22.13+
+(mcp_host, p2pnode/toolhost.py) and the gateway has GATEWAY_WORKSPACE_TOOLS on: the edit, add and delete are then made
+through the gateway's POST /v1/projects/{id}/workspace/tools/{tool} instead of on disk, after checks that the node
+offers the tools, that a read comes back marked untrusted and that a path out of the copy is refused.
+
+Inputs: --python (the Python that runs the node; needs the node's requirements), --tools, --node (the Node.js binary
+for --tools; default: the first "node" on PATH, resolved to an absolute path), --keep. No environment variable is
 read. Outputs: PASS/FAIL lines, a summary line and exit 0 (all passed), 1 (a check failed) or 2 (setup error).
 Trust boundaries: every listener is on 127.0.0.1 with an ephemeral port.
 
@@ -55,14 +61,52 @@ def upload(G: str, key: str, name: str, data: bytes) -> str:
     return d.get("id", "") if st in (200, 201) else ""
 
 
+def tool_edits(c: Checks, G: str, key: str, pid: str, copy: Path) -> bool:
+    """Make the edit, add and delete through the gateway's workspace tools (tools_v1 on the Python node)."""
+    def tool(name: str, arguments: dict) -> tuple[int, dict, str]:
+        return call(G, "POST", f"/v1/projects/{pid}/workspace/tools/{name}", key, {"arguments": arguments})
+
+    offered = wait_for("tools offered", lambda: (lambda r: r if r[0] == 200 and r[1].get("data") else None)(
+        call(G, "GET", f"/v1/projects/{pid}/workspace/tools", key)), 30, 1)
+    names = {t.get("name") for t in (offered[1].get("data", []) if offered else [])}
+    if not c.check({"read_file", "write_file", "delete_path"} <= names,
+                   "the gateway offers the Python node's workspace tools (it advertises tools_v1)", sorted(names)[:20]):
+        return False
+    st, d, text = tool("read_file", {"path": "src/app.py"})
+    c.check(st == 200 and d.get("untrusted") is True and "a - b" in json.dumps(d.get("structured")),
+            "read_file through the gateway returns the copy's file, marked untrusted", text[:300])
+    st, d, text = tool("read_file", {"path": "../node.json"})
+    # SECURITY: a path out of the copy is refused before it reaches any file (CWE-22).
+    c.check(st == 400, "a path out of the copy is refused", (st, text[:200]))
+    results = [tool("write_file", {"path": "src/app.py", "text": "def add(a, b):\n    return a + b\n"}),
+               tool("write_file", {"path": "src/new.py", "text": "x = 1\n"}),
+               tool("delete_path", {"path": "old.txt"})]
+    ok = all(st_ == 200 and d_.get("is_error") is False for st_, d_, _ in results)
+    c.check(ok, "write_file and delete_path run on the node's copy", [(st_, t_[:120]) for st_, _, t_ in results])
+    c.check((copy / "src" / "app.py").read_bytes() == b"def add(a, b):\n    return a + b\n"
+            and (copy / "src" / "new.py").exists() and not (copy / "old.txt").exists(),
+            "the copy on the node's disk shows the tools' changes")
+    return ok
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--python", default=sys.executable, help="a Python with the node's requirements")
     ap.add_argument("--keep", action="store_true", help="keep the work folder")
+    ap.add_argument("--tools", action="store_true", help="make the changes with the node's workspace tools (tools_v1)")
+    ap.add_argument("--node", default="", help="Node.js 22.13+ binary for --tools (default: node on PATH)")
     args = ap.parse_args()
     if shutil.which("go") is None:
         print("go is required", file=sys.stderr)
         return 2
+    node_bin = ""
+    if args.tools:
+        # SECURITY: resolved once to an absolute path here; the node itself never searches the PATH (CWE-426).
+        found = args.node or shutil.which("node") or ""
+        node_bin = str(Path(found).resolve()) if found else ""
+        if not node_bin:
+            print("--tools needs Node.js 22.13+ (--node)", file=sys.stderr)
+            return 2
     work = Path(tempfile.mkdtemp(prefix="py-delta-e2e-"))  # SECURITY: 0700, unique (CWE-377)
     procs, logs = [], []
     c = Checks()
@@ -98,7 +142,7 @@ def main() -> int:
             "GATEWAY_NODE_LISTEN": f"127.0.0.1:{node_port}", "GATEWAY_NODE_KEY_FILE": str(work / "gateway-node.key"),
             "GATEWAY_NODE_PUBKEY_FILE": str(work / "gateway_public_key_hex"),
             "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces"),
-            "GATEWAY_WORKSPACE_SYNC": "true"}))
+            "GATEWAY_WORKSPACE_SYNC": "true", **({"GATEWAY_WORKSPACE_TOOLS": "true"} if args.tools else {})}))
         G = f"http://127.0.0.1:{gw_port}"
         if not wait_for("gateway health", lambda: call(G, "GET", "/health", timeout=2)[0] == 200 or gw.poll() is not None, 30) \
                 or gw.poll() is not None:
@@ -114,6 +158,8 @@ def main() -> int:
                "enroll_token_file": str(work / "enroll.token"), "ollama_url": ol, "heartbeat_interval_s": 1,
                "status_listen": "", "workspace_root": str(ws_root), "workspace_max_bytes": 64 << 20,
                "max_cpu_util_pct": 100, "max_ram_util_pct": 100, "hardware": {"cpu_cores": 4, "ram_gb": 16}}
+        if args.tools:
+            cfg["mcp_host"] = {"enabled": True, "node_path": node_bin}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
         start("node", [args.python, "-m", "p2pnode", "--config", str(work / "node.json")],
@@ -146,10 +192,14 @@ def main() -> int:
         if not c.check(len(copies) == 1, "one copy on the node's disk", [p.name for p in copies]):
             return 1
         copy = copies[0]
-        # What a workspace tool or job would do on the node: edit, add, delete.
-        (copy / "src" / "app.py").write_bytes(b"def add(a, b):\n    return a + b\n")
-        (copy / "src" / "new.py").write_bytes(b"x = 1\n")
-        (copy / "old.txt").unlink()
+        if args.tools:
+            if not tool_edits(c, G, key, pid, copy):
+                return 1
+        else:
+            # What a workspace tool or job would do on the node: edit, add, delete.
+            (copy / "src" / "app.py").write_bytes(b"def add(a, b):\n    return a + b\n")
+            (copy / "src" / "new.py").write_bytes(b"x = 1\n")
+            (copy / "old.txt").unlink()
 
         def delta_state() -> dict:
             st_, d_, _ = call(G, "GET", f"/v1/projects/{pid}/workspace/sync", key)
