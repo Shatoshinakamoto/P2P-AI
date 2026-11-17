@@ -1146,3 +1146,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131333Z_docs_d971823,2026-11-17T13:13:33Z,docs,d971823,559,cloud container,fail,,,,PR 559 (re-run): docs bundle and API docs checks
 2026-11-17_131338Z_decentralized-gateway_d971823,2026-11-17T13:13:38Z,decentralized-gateway,d971823,559,cloud container,pass,81,0,0,PR 559 (re-run): decentralized gateway tests with protocol built
 2026-11-17_131418Z_site-image_d971823,2026-11-17T13:14:18Z,site-image,d971823,559,cloud container,pass,,,,PR 559 (re-run 2): docker build of deploy/Dockerfile.site with the build CA secret
+2026-11-17_131603Z_gateway_8482f97,2026-11-17T13:16:03Z,gateway,8482f97,559,cloud container,pass,5,0,2,PR 559 final: Go module tests after merging A2b
+2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
