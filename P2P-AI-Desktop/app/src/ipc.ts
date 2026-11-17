@@ -350,3 +350,14 @@ export interface NodeLink {
 export interface NodeLinkView { link: NodeLink; node: NodeStatus | null; node_error: string }
 /** The node's gateway link and whether the node is joined now. Read-only. */
 export const nodeLink = (dir: string) => call<NodeLinkView>("node_link", { dir });
+/** One project copy on this computer's node that has a file history (NODE-SPEC 9.2). */
+export interface CopyRow { workspace: string; last_time: number; bytes: number }
+/** One change in a copy; kind and source are allow-listed in Rust. Never contents. */
+export interface ChangeRow {
+  time: number; kind: "created" | "changed" | "deleted" | "moved" | "mkdir" | "restored" | "synced" | "other";
+  path: string; from: string; dir: boolean; bytes_before: number; bytes_after: number; added: number; removed: number;
+  lines: boolean; files: number; version: number; source: "tool" | "sync" | "other"; tool: string;
+}
+export interface FileHistory { copies: CopyRow[]; workspace: string; changes: ChangeRow[]; error: string }
+/** The node's copies with a history (no workspace), or one copy's changes, newest first. Read-only. */
+export const fileHistory = (dir: string, workspace = "") => call<FileHistory>("file_history", { dir, workspace: workspace || null });
