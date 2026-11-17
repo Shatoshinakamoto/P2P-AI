@@ -170,6 +170,7 @@ def main() -> int:
     ap.add_argument("--rust", action="store_true", help="also check the allow-list on the Rust gateway (cargo build)")
     ap.add_argument("--browser", action="store_true", help="run scripts/admin_phone_check.mjs at 390 px (Playwright)")
     ap.add_argument("--python", action="store_true", help="with --browser: also check the Python gateway's admin page")
+    ap.add_argument("--sections", default="bc", help="which of sections b and c to run (default bc); d runs with --browser")
     ap.add_argument("--keep", action="store_true", help="keep the work folder and print its path")
     ap.add_argument("--out", help="copy logs and screenshots here (the admin key is scrubbed)")
     args = ap.parse_args()
@@ -265,101 +266,103 @@ def main() -> int:
         def api(gid: str, method: str, path: str, key: str = "", body: dict | None = None, timeout: float = 10):
             return http(gws[gid]["url"] + path, method=method, key=key if key else admin, body=body, timeout=timeout)
 
-        # ---------------- B. two Go gateways on a real Redis ----------------
-        print(f"== B: two Go gateways on Redis ({how})", flush=True)
-        if not (start_gw("gw-a") and start_gw("gw-b")):
-            print("a gateway did not start; see the logs with --keep", file=sys.stderr)
-            return 2
-        start_node("gw-a")
-        start_node("gw-b")
-        c.check(bool(wait_for("nodes online", lambda: node_online("gw-a") and node_online("gw-b"), 60)),
-                "each gateway has its own Go node online with the mock model")
-
-        st, _ = api("gw-a", "POST", "/v1/admin/rebalance", body={})
-        c.check(st == 200, f"POST /v1/admin/rebalance on A ({st})")
-        st, _ = http(gws["gw-b"]["url"] + "/v1/admin/keys", key="wrong-key-" + secrets.token_hex(8))
-        c.check(st == 401, f"wrong-key GET /v1/admin/keys on B is refused ({st})")
-
-        def audit_has(gid: str, *needles: str):
-            st, body = api(gid, "GET", "/v1/admin/audit")
-            text = json.dumps(body or {}, separators=(",", ":"))
-            return st == 200 and all(n in text for n in needles) and text
-
-        t = wait_for("A's change in B's trail", lambda: audit_has("gw-b", '"path":"/v1/admin/rebalance"', '"replica":"gw-a"'), 10)
-        c.check(bool(t) and '"replica_only":false' in t, "B's audit trail shows A's rebalance with replica gw-a, replica_only false")
-        t = wait_for("B's denial in A's trail", lambda: audit_has("gw-a", '"kind":"denied"', '"replica":"gw-b"'), 10)
-        c.check(bool(t), "A's audit trail shows B's denied call (kind denied, replica gw-b)")
-
-        st, k = api("gw-a", "POST", "/v1/admin/keys", body={"name": "admin-replicas-e2e", "monthly_token_cap": 1000000})
-        user = (k or {}).get("key", "")
-        c.check(st in (200, 201) and bool(user), f"user key created on A ({st})")
         chat = {"model": MODEL, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8}
-        # The first job runs on B only, so a job in A's list can only have come from B through Redis.
-        sb, _ = http(gws["gw-b"]["url"] + "/v1/chat/completions", "POST", user, 30, chat)
-        st, jobs_a = api("gw-a", "GET", "/v1/admin/jobs")
-        n_a = len((jobs_a or {}).get("jobs") or [])
-        c.check(sb == 200 and st == 200 and (jobs_a or {}).get("replica_only") is False and n_a >= 1,
-                f"A's job list shows the job started on B before A ran any ({n_a} jobs, replica_only {(jobs_a or {}).get('replica_only')})")
-        sa, _ = http(gws["gw-a"]["url"] + "/v1/chat/completions", "POST", user, 30, chat)
-        c.check(sa == 200 and sb == 200, f"a chat on B and one on A with the key made on A ({sb}, {sa})")
 
-        def hist(gid: str):
-            st, body = api(gid, "GET", "/v1/admin/usage/history?hours=2")
-            if st != 200 or not body:
-                return None
-            return body.get("replica_only"), sum(int(b.get("requests", 0)) for b in body.get("buckets") or [])
+        # ---------------- B. two Go gateways on a real Redis ----------------
+        if "b" in args.sections:
+            print(f"== B: two Go gateways on Redis ({how})", flush=True)
+            if not (start_gw("gw-a") and start_gw("gw-b")):
+                print("a gateway did not start; see the logs with --keep", file=sys.stderr)
+                return 2
+            start_node("gw-a")
+            start_node("gw-b")
+            c.check(bool(wait_for("nodes online", lambda: node_online("gw-a") and node_online("gw-b"), 60)),
+                    "each gateway has its own Go node online with the mock model")
 
-        both = wait_for("usage history on both", lambda: (hist("gw-a"), hist("gw-b")) if (hist("gw-a") or (0, 0))[1] >= 2
-                        and hist("gw-a") == hist("gw-b") else None, 20)
-        c.check(bool(both) and both[0][0] is False, f"usage history agrees on A and B after a maintenance tick ({both})")
+            st, _ = api("gw-a", "POST", "/v1/admin/rebalance", body={})
+            c.check(st == 200, f"POST /v1/admin/rebalance on A ({st})")
+            st, _ = http(gws["gw-b"]["url"] + "/v1/admin/keys", key="wrong-key-" + secrets.token_hex(8))
+            c.check(st == 401, f"wrong-key GET /v1/admin/keys on B is refused ({st})")
 
-        rk = Resp(redis.port).call("KEYS", PREFIX + ":*") or []
-        kinds = {name for name in ("audit", "usagehist", "jobs") if any(f":{name}" in x for x in rk)}
-        c.check(kinds == {"audit", "usagehist", "jobs"}, f"Redis has audit, usagehist and jobs keys ({sorted(kinds)}, {len(rk)} keys)")
-        admin_keys = [x for x in rk if any(f":{n}" in x for n in ("audit", "usagehist", "jobs"))]
-        no_ttl = [x for x in admin_keys if Resp(redis.port).call("TTL", x) in (-1, -2)]
-        c.check(admin_keys != [] and no_ttl == [], f"every audit/usagehist/jobs key has a TTL ({len(no_ttl)} without)")
-        key_id = (k or {}).get("id", "") or (k or {}).get("key_id", "")
-        leaky = [x for x in rk if "127.0.0.1" in x or (key_id and key_id in x) or user and user in x]
-        c.check(leaky == [], f"no Redis key name holds a key id, key or IP in clear ({len(leaky)})")
+            def audit_has(gid: str, *needles: str):
+                st, body = api(gid, "GET", "/v1/admin/audit")
+                text = json.dumps(body or {}, separators=(",", ":"))
+                return st == 200 and all(n in text for n in needles) and text
 
-        print("== B: Redis outage", flush=True)
-        redis.stop()
-        t0 = time.monotonic()
-        st, body = api("gw-a", "GET", "/v1/admin/audit", timeout=20)
-        took = time.monotonic() - t0
-        c.check(st == 200 and (body or {}).get("replica_only") is True, f"with Redis down A's audit answers 200, replica_only true ({st})")
-        t0 = time.monotonic()
-        st, _ = http(gws["gw-a"]["url"] + "/health")
-        c.check(st == 200 and time.monotonic() - t0 < 2.0, f"requests are not slowed with Redis down (/health {st}, audit took {took:.2f} s)")
-        time.sleep(3)
-        gwlog = (work / "gw-a.log").read_text(errors="replace")
-        c.check("admin page shows this replica only" in gwlog, "A's log says the admin page shows this replica only")
-        if not redis.start():
-            c.check(False, "Redis started again")
-        else:
-            t = wait_for("shared view back", lambda: audit_has("gw-a", '"replica_only":false'), 30)
-            c.check(bool(t), "Redis back: A's audit trail is the shared view again (replica_only false)")
+            t = wait_for("A's change in B's trail", lambda: audit_has("gw-b", '"path":"/v1/admin/rebalance"', '"replica":"gw-a"'), 10)
+            c.check(bool(t) and '"replica_only":false' in t, "B's audit trail shows A's rebalance with replica gw-a, replica_only false")
+            t = wait_for("B's denial in A's trail", lambda: audit_has("gw-a", '"kind":"denied"', '"replica":"gw-b"'), 10)
+            c.check(bool(t), "A's audit trail shows B's denied call (kind denied, replica gw-b)")
 
-        print("== B: restart of A reloads its history file", flush=True)
-        time.sleep(3)  # one more maintenance tick writes the history file
-        stop(gws["gw-a"]["proc"])
-        hist_file = work / "hist-gw-a.json"
-        c.check(hist_file.is_file() and hist_file.stat().st_size > 0, "A wrote its admin history file on shutdown")
-        if os.name != "nt":
-            c.check((hist_file.stat().st_mode & 0o077) == 0, "the history file is owner-only (mode bits)")
-        else:
-            c.skip("owner-only mode bits on the history file (Windows: NTFS ACLs of the run folder protect it)")
-        # Without Redis, so the trail can only come from the reloaded file.
-        if start_gw("gw-a", redis_on=False):
-            t = wait_for("A's local trail", lambda: audit_has("gw-a", '"path":"/v1/admin/rebalance"', '"replica_only":true'), 10)
-            c.check(bool(t), "after a restart (no Redis) A's audit trail still has its earlier rebalance from the file")
-        else:
-            c.check(False, "gateway A restarted")
-        for gid in ("gw-a", "gw-b"):
-            for key in ("node", "proc"):
-                if gws[gid].get(key) is not None and gws[gid][key].poll() is None:
-                    stop(gws[gid][key])
+            st, k = api("gw-a", "POST", "/v1/admin/keys", body={"name": "admin-replicas-e2e", "monthly_token_cap": 1000000})
+            user = (k or {}).get("key", "")
+            c.check(st in (200, 201) and bool(user), f"user key created on A ({st})")
+            # The first job runs on B only, so a job in A's list can only have come from B through Redis.
+            sb, _ = http(gws["gw-b"]["url"] + "/v1/chat/completions", "POST", user, 30, chat)
+            st, jobs_a = api("gw-a", "GET", "/v1/admin/jobs")
+            n_a = len((jobs_a or {}).get("jobs") or [])
+            c.check(sb == 200 and st == 200 and (jobs_a or {}).get("replica_only") is False and n_a >= 1,
+                    f"A's job list shows the job started on B before A ran any ({n_a} jobs, replica_only {(jobs_a or {}).get('replica_only')})")
+            sa, _ = http(gws["gw-a"]["url"] + "/v1/chat/completions", "POST", user, 30, chat)
+            c.check(sa == 200 and sb == 200, f"a chat on B and one on A with the key made on A ({sb}, {sa})")
+
+            def hist(gid: str):
+                st, body = api(gid, "GET", "/v1/admin/usage/history?hours=2")
+                if st != 200 or not body:
+                    return None
+                return body.get("replica_only"), sum(int(b.get("requests", 0)) for b in body.get("buckets") or [])
+
+            both = wait_for("usage history on both", lambda: (hist("gw-a"), hist("gw-b")) if (hist("gw-a") or (0, 0))[1] >= 2
+                            and hist("gw-a") == hist("gw-b") else None, 20)
+            c.check(bool(both) and both[0][0] is False, f"usage history agrees on A and B after a maintenance tick ({both})")
+
+            rk = Resp(redis.port).call("KEYS", PREFIX + ":*") or []
+            kinds = {name for name in ("audit", "usagehist", "jobs") if any(f":{name}" in x for x in rk)}
+            c.check(kinds == {"audit", "usagehist", "jobs"}, f"Redis has audit, usagehist and jobs keys ({sorted(kinds)}, {len(rk)} keys)")
+            admin_keys = [x for x in rk if any(f":{n}" in x for n in ("audit", "usagehist", "jobs"))]
+            no_ttl = [x for x in admin_keys if Resp(redis.port).call("TTL", x) in (-1, -2)]
+            c.check(admin_keys != [] and no_ttl == [], f"every audit/usagehist/jobs key has a TTL ({len(no_ttl)} without)")
+            key_id = (k or {}).get("id", "") or (k or {}).get("key_id", "")
+            leaky = [x for x in rk if "127.0.0.1" in x or (key_id and key_id in x) or user and user in x]
+            c.check(leaky == [], f"no Redis key name holds a key id, key or IP in clear ({len(leaky)})")
+
+            print("== B: Redis outage", flush=True)
+            redis.stop()
+            t0 = time.monotonic()
+            st, body = api("gw-a", "GET", "/v1/admin/audit", timeout=20)
+            took = time.monotonic() - t0
+            c.check(st == 200 and (body or {}).get("replica_only") is True, f"with Redis down A's audit answers 200, replica_only true ({st})")
+            t0 = time.monotonic()
+            st, _ = http(gws["gw-a"]["url"] + "/health")
+            c.check(st == 200 and time.monotonic() - t0 < 2.0, f"requests are not slowed with Redis down (/health {st}, audit took {took:.2f} s)")
+            time.sleep(3)
+            gwlog = (work / "gw-a.log").read_text(errors="replace")
+            c.check("admin page shows this replica only" in gwlog, "A's log says the admin page shows this replica only")
+            if not redis.start():
+                c.check(False, "Redis started again")
+            else:
+                t = wait_for("shared view back", lambda: audit_has("gw-a", '"replica_only":false'), 30)
+                c.check(bool(t), "Redis back: A's audit trail is the shared view again (replica_only false)")
+
+            print("== B: restart of A reloads its history file", flush=True)
+            time.sleep(3)  # one more maintenance tick writes the history file
+            stop(gws["gw-a"]["proc"])
+            hist_file = work / "hist-gw-a.json"
+            c.check(hist_file.is_file() and hist_file.stat().st_size > 0, "A wrote its admin history file on shutdown")
+            if os.name != "nt":
+                c.check((hist_file.stat().st_mode & 0o077) == 0, "the history file is owner-only (mode bits)")
+            else:
+                c.skip("owner-only mode bits on the history file (Windows: NTFS ACLs of the run folder protect it)")
+            # Without Redis, so the trail can only come from the reloaded file.
+            if start_gw("gw-a", redis_on=False):
+                t = wait_for("A's local trail", lambda: audit_has("gw-a", '"path":"/v1/admin/rebalance"', '"replica_only":true'), 10)
+                c.check(bool(t), "after a restart (no Redis) A's audit trail still has its earlier rebalance from the file")
+            else:
+                c.check(False, "gateway A restarted")
+            for gid in ("gw-a", "gw-b"):
+                for key in ("node", "proc"):
+                    if gws[gid].get(key) is not None and gws[gid][key].poll() is None:
+                        stop(gws[gid][key])
 
         # ---------------- C. allow-list on the real binary ----------------
         def allow_list(label: str, argv: list[str], extra_env: dict) -> None:
@@ -406,15 +409,16 @@ def main() -> int:
             c.check(rc not in (0, None) and "GATEWAY_ADMIN_ALLOW_CIDRS" in out,
                     f"{label}: a bad entry (10.0.0.0/33) stops start-up with a clear message (exit {rc})")
 
-        allow_list("go", [str(gw_bin)], {})
-        if args.rust:
-            rs = ROOT / "P2P-AI-Gateways" / "Rust"
-            r = subprocess.run(["cargo", "build", "--release", "--locked", "--quiet"], cwd=rs, capture_output=True, text=True)
-            if r.returncode != 0:
-                print(r.stderr[-2000:], file=sys.stderr)
-                c.check(False, "the Rust gateway built")
-            else:
-                allow_list("rust", [str(rs / "target" / "release" / ("p2p-gateway" + EXE))], {})
+        if "c" in args.sections:
+            allow_list("go", [str(gw_bin)], {})
+            if args.rust:
+                rs = ROOT / "P2P-AI-Gateways" / "Rust"
+                r = subprocess.run(["cargo", "build", "--release", "--locked", "--quiet"], cwd=rs, capture_output=True, text=True)
+                if r.returncode != 0:
+                    print(r.stderr[-2000:], file=sys.stderr)
+                    c.check(False, "the Rust gateway built")
+                else:
+                    allow_list("rust", [str(rs / "target" / "release" / ("p2p-gateway" + EXE))], {})
 
         # ---------------- D. phone width in a real browser ----------------
         if args.browser:
@@ -454,6 +458,12 @@ def main() -> int:
                                            # browser folder explicitly (a path, not a secret).
                                            "PLAYWRIGHT_BROWSERS_PATH": pw_browsers(),
                                            "ADMIN_BROWSER_CHANNEL": os.environ.get("ADMIN_BROWSER_CHANNEL", "")})
+                    if os.name == "nt":
+                        # Playwright finds an installed Edge or Chrome under these folders (system paths, not
+                        # secrets); child_env points LOCALAPPDATA at the work folder (PC run 2026-11-17).
+                        for var in ("PROGRAMFILES", "PROGRAMFILES(X86)"):
+                            if os.environ.get(var):
+                                env[var] = os.environ[var]
                     r = subprocess.run(["node", str(ROOT / "scripts" / "admin_phone_check.mjs")], env=env,
                                        capture_output=True, text=True, timeout=300)
                     (work / f"phone-{label}.log").write_text(r.stdout + r.stderr)
