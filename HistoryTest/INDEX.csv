@@ -927,3 +927,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_050641Z_desktop_d84ca87,2026-11-17T05:06:41Z,desktop,d84ca87,PR #512,cloud container,pass,3,0,1,"Post-merge check before merging PR #512, without the Python step"
 2026-11-17_051606Z_desktop_6511d9c,2026-11-17T05:16:06Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,,,,"Desktop app: federation controls (admin port step 3), core + shell + app + UI smoke"
 2026-11-17_051719Z_desktop_6511d9c,2026-11-17T05:17:19Z,desktop,6511d9c,claude/project-thread-1y6zcp,cloud container,pass,2,0,0,Desktop core federation controls against a live Go hub and member gateway (TLS)
+2026-11-17_062005Z_desktop_e05a099,2026-11-17T06:20:05Z,desktop,e05a099,PR #533,cloud container,pass,,,,"Desktop app checks after the window-check fixes (Approve for waiting members, token count refresh)"
+2026-11-17_062139Z_desktop_17b2e9e,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC build and tests of the desktop app with federation controls (source bundle without deploy folder)
+2026-11-17_062139Z_desktop_17b2e9e-2,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),pass,,,,PC re-run of the desktop tests with the deploy folder
+2026-11-17_062139Z_desktop_17b2e9e-3,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC window check of the Federation page against a real hub and member gateway

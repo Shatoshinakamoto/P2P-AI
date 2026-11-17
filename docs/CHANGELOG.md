@@ -6,8 +6,13 @@ Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/
 - Desktop app, Federation page: on a hub, **Approve**, change the level of, **Revoke** and move member gateways between clusters; **Clusters** with **Make cluster** and **Delete** (empty only); **Join tokens** with **Revoke** and **Write token file** (the token goes from Rust into a new owner-only file and never reaches the page). On a member, **Leave hub**. Each change asks first.
 - Core module `federation.rs`; Rust commands `federation_lists`, `federation_change` and `create_federation_token` (39 commands in all); the ignored live test `core/tests/federation_live.rs`.
 
+### Fixed
+- Federation page: a waiting member the hub already reports as public now gets **Approve** at level public (it had none); writing a token file refreshes the **Join tokens** count too. Both found by the PC window check.
+
 ### Tests
 - Cloud: core and shell tests, UI smoke 40 of 40 ([run](../HistoryTest/runs/2026-11-17_051606Z_desktop_6511d9c/RUN.md)); live against a real Go hub and member gateway over TLS, the member joining with the token file the app wrote ([run](../HistoryTest/runs/2026-11-17_051719Z_desktop_6511d9c/RUN.md)).
+- PC (Windows, commit 17b2e9e): build ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e/RUN.md), partial: the source bundle lacked `deploy/volunteer`), tests re-run with it, all pass ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-2/RUN.md)); window check of the real app against a real hub and member gateway: cluster, token file, join, approve, move, revoke and delete all worked ([run](../HistoryTest/runs/2026-11-17_062139Z_desktop_17b2e9e-3/RUN.md), partial: two UI bugs, fixed below).
+- After the fixes: UI smoke 40 of 40, which now covers both ([run](../HistoryTest/runs/2026-11-17_062005Z_desktop_e05a099/RUN.md)); the same test against the old page fails both Federation checks.
 
 ## 2026-11-17 - Volunteer setup: live logs, the website as an opt-in container, and every Linux toolkit in one list
 

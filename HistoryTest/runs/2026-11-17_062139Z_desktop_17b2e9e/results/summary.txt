@@ -1,0 +1,11 @@
+id: 2026-11-17_062139Z_desktop_17b2e9e
+verdict: partial
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 17b2e9e
+machine: pc

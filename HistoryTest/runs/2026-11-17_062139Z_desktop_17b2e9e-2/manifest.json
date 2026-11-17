@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "146db0aada140df9f7a605c0a5f0e1c27e374604af094d8ff2088e20502e6428",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "84f8b6884b6c55cacb330804921583b3453d3582a2d745e80e7e4ab05db6dd68",
+   "size": 130
+  },
+  "logs/dk19b.txt": {
+   "sha256": "812e13dd06de58cb2302ab107fa5f0ae8714ecba208039ba50bc61ec27f64a86",
+   "size": 8767
+  },
+  "results/summary.txt": {
+   "sha256": "6d2a2614c92d9a3047641908bc8fd6b472854a7a795fcbe03ab305a6d8a436b1",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a4b3510cf4be52719ebb5dc1ff87d9b46d3e7cf28c26f4a37305d509a04c3b3",
+  "run_id": "2026-11-17_062139Z_desktop_17b2e9e"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR #533",
+  "collected_utc": "2026-11-17T06:21:39Z",
+  "commit": "17b2e9e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:21:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_062139Z_desktop_17b2e9e-2",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC re-run of the desktop tests with the deploy folder",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
