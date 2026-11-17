@@ -1,3 +1,14 @@
+## 2026-11-17 — Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
+- **Type:** hardening (new opt-out feature with its controls), new optional dependency
+- **CVE / CWE / advisory:** none fixed. CWE-125, CWE-290, CWE-295, CWE-330, CWE-345, CWE-347, CWE-400, CWE-406, CWE-441, CWE-532, CWE-770, CWE-918; NIST SC-7, SC-8, SC-24.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/{reach_quic.py,reach.py,config.py}`; TEST ONLY: `P2P-AI-Nodes/Go/internal/reach/pyinterop_test.go`, `P2P-AI-Nodes/Python/tests/{reach_interop_helper.py,reach_dial_cli.py}`, `deploy/{Dockerfile.punch-python,compose.punch-python.yml}`, `scripts/punch_nat_e2e.py`.
+- **What changed:** the Python node punches a direct QUIC path with the Go agent's protocol. The gateway's answer is accepted only when signed by the key whose hash is the gateway id over the node's fresh nonce, both candidate lists and the QUIC certificate's hash, and the certificate holds that key; QUIC verifies that certificate as the only root with the relay name, and the node checks the exact certificate after the handshake. Candidate, probe, STUN and size limits mirror the Go agent. A failure or a missing aioquic leaves the relay path in use.
+- **Why it is secure now:** the direct path cannot be hijacked by a relay, rendezvous or on-path attacker (CWE-290, CWE-295, NIST SC-8); the node's own TLS still runs end to end inside; the punch cannot be aimed at third parties' LANs or metadata (CWE-406, CWE-918); every wait and buffer is bounded (CWE-400, CWE-770).
+- **Accepted risk:** the per-stream queue limit reads an aioquic internal; if it disappears the limit stops working (never blocking), so it is re-checked on every aioquic update (`TODO(security)` in the feature page). `P2P_REACH_NO_QUIC=1` and the loopback candidates are TEST ONLY switches, never set from `node.json`.
+- **Dependency check:** aioquic 1.8.0 and its tree (pylsqpack 1.1.1, pyOpenSSL 26.4.0, service-identity 26.1.0, certifi 2026.10.23, attrs 26.1.0, cryptography 50.0.2, cffi 2.1.1, pycparser 3.12): OSV.dev querybatch 2026-11-17, no advisory for any (aioquic has never had one); CISA KEV 2026.11.13, none. Hash-pinned in `deploy/requirements/node-punch.txt`.
+- **Verification:** cloud interop and suites ([run](../HistoryTest/runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md)); PC two-NAT test 93 of 93, including the check that no test address appears in any log ([run](../HistoryTest/runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md)).
+
 ## 2026-11-17 — Python node: built-in relay dial (ADR-026 phase 2b, part 1)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-117, CWE-295, CWE-319, CWE-400, CWE-441, CWE-532, CWE-770, CWE-918, CWE-1287; NIST SC-7, SC-8.

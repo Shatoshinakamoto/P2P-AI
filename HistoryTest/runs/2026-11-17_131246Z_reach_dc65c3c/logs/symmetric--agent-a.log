@@ -1,0 +1,5 @@
+agent-a-1  | 2026/11/17 13:08:15 p2preach 0.3.0: serving gateway de091baec5d30e9c500f38538e4e76e43cac12c8 through relay relay.test (nodes dial de091baec5d30e9c500f38538e4e76e43cac12c8.reach.p2p-ai.invalid)
+agent-a-1  | 2026/11/17 13:08:15 reach tunnel kind=register outcome=ok gateway=de091baec5d30e9c500f38538e4e76e43cac12c8
+agent-a-1  | 2026/11/17 13:08:16 reach tunnel kind=connect port=8090 outcome=ok bytes_in=95 bytes_out=4194497 ms=12
+agent-a-1  | 2026/11/17 13:08:16 reach punch kind=answer outcome=ok cands=2 targets=1
+agent-a-1  | 2026/11/17 13:08:21 reach tunnel kind=connect port=8090 outcome=ok bytes_in=95 bytes_out=4194497 ms=14
