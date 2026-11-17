@@ -1096,3 +1096,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_125134Z_gateway_e64f39d,2026-11-17T12:51:34Z,gateway,e64f39d,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (key_issuer role)
 2026-11-17_125153Z_node-python_ddcfc2b,2026-11-17T12:51:53Z,node-python,ddcfc2b,claude/project-thread-vldxj2,cloud container,pass,,,,Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite
 2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC
+2026-11-17_125729Z_gateway_69f8999,2026-11-17T12:57:29Z,gateway,69f8999,563,cloud container,pass,5,0,2,PR 563 (tracing) with main merged: Go module tests with -race
