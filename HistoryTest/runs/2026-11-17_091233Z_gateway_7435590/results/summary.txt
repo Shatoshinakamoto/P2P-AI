@@ -1,0 +1,11 @@
+id: 2026-11-17_091233Z_gateway_7435590
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 119.2
+commit: 7435590fe1a6bad8d5e3b34300ba92b0631c3fe7
+machine: cloud

@@ -54,7 +54,7 @@ flowchart LR
 
 ### Secrets as files
 
-`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_METRICS_TOKEN` and `GATEWAY_REDIS_URL` each have a `GATEWAY_<NAME>_FILE` twin (the Python, TypeScript and Rust gateways read the first four, not the Redis URL). The file's content (one trailing newline removed) is the value. Rules: set only one of the variable and the file (both is a start-up error); the file must be a regular file of at most 4 KiB and not empty; errors never print the content. Use with Compose secrets:
+`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_METRICS_TOKEN`, `GATEWAY_REDIS_URL` and (Go gateway, since 2026-11-17) `GATEWAY_ACCOUNTS_KEY` each have a `GATEWAY_<NAME>_FILE` twin (the Python, TypeScript and Rust gateways read the first four, not the Redis URL). The file's content (one trailing newline removed) is the value. Rules: set only one of the variable and the file (both is a start-up error); the file must be a regular file of at most 4 KiB and not empty; errors never print the content. Use with Compose secrets:
 
 ```yaml
 services:
@@ -108,6 +108,9 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_ADMIN_KEY` | **secret** | none | 16+ characters | yes | Admin API key. From a secrets manager; never commit. |
 | `GATEWAY_ENROLL_TOKEN` | **secret** | none | 16-512 printable | yes | What a node must present to attach. Give it to suppliers by a separate channel; rotate it when someone should no longer be able to add nodes (existing nodes need the new one when they reconnect). |
 | `GATEWAY_SIGNING_KEY` | **secret** | none | 16+ characters | yes | HMAC key for HTTP-registered nodes (not used by attached nodes). |
+| `GATEWAY_ACCOUNTS_ACCEPT` | enum | `off` | `off`, `on` | no | Go gateway, ADR-030 phase A2a ([features/gateway-universal-accounts.md](../features/gateway-universal-accounts.md)): accept universal account sign-ins. `on` needs the two keys below and a unique, non-default `GATEWAY_ID` (tokens name the gateway by id). Off by default (NIST CM-7). |
+| `GATEWAY_ACCOUNTS_HOMES` | list | empty | 1-8 `https://host[/path]\|<key>` entries, commas; `http://` only for a loopback home (INSECURE — DEV ONLY) | with `ACCEPT=on` | Account services to trust, each pinned to its Ed25519 public key (the `x` value of its `/v1/keys`). Pin only services you trust: a home can sign anyone in here (CWE-345). |
+| `GATEWAY_ACCOUNTS_KEY` | **secret** | none | 32+ characters, not the admin key or enrollment token | with `ACCEPT=on` | Turns each account into its own user key on this gateway (HMAC-SHA-256). Keep it the same across restarts and replicas; changing it gives every account a new, empty key (usage and projects stay with the old one). Use `GATEWAY_ACCOUNTS_KEY_FILE`. |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | boolean | `true` | `true`, `false` | no | Keep `true` when nodes belong to other people. |
 | `GATEWAY_NODE_TRUST` | string | `trusted` | `trusted`, `public` | no | Trust level a newly attached node gets ([features/gateway-trust-levels.md](../features/gateway-trust-levels.md)); an approval's `trust` overrides it for that node. `trusted` suits suppliers you know and vet by approval. For an open network set `public`, so strangers' nodes only serve keys made with `min_trust: public`. `private` is refused at start-up. |
 | `GATEWAY_DEFAULT_MIN_TRUST` | string | `trusted` | `private`, `trusted`, `public` | no | Lowest node level a key made without `min_trust` may use. Never `public` with strangers' nodes. |

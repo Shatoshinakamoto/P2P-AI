@@ -1,0 +1,1 @@
+cd P2P-AI-Desktop/core; P2P_LIVE_DOCKER=1 cargo test --test natcheck_live -- --ignored --nocapture

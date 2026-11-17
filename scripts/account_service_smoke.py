@@ -107,7 +107,8 @@ def unb64u(s: str) -> bytes:
 
 def start(binary: str, env: dict) -> subprocess.Popen:
     p = subprocess.Popen([binary], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    port = int(env["ACCOUNTS_LISTEN"].rsplit(":", 1)[1])
+    listen = env.get("ACCOUNTS_LISTEN") or env["GATEWAY_LISTEN"]  # also used by gateway_accounts_e2e.py
+    port = int(listen.rsplit(":", 1)[1])
     for _ in range(100):
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.2):

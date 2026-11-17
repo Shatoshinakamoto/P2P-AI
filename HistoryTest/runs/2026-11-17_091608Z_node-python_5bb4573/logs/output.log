@@ -1,0 +1,20 @@
+PASS: the Python node attaches to the Go gateway
+PASS: a throw-away key
+PASS: a project with three files
+PASS: the project is copied to the Python node
+PASS: one copy on the node's disk
+PASS: the gateway offers the Python node's workspace tools (it advertises tools_v1)
+PASS: read_file through the gateway returns the copy's file, marked untrusted
+PASS: a path out of the copy is refused
+PASS: write_file and delete_path run on the node's copy
+PASS: the copy on the node's disk shows the tools' changes
+PASS: the gateway starts a collection from the Python node (it advertises delta_v1)
+PASS: the changes come back as a new project version
+PASS: the project now lists the edited, added and kept files
+PASS: the edited file holds the node's change
+PASS: the added file came back
+PASS: the gateway copies the new version back to the node
+PASS: a second collection finds nothing changed
+PASS: the node logged the collection (ids and counts only)
+PASS: no key in the node's log
+SUMMARY: 19 passed, 0 failed

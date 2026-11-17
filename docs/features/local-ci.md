@@ -41,8 +41,9 @@ flowchart LR
    commit and run `git clean -ffdx`, so nothing from the previous commit is left behind. The fetched SHA
    must equal the SHA GitHub reported, so the status lands on exactly the commit tested.
 4. **Run.** Each check's steps run in order: a program with arguments, a placeholder file, or a Python
-   venv kept in `workdir/cache` between commits. Cargo builds share `workdir/cache/<repo>/cargo-target`,
-   which keeps repeat builds fast.
+   venv kept in `workdir/cache` between commits. Checks marked `shared_cargo_target` (the IDE's Rust
+   checks) build into `workdir/cache/<repo>/cargo-target`, which keeps repeat builds fast; P2P-AI's
+   `test-all` keeps `./target` because its conformance step runs the binary from there.
 5. **Report.** `pending` is posted when a commit starts; then `success`, `failure` (a step exited non-zero)
    or `error` (timeout, a missing tool, checkout failure) for each check, and the summary.
 
@@ -133,3 +134,4 @@ See every option in [commands/local-ci.md](../commands/local-ci.md) and every ke
 - Unit and end-to-end tests (fake `gh`, local origin): [run](../../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md).
 - Same tests after keeping trust-store/proxy variables and making dry runs record no state: [run](../../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md).
 - Dry run on the real P2P-AI-IDE repository (main and PR #4, cloud, no statuses posted): core, webview, supply-chain pass; shell fails only because the cloud lacks WebKitGTK: [run](../../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md).
+- First scheduled passes on the Windows PC (10 commits, all three repos): [run](../../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md). Fixes after it: [run](../../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md).

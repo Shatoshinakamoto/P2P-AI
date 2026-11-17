@@ -210,6 +210,20 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+### Security page (`security`, added 2026-11-17)
+
+* `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
+  `probe-gateway`, `probe-web` and `probe-windows` when their `P2P_PROBE_*_PASS` is set, `probe-relay` when
+  `COMPOSE_FILE` has `compose.remote-gateway.yml`. Names come only from the fixed `PROBES` list.
+* `probe_args(name)` gives `--profile probe run --rm -T --no-deps <name>` (None for any other name; CWE-78, CWE-88).
+* `parse_probe(probe, out, exit_ok)` reads the probe's JSON lines (at most 128 checks). The verdict is `isolated` only
+  with the summary line, exit 0 and no failed check; no summary is `error` (fail closed, NIST SC-7).
+* `parse_egress(logs)` reads `egress kind=K host=H outcome=O bytes_up=N bytes_down=N ms=N` lines from
+  `docker compose logs --no-color --timestamps`, newest first, at most 2000; `refused:<code>` outcomes are marked.
+  `egress_enabled(env)` is true when `COMPOSE_PROFILES` has `web`.
+* Shell commands: `isolation_check` (runs each probe in turn; keeps stdout on a non-zero exit so the failed checks
+  show) and `egress_log`. Every string is cut and cleaned of control characters (CWE-117).
+
 ### Sign-ins and keys (`setup_info`, added 2026-11-17)
 
 `setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
@@ -229,7 +243,30 @@ of control characters and cut to 300 characters. `setup_info::read_secret(dir, i
 
 The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
 errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
-(46 commands in all).
+(46 commands then; 48 with the Security page).
+
+### Connectivity (`connectivity`, added 2026-11-17)
+
+For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
+
+* `setup_from_env(env)` reads `P2P_REACH_RELAY`, `P2P_REACH_RENDEZVOUS`, `P2P_REACH_NAME`, `P2P_RELAY_REACH_RELAYS`,
+  `P2P_RELAY_REACH_RENDEZVOUS` and `P2P_REACH_IMAGE`. Each URL must be `https://` with a plain host name or address
+  and an optional port; the image must be a plain image reference. Anything else is dropped.
+* `stun_servers(setup)` turns each relay into `host:port` (443 when no port is given), at most 4.
+* `natcheck_args(servers, public, image)` builds the fixed `docker run` argument list (`--rm --pull never --read-only
+  --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32 IMAGE natcheck
+  --json --timeout 5s`, then `--stun a,b` and `--use-public-stun` only when asked). It refuses when there is no server
+  and the public servers are not allowed.
+* `parse_natcheck(stdout)` reads the JSON from the first line that starts with `{`, at most 64 KiB, into
+  `NatReport { ipv4, ipv6 }`: the NAT type (unknown types become `unknown`, a missing family `no_udp`), the public
+  address, each server's answer and a sentence saying what it means.
+* `agent_status(log)` reads `reach ...` and `p2preach dial` lines of a `reach-agent` or `gateway-relay` log into
+  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
+  address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
+
+The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file, not a link, at most 64 KB) and the last 2000 log lines of the agent containers;
+`nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
+"No such image" into a plain hint.
 
 ### Reading an existing setup back (added 2026-11-16)
 
@@ -334,6 +371,10 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); `tests/security_live.rs` (ignored by default) on output captured from a real PC stack passes ([run](../../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). Real proxy lines use kind `http` or `connect`, and a refused request can have host `-`.
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
