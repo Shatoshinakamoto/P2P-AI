@@ -1,0 +1,7 @@
+2026/11/17 00:17:32 p2preach 0.2.2: relay relay.test on <lan-ip>:58124
+2026/11/17 00:17:33 reach relay kind=register gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok
+2026/11/17 00:17:59 reach relay kind=dial gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok bytes_up=7343 bytes_down=5830 ms=789
+2026/11/17 00:17:59 reach relay kind=dial gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok bytes_up=1623 bytes_down=2431 ms=231
+2026/11/17 00:17:59 reach relay kind=dial gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok bytes_up=2593 bytes_down=2867 ms=234
+2026/11/17 00:18:02 reach relay kind=dial gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok bytes_up=0 bytes_down=0 ms=3
+2026/11/17 00:18:03 reach relay kind=dial gateway=7a42d183309adecf043834827f3b894930bdd729 outcome=ok bytes_up=5631 bytes_down=4224 ms=2125

@@ -932,6 +932,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_051616Z_gateway_bfb5d13,2026-11-17T05:16:16Z,gateway,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go gateway suite with client_access settings and advert
 2026-11-17_051749Z_node-go_bfb5d13,2026-11-17T05:17:49Z,node-go,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,1,0,0,Go node suite with client_access parsing
 2026-11-17_051820Z_node-python_bfb5d13,2026-11-17T05:18:20Z,node-python,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Python node suite with client_access parsing
+2026-11-17_051849Z_reach_2441246,2026-11-17T05:18:49Z,reach,2441246,claude/project-thread-vldxj2,user PC (Windows),pass,21,0,,"Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)"
 2026-11-17_052058Z_node-ts_bfb5d13,2026-11-17T05:20:58Z,node-ts,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,327,0,0,TypeScript node suite with client_access parsing
 2026-11-17_052113Z_node-rust_bfb5d13,2026-11-17T05:21:13Z,node-rust,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,Rust node suite with client_access parsing
 2026-11-17_052133Z_node-cpp_bfb5d13,2026-11-17T05:21:33Z,node-cpp,bfb5d13,claude/project-thread-c44h2m,cloud container,pass,,,,C++ node suite with client_access parsing
@@ -943,3 +944,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_054204Z_tandemforge_1df3340-2,2026-11-17T05:42:04Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Semgrep on TandemForge gateway connections
 2026-11-17_054208Z_tandemforge_1df3340,2026-11-17T05:42:08Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (Gateways page)"
 2026-11-17_054254Z_tandemforge_1df3340,2026-11-17T05:42:54Z,tandemforge,1df3340,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Browser check of the P2P-AI gateways page
+2026-11-17_054517Z_reach_404c2cc,2026-11-17T05:45:17Z,reach,404c2cc,claude/project-thread-vldxj2,user PC (Windows),pass,22,0,,"Hole punching through two NATs in containers: direct QUIC path with cone NATs, clean relay fallback with a symmetric NAT"
+2026-11-17_054517Z_reach_a52477f,2026-11-17T05:45:17Z,reach,a52477f,claude/project-thread-vldxj2,user PC (Windows),fail,9,3,,"Two-NAT hole punching test, cone scenario with packet capture: punch missed (test routers without a firewall)"
+2026-11-17_054528Z_reach_404c2cc,2026-11-17T05:45:28Z,reach,404c2cc,,cloud container,fail,0,2,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck"
+2026-11-17_054636Z_reach_404c2cc,2026-11-17T05:46:36Z,reach,404c2cc,,cloud container,pass,13,0,0,"Phase 2 (p2preach 0.3.0): punch protocol, QUIC path, relay fallback, refusals, race detector; module tests; govulncheck;"

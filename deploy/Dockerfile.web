@@ -21,7 +21,9 @@
 FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
-# CGO off: static binaries. The module has no third-party dependency, so the build downloads nothing.
+# CGO off: static binaries. The module's only third-party
+# dependency (quic-go, for p2preach) is not imported here, so this build fetches at most its go.mod files,
+# checked against go.sum.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe \
  # Folders the probe writes its throw-away test key pair to. A named volume mounted on them takes

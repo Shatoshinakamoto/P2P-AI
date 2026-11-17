@@ -18,8 +18,20 @@ host with Docker (Linux Docker Engine or Docker Desktop on Windows with Git Bash
     6. from where the node sits (relay_internal), the relay opens a tunnel to the gateway's node port only: the admin
        port, the host's other ports, loopback, cloud metadata and public sites are refused (403).
 
+With --via-reach (ADR-026, a gateway behind NAT) the same checks run, but the node finds the gateway by its relay name
+<id>.reach.p2p-ai.invalid through a reach relay instead of by its LAN address:
+    * p2preach is built from this checkout; `p2preach keygen` makes the gateway's reach key and relay name, and the
+      gateway's test certificate carries that name;
+    * a throw-away `p2preach relay` (its own one-day test CA, names relay.test and the LAN address) and the gateway's
+      `p2preach serve` agent (forwarding port 8090 to the gateway's node port) run natively on the LAN address;
+    * setup.sh must refuse a relay name without --gateway-relays and with --gateway-on-lan (exit 1), then runs with
+      --gateway-url https://<relay name>:8090 --gateway-relays https://relay.test:<port> --no-start; a test-only
+      overlay (compose.zz-reach-test.yml, removed afterwards) lets the gateway relay trust the test relay's CA and
+      resolve relay.test to the LAN address, and the stack is started with it (setup.sh's own probes do not run);
+    * the relay's and the agent's logs must show the registration and the node's connection with bytes both ways.
+
 Inputs: the checkout; --replace (required: it replaces deploy/volunteer's .env, secrets/ and gateway/, and stops a
-running p2p-volunteer stack), --lan-ip, --no-build, --linux, --bash, --setup-timeout, --out, --keep.
+running p2p-volunteer stack), --lan-ip, --no-build, --linux, --bash, --setup-timeout, --out, --keep, --via-reach.
 Outputs: PASS/FAIL lines and a summary; with --out, redacted logs and summary.json. Exit 0 when every check passed,
 1 when a check failed, 2 on a setup error (missing tool, bad option, build or gateway start failed).
 Trust boundaries: the gateway listens on 127.0.0.1 (admin API) and on one private LAN address (node port, TLS with a
@@ -28,7 +40,9 @@ come from the OS CSPRNG (secrets), are kept in a private temp folder, reach the 
 setup.sh as files, and are never printed or put on a command line (CWE-214, CWE-532).
 Security notes: argument lists only, never a shell string (CWE-78); children get an environment built from scratch
 (selftrain_e2e.child_env, CWE-526) except the build tools and setup.sh, which need the caller's Go and Docker settings;
-TLS verification stays on against the test CA (CWE-295); saved logs are redacted (LAN address, home and work paths,
+TLS verification stays on against the test CA (CWE-295), also on the relay hop, where the node's own TLS runs end to
+end inside the relay's (CWE-319); the reach key is made by p2preach with mode 0600 in the private work folder and
+never printed (NIST SC-12); the test relay and agent listen on the LAN address only, never 0.0.0.0 (SC-7); saved logs are redacted (LAN address, home and work paths,
 any key) before they are written (CWE-532, CWE-200).
 Dependencies: Python 3.9+ standard library, the Go toolchain, Docker with Compose 2.24+, bash (Git Bash on Windows),
 and the helpers of scripts/selftrain_e2e.py.
@@ -61,6 +75,10 @@ MODEL = "mock-model:1b"  # the mock Ollama's model
 GATEWAY_ID = "remote-e2e-gw"
 NODE_NAME = "remote-e2e-node"
 PROJECT = "p2p-volunteer"  # deploy/volunteer/compose.yml `name:`
+RELAY_HOST = "relay.test"  # the test relay's name (RFC 6761 .test: never a real host)
+REACH_OVERLAY = "compose.zz-reach-test.yml"  # TEST ONLY overlay written into deploy/volunteer and removed afterwards
+REACH_CA = "zz-reach-test-ca.pem"  # the test relay's CA, next to the overlay (a relative path: no drive-letter colon)
+REACH_NAME_RE = re.compile(r"^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$")
 # The private ranges setup.sh treats as "needs --gateway-on-lan" (RFC 1918 and RFC 6598 shared address space).
 PRIVATE_NETS = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10")]
 
@@ -200,6 +218,8 @@ def main() -> int:
     ap.add_argument("--setup-timeout", type=int, default=2400, help="seconds for setup.sh (60-7200, default 2400)")
     ap.add_argument("--out", type=Path, default=None, help="write redacted logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the stack running and keep the work folder")
+    ap.add_argument("--via-reach", action="store_true",
+                    help="reach the gateway by its relay name through a test reach relay (ADR-026, no port forwarding)")
     args = ap.parse_args()
     if not args.replace:
         print("this test replaces deploy/volunteer's setup and stops its stack; run it on a test machine with --replace",
@@ -232,6 +252,8 @@ def main() -> int:
     c = Checks()
     gw = None
     gw_log = None
+    reach_procs: list[tuple[str, subprocess.Popen, object]] = []  # (name, process, log file) of relay and agent
+    reach_name = ""
     ran_setup = False  # only a stack this run set up is stopped and its files removed
     saved: dict[str, str] = {}
     results: list[dict] = []
@@ -240,9 +262,12 @@ def main() -> int:
         results.append({"ok": bool(ok), "check": red(text)})
         return c.check(ok, red(text))
 
+    compose_env: dict[str, str] = {}  # with --via-reach: COMPOSE_FILE plus the test overlay
+
     def dc(*a: str, timeout: int = 300) -> subprocess.CompletedProcess:
         # The stack's own Compose project, from its folder (it reads the .env setup.sh wrote).
-        return subprocess.run(["docker", "compose", *a], cwd=VOL, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(["docker", "compose", *a], cwd=VOL, capture_output=True, text=True, timeout=timeout,
+                              env={**os.environ, **compose_env} if compose_env else None)
 
     try:
         # ---- 1. Build the gateway and the certificate tool from this checkout ---------------------------------
@@ -251,21 +276,42 @@ def main() -> int:
                   # deploy/ingress is a stdlib-only program without a module file, built as in Dockerfile.ingress.
                   (["go", "build", "-trimpath", "-o", str(cert_bin), "main.go", "gencert.go"], ROOT / "deploy" / "ingress",
                    {"GO111MODULE": "off"})]
+        reach_bin = work / ("p2preach" + EXE)
+        if args.via_reach:
+            builds.append((["go", "build", "-trimpath", "-o", str(reach_bin), "./cmd/p2preach"],
+                           ROOT / "P2P-AI-Nodes" / "Go", {}))
         for argv, cwd, extra in builds:
             r = subprocess.run(argv, cwd=cwd, env={**os.environ, **extra}, capture_output=True, text=True)
             if r.returncode != 0:
                 print("build failed: " + " ".join(argv[:2]) + "\n" + red((r.stdout + r.stderr)[-2000:]), file=sys.stderr)
                 return 2
 
+        # ---- 1b. With --via-reach: the gateway's reach key and relay name (ADR-026) ---------------------------
+        reach_key = work / "reach-key"
+        if args.via_reach:
+            # SECURITY: p2preach creates the key with O_EXCL and mode 0600 in the private work folder; only the
+            # public id and relay name are printed (NIST SC-12, CWE-532).
+            r = subprocess.run([str(reach_bin), "keygen", "--out", str(reach_key)], capture_output=True, text=True,
+                               env=child_env(work, {}), timeout=30)
+            lines = r.stdout.split()
+            reach_name = lines[1] if r.returncode == 0 and len(lines) == 2 else ""
+            if not REACH_NAME_RE.match(reach_name):
+                print("p2preach keygen failed: " + red(r.stderr[-500:]), file=sys.stderr)
+                return 2
+            print(f"reach: gateway relay name {reach_name}")
+
         # ---- 2. Test CA and certificate for 127.0.0.1 and the LAN address (one day) ---------------------------
         tls = work / "tls"
-        r = subprocess.run([str(cert_bin), "gencert", "--dir", str(tls), "--names", f"127.0.0.1,{lan_ip}", "--days", "1"],
-                           capture_output=True, text=True, env=child_env(work, {}))
-        if r.returncode != 0:
-            print("gencert failed: " + red(r.stderr[-500:]), file=sys.stderr)
-            return 2
-        # SECURITY: the CA key is not needed once the certificate exists; nothing can sign with it afterwards.
-        (tls / "ca" / "ca.key").unlink(missing_ok=True)
+        names = f"127.0.0.1,{lan_ip}" + (f",{reach_name}" if reach_name else "")
+        certs = [(tls, names)] + ([(work / "relaytls", f"{RELAY_HOST},{lan_ip}")] if args.via_reach else [])
+        for d, n in certs:
+            r = subprocess.run([str(cert_bin), "gencert", "--dir", str(d), "--names", n, "--days", "1"],
+                               capture_output=True, text=True, env=child_env(work, {}))
+            if r.returncode != 0:
+                print("gencert failed: " + red(r.stderr[-500:]), file=sys.stderr)
+                return 2
+            # SECURITY: the CA key is not needed once the certificate exists; nothing can sign with it afterwards.
+            (d / "ca" / "ca.key").unlink(missing_ok=True)
         ca = tls / "ca" / "ca.pem"
         pin = leaf_pin((tls / "server" / "tls.crt").read_text())
         token_file = work / "enroll.token"
@@ -304,7 +350,41 @@ def main() -> int:
         pub_file.write_text(pub + "\n")
         print(f"gateway: up (admin API 127.0.0.1, node port <lan-ip>:{node_port}, approval on)")
 
-        url = f"https://{lan_ip}:{node_port}"
+        # ---- 3b. With --via-reach: a test relay and the gateway's agent, both on the LAN address only ----------
+        relay_port = 0
+        if args.via_reach:
+            with socket.socket() as s:
+                s.bind((lan_ip, 0))
+                relay_port = s.getsockname()[1]
+            rt = work / "relaytls"
+            # The relay's name is relay.test, which only the stack resolves (extra_hosts); the agent on this host is
+            # told where to connect with --connect and still checks the certificate and registration for relay.test.
+            relay_url = f"https://{RELAY_HOST}:{relay_port}/"
+            for name, argv in (
+                    ("reach-relay", [str(reach_bin), "relay", "--listen", f"{lan_ip}:{relay_port}", "--name", RELAY_HOST,
+                                     "--cert", str(rt / "server" / "tls.crt"), "--key", str(rt / "server" / "tls.key")]),
+                    # SECURITY: the agent forwards one port, 8090, to the gateway's node port and nothing else; the
+                    # relay is on a private address only because this is a LAN test (--allow-private-relay).
+                    ("reach-agent", [str(reach_bin), "serve", "--relay", relay_url, "--key-file", str(reach_key),
+                                     "--connect", f"{lan_ip}:{relay_port}", "--forward", f"8090={lan_ip}:{node_port}",
+                                     "--ca", str(rt / "ca" / "ca.pem"), "--allow-private-relay"])):
+                log = open(work / f"{name}.log", "wb")
+                reach_procs.append((name, subprocess.Popen(argv, cwd=work, env=child_env(work, {}),
+                                                           stdin=subprocess.DEVNULL, stdout=log,
+                                                           stderr=subprocess.STDOUT), log))
+                if name == "reach-relay":
+                    time.sleep(1)
+
+            def reach_log(name: str) -> str:
+                return (work / f"{name}.log").read_text(errors="replace")
+
+            registered = wait_for("agent registered at the relay",
+                                  lambda: "kind=register outcome=ok" in reach_log("reach-agent"), 30, 1)
+            if not check(bool(registered) and "kind=register gateway=" + reach_name.split(".")[0] + " outcome=ok"
+                         in reach_log("reach-relay"), "reach: the gateway's agent registered at the relay (signed)"):
+                return 1
+
+        url = f"https://{reach_name}:8090" if args.via_reach else f"https://{lan_ip}:{node_port}"
         common = ["--gateway-id", GATEWAY_ID, "--pubkey-file", pub_file.as_posix(), "--token-file", token_file.as_posix(),
                   "--ca-file", ca.as_posix(), "--pin", pin, "--mock-ollama", "--models", MODEL, "--name", NODE_NAME,
                   "--linux", args.linux]
@@ -313,21 +393,30 @@ def main() -> int:
         # ---- 4. setup.sh refuses what it must refuse, before writing anything -------------------------------
         env_file = VOL / ".env"
         before = env_file.stat().st_mtime_ns if env_file.exists() else None
-        for name, extra, want in (
-                ("a private address without --gateway-on-lan", ["--gateway-url", url], "has a private address"),
+        relays_arg = ["--gateway-relays", f"https://{RELAY_HOST}:{relay_port}"]
+        refusals = (
+            (("a relay name without --gateway-relays", ["--gateway-url", url], "--gateway-relays", 1),
+             ("a relay name with --gateway-on-lan", ["--gateway-url", url, *relays_arg, "--gateway-on-lan"],
+              "--gateway-on-lan", 1))
+            if args.via_reach else (
+                ("a private address without --gateway-on-lan", ["--gateway-url", url], "has a private address", 2),
                 ("a loopback address", ["--gateway-url", f"https://127.0.0.1:{node_port}", "--gateway-on-lan"],
                  "loopback or link-local"),
-                ("plain http", ["--gateway-url", f"http://{lan_ip}:{node_port}", "--gateway-on-lan"], "must be https")):
+                ("plain http", ["--gateway-url", f"http://{lan_ip}:{node_port}", "--gateway-on-lan"], "must be https")))
+        for row in refusals:
+            name, extra, want = row[:3]
+            code_want = row[3] if len(row) > 3 else 2
             r = subprocess.run([*setup, "--no-start", "--no-build", *common, *extra], capture_output=True, text=True,
                                timeout=120)
-            check(r.returncode == 2 and want in r.stderr, f"setup.sh refuses {name} (exit {r.returncode})")
+            check(r.returncode == code_want and want in r.stderr, f"setup.sh refuses {name} (exit {r.returncode})")
         after = env_file.stat().st_mtime_ns if env_file.exists() else None
         check(before == after, "setup.sh wrote nothing for the refused URLs")
 
         # ---- 5. setup.sh in remote mode with --gateway-on-lan ------------------------------------------------
         t0 = time.monotonic()
         ran_setup = True
-        argv = [*setup, "--force", *common, "--gateway-url", url, "--gateway-on-lan"] + (["--no-build"] if args.no_build else [])
+        how = ["--gateway-url", url, *relays_arg, "--no-start"] if args.via_reach else ["--gateway-url", url, "--gateway-on-lan"]
+        argv = [*setup, "--force", *common, *how] + (["--no-build"] if args.no_build else [])
         try:
             r = subprocess.run(argv, capture_output=True, text=True, timeout=args.setup_timeout)
             out, code = r.stdout + r.stderr, r.returncode
@@ -335,13 +424,37 @@ def main() -> int:
             out, code = str(e.stdout or "") + str(e.stderr or ""), -1
         saved["setup.log"] = out
         took = time.monotonic() - t0
-        if not check(code == 0, f"setup.sh --gateway-url https://<lan-ip>:{node_port} --gateway-on-lan (exit {code}, {took:.0f} s)"):
+        shown = (f"--gateway-url https://<relay name>:8090 --gateway-relays https://{RELAY_HOST}:{relay_port}"
+                 if args.via_reach else f"--gateway-url https://<lan-ip>:{node_port} --gateway-on-lan")
+        if not check(code == 0, f"setup.sh {shown} (exit {code}, {took:.0f} s)"):
             print(red(out[-3000:]))
             return 1
-        for line, text in (("setup: mode remote", "setup: remote mode"),
+        if args.via_reach:
+            env_text = env_file.read_text()
+            settings = dict(ln.split("=", 1) for ln in env_text.splitlines() if "=" in ln and not ln.startswith("#"))
+            check(settings.get("P2P_RELAY_TARGETS") == f"{reach_name}:8090", "setup: the relay target is the relay name")
+            check(settings.get("P2P_RELAY_REACH_RELAYS") == f"https://{RELAY_HOST}:{relay_port}",
+                  "setup: P2P_RELAY_REACH_RELAYS holds the relay")
+            # TEST ONLY: trust the throw-away relay's CA and resolve relay.test to the LAN address. A real relay has a
+            # public name and a public certificate, so a deployment needs neither (docs/commands/remote-gateway-e2e.md).
+            shutil.copy(work / "relaytls" / "ca" / "ca.pem", VOL / REACH_CA)
+            (VOL / REACH_OVERLAY).write_text(
+                "# TEST ONLY (scripts/remote_gateway_e2e.py --via-reach): removed when the test ends.\n"
+                "services:\n  gateway-relay:\n"
+                f"    extra_hosts: [\"{RELAY_HOST}:{lan_ip}\"]\n"
+                "    environment: { P2P_EGRESS_REACH_CA: /t/relay-ca.pem }\n"
+                f"    volumes: [\"./{REACH_CA}:/t/relay-ca.pem:ro\"]\n")
+            compose_env.update({"COMPOSE_FILE": settings.get("COMPOSE_FILE", "compose.yml") + ":" + REACH_OVERLAY,
+                                "COMPOSE_PATH_SEPARATOR": ":"})
+            r = dc("up", "-d", *([] if args.no_build else ["--build"]), timeout=args.setup_timeout)
+            saved["compose-up.log"] = r.stdout + r.stderr
+            if not check(r.returncode == 0, f"compose up with the test relay overlay (exit {r.returncode})"):
+                print(red((r.stdout + r.stderr)[-3000:]))
+                return 1
+        for line, text in (() if args.via_reach else (("setup: mode remote", "setup: remote mode"),
                            ("setup: internal networks have no host address", "setup: internal networks have no host address"),
                            ("setup: probe-backend: isolated", "probe-backend: isolated"),
-                           ("setup: probe-relay: isolated", "probe-relay: isolated (the relay answers; LAN, host, metadata, internet do not)")):
+                           ("setup: probe-relay: isolated", "probe-relay: isolated (the relay answers; LAN, host, metadata, internet do not)"))):
             check(line in out, text)
 
         # ---- 6. The node attaches through the relay; approve it; it serves the model; one chat ------------------
@@ -380,7 +493,8 @@ def main() -> int:
         # The relay writes one line when a tunnel closes, and the node keeps its connection open, so the node is
         # stopped (its tunnel ends), the line is read, and the node is started again: it must come back through
         # the relay without a new approval (the gateway keeps it by peer id).
-        target = f"{lan_ip}:{node_port}"
+        target = f"{reach_name}:8090" if args.via_reach else f"{lan_ip}:{node_port}"
+        shown_target = "<relay name>:8090" if args.via_reach else f"<lan-ip>:{node_port}"
 
         def tunnels():
             r = dc("logs", "--no-color", "gateway-relay")
@@ -390,8 +504,16 @@ def main() -> int:
         dc("stop", "p2p-node", timeout=120)
         lines = wait_for("relay log line", lambda: [ln for ln in tunnels() if "outcome=ok" in ln], 30, 1) or []
         used = [ln for ln in lines if f"target={target} " in ln and not re.search(r"bytes_up=0 |bytes_down=0 ", ln)]
-        check(bool(used), f"relay log: kind=relay target=<lan-ip>:{node_port} outcome=ok, with bytes both ways "
+        check(bool(used), f"relay log: kind=relay target={shown_target} outcome=ok, with bytes both ways "
               f"({len(lines)} tunnels)")
+        if args.via_reach:
+            gid = reach_name.split(".")[0]
+            dials = [ln for ln in reach_log("reach-relay").splitlines()
+                     if f"kind=dial gateway={gid} outcome=ok" in ln and not re.search(r"bytes_(up|down)=0 ", ln)]
+            check(bool(dials), f"reach relay log: kind=dial gateway=<id> outcome=ok with bytes both ways ({len(dials)})")
+            fwd = [ln for ln in reach_log("reach-agent").splitlines() if "kind=connect port=8090 outcome=ok" in ln]
+            check(bool(fwd), f"reach agent log: kind=connect port=8090 outcome=ok ({len(fwd)})")
+            check("outcome=refused" not in reach_log("reach-relay"), "reach relay log: nothing refused")
         check(all(f"target={target}" in ln for ln in tunnels() if "outcome=ok" in ln), "relay log: no other target was opened")
         check(bool(wait_for("node offline", lambda: not model_listed(), 90, 1)), "gateway: the stopped node went offline")
         dc("start", "p2p-node", timeout=120)
@@ -399,8 +521,13 @@ def main() -> int:
               "gateway: the node came back through the relay after a restart, still approved")
 
         # ---- 8. From relay_internal, the relay opens the gateway's node port only ----------------------------
-        refused = ",".join([f"{lan_ip}:{api_port}", f"{lan_ip}:22", f"{lan_ip}:445", f"127.0.0.1:{node_port}",
-                            "169.254.169.254:80", "1.1.1.1:443", "example.org:443"])
+        refused_list = [f"{lan_ip}:{api_port}", f"{lan_ip}:22", f"{lan_ip}:445", f"127.0.0.1:{node_port}",
+                        "169.254.169.254:80", "1.1.1.1:443", "example.org:443"]
+        if args.via_reach:
+            # Another port of the same relay name, another relay name, the relay itself and the gateway's LAN port.
+            refused_list += [f"{reach_name}:8091", "f" * 40 + ".reach.p2p-ai.invalid:8090",
+                             f"{RELAY_HOST}:{relay_port}", f"{lan_ip}:{node_port}"]
+        refused = ",".join(refused_list)
         r = subprocess.run(["docker", "run", "--rm", "-i", "--network", f"{PROJECT}_relay_internal", "--read-only",
                             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--entrypoint", "python",
                             os.environ.get("P2P_OLLAMA_GUARD_IMAGE", "p2p-ai/ollama-guard:dev"), "-", target, refused],
@@ -445,13 +572,25 @@ def main() -> int:
         if gw_log is not None:
             gw_log.close()
             saved["gateway.log"] = (work / "gateway.log").read_text(errors="replace")
+        for name, proc, log in reach_procs:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            log.close()
+            saved[f"{name}.log"] = (work / f"{name}.log").read_text(errors="replace")
+        if args.via_reach and not args.keep:
+            for p in (VOL / REACH_OVERLAY, VOL / REACH_CA):
+                p.unlink(missing_ok=True)
         if args.out is not None:
             args.out.mkdir(parents=True, exist_ok=True)
             for name, text in saved.items():
                 (args.out / name).write_text(red(text))
             (args.out / "summary.json").write_text(json.dumps(
                 {"passed": c.passed, "failed": c.failed, "checks": results, "linux": args.linux,
-                 "no_build": args.no_build, "os": sys.platform}, indent=1) + "\n")
+                 "no_build": args.no_build, "os": sys.platform, "via_reach": args.via_reach}, indent=1) + "\n")
         if args.keep:
             print(f"work folder kept: {work} (the stack still runs, without its gateway; stop it with docker compose down"
                   " in deploy/volunteer)")

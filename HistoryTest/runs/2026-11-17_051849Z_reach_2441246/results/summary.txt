@@ -1,0 +1,11 @@
+id: 2026-11-17_051849Z_reach_2441246
+verdict: pass
+verdict_reason: every check passed on the real stack
+passed: 21
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2441246
+machine: pc

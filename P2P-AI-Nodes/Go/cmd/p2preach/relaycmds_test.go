@@ -117,6 +117,9 @@ func TestRelayCommandArguments(t *testing.T) {
 		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "1=a:1"}, // mode 0644 key
 		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "0=a:1"},
 		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "1=a"},
+		{"serve", "--relay", "https://r.example.org/", "--connect", "r2.example.org", "--key-file", loose, "--forward", "1=a:1"}, // no port
+		{"serve", "--relay", "https://r.example.org/", "--connect", "127.0.0.1:8443", "--key-file", loose, "--forward", "1=a:1"}, // private without flag
+		{"serve", "--relay", "https://r.example.org/", "--connect", "a b:8443", "--key-file", loose, "--forward", "1=a:1"},
 		{"dial", "--relay", "https://r.example.org/", "--to", "example.org:443"},
 		{"dial", "--relay", "https://r.example.org/", "--to", reach.RelayName(id) + ":8090", "--listen", "0.0.0.0:18090"},
 		{"dial", "--relay", "", "--to", reach.RelayName(id) + ":8090"},

@@ -1,3 +1,20 @@
+## 2026-11-17 — Hole punching (ADR-026 phase 2): new QUIC path and dependency
+- **Type:** hardening (new feature with its controls) and a patch (relay deadline)
+- **CVE / CWE / advisory:** CWE-290, CWE-295, CWE-345, CWE-406, CWE-441, CWE-770, CWE-918 (none for the dependency: OSV.dev and govulncheck report no advisory for quic-go v0.65.0, x/crypto v0.59.0, x/net v0.62.0, x/sys v0.50.0; not in CISA KEV 2026.11.13)
+- **Severity:** none known; the relay deadline bug was a reliability fault (a clean error answer became a TLS error), no exposure
+- **Affected:** P2P-AI-Nodes/Go internal/reach (punch.go, relayserver.go, tunnel.go, dial.go, relayproto.go), cmd/p2preach 0.3.0, cmd/p2pegress, go.mod/go.sum
+- **What changed:** a direct QUIC path through both NATs. The gateway's answer is signed by its key over the dialer's nonce, the gateway id, both candidate lists and the QUIC certificate's hash; the dialer checks key = id, signature and certificate key, then verifies QUIC TLS 1.3 with that certificate as the only root (verification never off). Candidates: at most 8, canonical, never unspecified, multicast, link-local or loopback; private ones only behind the same NAT. Anti-reflection: the relay passes on only the dialer's public candidates from the address its TLS connection came from; the gateway answers only one public address and at most 30 requests a minute; probes are 1 byte, 12 per candidate over 3 s. Caps on QUIC connections (64), streams (64 per connection, shared forward cap), stream header deadline (10 s), no 0-RTT. Every stream is checked against the forward map. govulncheck listed 11 advisories in the x/ module versions quic-go asks for (none reachable); they were raised to fixed versions anyway. Relay: the handshake deadline no longer cuts the wait for a gateway.
+- **Why it is secure now:** the node's own TLS, pin and enrollment run unchanged inside both paths (NIST SC-8, SC-23, IA-3); signaling cannot redirect or impersonate (CWE-290, CWE-345); punching cannot be aimed at a third party beyond a few bytes (CWE-406, NIST SC-5); dependencies pinned with go.sum hashes (SLSA, NIST SP 800-161). FIPS note: TLS 1.3 inside QUIC, Ed25519 per FIPS 186-5.
+- **Verification:** cloud `go test -race` and govulncheck ([run](../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md)); two NATs in containers on the Windows PC, 22 of 22 ([run](../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)); OSV.dev and CISA KEV lookups 2026-11-17.
+
+## 2026-11-17 — p2preach serve --connect, and a full node join through a relay tested
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-295, CWE-918 (none)
+- **Severity:** none (new option; no vulnerability fixed)
+- **Affected:** P2P-AI-Nodes/Go/cmd/p2preach (0.2.2), scripts/remote_gateway_e2e.py
+- **What changed:** `serve --connect HOST:PORT` changes only the address the agent connects to; the relay's certificate is still verified for the URL's name and the signed registration still names it, so a wrong or hostile address fails closed. The address passes the same private-address rule as `--relay`. The e2e test gains `--via-reach`, which checks a real node join through a relay, including that the gateway relay opens only the relay name's own port.
+- **Why it is secure now:** TLS verification is never relaxed (NIST SC-8, SC-23); SSRF rule unchanged (CWE-918).
+- **Verification:** `go test ./cmd/p2preach/` (cloud) and `remote_gateway_e2e.py --via-reach` on the Windows PC, 21 of 21 ([run](../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)).
 ## 2026-11-17 — Gateway connections on TandemForge
 - **Type:** hardening (new capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-295, CWE-319, CWE-345, CWE-359, CWE-400, CWE-522, CWE-532, CWE-601, CWE-602, CWE-918; NIST AC-4.

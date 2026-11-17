@@ -70,6 +70,13 @@ type Dialer struct {
 	Relays  []RelayEndpoint // tried in order until one connects
 	RootCAs *x509.CertPool  // nil = system roots
 	Timeout time.Duration   // per relay, handshake plus answer (default 15 s)
+	// Punch tries a direct QUIC path in the background after a relayed connection (phase 2, punch.go); new
+	// connections use it once it is up. The relay stays the fallback.
+	Punch bool
+	// AllowLoopback lets loopback addresses be candidates (tests only).
+	AllowLoopback bool
+	Logf          func(format string, args ...any) // path changes; nil = quiet
+	ps            punchState
 }
 
 // ErrRelayRefused wraps the relay's error code (no_gateway, rate_limited, busy, timeout, bad_request).
@@ -96,6 +103,12 @@ func (d *Dialer) DialGateway(ctx context.Context, id string, port int) (net.Conn
 	}
 	if len(d.Relays) == 0 {
 		return nil, errors.New("reach: no relay configured")
+	}
+	if d.Punch {
+		if c := d.directConn(ctx, id, port); c != nil {
+			return c, nil
+		}
+		defer d.maybePunch(id) // after the relayed connection: relay first, upgrade in the background (design 4.4)
 	}
 	timeout := d.Timeout
 	if timeout <= 0 {

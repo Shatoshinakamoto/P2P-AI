@@ -33,6 +33,8 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+
+	"github.com/quic-go/quic-go"
 	"syscall"
 	"time"
 
@@ -68,6 +70,7 @@ func relayCmd(args []string, stderr io.Writer) int {
 	allowFile := fs.String("allow-ids", "", "file of gateway ids (40 hex, one per line) that may register; empty = any")
 	maxGW := fs.Int("max-gateways", 256, "registered gateways at once, 1-10000")
 	dpm := fs.Int("dials-per-min", 120, "dials per minute per source /24 or /56, 1-6000")
+	stun := fs.Bool("stun", true, "also answer STUN Binding on the same port over UDP (for hole punching, phase 2)")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
@@ -102,7 +105,18 @@ func relayCmd(args []string, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log.SetOutput(stderr)
-	log.Printf("p2preach %s: relay %s on %s", version, n, ln.Addr())
+	if *stun {
+		// SECURITY: the responder answers only well-formed Binding requests, at most 2.2x their size, within per-source
+		// and global budgets (CWE-406, CWE-400); see internal/reach/responder.go.
+		pc, err := net.ListenPacket("udp", *listen)
+		if err != nil {
+			fmt.Fprintln(stderr, "p2preach: cannot listen for STUN (use --stun=false to turn it off):", err)
+			return 1
+		}
+		defer pc.Close()
+		go func() { _ = reach.NewResponder(reach.ResponderConfig{}).Serve(ctx, pc) }()
+	}
+	log.Printf("p2preach %s: relay %s on %s (STUN %v)", version, n, ln.Addr(), *stun)
 	if err := r.Serve(ctx, ln); err != nil && !errors.Is(err, net.ErrClosed) {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 1
@@ -179,6 +193,10 @@ func serveCmd(args []string, stderr io.Writer) int {
 	caFile := fs.String("ca", "", "PEM CA bundle for the relay; default the system roots")
 	maxConns := fs.Int("max-conns", 64, "forwarded connections at once, 1-1024")
 	allowPrivate := fs.Bool("allow-private-relay", false, "allow a relay on a private or loopback address (LAN, tests)")
+	punch := fs.Bool("punch", true, "offer a direct QUIC path to dialers through both NATs (phase 2); relay stays the fallback")
+	punchBind := fs.String("punch-bind", ":0", "UDP address for STUN and QUIC (phase 2)")
+	connect := fs.String("connect", "", "HOST:PORT to connect to instead of the URL's own (split DNS, tests); "+
+		"TLS and the registration still use the URL's name")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
@@ -186,6 +204,17 @@ func serveCmd(args []string, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, "p2preach: --relay:", err)
 		return 2
+	}
+	if *connect != "" {
+		// SECURITY: only where to connect changes; the certificate is still checked for the URL's name and the
+		// signed registration still names it, so a wrong address fails closed (CWE-295). The address passes the
+		// same private-address rule as the URL (CWE-918).
+		cep, cerr := reach.ParseRelayURL("https://"+*connect+"/", *allowPrivate)
+		if cerr != nil || !strings.Contains(*connect, ":") {
+			fmt.Fprintln(stderr, "p2preach: --connect: want HOST:PORT", cerr)
+			return 2
+		}
+		ep.Addr = cep.Addr
 	}
 	fw, err := parseForward(*forward)
 	if err != nil {
@@ -212,7 +241,7 @@ func serveCmd(args []string, stderr io.Writer) int {
 	id := reach.GatewayIDOf(key.Public().(ed25519.PublicKey))
 	log.Printf("p2preach %s: serving gateway %s through relay %s (nodes dial %s)", version, id, ep.Name, reach.RelayName(id))
 	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RootCAs: roots, Key: key,
-		Forward: fw, MaxConns: *maxConns}); err != nil {
+		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind}); err != nil {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 2
 	}
@@ -227,10 +256,11 @@ func dialCmd(args []string, stderr io.Writer) int {
 	listen := fs.String("listen", "127.0.0.1:18090", "loopback address to accept local connections on")
 	caFile := fs.String("ca", "", "PEM CA bundle for the relays; default the system roots")
 	allowPrivate := fs.Bool("allow-private-relay", false, "allow relays on private or loopback addresses (LAN, tests)")
+	punch := fs.Bool("punch", true, "try a direct QUIC path through both NATs after the first relayed connection (phase 2)")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
-	d := &reach.Dialer{}
+	d := &reach.Dialer{Punch: *punch, Logf: log.Printf}
 	entries := strings.FieldsFunc(*relays, func(r rune) bool { return r == ',' || r == ' ' })
 	if len(entries) == 0 || len(entries) > 4 {
 		fmt.Fprintln(stderr, "p2preach: --relay needs 1 to 4 URLs")
@@ -296,8 +326,12 @@ func dialCmd(args []string, stderr io.Writer) int {
 				return
 			}
 			defer rc.Close()
+			path := "relay"
+			if _, ok := rc.(interface{ StreamID() quic.StreamID }); ok {
+				path = "quic"
+			}
 			up, down := reach.Splice(c, rc, 5*time.Minute)
-			log.Printf("p2preach dial outcome=ok bytes_up=%d bytes_down=%d ms=%d", up, down, time.Since(start).Milliseconds())
+			log.Printf("p2preach dial outcome=ok path=%s bytes_up=%d bytes_down=%d ms=%d", path, up, down, time.Since(start).Milliseconds())
 		}()
 	}
 }

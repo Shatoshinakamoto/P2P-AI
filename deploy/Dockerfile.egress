@@ -22,7 +22,8 @@ FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # CGO off: static binaries that use Go's own DNS resolver, the same on every platform.
-# The module has no third-party dependency, so the build downloads nothing.
+# The module's one third-party dependency (quic-go and its golang.org/x modules, for p2preach) is downloaded by
+# go build and checked against go.sum (SLSA; NIST SP 800-161); programs that do not import it download nothing.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach \

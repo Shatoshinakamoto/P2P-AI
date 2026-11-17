@@ -1,8 +1,8 @@
 # NAT traversal: auto-connect without port forwarding (design)
 
-Status: **accepted 2026-11-16; phases 0, 0b and 1 built, with setup and join-file integration; phase 2 next**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
+Status: **accepted 2026-11-16; phases 0, 0b, 1 and 2 built, with setup and join-file integration; phase 3 (federation, hubs behind NAT) next**. Built so far: phase 0a, `p2preach` 0.1.0 with the NAT
 check and the STUN responder ([commands/p2preach.md](../commands/p2preach.md)). Phase 0b: the optional `reach` field in signed adverts, parsed with shared vectors by the reference library, the directory, the decentralized gateway, the five nodes and the Go gateway ([run](../../HistoryTest/runs/2026-11-16_162323Z_reach_130cf66/RUN.md)). Phase 1: `p2preach` 0.2.0 with `relay`, `serve` and `dial`, the p2pegress relay-name hook and the reach image ([unit](../../HistoryTest/runs/2026-11-16_164136Z_reach_a211f5d/RUN.md), [containers on the PC](../../HistoryTest/runs/2026-11-16_164130Z_reach_a211f5d/RUN.md)). Setup: `setup.sh --relay` (gateway) and `--gateway-relays` (node), join files carry the relays ([unit](../../HistoryTest/runs/2026-11-16_222413Z_reach_1856a21/RUN.md), [PC](../../HistoryTest/runs/2026-11-16_222402Z_reach_1856a21/RUN.md)). Pheonix answered the questions in section 10 with
-"Go with recommendations" (2026-11-16). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
+"Go with recommendations" (2026-11-16). A full node join through a relay: enrollment, approval and a chat with a real volunteer stack ([PC](../../HistoryTest/runs/2026-11-17_051849Z_reach_2441246/RUN.md)). Phase 2: `p2preach` 0.3.0, hole punching with QUIC, relay first then upgrade ([unit](../../HistoryTest/runs/2026-11-17_054636Z_reach_404c2cc/RUN.md), [two NATs in containers on the PC](../../HistoryTest/runs/2026-11-17_054517Z_reach_404c2cc/RUN.md)). Decision record: [ADR-026](../DECISIONS.md#adr-026--nat-traversal-without-port-forwarding-one-connectivity-agent-at-the-edge).
 
 Requested by Pheonix on 2026-11-16: "just how we done with tandemforge project and included Stun server support so no
 one needs to port forward ... with the gateway of gateways, the gateways in all different languages, the nodes in all
@@ -170,6 +170,15 @@ find the gateway the same way it learns the gateway's key.
 The rendezvous is not a trust anchor: it can drop or delay messages (denial of service, mitigated by listing several),
 but it cannot forge candidates or redirect a node, because candidates are signed by the pinned key.
 
+**As built (phase 2, 2026-11-17):** the gateway agent already holds an authenticated control channel to its relays
+(phase 1), so the relay is the rendezvous: the dialer sends `PUNCH <gateway id>` and a signed-for offer over TLS to the
+relay, the relay passes it on the control channel, and the gateway's signed answer comes back the same way
+(`P2P-AI-Nodes/Go/internal/reach/punch.go`, [commands/p2preach.md](../commands/p2preach.md#hole-punching-a-direct-path-through-both-nats-phase-2-030)).
+No new endpoint, no long poll and no new trust anchor: the dialer checks the answer against the gateway id it was asked
+to reach (the hash of the key). The dialer's own offer is not signed (the node may be anonymous at that point); the
+relay instead passes on only candidates from the address the offer came from. A `/v1/reach/*` rendezvous on
+directories and hubs, for gateways that hold no relay tunnel, moves to phase 3 with hubs behind NAT.
+
 ### 4.5 STUN and hole punching
 
 * One UDP socket per agent carries STUN and QUIC (quic-go's `Transport` can serve and dial on one socket), so the
@@ -182,6 +191,15 @@ but it cannot forge candidates or redirect a node, because candidates are signed
   certificate; with `GATEWAY_*` mTLS on, the node presents its client certificate as today.
 * Keepalive every 15 s (QUIC PING), idle timeout 60 s, path migration off (a changed address reconnects through the
   ladder instead).
+* **As built (phase 2):** the gateway agent's QUIC server presents a self-signed certificate made at start with the
+  gateway's own Ed25519 key (the agent never holds the gateway's TLS key); the signed answer carries it and the dialer
+  uses it as the only root with the relay name as server name, so verification stays on. Inside QUIC each stream
+  carries one TCP connection, and the gateway's own TLS runs end to end in it, exactly as on the relay path. The
+  relay hosts answer STUN on their own port (`p2preach relay --stun`, on by default). The dialer starts on the relay and
+  upgrades in the background; it does not wait 3 s. Probes are 1-byte datagrams, not QUIC packets. Measured in the
+  two-NAT container test: punch in 17 ms, symmetric NAT falls back cleanly. Found there: a NAT that accepts an early
+  probe to itself keeps a connection-tracking entry for it and then remaps the punch (home routers drop such packets,
+  so they are not affected); TTL-limited first probes would cover that case and are a follow-up.
 
 ### 4.6 Relay
 
@@ -273,8 +291,8 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 |---|---|---|---|---|---|---|
 | **0** Protocol | `reach` advert fields, rendezvous messages, test vectors in `protocol/` and `decentralized/protocol/vectors/`; NAT self-test (STUN client) in the agent and the desktop Connectivity panel (read-only) | advert fields | parse fields | parse fields (vectors) | parse fields where they advertise | - |
 | **1** Relay | `p2preach` with `dial` (relay and direct TCP) and `serve` (relay tunnel); relay role; `.reach.p2p-ai.invalid` names in the local CA; volunteer and peer-node Compose use it instead of `gateway-relay` | via agent | via agent | **via agent, no code change** | **via agent, no code change** | via agent |
-| **2** Rendezvous and hole punching | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
-| **3** Federation | member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
+| **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
+| **3** Federation | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so | via agent | - | - | via agent | via agent |
 | **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
@@ -287,11 +305,14 @@ connections direct.
 
 ## 7. Dependencies
 
-No dependency is added by this design PR. Proposed for the phase that needs it:
+The design PR added nothing; phase 2 (2026-11-17) added quic-go and, through it, three `golang.org/x` modules, raised
+to their latest versions so that no known advisory applies (govulncheck had listed 11 in the versions quic-go asks
+for, none reachable from our code):
 
 | Name | Version | Purpose | Phase | CVE check |
 |---|---|---|---|---|
-| `github.com/quic-go/quic-go` | v0.65.0 (latest on proxy.golang.org, published 2026-11-03) | QUIC transport in the agent | 2 | OSV.dev 2026-11-16: no advisory affects v0.65.0. Eight past advisories, all fixed in earlier versions, mostly DoS and panics (CVE-2023-46239, CVE-2023-49295, CVE-2024-22189, CVE-2024-53259, CVE-2025-29785, CVE-2025-59530, CVE-2025-64702, CVE-2026-40898, the last fixed in 0.59.1). Not in CISA KEV (catalog 2026.11.13). Re-check when the phase starts |
+| `github.com/quic-go/quic-go` | v0.65.0 (latest on proxy.golang.org, published 2026-11-03), **added 2026-11-17** | QUIC transport in the agent | 2 | Re-checked 2026-11-17: OSV.dev no advisory for v0.65.0, govulncheck clean, CISA KEV (catalog 2026.11.13) no entry. OSV.dev 2026-11-16: no advisory affects v0.65.0. Eight past advisories, all fixed in earlier versions, mostly DoS and panics (CVE-2023-46239, CVE-2023-49295, CVE-2024-22189, CVE-2024-53259, CVE-2025-29785, CVE-2025-59530, CVE-2025-64702, CVE-2026-40898, the last fixed in 0.59.1). Not in CISA KEV (catalog 2026.11.13). Re-check when the phase starts |
+| `golang.org/x/crypto`, `x/net`, `x/sys` | v0.59.0, v0.62.0, v0.50.0, **added 2026-11-17** (indirect, through quic-go) | crypto helpers, UDP options | 2 | 2026-11-17: OSV.dev no advisory for these versions; govulncheck clean |
 | STUN codec | standard library | Binding request and response, XOR-MAPPED-ADDRESS | 0 | none (own code, fuzzed; `pion/stun` is the fallback if Pheonix prefers a library) |
 | PCP / NAT-PMP client | standard library | router mapping | 4 | none |
 
@@ -358,8 +379,10 @@ that plan:
 * A relay costs its operator bandwidth; volunteers offering relays need clear quotas and a usage view.
 * Relays and rendezvous services learn who talks to whom and when (metadata), not what.
 * Symmetric NAT on both sides, and networks that block UDP, always use the relay.
-* Hole punching depends on NAT behaviour that varies by router; the 80 to 90 % figure is an estimate to be measured
-  in phase 2.
+* Hole punching depends on NAT behaviour that varies by router; the 80 to 90 % figure is still an estimate: the
+  container test proves the mechanism (cone NATs punch, symmetric NATs fall back), not the share of real routers.
+* A NAT that accepts unsolicited packets to itself can remap the punch (connection-tracking collision); such pairs
+  stay on the relay until TTL-limited first probes are added.
 * The `.invalid` name scheme needs the gateway certificate to carry that name; gateways using a public CA certificate
   without it are reachable only through their public name or with a node pin.
 * Mobile (phone) nodes are out of scope here.

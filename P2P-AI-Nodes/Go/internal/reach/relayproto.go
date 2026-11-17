@@ -11,6 +11,7 @@ package reach
 //	    gateway -> {"t":"ping"} every 20 s;  relay -> {"t":"pong"}
 //	gateway agent --TLS--> relay  "DATA <32 hex id>\n"   then raw bytes (the dialer's inner TLS)
 //	node agent    --TLS--> relay  "DIAL <40 hex gateway id> <port>\n"  <- "OK\n" or "ERR <code>\n", then raw bytes
+//	node agent    --TLS--> relay  "PUNCH <40 hex gateway id>\n"  offer / answer for a direct QUIC path (punch.go)
 //
 // Every connection to the relay is TLS (the relay's own certificate, verified by both agents), so the gateway ids,
 // connection ids and ports are not visible on the path. Inside a DIAL/DATA pair the node's own TLS runs end to end
@@ -43,7 +44,7 @@ import (
 
 const (
 	maxLine         = 256  // first line of every relay connection
-	maxMsg          = 1024 // one control message
+	maxMsg          = 2048 // one control message (a punch answer carries a certificate)
 	regSigPrefix    = "P2PREACH-REG-V1\n"
 	pingEvery       = 20 // seconds between gateway pings
 	controlSilenceS = 60 // the relay drops a control channel silent this long
@@ -67,6 +68,10 @@ type controlMsg struct {
 	ID        string `json:"id,omitempty"`
 	Port      int    `json:"port,omitempty"`
 	Code      string `json:"code,omitempty"`
+	// Phase 2 (punch.go): UDP candidates, the candidates the gateway received, its QUIC certificate (DER, base64).
+	Cands []string `json:"cands,omitempty"`
+	Peer  []string `json:"peer,omitempty"`
+	Cert  string   `json:"cert,omitempty"`
 }
 
 // GatewayIDOf is the 40-hex id of an Ed25519 public key: the first 20 bytes of its SHA-256, the same rule as the
@@ -155,6 +160,9 @@ func writeMsg(w io.Writer, m controlMsg) error {
 	_, err = w.Write(append(b, '\n'))
 	return err
 }
+
+// newLineReader wraps a connection for readLine and readMsg.
+func newLineReader(r io.Reader) *bufio.Reader { return bufio.NewReaderSize(r, 4096) }
 
 // readMsg reads one strict JSON control message line of at most maxMsg bytes.
 func readMsg(r *bufio.Reader) (controlMsg, error) {

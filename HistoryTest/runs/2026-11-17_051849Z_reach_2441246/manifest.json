@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6cea908702ba457aac279c8a82f713f99abd5f1e8acc24529d9b113b09eecb1",
+   "size": 4055
+  },
+  "artifacts/run.ps1": {
+   "sha256": "234f8e6c4df8af88d4797262f10019c6fcd806391aa9235b05ae065a560d2a61",
+   "size": 574
+  },
+  "command.txt": {
+   "sha256": "2b6f50893f4fd9e2e65e299bb9a0dadd87cf2acb3ddf88b968edcd25e6dfcf68",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "be4b2d9c1336988675e865f4c59db6ad7ca55f71cf4c2c5dfbf093cf4a4d67ae",
+   "size": 126
+  },
+  "logs/console.txt": {
+   "sha256": "ed9d6e6a459953ef6dadeb48b5c7aecfffbc6f5a49844c9c7ae92f68f99dce81",
+   "size": 4902
+  },
+  "logs/out/compose-up.log": {
+   "sha256": "1b988997775ca204d29f1afd43ed3a9728798c3a5bc284fa147c1273342043d1",
+   "size": 10095
+  },
+  "logs/out/gateway-relay.log": {
+   "sha256": "136cb6f549b710cc55410264ee8d61158a7ee508ff9f9c356dc7c81567e27d2c",
+   "size": 2311
+  },
+  "logs/out/gateway.log": {
+   "sha256": "53346e120044a31f699193c94580950e41313468db28099c5a64c525102ae3af",
+   "size": 3717
+  },
+  "logs/out/p2p-node.log": {
+   "sha256": "6786172bceaa4cad7c307e46c3a5dc05cc44611cab96b9ae90b3c7768712011f",
+   "size": 346
+  },
+  "logs/out/reach-agent.log": {
+   "sha256": "e70e364a8b1979db64d87613d67d87a2ae08a17afde1aef8aabf85f5448d7279",
+   "size": 1005
+  },
+  "logs/out/reach-relay.log": {
+   "sha256": "75a9f0cae618ece651201e44b656815ae4d0c177f695bcc10ba44a5af6974d6a",
+   "size": 872
+  },
+  "logs/out/relay-probe.jsonl": {
+   "sha256": "16a5997ea9f88394b3b92ace5cda9026ffff1fa5fcc16e138f05260bd7e58f51",
+   "size": 1040
+  },
+  "logs/out/relay.log": {
+   "sha256": "387b94b6b969fcb791b49d7319b08569651e2812cd8eb19fe7daf5ddfee01de2",
+   "size": 731
+  },
+  "logs/out/setup.log": {
+   "sha256": "446decbebce9192e4baccce4770d54a7dfe74c02f79bf6c8e802b58703cee5f7",
+   "size": 260
+  },
+  "logs/out/summary.json": {
+   "sha256": "4ccaf3c16dab9e968d0938278b752562647ca5dce904319fc7f89304fa541911",
+   "size": 2275
+  },
+  "results/summary.json": {
+   "sha256": "4ccaf3c16dab9e968d0938278b752562647ca5dce904319fc7f89304fa541911",
+   "size": 2275
+  },
+  "results/summary.txt": {
+   "sha256": "9c41892c647883a8f24a148236389a7f6255df86153cae28eac80287690c62d3",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "45d13286fe3dfbfe9ac5dee3e33c938b2573cf67c92c0dcc30569a0b48e10285",
+  "run_id": "2026-11-17_050641Z_desktop_d84ca87"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T05:18:49Z",
+  "commit": "2441246",
+  "count_unit": "",
+  "date_utc": "2026-11-17T05:18:49Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_051849Z_reach_2441246",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 21,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design STUN auto-connect without port forwarding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full node join to a gateway behind NAT through a reach relay (remote_gateway_e2e.py --via-reach, ADR-026)",
+  "verdict": "pass",
+  "verdict_reason": "every check passed on the real stack"
+ },
+ "schema": 1
+}

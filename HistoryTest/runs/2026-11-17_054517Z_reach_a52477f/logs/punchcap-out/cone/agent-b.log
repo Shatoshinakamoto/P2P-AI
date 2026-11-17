@@ -1,0 +1,4 @@
+agent-b-1  | 2026/11/17 05:41:23 p2preach 0.3.0: 127.0.0.1:18090 reaches 77c5bde57a58bbd50f82c2a7cfd40d43f0c59440.reach.p2p-ai.invalid:8090 (connect with TLS server name 77c5bde57a58bbd50f82c2a7cfd40d43f0c59440.reach.p2p-ai.invalid)
+agent-b-1  | 2026/11/17 05:41:26 p2preach dial outcome=ok path=relay bytes_up=95 bytes_down=4194497 ms=27
+agent-b-1  | 2026/11/17 05:41:31 reach dial kind=punch gateway=77c5bde57a58bbd50f82c2a7cfd40d43f0c59440 outcome=failed err="timeout: no recent network activity"
+agent-b-1  | 2026/11/17 05:41:48 p2preach dial outcome=ok path=relay bytes_up=95 bytes_down=4194497 ms=19
