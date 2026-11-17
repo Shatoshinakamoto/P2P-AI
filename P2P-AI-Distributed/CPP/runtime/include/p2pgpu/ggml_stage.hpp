@@ -4,7 +4,8 @@
 //   stage does token embedding + its layers; the tail stage does its layers + output norm + LM head + greedy
 //   argmax. Only the tensors of the assigned layers are loaded from the GGUF file (a node never allocates the
 //   other stage's weights).
-// Supported: general.architecture == "qwen2" only (rope NEOX, GQA, QKV bias, SwiGLU, RMSNorm); any other
+// Supported: general.architecture "qwen2" (rope NEOX, GQA, QKV bias, SwiGLU, RMSNorm) and "qwen3" (the same
+//   without biases, plus an RMS norm on each Q and K head, head size from attention.key_length); any other
 //   architecture is rejected fail-closed. KV cache is f32. Q4_0/Q8_0/F16/F32 weights as ggml supports them.
 // Backends: CPU (default) or ONE GPU device of an exact kind (Vulkan, ROCm/HIP, CUDA, Metal) chosen with
 //   GgmlStageConfig::backend + gpu_device_index. On a GPU the stage's weights and KV cache live in that device's
@@ -39,7 +40,7 @@ struct GgmlStageConfig {
   uint32_t gpu_device_index = 0;
 };
 
-// Total transformer blocks of a qwen2 GGUF (for building plans). Validates like load().
+// Total transformer blocks of a qwen2/qwen3 GGUF (for building plans). Validates like load().
 Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& expected_sha256 = {},
                                         uint64_t max_model_bytes = 8ull << 30);
 

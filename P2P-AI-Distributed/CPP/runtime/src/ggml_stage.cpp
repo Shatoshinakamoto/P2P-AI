@@ -59,8 +59,14 @@ namespace {
 // SECURITY: sized from the layer count so a long stage cannot overflow the graph (ggml aborts on that, CWE-617).
 size_t stage_graph_nodes(size_t n_local_layers) { return 256 + n_local_layers * 64; }
 
+// Supported dense architectures. qwen3 differs from qwen2 by an RMS norm on each query and key head (before RoPE),
+// no Q/K/V biases, and a head size that may differ from n_embd / n_head (attention.key_length).
+enum class Arch { kQwen2, kQwen3 };
+
 struct Meta {
+  Arch arch = Arch::kQwen2;
   uint32_t n_layer = 0, n_embd = 0, n_head = 0, n_kv = 0, n_ff = 0, n_ctx_train = 0;
+  uint32_t head_dim = 0;  // per-head size of Q, K and V
   float eps = 1e-6f, freq_base = 10000.f;
 };
 
@@ -79,21 +85,37 @@ bool kv_f32(const gguf_context* g, const std::string& k, float& out) {
 
 Result<Meta> read_meta(const gguf_context* g) {
   const int64_t a = gguf_find_key(g, "general.architecture");
-  if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING || std::string(gguf_get_val_str(g, a)) != "qwen2")
-    return Err(ErrorCode::ModelNotAllowed, "only architecture qwen2 is supported for stage execution");
+  // SECURITY: allow-list of architectures whose forward pass is implemented here; anything else is refused before
+  // any tensor is touched (fail closed, CWE-20).
+  if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING)
+    return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+  const std::string an = gguf_get_val_str(g, a);
   Meta m;
-  const std::string p = "qwen2.";
+  if (an == "qwen2") m.arch = Arch::kQwen2;
+  else if (an == "qwen3") m.arch = Arch::kQwen3;
+  else return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+  const std::string p = an + ".";
   if (!kv_u32(g, p + "block_count", m.n_layer) || !kv_u32(g, p + "embedding_length", m.n_embd) ||
       !kv_u32(g, p + "attention.head_count", m.n_head) || !kv_u32(g, p + "attention.head_count_kv", m.n_kv) ||
       !kv_u32(g, p + "feed_forward_length", m.n_ff) || !kv_u32(g, p + "context_length", m.n_ctx_train))
-    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong qwen2 hyperparameters");
+    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong " + an + " hyperparameters");
   (void)kv_f32(g, p + "attention.layer_norm_rms_epsilon", m.eps);
   (void)kv_f32(g, p + "rope.freq_base", m.freq_base);
+  // Head size: attention.key_length when present (qwen3 files carry it), else n_embd / n_head. K and V heads must
+  // have the same size here (this executor has one head_dim).
+  uint32_t kl = 0, vl = 0;
+  const bool has_kl = kv_u32(g, p + "attention.key_length", kl);
+  const bool has_vl = kv_u32(g, p + "attention.value_length", vl);
+  if (has_kl != has_vl || (has_kl && kl != vl)) return Err(ErrorCode::InvalidArgument, "key and value head sizes differ");
   // SECURITY: bounds before any size arithmetic (CWE-190/CWE-770).
   if (m.n_layer == 0 || m.n_layer > kMaxLayers || m.n_embd == 0 || m.n_embd > 16384 || m.n_head == 0 ||
-      m.n_head > 256 || m.n_kv == 0 || m.n_kv > m.n_head || m.n_head % m.n_kv != 0 || m.n_embd % m.n_head != 0 ||
-      m.n_ff == 0 || m.n_ff > 262144 || (m.n_embd / m.n_head) % 2 != 0 || !(m.eps > 0.f) || !std::isfinite(m.freq_base))
+      m.n_head > 256 || m.n_kv == 0 || m.n_kv > m.n_head || m.n_head % m.n_kv != 0 ||
+      (!has_kl && m.n_embd % m.n_head != 0) || m.n_ff == 0 || m.n_ff > 262144 || !(m.eps > 0.f) ||
+      !std::isfinite(m.freq_base))
     return Err(ErrorCode::InvalidArgument, "hyperparameters out of range");
+  m.head_dim = has_kl ? kl : m.n_embd / m.n_head;
+  if (m.head_dim == 0 || m.head_dim > 1024 || m.head_dim % 2 != 0 || static_cast<uint64_t>(m.head_dim) * m.n_head > 65536)
+    return Err(ErrorCode::InvalidArgument, "head size out of range");
   return m;
 }
 
@@ -118,7 +140,10 @@ struct GgmlStageExecutor::Impl {
   ggml_context* kctx = nullptr;
   ggml_backend_buffer_t kbuf = nullptr;
   struct Layer {
-    ggml_tensor *an, *wq, *bq, *wk, *bk, *wv, *bv, *wo, *fn, *wg, *wu, *wd, *kc, *vc;
+    // bq/bk/bv: qwen2 only; qn/kn (per-head Q/K RMS norm weights): qwen3 only. Unused ones stay null.
+    ggml_tensor *an = nullptr, *wq = nullptr, *bq = nullptr, *wk = nullptr, *bk = nullptr, *wv = nullptr,
+                *bv = nullptr, *wo = nullptr, *fn = nullptr, *wg = nullptr, *wu = nullptr, *wd = nullptr,
+                *qn = nullptr, *kn = nullptr, *kc = nullptr, *vc = nullptr;
   };
   std::vector<Layer> layers;
   ggml_tensor *tok_embd = nullptr, *out_norm = nullptr, *out_w = nullptr;
@@ -241,7 +266,7 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   ex->impl_ = std::make_unique<Impl>();
   Impl& I = *ex->impl_;
   I.m = m; I.lb = cfg.layer_begin; I.le = cfg.layer_end; I.n_ctx = cfg.n_ctx;
-  I.hd = m.n_embd / m.n_head;
+  I.hd = m.head_dim;
   I.head = cfg.layer_begin == 0;
   I.tail = cfg.layer_end == m.n_layer;
   I.cpu = ggml_backend_cpu_init();
@@ -283,11 +308,16 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     auto& L = I.layers[i];
     W(&L.an, b + "attn_norm.weight", m.n_embd, 0);
     W(&L.wq, b + "attn_q.weight", m.n_embd, q_dim);
-    W(&L.bq, b + "attn_q.bias", q_dim, 0);
     W(&L.wk, b + "attn_k.weight", m.n_embd, kv_dim);
-    W(&L.bk, b + "attn_k.bias", kv_dim, 0);
     W(&L.wv, b + "attn_v.weight", m.n_embd, kv_dim);
-    W(&L.bv, b + "attn_v.bias", kv_dim, 0);
+    if (m.arch == Arch::kQwen2) {
+      W(&L.bq, b + "attn_q.bias", q_dim, 0);
+      W(&L.bk, b + "attn_k.bias", kv_dim, 0);
+      W(&L.bv, b + "attn_v.bias", kv_dim, 0);
+    } else {
+      W(&L.qn, b + "attn_q_norm.weight", I.hd, 0);
+      W(&L.kn, b + "attn_k_norm.weight", I.hd, 0);
+    }
     W(&L.wo, b + "attn_output.weight", q_dim, m.n_embd);
     W(&L.fn, b + "ffn_norm.weight", m.n_embd, 0);
     W(&L.wg, b + "ffn_gate.weight", m.n_embd, m.n_ff);
@@ -431,11 +461,16 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   for (auto& L : I.layers) {
     ggml_tensor* inp = cur;
     cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.an);
-    ggml_tensor* q = ggml_add(ctx, ggml_mul_mat(ctx, L.wq, cur), L.bq);
-    ggml_tensor* k = ggml_add(ctx, ggml_mul_mat(ctx, L.wk, cur), L.bk);
-    ggml_tensor* v = ggml_add(ctx, ggml_mul_mat(ctx, L.wv, cur), L.bv);
+    ggml_tensor* q = ggml_mul_mat(ctx, L.wq, cur);
+    ggml_tensor* k = ggml_mul_mat(ctx, L.wk, cur);
+    ggml_tensor* v = ggml_mul_mat(ctx, L.wv, cur);
+    if (L.bq) { q = ggml_add(ctx, q, L.bq); k = ggml_add(ctx, k, L.bk); v = ggml_add(ctx, v, L.bv); }  // qwen2
     q = ggml_reshape_3d(ctx, q, hd, nh, nt);
     k = ggml_reshape_3d(ctx, k, hd, nkv, nt);
+    if (L.qn) {  // qwen3: RMS norm over each head's hd values, before RoPE (as llama.cpp's qwen3 graph)
+      q = ggml_mul(ctx, ggml_rms_norm(ctx, q, m.eps), L.qn);
+      k = ggml_mul(ctx, ggml_rms_norm(ctx, k, m.eps), L.kn);
+    }
     q = ggml_rope_ext(ctx, q, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
     k = ggml_rope_ext(ctx, k, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
     ggml_tensor* kdst = ggml_view_2d(ctx, L.kc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
