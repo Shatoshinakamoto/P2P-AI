@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94fb21be5debe040bcb7d9defc04b39aba055926476a766fa892c69388d340b6",
+   "size": 1761
+  },
+  "command.txt": {
+   "sha256": "d3b99cf3c45abeabfe2b105f74c7249e9900209d2cb579dbb2ebc8c95b0bb501",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "c0daeeb45879222e3a40f6c29e9dcc7cc6c9be6b195adf008af61fb9ec06beb3",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "25413ca1656da19a9a05e662707dae0467fe4c526d8790ec5a97d1f43bfa4757",
+   "size": 14533
+  },
+  "logs/output.log": {
+   "sha256": "0d02321f8b9620bb12ad5ba07da2e0f6e08649db181d69dc4351edad254a821e",
+   "size": 2169
+  },
+  "results/summary.txt": {
+   "sha256": "752f497beb41b90cbc576557c0b308749cc3f780def00b86b56b4aaad0201564",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3cdb99f4a219154c2987df1d44035ef8140e3114c2892a7b72ed4403582abaa",
+  "run_id": "2026-11-17_091232Z_desktop_e58ac0e"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "569",
+  "collected_utc": "",
+  "commit": "b0085b4fc675e113928dfe26000d4087ed1a24bb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:46:21Z",
+  "dirty": false,
+  "duration_s": 50.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124621Z_sharded_b0085b4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S2-prep",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S2 prep: Vulkan build ctest with an unequal split (16:8) and the new test knobs (llvmpipe)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

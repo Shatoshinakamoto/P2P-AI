@@ -131,7 +131,12 @@ int main(int argc, char** argv) {
     auto r = GgufInferenceEngine::load(good, c);
     CHECK(!r.ok());
     if (!r.ok()) {
-      CHECK(r.error().code == ErrorCode::DeviceInvalid || r.error().code == ErrorCode::InvalidTransition);
+      // With the backend built AND a device present, the backend check passes and llama.cpp then refuses the
+      // non-runnable test file (ModelNotAllowed). Seen first with Mesa's llvmpipe Vulkan device, 2026-11-17.
+      bool have_dev = false;
+      for (const auto& d : enumerate_inference_devices()) have_dev = have_dev || d.kind == k;
+      if (real.built(k) && have_dev) CHECK(r.error().code == ErrorCode::ModelNotAllowed);
+      else CHECK(r.error().code == ErrorCode::DeviceInvalid || r.error().code == ErrorCode::InvalidTransition);
       if (!real.built(k)) CHECK(r.error().detail.find("llama") != std::string::npos ||
                                  r.error().detail.find("not built") != std::string::npos);
     }

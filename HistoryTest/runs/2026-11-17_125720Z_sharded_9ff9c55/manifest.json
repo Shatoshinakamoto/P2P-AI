@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a04803ac8648a55ba839c0ddddb56fa4ede29a0ae6094abb0b883a1775e2631e",
+   "size": 1851
+  },
+  "command.txt": {
+   "sha256": "b0e2c29a05a739022d3e6a2b8f5c538a8254803cfa5a9cf20b059a730a4cf760",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "9a2c4d5a14a79b9077ed337007e4eff0a0085b8b6027d90f3eb164c8a9c144e1",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a430a853b05daff6d318156242dfa4da4c60c012182ea5381ca47e92e2277567",
+   "size": 2857
+  },
+  "projects/input/s3run.sh": {
+   "sha256": "63906492a4cb45481d32d91ce6a777b66b6f2c5cce6b592c2d89d454bfbd6f60",
+   "size": 677
+  },
+  "results/summary.txt": {
+   "sha256": "e4e4488a29e8e73e4a5dd66f98174bf70a10ecb0413b3823c93c428b39908394",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6712636ce0594212073f08afb0958d11cf9641788b87cddede6145c954cd29a",
+  "run_id": "2026-11-17_125010Z_sharded_620d6a9"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "569",
+  "collected_utc": "",
+  "commit": "9ff9c55c872079431272f4cc52e7c8f2fa59f0d9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:57:20Z",
+  "dirty": false,
+  "duration_s": 99.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125720Z_sharded_9ff9c55",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S3a",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S3a: Qwen3 dense split, CPU build (plus full ctest with Qwen2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
