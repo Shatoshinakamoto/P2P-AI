@@ -1,0 +1,15 @@
+Chain POSTROUTING (policy ACCEPT 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+       0        0 DOCKER_POSTROUTING  all  --  *      *       0.0.0.0/0            127.0.0.11          
+       4      197 MASQUERADE  all  --  *      *       [REDACTED:private-ip]/24         198.18.0.0/24       
+Chain FORWARD (policy ACCEPT 813 packets, 8536155 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+     225    23365 ACCEPT     all  --  *      *       198.18.0.0/24        [REDACTED:private-ip]/24         ctstate DNAT
+       0        0 DROP       all  --  *      *       198.18.0.0/24        [REDACTED:private-ip]/24         ctstate INVALID,NEW
+udp      17 27 src=[REDACTED:private-ip] dst=198.18.0.22 sport=36132 dport=50024 [UNREPLIED] src=198.18.0.22 dst=198.18.0.21 sport=50024 dport=36132 mark=0 use=1
+conntrack v1.4.9 (conntrack-tools): 6 flow entries have been shown.
+udp      17 25 src=[REDACTED:private-ip] dst=[REDACTED:private-ip] sport=34186 dport=5351 src=[REDACTED:private-ip] dst=[REDACTED:private-ip] sport=5351 dport=34186 mark=0 use=1
+udp      17 26 src=198.18.0.22 dst=198.18.0.21 sport=22043 dport=36132 src=[REDACTED:private-ip] dst=198.18.0.22 sport=36132 dport=22043 mark=0 use=1
+udp      17 27 src=[REDACTED:private-ip] dst=[REDACTED:private-ip] sport=50630 dport=5351 src=[REDACTED:private-ip] dst=[REDACTED:private-ip] sport=5351 dport=50630 mark=0 use=1
+udp      17 24 src=[REDACTED:private-ip] dst=224.0.0.1 sport=5351 dport=5350 [UNREPLIED] src=224.0.0.1 dst=[REDACTED:private-ip] sport=5350 dport=5351 mark=0 use=1
+udp      17 26 src=[REDACTED:private-ip] dst=198.18.0.10 sport=36132 dport=8443 src=198.18.0.10 dst=198.18.0.21 sport=8443 dport=36132 mark=0 use=1

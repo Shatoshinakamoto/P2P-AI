@@ -99,6 +99,9 @@ pub struct OptionDef {
     pub needs: Vec<String>,
     #[serde(default)]
     pub alt_flags: Vec<String>,
+    /// Compose overlay files this choice adds (read back from `.env`'s COMPOSE_FILE by [`crate::current`]).
+    #[serde(default)]
+    pub overlays: Vec<String>,
 }
 
 impl OptionDef {

@@ -152,8 +152,9 @@ Objects, `aioquic` for the native Python dial side.
   self-test needs Landlock ABI 6 so a job cannot signal the user's other processes.
 * Project copies (phase 5b) are off until the TandemForge user turns them on, and kept only while code execution is
   on; the Go gateway's `shell-session` tools open sessions only on the node holding the project's copy, so sessions
-  reach a TandemForge peer only with copies on. Changes a job makes are not brought back from a Python node (no
-  `delta_v1`), and the node's workspace tools (`tools_v1`) are not ported.
+  reach a TandemForge peer only with copies on. Since 2026-11-17 the Python node brings a copy's changes back
+  (`delta_v1`); the node's workspace tools (`tools_v1`) are not ported yet, so gateway missions that need file tools
+  still go to Go nodes.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -222,6 +223,8 @@ Client side C4b (mission view; TandemForge commit `9cea02c`, PR #158): [suite at
 Client side C4c (real gateway, Go node and sandbox runner; TandemForge commit `86330e2`): [real stack, 14 passed, 0 failed](../../HistoryTest/runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md) ([command](../commands/tandemforge-gateway-mission-e2e.md)), [suite, 906 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md), [Bandit, no issues](../../HistoryTest/runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md), [Semgrep, 0 findings](../../HistoryTest/runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md), [Bandit on the script, one triaged false positive](../../HistoryTest/runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md).
 
 Client side C4 follow-up (Stop button and a browser click-through; TandemForge commits `73a7764`, `2a94c32`): [browser + real stack at 73a7764, fail: a Stop before the gateway run existed was not recorded, fixed in 2a94c32](../../HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md), [browser + real stack at 2a94c32, 36 passed, 0 failed, with screenshots](../../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [again after the key moved out of argv, 36 passed](../../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md), [suite, 911 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md), [Bandit and Semgrep, triaged; Semgrep found the key in argv](../../HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md), [Semgrep after the fix, one accepted false positive](../../HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md), [type check, i18n, build](../../HistoryTest/runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md).
+
+Python node `delta_v1` and the workspace result-shape fix (P2P-AI commit `24eb9fd`): [real Go gateway, 14 passed](../../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md) ([command](../commands/python-node-delta-e2e.md)), [Python node suite, 923 passed, 9 skipped](../../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md), [Bandit and Semgrep, triaged](../../HistoryTest/runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md).
 
 Phase 0 was design only. Link check of this page, NODE-SPEC, DECISIONS.md, CHANGELOG, SECURITY-LOG and the index, 2026-11-16,
 1683 links, 0 broken: [run](../../HistoryTest/runs/2026-11-16_161518Z_docs_6b21756/RUN.md).

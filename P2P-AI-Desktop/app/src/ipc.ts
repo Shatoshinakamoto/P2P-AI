@@ -303,3 +303,10 @@ export function runSetup(dir: string, request: RequestDto, onLine: (line: string
   lines.onmessage = onLine;
   return call<RunResult>("run_setup", { dir, request, onLine: lines });
 }
+/** One line of "Sign-ins and keys": a plain value, or a secret named by `secret` (never its value). */
+export interface InfoItem { label: string; value: string; note: string; secret: string; present: boolean; showable: boolean }
+export interface SetupInfo { items: InfoItem[]; secrets_dir: string; set_up: boolean }
+/** What setup made for this folder: addresses, e-mail, names and which secrets exist. No secret values. */
+export const setupDetails = (dir: string) => call<SetupInfo>("setup_details", { dir });
+/** One showable secret of this setup, only when the person pressed Show or Copy. `name` is a fixed id. */
+export const revealSecret = (dir: string, name: string) => call<string>("reveal_secret", { dir, name });
