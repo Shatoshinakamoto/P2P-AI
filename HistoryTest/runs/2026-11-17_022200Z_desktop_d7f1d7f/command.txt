@@ -1,0 +1,1 @@
+manual; see logs/window-check.md

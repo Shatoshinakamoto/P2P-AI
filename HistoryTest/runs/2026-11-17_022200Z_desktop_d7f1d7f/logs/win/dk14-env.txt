@@ -1,0 +1,6 @@
+== date Mon 11/16/2026 21:23:05.97
+GATEWAY_IP_RATE_RPS=30
+GATEWAY_P2P_ONLY=true
+inspect-exit 0
+state=healthy
+env-done

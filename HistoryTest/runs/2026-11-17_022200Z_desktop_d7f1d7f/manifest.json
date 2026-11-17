@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "852a57085f55a8b9b762030619ade20e19b3ffbda39a0156daf1620be906ffa3",
+   "size": 1675
+  },
+  "command.txt": {
+   "sha256": "721c336457d29ee758bea2bee2f9894ecd18c036de2e3154079612332be3f004",
+   "size": 33
+  },
+  "environment.md": {
+   "sha256": "611e4b5c38e49d6003cb1764fac2963c0e975df2310139d64db8da161549d3a0",
+   "size": 128
+  },
+  "logs/win/dk14-env.txt": {
+   "sha256": "0ded63390da23b90135e1da4bb8087b084e9a0d0bdb7ebdba58728ff1036f263",
+   "size": 121
+  },
+  "logs/win/window-check.md": {
+   "sha256": "9f43e023455d87276f55b613919c7c5464aca89835fb79ce612a925dc738cc05",
+   "size": 1838
+  },
+  "results/summary.txt": {
+   "sha256": "5410ad67ddb4897b4d8b5b6b7596aa0df42059faed82295bb97d76db7bec8eda",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89104893457c88a7f332078f1a19867f42472205990ab2ff5cac8f6e0ad2d6a9",
+  "run_id": "2026-11-17_021745Z_desktop_d7f1d7f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T02:23:55Z",
+  "commit": "d7f1d7f9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:22:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_022200Z_desktop_d7f1d7f",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC window check: save a gateway setting, Start, the running gateway gets it",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

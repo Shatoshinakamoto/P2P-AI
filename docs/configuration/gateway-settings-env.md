@@ -68,5 +68,7 @@ GATEWAY_MAX_CONCURRENT_PER_KEY=4
   [run](../../HistoryTest/runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md).
 * Compose loads the file and keeps its own values on top (`GATEWAY_P2P_ONLY=false` in the file stays `"true"`):
   [run](../../HistoryTest/runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md).
+* PC window check against a real gateway: the saved value reached the running container, `GATEWAY_P2P_ONLY` stayed
+  `true`, Remove worked: [run](../../HistoryTest/runs/2026-11-17_022200Z_desktop_d7f1d7f/RUN.md).
 * Page: saved list, refused save, good save, Remove, hostile text as text:
   [run](../../HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md).
