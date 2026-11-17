@@ -159,6 +159,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 06:42:38 | tandemforge | `4b2fab9` | pass | [Semgrep on the gateway mission routes](runs/2026-11-17_064238Z_tandemforge_4b2fab9-2/RUN.md) |
 | 2026-11-17 06:42:38 | tandemforge | `4b2fab9` | fail | [Bandit on the gateway mission routes](runs/2026-11-17_064238Z_tandemforge_4b2fab9/RUN.md) |
 | 2026-11-17 06:41:15 | tandemforge | `4b2fab9` | fail | [TandemForge suite with the gateway mission view (C4b)](runs/2026-11-17_064115Z_tandemforge_4b2fab9/RUN.md) |
+| 2026-11-17 06:38:01 | desktop | `31077f5` | pass | [Live: mission and experimental controls against a real Go gateway (admin port step 4)](runs/2026-11-17_063801Z_desktop_31077f5/RUN.md) |
+| 2026-11-17 06:37:44 | desktop | `31077f5` | pass | [Desktop app checks for the mission and experimental controls (admin port step 4)](runs/2026-11-17_063744Z_desktop_31077f5/RUN.md) |
+| 2026-11-17 06:36:32 | desktop | `c90ddbe` | invalid | [INVALID (cargo fmt --check failed on core/tests/experimental_live.rs, so the core clippy and tests were skipped while the run still exited 0; the verdict pass was wrong. Re-run after cargo fmt in the](runs/2026-11-17_063632Z_desktop_c90ddbe/RUN.md) |
 | 2026-11-17 06:34:34 | tandemforge | `7367a1f` | pass | [Semgrep on the gateway missions module](runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md) |
 | 2026-11-17 06:34:34 | tandemforge | `7367a1f` | pass | [Bandit on the gateway missions module](runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md) |
 | 2026-11-17 06:33:08 | tandemforge | `7367a1f` | pass | [TandemForge suite with gateway missions backend (C4a)](runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md) |

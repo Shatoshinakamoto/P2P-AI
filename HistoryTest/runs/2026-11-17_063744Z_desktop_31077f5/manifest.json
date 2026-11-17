@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f22d248a9fe1a3cf1b81dd35d6c9617d9961e5ffc9f5e5ab9759995116971845",
+   "size": 1780
+  },
+  "command.txt": {
+   "sha256": "e56d55b7e39ca2ff49b2ac3cd69c2c6018c1c0a903a53fbc9312c9f8c33f3546",
+   "size": 576
+  },
+  "environment.md": {
+   "sha256": "1f523f8b49ec978a86c76a74608e21d58e2c371a3d2c771248ad7c5661a37e2a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "77988db374feaf7ae69611261973a88c616c287153203c1de35fc0d215efb9ef",
+   "size": 1406
+  },
+  "results/summary.txt": {
+   "sha256": "41e64133a751234bf6cba826c9083fc86d61de4746b0eec52671c0360acc8601",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1fa1fb5d555159d7b4fcd6699b953533edfb59b3f5a9e5adbc7458752eaa630",
+  "run_id": "2026-11-17_063632Z_desktop_c90ddbe"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "31077f57a27724d78153973b4c06e71069a2ec64",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:37:44Z",
+  "dirty": false,
+  "duration_s": 17.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_063744Z_desktop_31077f5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app checks for the mission and experimental controls (admin port step 4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

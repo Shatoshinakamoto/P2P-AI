@@ -10,6 +10,9 @@
  * clusters, make and revoke join tokens, and leave a hub. Each asks first (NIST AC-3), revoking and leaving in red;
  * Rust checks every value with the gateway's own patterns (CWE-20). A new join token goes from Rust straight into a
  * new owner-only file the operator names and never reaches this page (CWE-522).
+ * Missions and Experimental (admin port step 4): pause, resume and stop a mission, read its completion dossier,
+ * switch every mission off or on, and pause or resume idle evaluations ("auto-train", admin-only as Pheonix set).
+ * Each change asks first (NIST AC-3), stopping and switching off in red; Rust allows only those actions (CWE-20).
  * Security: the other pages are read-only, with one exception. The scheduler explanation and the settings check are dry runs that
  * reserve and save nothing. "Save to this setup" writes the setup folder's gateway-settings.env, and only after the
  * gateway accepts the whole merged set; Rust refuses secret, Compose-managed and unsafe values (CWE-522, CWE-693, CWE-74)
@@ -182,11 +185,39 @@ export function AgentRunsPage() {
 // ---------------------------------------------------------------- G-8
 
 export function MissionsPage() {
+  const app = useApp();
+  const ask = useConfirm();
   const { dir, value: m, load, auto, setAuto } = useRead(ipc.gatewayMissions);
+  const [dossier, setDossier] = useState<ipc.Dossier | null>(null);
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
   if (m && !m.enabled) {
     return <Panel title="Missions are off" note="Experimental missions (Autopilot and auto-improve) are not enabled on this gateway. Turn them on with the experimental options in Setup." />;
   }
+
+  /** Pauses, resumes or stops one mission after the operator confirms it (admin port step 4). */
+  const act = async (x: ipc.MissionRow, action: ipc.MissionAction) => {
+    const what = { pause: "Pause", resume: "Resume", stop: "Stop" }[action];
+    // SECURITY: every change is confirmed first, Cancel is the default (NIST AC-3); Rust checks the id and action.
+    if (!(await ask({
+      title: `${what} mission ${x.id}?`,
+      body: {
+        pause: "It stops after the step it is on and keeps its progress; Resume carries on from there.",
+        resume: "It carries on from where it was paused, within its limits.",
+        stop: "It ends for good and cannot be resumed. Its proposals and records stay.",
+      }[action],
+      yes: what, danger: action === "stop",
+    }))) return;
+    const r = await ipc.missionAction(dir, x.id, action);
+    if (!r.ok) return app.fail(r.error);
+    app.say(`Mission ${x.id}: ${{ pause: "paused", resume: "resumed", stop: "stopped" }[action]}.`);
+    await load();
+  };
+  /** Reads a completion dossier (read-only) and shows it under the table. */
+  const showDossier = async (id: string) => {
+    const r = await ipc.missionDossier(dir, id);
+    if (r.ok) setDossier(r.value); else app.fail(r.error);
+  };
+
   return (
     <>
       <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
@@ -198,9 +229,9 @@ export function MissionsPage() {
             <Stat label="Tokens" value={compact(m.tokens)} sub={`${compact(m.tokens_today)} today of ${m.tokens_per_day_cap ? compact(m.tokens_per_day_cap) : "no"} daily cap`} />
             <Stat label="Switch" value={m.disabled ? "Off" : "On"} sub={m.disabled ? "the admin stopped every mission" : "missions may run"} />
           </div>
-          <Panel title="Missions" note="Newest first. Goals are what someone typed; shown as plain text.">
+          <Panel title="Missions" note="Newest first. Goals are what someone typed; shown as plain text. As the gateway admin you can pause, resume or stop any mission; starting one, project switches, proposals and step approvals belong to the project's owner (website or TandemForge).">
             {m.missions.length === 0 ? <p className="m-0 text-[13px] text-muted">No mission yet.</p> : (
-              <Table min={900} head={["Mission", "State", "Goal", "Cycle", "Checks", "Tasks", "Tokens", "Updated"]}>
+              <Table min={900} head={["Mission", "State", "Goal", "Cycle", "Checks", "Tasks", "Tokens", "Updated", "Action"]}>
                 {m.missions.map((x) => (
                   <tr key={x.id} className="border-t border-line align-top">
                     <td className={`${TD} font-mono text-xs`} title={`project ${x.project_id}, key ${x.key_id}, model ${x.model}`}>{x.id}<div className="font-sans text-muted">{x.kind}</div></td>
@@ -215,14 +246,53 @@ export function MissionsPage() {
                     <td className={TD}>{x.tasks_total ? `${x.tasks_done} of ${x.tasks_total}` : "-"}</td>
                     <td className={`${TD} text-muted`}>{compact(x.tokens)}</td>
                     <td className={`${TD} whitespace-nowrap text-muted`}>{localTime(x.updated_at)}</td>
+                    <td className={`${TD} whitespace-nowrap text-right`}>
+                      {/* Only the actions the gateway allows in this state; it checks again (409 otherwise). */}
+                      {x.state === "running" && <Button className="mr-1.5" aria-label={`Pause ${x.id}`} onClick={() => void act(x, "pause")}>Pause</Button>}
+                      {x.state === "paused" && !m.disabled && <Button className="mr-1.5" variant="primary" aria-label={`Resume ${x.id}`} onClick={() => void act(x, "resume")}>Resume</Button>}
+                      {(x.state === "running" || x.state === "paused") && <Button className="mr-1.5" variant="danger" aria-label={`Stop ${x.id}`} onClick={() => void act(x, "stop")}>Stop</Button>}
+                      {x.has_dossier && <Button aria-label={`Dossier of ${x.id}`} onClick={() => void showDossier(x.id)}>Dossier</Button>}
+                    </td>
                   </tr>
                 ))}
               </Table>
             )}
           </Panel>
+          {dossier && <DossierPanel d={dossier} close={() => setDossier(null)} />}
         </>
       )}
     </>
+  );
+}
+
+/** An Autopilot mission's completion dossier. Everything in it is shown as text (CWE-79); Rust cut and cleaned it. */
+function DossierPanel({ d, close }: { d: ipc.Dossier; close: () => void }) {
+  return (
+    <Panel title={`Completion dossier of ${d.mission_id}`} actions={<Button onClick={close}>Close</Button>}
+      note={`Finished ${localTime(d.completed_at)} after ${d.cycles} cycle(s), ${compact(d.tokens)} tokens and ${d.tool_calls} tool call(s). Checked on ${d.verified_on || "one environment"}${d.not_verified_on.length ? `; not checked on ${d.not_verified_on.join(", ")}` : ""}.`}>
+      <p className="m-0 break-words text-[13px]">{d.goal}</p>
+      {d.note && <p className="m-0 text-[13px] text-muted">{d.note}</p>}
+      <p className="m-0 font-mono text-xs text-muted" title="Source version the checks ran on, and the head of the mission's event chain">
+        project version {d.project_version}, source {d.source_manifest_sha256.slice(0, 16) || "-"}, events {d.events_head_sha256.slice(0, 16) || "-"}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Dossier checks">
+        {d.checks.map((c, i) => (
+          <li key={`${c.id}-${i}`} className="flex flex-col gap-1 border-t border-line pt-2 text-[13px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge round tone={c.passed ? "ok" : "err"}>{c.passed ? "passed" : "failed"}</Badge>
+              <span className="font-mono text-xs">{c.id}</span>
+              <span className="text-muted">exit {c.exit_code}{c.timed_out ? ", timed out" : ""}{c.error ? `, ${c.error}` : ""}</span>
+            </div>
+            {(c.stdout || c.stderr) && (
+              <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-well p-2 font-mono text-xs">{[c.stdout, c.stderr].filter(Boolean).join("\n")}</pre>
+            )}
+          </li>
+        ))}
+      </ul>
+      {d.tasks.length > 0 && (
+        <p className="m-0 text-[13px] text-muted">Tasks: {d.tasks.filter((t) => t.state === "done").length} of {d.tasks.length} done.</p>
+      )}
+    </Panel>
   );
 }
 
@@ -607,15 +677,37 @@ export function GatewaySettingsPage() {
 // ---------------------------------------------------------------- G-16
 
 export function ExperimentalPage() {
+  const app = useApp();
+  const ask = useConfirm();
   const { dir, value: x, load, auto, setAuto } = useRead(ipc.gatewayExperimental);
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
   const st = x?.self_training;
+
+  /** Flips one gateway-wide switch after the operator confirms it (admin port step 4). */
+  const flip = async (what: ipc.ExperimentalSwitch, on: boolean) => {
+    const q = what === "missions"
+      ? on
+        ? { title: "Switch missions back on?", body: "Owners can start Autopilot and Auto Improve missions again. Nothing that was stopped restarts by itself.", yes: "Switch on" }
+        : { title: "Switch every mission off?", body: "Every running or paused Autopilot and Auto Improve mission stops at once, and no new one can start until you switch them back on.", yes: "Switch off", danger: true }
+      : on
+        ? { title: "Resume idle evaluations?", body: "Idle nodes that opted in get short evaluation questions again.", yes: "Resume" }
+        : { title: "Pause idle evaluations?", body: "No new evaluation is sent to idle nodes until you resume. Scores so far stay. The gateway keeps this choice across restarts.", yes: "Pause" };
+    // SECURITY: confirmed first, Cancel is the default (NIST AC-3); both routes are admin-only on the gateway (AC-6).
+    if (!(await ask(q))) return;
+    const r = await ipc.experimentalSwitch(dir, what, on);
+    if (!r.ok) return app.fail(r.error);
+    app.say(what === "missions"
+      ? on ? "Missions are switched on." : `Missions are switched off; ${r.value} stopped.`
+      : on ? "Idle evaluations resumed." : "Idle evaluations paused.");
+    await load();
+  };
+
   return (
     <>
       <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
       {x && (
         <>
-          <Panel title="Features" note="Experimental features are off unless the operator turns them on. This page shows their state; it changes nothing.">
+          <Panel title="Features" note="Experimental features are off unless the operator turns them on in Setup. As the gateway admin you can switch every mission off or on and pause idle evaluations here; each asks first.">
             <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[13px]">
               <li className="flex flex-wrap items-center gap-2"><Badge round tone={x.missions_available ? "ok" : "muted"}>{x.missions_available ? "on" : "off"}</Badge><span className="font-medium">Auto-improve missions</span><span className="text-muted">models propose and test small changes to a project</span></li>
               <li className="flex flex-wrap items-center gap-2"><Badge round tone={x.autopilot_available ? "ok" : "muted"}>{x.autopilot_available ? "on" : "off"}</Badge><span className="font-medium">Autopilot</span><span className="text-muted">long missions with acceptance checks and a task board</span></li>
@@ -627,6 +719,14 @@ export function ExperimentalPage() {
                 Limits: {x.max_active} active at once, {x.max_cycles} cycles and {x.max_hours} hours per mission, {compact(x.tokens_per_day)} tokens a day.
               </p>
             )}
+            <div className="flex flex-wrap gap-2">
+              {x.missions_available && (x.disabled
+                ? <Button variant="primary" onClick={() => void flip("missions", true)}>Switch missions on</Button>
+                : <Button variant="danger" onClick={() => void flip("missions", false)}>Switch every mission off</Button>)}
+              {st && (st.paused
+                ? <Button variant="primary" onClick={() => void flip("self_training", true)}>Resume idle evaluations</Button>
+                : <Button onClick={() => void flip("self_training", false)}>Pause idle evaluations</Button>)}
+            </div>
           </Panel>
           {st && (
             <Panel title="Idle evaluation scores" note={`Every ${st.eval_hours} hour(s) while nodes are idle. ${st.in_flight} running now; ${st.sent} sent, ${st.completed} completed, ${st.refused} refused, ${st.timeouts} timed out.`}>
