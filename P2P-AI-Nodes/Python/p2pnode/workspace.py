@@ -7,7 +7,8 @@ project's files here (``workspace_materialize``), remove it (``workspace_drop``,
 jobs and process sessions on a snapshot of it (``run_job`` / ``session_open`` with ``workspace``; feature
 ``workspace_v1``). TandemForge embeds this node and turns it on only when its user opts in (ADR-0006 phase 5b).
 ``workspace_delta`` (``delta_v1``, ported 2026-11-17) sends the files that changed in a copy back to the gateway, as
-the Go node's ``workspace_delta.go`` does. Not ported yet: the workspace toolkit (``tools_v1``).
+the Go node's ``workspace_delta.go`` does. The workspace toolkit (``tools_v1``) is in ``toolhost.py`` (2026-11-17); it
+uses this module's lock and path rules.
 
 How a copy is built: the signed file list is validated, then a fresh hidden folder is filled. A file the current
 copy already holds with the same size and SHA-256 is copied locally; any other file is downloaded from the

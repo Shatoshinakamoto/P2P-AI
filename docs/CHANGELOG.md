@@ -1,3 +1,23 @@
+## 2026-11-17 - Python node: workspace tools (tools_v1)
+
+The Python node, which TandemForge embeds, now runs the gateway's workspace file tools like the Go node (ADR-028 client
+side; Pheonix chose on 2026-11-17 to reuse the Node.js toolkit).
+
+### Added
+- `p2pnode/toolhost.py`: the fs-workspace toolkit under Node.js 22.13+ with the Go node's flags, environment,
+  handshake, manifest pin, limits and supervision, and the signed `workspace_tool` command with the Go node's checks.
+  `tools_v1` and the `tools` description are advertised only while the toolkit runs.
+- `p2pnode/toolkit.py` and `p2pnode/toolkits/fs_workspace/`: a byte-for-byte copy of the Go node's toolkit, every
+  file pinned by SHA-256; the manifest digest uses Go's JSON encoding, so one pin serves both nodes.
+- `mcp_host` in the Python node's `node.json` (same keys and ranges as the Go node; needs `workspace_root`).
+- `scripts/python_node_delta_e2e.py --tools [--node]`: the edits are made through the real Go gateway's tool routes.
+- The PyInstaller build of the Python node ships the toolkit files.
+
+### Tests
+- Cloud: Python node suite 940 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md)).
+- Cloud: real Go gateway with tools 19 of 19 ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)), without
+  tools 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md)).
+- Cloud: bandit (Low only, reviewed) and semgrep (clean) ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)).
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
