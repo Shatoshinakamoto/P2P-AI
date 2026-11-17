@@ -7,7 +7,7 @@ shows the same brain, cut out onto a transparent background, with its own round 
 
 | App | Badge | Colour | Where it shows |
 |---|---|---|---|
-| Desktop app (Tauri, `P2P-AI-Desktop/app`) | monitor | sky blue `#0EA5E9` | window, taskbar, installer, `.exe`/`.app` |
+| Desktop app (Tauri, `P2P-AI-Desktop/app`) | monitor | sky blue `#0EA5E9` | window, taskbar, installer, `.exe`/`.app`, sidebar header |
 | IDE (`P2P-AI-IDE`, separate repository) | `</>` | purple `#7C3AED` | window, taskbar, installer |
 | TandemForge (separate repository and product) | anvil | orange `#EA580C` | window, taskbar, installers, Store tiles, webview tab |
 | Website / gateway web (`P2P-AI-Web/TypeScript`) | globe | blue `#2563EB` | browser tab, bookmarks, phone home screen |
@@ -89,8 +89,6 @@ outputs of both repositories together.
 * **Byte-exact `--check` needs the same Pillow version**: resampling or PNG compression can change between Pillow
   releases. Rebuild with the version recorded in the test run if `--check` reports differences that do not show.
 * **Tray look on a real desktop** is still to be checked (see [node-manager.md](node-manager.md), section 6).
-* **Desktop app header** still draws its own inline mark (`App.tsx`), which another change is editing; switching it
-  to the logo is a follow-up.
 
 ## 7. Troubleshooting
 | Problem | Fix |
@@ -104,5 +102,6 @@ outputs of both repositories together.
 * [Icons up to date and verified, P2P-AI and IDE, 29 of 29](../../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)
 * [Icons for P2P-AI, IDE and TandemForge, 52 of 52](../../HistoryTest/runs/2026-11-17_063109Z_branding_ca04a40/RUN.md)
 * [TandemForge webview build emits the new tab icon](../../HistoryTest/runs/2026-11-17_063055Z_tandemforge_bfb41ca/RUN.md)
+* [Desktop header logo under the CSP, UI smoke 42 of 42](../../HistoryTest/runs/2026-11-17_065217Z_desktop_3a2d436/RUN.md)
 * [Website build emits favicon.ico, icon.png, apple-icon.png](../../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)
 * Node Python suite (tray light over the logo, fallback, app icon, served logo): [912 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)
