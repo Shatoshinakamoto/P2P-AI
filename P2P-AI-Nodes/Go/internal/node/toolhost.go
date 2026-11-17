@@ -374,7 +374,16 @@ func (h *ToolHost) shake(p *hostProc) error {
 func (h *ToolHost) start(isolate bool) (*hostProc, error) {
 	if isolate && containedStart {
 		// Windows: an AppContainer without network capabilities (toolhost_windows.go).
-		proc, stdin, stdout, stderr, err := startContained(h.nodeBin, h.nodeArgs(), toolEnv(), h.kitDir, h.kitDir, h.root)
+		// Node's module loader resolves the entry script with its JavaScript realpath, which
+		// lstat()s every folder from the drive root down. An AppContainer may not read C:\ or
+		// the user's profile folders, so that walk fails with EPERM before the toolkit runs.
+		// --preserve-symlinks(-main) skips the walk for modules. SECURITY: this changes only how
+		// module paths are named, not what may be read: the kit folder holds only the files
+		// toolkit.go wrote and checked (no links), and the AppContainer plus --permission still
+		// limit reads to the kit and workspace folders. The kit's own realpath of the workspace
+		// root uses the native call (GetFinalPathNameByHandle), which needs no ancestor access.
+		args := append([]string{"--preserve-symlinks", "--preserve-symlinks-main"}, h.nodeArgs()...)
+		proc, stdin, stdout, stderr, err := startContained(h.nodeBin, args, toolEnv(), h.kitDir, h.kitDir, h.root)
 		if err != nil {
 			log.Printf("workspace tools: cannot start the toolkit in an AppContainer: %v", err) // fixed step names and Windows error codes only, no paths (CWE-209)
 			return nil, errors.New("workspace tools: cannot start the toolkit with network isolation")
