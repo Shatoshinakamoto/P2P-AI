@@ -252,6 +252,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/build-node-macos.md](commands/build-node-macos.md) | `packaging/macos/build.sh`: build, sign, notarise and package the macOS app; every option and variable |
 | [commands/build-node-linux.md](commands/build-node-linux.md) | `packaging/linux/build.sh`: build, test and package the Linux node package; every option and output |
 | [commands/build-node-windows.md](commands/build-node-windows.md) | `packaging/windows/build.ps1`: build, test, sign and package the node installer; every parameter and output |
+| [commands/make-tiny-qwen3moe.md](commands/make-tiny-qwen3moe.md) | `make_tiny_qwen3moe.py`: write a tiny random Qwen3 MoE GGUF test fixture for the sharded runtime |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |

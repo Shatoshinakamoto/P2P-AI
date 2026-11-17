@@ -42,7 +42,7 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 | `--trust` | path | none | trust file | yes | Pinned keys: the gateways that sign plans and the **tail** (its frames are verified with its key). Format: [stage-worker-files.md](../files/stage-worker-files.md#trust-file). |
 | `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`, must have a key in `--trust` | yes | Gateways whose plans this head accepts (deny by default, NIST AC-3). |
 | `--plan` | path | none | regular file, at most 32 KiB | yes | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
-| `--model` | path | none | GGUF file (Qwen2) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
+| `--model` | path | none | GGUF file (qwen2, qwen3 or qwen3moe) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
 | `--model-sha256` | hex | none | 64 hex characters | yes | SHA-256 of the model file. The plan must name this digest, and the file is hashed and must match before anything parses it (CWE-494). |
 | `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes | The prompt. `-` reads stdin. The prompt is never logged. |
 | `--prompt` | | | | | Refused on purpose: a prompt on the command line is visible to every local user in the process list (CWE-214). |
@@ -128,7 +128,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only, IPv4 only, two stages, Qwen2 or Qwen3 (dense) GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
+* POSIX only, IPv4 only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
 * The whole output is printed at the end (no token streaming yet).
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.

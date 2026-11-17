@@ -1,3 +1,21 @@
+## 2026-11-17 - Sharded runtime: Qwen3 MoE stages
+
+Second half of the "Qwen3 dense then Qwen3 MoE" step Pheonix chose. Guide: [sharded-inference.md, Qwen3 MoE](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#qwen3-moe-qwen3moe).
+
+### Added
+- C++ stage executor: Qwen3 mixture-of-experts models (`qwen3moe`, for example Qwen3-30B-A3B and qwen3-coder:30b). Each layer's FFN routes every token to its top `expert_used_count` experts and sums their outputs, the same graph as llama.cpp.
+- `P2P-AI-Distributed/CPP/tools/make_tiny_qwen3moe.py`: writes a tiny random qwen3moe GGUF (f32 or Q8_0) for tests, so the MoE path can be checked without a 17 GB download.
+- `test_sharded`: ten MoE metadata refusal cases and one accepted header, written as small GGUF files by the test itself.
+
+### Changed
+- The stage graph's node limit also grows with the number of active experts.
+
+### Tests
+- CPU: full ctest with Qwen2.5-0.5B, Qwen3-0.6B split, tiny MoE f32 split equal to llama.cpp; the two Q8_0 MoE fixtures differ from llama.cpp after a few tokens ([run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md)).
+- Diagnostic: with llama.cpp's baseline on an f32 KV cache (temporary patch), both Q8_0 MoE fixtures match all 12 tokens, so the difference is the baseline's f16 KV cache on near-tied logits, not the MoE graph ([run](../HistoryTest/runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md)).
+- Vulkan (Mesa llvmpipe): Qwen3-0.6B and the tiny MoE f32 split equal llama.cpp with the experts on the device; the Q8_0 fixtures differ (experts only at the 12th token, all matrices a few tokens in) ([run](../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md)).
+- The real 30B MoE model has not been run. It belongs with the PC run.
+
 ## 2026-11-17 - Sharded runtime: a stage can run on a GPU
 
 Pheonix chose Vulkan first, the project's own stage runtime (not llama.cpp RPC), Qwen3 next, and tests on the PC only for now. Plan: "Sharded inference and GPU backends plan" (project doc). Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
