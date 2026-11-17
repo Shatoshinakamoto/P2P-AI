@@ -69,6 +69,7 @@ Rebuild every icon after changing the logo or a badge:
 ```bash
 python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE   # writes P2P-AI and P2P-AI-IDE icons
 python3 -I branding/make_icons.py --check                    # exit 1 if a committed icon is out of date
+python3 -I branding/verify_icons.py . ../P2P-AI-IDE          # sizes, formats, transparency, badge colours
 ```
 Options and outputs: [commands/make-icons.md](../commands/make-icons.md). Every file it writes:
 [files/branding-assets.md](../files/branding-assets.md).
