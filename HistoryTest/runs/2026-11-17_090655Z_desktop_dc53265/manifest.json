@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ceea6f50b7ff19dd0feafb80674dafaffbf41a665cccfca2d5112fd513c2c80",
+   "size": 1764
+  },
+  "command.txt": {
+   "sha256": "fa305f7f849ab90948a29cb5d5afbb18e634b04c61528728804e19756d95b3b6",
+   "size": 479
+  },
+  "environment.md": {
+   "sha256": "63a26fccd6d79a39858e3ad152efffa9a9ce9c12d7909428e26bfeb387b268c4",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "550bdf416acbc25bc9375b92edb1a90ef521b1fd873dee846ac2d4e5dc344fbb",
+   "size": 24837
+  },
+  "results/summary.txt": {
+   "sha256": "66eec23c2dcf3ea50c0e75f37d7085cdbbce6c744e5618df4531d755e93a474d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f875162051b303c109288ef9c2fa3c2cdd8f0d7b4d90217c0f07dc259e81de1f",
+  "run_id": "2026-11-17_084755Z_reach_26eb878"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "dc532651caea80dd3e19352bf94ed21d5f765e5a",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T09:06:55Z",
+  "dirty": false,
+  "duration_s": 20.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090655Z_desktop_dc53265",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 5",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

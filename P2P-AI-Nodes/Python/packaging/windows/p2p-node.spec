@@ -89,6 +89,11 @@ manager_exe = EXE(  # noqa: F821
 node = Analysis(  # noqa: F821
     [os.path.join(HERE, "entry_node.py")],
     pathex=[SRC],
+    # The fs-workspace toolkit files (tools_v1): data for Node.js, checked against their pins in toolkit.py at start.
+    datas=[(os.path.join(SRC, "p2pnode", "toolkits", "fs_workspace", n),
+            os.path.join("p2pnode", "toolkits", "fs_workspace"))
+           for n in ("server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs",
+                     "snapshots.mjs", "diff.mjs")],
     excludes=EXCLUDES + ["pystray", "PIL", "Xlib", "p2pmanager"],
     noarchive=False,
 )

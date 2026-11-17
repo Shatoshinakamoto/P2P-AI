@@ -1121,7 +1121,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/make-icons.md](docs/commands/make-icons.md) | `branding/make_icons.py` (builds every app icon from the logo; `--check` finds stale icons) and `branding/verify_icons.py` |
 | [files/branding-assets.md](docs/files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
 | [files/account-service-data.md](docs/files/account-service-data.md) | `ACCOUNTS_DATA_DIR`: the account service's state file and keys, format, permissions, backup and restore |
-| [features/desktop-app.md](docs/features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
+| [features/desktop-app.md](docs/features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](docs/commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](docs/configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
 | [features/desktop-app-core.md](docs/features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
@@ -13120,6 +13120,20 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+#### Security page (`security`, added 2026-11-17)
+
+* `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
+  `probe-gateway`, `probe-web` and `probe-windows` when their `P2P_PROBE_*_PASS` is set, `probe-relay` when
+  `COMPOSE_FILE` has `compose.remote-gateway.yml`. Names come only from the fixed `PROBES` list.
+* `probe_args(name)` gives `--profile probe run --rm -T --no-deps <name>` (None for any other name; CWE-78, CWE-88).
+* `parse_probe(probe, out, exit_ok)` reads the probe's JSON lines (at most 128 checks). The verdict is `isolated` only
+  with the summary line, exit 0 and no failed check; no summary is `error` (fail closed, NIST SC-7).
+* `parse_egress(logs)` reads `egress kind=K host=H outcome=O bytes_up=N bytes_down=N ms=N` lines from
+  `docker compose logs --no-color --timestamps`, newest first, at most 2000; `refused:<code>` outcomes are marked.
+  `egress_enabled(env)` is true when `COMPOSE_PROFILES` has `web`.
+* Shell commands: `isolation_check` (runs each probe in turn; keeps stdout on a non-zero exit so the failed checks
+  show) and `egress_log`. Every string is cut and cleaned of control characters (CWE-117).
+
 #### Sign-ins and keys (`setup_info`, added 2026-11-17)
 
 `setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
@@ -13139,7 +13153,30 @@ of control characters and cut to 300 characters. `setup_info::read_secret(dir, i
 
 The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
 errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
-(46 commands in all).
+(46 commands then; 48 with the Security page).
+
+#### Connectivity (`connectivity`, added 2026-11-17)
+
+For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
+
+* `setup_from_env(env)` reads `P2P_REACH_RELAY`, `P2P_REACH_RENDEZVOUS`, `P2P_REACH_NAME`, `P2P_RELAY_REACH_RELAYS`,
+  `P2P_RELAY_REACH_RENDEZVOUS` and `P2P_REACH_IMAGE`. Each URL must be `https://` with a plain host name or address
+  and an optional port; the image must be a plain image reference. Anything else is dropped.
+* `stun_servers(setup)` turns each relay into `host:port` (443 when no port is given), at most 4.
+* `natcheck_args(servers, public, image)` builds the fixed `docker run` argument list (`--rm --pull never --read-only
+  --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32 IMAGE natcheck
+  --json --timeout 5s`, then `--stun a,b` and `--use-public-stun` only when asked). It refuses when there is no server
+  and the public servers are not allowed.
+* `parse_natcheck(stdout)` reads the JSON from the first line that starts with `{`, at most 64 KiB, into
+  `NatReport { ipv4, ipv6 }`: the NAT type (unknown types become `unknown`, a missing family `no_udp`), the public
+  address, each server's answer and a sentence saying what it means.
+* `agent_status(log)` reads `reach ...` and `p2preach dial` lines of a `reach-agent` or `gateway-relay` log into
+  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
+  address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
+
+The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file, not a link, at most 64 KB) and the last 2000 log lines of the agent containers;
+`nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
+"No such image" into a plain hint.
 
 #### Reading an existing setup back (added 2026-11-16)
 
@@ -13244,6 +13281,10 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ### 8. Test evidence
+
+* `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
@@ -13361,6 +13402,31 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Security** (every role, added 2026-11-17): **Run the isolation check** runs this setup's isolation probes again
+  (the same `probe-*` services setup runs after every start, chosen from `.env` as setup.sh chooses them) and shows,
+  per internal network, each address tried, what it must be and whether that held. A probe without its summary line
+  or with a non-zero exit is never shown as isolated. **Outgoing requests** lists every request a web tool sent
+  through the egress proxy (time, kind, host, outcome, sizes, time taken), refused ones marked, with **Show only
+  refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
+  refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
+
+**Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](docs/features/nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
+Read-only, in every role:
+
+* **Can others reach me?**: **Check now** runs the reach image's NAT self-test (`p2preach natcheck --json`) in a
+  locked-down throw-away container on this computer's Docker network, against this setup's relays (each relay is also a
+  STUN server). The answer per IPv4 and IPv6: Open, Cone NAT (punching works), Symmetric NAT, No UDP or Unknown, in
+  plain words, with each server's round trip. **Also ask public STUN servers** is off by default and says that Google
+  and Cloudflare then see this computer's public address (decision Q2). The public address stays hidden until **Show**.
+* **This setup's connectivity**: the gateway's relay, rendezvous services and the name nodes dial, and the node's
+  gateway relays and rendezvous, all read from `.env`. Settings stay on the Setup page.
+* **Gateway's connectivity agent** (`reach-agent`) and **Node's way to its gateway** (`gateway-relay`): the relay
+  tunnel, each rendezvous registration, punches that worked and did not, the last punch, direct and relayed
+  connections, the path in use now and router mapping, read from the last 2000 lines of the container's log.
+  **Refresh every 10 s** is opt-in.
+
+Not in this version: per-link round trips and bytes, operator statistics for relays, and the reach settings switch
+(planned with the native agent, phase 6).
 
 ### 2. How it works
 
@@ -13413,7 +13479,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only thirty-nine typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only fifty typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -13444,6 +13510,10 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A saved value is read differently by Compose (2026-11-17) | Values are one line with no quote, backslash, backtick, `#` or `$`, so no quoting, comment cut or `${}` substitution applies | CWE-74, CWE-20 |
 | An unchecked or half-written settings file (2026-11-17) | The gateway validates the whole merged set before the write; the file is a new temp file renamed into place, owner-only on Unix; secret-type settings are refused by the gateway's schema | NIST CM-3, CWE-367, CWE-732, CWE-522 |
 | The Agent runs page leaks run contents (G-5) | The admin route returns state, counts and ids only, never a result or tool arguments (a Go test checks for a leaked argument); strings are cut in Rust and shown as text | CWE-200, CWE-79 |
+| The NAT check leaks this computer's public address (Connectivity) | Only this setup's own relays are asked unless the operator ticks the public STUN box, which names who then sees the address; the address is hidden on the page until Show; log lines have every IPv4 and bracketed IPv6 address replaced by `<address>` in Rust | CWE-359, CWE-532, NIST AC-21 |
+| The NAT check container gets more than it needs (Connectivity) | `docker run --rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32`, a 5 s STUN timeout; the image name and every relay URL must pass allow-lists from `.env`; at most 4 STUN servers; the answer is read up to 64 KiB | CWE-250, CWE-400, CWE-88, NIST AC-6, CM-7 |
+| Hostile text in agent logs or STUN answers (Connectivity) | Parsed into typed fields in Rust, details cut and stripped of control characters; the page renders text only (the UI smoke test names a server `<img src=x onerror=...>`) | CWE-79, CWE-117 |
+| The Connectivity page polls too often | Refresh is a button; the 10 s refresh is opt-in and stops when the page closes | CWE-400 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
 This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
@@ -13533,7 +13603,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 6. Limitations and known risks
 
-* React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: Files and history and Network are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -13548,6 +13618,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 * **Activity: what "ok" means for a job.** For `run_inference` the node answers when it accepts the job, so "ok" and
   the time are for accepting it; how the job itself ended is on the gateway's Live jobs page. A job's model is not
   shown yet (the command carries a digest, not a name).
+* **Security: the isolation check takes a while.** Each probe is a new container that waits on addresses that must
+  not answer; with all five probes it can take a minute. The check needs the setup's probe image (setup builds it);
+  if it was removed the probe shows "could not run". The egress list is the proxy's newest 2000 log lines, so it
+  starts again when the egress container is recreated.
 
 ### 7. Troubleshooting
 
@@ -13561,6 +13635,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
+
+* Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)), and 58 of 58 after merging the Security page ([run](HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
+
+* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
 
 * Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 
@@ -19612,6 +19690,11 @@ over QUIC.
 
 #### 4.9 What users and operators see (desktop app)
 
+**Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
+setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
+[desktop-app.md](docs/features/desktop-app.md) and [desktop-app-core.md](docs/features/desktop-app-core.md). Per-link round trips and bytes,
+operator statistics and the settings below are still planned.
+
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 
 * "Can others reach me?": NAT type (open, cone, symmetric, no UDP), public address shown only on click, router mapping
@@ -19663,7 +19746,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
 | **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
 | **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](docs/features/reach-portmap.md); the volunteer Docker setup waits for the native agent) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
-| **5** Desktop app | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
+| **5** Desktop app (**v1 built 2026-11-17**: the Connectivity page with the NAT check, this setup's relays and rendezvous, and the agents' state, [desktop-app.md](docs/features/desktop-app.md); per-link stats, operator stats and the settings switch wait for the native agent) | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
 | **7** Optional TURN, LAN mDNS | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
@@ -23546,7 +23629,9 @@ when its user turns this on.
   sends them. Before, they were nested under `result`, and a real Go gateway refused every copy from a Python node as
   `manifest_mismatch`. The mock gateway in the unit tests had accepted the nested shape; the real-stack check
   `scripts/python_node_delta_e2e.py` ([command](docs/commands/python-node-delta-e2e.md)) found it.
-- **Not implemented:** `workspace_tool` (`tools_v1`) and `archive_*`.
+- **Workspace tools** (`tools_v1`, 2026-11-17): `workspace_tool` runs the same pinned fs-workspace toolkit under
+  Node.js 22.13+ as the Go node; see [node-workspace-tools.md](docs/features/node-workspace-tools.md), section "Python node".
+- **Not implemented:** `archive_*`.
 
 ### 3. How it is secure
 
@@ -23671,7 +23756,8 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ### 6. Limitations and known risks
 
 - **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies, sends snapshots and brings
-  changes back (`delta_v1`), but has no `tools_v1`, so nothing on it writes to a copy unless a later feature does. The Rust, TypeScript and C++ nodes do not
+  changes back (`delta_v1`), and since 2026-11-17 runs the workspace tools (`tools_v1`) when `mcp_host` is on and
+  Node.js 22.13+ is present. The Rust, TypeScript and C++ nodes do not
   advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
@@ -23749,7 +23835,7 @@ requests. Runs since then:
 
 <!-- source: docs/features/node-workspace-tools.md -->
 
-## Node workspace tools (Go node, MCP host)
+## Node workspace tools (Go and Python nodes, MCP host)
 
 Code: `P2P-AI-Nodes/Go/internal/node/toolhost.go` (the supervisor and MCP client), `toolhost_linux.go` and
 `toolhost_other.go` (process attributes, network namespace), `toolkits.go` (the built-in toolkit and its pinned
@@ -23960,6 +24046,33 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+#### Python node (TandemForge's embedded node, 2026-11-17)
+
+The Python node (`P2P-AI-Nodes/Python`, the node TandemForge embeds) runs the same toolkit the same way, so a gateway
+cannot tell the two apart. Code: `p2pnode/toolhost.py` (supervisor, MCP client, `workspace_tool`), `p2pnode/toolkit.py`
+(file pins, manifest pin, tool table) and the toolkit files in `p2pnode/toolkits/fs_workspace/`, a byte-for-byte copy
+of the Go node's `toolkits/fs-workspace/`. Tests: `tests/test_toolhost.py`.
+
+- **Same configuration.** The `mcp_host` block of `node.json` has the Go node's keys, defaults and ranges (table in
+  section 4). It needs `workspace_root`; a bad value is a config error and a toolkit that cannot start stops the node
+  with exit code 2, as on the Go node.
+- **Same checks before the call** (`run_workspace_tool`): the tool table, read-only rule, snapshot tools on `prj-`
+  copies only, path arguments (`workspace.valid_path` plus the `.p2p-tmp-` prefix), 4 MiB of arguments, `lstat` of
+  the workspace folder, the copy's lock (busy answers `unavailable`), and the deadline rule. The node's policy
+  (mode and origin) runs first, as for every workspace command. Results are flat, with `untrusted: true`.
+- **Same child.** The same Node.js flags, minimal environment, handshake, manifest digest, message size cap, refused
+  child requests, sanitized stderr, ping, restart backoff and crash-loop limit. On Linux the child gets an empty
+  network namespace (`network_isolation` auto/required, through `os.unshare` before exec) and dies with the node;
+  on Windows it has no console window.
+- **Pinned files.** Python has no `go:embed`, so `toolkit.py` pins the SHA-256 of every toolkit file. The node hashes
+  the files before each start and writes the checked bytes, not the files on disk, into a fresh 0700 folder with
+  0400 files. A changed file keeps the tools off. The manifest digest is computed with Go's JSON encoding, so the
+  same pinned digest serves both nodes.
+- **Advertised while running.** `tools_v1` and the `tools` description are in `capabilities.workspace` only while the
+  toolkit runs; the node re-sends its capabilities at the next heartbeat when that changes.
+- **TandemForge** turns the tools on only when its owner enabled project copies and a Node.js 22.13+ binary is found
+  (`toolhost.find_node()` resolves it once to an absolute path); otherwise the tools stay off.
+
 ### 3. How it is secure
 
 Threat model (STRIDE): the arguments come from a model that may be steered by prompt injection; the workspace
@@ -24111,6 +24224,8 @@ and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools"
 ```sh
 cd P2P-AI-Nodes/Go && go test -race ./...                       # needs node 22.13+ on PATH, else these tests skip
 cd P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace && npm test   # or: node --test test/*.test.mjs
+cd P2P-AI-Nodes/Python && python -m pytest -q tests/test_toolhost.py  # real-toolkit tests skip without node 22.13+
+python3 scripts/python_node_delta_e2e.py --tools                  # Python node + real Go gateway (docs/commands)
 ```
 
 #### Changing the toolkit
@@ -24119,7 +24234,9 @@ Any change to a tool's name, description or schema changes the manifest digest, 
 fails. Bump the toolkit version (in `tools.mjs`, `package.json`, `package-lock.json` and `toolkits.go`), review the change,
 and pin the new digest that the test prints. Handler-only changes keep the digest. Then bring the gateway's copy of the
 table (`builtinWorkspaceTools`) in line: `TestWorkspaceToolTableMatchesToolkit` in the Go gateway compares its names,
-write flags, descriptions and schemas with `tools.mjs`.
+write flags, descriptions and schemas with `tools.mjs`. Copy the changed files to the Python node's
+`p2pnode/toolkits/fs_workspace/` and update the pins in `p2pnode/toolkit.py` (`FILES`, `MANIFEST_SHA256`, `VERSION`,
+`TOOLS`); `test_toolkit_files_match_their_pins_and_the_go_copy` fails until both copies and the pins agree.
 
 ### 5. Dependencies
 
@@ -24145,8 +24262,11 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - `openSame` and the atomic write close the link races the node can see; a local user who can write into the
   workspace root can still race intermediate folders. The workspace root should be owned by the node's user, mode
   0700.
-- Tools are advertised at registration; a toolkit that stops later is still listed until the node re-registers (calls
-  then answer `unavailable`).
+- Go node: tools are advertised at registration; a toolkit that stops later is still listed until the node
+  re-registers (calls then answer `unavailable`). The Python node re-sends its capabilities at the next heartbeat.
+- Python node: the network namespace needs a kernel that allows unprivileged user namespaces (the same as the Go
+  node); the set-up runs between fork and exec in a threaded process and uses system calls only. The PyInstaller
+  build of the Python node ships the toolkit files, but Node.js itself is not bundled.
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
 - There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
   directly through these routes. In agent runs every write call waits for an approval ([agent-runs.md](docs/features/agent-runs.md#approvals)). Nothing reaches the project until an editor runs the delta.
@@ -24168,6 +24288,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 | `network_isolation "required" is only supported on Linux` | Use `auto` or `off` on Windows and macOS. |
 | Calls answer `unavailable` "the workspace is busy" | A copy, delta or another call of that workspace is running; retry. |
 | Calls answer `deadline_exceeded` | The tool took longer than `timeout_ms` or `call_timeout_s`; narrow the search or raise the timeout. |
+| Python node: `a toolkit file does not match its pinned digest` | The files under `p2pnode/toolkits/fs_workspace/` were changed; reinstall the node or restore them from the release. |
 | Log `the toolkit failed 5 times in 10m0s; workspace tools stay off` | Look at the `workspace tools: toolkit:` lines before it, fix the cause, restart the node. |
 | JS tests fail with `ERR_ACCESS_DENIED` on another machine | The tests must run from a folder without `,` or `*` in its path. |
 | Gateway answers 503 `service_unavailable` on `…/workspace/tools` | Set `GATEWAY_WORKSPACE_TOOLS=true` (and `GATEWAY_WORKSPACE_SYNC=true`). |
@@ -28370,7 +28491,7 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
 | 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows and macOS adapters written 2026-11-17** (Windows: AppContainer, Job Object, no child processes; macOS: deny-by-default Seatbelt profile; each with a self-test). **Windows checked on Windows 11 the same day**: self-test 11 of 11 after two start fixes; macOS not yet run on a Mac |
-| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); **5b project copies built 2026-11-17** (opt-in with a size cap: TandemForge runner `workspace_v1`, Python node `sync_v1`/`prune_v1`); the node's workspace tools are not ported |
+| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); **5b project copies built 2026-11-17** (opt-in with a size cap: TandemForge runner `workspace_v1`, Python node `sync_v1`/`prune_v1`); the node's workspace tools (`tools_v1`) **ported 2026-11-17** (fs-workspace under Node.js 22.13+, on only when Node.js is found) |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
 ### 5. Dependencies
@@ -28405,8 +28526,8 @@ Objects, `aioquic` for the native Python dial side.
 * Project copies (phase 5b) are off until the TandemForge user turns them on, and kept only while code execution is
   on; the Go gateway's `shell-session` tools open sessions only on the node holding the project's copy, so sessions
   reach a TandemForge peer only with copies on. Since 2026-11-17 the Python node brings a copy's changes back
-  (`delta_v1`); the node's workspace tools (`tools_v1`) are not ported yet, so gateway missions that need file tools
-  still go to Go nodes.
+  (`delta_v1`), and runs the gateway's workspace tools (`tools_v1`) with the same pinned fs-workspace toolkit as the
+  Go node, under Node.js 22.13+. Without Node.js the tools stay off and missions that need them go to Go nodes.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -39191,7 +39312,7 @@ Python node (`python3 -m p2pnode`) on loopback. Added 2026-11-17.
 ### Synopsis
 
 ```
-python3 scripts/python_node_delta_e2e.py [--python PY] [--keep]
+python3 scripts/python_node_delta_e2e.py [--python PY] [--tools [--node NODE]] [--keep]
 ```
 
 Needs Go and Python 3.10+ with the Python node's requirements (`P2P-AI-Nodes/Python/requirements.txt`) in `--python`.
@@ -39202,6 +39323,8 @@ Linux or macOS. It needs no Docker and no sandbox runner, and runs as a normal u
 | Option | Argument | Default | What it does |
 |---|---|---|---|
 | `--python` | interpreter | this Python | The Python that runs the node (needs its requirements) |
+| `--tools` | none | off | Also run the node's workspace tools (`tools_v1`, added 2026-11-17): the node gets `mcp_host` on, the gateway `GATEWAY_WORKSPACE_TOOLS=true`, and step 4 uses the tools |
+| `--node` | path | `node` on `PATH`, resolved to an absolute path | The Node.js 22.13+ binary for `--tools`. The node itself is given the absolute path and never searches `PATH` |
 | `--keep` | none | off | Keep the work folder (logs, the node's copy) |
 | `-h`, `--help` | none | | Print the help |
 
@@ -39217,6 +39340,9 @@ enrollment token, node key and gateway key until you delete it. They are valid o
    127.0.0.1.
 3. Creates a throw-away key and a project with three files, and copies the project to the node.
 4. Edits the copy on the node's disk, as a workspace tool or job would: it changes one file, adds one and deletes one.
+   With `--tools` it does this through the gateway instead (`POST /v1/projects/{id}/workspace/tools/{tool}` with
+   `write_file` and `delete_path`), after checking that the gateway lists the node's tools, that `read_file` returns
+   the file marked `untrusted`, and that `../node.json` is refused (400). Then it checks the copy on disk.
 5. Checks the delta:
    - `POST /v1/projects/{id}/workspace/sync/delta` is accepted. The gateway accepts it only from a node that
      advertises `delta_v1`.
@@ -39241,6 +39367,9 @@ python3 scripts/python_node_delta_e2e.py
 
 # With a virtualenv that has the node's requirements, keeping the logs.
 python3 scripts/python_node_delta_e2e.py --python ~/venvs/p2pnode/bin/python --keep
+
+# Make the changes with the node's workspace tools (needs Node.js 22.13+).
+python3 scripts/python_node_delta_e2e.py --tools --node /usr/local/bin/node
 ```
 
 ### Security
@@ -42613,7 +42742,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's forty-two commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's fifty commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -54954,7 +55083,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
-| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Open: G3 readings, V5/V6 and the Security page, the other four nodes |
+| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Security page (V10 isolation check on request, V7 outgoing and refused requests) built 2026-11-17, cloud only ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Open: G3 readings, V5/V6, the other four nodes |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | |
