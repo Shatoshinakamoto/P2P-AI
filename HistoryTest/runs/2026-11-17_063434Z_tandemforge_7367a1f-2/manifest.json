@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10382400aa9fad92e4d6470cf98de9632d4bfd9571810093965d6337bdd50f50",
+   "size": 1477
+  },
+  "command.txt": {
+   "sha256": "68f1b7c65c63e5dc07222ce8dc7feb2f80e14e74e393abc4b222e100382caa71",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "b8e9babc07fe9840b0de8e97e1b58790e8672a12ef2d6ae6db96a76a897d1f00",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "22135f90c745a4f2a36f25f4c78af2ff2df33c765e07dd8f55f6d90d90d9a589",
+   "size": 804
+  },
+  "results/summary.txt": {
+   "sha256": "0eda4bba45c704dab0101045530845287bcf6eea1453b94bee2168225b8a4fb9",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b85dcef7ccde3db07657ef73444bc6a3129a1c45ccc5ef92af66c43f545b4ce",
+  "run_id": "2026-11-17_063434Z_tandemforge_7367a1f"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "7367a1f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:34:34Z",
+  "dirty": false,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_063434Z_tandemforge_7367a1f-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4a",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Semgrep on the gateway missions module",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

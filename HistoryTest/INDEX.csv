@@ -965,3 +965,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_062139Z_desktop_17b2e9e,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC build and tests of the desktop app with federation controls (source bundle without deploy folder)
 2026-11-17_062139Z_desktop_17b2e9e-2,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),pass,,,,PC re-run of the desktop tests with the deploy folder
 2026-11-17_062139Z_desktop_17b2e9e-3,2026-11-17T06:21:39Z,desktop,17b2e9e,PR #533,user PC (Windows),partial,,,,PC window check of the Federation page against a real hub and member gateway
+2026-11-17_063308Z_tandemforge_7367a1f,2026-11-17T06:33:08Z,tandemforge,7367a1f,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with gateway missions backend (C4a)
+2026-11-17_063434Z_tandemforge_7367a1f,2026-11-17T06:34:34Z,tandemforge,7367a1f,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the gateway missions module
+2026-11-17_063434Z_tandemforge_7367a1f-2,2026-11-17T06:34:34Z,tandemforge,7367a1f,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the gateway missions module
