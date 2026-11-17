@@ -28,6 +28,22 @@ More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/
 ### Tests
 - Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC real window check of every R2 page, 18 of 21 with three findings fixed ([run](../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md)); UI smoke 32 of 32 after the fixes ([run](../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
 
+## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
+
+Changes are in the TandemForge repository (commit `2341627`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge's P2P-AI node page (status, consents, join file, discovery, execution policy editor, self-test) and an
+  app-wide red INSECURE banner while a node runs `policy-only`.
+
+### Security
+- TandemForge host runner: jobs get a private `/dev/shm`, never the user's shared one (SECURITY-LOG 2026-11-17).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627` (suite), `..._020309Z_...` (as an ordinary user),
+  `..._020432Z_...` (UI flow; `..._020329Z_...` is kept and marked invalid), `..._020330Z_...` (smoke),
+  `..._020441Z_...` and `..._020441Z_...-2` (Bandit, Semgrep, with triage notes).
+
 ## 2026-11-17 - Gateways decide whether host runners get code; TandemForge runs jobs (ADR-028 phase 4)
 
 Pheonix's go for phase 4 (2026-11-16, "You can continue work in the background"). The host runner is in the

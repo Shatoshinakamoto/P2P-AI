@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ee0665428c75112e8d30b8a73e603238c40b1cb1281886fd0ffecc0ff7c3f8e3",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "e6743d29ec94013a355ae400fe9a72a0fe00f53522e26d986cd5967e76f2f50a",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "593e3377efc08c75d5f607e2d29d58c251a293991fd21144b10685f982e3c5c1",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "b7ab80a20fd474c3d4dea2bdc282bb04be69730ba21cb96b5af05cb49af684d9",
+   "size": 8154
+  },
+  "results/summary.txt": {
+   "sha256": "8ae8d2137b2ea8bc0ac694ed0a43436b852a689c3ab62109b145f999035d47c8",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "33aa62928a1f3f89ef4aff6801b921be2220d3ac0267508b4d9564feccd3917a",
+  "run_id": "2026-11-17_020432Z_tandemforge_2341627"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "tandemforge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2341627",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:04:41Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020441Z_tandemforge_2341627",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 2
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on the host runner and node code",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

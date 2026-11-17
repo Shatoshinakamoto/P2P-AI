@@ -27022,6 +27022,7 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   user through a real `p2preach relay` and `serve` to a Go gateway with TLS, a pin and approval on, 13 of 13 checks,
   including a wrong pin that never registers ([run](HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
+* Node page and private `/dev/shm` (TandemForge commit `2341627`): suite 719 passed, 5 skipped ([run](HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md)); hostrun tests as an ordinary user 168 passed, 1 skipped ([run](HistoryTest/runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md)); node page UI flow 10 of 10 ([run](HistoryTest/runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md)); Bandit and Semgrep with triage notes.
 * Phase 4 (TandemForge commit `908285c`, P2P-AI `078432e`): the Go gateway suite, every package ok, with the new host
   runner tests ([run](HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md)); TandemForge's suite as root,
   719 passed and 5 skipped ([run](HistoryTest/runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md)); the host runner

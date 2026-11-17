@@ -153,9 +153,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-17 02:04:46 | volunteer | `c226d6f` | pass | [compose.yml loads gateway-settings.env and keeps its own settings on top](runs/2026-11-17_020446Z_volunteer_c226d6f/RUN.md) |
+| 2026-11-17 02:04:41 | tandemforge | `2341627` | pass | [Semgrep (p/python, p/security-audit) on the host runner and node code](runs/2026-11-17_020441Z_tandemforge_2341627-2/RUN.md) |
+| 2026-11-17 02:04:41 | tandemforge | `2341627` | fail | [Bandit on the host runner and node code](runs/2026-11-17_020441Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 02:04:32 | tandemforge | `2341627` | pass | [P2P-AI node page UI flow (Playwright, real backend, fresh node folder)](runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 02:03:30 | tandemforge | `2341627` | pass | [Desktop UI smoke test, all 16 pages incl. P2P-AI node](runs/2026-11-17_020330Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 02:03:29 | tandemforge | `2341627` | invalid | [INVALID (Harness state, not the product: the backend's node folder still held the policy saved by an earlier manual run of the same script, so the script's 'add a command' step found two rows (strict-](runs/2026-11-17_020329Z_tandemforge_2341627/RUN.md) |
+| 2026-11-17 02:03:09 | tandemforge | `2341627` | pass | [Host runner and escape tests as an unprivileged user (private /dev/shm)](runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 02:02:45 | gateway | `c226d6f` | pass | [Go gateway suite with the admin-wide agent run list (GET /v1/admin/agents/runs)](runs/2026-11-17_020245Z_gateway_c226d6f/RUN.md) |
 | 2026-11-17 02:02:24 | desktop | `c226d6f` | pass | [Desktop view: tests, build, audit and UI smoke with Save to this setup and Agent runs](runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md) |
 | 2026-11-17 02:02:03 | desktop | `c226d6f` | pass | [Desktop core: fmt, clippy and Rust tests with saved gateway settings (gwsettings) and Agent runs](runs/2026-11-17_020203Z_desktop_c226d6f/RUN.md) |
+| 2026-11-17 02:01:45 | tandemforge | `2341627` | pass | [TandemForge full Python suite after the private /dev/shm fix](runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md) |
 | 2026-11-17 01:37:06 | desktop | `02be839` | pass | [UI smoke 32/32 after the fixes from the R2 window check](runs/2026-11-17_013706Z_desktop_02be839/RUN.md) |
 | 2026-11-17 01:33:00 | desktop | `32443b5` | partial | [Desktop app R2: real window check of every R2 page on the PC](runs/2026-11-17_013300Z_desktop_32443b5/RUN.md) |
 | 2026-11-17 00:58:03 | tandemforge | `908285c` | pass | [Host runner end to end through a real P2P-AI gateway (ADR-0006 phase 4)](runs/2026-11-17_005803Z_tandemforge_908285c/RUN.md) |
