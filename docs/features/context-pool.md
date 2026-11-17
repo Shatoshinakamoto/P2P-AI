@@ -39,6 +39,8 @@ flowchart LR
   a blank line when one lies in the second half; three segments of overlap; lines over 2,048 bytes are cut on character
   boundaries); count the terms of each chunk; find definitions with simple line patterns. The result is stored once per
   file digest, so an unchanged file, or the same content at another path, is never processed again.
+  A file refused for its content (`not_text`, `too_complex`) keeps that verdict while its path and digest stay the
+  same, so a rebuild does not read it again; files refused for the budget (`pool_full`) are tried again.
 - **Search.** The index is loaded from disk on first use (the four most recently used projects stay in memory) and
   scored with Okapi BM25 (k1 1.2, b 0.75). At most three chunks per file appear in one answer. The snippet and the
   chunk text are read back from the project's own stored file by byte range, after its digest is checked again. No file
@@ -216,3 +218,10 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 | `context_summary` state `missing` | No summaries built yet, or built at a trust level lower than your request needs; build again at the stricter level |
 | `index_damaged` | A stored entry failed its checks; build again (or `DELETE …/context` first) |
 | A file is missing from results | See `skipped_reasons` in the state; the outline of that path shows `state` and `reason` |
+
+## 8. Test evidence
+* Large real corpus (Go standard library and the cargo registry sources, 43 390 files, `large` sizes), test
+  `TestLargeRepoBuild` (`large_repo_test.go`, runs only with `CONTEXTPOOL_LARGE_REPO` set): first build 47 s, index.json
+  8 MiB, load 8 s, searches 17-122 ms. The first run found that a no-change rebuild read 3 418 refused files again
+  ([run](../../HistoryTest/runs/2026-11-17_091512Z_contextpool_bee8953/RUN.md)); after the fix only `pool_full` files
+  are re-tried ([run](../../HistoryTest/runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md)).

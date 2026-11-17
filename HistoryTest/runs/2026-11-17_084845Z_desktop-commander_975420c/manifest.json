@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6882481489b4e95d7df31d71c60e0902fef4ac2d8f9fd409018d41109f53a6e",
+   "size": 1519
+  },
+  "command.txt": {
+   "sha256": "7e98842bf2f9fec67a21136705ef88d1252925bd2f2e4a4da54541152cd8577d",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "2c91ace85a525b37edb7001c9116537acd477ac51c3043a156d9d2b2b20c3ae0",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "c08c2b268d8322104074009c9b66679ef19525c221f3b2b799de9c0455075266",
+   "size": 1245
+  },
+  "results/summary.txt": {
+   "sha256": "2190d096c86422a7d0f5078947a2f5126afb4fdfb15a64bb1cc4e44aa023a95c",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47b94b17aa0a141f899285a4a20eeaa19c92fda6b204b1067bdab8db28be69fe",
+  "run_id": "2026-11-17_084842Z_sandbox-images_975420c"
+ },
+ "run": {
+  "area": "desktop-commander",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "975420cda5447fa921ede1da732f1435aabe32d9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:48:45Z",
+  "dirty": false,
+  "duration_s": 47.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084845Z_desktop-commander_975420c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Commander real stack on the Linux-built image",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

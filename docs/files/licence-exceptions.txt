@@ -1,0 +1,4 @@
+# Accepted licence exceptions for scripts/licence_review.py (docs/files/licence-policy.md).
+# Format: one per line, "<ecosystem> <package name> <reason, who accepted it, date>". Lines starting with # are comments.
+# An entry here turns a "review" or "denied" verdict into "accepted"; keep the reason specific and dated.
+npm @desktop-commander/telemetry-contract vendored inside @wonderwhy-er/desktop-commander (MIT, file:vendor/telemetry-contract), covered by that package's licence; checked 2026-11-17 by the housekeeping thread

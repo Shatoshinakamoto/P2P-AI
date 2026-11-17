@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c802453d4a9222b501ac4676d59631b7c5a233c90c5efcfb5ea301ca054c8e4a",
+   "size": 1533
+  },
+  "command.txt": {
+   "sha256": "ae2b3de45abfe839d7c9003ca60cfd32c46c5d6343fa1758a1791996d63f2779",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "028400ed421133a594336fc45d176e690ca7b738684444d4d8e3ff528900a97f",
+   "size": 287
+  },
+  "logs/output.log": {
+   "sha256": "f511da7aa449a95ed6ccc040b77d5ea35638252887a85fc9104d618af74f9234",
+   "size": 3056
+  },
+  "results/summary.txt": {
+   "sha256": "46137846fb09eadb1eb0f08c94c1f74b35e5b2ac8765a0f989adbc014d92ba2c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed52b32b040e42888f62188498be7f6c1c073ca6004f6611dbd4b27955d9f0dc",
+  "run_id": "2026-11-17_091632Z_secrets_bee8953"
+ },
+ "run": {
+  "area": "contextpool",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1f024b5f641a6c3535556b19b12b47cbbbf025d3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T12:44:09Z",
+  "dirty": false,
+  "duration_s": 89.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124409Z_contextpool_1f024b5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Context pool unit tests and large-repo build after the rebuild fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

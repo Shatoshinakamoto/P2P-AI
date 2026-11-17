@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e805289e415ee2fe7843ccd15bae496a405b916e6e04caa60118092b0cc9b59e",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "0908d2160651fa4cdd2b4b6aa0cc2675d7c1f0bd4eeb18239c9846457c1fac54",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "0c552c8429232de87b9da32fea58f165a0db86fa4f33d02077bf9e0b45748a7d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "684572fcabf131492479e96b9fe25218d30fda0b023c1d7bdf2ddf0a6a980738",
+   "size": 976
+  },
+  "results/summary.txt": {
+   "sha256": "0dbaf721221144addf94bbb0b1e830aef94d70baf1d36bdb01ecac2f7bbe87d8",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a448cf198a9d29959873c45c369e9515dd6fccc5dbc4ca7776a4d007c975559a",
+  "run_id": "2026-11-17_091512Z_contextpool_bee8953"
+ },
+ "run": {
+  "area": "licence-review",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bee89530dcc39d515c415935b6848facaf4af4c0",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T09:16:28Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091628Z_licence-review_bee8953",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "licence_review unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

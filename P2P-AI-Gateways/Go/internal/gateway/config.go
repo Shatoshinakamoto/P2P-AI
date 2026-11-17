@@ -317,6 +317,17 @@ type Config struct {
 	// NetMaxTextBytes (GATEWAY_NET_MAX_TEXT_BYTES, default 65536, 4096-1048576) is the most page
 	// text one web_fetch returns; a caller's max_chars above it is lowered (CWE-770).
 	NetMaxTextBytes int
+	// NetSearchURL (GATEWAY_NET_SEARCH_URL, default empty) is the search provider of web_search
+	// (net_lookup.go): an https address with {query} as a query parameter, for example
+	// https://searx.example.org/search?q={query} or https://html.duckduckgo.com/html/?q={query}.
+	// Empty = web_search is not offered. SECURITY: the query leaves for that host; in agent runs
+	// the first call per run waits for the owner unless the host is on GATEWAY_NET_ALLOWED_HOSTS.
+	NetSearchURL string
+	// NetDocsURL (GATEWAY_NET_DOCS_URL, default empty) is the documentation service of docs_lookup:
+	// an https address with {library} (path or query) and optionally {topic} (query), for example
+	// https://context7.com/api/v1/{library}?type=txt&topic={topic}. Empty = docs_lookup is not
+	// offered. SECURITY: the library and topic leave for that host (same approval rule).
+	NetDocsURL string
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -873,6 +884,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
 	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
+	c.NetSearchURL = strings.TrimSpace(g("NET_SEARCH_URL", ""))
+	c.NetDocsURL = strings.TrimSpace(g("NET_DOCS_URL", ""))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1220,6 +1233,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validNetConfig(c); err != nil {
+		return err
+	}
+	if err := validNetLookupConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {

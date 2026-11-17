@@ -1,0 +1,11 @@
+id: 2026-11-17_091251Z_sandbox-images_bee8953
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 26.4
+commit: bee89530dcc39d515c415935b6848facaf4af4c0
+machine: cloud
