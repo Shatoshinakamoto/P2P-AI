@@ -1,0 +1,132 @@
+{
+  "schema": "p2p-ai-test-report/1",
+  "command": "docker-federation",
+  "options": {
+    "keep": false,
+    "node_lang": "python",
+    "build": true
+  },
+  "result": "pass",
+  "exit_code": 0,
+  "started_utc": "2026-11-17T07:10:21Z",
+  "finished_utc": "2026-11-17T07:12:06Z",
+  "duration_seconds": 105.0,
+  "source": {
+    "commit": "ea821d2f9d2df2de1c477632be7605128b3d42ed",
+    "branch": "HEAD",
+    "dirty": false
+  },
+  "host": {
+    "os": "Windows",
+    "os_release": "11",
+    "os_version": "10.0.26300",
+    "machine": "AMD64",
+    "python": "3.14.10"
+  },
+  "tools": {
+    "docker_client": "29.9.2",
+    "docker_compose": "5.6.1",
+    "docker_engine": {
+      "server_version": "29.9.2",
+      "operating_system": "Docker Desktop",
+      "kernel": "6.18.58.1-microsoft-standard-WSL2",
+      "os_type": "linux",
+      "architecture": "x86_64",
+      "cpus": 20,
+      "memory_bytes": 50513920000,
+      "backend": "docker-desktop-wsl2"
+    }
+  },
+  "project": "p2p-ai-fed-1e566452837c",
+  "backend": "mock",
+  "first_failed_step": null,
+  "cleanup_ok": true,
+  "checks": [],
+  "steps": [
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed config --quiet",
+      "exit_code": 0,
+      "seconds": 0.34
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed build",
+      "exit_code": 0,
+      "seconds": 8.95
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps reach-keygen",
+      "exit_code": 0,
+      "seconds": 0.73
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps reach-tls-init",
+      "exit_code": 0,
+      "seconds": 1.49
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps fed-init",
+      "exit_code": 0,
+      "seconds": 1.27
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> up --no-build --no-deps -d relay fed-router-a fed-router-b hub-ns hub-reach member-ns reach-egress hub",
+      "exit_code": 0,
+      "seconds": 3.08
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps fed-setup",
+      "exit_code": 0,
+      "seconds": 2.0
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> up --no-build --wait --wait-timeout 180 -d",
+      "exit_code": 0,
+      "seconds": 6.57
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps -e SMOKE_PHASE=pending smoke-fed",
+      "exit_code": 0,
+      "seconds": 1.8
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps -e SMOKE_PHASE=routed smoke-fed",
+      "exit_code": 0,
+      "seconds": 35.29
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps -e SMOKE_PHASE=revoke smoke-fed",
+      "exit_code": 0,
+      "seconds": 8.79
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> restart hub",
+      "exit_code": 0,
+      "seconds": 1.2
+    },
+    {
+      "phase": "test",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed run --rm --no-deps -e SMOKE_PHASE=restart smoke-fed",
+      "exit_code": 0,
+      "seconds": 14.04
+    },
+    {
+      "phase": "cleanup",
+      "command": "docker compose -p p2p-ai-fed-1e566452837c -f <repo>\\deploy\\compose.yml -f <repo>\\deploy\\compose.federation.yml -f <repo>\\deploy\\compose.federation-reach.yml --env-file <env-file> --profile test-fed down --volumes --remove-orphans",
+      "exit_code": 0,
+      "seconds": 11.57
+    }
+  ],
+  "steps_not_recorded": 0
+}

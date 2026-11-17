@@ -1,0 +1,1 @@
+python -I scripts/p2p.py docker-federation --via-reach --report <out>/report.json --logs <out>/logs

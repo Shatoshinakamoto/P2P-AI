@@ -1,0 +1,11 @@
+id: 2026-11-17_071139Z_federation_f38719f
+verdict: fail
+verdict_reason: The federation and relay-path checks all passed; the run is fail because the over-broad log check failed.
+passed: 55
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f38719f
+machine: pc
