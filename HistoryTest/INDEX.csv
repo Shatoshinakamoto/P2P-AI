@@ -1081,3 +1081,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
 2026-11-17_124409Z_contextpool_1f024b5,2026-11-17T12:44:09Z,contextpool,1f024b5,,cloud container,pass,20,0,0,Context pool unit tests and large-repo build after the rebuild fix
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
+2026-11-17_124831Z_gateway_3aaf665,2026-11-17T12:48:31Z,gateway,3aaf665,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (A2a account tokens)
