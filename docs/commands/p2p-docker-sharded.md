@@ -133,7 +133,7 @@ docker volume rm p2p-ai-shard-models
 
 ## Limitations
 * One Docker host. The stages are in separate network namespaces, but this is not yet the two-machine test that MASTER-TODO section 10 asks for.
-* CPU only, two stages, Qwen2 only, greedy decoding, like the runtime itself.
+* CPU only, two stages, the pinned Qwen2 model (the runtime also runs Qwen3 dense since 2026-11-17), greedy decoding, like the runtime itself.
 * The first build compiles llama.cpp and can take 10 minutes or more. A slow machine may need a longer tail start; the runner waits 10 minutes.
 * Comparing the output with `infer_cli` checks this prompt only (12 tokens). The stages use an f32 KV cache, so other prompts could differ in principle.
 * It has not run yet: the cloud environment that wrote it cannot download llama.cpp or the model. Before the first run only these parts were checked:

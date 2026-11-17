@@ -289,6 +289,21 @@ type Config struct {
 	// described in logging.go. Neither ever logs prompts, keys or tokens.
 	LogFormat string
 	AccessLog bool
+	// Tracing (GATEWAY_TRACING: "off" default or "otlp") turns on OpenTelemetry request traces
+	// sent as OTLP/HTTP JSON to TracingEndpoint (GATEWAY_TRACING_ENDPOINT, base URL such as
+	// http://jaeger:4318; /v1/traces is appended). TracingSample (GATEWAY_TRACING_SAMPLE,
+	// 0..1, default 1) is the share of requests traced. TracingTrustParent
+	// (GATEWAY_TRACING_TRUST_PARENT, default false) honours a client's traceparent header.
+	// TracingServiceName (GATEWAY_TRACING_SERVICE_NAME, default p2p-ai-gateway).
+	// TracingHeaders (GATEWAY_TRACING_HEADERS or _FILE, secret: a hosted collector's
+	// credential) are sent with every export. Spans never hold prompts, keys or tokens
+	// (tracing.go).
+	Tracing            string
+	TracingEndpoint    string
+	TracingSample      float64
+	TracingTrustParent bool
+	TracingServiceName string
+	TracingHeaders     map[string]string
 	// PlanKeyFile (GATEWAY_PLAN_KEY_FILE, optional) turns on signing of execution plans for
 	// the distributed runtime (plan_sign.go). It holds a dedicated Ed25519 seed, created 0600
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
@@ -481,6 +496,12 @@ type Config struct {
 	AccountsAccept string
 	AccountsHomes  []string
 	AccountsKey    string
+	// ADR-030 phase A2b (federation_hub_accounts.go): a federation hub announces the account service that
+	// runs beside it. GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME is that service as "https://host|<Ed25519 key>";
+	// GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY (secret, or _FILE) is the service's ACCOUNTS_HUB_KEY, used to
+	// list the hub's gateways there and read revocations. Both empty = off.
+	FederationHubAccountsHome string
+	FederationHubAccountsKey  string
 	// ADR-028 client side (2026-11-17, docs/features/discovery-client-access.md): list this gateway for users.
 	// GATEWAY_DISCOVERY_CLIENT_ACCESS off (default) | key (people ask the operator for a key) | signup (an open
 	// sign-up page). With key or signup the advert carries a signed client_access block: the API address, the sign-up
@@ -507,6 +528,7 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
+		Tracing: "off", TracingSample: 1, TracingServiceName: "p2p-ai-gateway",
 		AgentToolShortlist:      8,
 		EditLint:                true,
 		AgentWriteGuard:         true,
@@ -584,7 +606,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 }
 
 // secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
-var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "ACCOUNTS_KEY"}
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY", "FEDERATION_HUB_ACCOUNTS_KEY"}
 
 // maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
 const maxSecretFileBytes = 4096
@@ -922,6 +944,25 @@ func parseEnv(get func(string) string) (Config, error) {
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
 	}
+	// Request tracing (tracing.go). Off unless GATEWAY_TRACING=otlp: opt-in.
+	c.Tracing = strings.ToLower(strings.TrimSpace(g("TRACING", "off")))
+	c.TracingEndpoint = strings.TrimSpace(g("TRACING_ENDPOINT", ""))
+	c.TracingSample = num("TRACING_SAMPLE", c.TracingSample)
+	c.TracingServiceName = strings.TrimSpace(g("TRACING_SERVICE_NAME", c.TracingServiceName))
+	switch strings.ToLower(strings.TrimSpace(g("TRACING_TRUST_PARENT", "false"))) {
+	case "1", "true", "yes", "on":
+		c.TracingTrustParent = true
+	case "0", "false", "no", "off":
+	default:
+		return c, errors.New("GATEWAY_TRACING_TRUST_PARENT must be true or false")
+	}
+	if h := g("TRACING_HEADERS", ""); h != "" {
+		hs, err := parseTracingHeaders(h)
+		if err != nil {
+			return c, err // SECURITY: the message never echoes the value (it may be a credential, CWE-532)
+		}
+		c.TracingHeaders = hs
+	}
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
 	c.NodeAckTimeoutSec = num("NODE_ACK_TIMEOUT_SEC", c.NodeAckTimeoutSec)
@@ -1010,6 +1051,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
+	c.FederationHubAccountsHome = strings.TrimSpace(g("FEDERATION_HUB_ACCOUNTS_HOME", ""))
+	c.FederationHubAccountsKey = g("FEDERATION_HUB_ACCOUNTS_KEY", "")
 	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
 	c.DiscoveryClientAPIURL = strings.TrimSpace(g("DISCOVERY_CLIENT_API_URL", ""))
 	c.DiscoveryClientSignupURL = strings.TrimSpace(g("DISCOVERY_CLIENT_SIGNUP_URL", ""))
@@ -1065,6 +1108,8 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
 	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
 		return validLogFormat(c.LogFormat)
+	case c.validTracingConfig() != nil:
+		return c.validTracingConfig()
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
@@ -1251,6 +1296,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
+		return err
+	}
+	if err := validHubAccountsConfig(c); err != nil {
 		return err
 	}
 	if err := validAccountsConfig(c); err != nil {

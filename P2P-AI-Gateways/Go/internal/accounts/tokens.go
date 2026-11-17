@@ -82,8 +82,8 @@ func loadOrCreateSecret(path string, n int) ([]byte, error) {
 	}
 	defer f.Close()
 	// SECURITY: a key file others can read is refused (CWE-732).
-	if st, err := f.Stat(); err != nil || st.Mode().Perm()&0o077 != 0 {
-		return nil, fmt.Errorf("%s must be owner-only (chmod 600)", path)
+	if err := checkPrivateFile(f); err != nil {
+		return nil, err
 	}
 	raw := make([]byte, 256)
 	m, _ := f.Read(raw)
@@ -220,7 +220,7 @@ func strictJSON(b []byte, v any) error {
 // ValidAudience allows the issuer itself or a gateway id: 3-128 characters of a-z, 0-9, '.', '_',
 // ':' and '-', starting with a letter or digit (CWE-20).
 //
-// TODO(security): phase A2 limits audiences to gateways the hub lists as approved members.
+// With ACCOUNTS_AUDIENCES=hub, Service.checkGrant also limits gateway audiences to the ones the hub lists (hub.go, A2b).
 func ValidAudience(aud, issuer string) bool {
 	if aud == issuer {
 		return true

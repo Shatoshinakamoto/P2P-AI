@@ -10,7 +10,7 @@ token id flows B→A. Each node loads only the tensors of its own layers (verifi
 Pinned llama.cpp (8642541b…) has no public layer-range API, and `tools/rpc/README.md` calls the RPC backend a
 proof-of-concept that is "fragile and insecure; never run on an open network" (no auth, no encryption, raw tensor
 payloads). It is **not used**. Instead `ggml_stage.cpp` implements the Qwen2 forward pass directly on the pinned ggml
-(CPU only, f32 KV cache) and `stage_protocol.cpp` carries it over the existing framed `Channel`.
+(f32 KV cache; CPU, and one GPU per stage since 2026-11-17) and `stage_protocol.cpp` carries it over the existing framed `Channel`.
 
 ## How it works
 ```mermaid
@@ -58,10 +58,61 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2 only, greedy only, CPU only. CUDA/ROCm/Vulkan not touched (still fail-closed in PR #11 path).
+- Exactly 2 stages, qwen2 and qwen3 (dense) only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
+
+## Qwen3 (dense)
+Since 2026-11-17 the stage executor also runs `general.architecture = "qwen3"`. The differences from qwen2 are all in
+attention. Q, K and V have no biases. Each query and key head gets an RMS norm (`blk.N.attn_q_norm.weight`,
+`attn_k_norm.weight`, `head_dim` values) before RoPE. The head size comes from `qwen3.attention.key_length` and may
+differ from `n_embd / n_head` (Qwen3-0.6B: 1024 / 16 = 64, but heads are 128). The architecture is an allow-list:
+anything other than qwen2 and qwen3 is refused before a tensor is read. Mixture-of-experts files (`qwen3moe`) are refused
+until that forward pass exists. Test evidence: Qwen3-0.6B Q8_0 split 14:14 gives the same 12 tokens as single-node
+llama.cpp, on the CPU ([run](../../../../HistoryTest/runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md)) and with both
+stages on Vulkan/llvmpipe ([run](../../../../HistoryTest/runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md)).
+
+## GPU stages
+Since 2026-11-17 each stage can run on one GPU instead of the CPU (`GgmlStageConfig::backend` and
+`gpu_device_index`; `--backend` and `--gpu-device` on both binaries). Vulkan is the first target because one build
+drives AMD (including cards ROCm dropped, such as the RX 580), NVIDIA and Intel on Windows and Linux.
+
+```mermaid
+flowchart LR
+  F[GGUF file, digest-checked] -->|only this stage's tensors| W[weights in GPU memory]
+  K[KV cache in GPU memory] --> S
+  W --> S[ggml scheduler]
+  S -->|ops the GPU backend supports| G[GPU backend, e.g. Vulkan0]
+  S -->|any op it lacks| C[CPU backend]
+  S --> O[hidden states or token id to the stage protocol]
+```
+
+How it works:
+1. `resolve_inference_device` (gguf_inference.hpp) turns (kind, index) into the ggml device name, with the same
+   rules as the whole-model engine: the kind must be compiled in and present, and the index counts only devices
+   of that kind.
+2. Before anything is allocated, the stage estimates what it needs (its weights, its f32 KV cache, 5% + 256 MiB for
+   compute buffers) and compares that with the device's free memory. Too little is a clear `ResourceExhausted`.
+3. Weights and KV cache are allocated in the device's own buffers; tensors are copied in from the file one by one.
+4. Each step builds the graph as before and runs it through one `ggml_backend_sched` (device first, CPU last),
+   which also copies to and from the CPU for any op the device backend lacks. Only the final hidden states (head)
+   or token id (tail) are read back to host memory for the stage protocol.
+
+How it is secure:
+- The requested backend is never substituted: not built, no device, or an index past the last device fails the
+  load with `DeviceInvalid` (CWE-636 fail closed). `--backend auto` and lists are refused, so a node cannot claim
+  GPU capacity it is not using.
+- Memory is checked before allocation (CWE-400, CWE-770), and the graph size grows with the stage's layer count, so
+  a long stage cannot overflow ggml's fixed graph (CWE-617).
+- The device name reported in logs comes from the driver and is cut to printable ASCII (CWE-117).
+- Nothing else changes: plans, signatures, replay checks and mTLS are the same for CPU and GPU stages.
+
+Limitations: one device per stage; f32 KV cache; Qwen2 and Qwen3 dense only (no MoE yet); numbers on real GPUs are pending the PC runs
+(two-cards-in-one-PC plan, single host). The cloud check uses Mesa's software Vulkan driver (llvmpipe), which runs
+the real Vulkan code path on the CPU: it proves the code, not GPU speed.
+
+Test evidence: CPU build [run](../../../../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md), Vulkan build with both stages on Mesa llvmpipe [run](../../../../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (both 2026-11-17, cloud, single host).
 
 ## Long-running tail worker (`p2p_stage_worker`)
 `run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`

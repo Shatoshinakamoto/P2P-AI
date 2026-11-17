@@ -1,0 +1,11 @@
+id: 2026-11-17_091006Z_sharded_8639108
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 47.2
+commit: 86391084e625b5b4e3fba7efd3d7f0e2a5c68085
+machine: cloud

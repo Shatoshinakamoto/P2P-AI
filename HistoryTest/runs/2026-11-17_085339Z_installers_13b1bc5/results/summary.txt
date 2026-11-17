@@ -1,0 +1,11 @@
+id: 2026-11-17_085339Z_installers_13b1bc5
+verdict: pass
+verdict_reason: The command ended with exit code 2.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 2
+duration_s: 34.7
+commit: 13b1bc570320c611f33f7c71a0b31f0da46922f6
+machine: cloud

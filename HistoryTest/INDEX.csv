@@ -1039,12 +1039,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_084940Z_sandbox-images_cc11aa0,2026-11-17T08:49:40Z,sandbox-images,cc11aa0,,cloud container,fail,,,,Cloud build of sandbox dev-core-ubi9 (re-run)
 2026-11-17_084940Z_sandbox-images_cc11aa0-2,2026-11-17T08:49:40Z,sandbox-images,cc11aa0,,cloud container,pass,,,,Cloud build of sandbox dev-core-ubuntu2604 (re-run)
 2026-11-17_085129Z_tandemforge_5234ad3,2026-11-17T08:51:29Z,tandemforge,5234ad3,claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing the embedded node to P2P-AI 7d7ef72 (delta_v1)
+2026-11-17_085240Z_release_13b1bc5,2026-11-17T08:52:40Z,release,13b1bc5,claude/project-thread-mf0qoc,cloud container,pass,12,0,0,release_app.py and third_party_notices.py unit tests
+2026-11-17_085241Z_release_13b1bc5,2026-11-17T08:52:41Z,release,13b1bc5,claude/project-thread-mf0qoc,cloud container,partial,35,1,0,release.py unit tests incl. new multi-arch and sign --dir checks
+2026-11-17_085241Z_release_13b1bc5-2,2026-11-17T08:52:41Z,release,13b1bc5,claude/project-thread-mf0qoc,cloud container,pass,1,,,Licence gate: desktop app
+2026-11-17_085339Z_installers_13b1bc5,2026-11-17T08:53:39Z,installers,13b1bc5,claude/project-thread-mf0qoc,cloud container,invalid,,,,"INVALID (The check script exited 2: 'dpkg-deb -c | grep -q' broke the pipe under set -o pipefail. The bundle itself built and listed LICENSE, NOTICE and THIRD-PARTY-NOTICES.txt, but the verdict pass w"
 2026-11-17_085404Z_decentralized-protocol_dbacfaa,2026-11-17T08:54:04Z,decentralized-protocol,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,14,0,0,Protocol library tests with the connect-time address check
 2026-11-17_085406Z_decentralized-gateway_dbacfaa,2026-11-17T08:54:06Z,decentralized-gateway,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,81,0,0,Decentralized gateway suite with DGW_ACCOUNTS_HASH=pbkdf2 and the directory POST address check
+2026-11-17_085431Z_installers_13b1bc5,2026-11-17T08:54:31Z,installers,13b1bc5,claude/project-thread-mf0qoc,cloud container,pass,1,,,Linux .deb/.rpm bundle of the desktop app with the new bundle settings (re-run)
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
+2026-11-17_085503Z_tracing_25c2313,2026-11-17T08:55:03Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,fail,15,0,0,"Go gateway: tracing unit tests, full suite, vet, govulncheck"
+2026-11-17_085509Z_sharded_7d7ef72,2026-11-17T08:55:09Z,sharded,7d7ef72,claude/project-thread-6ls8ie,cloud container,pass,,,,"S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process"
 2026-11-17_085636Z_local-ci_debaf30,2026-11-17T08:56:36Z,local-ci,debaf30,,user PC (Windows),partial,,,,"local-ci first scheduled passes on the Windows PC (10 commits, 3 repos)"
 2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
 2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
+2026-11-17_085725Z_tracing_25c2313,2026-11-17T08:57:25Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Go gateway: govulncheck (current release)
+2026-11-17_085728Z_tracing_25c2313,2026-11-17T08:57:28Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Tracing against a real Jaeger 2.23.0
+2026-11-17_085734Z_tracing_25c2313,2026-11-17T08:57:34Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,32,0,0,"Volunteer --tracing option: setup, options list, compose hardening, desktop core"
 2026-11-17_090141Z_accounts_b09f584,2026-11-17T09:01:41Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,12,0,0,Account service unit and attack tests (race detector)
 2026-11-17_090202Z_accounts_b09f584,2026-11-17T09:02:02Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test of the real binary
 2026-11-17_090215Z_accounts_b09f584,2026-11-17T09:02:15Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck and go vet of the account service
@@ -1055,9 +1065,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_090400Z_web_db23e15,2026-11-17T09:04:00Z,web,db23e15,claude/project-thread-1x3ij1,cloud container,pass,,,,npm audit of the web app after the Next.js bump
 2026-11-17_090655Z_desktop_dc53265,2026-11-17T09:06:55Z,desktop,dc53265,claude/project-thread-vldxj2,cloud container,pass,17,0,0,"Connectivity page: core, shell, UI tests and smoke (ADR-026 phase 5)"
 2026-11-17_090736Z_desktop_dc53265,2026-11-17T09:07:36Z,desktop,dc53265,claude/project-thread-vldxj2,user PC (Windows),pass,1,0,,Connectivity NAT check live with Docker and the real reach image (PC)
+2026-11-17_090744Z_sharded_b2cf6ca,2026-11-17T09:07:44Z,sharded,b2cf6ca,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1: C++ runtime ctest, CPU build, real model, stages through the new scheduler path"
+2026-11-17_090832Z_sharded_b2cf6ca,2026-11-17T09:08:32Z,sharded,b2cf6ca,claude/project-thread-6ls8ie,cloud container,fail,0,1,0,"S1: C++ runtime ctest, Vulkan build, both stages on Vulkan (Mesa llvmpipe software driver)"
 2026-11-17_090854Z_desktop_412d9d9,2026-11-17T09:08:54Z,desktop,412d9d9,claude/project-thread-1y6zcp,cloud container,pass,16,0,0,"Security page: core security.rs, two Tauri commands, page and UI smoke"
 2026-11-17_090920Z_sandbox-images_cc11aa0,2026-11-17T09:09:20Z,sandbox-images,cc11aa0,,cloud container,fail,,,,Cloud build of sandbox dev-core-ubi9 (re-run 2)
 2026-11-17_090923Z_test-matrix_cc11aa0,2026-11-17T09:09:23Z,test-matrix,cc11aa0,,cloud container,fail,,,,test_matrix real stack on the three dev-core images
+2026-11-17_091006Z_sharded_8639108,2026-11-17T09:10:06Z,sharded,8639108,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1 re-run: C++ runtime ctest, CPU build, real model"
+2026-11-17_091053Z_sharded_8639108,2026-11-17T09:10:53Z,sharded,8639108,claude/project-thread-6ls8ie,cloud container,pass,,,,"S1 re-run: C++ runtime ctest, Vulkan build, both stages on Vulkan (llvmpipe software driver), plus whole-model Vulkan sm"
 2026-11-17_091151Z_desktop_b26bdac,2026-11-17T09:11:51Z,desktop,b26bdac,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke"
 2026-11-17_091208Z_desktop_25e6672,2026-11-17T09:12:08Z,desktop,25e6672,567,cloud container,fail,,,,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun)"
 2026-11-17_091232Z_desktop_e58ac0e,2026-11-17T09:12:32Z,desktop,e58ac0e,567,cloud container,pass,17,0,0,"Connectivity page after merging main's Security page: core, shell, UI tests and smoke (rerun 2)"
@@ -1081,16 +1095,40 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091716Z_gateway_babbfc1,2026-11-17T09:17:16Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck of the whole Go gateway module with the pinned toolchain
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
 2026-11-17_124343Z_desktop_2c13468,2026-11-17T12:43:43Z,desktop,2c13468,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,"Security page live: real isolation probes and egress log from a PC stack, parsed by core security.rs"
+2026-11-17_124344Z_release_479c891,2026-11-17T12:43:44Z,release,479c891,564,cloud container,partial,73,1,0,"release.py, release_app.py and local_ci unit tests after the PC-run fixes"
 2026-11-17_124409Z_contextpool_1f024b5,2026-11-17T12:44:09Z,contextpool,1f024b5,,cloud container,pass,20,0,0,Context pool unit tests and large-repo build after the rebuild fix
+2026-11-17_124411Z_installers_db30056,2026-11-17T12:44:11Z,installers,db30056,564,user PC (Windows),fail,1,2,,"First PC run: installer build (Windows ok, Linux builder failed) and GHCR test publish (pushed, signing failed)"
 2026-11-17_124556Z_tandemforge_1f81834,2026-11-17T12:45:56Z,tandemforge,1f81834,TandemForge claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite after syncing p2pnode 51d52b3 (tools_v1)
 2026-11-17_124605Z_local-ci_dcf890c,2026-11-17T12:46:05Z,local-ci,dcf890c,,cloud container,pass,24,0,0,"local_ci.py tests after the PC-pass fixes (if_file, opt-in cargo target, missing requirements)"
+2026-11-17_124621Z_sharded_b0085b4,2026-11-17T12:46:21Z,sharded,b0085b4,569,cloud container,pass,,,,S2 prep: Vulkan build ctest with an unequal split (16:8) and the new test knobs (llvmpipe)
 2026-11-17_124717Z_node-python_8703dd3,2026-11-17T12:47:17Z,node-python,8703dd3,claude/project-thread-vldxj2,cloud container,pass,,,,"Python node in-process relay dial (reach.relays), with interop against the real Go relay and gateway agent"
 2026-11-17_124754Z_gateway_529e5fa,2026-11-17T12:47:54Z,gateway,529e5fa,PR 573,cloud container,pass,5,0,0,Go gateway suite after merging main (account tokens) into the key_issuer branch
 2026-11-17_124831Z_gateway_3aaf665,2026-11-17T12:48:31Z,gateway,3aaf665,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (A2a account tokens)
+2026-11-17_124915Z_tracing_644074c,2026-11-17T12:49:15Z,tracing,644074c,claude/project-thread-j5b45a,cloud container,pass,5,0,1,"Go gateway after the race fix: tracing tests x30 with -race, full suite"
+2026-11-17_125010Z_sharded_620d6a9,2026-11-17T12:50:10Z,sharded,620d6a9,569,cloud container,pass,,,,S2 prep: Vulkan build ctest after freeing the first stage pair before the tamper check (llvmpipe)
 2026-11-17_125123Z_desktop_f6b2b81,2026-11-17T12:51:23Z,desktop,f6b2b81,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Network page: core network.rs, node_link command, page and UI smoke"
 2026-11-17_125134Z_gateway_e64f39d,2026-11-17T12:51:34Z,gateway,e64f39d,,cloud container,pass,2,0,0,Go gateway and contextpool after merging main (key_issuer role)
 2026-11-17_125153Z_node-python_ddcfc2b,2026-11-17T12:51:53Z,node-python,ddcfc2b,claude/project-thread-vldxj2,cloud container,pass,,,,Python node relay dial after merging main (tools_v1): reach tests with Go interop and the whole suite
 2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC
+2026-11-17_125632Z_node-go_b0c1ac0,2026-11-17T12:56:32Z,node-go,b0c1ac0,claude/project-thread-1x3ij1,cloud container,invalid,,,,"INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla"
+2026-11-17_125639Z_node-go_8018c5b,2026-11-17T12:56:39Z,node-go,8018c5b,claude/project-thread-1x3ij1,cloud container,pass,,,,p2psandbox: go vet for Windows after replacing its stale TODO(security) comment
+2026-11-17_125700Z_gateway_d17b0e0,2026-11-17T12:57:00Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full test suite, after A2b (hub carries accounts)"
+2026-11-17_125720Z_sharded_9ff9c55,2026-11-17T12:57:20Z,sharded,9ff9c55,569,cloud container,pass,,,,"S3a: Qwen3 dense split, CPU build (plus full ctest with Qwen2)"
+2026-11-17_125729Z_gateway_69f8999,2026-11-17T12:57:29Z,gateway,69f8999,563,cloud container,pass,5,0,2,PR 563 (tracing) with main merged: Go module tests with -race
+2026-11-17_125859Z_sharded_9ff9c55,2026-11-17T12:58:59Z,sharded,9ff9c55,569,cloud container,pass,,,,"S3a: Qwen3 dense split, Vulkan build, both stages on Vulkan (llvmpipe), plus full ctest with Qwen2"
+2026-11-17_125905Z_accounts_d17b0e0,2026-11-17T12:59:05Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,"Hub carries accounts to a member: real account service, hub and member (13 checks)"
+2026-11-17_125924Z_accounts_d17b0e0,2026-11-17T12:59:24Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,A2a regression: gateway with pinned homes accepts account tokens (14 checks)
+2026-11-17_125927Z_accounts_d17b0e0,2026-11-17T12:59:27Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke after the hub API (25 checks)
+2026-11-17_125936Z_gateway_d17b0e0,2026-11-17T12:59:36Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,go vet and govulncheck v1.9.0 on the Go module after A2b
+2026-11-17_130005Z_node-go_b21c1a0,2026-11-17T13:00:05Z,node-go,b21c1a0,claude/project-thread-1y6zcp,cloud container,pass,5,0,0,Go node file history (GET /changes): new tests and every Go package
+2026-11-17_130151Z_docs_3e5004c,2026-11-17T13:01:51Z,docs,3e5004c,claude/project-thread-xj1lbo,cloud container,pass,,,,Relative links in the A2b docs
+2026-11-17_130205Z_release_2052686,2026-11-17T13:02:05Z,release,2052686,564,cloud container,fail,,,,PR 564 (installers) with main merged: release tests
+2026-11-17_130249Z_gateway_4cfc1f1,2026-11-17T13:02:49Z,gateway,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,Go module full suite after merging main (tracing) into the A2b branch
+2026-11-17_130355Z_distributed-cpp_7d4f082,2026-11-17T13:03:55Z,distributed-cpp,7d4f082,569,cloud container,invalid,,,,"INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+"
+2026-11-17_130439Z_accounts_4cfc1f1,2026-11-17T13:04:39Z,accounts,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,,,,Hub carries accounts e2e on the merged tree (13 checks)
+2026-11-17_130550Z_desktop_ac6eb53,2026-11-17T13:05:50Z,desktop,ac6eb53,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Files and history page: core file_history.rs, file_history command, page and UI smoke"
 2026-11-17_130756Z_reach_31c6d19,2026-11-17T13:07:56Z,reach,31c6d19,claude/project-thread-vldxj2,user PC (Windows),fail,13,9,,"Two-NAT punch test with the Python node's dialer (python-cone, python-symmetric), first try"
 2026-11-17_130817Z_reach_dc65c3c,2026-11-17T13:08:17Z,reach,dc65c3c,claude/project-thread-vldxj2,cloud container,pass,1,0,0,"Python node direct QUIC path: Go interop test, Go reach package, Python suites with and without aioquic"
+2026-11-17_131158Z_accounts_2cf072d,2026-11-17T13:11:58Z,accounts,2cf072d,,cloud container,pass,1,0,0,Account service tests with platform-aware owner-only checks; Windows build of the tests
+2026-11-17_131202Z_release_2cf072d,2026-11-17T13:12:02Z,release,2cf072d,,cloud container,pass,,,,release tests with SETUP_ONLY_SANDBOXES
 2026-11-17_131246Z_reach_dc65c3c,2026-11-17T13:12:46Z,reach,dc65c3c,claude/project-thread-vldxj2,user PC (Windows),pass,93,0,,"Two-NAT punch test, all seven scenarios incl. the Python node's dialer (python-cone, python-symmetric)"

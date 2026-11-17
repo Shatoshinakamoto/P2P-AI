@@ -1,0 +1,11 @@
+id: 2026-11-17_130355Z_distributed-cpp_7d4f082
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.6
+commit: 7d4f08236861819cbde3af1debd443a1e7a0b8c1
+machine: cloud

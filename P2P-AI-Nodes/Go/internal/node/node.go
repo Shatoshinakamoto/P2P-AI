@@ -1051,6 +1051,35 @@ func (n *Node) startStatus() error {
 		data, total := n.act.List(limit)
 		wj(w, map[string]any{"object": "list", "data": data, "total": total})
 	})
+	// GET /changes and GET /changes?workspace=<copy id>&limit=N: the file history of the project copies
+	// (file_history.go, NODE-SPEC 9.2). SECURITY: loopback only, read-only, metadata only; the id must match the
+	// copy pattern before any file is opened (CWE-22) and limit is a bounded integer (CWE-20, CWE-400).
+	mux.HandleFunc("/changes", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		if n.Workspaces == nil {
+			wj(w, map[string]any{"object": "list", "data": []any{}})
+			return
+		}
+		ws := r.URL.Query().Get("workspace")
+		if ws == "" {
+			wj(w, map[string]any{"object": "list", "data": histWorkspaces(n.Workspaces.rootPath)})
+			return
+		}
+		limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+		if err != nil {
+			limit = histListDef
+		}
+		data, err := histList(n.Workspaces.rootPath, ws, limit)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			wj(w, map[string]any{"error": "invalid workspace id or unreadable history"})
+			return
+		}
+		wj(w, map[string]any{"object": "list", "workspace": ws, "data": data})
+	})
 	n.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = n.srv.Serve(ln) }()
 	return nil

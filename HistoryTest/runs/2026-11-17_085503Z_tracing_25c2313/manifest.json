@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f15cf9ae536c160e2792c34213048e9769eb854019c84fb425bfa2b7cc19a4a4",
+   "size": 1986
+  },
+  "command.txt": {
+   "sha256": "fb049f2454d812b8ac2e6dc9202fa71e93282d73963214fd86b92987c8eed68f",
+   "size": 312
+  },
+  "environment.md": {
+   "sha256": "ccf6dc8ae895ac94ee7d0c39f5768529d3d1abce8c5a548a059838f44054de69",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "2860d4455b564b0d463961de0fa68711e8f152e97c298210f8f04553b538701a",
+   "size": 5006
+  },
+  "results/summary.txt": {
+   "sha256": "06d0a0ab1f7ce94173005e85b9ea73a11d68312a9cb306e5445bbab7dabfe3f2",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tracing",
+  "branch_or_pr": "claude/project-thread-j5b45a",
+  "collected_utc": "",
+  "commit": "25c231379a53b860c4e752a131d8988365ee23f7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:55:03Z",
+  "dirty": false,
+  "duration_s": 110.6,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085503Z_tracing_25c2313",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "Add end-to-end request tracing",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: tracing unit tests, full suite, vet, govulncheck",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

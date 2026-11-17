@@ -17,9 +17,9 @@ import (
 )
 
 const (
-	acctGW   = "gw-accounts-test"
+	acctGW      = "gw-accounts-test"
 	acctHomeURL = "https://home.example"
-	acctKey  = "accounts-key-0123456789abcdefghijklmnopqrstu"
+	acctKey     = "accounts-key-0123456789abcdefghijklmnopqrstu"
 )
 
 type acctFixture struct {

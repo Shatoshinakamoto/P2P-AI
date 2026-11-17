@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99a955397b497a31823cbbceb2188d30bcf461e20fd0660b404440ebcbd8fdad",
+   "size": 2113
+  },
+  "command.txt": {
+   "sha256": "84e037d7ee31ae7b459f420e1c885cb1d176511099732f1c659c65defd80bb51",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "d08514efa4fc2b9174745945ce9cfa0b2ec58ce0b001856336281d239d5b75be",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "c9c0b8dd3943c8f34fe55c7a8eed33fb3ae79bde01709a81724eb64b12c96fde",
+   "size": 14187
+  },
+  "logs/output.log": {
+   "sha256": "38feec49c5d3f059be3ad32740f8fca5731b1df8f4568cd3966d08b225b1fe0f",
+   "size": 2171
+  },
+  "results/summary.txt": {
+   "sha256": "992dc6ef72cb7d0eb672982ee95b595f273e0f1b118043c629d334a06c3398a5",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35e24daf5dd148555fbb53c267e744df1439ad6f42a0e4aad64cae7cde09036e",
+  "run_id": "2026-11-17_084638Z_node-python_24eb9fd"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "7d7ef7239b51e15d7253a20d1bafa16446267a77",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:55:09Z",
+  "dirty": false,
+  "duration_s": 45.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085509Z_sharded_7d7ef72",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S0)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S0: C++ runtime ctest with the real Qwen2.5-0.5B model, CPU, two stages in one process",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -76,6 +77,7 @@ func (j *job) pub() Map {
 type Gateway struct {
 	Cfg             Config
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
+	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -104,10 +106,12 @@ type Gateway struct {
 	runsIn        int          // POST /v1/runs in flight (runs.go), at most Cfg.RunMaxConcurrent
 	metrics       *Metrics     // GET /metrics counters (metrics.go)
 	log           *slog.Logger // access log (logging.go); slog.Default() unless a test sets it
-	avgStageS     float64
-	started       time.Time
-	client        *http.Client
-	srv           *http.Server
+	// tracer exports request traces (tracing.go); nil unless GATEWAY_TRACING=otlp (opt-in).
+	tracer    *tracer
+	avgStageS float64
+	started   time.Time
+	client    *http.Client
+	srv       *http.Server
 	// pulling is set while POST /api/pull runs (api_pull.go): one pull at a time.
 	pulling atomic.Bool
 	// rejectedLocal maps a local Ollama model name to the digest that failed the /api/pull digest
@@ -149,9 +153,18 @@ type Gateway struct {
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
+	g.tracer = newTracer(cfg, g.log)
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
+		if err == nil && cfg.FederationHubAccountsHome != "" {
+			// A hub accepts sign-ins from the account service beside it, too (phase A2b).
+			var own []acctHome
+			if own, err = parseAccountHomes([]string{cfg.FederationHubAccountsHome}); err == nil &&
+				!slices.ContainsFunc(homes, func(h acctHome) bool { return h.issuer == own[0].issuer }) {
+				homes = append(homes, own[0])
+			}
+		}
 		if err != nil {
 			defer func() {
 				if g.initErr == nil {
@@ -414,6 +427,9 @@ func (g *Gateway) ListenAndServe() error {
 			}
 		}()
 	}
+	if g.hub != nil && g.hub.acct != nil {
+		go g.hub.acctLoop() // phase A2b: list members at the account service, pass on revocations
+	}
 	if g.hub != nil {
 		hln, err := net.Listen("tcp", g.Cfg.FederationHubListen)
 		if err != nil {
@@ -505,6 +521,7 @@ func (g *Gateway) Close() {
 	default:
 		close(g.stop)
 	}
+	defer g.tracer.close() // last: spans of requests ended by the shutdown below are still sent
 	if g.mcp != nil {
 		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}
@@ -725,10 +742,14 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 	// Request id (logging.go): generated here, returned to the client and sent to HTTP nodes.
 	r, ri := withReqInfo(r)
 	w.Header().Set("X-Request-Id", ri.id)
+	// Request trace (tracing.go): nil span unless GATEWAY_TRACING=otlp and this request is sampled.
+	r, sp := g.tracer.startRequest(r, route)
+	ri.traceID = sp.traceIDString()
 	defer func() {
 		d := time.Since(start)
 		g.metrics.observeRequest(route, w.status, d)
 		g.logAccess(r, ri, route, w.status, d)
+		g.endRequestSpan(sp, ri, w.status)
 	}()
 	fail := func(e *apiErr) {
 		g.metrics.observeError(e.code)
@@ -2060,6 +2081,14 @@ func sortNodes(ns []*Node, order map[string]int) {
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
 	// The access log names the last node tried and how many attempts there were.
 	infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
+	// One trace span per attempt (tracing.go), ended when the answer's body is closed.
+	ctx, sp := g.startNodeAttempt(ctx, n)
+	resp, err := g.postNodeOnce(ctx, n, body, j)
+	return endNodeAttempt(sp, resp, err), err
+}
+
+// postNodeOnce sends one attempt to n over its transport (federation, attachment or HTTP).
+func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
 	if n.fedMember != "" {
 		// In-process: a federation member, reached through the hub's member listener
 		// (federation_hub.go). SECURITY: never over HTTP (its Endpoint is not a URL).
@@ -2105,6 +2134,7 @@ func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*htt
 	if id := requestID(ctx); id != "" {
 		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}
+	injectTraceparent(ctx, req.Header)                     // SECURITY: the gateway's own trace context, never the client's header (CWE-113)
 	for k, v := range SignRequest(g.signKey, raw, 0, "") { // client Authorization is never forwarded
 		req.Header.Set(k, v)
 	}

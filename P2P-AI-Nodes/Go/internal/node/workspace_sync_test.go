@@ -118,7 +118,9 @@ func hidden(t *testing.T, root string) []string {
 	}
 	var out []string
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), ".") {
+		// A copy's file history (.hist-<id>.jsonl) lives as long as the copy, like its manifest; it is not a
+		// leftover, and file_history_test.go and the prune test check it.
+		if strings.HasPrefix(e.Name(), ".") && !strings.HasPrefix(e.Name(), histPrefix) {
 			out = append(out, e.Name())
 		}
 	}
@@ -138,6 +140,10 @@ func TestWorkspaceMaterializeReuseAndSwap(t *testing.T) {
 	}
 	if got, _, err := n.Workspaces.Read(ws, "src/b.txt", 100); err != nil || got != "bravo\n" {
 		t.Fatalf("content: %q %v", got, err)
+	}
+	// The copy's file history records the refresh (file_history.go): version and file count, nothing else.
+	if h, err := histList(root, ws, 10); err != nil || len(h) != 1 || h[0].Kind != "synced" || h[0].Version != 1 || h[0].Files != 2 || h[0].Source != "sync" {
+		t.Fatalf("history after the copy: %v %+v", err, h)
 	}
 	if res["manifest_sha256"] != materializeBody(ws, 1, a, b)["manifest_sha256"] {
 		t.Fatalf("manifest digest: %v", res["manifest_sha256"])

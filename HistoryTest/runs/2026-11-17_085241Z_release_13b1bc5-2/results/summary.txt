@@ -1,0 +1,11 @@
+id: 2026-11-17_085241Z_release_13b1bc5-2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.8
+commit: 13b1bc570320c611f33f7c71a0b31f0da46922f6
+machine: cloud

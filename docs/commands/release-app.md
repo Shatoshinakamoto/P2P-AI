@@ -1,0 +1,107 @@
+# `scripts/release_app.py`
+
+**Added 2026-11-17.** Feature page: [features/desktop-installers.md](../features/desktop-installers.md).
+
+## Purpose
+
+Builds, signs, verifies and uploads the installers of the P2P-AI desktop app (`--app desktop`) and the P2P-AI IDE
+(`--app ide`), on the release operator's own machine, without GitHub Actions.
+
+| Subcommand | What it does |
+|---|---|
+| `build` | Checks the tree and tag, runs `npm ci`, `cargo fetch --locked` and the licence gate, then builds one platform's installers and writes them with `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.txt`, a CycloneDX SBOM and `BUILD-INFO-<platform>.json` into `dist/apps/<app>/<version>/` |
+| `sign` | Writes `SHA256SUMS` over that folder and signs it with cosign (`release.py sign --dir`) |
+| `verify` | Checks the signature with a public key, then every file (`release.py verify --dir`) |
+| `upload` | Runs `verify`, then creates a **draft** GitHub release for the tag (if there is none) and uploads every file with `gh` |
+
+## Synopsis
+
+```
+python3 -I scripts/release_app.py build  --app desktop|ide --version V --platform windows|linux
+                                         [--repo DIR] [--sign-thumbprint HEX --timestamp-url URL]
+                                         [--cache-dir DIR] [--allow-dirty]
+python3 -I scripts/release_app.py sign   --app desktop|ide --version V [--key-dir DIR]
+python3 -I scripts/release_app.py verify --app desktop|ide --version V [--public-key FILE]
+python3 -I scripts/release_app.py upload --app desktop|ide --version V [--public-key FILE]
+```
+
+Run from the root of a P2P-AI checkout (`python` instead of `python3` on Windows).
+
+## Privileges
+
+An ordinary user. No administrator rights or `sudo`: the Windows installer is per-user, the Linux build runs in
+Docker (Docker group or Docker Desktop) as UID 10001. `upload` uses the operator's `gh auth login`, which needs
+write access to the repository's releases.
+
+## Options
+
+| Option | Subcommands | Argument | Default | Allowed values | Description |
+|---|---|---|---|---|---|
+| `--app` | all | name | required | `desktop`, `ide` | Which app. `desktop` is `P2P-AI-Desktop/app` in this repository; `ide` is `app/` in the IDE repository |
+| `--version` | all | version | required | `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N` | Must equal `tauri.conf.json`'s `version` with a leading `v`. Tag: `desktop-<version>` (desktop) or `<version>` (IDE) |
+| `--platform` | build | name | required | `windows`, `linux` | `windows` runs on Windows only and builds NSIS (and MSI for final versions). `linux` builds `.deb` and `.rpm` in the builder container on any Docker host |
+| `--repo` | build | path | none | a P2P-AI-IDE checkout | Required for `--app ide`; ignored for `desktop` |
+| `--sign-thumbprint` | build | 40 hex characters | none (unsigned) | a code-signing certificate in the Windows certificate store | Authenticode-signs the app and installers through Tauri's bundler (signtool, SHA-256). Windows only. The private key stays in the store or token |
+| `--timestamp-url` | build | https URL | none | the CA's RFC 3161 server | Required with `--sign-thumbprint`, so signatures stay valid after the certificate expires |
+| `--cache-dir` | build | path | `~/.cache/p2p-ai-tauri-cargo` | a writable folder | Crate cache mounted into the Linux builder (public crate sources only) |
+| `--allow-dirty` | build | none | off | | **TEST BUILDS ONLY.** Allows uncommitted changes and a missing tag, with a warning. Never upload such a build |
+| `--key-dir` | sign | path | `~/.p2p-ai-release` | outside the repository | Holds `cosign.key` |
+| `--public-key` | verify, upload | path | `docs/files/release-signing-key.pub` | a cosign public key | The key the signature is checked against |
+
+Dangerous flags: `--allow-dirty` (an untraceable build). Never add `gh release upload --clobber` by hand to replace
+files of a published release; make a new version instead.
+
+## Environment variables
+
+| Name | Used by | Description |
+|---|---|---|
+| `COSIGN_PASSWORD` | sign | Passphrase of the encrypted cosign key, at least 16 characters. Environment only; passed to cosign by name, never printed (CWE-214, CWE-532) |
+| `RUSTUP_TOOLCHAIN` | build (windows) | Defaults to `stable-x86_64-pc-windows-msvc` when unset |
+| `GH_TOKEN` / gh's own login | upload | Read by `gh`, never by the script |
+
+## Output
+
+`dist/apps/<app>/<version>/`:
+
+| File | What |
+|---|---|
+| `<slug>-<version>-windows-x64-setup.exe`, `<slug>-<version>-windows-x64.msi` | Windows installers |
+| `<slug>-<version>-linux-amd64.deb`, `<slug>-<version>-linux-x86_64.rpm` | Linux packages |
+| `<slug>-<version>.cdx.json` | CycloneDX SBOM of the locked dependencies (syft over the lockfiles) |
+| `BUILD-INFO-<platform>.json` | Commit, tag, installers, toolchain, builder image id, whether Authenticode was used and whether it was a test build |
+| `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.txt` | Licence texts |
+| `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `cosign.pub` | After `sign` |
+
+`<slug>` is `p2p-ai-desktop` or `p2p-ai-ide`.
+
+## Exit codes
+
+`0` success, `1` a step failed (the message says which; no secrets are printed), `2` usage error.
+
+## Examples
+
+Basic, a test build of the Linux packages from a working tree:
+
+```bash
+python3 -I scripts/release_app.py build --app desktop --version v0.1.0 --platform linux --allow-dirty
+```
+
+Common, a full desktop release on the Windows PC (see the feature page for the passphrase prompt):
+
+```powershell
+python -I scripts\release_app.py build  --app desktop --version v0.1.0 --platform windows
+python -I scripts\release_app.py build  --app desktop --version v0.1.0 --platform linux
+python -I scripts\release_app.py sign   --app desktop --version v0.1.0
+python -I scripts\release_app.py upload --app desktop --version v0.1.0
+```
+
+Advanced, an Authenticode-signed IDE build:
+
+```powershell
+python -I scripts\release_app.py build --app ide --repo D:\src\P2P-AI-IDE --version v0.2.0 --platform windows `
+  --sign-thumbprint 0123456789ABCDEF0123456789ABCDEF01234567 --timestamp-url https://timestamp.example-ca.com
+```
+
+## Troubleshooting
+
+See [features/desktop-installers.md](../features/desktop-installers.md#7-troubleshooting).

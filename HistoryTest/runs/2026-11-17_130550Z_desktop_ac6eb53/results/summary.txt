@@ -1,0 +1,11 @@
+id: 2026-11-17_130550Z_desktop_ac6eb53
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 27.7
+commit: ac6eb53ced8d8a103c33612a5ddc0b5e3bb07973
+machine: cloud

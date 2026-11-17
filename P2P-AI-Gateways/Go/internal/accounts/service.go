@@ -62,6 +62,9 @@ type Service struct {
 	fmu   sync.Mutex
 	fails map[string][]time.Time // account id -> recent failures
 	locks map[string]time.Time   // account id -> locked until
+
+	// hubAud is the audience list the federation hub pushed (hub.go, phase A2b).
+	hubAud hubAudiences
 }
 
 // NewService builds a Service.
@@ -335,6 +338,11 @@ func (s *Service) RevokeRefresh(rt, client, ip string) {
 func (s *Service) checkGrant(x *Session, audience string, scopes []string) *Error {
 	if !ValidAudience(audience, s.Cfg.Issuer) {
 		return errf(400, "invalid_target", "the resource must be a gateway id")
+	}
+	// SECURITY: with ACCOUNTS_AUDIENCES=hub, tokens only for gateways the hub lists (NIST AC-3,
+	// ADR-030 A2b); checked before a refresh token rotates, so a refusal never costs the app its session.
+	if audience != s.Cfg.Issuer && !s.hubAudienceAllowed(audience) {
+		return errf(400, "invalid_target", "this account service only issues tokens for gateways its hub lists")
 	}
 	for _, sc := range s.scopesFor(x, audience, scopes) {
 		// SECURITY: a token never carries more than the session was granted (least privilege, NIST AC-6).

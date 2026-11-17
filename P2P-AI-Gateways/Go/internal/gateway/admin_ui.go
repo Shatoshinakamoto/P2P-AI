@@ -425,6 +425,13 @@ var configSchema = []configSetting{
 	{"MCP_EXEC", "agents", "bool", "false", nil, nil, nil, "MCP sessions opened with ?access=exec may call sandbox tools (run_command, run_tests, ...); every call that runs code waits for an approval of the session's key (/v1/projects/{id}/mcp/approvals). Needs MCP_ENDPOINT and EXEC."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
+	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.
+	{"TRACING", "logging", "enum", "off", nil, nil, []string{"off", "otlp"}, "Request traces (OpenTelemetry). otlp sends them to TRACING_ENDPOINT; off records nothing."},
+	{"TRACING_ENDPOINT", "logging", "string", "", nil, nil, nil, "OTLP/HTTP collector base URL, e.g. http://jaeger:4318 (/v1/traces is added). Plain http only to this host or a private network."},
+	{"TRACING_SAMPLE", "logging", "number", "1", fp(0), fp(1), nil, "Share of requests traced, 0 to 1."},
+	{"TRACING_TRUST_PARENT", "logging", "bool", "false", nil, nil, nil, "Join a client's traceparent header (only behind your own front end); false starts a new trace per request."},
+	{"TRACING_SERVICE_NAME", "logging", "string", "p2p-ai-gateway", nil, nil, nil, "service.name of this gateway's spans."},
+	{"TRACING_HEADERS", "logging", "secret", "", nil, nil, nil, "Name=value pairs sent to the collector (a hosted backend's credential). Use TRACING_HEADERS_FILE."},
 	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
 	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
 	{"EXEC", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
@@ -477,6 +484,8 @@ var configSchema = []configSetting{
 	{"ACCOUNTS_ACCEPT", "accounts", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-030: accept universal account sign-ins (5-minute tokens from the account services in ACCOUNTS_HOMES). Needs a unique GATEWAY_ID and ACCOUNTS_KEY."},
 	{"ACCOUNTS_HOMES", "accounts", "list", "", nil, nil, nil, "Account services to trust, comma separated: https://host|<Ed25519 public key, base64url> (at most 8; the key is the x value of the service's /v1/keys)."},
 	{"ACCOUNTS_KEY", "accounts", "secret", "", fp(32), nil, nil, "Secret, at least 32 characters, that turns each account into its own user key on this gateway. Keep it the same across restarts and replicas."},
+	{"FEDERATION_HUB_ACCOUNTS_HOME", "accounts", "string", "", nil, nil, nil, "Hub only: the account service beside this hub, https://host|<Ed25519 public key>. The hub announces it to members, lists them there, and passes on revocations within seconds. Needs FEDERATION_HUB_ACCOUNTS_KEY."},
+	{"FEDERATION_HUB_ACCOUNTS_KEY", "accounts", "secret", "", fp(32), nil, nil, "Hub only: the account service's ACCOUNTS_HUB_KEY (32+ characters), so the hub can list its gateways and read revocations. Set it as a file."},
 	{"DISCOVERY_CLIENT_ACCESS", "discovery", "enum", "off", nil, nil, []string{"off", "key", "signup"}, "ADR-028 client side: list this gateway for users (key = people ask you for a key; signup = an open sign-up page). Adds a signed client_access block to the advertisement; parsers older than 2026-11-17 refuse it. Needs DISCOVERY_ADVERTISE=on and DISCOVERY_CLIENT_LOGS_PROMPTS (docs/features/discovery-client-access.md)."},
 	{"DISCOVERY_CLIENT_API_URL", "discovery", "string", "", nil, nil, nil, "Public https address users send requests to; default DISCOVERY_PUBLIC_URL."},
 	{"DISCOVERY_CLIENT_SIGNUP_URL", "discovery", "string", "", nil, nil, nil, "Public https sign-up page; required for DISCOVERY_CLIENT_ACCESS=signup, refused for key."},

@@ -14,6 +14,7 @@
 #include <limits>
 #include <regex>
 #include <string>
+#include "backend_registry.hpp"
 
 namespace p2pgpu::cli {
 
@@ -67,6 +68,19 @@ inline bool parse_ipv4_port(const std::string& v, std::string& host, uint16_t& p
     return false;
   host = v.substr(0, colon);
   port = static_cast<uint16_t>(n);
+  return true;
+}
+
+// `--backend` value: exactly one of cpu, vulkan, rocm (alias hip), cuda, metal.
+// SECURITY: "auto" and lists are refused: a stage runs on the backend the operator named or not at all, so a
+// node never silently reports GPU capacity it is not using (CWE-20, CWE-636).
+inline bool parse_stage_backend(const std::string& v, BackendKind& out) {
+  if (v == "cpu") out = BackendKind::kCpu;
+  else if (v == "vulkan") out = BackendKind::kVulkan;
+  else if (v == "rocm" || v == "hip") out = BackendKind::kRocm;
+  else if (v == "cuda") out = BackendKind::kCuda;
+  else if (v == "metal") out = BackendKind::kMetal;
+  else return false;
   return true;
 }
 

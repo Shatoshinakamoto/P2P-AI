@@ -133,10 +133,20 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-data-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-data-ubuntu2604"),
     "sandbox-dev-data-ubi9": (".", "deploy/Dockerfile.sandbox.dev-data-ubi9"),
 }
+# setup.sh --sandbox choices that are built on the volunteer's machine and never published: the opt-in
+# Desktop Commander runner (docs/features/dev-images.md, "not a release image yet"; its npm tree still has one
+# package without a declared licence, docs/files/dependency-licences.md). setup.sh builds it when the release
+# lists no image for it.
+SETUP_ONLY_SANDBOXES = ("desktop-commander-debian12",)
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
 VERSION_RE = re.compile(r"^v(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})(-rc\.[1-9]\d{0,2})?$")
 PREFIX_RE = re.compile(r"^[a-z0-9]([a-z0-9._/-]{0,126}[a-z0-9])?(:[0-9]{1,5})?([a-z0-9._/-]{0,126}[a-z0-9])?$")
+# Multi-arch publish (publish --platforms): the platforms BuildKit may build and the builder it uses.
+PLATFORM_RE = re.compile(r"^linux/(amd64|arm64)$")
+BUILDX_BUILDER = "p2p-ai-release"
+# A line of published-platforms.txt: image, platform, per-platform digest, provenance predicate type.
+PLATFORM_LINE_RE = re.compile(r"^([a-z0-9-]{1,64}) (linux/(?:amd64|arm64)) ([a-z0-9._/:-]{1,255}@sha256:[0-9a-f]{64}) (slsaprovenance1|slsaprovenance02)$")
 SUMS_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(/[A-Za-z0-9][A-Za-z0-9._-]{0,127}){0,2}$")
 SOURCE_URL = "https://github.com/Shatoshinakamoto/P2P-AI"
 LICENSE = "Apache-2.0"
@@ -325,6 +335,23 @@ def dist_dir(version: str) -> Path:
     return ROOT / "dist" / version
 
 
+def release_dir(a: argparse.Namespace, version: str) -> Path:
+    """The folder `sign` works on: --dir when given (inside dist/, e.g. dist/apps/<app>/<version>/
+    from release_app.py), else dist/<version>/.
+
+    Security: --dir must resolve inside this repository's dist/ folder, so signing can never be
+    pointed at an arbitrary folder and sign files nobody meant to release (CWE-22).
+    """
+    if not getattr(a, "dir", None):
+        return dist_dir(version)
+    d = Path(a.dir).resolve()
+    try:
+        d.relative_to((ROOT / "dist").resolve())
+    except ValueError:
+        raise ReleaseError("--dir must be inside this repository's dist/ folder") from None
+    return d
+
+
 def git_state(version: str, allow_dirty: bool) -> tuple[str, int]:
     """Return (commit, commit time) and enforce a clean tree at the release tag.
 
@@ -395,6 +422,26 @@ def require_password() -> dict[str, str]:
     if len(pw) < 16:
         raise ReleaseError("set COSIGN_PASSWORD (at least 16 characters) in the environment")
     return dict(os.environ)
+
+
+def check_key(kd: Path, env: dict[str, str]) -> None:
+    """Fail early unless COSIGN_PASSWORD unlocks cosign.key and it matches cosign.pub.
+
+    `publish` pushes before it signs, so a wrong passphrase used to leave an unsigned image in the
+    registry (found on the first PC run, 2026-11-17). This decrypts the key in the pinned cosign
+    container (no network) and compares the public key it derives with cosign.pub, before anything
+    is built or pushed.
+    Security: fail closed (NIST SI-7); the passphrase goes to cosign by name only (CWE-214).
+    """
+    if not (kd / "cosign.key").is_file() or not (kd / "cosign.pub").is_file():
+        raise ReleaseError(f"no cosign.key / cosign.pub in {kd}; run `release.py keygen` first")
+    try:
+        derived = tool_run("cosign", ["public-key", "--key", "/keys/cosign.key"], [(kd, "/keys", True)],
+                           env_names=("COSIGN_PASSWORD",), child_env=env)
+    except ReleaseError:
+        raise ReleaseError("COSIGN_PASSWORD does not unlock cosign.key (wrong passphrase?); nothing was pushed") from None
+    if "".join(derived.split()) != "".join((kd / "cosign.pub").read_text(encoding="utf-8").split()):
+        raise ReleaseError("cosign.key does not match cosign.pub in the key directory; nothing was pushed")
 
 
 def key_dir(path: str) -> Path:
@@ -537,7 +584,7 @@ def sha256_file(path: Path) -> str:
 def cmd_sign(a: argparse.Namespace) -> None:
     """Write SHA256SUMS for every file in dist/<version>/ and sign it with cosign."""
     version = check_version(a.version)
-    out, kd = dist_dir(version), key_dir(a.key_dir)
+    out, kd = release_dir(a, version), key_dir(a.key_dir)
     if not (kd / "cosign.key").is_file():
         raise ReleaseError(f"no {kd / 'cosign.key'}; run `release.py keygen` first")
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name not in (SUMS, SUMS_BUNDLE, "cosign.pub"))
@@ -630,8 +677,16 @@ def cmd_publish(a: argparse.Namespace) -> None:
     out, kd = dist_dir(version), key_dir(a.key_dir)
     registry = prefix.split("/")[0]
     env = require_password()
+    check_key(kd, env)  # before any push, so a wrong passphrase never leaves an unsigned image behind
     auth = registry_auth_dir(registry)
     published = []
+    platforms = select_platforms(a.platforms)
+    if platforms:
+        try:
+            publish_multiarch(a, version, prefix, out, kd, auth, env, platforms)
+        finally:
+            shutil.rmtree(auth, ignore_errors=True)
+        return
     try:
         for name in select_images(a.images):
             ref = image_ref(prefix, name, version)
@@ -658,6 +713,145 @@ def cmd_publish(a: argparse.Namespace) -> None:
         shutil.rmtree(auth, ignore_errors=True)
     (out / "published.txt").write_text("\n".join(published) + "\n", encoding="utf-8", newline="\n")
     print(f"published {len(published)} image(s); run `release.py sign` again so SHA256SUMS covers published.txt")
+
+
+def select_platforms(value: str | None) -> list[str]:
+    """Parse --platforms (e.g. linux/amd64,linux/arm64) against PLATFORM_RE; [] means single-arch publish."""
+    if not value:
+        return []
+    chosen = sorted({p.strip() for p in value.split(",") if p.strip()})
+    bad = [p for p in chosen if not PLATFORM_RE.fullmatch(p)]
+    if bad or not chosen:
+        raise ReleaseError("--platforms takes linux/amd64 and/or linux/arm64")
+    return chosen
+
+
+def ensure_builder() -> None:
+    """Create the docker-container buildx builder once (it builds other platforms through QEMU).
+
+    Security: the builder runs BuildKit in a container on the release machine; it pulls only the
+    digest-pinned bases our Dockerfiles name (check-dockerfile-pins.py D1).
+    """
+    try:
+        run(["docker", "buildx", "inspect", BUILDX_BUILDER])
+    except ReleaseError:
+        run(["docker", "buildx", "create", "--name", BUILDX_BUILDER, "--driver", "docker-container", "--bootstrap"],
+            capture=False, timeout=600)
+
+
+def by_platform(value: object, key: str, platforms: list[str]) -> dict[str, dict]:
+    """Return {platform: document} from `imagetools inspect --format '{{json .X}}'` output.
+
+    Single-platform images print {key: doc}; multi-platform ones print {platform: {key: doc}}.
+    Raises ReleaseError when a requested platform has no document (fail closed).
+    """
+    if not isinstance(value, dict):
+        raise ReleaseError(f"no {key} attestation in the pushed image")
+    if key in value and len(platforms) == 1:
+        value = {platforms[0]: value}
+    found = {}
+    for plat in platforms:
+        doc = value.get(plat, {}).get(key) if isinstance(value.get(plat), dict) else None
+        if not isinstance(doc, dict):
+            raise ReleaseError(f"no {key} attestation for {plat} in the pushed image")
+        found[plat] = doc
+    return found
+
+
+def platform_digests(pinned: str, platforms: list[str]) -> dict[str, str]:
+    """Return {platform: repo@sha256:...} for the image manifests in a pushed OCI index."""
+    index = json.loads(run(["docker", "buildx", "imagetools", "inspect", "--raw", pinned]))
+    repo = pinned.split("@", 1)[0]
+    found = {}
+    for m in index.get("manifests", []):
+        plat = m.get("platform", {})
+        name = f"{plat.get('os')}/{plat.get('architecture')}"
+        # Attestation manifests are listed with platform unknown/unknown; skip them.
+        if name in platforms and re.fullmatch(r"sha256:[0-9a-f]{64}", str(m.get("digest", ""))):
+            found[name] = f"{repo}@{m['digest']}"
+    missing = [p for p in platforms if p not in found]
+    if missing:
+        raise ReleaseError(f"the pushed index has no manifest for {', '.join(missing)}")
+    return found
+
+
+def publish_multiarch(a: argparse.Namespace, version: str, prefix: str, out: Path, kd: Path, auth: Path,
+                      env: dict[str, str], platforms: list[str]) -> None:
+    """Build and push multi-arch images with buildx, then sign them and attest SBOM + SLSA provenance.
+
+    For each image:
+      1. `docker buildx build --platform ... --push` with BuildKit's SLSA provenance (mode=max) and SPDX
+         SBOM attestations, the same OCI labels as `build`, and SOURCE_DATE_EPOCH from the commit;
+      2. `cosign sign --recursive` on the index digest, which signs the index and every manifest in it
+         (the attestation manifests included);
+      3. per platform: the provenance and SBOM documents BuildKit made are saved under
+         dist/<version>/provenance/ and sbom/, and attached again as cosign-signed attestations
+         (slsaprovenance1/02 and spdxjson), so `cosign verify-attestation --key cosign.pub` checks them
+         with the project key instead of trusting the registry.
+    Writes published.txt (index digests, read by products/manifest) and published-platforms.txt.
+
+    Security: SLSA v1.0 Build L2-style provenance signed by the release key (SSDF PS.2/PS.3, NIST SI-7,
+    SR-4); digests come from the registry's own index, never from a tag (CWE-494). Provenance mode=max
+    records build arguments: our Dockerfiles take none that are secret (only APT_SNAPSHOT), and registry
+    credentials reach buildx through the operator's `docker login`, never as build arguments (CWE-532).
+    """
+    commit, when = git_state(version, a.allow_dirty)
+    created = run(["git", "log", "-1", "--format=%cI"]).strip()
+    build_env = dict(env, SOURCE_DATE_EPOCH=str(when))
+    ensure_builder()
+    (out / "provenance").mkdir(parents=True, exist_ok=True)
+    (out / "sbom").mkdir(parents=True, exist_ok=True)
+    published, per_platform = [], []
+    extra = [] if a.tlog else NO_TLOG
+    common = dict(network=True, env_names=("COSIGN_PASSWORD",), env_values={"DOCKER_CONFIG": "/auth"}, child_env=env)
+    for name in select_images(a.images):
+        context, dockerfile = IMAGES[name]
+        ref = image_ref(prefix, name, version)
+        meta_dir = Path(tempfile.mkdtemp(prefix="p2p-buildx-"))
+        try:
+            meta_file = meta_dir / "metadata.json"
+            cmd = ["docker", "buildx", "build", "--builder", BUILDX_BUILDER, "--platform", ",".join(platforms),
+                   "-f", str(ROOT / dockerfile), "-t", ref,
+                   # SECURITY: BuildKit SLSA provenance and SBOM attestations stored with the image (SLSA, SR-4).
+                   "--provenance", "mode=max", "--sbom", "true",
+                   "--metadata-file", str(meta_file), "--push"]
+            for k, v in {
+                "org.opencontainers.image.title": f"p2p-ai-{name}", "org.opencontainers.image.version": version,
+                "org.opencontainers.image.revision": commit, "org.opencontainers.image.source": SOURCE_URL,
+                "org.opencontainers.image.licenses": LICENSE, "org.opencontainers.image.created": created,
+            }.items():
+                cmd += ["--label", f"{k}={v}"]
+            cmd.append(str(ROOT / context))
+            print(f"==> buildx {ref} for {', '.join(platforms)} (emulated platforms can take a long time)")
+            run(cmd, env=build_env, capture=False, timeout=6 * 3600)
+            digest = json.loads(meta_file.read_text(encoding="utf-8")).get("containerimage.digest", "")
+        finally:
+            shutil.rmtree(meta_dir, ignore_errors=True)
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise ReleaseError(f"buildx reported no index digest for {ref}")
+        pinned = f"{ref.rsplit(':', 1)[0]}@{digest}"
+        mounts = [(kd, "/keys", True), (auth, "/auth", True), (out, "/out", True)]
+        print(f"==> sign {pinned} (index and every manifest)")
+        tool_run("cosign", ["sign", "--yes", "--recursive", "--key", "/keys/cosign.key"] + extra + [pinned], mounts, **common)
+        provs = by_platform(json.loads(run(["docker", "buildx", "imagetools", "inspect", pinned, "--format",
+                                            "{{json .Provenance}}"])), "SLSA", platforms)
+        sboms = by_platform(json.loads(run(["docker", "buildx", "imagetools", "inspect", pinned, "--format",
+                                            "{{json .SBOM}}"])), "SPDX", platforms)
+        for plat, pdigest in platform_digests(pinned, platforms).items():
+            tag = plat.replace("/", "-")
+            ptype = "slsaprovenance1" if "buildDefinition" in provs[plat] else "slsaprovenance02"
+            prov_rel, sbom_rel = f"provenance/{name}-{tag}.slsa.json", f"sbom/{name}-{tag}.spdx.json"
+            (out / prov_rel).write_text(json.dumps(provs[plat], indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+            (out / sbom_rel).write_text(json.dumps(sboms[plat], indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+            print(f"==> attest provenance ({ptype}) and SBOM {pdigest}")
+            for ptype_arg, rel in ((ptype, prov_rel), ("spdxjson", sbom_rel)):
+                tool_run("cosign", ["attest", "--yes", "--key", "/keys/cosign.key", "--type", ptype_arg,
+                                    "--predicate", f"/out/{rel}"] + extra + [pdigest], mounts, **common)
+            per_platform.append(f"{name} {plat} {pdigest} {ptype}")
+        published.append(f"{name} {pinned}")
+    (out / "published.txt").write_text("\n".join(published) + "\n", encoding="utf-8", newline="\n")
+    (out / "published-platforms.txt").write_text("\n".join(per_platform) + "\n", encoding="utf-8", newline="\n")
+    print(f"published {len(published)} multi-arch image(s); run `release.py sign` again so SHA256SUMS covers them")
 
 
 def read_published(out: Path) -> dict[str, str]:
@@ -1094,6 +1288,17 @@ def verify_images(a: argparse.Namespace, out: Path, pub: Path) -> None:
             tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", "spdxjson"]
                      + extra + [parts[1]], [(tmp, "/key", True)], network=True)
             print(f"PASS signature and SBOM attestation {parts[1]}")
+        # Multi-arch releases: every platform manifest carries a signed SLSA provenance and SBOM.
+        plats = out / "published-platforms.txt"
+        if plats.is_file():
+            for line in plats.read_text(encoding="utf-8").splitlines():
+                m = PLATFORM_LINE_RE.fullmatch(line)
+                if not m:
+                    raise ReleaseError("published-platforms.txt has a malformed line")
+                for ptype in (m.group(4), "spdxjson"):
+                    tool_run("cosign", ["verify-attestation", "--key", "/key/cosign.pub", "--type", ptype]
+                             + extra + [m.group(3)], [(tmp, "/key", True)], network=True)
+                print(f"PASS provenance and SBOM attestations {m.group(1)} {m.group(2)}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -1122,6 +1327,8 @@ def main(argv: list[str] | None = None) -> int:
     common(pb)
     pb.add_argument("--key-dir", default="~/.p2p-ai-release")
     pb.add_argument("--tlog", action="store_true", help="also record signatures in the public Rekor log")
+    pb.add_argument("--platforms", help="multi-arch publish with buildx, e.g. linux/amd64,linux/arm64: builds and pushes "
+                    "in one step and adds signed SLSA provenance per platform (default: push the local single-arch build)")
     mf = sub.add_parser("manifest", help="write and sign the toolchain manifest of the published sandbox images")
     mf.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
     mf.add_argument("--prefix", default="p2p-ai", help="image name prefix used by build (default p2p-ai)")
@@ -1147,6 +1354,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("sign", help="write and sign SHA256SUMS")
     s.add_argument("--version", required=True)
     s.add_argument("--key-dir", default="~/.p2p-ai-release")
+    s.add_argument("--dir", help="folder to sign inside dist/ (default dist/<version>; release_app.py passes dist/apps/<app>/<version>)")
     s.add_argument("--tlog", action="store_true", help="also record the signature in the public Rekor log")
     v = sub.add_parser("verify", help="verify a release with its public key")
     v.add_argument("--version", required=True)

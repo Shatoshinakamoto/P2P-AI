@@ -71,6 +71,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -459,6 +460,7 @@ type fedMember struct {
 	lastHeartbeat time.Time
 	lastCapacity  Map
 	hubNested     bool // the hub said it takes gateways, depth and kind in the record (slice 7g)
+	hubAccounts   bool // the hub announces an account service (phase A2b, federation_hub_accounts.go)
 	leftAt        time.Time
 	running       map[string]*fedJob
 	perUser       map[string]int
@@ -711,6 +713,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 	}
 	m.hubID, m.session, m.state, m.lastErr = hello.HubID, auth.Token, "connected", ""
 	m.hubNested = slices.Contains(hello.Features, fedNestedFeature)
+	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
 	return nil
@@ -766,7 +769,8 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 // SECURITY: nothing from an envelope that fails verification is acted on or answered (CWE-345);
 // only the allow-listed command types run (NIST AC-6, CWE-269): fed_infer, fed_cancel and, when this
 // gateway opted in to receiving experience records, fed_experience, which only stores checked data
-// records apart from the gateway's own (experience_share.go). The payload may hold exactly
+// records apart from the gateway's own (experience_share.go), and, when this gateway accepts account
+// sign-ins, fed_accounts (the hub's account service and revocations, acceptAccounts). The payload may hold exactly
 // command_id, type and the body of that type.
 func (m *fedMember) handle(raw []byte, hubID string) {
 	cmd, code := m.hubVerifier().verify(raw, hubID, m.now().Unix())
@@ -804,8 +808,10 @@ func (m *fedMember) handle(raw []byte, hubID string) {
 		m.cancelRequest(cid, body)
 	case "fed_experience":
 		m.acceptExperience(cid, body)
+	case "fed_accounts":
+		m.acceptAccounts(cid, body)
 	default:
-		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer, fed_cancel and fed_experience")
+		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer, fed_cancel, fed_experience and fed_accounts")
 	}
 }
 
@@ -1158,6 +1164,14 @@ func (m *fedMember) capacity() Map {
 	m.mu.Lock()
 	nested := m.hubNested
 	m.mu.Unlock()
+	m.mu.Lock()
+	acct := m.hubAccounts
+	m.mu.Unlock()
+	if acct && m.g.Cfg.AccountsAccept == "on" {
+		// Phase A2b: only to a hub that announced the field, and only when this gateway accepts
+		// sign-ins: the id account tokens name, so the hub can list it and pass on revocations.
+		rec["accounts_audience"] = m.g.Cfg.GatewayID
+	}
 	if nested {
 		// Slice 7g: only to a hub that announced the fields; an older hub refuses unknown fields.
 		rec["gateways"], rec["depth"], rec["kind"] = 1, 0, "go"
@@ -1370,4 +1384,58 @@ func validFixedHub(c *Config) error {
 		return errors.New("GATEWAY_FEDERATION_HUB_KEYS lists the same key twice")
 	}
 	return nil
+}
+
+// acceptAccounts handles a verified fed_accounts command (ADR-030 phase A2b): the account service
+// beside the hub ("home") and revocations for this gateway's subjects.
+//
+// SECURITY: refused unless GATEWAY_ACCOUNTS_ACCEPT=on (deny by default, NIST CM-7). The envelope is
+// already verified against the pinned hub key (CWE-345). The body may hold exactly home and revoked;
+// the home must pass the same checks as GATEWAY_ACCOUNTS_HOMES (https, a 32-byte key; CWE-20,
+// CWE-319); an operator-pinned home of the same issuer wins over the hub's. At most 256 revocations,
+// each exactly a pairwise subject and a time (CWE-770). Nothing is answered on success.
+func (m *fedMember) acceptAccounts(cid string, body any) {
+	if m.g.Cfg.AccountsAccept != "on" {
+		m.refuse(cid, "", "accounts_off", "this member does not accept account sign-ins")
+		return
+	}
+	b, _ := body.(Map)
+	home, _ := b["home"].(Map)
+	revs, okR := b["revoked"].([]any)
+	iss, _ := home["issuer"].(string)
+	key, _ := home["key"].(string)
+	if len(b) != 2 || len(home) != 2 || !okR || len(revs) > hubAcctPerCommand || strings.ContainsAny(iss+key, "|,") {
+		m.refuse(cid, "", "invalid_request", "invalid fed_accounts body")
+		return
+	}
+	homes, err := parseAccountHomes([]string{iss + "|" + key})
+	if err != nil {
+		m.refuse(cid, "", "invalid_request", "invalid account service in fed_accounts")
+		return
+	}
+	type rv struct {
+		sub string
+		at  int64
+	}
+	ok := make([]rv, 0, len(revs))
+	now := m.now()
+	for _, x := range revs {
+		r, _ := x.(Map)
+		sub, _ := r["sub"].(string)
+		at, okAt := r["at"].(float64)
+		if len(r) != 2 || !acctSubRe.MatchString(sub) || !okAt || at != math.Trunc(at) || at < 0 || at > float64(now.Add(time.Minute).Unix()) {
+			m.refuse(cid, "", "invalid_request", "invalid revocation in fed_accounts")
+			return
+		}
+		ok = append(ok, rv{sub, int64(at)})
+	}
+	if !m.g.setHubAccountHome(homes[0]) {
+		m.audit("accounts_home_conflict", cid, "", Map{"issuer": homes[0].issuer})
+	}
+	for _, r := range ok {
+		m.g.revokeAccount(homes[0].issuer, r.sub, r.at, now)
+	}
+	if len(ok) > 0 {
+		m.audit("accounts_revoked", cid, "", Map{"count": len(ok)})
+	}
 }
