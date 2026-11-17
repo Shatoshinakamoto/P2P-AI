@@ -1,3 +1,14 @@
+## 2026-11-17 - Python node: built-in relay dial (ADR-026 phase 2b, part 1)
+
+Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial side) and "Keep moving forward with the rest" (2026-11-17).
+
+### Added
+- Python node: `reach` block in `node.json` (`relays`, `ca_file`, `allow_private_relay`). The node reaches a gateway behind NAT through its relays by itself, without a separate `p2preach dial` process; TLS to the gateway stays end to end ([feature](features/python-node-reach.md), NODE-SPEC section 10).
+- `p2pnode/reach.py` and `tests/test_reach.py`, including an interop test with the real `p2preach relay` and `p2preach serve` (set `P2PREACH_BIN`).
+
+### Tests
+- Cloud: 27 of 27 reach tests with the Go interop, whole Python node suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)).
+
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
