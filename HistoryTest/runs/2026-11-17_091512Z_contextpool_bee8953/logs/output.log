@@ -1,0 +1,18 @@
+=== RUN   TestLargeRepoBuild
+    large_repo_test.go:73: corpus: 43390 files listed in 7.118s
+    large_repo_test.go:100: first build: 47.358s; files 43390, indexed 36620, skipped 6770, bytes 441791034, chunks 120000; heap in use 63 MiB, total alloc 15392 MiB
+    large_repo_test.go:108: skipped by reason: map[not_text:4001 pool_full:2713 too_large:56]
+    large_repo_test.go:113: index.json: 8 MiB (read cap 256 MiB)
+    large_repo_test.go:128: load + search index: 8.266s; chunks 120000, missing 0; heap in use 491 MiB
+    large_repo_test.go:142: search "parse duration": 8 hits in 44.074ms; top b/index.crates.io-1949cf8c6b5b557f/serde_with-3.24.0/src/utils/duration.rs
+    large_repo_test.go:142: search "http server shutdown": 8 hits in 51.105ms; top a/net/http/server.go
+    large_repo_test.go:142: search "serde deserialize": 8 hits in 20.051ms; top b/index.crates.io-1949cf8c6b5b557f/serde_path_to_error-0.1.20/tests/deserialize.rs
+    large_repo_test.go:142: search "tokio runtime spawn": 8 hits in 58.313ms; top b/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/local_runtime/runtime.rs
+    large_repo_test.go:142: search "utf8 valid string": 8 hits in 121.77ms; top a/unicode/utf8/example_test.go
+    large_repo_test.go:142: search "mutex lock unlock": 8 hits in 17.325ms; top b/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.14/src/mutex.rs
+    large_repo_test.go:156: rebuild without changes: 9.77s, 3418 files read
+    large_repo_test.go:158: rebuild read 3418 unchanged files
+--- FAIL: TestLargeRepoBuild (75.87s)
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	75.883s
+FAIL

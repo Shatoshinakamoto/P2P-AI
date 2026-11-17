@@ -31,6 +31,10 @@ case "$names" in *[!A-Za-z0-9.,:-]*|"") echo "setup: --names may hold only lette
 for t in docker python3; do command -v "$t" >/dev/null 2>&1 || { echo "setup: missing tool: $t" >&2; exit 3; }; done
 [ -f docker-compose.yml ] && [ -f deploy/generate_env.py ] || { echo "setup: run this from the folder that holds docker-compose.yml" >&2; exit 1; }
 
+# Deprecation notice (ADR-025, 2026-11-17): replaced by deploy/volunteer (gateway role, --website) and the
+# desktop app; still works until the release after 2026-11-17. stderr only, so stdout and exit codes are unchanged.
+echo "setup: NOTE deploy/everything is deprecated (ADR-025) and will be removed after the next release; use deploy/volunteer/setup.sh --role both --website or the P2P-AI desktop app" >&2
+
 # 1. Secrets. generate_env.py refuses to overwrite an existing deploy/.env.
 if [ -f deploy/.env ]; then echo "setup: deploy/.env exists, keeping it"; else python3 deploy/generate_env.py; fi
 

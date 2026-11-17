@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09a3d47e94d2d040cce3c61a9af69859be0e1e4ac915489f872720e4045482c0",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "0299329f40dc9539c96944f5aefcc9f4142fe819342aa9cbfd00b42067046cea",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "9fb1f1388daa765914913a1d04c2558385714ba0244200333b57a98a32730a19",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "9b7f3748d6f7b1cc20ddf684f62eda98445fb0f8bb6c4319967ac39db3238aca",
+   "size": 363
+  },
+  "results/summary.txt": {
+   "sha256": "2e2884e645aef95ce2cabd9b6083c66ffca30ed1267f390e44b936b6439e1c2b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6c48a3e8bcf43db3edd2d7d8be6e40d31c3453aa9f52aa5864fb5f4e56c7ad15",
+  "run_id": "2026-11-17_090400Z_web_db23e15"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "36a39446210b9b37933a5ed8dceb6a0f0e962825",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T09:13:17Z",
+  "dirty": false,
+  "duration_s": 107.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091317Z_gateway_36a3944",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full test suite with the key_issuer role",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

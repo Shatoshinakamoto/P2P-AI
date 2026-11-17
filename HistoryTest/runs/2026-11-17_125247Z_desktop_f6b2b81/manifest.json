@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0be7f48ce8fa4a02e257ca585ac51bc781b52254fc61867aef49b3fff7f8eb1b",
+   "size": 2107
+  },
+  "command.txt": {
+   "sha256": "e4396e1497d9386482e822ac9000f05fb33d6f1488f369d515f2a126915ee692",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "2637053b358b231d2bf415d5ea8127b505dc74c001bbe3962a90ae9b2155ab70",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "b02de023c30ba2dfb32d800cde868c60aba9fad090ba1bb6d8209c00621dace3",
+   "size": 498
+  },
+  "projects/input/env-redacted": {
+   "sha256": "2b84f377926fa260f0d0bf22a955ff45dcdd93879c122e751313a78ddbc46bcc",
+   "size": 2666
+  },
+  "results/summary.txt": {
+   "sha256": "a1e627145830e75e545f9f8bd3a4c880f2ee419f1af38e2d55106f44ccbb8e59",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "958c051ee1399a801152f677a20aefdf231f6e3591f7e984684ddb3f4d389d09",
+  "run_id": "2026-11-17_125123Z_desktop_f6b2b81"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "f6b2b818a05e43da0396cb3ac1d6b642c8c11e18",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:52:47Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125247Z_desktop_f6b2b81",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/env-redacted": {
+    "email": 1
+   }
+  },
+  "requested_by": "desktop admin port thread: Network tab",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Network page live: node link read from a .env setup.sh wrote on the PC",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

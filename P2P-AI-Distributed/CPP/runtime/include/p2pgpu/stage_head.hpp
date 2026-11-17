@@ -36,6 +36,7 @@
 #include <string>
 #include <vector>
 
+#include "backend_registry.hpp"
 #include "ed25519_verifier.hpp"
 #include "execution_plan.hpp"
 #include "result.hpp"
@@ -60,6 +61,10 @@ struct StageHeadOptions {
   uint32_t max_new_tokens = 64;        // 1-4096
   uint32_t n_ctx = 512;                // 16-32768
   int32_t threads = 0;                 // 0 = hardware concurrency
+  // Compute device for this stage (--backend, --gpu-device). Default CPU; a GPU kind is used exactly or the
+  // binary refuses to start (ggml_stage.hpp).
+  BackendKind backend = BackendKind::kCpu;
+  uint32_t gpu_device = 0;  // index among devices of `backend`, 0-63
   int connect_timeout_ms = 5000;       // TCP connect + TLS handshake
   int recv_timeout_ms = 30000;         // per frame from the tail (prefill of a long prompt takes time)
   int send_timeout_ms = kDefaultSendTimeoutMs;

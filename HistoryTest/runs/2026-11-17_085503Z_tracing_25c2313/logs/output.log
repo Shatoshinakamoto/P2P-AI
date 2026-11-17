@@ -1,0 +1,55 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.028s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.171s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	92.240s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.110s
+--- PASS: TestParseTraceparent (0.00s)
+--- PASS: TestSampledByRatio (0.00s)
+--- PASS: TestSpanAttributeAllowList (0.00s)
+--- PASS: TestTracingInferenceHTTPNode (0.01s)
+--- PASS: TestTracingAccessLogHasTraceID (0.00s)
+--- PASS: TestTracingClientTraceparent (0.01s)
+--- PASS: TestTracingSampleZeroStillPropagates (0.00s)
+--- PASS: TestTracingOffSendsNothing (0.00s)
+--- PASS: TestTracingAttachedNodeSpans (0.03s)
+--- PASS: TestTraceAttachedRunClampsNodeTimings (0.00s)
+--- PASS: TestTracerBufferBoundAndFailures (0.01s)
+--- PASS: TestTracerFollowsNoRedirect (0.00s)
+--- PASS: TestTracingHeadersSent (0.00s)
+--- PASS: TestTracingMetrics (0.00s)
+--- PASS: TestTracingConfig (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.103s
+go: downloading golang.org/x/vuln v1.1.4
+go: downloading golang.org/x/telemetry v0.0.0-20240522233618-39ace7a40ae7
+go: downloading golang.org/x/mod v0.22.0
+go: downloading golang.org/x/tools v0.29.0
+go: downloading golang.org/x/sync v0.10.0
+govulncheck: loading packages: 
+There are errors with the provided package patterns:
+
+/home/user/P2P-AI/P2P-AI-Gateways/Go/internal/contextpool/build.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/src/vendor/golang.org/x/crypto/chacha20poly1305/fips140only_go1.26.go:7:9: file requires newer Go version go1.26 (application built with go1.24)
+/home/user/P2P-AI/P2P-AI-Gateways/Go/internal/uploads/clamd.go:18:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/auth/auth.go:3:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/util/atomic_max.go:9:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/arg.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/maintnotifications/logs/log_messages.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/proto/reader.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/pool/conn.go:2:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/auth/streaming/conn_reauth_credentials_listener.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/hashtag/hashtag.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/hscan/hscan.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/interfaces/interfaces.go:3:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/otel/metrics.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/internal/routing/aggregator.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/push/errors.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/maintnotifications/circuit_breaker.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/golang.org/x/sys@v0.48.0/cpu/byteorder.go:5:1: package requires newer Go version go1.26 (application built with go1.24)
+/root/go/pkg/mod/github.com/redis/go-redis/v9@v9.23.0/acl_commands.go:1:1: package requires newer Go version go1.26 (application built with go1.24)
+/home/user/P2P-AI/P2P-AI-Gateways/Go/internal/gateway/admin_data_api.go:27:1: package requires newer Go version go1.26 (application built with go1.24)
+/home/user/P2P-AI/P2P-AI-Gateways/Go/cmd/federation-hub/main.go:19:1: package requires newer Go version go1.26 (application built with go1.24)
+/home/user/P2P-AI/P2P-AI-Gateways/Go/cmd/gateway/main.go:2:1: package requires newer Go version go1.26 (application built with go1.24)
+
+For details on package patterns, see https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns.
+
+exit status 1

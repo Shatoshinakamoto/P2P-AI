@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 32.38s
+    Bundling P2P-AI_0.1.0_amd64.deb (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri/target/release/bundle/deb/P2P-AI_0.1.0_amd64.deb)
+    Bundling P2P-AI-0.1.0-1.x86_64.rpm (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri/target/release/bundle/rpm/P2P-AI-0.1.0-1.x86_64.rpm)
+    Finished 2 bundles at:
+ Package: p2p-ai
+ Version: 0.1.0
+ Depends: libwebkit2gtk-4.1-0, libgtk-3-0
+653 usr/lib/P2P-AI/NOTICE
+11546 usr/lib/P2P-AI/LICENSE
+649455 usr/lib/P2P-AI/THIRD-PARTY-NOTICES.txt
+0 usr/bin
+19220448 usr/bin/p2p-desktop
+d09bf72bfdba57f2592757c541183ee5e192ac23607c14be1e8fcb14c4fd7c06  src-tauri/target/release/bundle/deb/P2P-AI_0.1.0_amd64.deb
+8315571d37f01c9507abade64bb2d10bf656075c131a7205b3fc04056371ca6c  src-tauri/target/release/bundle/rpm/P2P-AI-0.1.0-1.x86_64.rpm

@@ -16,7 +16,7 @@ export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 /** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
   | "home" | "overview" | "jobs" | "tools" | "catalog" | "explain" | "agents" | "missions" | "federation" | "experimental" | "gwsettings" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
-  | "network" | "security" | "containers" | "setup" | "settings";
+  | "network" | "connectivity" | "security" | "containers" | "setup" | "settings";
 
 export interface PageDef {
   id: PageId;
@@ -44,13 +44,14 @@ export const PAGES: readonly PageDef[] = [
   { id: "experimental", label: "Experimental", gatewayOnly: true, bottom: false, built: true, sub: "Which experimental features run on this gateway, their limits, and idle evaluation scores." },
   { id: "gwsettings", label: "Gateway settings", gatewayOnly: true, bottom: false, built: true, sub: "Every gateway setting with its default, range and help, the presets, and a check for a planned change." },
   { id: "activity", label: "Activity", gatewayOnly: false, bottom: false, built: true, sub: "Every command the gateway sent this computer's node, newest first: what it was, which file or model, how it ended. Never contents." },
-  { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: false, sub: "A git-style timeline of every file created, changed, moved or deleted in each project, with diffs." },
+  { id: "files", label: "Files and history", gatewayOnly: false, bottom: false, built: true, sub: "A git-style timeline of every file created, changed, moved or deleted in each project copy on this computer, with lines added and removed." },
   { id: "models", label: "Models", gatewayOnly: false, bottom: false, built: true, sub: "The models this computer's node serves, what Ollama holds on disk with sizes and digests, and what is in memory now." },
   { id: "nodes", label: "Nodes and join files", gatewayOnly: true, bottom: false, built: true, sub: "Invite volunteers, then approve or revoke the nodes that attach." },
   { id: "keys", label: "API keys for people", gatewayOnly: true, bottom: false, built: true, sub: "Keys for the people who send prompts to your gateway." },
   { id: "audit", label: "Audit log", gatewayOnly: true, bottom: false, built: true, sub: "Every admin change and every refused admin request: when, what, which key, from where." },
-  { id: "network", label: "Network", gatewayOnly: false, bottom: false, built: false, sub: "The gateway this computer is joined to, the federation map, and later the direct or relay path of each node." },
-  { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: false, sub: "Isolation checks, refused outgoing requests, the audit log and security events." },
+  { id: "network", label: "Network", gatewayOnly: false, bottom: false, built: true, sub: "The gateway this computer's node is joined to and how it reaches it, and a map of this gateway's hub, member gateways and nodes." },
+  { id: "connectivity", label: "Connectivity", gatewayOnly: false, bottom: false, built: true, sub: "Can others reach this computer without a forwarded port? The NAT check, this setup's relays and rendezvous services, and the direct or relayed paths its agents use." },
+  { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: true, sub: "Run the isolation check again, see every request web tools sent out and what was refused." },
   { id: "containers", label: "Containers and logs", gatewayOnly: false, bottom: false, built: true, sub: "Every container of this setup with its state, health and image, and each one's newest log lines." },
   { id: "setup", label: "Setup", gatewayOnly: false, bottom: true, built: true, sub: "Folder, join file, choices, Set up, Start, Stop, Status and the live log." },
   { id: "settings", label: "Settings", gatewayOnly: false, bottom: true, built: true, sub: "How the app looks." },

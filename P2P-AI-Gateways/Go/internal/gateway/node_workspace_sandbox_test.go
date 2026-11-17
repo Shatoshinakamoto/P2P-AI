@@ -94,10 +94,15 @@ func honestToolAnswer(body Map, stdout, manifest string) Map {
 }
 
 // sandboxToolsSetup attaches a node with record as its sandbox and copies a project to it.
-func sandboxToolsSetup(t *testing.T, exec string, record Map) (*attachEnv, *fakeNode, *sandboxToolNode, string, string, string) {
+func sandboxToolsSetup(t *testing.T, exec string, record Map, mods ...func(*Config)) (*attachEnv, *fakeNode, *sandboxToolNode, string, string, string) {
 	t.Helper()
 	// Probe jobs off, so every run_job the node sees comes from a tool call.
-	ae := toolsEnv(t, func(c *Config) { c.Exec, c.RunProbe, c.AgentRuns = exec, "off", true })
+	ae := toolsEnv(t, func(c *Config) {
+		c.Exec, c.RunProbe, c.AgentRuns = exec, "off", true
+		for _, m := range mods {
+			m(c)
+		}
+	})
 	f := newFakeNode(t, ae)
 	sn := &sandboxToolNode{tn: &toolNode{m: &materializer{f: f}}, f: f}
 	caps := toolCaps(false)

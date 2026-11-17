@@ -1,0 +1,16 @@
+   Compiling p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.59s
+     Running tests/security_live.rs (target/debug/deps/security_live-8e82cc42b25dee5b)
+
+running 1 test
+probe-backend: network=backend verdict=isolated checks=20 failed=0 error=""
+probe-gateway: network=gw_internal verdict=isolated checks=20 failed=0 error=""
+probe-web: network=web_internal verdict=isolated checks=20 failed=0 error=""
+egress: 2026-11-17T09:14:31.615794718Z http example.org refused:host_not_listed up=0 down=0 ms=0
+egress: 2026-11-17T09:14:30.498662891Z http - refused:ip_literal up=0 down=0 ms=0
+egress: 2026-11-17T09:14:29.419546131Z http - refused:invalid_target up=0 down=0 ms=0
+egress: 2026-11-17T09:14:29.418861719Z http docs.python.org status:301 up=0 down=0 ms=325
+test real_probes_and_egress_parse ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 7] = [
+const MAP: [(&str, &str); 9] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -34,6 +34,25 @@ const MAP: [(&str, &str); 7] = [
     ("P2P_HARDWARE_PROFILE", "hardware"),
     ("P2P_GATEWAY_NODE_URL", "gateway-url"),
     ("P2P_NODE_TLS_PIN_SHA256", "pin"),
+    // Added 2026-11-17: an existing setup's website admin and Windows version came back as defaults, so Set up again
+    // with Replace dropped the website. Setup writes both into .env (the password stays in secrets/).
+    ("WEBSITE_ADMIN_EMAIL", "website-admin-email"),
+    ("P2P_WINDOWS_VERSION", "windows-version"),
+];
+
+/// Whole-number `.env` keys read back into number options (the Windows VM's size).
+const NUMBERS: [(&str, &str); 3] = [
+    ("P2P_WINDOWS_RAM_GB", "windows-ram"),
+    ("P2P_WINDOWS_CPUS", "windows-cpus"),
+    ("P2P_WINDOWS_DISK_GB", "windows-disk"),
+];
+
+/// `P2P_WINDOWS_TOOLKITS` entries (comma list written by setup) and the checkbox each one ticks.
+const WIN_TOOLKITS: [(&str, &str); 4] = [
+    ("git", "windows-git"),
+    ("python", "windows-python"),
+    ("node", "windows-node"),
+    ("pwsh", "windows-pwsh"),
 ];
 
 /// An existing setup's role and the choices that could be read back.
@@ -91,6 +110,60 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
         // SECURITY: the options list's own allow-list decides; a value it refuses is dropped (CWE-20).
         if cat.value_ok(o, &v, false) {
             values.insert(id.to_string(), v);
+        }
+    }
+    // On/off options that add a compose overlay (website, browser, docker tests, Windows VM): on when every one of
+    // its overlay files is in COMPOSE_FILE. File names come from the options list, never from .env (CWE-20).
+    let files: Vec<&str> = p
+        .get("COMPOSE_FILE")
+        .map(|f| f.split([':', ';']).map(str::trim).collect())
+        .unwrap_or_default();
+    for o in &cat.options {
+        if !matches!(o.kind, crate::options::Kind::Bool)
+            || o.overlays.is_empty()
+            || !o.offered_in(role)
+        {
+            continue;
+        }
+        if o.overlays.iter().all(|ov| files.contains(&ov.as_str())) {
+            values.insert(o.id.clone(), Value::Bool(true));
+        }
+    }
+    for (key, id) in NUMBERS {
+        let (Some(raw), Some(o)) = (p.get(key), cat.get(id)) else {
+            continue;
+        };
+        // SECURITY: digits only, then the options list's range check (CWE-20).
+        let Ok(n) = raw.parse::<i64>() else { continue };
+        let v = Value::from(n);
+        if o.offered_in(role) && cat.value_ok(o, &v, false) {
+            values.insert(id.to_string(), v);
+        }
+    }
+    if let Some(list) = p.get("P2P_WINDOWS_TOOLKITS") {
+        for name in list.split(',').map(str::trim) {
+            if let Some((_, id)) = WIN_TOOLKITS.iter().find(|(n, _)| *n == name) {
+                if cat.get(id).is_some_and(|o| o.offered_in(role)) {
+                    values.insert(id.to_string(), Value::Bool(true));
+                }
+            }
+        }
+    }
+    // Settings that only mean something with their parent option on are dropped when it is off, so the form never
+    // sends a choice setup would refuse (website-admin-email needs website; the Windows settings need windows).
+    for o in &cat.options {
+        if values.contains_key(&o.id)
+            && o.requires.iter().any(|r| {
+                r.is.as_ref().is_some_and(|want| {
+                    let have = values
+                        .get(&r.option)
+                        .cloned()
+                        .or_else(|| cat.get(&r.option).map(|x| x.default.clone()));
+                    have.as_ref() != Some(want)
+                })
+            })
+        {
+            values.remove(&o.id);
         }
     }
     Some(Current {

@@ -1,0 +1,6 @@
+agent-a-1  | 2026/11/17 13:08:45 p2preach 0.3.0: serving gateway 38ec037c2eff4da4d9a2b6a34149364395504c78 by hole punching only, 1 rendezvous, no relay fallback (nodes dial 38ec037c2eff4da4d9a2b6a34149364395504c78.reach.p2p-ai.invalid)
+agent-a-1  | 2026/11/17 13:08:45 reach rendezvous kind=register n=1 outcome=ok gateway=38ec037c2eff4da4d9a2b6a34149364395504c78
+agent-a-1  | 2026/11/17 13:08:46 reach punch kind=answer outcome=ok cands=2 targets=1
+agent-a-1  | 2026/11/17 13:08:46 reach quic kind=conn outcome=ok
+agent-a-1  | 2026/11/17 13:08:46 reach quic kind=stream port=8090 outcome=ok bytes_in=95 bytes_out=4194497 ms=25
+agent-a-1  | 2026/11/17 13:08:47 reach quic kind=stream port=8090 outcome=ok bytes_in=95 bytes_out=4194497 ms=50

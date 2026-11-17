@@ -36,7 +36,7 @@ sequenceDiagram
 default-src 'self';
 script-src 'self' 'nonce-<random>' 'strict-dynamic';
 style-src 'self' 'nonce-<random>';
-style-src-attr 'unsafe-inline';
+style-src-attr 'none';
 img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self';
 frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none';
 worker-src 'self' blob:; manifest-src 'self'
@@ -59,6 +59,7 @@ never meant to be documents; this stops any script if one is ever opened as one.
 | Header injection through the nonce | `pageCsp` accepts only the exact base64 format and throws otherwise | CWE-113 |
 | Clickjacking | `frame-ancestors 'none'` + `X-Frame-Options: DENY` | CWE-1021 |
 | `<base>` or form hijack, plugins | `base-uri 'self'`, `form-action 'self'`, `object-src 'none'` | CWE-693 |
+| Injected `style="…"` attributes (CSS-only UI redress, data read through attribute selectors) | `style-src-attr 'none'`; bars and charts are SVG geometry attributes (`Fill`, `Columns` in `components/ui.tsx`); an e2e test checks 7 signed-in pages for violations and for `style=` in the server HTML | CWE-79 family, ASVS V14.4.3 |
 
 These are engineering controls, not a compliance certification.
 
@@ -73,19 +74,21 @@ curl -sI http://127.0.0.1:3000/api/health | grep -i content-security-policy  # d
 When adding code:
 * Do not add inline `<script>` tags or `dangerouslySetInnerHTML`. If a third-party script is ever needed, use
   `next/script` with the nonce from `(await headers()).get("x-nonce")`.
-* `style={{ ... }}` props are fine (they become `style` attributes, allowed by `style-src-attr`).
+* Do not use `style={{ ... }}` props: in server-rendered markup they become `style` attributes, which
+  `style-src-attr 'none'` refuses (the element loses its style and the console shows a violation). For a
+  width or height that comes from data, use `<Fill pct={…} className="fill-…" />` or
+  `<Columns values={…} titles={…} className="fill-…" />` from `components/ui.tsx`, or a Tailwind class.
 * A new page needs nothing special; the root layout makes every page dynamic.
 
 ## Dependencies
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| next | 16.4.3 (lockfile) | Proxy, nonce stamping | No new dependency. `npm audit` was run on 2026-11-08 (see SECURITY-LOG). |
+| next | 16.4.6 (lockfile) | Proxy, nonce stamping | Raised from 16.4.3 on 2026-11-17: 16.3.0-16.4.4 are in GHSA-mfr8-8qww-v76h (moderate, information disclosure through `unstable_cache` with `'use cache'`; this app uses neither). `npm audit --omit=dev`: 0 vulnerabilities on 2026-11-17 ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)). |
 
 ## Limitations and known risks
-* **`style-src-attr 'unsafe-inline'`** (accepted risk): React renders the progress bars' width and height as
-  `style` attributes. Attribute styles cannot run script; the residual risk is CSS-only UI redress through
-  injected attributes. Removing it means replacing those three `style` props with CSS custom properties set
-  from script. Logged in [SECURITY-LOG.md](../SECURITY-LOG.md).
+* `style-src-attr 'unsafe-inline'` was an accepted risk until 2026-11-17; it is now `'none'` (see the threat table).
+  Styles a script sets through the CSSOM (`element.style.x = …`) are not covered by CSP at all; they need script,
+  which the nonce policy already blocks.
 * **Every page is rendered per request.** No static HTML caching for pages. The pages are small and
   authenticated anyway; API routes were already dynamic.
 * **Prefetch requests skip the proxy.** They return React Server Component payloads, not documents.
@@ -100,3 +103,7 @@ When adding code:
 | A new third-party `<script>` is blocked | Pass the nonce: `<Script nonce={(await headers()).get("x-nonce") ?? undefined} ... />`, and review the third party first. |
 | Styles missing in `next dev` only | Expected to work: dev allows inline styles. If not, clear `.next` and restart. |
 | Two `Content-Security-Policy` headers on a page | Something else (a reverse proxy) adds one; browsers enforce both. Remove the outer one or make it identical. |
+
+## Test evidence
+* 2026-11-17, `style-src-attr 'none'`: unit 125 passed ([run](../HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md)), browser suite 20 passed including the
+  no-style-attribute test ([run](../HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md)), `npm audit --omit=dev` 0 vulnerabilities ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)).

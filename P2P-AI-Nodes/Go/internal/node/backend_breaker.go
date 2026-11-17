@@ -19,14 +19,18 @@ import (
 	"errors"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // errBackendDown is returned at once for every backend call while the breaker is open.
 var errBackendDown = errors.New("backend unreachable")
 
-// breakerProbeEvery is how often an open breaker probes the backend. A variable so tests can shorten it.
-var breakerProbeEvery = time.Second
+// breakerProbeEvery is how often an open breaker probes the backend, in nanoseconds. Atomic so a test can shorten it
+// while a prober started by an earlier test still reads it (a data race under -race before 2026-11-17, CWE-362).
+var breakerProbeEvery atomic.Int64
+
+func init() { breakerProbeEvery.Store(int64(time.Second)) }
 
 type backendBreaker struct {
 	mu      sync.Mutex
@@ -61,7 +65,7 @@ func (b *backendBreaker) report(err error) {
 // loop probes until the backend answers, then closes the breaker.
 func (b *backendBreaker) loop() {
 	for {
-		time.Sleep(breakerProbeEvery)
+		time.Sleep(time.Duration(breakerProbeEvery.Load()))
 		if b.probe() == nil {
 			b.mu.Lock()
 			b.down, b.probing = false, false

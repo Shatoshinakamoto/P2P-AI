@@ -20,8 +20,10 @@
 //	GET    /v1/projects/{id}/workspace/tools            tools of the copy (node_workspace_tools.go) (viewer)
 //	POST   /v1/projects/{id}/workspace/tools/{tool}     run a tool on the copy               (viewer: read tools,
 //	                                                    editor: write tools)
-//	POST   /v1/projects/{id}/mcp[?access=read|write]    remote MCP endpoint (mcp_endpoint.go) (viewer; write: editor)
+//	POST   /v1/projects/{id}/mcp[?access=read|write|exec] remote MCP endpoint (mcp_endpoint.go) (viewer; write, exec: editor)
 //	DELETE /v1/projects/{id}/mcp                        end an MCP session
+//	GET    /v1/projects/{id}/mcp/approvals              an exec session's pending calls (Mcp-Session-Id; editor)
+//	POST   /v1/projects/{id}/mcp/approvals              approve or reject one of them (mcp_exec_approvals.go)
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
@@ -105,6 +107,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 	switch {
 	case sub == "/mcp":
 		return g.handleMCP(w, r, k, id) // remote MCP endpoint (mcp_endpoint.go)
+	case sub == "/mcp/approvals":
+		return g.handleMCPApprovals(w, r, k, id) // decisions on an exec session's calls (mcp_exec_approvals.go)
 	case sub == "" && m == http.MethodGet:
 		pr, role, err := g.projects.Get(k.ID, id)
 		if err != nil {

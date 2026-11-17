@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "76335855139f2144028a6f94b4343dbc077f6c2e078a85cbafed0db831eafd4b",
+   "size": 1489
+  },
+  "command.txt": {
+   "sha256": "5dd6af8dd3edd1e0792aa9fbd4c067c1f5e90af30bfb8b51efbe326981502553",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "14c0de003ac4c6ce10ac8edaf3c8ab96349157279e9fa4a7f7e494156114f973",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "42df6736bca91d9832d6544768cce1cbfafcd0c44372efb5abb920aa0a64074b",
+   "size": 710
+  },
+  "results/summary.txt": {
+   "sha256": "2d76a99f6c35bd9654fa97c0d465d4d9d9cc4bf5edc8951d429b20886d15bfcb",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a442a3aa467835906a888d22584b0ce92573ab3bfed616e431307c0af4bd2e85",
+  "run_id": "2026-11-17_130249Z_gateway_4cfc1f1"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "4cfc1f1b2e022a81288b6a1e04111af3d334b0ee",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:04:39Z",
+  "dirty": false,
+  "duration_s": 23.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130439Z_accounts_4cfc1f1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub carries accounts e2e on the merged tree (13 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

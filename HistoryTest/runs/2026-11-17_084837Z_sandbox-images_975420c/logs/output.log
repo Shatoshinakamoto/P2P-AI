@@ -1,0 +1,92 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.dev-core-debian12
+#1 transferring dockerfile: 7.97kB done
+#1 DONE 0.0s
+
+#2 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] load metadata for mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 ...
+
+#3 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] load metadata for mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 DONE 0.3s
+
+#4 [context python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72] load metadata for mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#4 DONE 0.3s
+
+#2 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] load metadata for mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 DONE 0.3s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 299B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 14.21kB 0.0s done
+#6 DONE 0.0s
+
+#7 [context python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72] mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#7 resolve mirror.gcr.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.0s done
+#7 DONE 0.0s
+
+#8 [context golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf] mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#8 resolve mirror.gcr.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#8 DONE 0.0s
+
+#9 [context node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d] mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#9 resolve mirror.gcr.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#9 DONE 0.0s
+
+#10 [node 1/2] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#10 CACHED
+
+#11 [stage-2  1/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#11 CACHED
+
+#12 [stage-2  5/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#12 CACHED
+
+#13 [stage-2  2/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#13 CACHED
+
+#14 [stage-2  3/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#14 CACHED
+
+#15 [stage-2  6/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#15 CACHED
+
+#16 [stage-2  4/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#16 CACHED
+
+#17 [stage-2  7/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; python -m pip uninstall -y pip
+#17 CACHED
+
+#18 [build 2/4] COPY P2P-AI-Nodes/Go/ ./
+#18 CACHED
+
+#19 [build 1/4] WORKDIR /src
+#19 CACHED
+
+#20 [build 3/4] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#20 CACHED
+
+#21 [stage-2  8/11] RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#21 0.070 useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+#21 DONE 1.0s
+
+#22 [stage-2  9/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#22 DONE 0.0s
+
+#23 [stage-2 10/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#23 DONE 0.0s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 0.3s done
+#24 exporting manifest sha256:97a525e9fcd37d3bf4f0ec3df866bff059aac447c3b46e1ba80033b3d410893b done
+#24 exporting config sha256:e48bb7899e384caaffe1083698d44b630912502b25b80f8302e3d7c243b10237 done
+#24 exporting attestation manifest sha256:08452c5a6ebf8cbedbde8c885f9b9598e720b247b577a1ce6349efee039b89b3 done
+#24 exporting manifest list sha256:539e3618649b91dae73b313d91bac20083885e5443d749beb5277b9b7d080683 done
+#24 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#24 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.1s done
+#24 DONE 0.4s
+sha256:539e3618649b91dae73b313d91bac20083885e5443d749beb5277b9b7d080683 859126973

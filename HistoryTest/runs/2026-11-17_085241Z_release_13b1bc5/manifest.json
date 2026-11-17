@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0aef49e75c69d3867831c07c361e84b867a5fc29b2e59509443b7ccac005efe",
+   "size": 1686
+  },
+  "command.txt": {
+   "sha256": "4984da0094c5d13089ffa06478654a5410fc2ea902858fad6e98ef39db4be91c",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "8c0120d9bf0a06935b4f5d1a9e09862e8856b55b5c3e64ac6bc218d21c502c17",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a5dc8889c1114207a14f04789b101d2a63bb7273b00536d1258b84a54b760d88",
+   "size": 2652
+  },
+  "results/summary.txt": {
+   "sha256": "2c0b0689f3abbf8d1a1182e56dc0ebf5c5c71787a0a6c380e504ba73726fe5f8",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dc0d44dd167146c37457b14f5e450bcd01415ab256673d42868ee2e415a1c880",
+  "run_id": "2026-11-17_085240Z_release_13b1bc5"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "claude/project-thread-mf0qoc",
+  "collected_utc": "",
+  "commit": "13b1bc570320c611f33f7c71a0b31f0da46922f6",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:52:41Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085241Z_release_13b1bc5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 35,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py unit tests incl. new multi-arch and sign --dir checks",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

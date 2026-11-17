@@ -6,8 +6,9 @@ Purpose: the Python counterpart of the Go node's ``workspace_sync.go`` and ``wor
 project's files here (``workspace_materialize``), remove it (``workspace_drop``, ``workspace_prune``) and run sandbox
 jobs and process sessions on a snapshot of it (``run_job`` / ``session_open`` with ``workspace``; feature
 ``workspace_v1``). TandemForge embeds this node and turns it on only when its user opts in (ADR-0006 phase 5b).
-Not ported: ``workspace_delta`` (``delta_v1``) and the workspace toolkit (``tools_v1``): nothing on this node writes
-to a copy, so there are no changes to send back.
+``workspace_delta`` (``delta_v1``, ported 2026-11-17) sends the files that changed in a copy back to the gateway, as
+the Go node's ``workspace_delta.go`` does. The workspace toolkit (``tools_v1``) is in ``toolhost.py`` (2026-11-17); it
+uses this module's lock and path rules.
 
 How a copy is built: the signed file list is validated, then a fresh hidden folder is filled. A file the current
 copy already holds with the same size and SHA-256 is copied locally; any other file is downloaded from the
@@ -58,6 +59,10 @@ SYNC_FEATURE = "sync_v1"
 PRUNE_FEATURE = "prune_v1"
 # Listed under sandbox.node_features: run_job / session_open may carry a workspace snapshot.
 SNAPSHOT_FEATURE = "workspace_v1"
+# Advertised under capabilities.workspace.features: workspace_delta brings a copy's changes back (Go: delta_v1).
+DELTA_FEATURE = "delta_v1"
+# The manifest file a delta reads is capped (10000 entries fit easily), as in the Go node.
+MAX_META_BYTES = 32 << 20
 
 # The Go node's WorkspaceLimits defaults (workspace.go): per copy, per file, entries, name length.
 MAX_COPY_BYTES = 512 << 20
@@ -232,7 +237,7 @@ class Manager:
     # ---- capabilities ----
     def caps(self):
         """The ``workspace`` entry of the node's capabilities."""
-        return {"features": [SYNC_FEATURE, PRUNE_FEATURE], "max_files": self.max_files,
+        return {"features": [SYNC_FEATURE, PRUNE_FEATURE, DELTA_FEATURE], "max_files": self.max_files,
                 "max_bytes": self.max_copy, "max_file_bytes": self.max_file}
 
     # ---- locking ----
@@ -255,7 +260,10 @@ class Manager:
     def _read_meta(self, wid):
         try:
             with open(self._meta_path(wid), "rb") as f:
-                m = json.loads(f.read(16 << 20))
+                raw = f.read(MAX_META_BYTES + 1)
+            if len(raw) > MAX_META_BYTES:  # SECURITY: bounded read (CWE-400)
+                return None
+            m = json.loads(raw)
             return m if isinstance(m, dict) else None
         except (OSError, ValueError):
             return None
@@ -337,8 +345,11 @@ class Manager:
                         continue
                     self._fetch_one(dst, f, grant, fetch, stop)
                     fetched += 1
+                # "entries" is the manifest itself (path, sha256, bytes): a later workspace_delta compares the folder
+                # with it. A copy made before 2026-11-17 has no entries; a delta on it is refused until it is copied again.
                 meta = {"workspace_id": wid, "project_id": str(body.get("project_id", ""))[:128], "version": version,
-                        "manifest_sha256": digest, "bytes": total, "files": len(files), "synced_at": int(time.time())}
+                        "manifest_sha256": digest, "bytes": total, "files": len(files), "synced_at": int(time.time()),
+                        "entries": [{"path": f["path"], "sha256": f["sha256"], "bytes": f["bytes"]} for f in files]}
                 tmp = self._meta_path(wid) + ".tmp-" + suffix
                 _write_new(tmp, json.dumps(meta).encode("utf-8"))
                 old = os.path.join(self.root, ".old-" + wid + "-" + suffix)
@@ -455,6 +466,173 @@ class Manager:
         log.info("workspace prune removed %d, kept %d, skipped %d busy", removed, kept, busy)
         return {"removed": removed, "kept": kept, "busy": busy}
 
+    def delta(self, body, upload, stop):
+        """Run ``workspace_delta``: send the files that changed in a copy since it was made; return the result fields.
+
+        Args:
+            body (dict): the verified command: ``workspace_id``, ``version``, ``manifest_sha256``, ``grant``,
+                ``max_changes``, ``max_bytes``, ``max_file_bytes`` (NODE-SPEC 3.4, Go node extension).
+            upload (callable): ``upload(path, data, sha256, grant, timeout) -> (status, body, retry_after)``, a POST to
+                the gateway's ``/v1/node/files``.
+            stop (threading.Event): set when the node shuts down.
+        Returns:
+            ``{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes: [{path, file_id}],
+            deleted: [path]}``; the gateway recomputes the digest of the new tree.
+        Raises:
+            WorkspaceError: ``invalid_argument`` (malformed command), ``aborted`` (busy, another version, a file changed
+            while read), ``not_found`` (no copy or no manifest), ``failed_precondition`` (a link, special file or name
+            that cannot be sent), ``resource_exhausted`` (past the limits), upload errors as in the Go node.
+        Security: only a copy whose saved manifest names exactly the signed version and digest (CWE-345); the walk
+        never follows links and refuses special files and names that are not portable or differ only in case
+        (CWE-59, CWE-22, CWE-178); each file is hashed and later re-read as the same regular file of the same size,
+        and the bytes sent must still have the walked digest (CWE-367); the node's limits bound the walk and the
+        command's limits, capped by the node's, bound what is sent (CWE-400, CWE-770); holds the copy's lock, so no
+        materialize, drop, prune or snapshot changes it meanwhile (CWE-362).
+        """
+        wid = body.get("workspace_id")
+        if not isinstance(wid, str) or not ID_RE.fullmatch(wid):
+            raise WorkspaceError("invalid_argument", "invalid workspace id")
+        grant, manifest = body.get("grant"), body.get("manifest_sha256")
+        if not isinstance(grant, str) or not _HEX64.fullmatch(grant):
+            raise WorkspaceError("invalid_argument", "invalid grant")
+        version = _whole(body.get("version"), 0, 1 << 53)
+        if version is None or not isinstance(manifest, str) or not _HEX64.fullmatch(manifest):
+            raise WorkspaceError("invalid_argument", "invalid version or manifest digest")
+        max_changes = _command_limit(body.get("max_changes"), self.max_files)
+        max_bytes = _command_limit(body.get("max_bytes"), self.max_copy)
+        max_file = _command_limit(body.get("max_file_bytes"), self.max_file)
+        if not (max_changes and max_bytes and max_file):
+            raise WorkspaceError("invalid_argument", "invalid limits")
+        if not self._lock(wid):
+            raise WorkspaceError("aborted", "workspace is busy")
+        try:
+            meta = self._read_meta(wid)
+            entries = (meta or {}).get("entries")
+            if not isinstance(entries, list):
+                raise WorkspaceError("not_found", "no copy of this workspace")
+            base = {}
+            for e in entries:
+                if not (isinstance(e, dict) and valid_path(e.get("path")) and isinstance(e.get("sha256"), str)
+                        and _whole(e.get("bytes"), 0, 1 << 53) is not None):
+                    raise WorkspaceError("not_found", "no copy of this workspace")
+                base[e["path"]] = e
+            # SECURITY: compare with exactly the version the gateway names, whose digest the manifest still has.
+            if (meta.get("workspace_id") != wid or meta.get("version") != version or
+                    meta.get("manifest_sha256") != manifest or manifest_digest(list(base.values())) != manifest):
+                raise WorkspaceError("aborted", "workspace copy is not the expected version")
+            tree, total = self._walk(wid)
+            changes, upload_bytes, present = [], 0, set()
+            for f in tree:
+                present.add(f["path"])
+                b = base.get(f["path"])
+                if b is not None and b["sha256"] == f["sha256"] and b["bytes"] == f["bytes"]:
+                    continue
+                if f["bytes"] > max_file:
+                    raise WorkspaceError("resource_exhausted", "a changed file is too large to send")
+                upload_bytes += f["bytes"]
+                changes.append(f)
+            deleted = [e["path"] for e in sorted(base.values(), key=lambda e: e["path"].encode("utf-8"))
+                       if e["path"] not in present]
+            if len(changes) + len(deleted) > max_changes:
+                raise WorkspaceError("resource_exhausted", "too many changes to send")
+            if upload_bytes > max_bytes:
+                raise WorkspaceError("resource_exhausted", "changes too large to send")
+            out = []
+            for f in changes:
+                if stop.is_set():
+                    raise WorkspaceError("aborted", "node is stopping")
+                out.append({"path": f["path"], "file_id": self._upload_one(f, grant, upload, stop)})
+        finally:
+            self._unlock(wid)
+        files = [{"path": f["path"], "sha256": f["sha256"], "bytes": f["bytes"]} for f in tree]
+        log.info("workspace %s version %d: sent %d changed file(s), %d deleted", wid, version, len(out), len(deleted))
+        return {"workspace_id": wid, "version": version, "base_manifest_sha256": manifest,
+                "manifest_sha256": manifest_digest(files), "files": len(files), "bytes": total,
+                "changes": out, "deleted": deleted}
+
+    def _walk(self, wid):
+        """Every regular file of copy ``wid`` as ``{path, sha256, bytes, abs, st}`` in path order, and the total size.
+
+        Security: links, special files, names that are not portable, case-only duplicates and a file that is also a
+        folder ignoring case stop the walk (CWE-59, CWE-22, CWE-178); the node's own limits bound it (CWE-400).
+        Caller holds the copy's lock.
+        """
+        live = os.path.join(self.root, wid)
+        try:
+            st = os.lstat(live)
+        except OSError:
+            raise WorkspaceError("not_found", "no copy of this workspace")
+        if not stat.S_ISDIR(st.st_mode):
+            raise WorkspaceError("not_found", "no copy of this workspace")
+        files, folded, total = [], set(), 0
+        stack = [("", live)]
+        while stack:
+            rel, path = stack.pop()
+            try:
+                entries = list(os.scandir(path))
+            except OSError:
+                raise WorkspaceError("internal", "workspace delta failed")
+            for e in entries:
+                r = e.name if not rel else rel + "/" + e.name
+                if e.is_symlink():
+                    raise WorkspaceError("failed_precondition", "workspace holds a link or special file")
+                if e.is_dir(follow_symlinks=False):
+                    stack.append((r, e.path))
+                    continue
+                if not e.is_file(follow_symlinks=False):
+                    raise WorkspaceError("failed_precondition", "workspace holds a link or special file")
+                if not valid_path(r):
+                    raise WorkspaceError("failed_precondition", "workspace holds a name that cannot be sent")
+                key = r.lower()
+                if key in folded:
+                    raise WorkspaceError("failed_precondition", "workspace holds two names that differ only in case")
+                folded.add(key)
+                if len(files) >= self.max_files:
+                    raise WorkspaceError("resource_exhausted", "too many files in the workspace")
+                s = e.stat(follow_symlinks=False)
+                if s.st_size > self.max_file:
+                    raise WorkspaceError("resource_exhausted", "a file is too large")
+                total += s.st_size
+                if total > self.max_copy:
+                    raise WorkspaceError("resource_exhausted", "workspace too large")
+                files.append({"path": r, "abs": e.path, "st": s, "bytes": s.st_size,
+                              "sha256": hashlib.sha256(_read_same(e.path, s)).hexdigest()})
+        # SECURITY: a file must not also be a folder ignoring case ("A" and "a/b") (CWE-178).
+        for f in files:
+            segs = f["path"].lower().split("/")
+            for i in range(1, len(segs)):
+                if "/".join(segs[:i]) in folded:
+                    raise WorkspaceError("failed_precondition", "workspace holds a file and a folder of the same name")
+        files.sort(key=lambda f: f["path"].encode("utf-8"))
+        return files, total
+
+    def _upload_one(self, f, grant, upload, stop):
+        """Send one changed file and return the gateway's file id (the Go node's status mapping)."""
+        attempt = 0
+        while True:
+            attempt += 1
+            data = _read_same(f["abs"], f["st"])
+            # SECURITY: the bytes sent must still be the ones walked; the gateway checks the digest again (CWE-367).
+            if hashlib.sha256(data).hexdigest() != f["sha256"]:
+                raise WorkspaceError("aborted", "workspace changed while it was read")
+            try:
+                status, answer, wait = upload(f["path"], data, f["sha256"], grant, 60.0 + f["bytes"] / MIN_FETCH_RATE)
+            except OSError:
+                raise WorkspaceError("unavailable", "gateway unreachable")
+            if status == 200:
+                try:
+                    fid = json.loads(answer).get("file_id")
+                except (ValueError, AttributeError):
+                    fid = None
+                if not isinstance(fid, str) or not _HEX32.fullmatch(fid):
+                    raise WorkspaceError("unavailable", "gateway sent an invalid answer")
+                return fid
+            if status in (429, 503) and attempt < MAX_FETCH_ATTEMPTS:
+                if stop.wait(_retry_after(wait)):
+                    raise WorkspaceError("aborted", "node is stopping")
+                continue
+            raise WorkspaceError(*_UPLOAD_ERRORS.get(status, ("unavailable", "gateway could not store the file")))
+
     def snapshot(self, ref):
         """The files of copy ``ref["workspace_id"]`` as ``[{path, data}]`` (base64, in path order) for the runner.
 
@@ -508,6 +686,24 @@ class Manager:
             return out
         finally:
             self._unlock(wid)
+
+
+# The gateway's answers to a delta upload, as the Go node maps them (workspace_delta.go uploadDeltaFile).
+_UPLOAD_ERRORS = {
+    401: ("unavailable", "gateway session expired"),
+    403: ("permission_denied", "gateway refused the upload"),
+    409: ("aborted", "a file changed while it was sent"),
+    413: ("resource_exhausted", "gateway refused the size"),
+    507: ("resource_exhausted", "gateway refused the size"),
+    415: ("failed_precondition", "gateway refused a file type"),
+    400: ("invalid_argument", "gateway refused a file name"),
+}
+
+
+def _command_limit(v, node_max):
+    """A positive whole-number limit from a command, capped by this node's own limit; 0 when missing or invalid."""
+    n = _whole(v, 1, 1 << 53)
+    return 0 if n is None else min(n, node_max)
 
 
 # ---- file helpers ----

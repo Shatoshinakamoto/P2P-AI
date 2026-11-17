@@ -405,7 +405,10 @@ func sprintf(f string, a ...any) string { return fmt.Sprintf(f, a...) }
 // TestRelayAnswersTimeoutCleanly: a gateway that never opens its data connection gets the dialer "ERR timeout", even
 // when the wait is longer than the handshake deadline (regression: the write used to be cut mid-record).
 func TestRelayAnswersTimeoutCleanly(t *testing.T) {
-	h := newHarness(t, func(c *RelayConfig) { c.HandshakeWait = 300 * time.Millisecond; c.ConnectTimeout = 900 * time.Millisecond }, true)
+	h := newHarness(t, func(c *RelayConfig) {
+		c.HandshakeWait = 300 * time.Millisecond
+		c.ConnectTimeout = 900 * time.Millisecond
+	}, true)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	// A tunnel whose local target refuses: the agent never opens the data connection.

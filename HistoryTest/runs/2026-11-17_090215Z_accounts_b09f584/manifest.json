@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c95b92c71e0ecf2707fdceef5247f734bc581d4a61949f123be02faf1caba09",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "b45f5b03ed6eeb12301b2dc6f501f68a9d238734986f2a814aba9f3d3c22af47",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "961fce4132f29b64e226c6f09da58edf179c891d9b62482efc2058ea000fe06c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4077181d5642ad7a74bd81dfec3b06f2e9546d51480b6512905bb026106057b2",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "2da8d08bb676073fe702936a2653da50bf88004204497ddf82e5a0ed06bf233d",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "52c0a9419fb27629ce2e3e1cfaad8773954afc5d5aa3075cb59f8c880faaf41b",
+  "run_id": "2026-11-17_090202Z_accounts_b09f584"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "b09f5844ede2c1ce41193ce565ee956ca7d3be6a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:02:15Z",
+  "dirty": false,
+  "duration_s": 4.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090215Z_accounts_b09f584",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck and go vet of the account service",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

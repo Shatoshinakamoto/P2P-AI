@@ -1,0 +1,11 @@
+id: 2026-11-17_090736Z_desktop_dc53265
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dc532651caea80dd3e19352bf94ed21d5f765e5a
+machine: pc

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1e164845bab0fece8023b437700618084c6fde1719a7e8bd386639fbcbdf520",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "85e1447157a97eb08cb21acf1c661e72918a9f5f466e114ddf313239391927f6",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "55a7a9754a081bd7011eac46aeb9622049b8d679eea61b4f47e0dde53bc0c3d5",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c5e2368bb3e597e90a6007c89d6193c4987430c0f846722bac17339357590c11",
+   "size": 147
+  },
+  "results/summary.txt": {
+   "sha256": "0ac83d91eb96da67cf1b7ad946def3e5141fefac2b59fc1a16bf248d868bb001",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa55277ff8e7f696a561516d0a9017d2885f0a973649d5ccfabe934d14ac55f1",
+  "run_id": "2026-11-17_124605Z_local-ci_dcf890c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3aaf6656850d7657e5282b7b5e350fd8a15c254f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:48:31Z",
+  "dirty": false,
+  "duration_s": 118.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124831Z_gateway_3aaf665",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway and contextpool after merging main (A2a account tokens)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,6 +1,9 @@
 # deploy/gateway/compose.yml -- production "public gateway": the gateway that peer nodes on other
 # machines attach to. Counterpart of deploy/peer-node/compose.yml.
 #
+# DEPRECATED (docs/DECISIONS.md ADR-025 follow-up, 2026-11-17): replaced by deploy/volunteer (--role gateway)
+# and the desktop app; removed after the next release. It still works and gets security fixes until then.
+#
 # Purpose: run the Go gateway alone, with TLS on both of its listeners: the API (8080, for the
 # web app, API clients or a reverse proxy) and the node port (8090, for remote peer nodes).
 # No node, Ollama or web app runs here; nodes bring their own compute.
@@ -98,6 +101,10 @@ services:
       # SECURITY: read-only sessions unless an editor asks for write access; membership re-checked on
       # every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
       GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
+      # MCP exec sessions (sandbox tools for MCP clients), off by default; needs MCP_ENDPOINT and EXEC.
+      # SECURITY: every call that runs code waits for an approval bound to its arguments' SHA-256
+      # (OWASP LLM06, NIST AC-3; docs/features/remote-mcp-endpoint.md).
+      GATEWAY_MCP_EXEC: ${GATEWAY_MCP_EXEC:-false}
       # Context pool (search and outline over a project's text files, ADR-020), off by default.
       # SECURITY: derived data is stored next to the workspaces and deleted with the project; viewers
       # read, editors build (NIST AC-3, SI-12; docs/features/context-pool.md).
@@ -118,6 +125,12 @@ services:
       # id (NIST AU-3, AU-12). Prompts, tokens and keys are never logged.
       GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-json}
       GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Opt-in request tracing (OpenTelemetry, OTLP/HTTP JSON; docs/features/request-tracing.md). Off by default.
+      # SECURITY: spans never hold prompts, answers, keys or tokens (CWE-532); plain http only to a local or
+      # private collector (CWE-319). A hosted collector's credential goes in GATEWAY_TRACING_HEADERS_FILE.
+      GATEWAY_TRACING: ${GATEWAY_TRACING:-off}
+      GATEWAY_TRACING_ENDPOINT: ${GATEWAY_TRACING_ENDPOINT:-}
+      GATEWAY_TRACING_SAMPLE: ${GATEWAY_TRACING_SAMPLE:-1}
       # Code jobs on peers that run a sandbox (POST /v1/runs, docs/features/sandbox-runner.md).
       # SECURITY: "off" (default) answers 404 (NIST CM-7); "admin" lets only the admin key run
       # jobs; "all" any API key. Jobs go only to approved peers whose runner has no network
@@ -182,6 +195,9 @@ services:
       # verification stays on. Empty = the system trust store only (public CA).
       NODE_EXTRA_CA_CERTS: ${WEB_GATEWAY_CA_FILE:-}
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY}
+      # Optional key_issuer key (creates and deletes only its own user keys); used instead of the admin key for
+      # per-user keys when set (NIST AC-6). A secret. docs/configuration/web-env.md.
+      GATEWAY_KEY_ISSUER_KEY: ${WEB_GATEWAY_KEY_ISSUER_KEY:-}
       GATEWAY_PER_USER_KEYS: ${WEB_GATEWAY_PER_USER_KEYS:-auto}
       WEB_DATA_KEY: ${WEB_DATA_KEY:-}
       MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50ee5d47dc54a8a8595b8fc8bb4e5df5991f7520839b623ed25ce248ab308578",
+   "size": 1902
+  },
+  "command.txt": {
+   "sha256": "c0d8a759e48e539779158b58af31781e8d8842503ea10435935689a754ec6dd5",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "6e1b506301d01c5c7d8fdb1770903c6e730745f1426092badce381b991381eff",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "8993492aae66c78943767a04a246c7548132a9a9e2d985ba3383587762f823de",
+   "size": 1685
+  },
+  "projects/input/pc-report.txt": {
+   "sha256": "8993492aae66c78943767a04a246c7548132a9a9e2d985ba3383587762f823de",
+   "size": 1685
+  },
+  "results/summary.txt": {
+   "sha256": "a7582874839bbf19ca98e4d4c02030ee25b52f4471b644d48972525202471c0f",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5137a9eeb84f3720f6ec69b0faa201da87b49cc9c8cf2e388bdf541edf429a5c",
+  "run_id": "2026-11-17_124344Z_release_479c891"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "564",
+  "collected_utc": "",
+  "commit": "db30056",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:44:11Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124411Z_installers_db30056",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "First PC run: installer build (Windows ok, Linux builder failed) and GHCR test publish (pushed, signing failed)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

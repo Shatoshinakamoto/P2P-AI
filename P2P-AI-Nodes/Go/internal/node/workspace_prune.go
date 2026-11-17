@@ -9,7 +9,8 @@ package node
 //	workspace_prune {keep:[workspace ids], origin}
 //
 // The node deletes every copy that workspace_materialize made (a folder prj-<32 hex>, its
-// .meta-prj-<id>.json manifest, its snapshot store .snap-prj-<id> and any hidden .sync-/.old-
+// .meta-prj-<id>.json manifest, its snapshot store .snap-prj-<id>, its file history .hist-prj-<id>.jsonl
+// (file_history.go) and any hidden .sync-/.old-
 // leftovers) whose id is not in
 // keep. Other workspaces (for example job workspaces from workspace_acquire, whose ids are
 // random hex) are never touched.
@@ -47,9 +48,9 @@ var (
 	// syncCopyIDRe is the id form workspace sync gives a project copy.
 	syncCopyIDRe = regexp.MustCompile(`^prj-[0-9a-f]{32}$`)
 	// syncEntryRe matches the names under workspace_root that belong to a copy: the folder,
-	// its manifest (and a temporary one), the hidden build and swap folders, and its
-	// snapshot store.
-	syncEntryRe = regexp.MustCompile(`^(?:(prj-[0-9a-f]{32})|\.meta-(prj-[0-9a-f]{32})\.json(?:\.tmp-[0-9a-f]{16})?|\.(?:sync|old)-(prj-[0-9a-f]{32})-[0-9a-f]{16}|\.snap-(prj-[0-9a-f]{32}))$`)
+	// its manifest (and a temporary one), the hidden build and swap folders, its
+	// snapshot store and its file history.
+	syncEntryRe = regexp.MustCompile(`^(?:(prj-[0-9a-f]{32})|\.meta-(prj-[0-9a-f]{32})\.json(?:\.tmp-[0-9a-f]{16})?|\.(?:sync|old)-(prj-[0-9a-f]{32})-[0-9a-f]{16}|\.snap-(prj-[0-9a-f]{32})|\.hist-(prj-[0-9a-f]{32})\.jsonl(?:\.tmp)?)$`)
 )
 
 // pruneWorkspaces runs workspace_prune and returns the result fields.
@@ -101,6 +102,7 @@ func (n *Node) pruneWorkspaces(body map[string]any) (map[string]any, error) {
 		}
 		cleanSyncLeftovers(m.rootPath, id)
 		dropSnapshots(m.rootPath, id)
+		dropHistory(m.rootPath, id)
 		errDir := os.RemoveAll(filepath.Join(m.rootPath, id))
 		errMeta := os.Remove(filepath.Join(m.rootPath, ".meta-"+id+".json"))
 		release()

@@ -29,23 +29,30 @@
 //! (CWE-532, CWE-117), a second confirmation for every choice that opens something (`opens`, NIST CM-7),
 //! linear-time regex (CWE-1333).
 //!
+//! The Connectivity page (ADR-026 phase 5) reads the NAT check and the connectivity agents' logs ([`connectivity`]).
+//!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
 pub mod admin;
 pub mod args;
+pub mod connectivity;
 pub mod control;
 pub mod current;
 pub mod experimental_control;
 pub mod federation;
+pub mod file_history;
 pub mod gwsettings;
 pub mod host;
 pub mod insight;
 pub mod issue;
 pub mod join;
 pub mod keys;
+pub mod network;
 pub mod node_local;
 pub mod observe;
 pub mod options;
+pub mod security;
+pub mod setup_info;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};

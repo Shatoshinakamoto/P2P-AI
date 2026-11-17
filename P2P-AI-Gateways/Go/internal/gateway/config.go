@@ -240,6 +240,10 @@ type Config struct {
 	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
 	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
 	MCPEndpoint bool
+	// MCPExec (GATEWAY_MCP_EXEC, default false; mcp_exec_approvals.go) lets MCP sessions opened with
+	// ?access=exec call sandbox tools (run_command, run_tests, ...), each call that runs caller-chosen
+	// code behind an approval of the session's key. Needs MCPEndpoint and Exec (admin or all).
+	MCPExec bool
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
 	// docs/features/context-pool.md) turns on the per-project context pool: builds, search and
 	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
@@ -285,6 +289,21 @@ type Config struct {
 	// described in logging.go. Neither ever logs prompts, keys or tokens.
 	LogFormat string
 	AccessLog bool
+	// Tracing (GATEWAY_TRACING: "off" default or "otlp") turns on OpenTelemetry request traces
+	// sent as OTLP/HTTP JSON to TracingEndpoint (GATEWAY_TRACING_ENDPOINT, base URL such as
+	// http://jaeger:4318; /v1/traces is appended). TracingSample (GATEWAY_TRACING_SAMPLE,
+	// 0..1, default 1) is the share of requests traced. TracingTrustParent
+	// (GATEWAY_TRACING_TRUST_PARENT, default false) honours a client's traceparent header.
+	// TracingServiceName (GATEWAY_TRACING_SERVICE_NAME, default p2p-ai-gateway).
+	// TracingHeaders (GATEWAY_TRACING_HEADERS or _FILE, secret: a hosted collector's
+	// credential) are sent with every export. Spans never hold prompts, keys or tokens
+	// (tracing.go).
+	Tracing            string
+	TracingEndpoint    string
+	TracingSample      float64
+	TracingTrustParent bool
+	TracingServiceName string
+	TracingHeaders     map[string]string
 	// PlanKeyFile (GATEWAY_PLAN_KEY_FILE, optional) turns on signing of execution plans for
 	// the distributed runtime (plan_sign.go). It holds a dedicated Ed25519 seed, created 0600
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
@@ -313,6 +332,17 @@ type Config struct {
 	// NetMaxTextBytes (GATEWAY_NET_MAX_TEXT_BYTES, default 65536, 4096-1048576) is the most page
 	// text one web_fetch returns; a caller's max_chars above it is lowered (CWE-770).
 	NetMaxTextBytes int
+	// NetSearchURL (GATEWAY_NET_SEARCH_URL, default empty) is the search provider of web_search
+	// (net_lookup.go): an https address with {query} as a query parameter, for example
+	// https://searx.example.org/search?q={query} or https://html.duckduckgo.com/html/?q={query}.
+	// Empty = web_search is not offered. SECURITY: the query leaves for that host; in agent runs
+	// the first call per run waits for the owner unless the host is on GATEWAY_NET_ALLOWED_HOSTS.
+	NetSearchURL string
+	// NetDocsURL (GATEWAY_NET_DOCS_URL, default empty) is the documentation service of docs_lookup:
+	// an https address with {library} (path or query) and optionally {topic} (query), for example
+	// https://context7.com/api/v1/{library}?type=txt&topic={topic}. Empty = docs_lookup is not
+	// offered. SECURITY: the library and topic leave for that host (same approval rule).
+	NetDocsURL string
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -459,6 +489,19 @@ type Config struct {
 	ReachRendezvous     string
 	ReachRendezvousHost string
 	ReachRendezvousMax  int
+	// ADR-030 phase A2 (2026-11-17, docs/features/gateway-universal-accounts.md): accept universal account
+	// tokens from the account services (homes) listed in GATEWAY_ACCOUNTS_HOMES. GATEWAY_ACCOUNTS_ACCEPT off
+	// (default) | on. GATEWAY_ACCOUNTS_KEY (secret, 32+ characters, or GATEWAY_ACCOUNTS_KEY_FILE) derives each
+	// account's own user key here, so caps, usage and projects work as for any key.
+	AccountsAccept string
+	AccountsHomes  []string
+	AccountsKey    string
+	// ADR-030 phase A2b (federation_hub_accounts.go): a federation hub announces the account service that
+	// runs beside it. GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME is that service as "https://host|<Ed25519 key>";
+	// GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY (secret, or _FILE) is the service's ACCOUNTS_HUB_KEY, used to
+	// list the hub's gateways there and read revocations. Both empty = off.
+	FederationHubAccountsHome string
+	FederationHubAccountsKey  string
 	// ADR-028 client side (2026-11-17, docs/features/discovery-client-access.md): list this gateway for users.
 	// GATEWAY_DISCOVERY_CLIENT_ACCESS off (default) | key (people ask the operator for a key) | signup (an open
 	// sign-up page). With key or signup the advert carries a signed client_access block: the API address, the sign-up
@@ -485,6 +528,7 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
+		Tracing: "off", TracingSample: 1, TracingServiceName: "p2p-ai-gateway",
 		AgentToolShortlist:      8,
 		EditLint:                true,
 		AgentWriteGuard:         true,
@@ -498,7 +542,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -562,7 +606,7 @@ func ConfigFromEnv(get func(string) string) (Config, error) {
 }
 
 // secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
-var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL"}
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL", "TRACING_HEADERS", "ACCOUNTS_KEY", "FEDERATION_HUB_ACCOUNTS_KEY"}
 
 // maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
 const maxSecretFileBytes = 4096
@@ -849,6 +893,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.MCPEndpoint = true
 	}
+	switch strings.ToLower(g("MCP_EXEC", "false")) {
+	case "1", "true", "yes", "on":
+		c.MCPExec = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
@@ -858,6 +906,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
 	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
+	c.NetSearchURL = strings.TrimSpace(g("NET_SEARCH_URL", ""))
+	c.NetDocsURL = strings.TrimSpace(g("NET_DOCS_URL", ""))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -893,6 +943,25 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.AccessLog = false
 	default:
 		return c, errors.New("GATEWAY_ACCESS_LOG must be true or false")
+	}
+	// Request tracing (tracing.go). Off unless GATEWAY_TRACING=otlp: opt-in.
+	c.Tracing = strings.ToLower(strings.TrimSpace(g("TRACING", "off")))
+	c.TracingEndpoint = strings.TrimSpace(g("TRACING_ENDPOINT", ""))
+	c.TracingSample = num("TRACING_SAMPLE", c.TracingSample)
+	c.TracingServiceName = strings.TrimSpace(g("TRACING_SERVICE_NAME", c.TracingServiceName))
+	switch strings.ToLower(strings.TrimSpace(g("TRACING_TRUST_PARENT", "false"))) {
+	case "1", "true", "yes", "on":
+		c.TracingTrustParent = true
+	case "0", "false", "no", "off":
+	default:
+		return c, errors.New("GATEWAY_TRACING_TRUST_PARENT must be true or false")
+	}
+	if h := g("TRACING_HEADERS", ""); h != "" {
+		hs, err := parseTracingHeaders(h)
+		if err != nil {
+			return c, err // SECURITY: the message never echoes the value (it may be a credential, CWE-532)
+		}
+		c.TracingHeaders = hs
 	}
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
@@ -979,6 +1048,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
 	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
 	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))
+	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
+	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
+	c.AccountsKey = g("ACCOUNTS_KEY", "")
+	c.FederationHubAccountsHome = strings.TrimSpace(g("FEDERATION_HUB_ACCOUNTS_HOME", ""))
+	c.FederationHubAccountsKey = g("FEDERATION_HUB_ACCOUNTS_KEY", "")
 	c.DiscoveryClientAccess = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_ACCESS", "off")))
 	c.DiscoveryClientAPIURL = strings.TrimSpace(g("DISCOVERY_CLIENT_API_URL", ""))
 	c.DiscoveryClientSignupURL = strings.TrimSpace(g("DISCOVERY_CLIENT_SIGNUP_URL", ""))
@@ -1034,6 +1108,8 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_DEFAULT_MIN_TRUST must be private, trusted or public")
 	case c.LogFormat != "" && validLogFormat(c.LogFormat) != nil:
 		return validLogFormat(c.LogFormat)
+	case c.validTracingConfig() != nil:
+		return c.validTracingConfig()
 	case len(c.Clusters) < 1 || len(c.Clusters) > 16:
 		return errors.New("cluster count must be 1..16")
 	case c.MaxBodyBytes < 1024:
@@ -1179,6 +1255,11 @@ func (c *Config) validateRules() error {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
 		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
 	}
+	if c.MCPExec && (!c.MCPEndpoint || c.Exec == "" || c.Exec == "off") {
+		// SECURITY: sandbox tools in MCP sessions only where the endpoint and the exec policy that
+		// governs them are on; fail closed at start-up (NIST CM-7, CWE-1188).
+		return errors.New("GATEWAY_MCP_EXEC needs GATEWAY_MCP_ENDPOINT and GATEWAY_EXEC (admin or all)")
+	}
 	if _, err := parseAdminAllow(c.AdminAllowCIDRs); err != nil {
 		return err
 	}
@@ -1199,6 +1280,9 @@ func (c *Config) validateRules() error {
 	if err := validNetConfig(c); err != nil {
 		return err
 	}
+	if err := validNetLookupConfig(c); err != nil {
+		return err
+	}
 	if err := validComposeConfig(c); err != nil {
 		return err
 	}
@@ -1212,6 +1296,12 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
+		return err
+	}
+	if err := validHubAccountsConfig(c); err != nil {
+		return err
+	}
+	if err := validAccountsConfig(c); err != nil {
 		return err
 	}
 	return c.validateRedis()

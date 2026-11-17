@@ -1,0 +1,51 @@
+# deploy/compose.punch-portmap.yml -- TEST ONLY overlay on deploy/compose.punch-test.yml: router port mapping (ADR-026
+# phase 4, docs/features/nat-traversal-design.md risk R9). Driven by scripts/punch_nat_e2e.py --scenario portmap
+# (docs/commands/punch-nat-e2e.md).
+#
+# router-a becomes a home router that speaks PCP and NAT-PMP: it runs miniupnpd (Alpine's signed package, nftables
+# backend, UPnP IGD off) on its LAN side only. NAT B is symmetric (the runner sets --random-fully), which defeats a
+# plain punch; the gateway agent asks router-a with --portmap auto to map its punch socket's UDP port, offers the
+# mapped address first, and the punch succeeds. When the agent stops, the mapping must be gone.
+#
+# Security (TEST ONLY): miniupnpd listens on the LAN interface only, secure_mode=yes (a client may map only to its own
+# address), UPnP IGD off, and its permission rules allow only ports 1024-65535 for the test LAN (deny all else). The
+# router's firewall still drops every unsolicited packet from the wan side except one that a mapping translated
+# (conntrack state DNAT). The base file's rules are kept; nothing is published on the host.
+services:
+  router-a:
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -eu
+        # The base file's NAT and firewall, plus one rule: accept from the wan only what a mapping translated (DNAT).
+        iptables -t nat -A POSTROUTING -s 10.81.1.0/24 -d 198.18.0.0/24 -j MASQUERADE
+        iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP
+        iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.1.0/24 -m conntrack --ctstate DNAT -j ACCEPT
+        iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP
+        # miniupnpd's own chains (its defaults: table inet filter). Made here rather than with nft_init.sh, whose
+        # forward chain has policy drop and would cut the test's other traffic.
+        nft add table inet filter
+        nft add chain inet filter forward '{ type filter hook forward priority 0; policy accept; }'
+        nft add chain inet filter miniupnpd
+        nft add rule inet filter forward jump miniupnpd
+        nft add chain inet filter prerouting '{ type nat hook prerouting priority -100; policy accept; }'
+        nft add chain inet filter postrouting '{ type nat hook postrouting priority 100; policy accept; }'
+        nft add chain inet filter prerouting_miniupnpd
+        nft add chain inet filter postrouting_miniupnpd
+        nft add rule inet filter prerouting jump prerouting_miniupnpd
+        nft add rule inet filter postrouting jump postrouting_miniupnpd
+        WAN=$$(ip -o -4 addr show | awk '$$4 ~ /^198\.18\.0\.21\// {print $$2}')
+        LAN=$$(ip -o -4 addr show | awk '$$4 ~ /^10\.81\.1\.2\// {print $$2}')
+        # ext_ip and ext_allow_private_ipv4: the test "internet" is the RFC 2544 range, which miniupnpd counts as
+        # reserved. secure_mode: a LAN host may map only to itself. Ports 1024-65535 for the test LAN only.
+        printf '%s\n' "ext_ifname=$$WAN" "ext_ip=198.18.0.21" "ext_allow_private_ipv4=yes" "listening_ip=$$LAN" \
+          "enable_pcp_pmp=yes" "enable_upnp=no" "secure_mode=yes" "system_uptime=yes" \
+          "min_lifetime=120" "max_lifetime=86400" "uuid=3f7c1f9e-6a5b-4c1e-9d2a-0b8e5f4a7c31" \
+          "allow 1024-65535 10.81.1.0/24 1024-65535" "deny 0-65535 0.0.0.0/0 0-65535" > /run/miniupnpd.conf
+        exec miniupnpd -d -f /run/miniupnpd.conf
+
+  # The gateway agent asks its router (the default route, read from /proc/net/route) for a mapping.
+  agent-a:
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/key/gw.key", "--ca", "/t/relay.pem",
+              "--forward", "8090=127.0.0.1:9000", "--portmap", "auto"]

@@ -1,0 +1,42 @@
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.014s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	0.005s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.015s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.009s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.006s [no tests to run]
+=== RUN   TestSwitchCandidatesUseHistory
+--- PASS: TestSwitchCandidatesUseHistory (0.00s)
+=== RUN   TestHistoryLineCounts
+--- PASS: TestHistoryLineCounts (0.00s)
+=== RUN   TestHistoryToolChanges
+--- PASS: TestHistoryToolChanges (0.00s)
+=== RUN   TestHistoryFileBoundsLinksAndDrop
+--- PASS: TestHistoryFileBoundsLinksAndDrop (0.06s)
+=== RUN   TestFileHistoryThroughToolsAndStatusRoute
+--- PASS: TestFileHistoryThroughToolsAndStatusRoute (0.24s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.310s
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	0.010s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	0.011s [no tests to run]
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	0.006s [no tests to run]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.008s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	0.971s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.016s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.031s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.711s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.482s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	14.369s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.370s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	2.958s

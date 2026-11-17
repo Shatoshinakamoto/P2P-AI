@@ -1,0 +1,53 @@
+Internal ctest changing into directory: /tmp/claude-0/build-vk
+Test project /tmp/claude-0/build-vk
+      Start  1: runtime_unit
+      Start  2: integration
+ 1/19 Test  #1: runtime_unit .....................   Passed    0.15 sec
+      Start  3: backend_selection
+ 2/19 Test  #3: backend_selection ................   Passed    0.03 sec
+      Start  4: gguf_inference_boundaries
+ 3/19 Test  #2: integration ......................   Passed    0.37 sec
+      Start  5: gpu_option_configure
+ 4/19 Test  #5: gpu_option_configure .............   Passed    0.94 sec
+      Start  6: sharded_inference
+ 5/19 Test  #4: gguf_inference_boundaries ........***Failed    2.72 sec
+llama enabled=1 version=v0.8.0
+FAIL /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/tests/test_inference.cpp:134  r.error().code == ErrorCode::DeviceInvalid || r.error().code == ErrorCode::InvalidTransition
+SMOKE backend=cpu device=cpu arch=qwen2 prompt_tokens=5 generated=16 text=[ Paris, and it is the capital of Europe. It is the capital of the]
+59 passed, 1 failed
+
+      Start  7: smoke_two_stage
+ 6/19 Test  #7: smoke_two_stage ..................   Passed    0.00 sec
+      Start  8: mtls_loopback
+ 7/19 Test  #8: mtls_loopback ....................   Passed    4.46 sec
+      Start  9: stage_worker_usage
+ 8/19 Test  #9: stage_worker_usage ...............   Passed    0.00 sec
+      Start 10: stage_head_usage
+ 9/19 Test #10: stage_head_usage .................   Passed    0.01 sec
+      Start 11: stage_head_no_argv_prompt
+10/19 Test #11: stage_head_no_argv_prompt ........   Passed    0.00 sec
+      Start 12: stage_worker_print_public_key
+11/19 Test #12: stage_worker_print_public_key ....   Passed    0.02 sec
+      Start 13: interop_python
+12/19 Test #13: interop_python ...................   Passed    0.04 sec
+      Start 14: fuzz_plan
+13/19 Test #14: fuzz_plan ........................   Passed    0.01 sec
+      Start 15: fuzz_frame
+14/19 Test #15: fuzz_frame .......................   Passed    0.01 sec
+      Start 16: fuzz_messages
+15/19 Test #16: fuzz_messages ....................   Passed    0.01 sec
+      Start 17: fuzz_gguf
+16/19 Test #17: fuzz_gguf ........................   Passed    2.09 sec
+      Start 18: fuzz_decompress
+17/19 Test #18: fuzz_decompress ..................   Passed    0.59 sec
+      Start 19: fuzz_text
+18/19 Test #19: fuzz_text ........................   Passed    0.50 sec
+19/19 Test  #6: sharded_inference ................   Passed   51.23 sec
+
+95% tests passed, 1 tests failed out of 19
+
+Total Test time (real) =  52.55 sec
+
+The following tests FAILED:
+	  4 - gguf_inference_boundaries (Failed)
+Errors while running CTest

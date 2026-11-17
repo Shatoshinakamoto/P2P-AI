@@ -412,6 +412,9 @@ func runNetTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if c.tool.Name == webBrowseTool.Name {
 		return runBrowseTool(a, c)
 	}
+	if c.tool.Name == webSearchTool.Name || c.tool.Name == docsLookupTool.Name {
+		return runLookupTool(a, c) // net_lookup.go: a web_fetch of the operator's template
+	}
 	// SECURITY: allow-list of argument names, then typed checks (CWE-20).
 	names := make([]string, 0, len(c.args))
 	for k := range c.args {

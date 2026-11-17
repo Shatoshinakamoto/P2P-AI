@@ -24,10 +24,11 @@ import os
 import secrets
 import threading
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval, workspace
+from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -44,7 +45,8 @@ MAX_WAIT_MS = 10000
 
 
 # Project-copy commands (NODE-SPEC 3.4) this node answers when workspace_root is set.
-WORKSPACE_COMMANDS = ("workspace_materialize", "workspace_drop", "workspace_prune")
+WORKSPACE_COMMANDS = ("workspace_materialize", "workspace_drop", "workspace_prune", "workspace_delta",
+                      "workspace_tool")
 
 
 def wait_ms(interval_s):
@@ -60,7 +62,13 @@ class Node:
         self.ident = crypto.Identity.load_or_create(cfg["identity_key_file"])
         self.ollama = ollama or OllamaClient(cfg["ollama_url"], allow_remote=cfg["ollama_allow_remote"])
         # gateway_dial: a loopback forwarder (p2preach dial) for a gateway behind NAT; TLS stays end to end (config.py).
-        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None)
+        dial = parse_dial(cfg["gateway_dial"]) if cfg.get("gateway_dial") else None
+        # reach.relays: the same forwarder in-process (reach.py, ADR-026 phase 2b), so no p2preach binary is needed.
+        # SECURITY: loopback only, fixed gateway id and port; TLS to the gateway is still end to end (CWE-441, CWE-295).
+        self.reach = reach.RelayForwarder.from_config(cfg["gateway_url"], cfg.get("reach") or {})
+        if self.reach is not None:
+            dial = self.reach.start()
+        self.gw = Http(cfg["gateway_url"], cfg["tls"], dial=dial)
         self.verifier = crypto.EnvelopeVerifier(cfg["gateway_id"], bytes.fromhex(cfg["gateway_public_key_hex"]))
         self.token = None
         # Sent only on hello; never logged (CWE-532).
@@ -76,6 +84,17 @@ class Node:
         # Project copies (workspace.py, NODE-SPEC 3.4): only with workspace_root set (off by default, NIST CM-7).
         self.workspaces = (workspace.Manager(cfg["workspace_root"], cfg["workspace_max_bytes"])
                            if cfg.get("workspace_root") else None)
+        # Workspace tools (toolhost.py, tools_v1): the pinned fs-workspace toolkit under Node.js, only with
+        # mcp_host.enabled and project copies on. A failure to start raises, so the node does not start with tools
+        # silently missing (as the Go node); an embedding app checks for Node.js first.
+        self.tools = None
+        self._tools_up = False
+        mh = toolhost.validate(cfg.get("mcp_host"))
+        if mh["enabled"] and self.workspaces is not None:
+            wm = self.workspaces
+            self.tools = toolhost.ToolHost(mh, wm.root, {"max_file_bytes": wm.max_file,
+                                                         "max_workspace_bytes": wm.max_copy,
+                                                         "max_entries": wm.max_files})
         self._sandbox_up = False
         self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
@@ -225,6 +244,11 @@ class Node:
         if self.workspaces is not None:
             # NODE-SPEC 3.4: the gateway sends workspace_* commands only to a node that lists them here.
             caps["workspace"] = self.workspaces.caps()
+            # tools_v1 is listed only while the toolkit runs, so the gateway stops sending workspace_tool at once.
+            self._tools_up = self.tools is not None and self.tools.ready()
+            if self._tools_up:
+                caps["workspace"]["features"].append(toolhost.FEATURE)
+                caps["workspace"]["tools"] = self.tools.describe()
         sb = self.sandbox.info() if self.sandbox is not None else None
         if sb is not None:
             # The runner's own limits and platform record: the gateway routes run_job by these. This node downloads
@@ -251,6 +275,15 @@ class Node:
                 self._authed("/v1/node/capabilities", self.capabilities())
             except Exception as e:  # best effort; retried at the next check
                 log.warning("capabilities refresh failed: %s", e)
+
+    def refresh_tools(self):
+        """Re-send capabilities when the toolkit has stopped or come back since they were last sent."""
+        if self.tools is None or self.tools.ready() == self._tools_up:
+            return
+        try:
+            self._authed("/v1/node/capabilities", self.capabilities())
+        except Exception as e:  # best effort; retried at the next heartbeat
+            log.warning("capabilities refresh failed: %s", e)
 
     def recommended(self):
         return select_models(self.hw, DEFAULT_CATALOG, self.cfg["max_loaded_models"])
@@ -525,11 +558,11 @@ class Node:
         return workspace.parse_snapshot_ref(raw)
 
     def handle_workspace(self, cmd, ctype, body):
-        """Run one verified workspace_materialize, workspace_drop or workspace_prune (NODE-SPEC 3.4).
+        """Run one verified workspace_materialize, _drop, _prune, _delta or _tool command (NODE-SPEC 3.4).
 
         Security: policy op WORKSPACE first: refused when the node is DISABLED or the origin is not served by its
         mode, as for run_inference, because a copy holds the same kind of user data as a prompt (NIST AC-3). A
-        materialize downloads, so it runs in the background; drop and prune run at once, so a prune finishes before
+        materialize downloads and a delta uploads, so they run in the background; drop and prune run at once, so a prune finishes before
         any later command of the same heartbeat. Errors carry fixed codes and texts only (CWE-209).
         """
         cid = str(cmd.get("command_id", ""))
@@ -551,14 +584,23 @@ class Node:
                 log.exception("%s failed", ctype)
                 self._result(cid, False, "internal", "workspace command failed")
             else:
-                self._result(cid, True, result=res)
+                # The result fields go at the top level of the command result, next to command_id and ok, as the Go
+                # node sends them and the Go gateway reads them (checkSyncResult). Fixed 2026-11-17: they were
+                # nested under "result", so a real gateway refused every copy as manifest_mismatch.
+                self._result(cid, True, **res)
 
-        if ctype == "workspace_materialize":
+        if ctype in ("workspace_materialize", "workspace_delta", "workspace_tool"):
             if self.stop.is_set():
                 self._result(cid, False, "unavailable", "shutting down")
                 return
-            threading.Thread(target=run, args=(lambda: self.workspaces.materialize(body, self._fetch_file, self.stop),),
-                             name="workspace-sync", daemon=True).start()
+            if ctype == "workspace_materialize":
+                work = lambda: self.workspaces.materialize(body, self._fetch_file, self.stop)  # noqa: E731
+            elif ctype == "workspace_delta":
+                work = lambda: self.workspaces.delta(body, self._upload_file, self.stop)  # noqa: E731
+            else:
+                # A tool call may take up to call_timeout_s: in the background too, bounded by max_concurrent.
+                work = lambda: toolhost.run_workspace_tool(self.tools, self.workspaces, body, self.stop)  # noqa: E731
+            threading.Thread(target=run, args=(work,), name="workspace-sync", daemon=True).start()
         elif ctype == "workspace_drop":
             run(lambda: self.workspaces.drop(body))
         else:
@@ -579,6 +621,25 @@ class Node:
         if status == 401:
             self.registered = False
         return status, data, wait
+
+    def _upload_file(self, path, data, sha256, grant, timeout):
+        """Send one changed file of a delta to the gateway's ``POST /v1/node/files``: ``(status, body, retry_after)``.
+
+        Security: the session token and the grant go in headers to the configured gateway only, never in a URL or a
+        log; the path is percent-encoded (it was validated as a portable relative path); the gateway hashes what it
+        receives against ``X-Content-SHA256`` (CWE-345). A 401 makes the node register again.
+        """
+        hdr = dict(self._auth_headers())
+        hdr["X-P2P-Grant"] = grant
+        hdr["X-Content-SHA256"] = sha256
+        hdr["X-P2P-Path"] = urllib.parse.quote(path, safe="")
+        try:
+            status, answer, wait = self.gw.upload("/v1/node/files", hdr, data, timeout)
+        except http.client.HTTPException as e:  # a broken answer counts as an unreachable gateway
+            raise OSError("gateway answer unreadable") from e
+        if status == 401:
+            self.registered = False
+        return status, answer, wait
 
     def handle_cancel_run(self, env, cmd):
         """Forward a verified cancel_run to the runner in the background; reports {"cancelled": bool}.
@@ -911,6 +972,7 @@ class Node:
             if self.cfg["auto_load"]:
                 self.auto_load()
             self.refresh_sandbox()
+            self.refresh_tools()
             self._last_housekeeping = time.monotonic()
         body = {"status": self.worker_status()}
         if wait > 0:
@@ -992,6 +1054,8 @@ class Node:
                 continue
             self.stop.wait(max(0.0, interval - elapsed))
         self.drained = self._drain()
+        if self.reach is not None:
+            self.reach.stop()  # no new relayed connections after shutdown
         return 0
 
     def shutdown(self):
@@ -1008,6 +1072,8 @@ class Node:
         self.executor.shutdown()
         idle = self.executor.wait_idle(lifecycle.SHUTDOWN_GRACE_S)
         # A running pull stops at its next progress line and answers unavailable; same bound for the model worker.
+        if self.tools is not None:
+            self.tools.close()  # stops the toolkit child and removes its private folder
         if not self.wait_model_idle(lifecycle.SHUTDOWN_GRACE_S):
             log.warning("shutdown: a model load is still running, abandoning it")
         self.pool.shutdown(wait=False)

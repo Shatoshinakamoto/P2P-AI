@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "037818f67eadfb62db62878ac6118f1a40be265c489657cb3166a663fa192c8c",
+   "size": 2087
+  },
+  "command.txt": {
+   "sha256": "1a8db26c048306335196760ef5c6dc25fbe547fa16e19778c7c77108eed2e6cb",
+   "size": 250
+  },
+  "environment.md": {
+   "sha256": "0d3997b3ec9316c4ad8824648a1e9d242bbb892cf6c51d1a4ad8955414feea2e",
+   "size": 196
+  },
+  "logs/LastTest.log": {
+   "sha256": "0e8c0b177a7b63fc9528a3f6bf58be804f997c063b9b367dde2e925850f28c7a",
+   "size": 14444
+  },
+  "logs/output.log": {
+   "sha256": "1936dd82b56bbb3770f6fd4b27cc98f01fa9932f6a8f507da73468c782a528ef",
+   "size": 2294
+  },
+  "results/summary.txt": {
+   "sha256": "6cfb4a3f0952c714bf2d604080ac5887149fe775b92a47e2ba3317faef3f4229",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "794fd4954acc6d47c2f07ea1970a40441595ec2efb7201e0d964a2c494168249",
+  "run_id": "2026-11-17_091006Z_sharded_8639108"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "",
+  "commit": "86391084e625b5b4e3fba7efd3d7f0e2a5c68085",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:10:53Z",
+  "dirty": false,
+  "duration_s": 63.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091053Z_sharded_8639108",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S1 re-run: C++ runtime ctest, Vulkan build, both stages on Vulkan (llvmpipe software driver), plus whole-model Vulkan sm",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

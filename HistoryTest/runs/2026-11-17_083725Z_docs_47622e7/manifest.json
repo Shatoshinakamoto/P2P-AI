@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "29b680e880c65892b44d03e9c42fed48378cd8dbc8eb5b97b89856dbb091531b",
+   "size": 1606
+  },
+  "command.txt": {
+   "sha256": "668845483c850255d9a80a376cf4ec251a7c38b0c25483b06dd7e457afc66fce",
+   "size": 288
+  },
+  "environment.md": {
+   "sha256": "4e272f1d318a8bd154380fface46c953576a3c9e9fc402d6b540095846466fbb",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "1a9bc08fc44ba3cdccbfa38709144eef540b59fdadbd1b92a60c72519bbfb573",
+   "size": 30
+  },
+  "results/summary.txt": {
+   "sha256": "29a238ac8f2bacd4469c31c6160bb74ae423483e7be3b82f926eb25796da55eb",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "47622e7bd880f7b5a63246563a27a14457085f87",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:37:25Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_083725Z_docs_47622e7",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Link check of the universal accounts design docs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

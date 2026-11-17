@@ -1,0 +1,612 @@
+//! connectivity -- the desktop app's Connectivity page (ADR-026 phase 5, docs/features/nat-traversal-design.md section
+//! 4.9): "can others reach me?" and what this setup's connectivity agents are doing.
+//!
+//! Purpose: a volunteer or operator sees, without a terminal, whether this computer's network lets hole punching work
+//! (the agent's NAT check), which relays and rendezvous services the setup uses, and the state the agents report in
+//! their logs: the relay tunnel, the rendezvous registrations, punches, direct (QUIC) and relayed connections, router
+//! mapping. Read-only: nothing here changes the setup.
+//!
+//! | Call | Source |
+//! |---|---|
+//! | [`reach_setup`] | `.env` of the setup folder (`P2P_REACH_*`, `P2P_RELAY_REACH_*`) |
+//! | [`natcheck_args`] | builds `docker run ... p2p-ai/reach natcheck --json` (run by the Tauri shell) |
+//! | [`parse_natcheck`] | that command's JSON |
+//! | [`agent_status`] | `docker compose logs --timestamps` of `reach-agent` (gateway) or `gateway-relay` (node) |
+//!
+//! Inputs and trust boundaries: `.env` is the operator's own file but is still parsed through allow-lists (URLs,
+//! image names), because its values become arguments (CWE-20, CWE-88). The natcheck JSON and the agents' logs come
+//! from our own images, but every string is cut and cleaned before the webview sees it (CWE-117, CWE-400), and
+//! address-like text in error messages is masked (CWE-359, CWE-532).
+//! Security: the NAT check runs our image only, never pulled (`--pull never`, NIST SA-12), as its non-root user,
+//! read-only, with no capabilities and small limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28); the public STUN servers
+//! are asked only when the person ticks the box (decision Q2: those operators see the address, CWE-359). The public
+//! address is passed to the view, which shows it only on a click.
+//! Dependencies: serde, serde_json and regex (already in the crate).
+
+use crate::observe::clean;
+use regex::Regex;
+use serde::Serialize;
+use serde_json::Value;
+use std::sync::OnceLock;
+
+/// The image used when `.env` names none (the same default as `compose.reach-gateway.yml`).
+pub const DEFAULT_REACH_IMAGE: &str = "p2p-ai/reach:dev";
+/// Most STUN servers passed to the NAT check (`p2preach natcheck` takes at most 8).
+const MAX_STUN: usize = 4;
+/// Most log lines read for the status (the shell asks for this many). SECURITY: bounded work (CWE-400).
+pub const LOG_LINES: u32 = 2000;
+
+/// The connectivity choices of this setup, from `.env`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ReachSetup {
+    /// The gateway side's relay (`P2P_REACH_RELAY`): its tunnel holder is the `reach-agent` container.
+    pub gateway_relay: String,
+    /// The gateway side's rendezvous services (`P2P_REACH_RENDEZVOUS`).
+    pub gateway_rendezvous: Vec<String>,
+    /// The relay name nodes dial (`P2P_REACH_NAME`), shown so the operator can match it with join files.
+    pub reach_name: String,
+    /// The node side's relays to its gateway (`P2P_RELAY_REACH_RELAYS`): the `gateway-relay` container uses them.
+    pub node_relays: Vec<String>,
+    /// The node side's rendezvous services (`P2P_RELAY_REACH_RENDEZVOUS`).
+    pub node_rendezvous: Vec<String>,
+    /// The reach image (`P2P_REACH_IMAGE`, else [`DEFAULT_REACH_IMAGE`]); only a plain image reference is kept.
+    pub image: String,
+}
+
+/// The last value of `key=` in `env` (later lines win, as in Compose), without quotes.
+fn env_value<'a>(env: &'a str, key: &str) -> Option<&'a str> {
+    let prefix = format!("{key}=");
+    env.lines()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix(prefix.as_str()))
+        .map(|v| v.trim().trim_matches('"'))
+}
+
+fn url_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    // https://host[:port][/], host lower-case letters, digits, dots and dashes (the rule setup.sh applies).
+    RE.get_or_init(|| Regex::new(r"^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*)(:([0-9]{1,5}))?/?$").unwrap())
+}
+
+/// A list of https URLs (comma or space separated); anything else is dropped. SECURITY: allow-list (CWE-20).
+fn url_list(v: Option<&str>) -> Vec<String> {
+    v.unwrap_or("")
+        .split([',', ' '])
+        .map(str::trim)
+        .filter(|u| !u.is_empty() && u.len() <= 260 && url_re().is_match(u))
+        .take(4)
+        .map(str::to_string)
+        .collect()
+}
+
+/// A plain image reference (`name[:tag]` or `name@sha256:...`), at most 200 characters, not starting with '-'.
+/// SECURITY: it becomes one `docker run` argument, so it must never read as an option (CWE-88).
+pub fn image_ok(s: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"^[a-z0-9][a-z0-9._/-]{0,150}(:[A-Za-z0-9._-]{1,64})?(@sha256:[0-9a-f]{64})?$")
+            .unwrap()
+    });
+    s.len() <= 200 && re.is_match(s)
+}
+
+/// Reads this setup's connectivity choices from `.env`.
+pub fn reach_setup(env: &str) -> ReachSetup {
+    let image = env_value(env, "P2P_REACH_IMAGE")
+        .filter(|i| image_ok(i))
+        .unwrap_or(DEFAULT_REACH_IMAGE)
+        .to_string();
+    let name = env_value(env, "P2P_REACH_NAME").unwrap_or("");
+    let name_ok = name.len() <= 80
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '.' || c == '-');
+    ReachSetup {
+        gateway_relay: url_list(env_value(env, "P2P_REACH_RELAY"))
+            .into_iter()
+            .next()
+            .unwrap_or_default(),
+        gateway_rendezvous: url_list(env_value(env, "P2P_REACH_RENDEZVOUS")),
+        reach_name: if name_ok {
+            name.to_string()
+        } else {
+            String::new()
+        },
+        node_relays: url_list(env_value(env, "P2P_RELAY_REACH_RELAYS")),
+        node_rendezvous: url_list(env_value(env, "P2P_RELAY_REACH_RENDEZVOUS")),
+        image,
+    }
+}
+
+/// The STUN servers of a setup: every relay also answers STUN on its own port over UDP (`p2preach relay --stun`), so
+/// each relay URL becomes `host:port` (443 when the URL gives none). At most [`MAX_STUN`], no duplicates.
+pub fn stun_servers(s: &ReachSetup) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for u in std::iter::once(&s.gateway_relay).chain(s.node_relays.iter()) {
+        if let Some(c) = url_re().captures(u) {
+            let port = c.get(6).map(|m| m.as_str()).unwrap_or("443");
+            let hp = format!("{}:{}", &c[1], port);
+            if !out.contains(&hp) && out.len() < MAX_STUN {
+                out.push(hp);
+            }
+        }
+    }
+    out
+}
+
+/// The `docker` arguments of one NAT check with `image`. `public` adds Google's and Cloudflare's STUN servers.
+///
+/// Security: fixed options around two checked values; `--pull never` so only an image this setup already has runs
+/// (NIST SA-12); non-root, read-only, no capabilities, no new privileges, memory and process limits (CIS Docker 5.3,
+/// 5.10, 5.12, 5.25, 5.28). Every server passed the URL allow-list first (CWE-88).
+pub fn natcheck_args(servers: &[String], public: bool, image: &str) -> Result<Vec<String>, String> {
+    if !image_ok(image) {
+        return Err("the reach image name in .env is not a plain image reference".into());
+    }
+    if servers.is_empty() && !public {
+        return Err("this setup has no relay to ask; tick \"Also ask public STUN servers\" or set up a relay".into());
+    }
+    let mut a: Vec<String> = [
+        "run",
+        "--rm",
+        "--pull",
+        "never",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges:true",
+        "--user",
+        "10008:10008",
+        "--memory",
+        "64m",
+        "--pids-limit",
+        "32",
+        image,
+        "natcheck",
+        "--json",
+        "--timeout",
+        "5s",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    if !servers.is_empty() {
+        a.push("--stun".into());
+        a.push(servers.join(","));
+    }
+    if public {
+        a.push("--use-public-stun".into());
+    }
+    Ok(a)
+}
+
+/// One STUN server's answer in the NAT check.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct ServerAnswer {
+    pub server: String,
+    pub answered: bool,
+    pub rtt_ms: i64,
+    pub error: String,
+}
+
+/// One IP family's NAT check.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct FamilyReport {
+    /// `open`, `cone`, `symmetric`, `unknown` or `no_udp` (anything else becomes `unknown`).
+    pub nat: String,
+    /// The public address and port the servers saw. Personal data: the view shows it only on a click (CWE-359).
+    pub mapped: String,
+    pub servers: Vec<ServerAnswer>,
+    /// One sentence for the person: what this means for connections.
+    pub meaning: String,
+}
+
+/// The NAT check for IPv4 and IPv6.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct NatReport {
+    pub ipv4: FamilyReport,
+    pub ipv6: FamilyReport,
+}
+
+fn meaning(nat: &str) -> &'static str {
+    match nat {
+        "open" => "No address translation: others can reach this computer directly once its firewall allows it.",
+        "cone" => "Hole punching works: connections can go direct without a forwarded port.",
+        "symmetric" => "This NAT gives every destination a new port: direct paths need the other side to be easy to reach, otherwise the relay carries the traffic.",
+        "no_udp" => "No STUN server answered over UDP: UDP may be blocked, so connections use a relay.",
+        _ => "Only one server answered, so cone and symmetric cannot be told apart; add a second relay or ask the public servers.",
+    }
+}
+
+fn family(v: Option<&Value>) -> FamilyReport {
+    let Some(v) = v else {
+        return FamilyReport {
+            nat: "no_udp".into(),
+            meaning: meaning("no_udp").into(),
+            ..Default::default()
+        };
+    };
+    let nat = match v.get("nat").and_then(Value::as_str) {
+        Some(n @ ("open" | "cone" | "symmetric" | "unknown" | "no_udp")) => n.to_string(),
+        _ => "unknown".into(),
+    };
+    let servers = v
+        .get("servers")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .take(16)
+                .map(|s| ServerAnswer {
+                    server: clean(s.get("server").and_then(Value::as_str).unwrap_or(""), 120),
+                    answered: s
+                        .get("mapped")
+                        .and_then(Value::as_str)
+                        .is_some_and(|m| !m.is_empty()),
+                    rtt_ms: s
+                        .get("rtt_ms")
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                        .clamp(0, 600_000),
+                    error: mask_addrs(&clean(
+                        s.get("error").and_then(Value::as_str).unwrap_or(""),
+                        200,
+                    )),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    FamilyReport {
+        meaning: meaning(&nat).into(),
+        nat,
+        mapped: clean(v.get("mapped").and_then(Value::as_str).unwrap_or(""), 60),
+        servers,
+    }
+}
+
+/// Reads `p2preach natcheck --json` (`{"ipv4": Report, "ipv6": Report}`). Not that JSON: one plain error (CWE-209).
+pub fn parse_natcheck(out: &str) -> Result<NatReport, String> {
+    // natcheck prints indented JSON; it starts at the first line that begins with '{'. Anything Docker printed before
+    // it (a pull notice) is ignored. SECURITY: bounded input (CWE-400).
+    let start = out
+        .match_indices('\n')
+        .map(|(i, _)| i + 1)
+        .chain(std::iter::once(0))
+        .filter(|&i| out[i..].starts_with('{'))
+        .min()
+        .ok_or_else(|| "the NAT check gave no readable answer".to_string())?;
+    let body = &out[start..out.len().min(start + 64 * 1024)];
+    let v: Value = serde_json::from_str(body)
+        .map_err(|_| "the NAT check gave no readable answer".to_string())?;
+    if !v.is_object() || (v.get("ipv4").is_none() && v.get("ipv6").is_none()) {
+        return Err("the NAT check gave no readable answer".into());
+    }
+    Ok(NatReport {
+        ipv4: family(v.get("ipv4")),
+        ipv6: family(v.get("ipv6")),
+    })
+}
+
+/// Replaces IPv4 addresses (with an optional port) and bracketed IPv6 addresses in `s` with `<address>`.
+/// SECURITY: error text from the network may carry addresses; the page shows it without them (CWE-359, CWE-532).
+pub fn mask_addrs(s: &str) -> String {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"\b\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?\b|\[[0-9A-Fa-f:.]{2,45}\](:\d{1,5})?")
+            .unwrap()
+    });
+    re.replace_all(s, "<address>").into_owned()
+}
+
+/// One event in an agent's log: when, whether it went well, and the agent's own short reason.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Event {
+    /// The log timestamp (RFC 3339 from `docker compose logs --timestamps`), or empty.
+    pub at: String,
+    pub ok: bool,
+    /// The outcome or error text, masked and cut.
+    pub detail: String,
+}
+
+/// One rendezvous registration's latest state (the agent numbers them 1 to 4, never names them in logs).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct RendezvousState {
+    pub n: u32,
+    pub last: Event,
+}
+
+/// What a connectivity agent's log says, read from its newest lines.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct AgentStatus {
+    /// Reach lines found (0: no agent output yet, or not a reach agent).
+    pub lines: u32,
+    /// Gateway agent: the latest relay registration (`ok`) or session end (not ok).
+    pub relay: Option<Event>,
+    pub rendezvous: Vec<RendezvousState>,
+    /// Gateway agent: punch answers given / refused or failed; node side: punches that worked / failed.
+    pub punch_ok: u32,
+    pub punch_failed: u32,
+    pub last_punch: Option<Event>,
+    /// Connections carried: over the direct QUIC path, and through the relay.
+    pub direct: u32,
+    pub relayed: u32,
+    /// Router mapping (phase 4), when the agent uses it.
+    pub portmap: Option<Event>,
+    /// Node side: the path new connections take now, `quic` or `relay` (empty: unknown).
+    pub path: String,
+}
+
+/// The value of `key=` in a log line: a bare word, or a Go-quoted string (`err="..."`), at most 200 characters.
+fn field(line: &str, key: &str) -> Option<String> {
+    let pat = format!(" {key}=");
+    let i = line.find(pat.as_str())? + pat.len();
+    let rest = &line[i..];
+    let v = if let Some(q) = rest.strip_prefix('"') {
+        // Up to the next unescaped quote.
+        let mut out = String::new();
+        let mut esc = false;
+        for c in q.chars() {
+            if esc {
+                out.push(c);
+                esc = false;
+            } else if c == '\\' {
+                esc = true;
+            } else if c == '"' {
+                break;
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    } else {
+        rest.split_whitespace().next().unwrap_or("").to_string()
+    };
+    Some(mask_addrs(&clean(&v, 200)))
+}
+
+/// Reads an agent's log (`docker compose logs --no-color --timestamps`) into its current state. Lines that are not
+/// the agent's own `reach ...` lines are ignored. Later lines win.
+pub fn agent_status(log: &str) -> AgentStatus {
+    let mut st = AgentStatus::default();
+    for raw in log.lines().take(LOG_LINES as usize * 2) {
+        // "service-1  | 2026-11-17T08:29:58.1Z 2026/11/17 08:29:58 reach tunnel kind=register ..."
+        let line = raw.split_once(" | ").map(|(_, r)| r).unwrap_or(raw);
+        let at = line
+            .split_whitespace()
+            .next()
+            .filter(|t| t.len() >= 20 && t.as_bytes().get(4) == Some(&b'-') && t.contains('T'))
+            .map(|t| clean(t, 40))
+            .unwrap_or_default();
+        let Some(i) = line
+            .find(" reach ")
+            .or_else(|| line.find(" p2preach dial "))
+        else {
+            continue;
+        };
+        let body = &line[i..];
+        let what: Vec<&str> = body.split_whitespace().take(2).collect();
+        let kind = field(body, "kind").unwrap_or_default();
+        let outcome = field(body, "outcome").unwrap_or_default();
+        let ok = outcome == "ok";
+        let ev = |detail: String| Event {
+            at: at.clone(),
+            ok,
+            detail,
+        };
+        st.lines += 1;
+        match (what.get(1).copied().unwrap_or(""), kind.as_str()) {
+            ("tunnel", "register") => st.relay = Some(ev("connected to the relay".into())),
+            ("tunnel", "session") => {
+                let err = field(body, "err").unwrap_or_default();
+                st.relay = Some(Event {
+                    at: at.clone(),
+                    ok: false,
+                    detail: format!("relay session ended: {err}"),
+                });
+            }
+            ("tunnel", "connect") if ok => st.relayed += 1,
+            ("quic", "stream") if ok => st.direct += 1,
+            ("punch", "answer") => {
+                if ok {
+                    st.punch_ok += 1
+                } else {
+                    st.punch_failed += 1
+                }
+                st.last_punch = Some(ev(if ok {
+                    "answered".into()
+                } else {
+                    outcome.clone()
+                }));
+            }
+            ("punch", "start") => {
+                st.last_punch = Some(Event {
+                    at: at.clone(),
+                    ok: false,
+                    detail: "the direct path could not start (relay only)".into(),
+                })
+            }
+            ("dial", "punch") => {
+                if ok {
+                    st.punch_ok += 1;
+                    st.path = "quic".into()
+                } else {
+                    st.punch_failed += 1
+                }
+                st.last_punch = Some(ev(if ok {
+                    "direct path up".into()
+                } else {
+                    field(body, "err").unwrap_or(outcome.clone())
+                }));
+            }
+            ("dial", "path") => st.path = field(body, "path").unwrap_or_default(),
+            ("rendezvous", "register") => {
+                let n: u32 = field(body, "n")
+                    .and_then(|x| x.parse().ok())
+                    .filter(|n| (1..=4).contains(n))
+                    .unwrap_or(0);
+                if n > 0 {
+                    let e = ev(if ok {
+                        "registered".into()
+                    } else {
+                        "registration failed; retrying".into()
+                    });
+                    match st.rendezvous.iter_mut().find(|r| r.n == n) {
+                        Some(r) => r.last = e,
+                        None => st.rendezvous.push(RendezvousState { n, last: e }),
+                    }
+                }
+            }
+            ("portmap", "map") => {
+                st.portmap = Some(ev(if ok {
+                    format!("mapped with {}", field(body, "proto").unwrap_or_default())
+                } else {
+                    field(body, "err").unwrap_or(outcome.clone())
+                }))
+            }
+            ("portmap", "delete") => {
+                st.portmap = Some(Event {
+                    at: at.clone(),
+                    ok: false,
+                    detail: "mapping removed".into(),
+                })
+            }
+            _ => {
+                // "p2preach dial outcome=ok path=quic" (the standalone dialer): count the path of each connection.
+                if what.first() == Some(&"p2preach") && ok {
+                    match field(body, "path").as_deref() {
+                        Some("quic") => {
+                            st.direct += 1;
+                            st.path = "quic".into()
+                        }
+                        Some("relay") => st.relayed += 1,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    st.rendezvous.sort_by_key(|r| r.n);
+    st
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn setup_reads_only_allowed_values() {
+        let env = "P2P_REACH_RELAY=https://relay.example.org:8443/\nP2P_REACH_RENDEZVOUS=https://rv.example.org/,http://bad.example.org/\n\
+                   P2P_RELAY_REACH_RELAYS=https://a.example.org/ https://-bad/\nP2P_REACH_IMAGE=--privileged\nP2P_REACH_NAME=abc.reach.p2p-ai.invalid\n";
+        let s = reach_setup(env);
+        assert_eq!(s.gateway_relay, "https://relay.example.org:8443/");
+        assert_eq!(s.gateway_rendezvous, vec!["https://rv.example.org/"]);
+        assert_eq!(s.node_relays, vec!["https://a.example.org/"]);
+        // SECURITY: an image value that reads as an option is replaced by the default (CWE-88).
+        assert_eq!(s.image, DEFAULT_REACH_IMAGE);
+        assert_eq!(s.reach_name, "abc.reach.p2p-ai.invalid");
+        assert_eq!(
+            stun_servers(&s),
+            vec!["relay.example.org:8443", "a.example.org:443"]
+        );
+    }
+
+    #[test]
+    fn natcheck_args_are_fixed_and_opt_in() {
+        let a = natcheck_args(
+            &["relay.example.org:8443".into()],
+            false,
+            DEFAULT_REACH_IMAGE,
+        )
+        .unwrap();
+        for want in [
+            "--pull",
+            "never",
+            "--read-only",
+            "ALL",
+            "no-new-privileges:true",
+            "10008:10008",
+            "natcheck",
+            "--json",
+        ] {
+            assert!(a.iter().any(|x| x == want), "{want}");
+        }
+        assert!(
+            !a.iter().any(|x| x == "--use-public-stun"),
+            "public STUN only when asked (Q2)"
+        );
+        assert!(natcheck_args(&[], true, DEFAULT_REACH_IMAGE)
+            .unwrap()
+            .iter()
+            .any(|x| x == "--use-public-stun"));
+        assert!(natcheck_args(&[], false, DEFAULT_REACH_IMAGE).is_err());
+        assert!(natcheck_args(&["a:1".into()], false, "-x").is_err());
+        assert!(!image_ok("p2p-ai/reach:dev --privileged"));
+        assert!(image_ok(&format!(
+            "ghcr.io/x/reach@sha256:{}",
+            "a".repeat(64)
+        )));
+    }
+
+    #[test]
+    fn natcheck_json_is_read_and_bounded() {
+        let out = "Unable to find...\n{\"ipv4\":{\"nat\":\"cone\",\"local\":\"0.0.0.0:5000\",\"mapped\":\"203.0.113.7:5000\",\"servers\":[{\"server\":\"r.example.org:8443\",\"mapped\":\"203.0.113.7:5000\",\"rtt_ms\":12},{\"server\":\"s.example.org:3478\",\"error\":\"no answer from 198.51.100.2:3478\"}]},\"ipv6\":{\"nat\":\"weird\",\"servers\":[]}}";
+        let r = parse_natcheck(out).unwrap();
+        assert_eq!(r.ipv4.nat, "cone");
+        assert_eq!(r.ipv4.mapped, "203.0.113.7:5000");
+        assert!(r.ipv4.servers[0].answered && r.ipv4.servers[0].rtt_ms == 12);
+        assert_eq!(r.ipv4.servers[1].error, "no answer from <address>");
+        assert_eq!(r.ipv6.nat, "unknown");
+        assert!(parse_natcheck("p2preach: no STUN server").is_err());
+        // The real command's output (indented JSON, captured from p2preach natcheck against two local responders and
+        // one silent port): read as such, the missing family counts as no UDP.
+        let real = parse_natcheck(include_str!("../tests/data/natcheck-loopback.json")).unwrap();
+        assert_eq!(real.ipv4.nat, "open");
+        assert_eq!(real.ipv4.servers.len(), 3);
+        assert!(real.ipv4.servers[0].answered && !real.ipv4.servers[2].answered);
+        assert_eq!(real.ipv4.servers[2].error, "no answer");
+        assert_eq!(real.ipv6.nat, "no_udp");
+        assert!(parse_natcheck("[1,2]").is_err());
+    }
+
+    #[test]
+    fn gateway_agent_log_becomes_state() {
+        let log = "reach-agent-1  | 2026-11-17T08:29:58.1Z 2026/11/17 08:29:58 p2preach 0.3.0: serving gateway abc\n\
+reach-agent-1  | 2026-11-17T08:29:58.2Z 2026/11/17 08:29:58 reach portmap kind=map outcome=ok proto=pcp lifetime=600s\n\
+reach-agent-1  | 2026-11-17T08:29:58.3Z 2026/11/17 08:29:58 reach tunnel kind=register outcome=ok gateway=abc\n\
+reach-agent-1  | 2026-11-17T08:29:58.4Z 2026/11/17 08:29:58 reach rendezvous kind=register n=2 outcome=failed retry_s=30\n\
+reach-agent-1  | 2026-11-17T08:29:58.5Z 2026/11/17 08:29:58 reach rendezvous kind=register n=2 outcome=ok gateway=abc\n\
+reach-agent-1  | 2026-11-17T08:29:59.0Z 2026/11/17 08:29:59 reach tunnel kind=connect port=8090 outcome=ok bytes_in=95 bytes_out=4 ms=8\n\
+reach-agent-1  | 2026-11-17T08:29:59.1Z 2026/11/17 08:29:59 reach punch kind=answer outcome=ok cands=2 targets=1\n\
+reach-agent-1  | 2026-11-17T08:30:20.0Z 2026/11/17 08:30:20 reach quic kind=stream port=8090 outcome=ok bytes_in=95 bytes_out=4 ms=8\n\
+reach-agent-1  | 2026-11-17T08:31:00.0Z 2026/11/17 08:31:00 reach tunnel kind=session outcome=ended err=\"dial tcp 198.51.100.9:443: refused\" retry_s=2\n";
+        let s = agent_status(log);
+        assert_eq!(s.lines, 8);
+        let relay = s.relay.unwrap();
+        assert!(!relay.ok);
+        assert_eq!(relay.at, "2026-11-17T08:31:00.0Z");
+        // SECURITY: no address reaches the page (CWE-359).
+        assert_eq!(
+            relay.detail,
+            "relay session ended: dial tcp <address>: refused"
+        );
+        assert_eq!(s.rendezvous.len(), 1);
+        assert!(s.rendezvous[0].last.ok);
+        assert_eq!(
+            (s.punch_ok, s.punch_failed, s.direct, s.relayed),
+            (1, 0, 1, 1)
+        );
+        assert_eq!(s.portmap.unwrap().detail, "mapped with pcp");
+    }
+
+    #[test]
+    fn node_side_log_gives_the_path() {
+        let log = "gateway-relay-1  | 2026-11-17T08:30:04.0Z 2026/11/17 08:30:04 reach dial kind=punch gateway=abc outcome=failed err=\"timeout: no recent network activity\"\n\
+gateway-relay-1  | 2026-11-17T08:31:04.0Z 2026/11/17 08:31:04 reach dial kind=punch gateway=abc outcome=ok ms=120\n";
+        let s = agent_status(log);
+        assert_eq!((s.punch_ok, s.punch_failed), (1, 1));
+        assert_eq!(s.path, "quic");
+        let s2 = agent_status(&(log.to_string() + "gateway-relay-1  | 2026-11-17T08:40:00.0Z x reach dial kind=path gateway=abc path=relay reason=quic_closed\n"));
+        assert_eq!(s2.path, "relay");
+        assert_eq!(agent_status("nothing here\n").lines, 0);
+    }
+}

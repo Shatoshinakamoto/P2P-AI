@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -o pipefail -c test -z "$(gofmt -l cmd/p2psandbox)" && GOOS=windows go vet ./cmd/p2psandbox && echo vet-ok

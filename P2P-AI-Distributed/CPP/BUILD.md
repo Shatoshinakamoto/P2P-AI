@@ -66,6 +66,12 @@ they are never selected because `compute_implemented=false`. Telemetry reporting
 | HIP/ROCm (AMD) | `P2PGPU_ENABLE_HIP`, `find_package(hip CONFIG)` | `P2PGPU_HAVE_HIP` | enumeration code written | no | mock-tested only; SDK path **not built or run** |
 | Metal | — | — | no | no | not implemented |
 
+This table is the telemetry/selection layer. GPU **compute** comes from llama.cpp's ggml backends when the runtime is
+built with `-DP2PGPU_WITH_LLAMA=ON` plus a GPU flag (`-DP2PGPU_LLAMA_VULKAN=ON`, `_HIP`, `_CUDA`, `_METAL`): the
+whole-model `GgufInferenceEngine` and, since 2026-11-17, the layer-range stage executor (`GgmlStageConfig::backend`,
+`p2p_stage_worker`/`p2p_stage_head --backend --gpu-device`). See
+[docs/features/sharded-inference.md](docs/features/sharded-inference.md#gpu-stages).
+
 Without SDKs the build is unchanged and the runtime reports `sdk-not-compiled`; with an SDK but no device, `no-device`.
 Selection (`BackendSelector`, preference list e.g. `vulkan,cuda,cpu`, optional CPU fallback) fails with `DeviceInvalid`
 and per-backend reasons when a required backend is unusable. Verified (Windows, MinGW g++/Ninja, no Vulkan/CUDA/HIP

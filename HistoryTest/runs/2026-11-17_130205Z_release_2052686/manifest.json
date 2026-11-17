@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eca302def3aa951262867e2475c17d3b998978a1c60d82e160576bf796b92669",
+   "size": 1512
+  },
+  "command.txt": {
+   "sha256": "da87bf3f829632827385b80a79a13d9fe036f8c51808d32594c91a1c58a14374",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "7126edbd15460d8a6bab75031778693f33b9dcb557698078b2d34d7df4743529",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "f1f83de6e06578843c3888a53ee7db8ee64441babc01cfbb5fd30cf025773e48",
+   "size": 2128
+  },
+  "results/summary.txt": {
+   "sha256": "86551142f55920484650b743ee295919a9a866449124f74a644bfd593384b760",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1e641da863a4faf7b912be95f139d42c6b26807a3b25236fd202cd59b561922",
+  "run_id": "2026-11-17_125729Z_gateway_69f8999"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "564",
+  "collected_utc": "",
+  "commit": "2052686dfaebad66fb495cf8dc3abbc7f263a399",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:02:05Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130205Z_release_2052686",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 564 (installers) with main merged: release tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

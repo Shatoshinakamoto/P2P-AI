@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7ba9d33c2a20405f3f2cbbca3df8d3f8e4bc7c59091ddf7d570fe40394f75f2",
+   "size": 1563
+  },
+  "command.txt": {
+   "sha256": "20fd4e85e618e0bf69893e1b9ded90e04523fc5e1757882c5158e6d80ea515ef",
+   "size": 630
+  },
+  "environment.md": {
+   "sha256": "afff6ce7282196c2ccf795bab26a403059022a135f0cfb5128d6546d0e5821da",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "15fc10dbcb3035d421edb4d8d6e7a7f167ba29cc4a74625658fc0fbb7d4ea360",
+   "size": 7944
+  },
+  "results/summary.txt": {
+   "sha256": "238018162d3ba3bc5c2e005edac7afa37904c9790cf8656ad00825f9feebac4c",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55ad7434a9961e715c998e62b9e0007aeb049794d4b196ab980a87d0ce699a27",
+  "run_id": "2026-11-17_091615Z_node-python_5bb4573"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "5bb4573f9cfe74db0281fcd981c2de1deb3e264c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:16:21Z",
+  "dirty": false,
+  "duration_s": 4.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091621Z_node-python_5bb4573",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "bandit + semgrep on the tools_v1 change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -85,7 +85,8 @@ func TestAgentRunSandboxToolsNeedExecAndStayOutOfMCP(t *testing.T) {
 			t.Fatalf("agent_runs with exec off: %v", x)
 		}
 	}
-	// MCP sessions have no approval path: sandbox tools are not offered there (modelToolKinds).
+	// Read and write MCP sessions have no approval path: sandbox tools are offered only in exec
+	// sessions (mcp_exec_approvals_test.go).
 	if _, ok := mcpSessionTool(ae.gw, &mcpSession{Access: "write"}, "run_command"); ok {
 		t.Fatal("a sandbox tool is available in MCP sessions")
 	}
