@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f4a515e5d56d83145738478d17a316b2262693dadd8b41d600fc0ea19c79951",
+   "size": 1873
+  },
+  "command.txt": {
+   "sha256": "65c4265b5708d64aff30ee2517e2ec8882a65eac4425a638e0e3043a5ac0f896",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "511dd03e2592eed63d7e3f0133746d38fa33963ae3d95065330d7f08402081fc",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "c52c870a3d3c117ae8a3c1b846ec46c2079929571b27fa6b3c4ff7a094aa79c2",
+   "size": 832
+  },
+  "projects/input/bundle-linux.sh": {
+   "sha256": "413e5c606fbace217f434cda53f253834b682476516f5c157f3845aa29727666",
+   "size": 615
+  },
+  "results/summary.txt": {
+   "sha256": "56bd4d3ee63c44f40df0765a00fa6d5084773c3d15ea4a86c589467e3e095f33",
+   "size": 280
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3fad6db149897fa170cf2b76bd5f276320cf9a662e506772cc3fdaaf9f220e5",
+  "run_id": "2026-11-17_085339Z_installers_13b1bc5"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "claude/project-thread-mf0qoc",
+  "collected_utc": "",
+  "commit": "13b1bc570320c611f33f7c71a0b31f0da46922f6",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:54:31Z",
+  "dirty": false,
+  "duration_s": 35.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085431Z_installers_13b1bc5",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux .deb/.rpm bundle of the desktop app with the new bundle settings (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
