@@ -118,7 +118,7 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
 | 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows and macOS adapters written 2026-11-17** (Windows: AppContainer, Job Object, no child processes; macOS: deny-by-default Seatbelt profile; each with a self-test; not yet run on those systems) |
-| 5 | TandemForge | Workspace tools and sessions under the runner |
+| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); 5b workspace copies and tools pending a decision |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
 ## 5. Dependencies
@@ -150,8 +150,9 @@ Objects, `aioquic` for the native Python dial side.
 * Without user namespaces (some distributions block them for unprivileged users), the host runner uses Landlock and
   seccomp alone: `socket` is refused for every family, processes left behind are killed through a subreaper, and the
   self-test needs Landlock ABI 6 so a job cannot signal the user's other processes.
-* The host runner offers no workspace snapshots or process sessions yet (phase 5), so workspace tools and sessions do
-  not go to TandemForge peers.
+* The host runner offers no workspace snapshots yet (phase 5b). It offers process sessions (5a), but the Go gateway's
+  `shell-session` tools open sessions only on the node holding the project's copy, so in practice they do not reach a
+  TandemForge peer until 5b.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -190,6 +191,7 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   including a wrong pin that never registers ([run](../../HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
 * Node page and private `/dev/shm` (TandemForge commit `2341627`): suite 719 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md)); hostrun tests as an ordinary user 168 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md)); node page UI flow 10 of 10 ([run](../../HistoryTest/runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md)); Bandit and Semgrep with triage notes.
+* Process sessions (TandemForge commit `06bc376`, P2P-AI `e2874b5`): end to end, mock gateway, embedded node and runner in host-os as an ordinary user, 16 of 16 ([run](../../HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6/RUN.md)); suite 797 passed, 6 skipped ([run](../../HistoryTest/runs/2026-11-17_033932Z_tandemforge_06bc376/RUN.md)); as an ordinary user 247 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_034053Z_tandemforge_06bc376/RUN.md)); Python node suite 873 passed, 7 skipped ([run](../../HistoryTest/runs/2026-11-17_033218Z_node-python_7f7e526/RUN.md)).
 * macOS adapter (TandemForge commit `1378d00`): suite 788 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00/RUN.md)); hostrun tests including 22 macOS-profile tests as an ordinary user, 237 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_032001Z_tandemforge_1378d00/RUN.md)); Bandit and Semgrep with triage notes. Linux only; no Mac run yet.
 * Windows adapter (TandemForge commit `f940b5a`): suite 766 passed, 5 skipped ([run](../../HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a/RUN.md)); hostrun tests including 47 Windows-helper tests as an ordinary user, 215 passed, 1 skipped ([run](../../HistoryTest/runs/2026-11-17_031025Z_tandemforge_f940b5a/RUN.md)); Bandit and Semgrep with triage notes. Linux only; no Windows run yet.
 * Phase 4 (TandemForge commit `908285c`, P2P-AI `078432e`): the Go gateway suite, every package ok, with the new host

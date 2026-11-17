@@ -1,3 +1,12 @@
+## 2026-11-17 — Process sessions on TandemForge host runners and in the Python node
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-78, CWE-284, CWE-345, CWE-400, CWE-404, CWE-770; NIST CM-7, SC-4.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode` (`sandbox.py`, `node.py`, commit `e2874b5`); TandemForge `tandemforge.hostrun` (`session.py` new; `server.py`, `runner.py`, `spec.py`, `policy.py`) at commit `06bc376` (separate repository).
+- **What changed:** the Python node forwards `session_open`/`session_op` envelopes unchanged (close and stop in every mode; other operations under the mode and origin rule; workspace snapshots refused). The TandemForge runner implements `sessions_v1`: it verifies every envelope itself; every `start` goes through the execution policy and the OS sandbox as a job step does; one session or job runs at a time; output, reads, writes, waits and process counts are bounded; sessions end on close, idle, wall clock, cancel or node stop, with every process stopped and the folder deleted. The new policy setting `max_session_s` (default 600, 0 = off) controls it.
+- **Why it is secure now:** a session process has no more reach than a job step (NIST CM-7, SC-39), sessions never share a runner with jobs (SC-4), and nothing outlives a session (CWE-404). Gateways open sessions only on the node holding a project copy, which TandemForge does not keep yet, so in practice this becomes reachable with phase 5b.
+- **Verification:** [end to end, mock gateway → embedded node → runner, host-os as an ordinary user, 16/16](../HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6/RUN.md); [TandemForge suite](../HistoryTest/runs/2026-11-17_033932Z_tandemforge_06bc376/RUN.md) (797 passed, 6 skipped); [as an ordinary user](../HistoryTest/runs/2026-11-17_034053Z_tandemforge_06bc376/RUN.md) (247 passed, 1 skipped); [Python node suite](../HistoryTest/runs/2026-11-17_033218Z_node-python_7f7e526/RUN.md) (873 passed, 7 skipped); [Bandit](../HistoryTest/runs/2026-11-17_034127Z_tandemforge_06bc376/RUN.md) and [Semgrep](../HistoryTest/runs/2026-11-17_034128Z_tandemforge_06bc376/RUN.md) with triage notes; [desktop type check](../HistoryTest/runs/2026-11-17_033923Z_tandemforge_06bc376/RUN.md).
+
 ## 2026-11-17 — TandemForge host runner: macOS sandbox adapter (written, not yet run on a Mac)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-74, CWE-78, CWE-94, CWE-668; NIST AC-6, SC-7, SI-6.

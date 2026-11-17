@@ -1,0 +1,19 @@
+PASS OS sandbox self-test passes (host-os) (namespaces=True)
+PASS node capabilities list sessions_v1 on both sides (features=['inputs_v1', 'sessions_v1'] node_features=['inputs_v1', 'sessions_v1'])
+PASS runner reports host-os with network none
+PASS session_open forwarded and opened (null)
+PASS a run_job beside the session is refused (runner busy)
+PASS process started in the session (null)
+PASS a shell start is refused by the policy
+PASS output read back through the node (echo HELLO
+key refused
+net refused
+)
+PASS the session process could not read the SSH key
+PASS the session process could not reach the network
+PASS list shows one process
+PASS close forwarded: every process ended
+PASS the session folder is gone
+PASS a later op says why the session ended
+PASS the runner is free again (the job runs; inline code refused by policy)
+PASS audit log has the session events
