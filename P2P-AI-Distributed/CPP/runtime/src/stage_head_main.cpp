@@ -34,7 +34,7 @@ void usage() {
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-\n"
-               "         [--max-new-tokens N] [--n-ctx N] [--threads N]\n"
+               "         [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]\n"
                "         [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]\n"
                "See docs/commands/p2p-stage-head.md.\n");
 }
@@ -94,6 +94,8 @@ int main(int argc, char** argv) {
   gcfg.layer_end = mine.value().layer_end;
   gcfg.n_ctx = o.n_ctx;
   gcfg.n_threads = o.threads;
+  gcfg.backend = o.backend;
+  gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
@@ -101,6 +103,13 @@ int main(int argc, char** argv) {
                  compute.error().detail.c_str());
     return 1;
   }
+  // Operator-facing record of where the stage runs (no paths or secrets; device names come from the driver).
+  std::fprintf(stderr, "stage layers %u:%u on %s (backend %s): weights %llu MiB (%llu MiB of them in host memory), kv cache %llu MiB\n",
+               compute.value()->layer_begin(), compute.value()->layer_end(), compute.value()->device_name().c_str(),
+               compute.value()->backend_name().c_str(),
+               static_cast<unsigned long long>(compute.value()->weight_bytes() >> 20),
+               static_cast<unsigned long long>(compute.value()->host_weight_bytes() >> 20),
+               static_cast<unsigned long long>(compute.value()->kv_bytes() >> 20));
   // The tokenizer (vocabulary only) is loaded after the digest check above, so llama.cpp only parses a file
   // that matched the pin. SECURITY-WARNING: the path is opened again here; keep the model directory writable
   // only by its owner so the file cannot be swapped between the two opens (CWE-367).

@@ -263,7 +263,7 @@ if(P2PGPU_ENABLE_HIP)
     target_link_libraries(p2pgpu_runtime PUBLIC hip::host)
   endif()
 endif()
-message(STATUS "GPU SDKs: Vulkan=${Vulkan_FOUND} CUDA=${CUDAToolkit_FOUND} HIP=${hip_FOUND} (detection only; CPU is the sole compute backend)")
+message(STATUS "GPU SDKs: Vulkan=${Vulkan_FOUND} CUDA=${CUDAToolkit_FOUND} HIP=${hip_FOUND} (device detection for telemetry; GPU compute comes from -DP2PGPU_LLAMA_<GPU>=ON)")
 
 # ---- Hardening / warnings (project code only) ----------------------------------------
 function(p2pgpu_harden target)

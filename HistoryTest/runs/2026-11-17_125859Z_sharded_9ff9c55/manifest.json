@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d89141e80d3bd90a6dc404cd0dbdcfe54493396047c926a8440c775b5ca63eb",
+   "size": 1825
+  },
+  "command.txt": {
+   "sha256": "83d5f41224809f27d5d434aeeaa7a06349a1274415a1b2292efb8befed056f49",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "b7ce966fdc83ca150b15e37939d2ef1bad35a9ff56eda9f9f268a0f5c81390e4",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "17bed8b0a96904dfaaeaf90da53e4cfa46a6cb3422d00ad8deb218502198964e",
+   "size": 2884
+  },
+  "projects/input/s3run.sh": {
+   "sha256": "63906492a4cb45481d32d91ce6a777b66b6f2c5cce6b592c2d89d454bfbd6f60",
+   "size": 677
+  },
+  "results/summary.txt": {
+   "sha256": "259da45fb7cd72242f70956860a2c67113c9bdd4c1e61d017ce480d1fc8db6ad",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce8c73dcc49474049c46bd9c1a149814311b5d5f98dff3dc4b797565e4b8d65a",
+  "run_id": "2026-11-17_125720Z_sharded_9ff9c55"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "569",
+  "collected_utc": "",
+  "commit": "9ff9c55c872079431272f4cc52e7c8f2fa59f0d9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:58:59Z",
+  "dirty": false,
+  "duration_s": 108.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125859Z_sharded_9ff9c55",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:split-models-gpu-S3a",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "S3a: Qwen3 dense split, Vulkan build, both stages on Vulkan (llvmpipe), plus full ctest with Qwen2",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

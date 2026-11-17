@@ -7,6 +7,46 @@
 ### Tests
 - Cloud: core and shell, node unit tests 17 of 17, UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
 
+## 2026-11-17 - Federation hub carries universal accounts to members (ADR-030 phase A2b)
+
+### Added
+- Federation hub: `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` and `GATEWAY_FEDERATION_HUB_ACCOUNTS_KEY` (or `_FILE`). The hub announces the account service beside it to approved members in a signed `fed_accounts` command, binds each member's `GATEWAY_ID` (`accounts_audience`), lists those ids at the service every 5 s, and passes revocations on through the heartbeat. A member needs only `GATEWAY_ACCOUNTS_ACCEPT=on` and its accounts key, with no `GATEWAY_ACCOUNTS_HOMES` ([feature](features/gateway-universal-accounts.md) section 9, [settings](configuration/gateway-compose.md)). Both settings are in the settings schema, so the desktop app's Gateway settings page shows them.
+- Account service: `ACCOUNTS_HUB_KEY_FILE` turns on `PUT /v1/hub/audiences` and `GET /v1/hub/revocations` for the hub; `ACCOUNTS_AUDIENCES=hub` issues gateway tokens only for the gateways the hub lists ([command](commands/p2p-accounts.md), [feature](features/account-service.md)).
+- Gateways refuse tokens issued at or before a revocation (account disabled, deleted, password changed). The hub applies its own at once.
+- `scripts/hub_accounts_e2e.py` ([command](commands/hub-accounts-e2e.md)).
+
+### Tests
+- Full Go module with the new hub, member and account service tests: pass ([run](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md)).
+- Real account service, hub and member: 13 of 13; disable to refusal took 4.0 s ([run](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md)). A2a script 14 of 14 ([run](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md)); account service smoke 25 of 25 ([run](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md)).
+- `go vet` and `govulncheck` v1.9.0 with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md)).
+- After merging main (request tracing): full module pass ([run](../HistoryTest/runs/2026-11-17_130249Z_gateway_4cfc1f1/RUN.md)), hub e2e 13 of 13 ([run](../HistoryTest/runs/2026-11-17_130439Z_accounts_4cfc1f1/RUN.md)).
+
+## 2026-11-17 - Sharded runtime: a stage can run on a GPU
+
+Pheonix chose Vulkan first, the project's own stage runtime (not llama.cpp RPC), Qwen3 next, and tests on the PC only for now. Plan: "Sharded inference and GPU backends plan" (project doc). Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
+
+### Added
+- C++ stage executor: `GgmlStageConfig::backend` and `gpu_device_index`. A stage's weights and KV cache go to one GPU device (Vulkan, ROCm/HIP, CUDA or Metal, as compiled in), and each step runs through a ggml scheduler with the CPU as fallback.
+- `p2p_stage_worker` and `p2p_stage_head`: `--backend cpu|vulkan|rocm|hip|cuda|metal` and `--gpu-device N` ([worker](commands/p2p-stage-worker.md), [head](commands/p2p-stage-head.md)). A startup line names the device and how much memory the stage uses.
+- `resolve_inference_device()` (gguf_inference.hpp): the device rule the whole-model engine already used, shared with the stages.
+- `test_sharded`: `P2PGPU_TEST_STAGE_BACKEND`, `P2PGPU_TEST_HEAD_GPU`, `P2PGPU_TEST_TAIL_GPU` run the real-model split on a GPU and compare it with single-node llama.cpp on the CPU. For the PC run with a 32B model: `P2PGPU_TEST_SPLIT` (uneven split), `P2PGPU_TEST_MAX_MODEL_GIB` and `P2PGPU_TEST_BASELINE=0`, plus a tokens-per-second line.
+- Stage executor: Qwen3 dense models (`qwen3`): a norm on each Q and K head, no biases, and the head size from `attention.key_length` ([guide](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#qwen3-dense)).
+
+### Changed
+- Weights the device cannot use for their op stay in host memory. Example: the 0.5B model's 145 MB output matrix is larger than the software Vulkan driver's largest storage buffer, so it stays on the CPU.
+- Stages check the device's free memory before allocating, and the graph size grows with the stage's layer count.
+
+### Fixed
+- `test_inference` assumed no GPU device would ever be present. With one, loading its non-runnable test file gives `ModelNotAllowed`, which is right.
+
+### Tests
+- S0, before the change: the real Qwen2.5-0.5B split on the CPU, 19 of 19 suites ([run](../HistoryTest/runs/2026-11-17_085509Z_sharded_7d7ef72/RUN.md)).
+- CPU build after the change: 19 of 19 ([run](../HistoryTest/runs/2026-11-17_090744Z_sharded_b2cf6ca/RUN.md); re-run [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md)).
+- Vulkan build, both stages on Vulkan with Mesa's software driver: first run 18 of 19 because of the test expectation above ([run](../HistoryTest/runs/2026-11-17_090832Z_sharded_b2cf6ca/RUN.md)), re-run 19 of 19 plus the whole-model Vulkan smoke ([run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md)). The split's 12 tokens equal the CPU baseline.
+- Test knobs for the PC run: 19 of 19 with an uneven 16:8 split ([run](../HistoryTest/runs/2026-11-17_124621Z_sharded_b0085b4/RUN.md)); 19 of 19 after freeing the first stage pair before the tamper check ([run](../HistoryTest/runs/2026-11-17_125010Z_sharded_620d6a9/RUN.md)).
+- Qwen3-0.6B split 14:14: the same 12 tokens as single-node llama.cpp, on the CPU ([run](../HistoryTest/runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md)) and with both stages on Vulkan ([run](../HistoryTest/runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md)). Each run also has the full ctest with Qwen2, 19 of 19.
+- Not yet run on a real GPU. The 7900 XT + RX 580 run on Pheonix's PC is next (single host).
+
 ## 2026-11-17 - Go node: file history of project copies
 
 ### Added

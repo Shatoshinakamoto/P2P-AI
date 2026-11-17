@@ -26,6 +26,7 @@ namespace {
 using cli::is_hex;
 using cli::lower;
 using cli::parse_ipv4_port;
+using cli::parse_stage_backend;
 using cli::parse_uint;
 using cli::valid_id;
 
@@ -119,6 +120,11 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);
+    } else if (flag == "--backend") {
+      if (!parse_stage_backend(v, o.backend)) return bad(flag, "must be one of cpu, vulkan, rocm, hip, cuda, metal");
+    } else if (flag == "--gpu-device") {
+      if (!parse_uint(v, 0, 63, n)) return bad(flag, "must be 0-63");
+      o.gpu_device = static_cast<uint32_t>(n);
     } else if (flag == "--connect-timeout-ms") {
       if (!parse_uint(v, 100, 60000, n)) return bad(flag, "must be 100-60000");
       o.connect_timeout_ms = static_cast<int>(n);

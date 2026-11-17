@@ -58,6 +58,12 @@ type Config struct {
 	// TrustProxy makes the client IP come from X-Forwarded-For's last hop (ACCOUNTS_TRUST_PROXY=on),
 	// only for a deployment behind one reverse proxy.
 	TrustProxy bool
+	// HubKeyFile holds the key the federation hub uses for the hub API (ACCOUNTS_HUB_KEY_FILE,
+	// 0600, 32+ characters, not the admin key). Empty = hub API off (hub.go, phase A2b).
+	HubKeyFile string
+	// AudiencesHub (ACCOUNTS_AUDIENCES=hub) issues gateway tokens only for the gateways the hub
+	// listed; "any" (default) issues them for any valid gateway id. hub needs ACCOUNTS_HUB_KEY_FILE.
+	AudiencesHub bool
 }
 
 // NativeClients are the built-in public clients. They use PKCE and loopback redirects only.
@@ -81,6 +87,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		TLSCert:      getenv("ACCOUNTS_TLS_CERT"),
 		TLSKey:       getenv("ACCOUNTS_TLS_KEY"),
 		AdminKeyFile: getenv("ACCOUNTS_ADMIN_KEY_FILE"),
+		HubKeyFile:   getenv("ACCOUNTS_HUB_KEY_FILE"),
 		AccessTTL:    5 * time.Minute,
 		WebClients:   map[string]string{},
 	}
@@ -97,6 +104,13 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		c.SignupOpen = true
 	default:
 		return c, fmt.Errorf("ACCOUNTS_SIGNUP must be open or closed, not %q", v)
+	}
+	switch v := def(getenv("ACCOUNTS_AUDIENCES"), "any"); v {
+	case "any":
+	case "hub":
+		c.AudiencesHub = true
+	default:
+		return c, fmt.Errorf("ACCOUNTS_AUDIENCES must be any or hub, not %q", v)
 	}
 	if c.MaxAccounts, err = intIn(getenv, "ACCOUNTS_MAX", 1000, 1, 1_000_000); err != nil {
 		return c, err
@@ -136,6 +150,10 @@ func (c *Config) Validate() error {
 	}
 	if c.AdminKeyFile == "" {
 		return errors.New("ACCOUNTS_ADMIN_KEY_FILE is required")
+	}
+	// SECURITY: "hub" without the hub API would refuse every gateway token forever; say so at start-up.
+	if c.AudiencesHub && c.HubKeyFile == "" {
+		return errors.New("ACCOUNTS_AUDIENCES=hub needs ACCOUNTS_HUB_KEY_FILE (the hub pushes the list of gateways)")
 	}
 	u, err := url.Parse(c.Issuer)
 	if err != nil || c.Issuer == "" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {

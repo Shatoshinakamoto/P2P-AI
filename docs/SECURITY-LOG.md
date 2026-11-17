@@ -7,6 +7,40 @@
 - **Why it is secure now:** the only variable part of the command is a copy id that must match `prj-<32 hex>` before it reaches the URL (CWE-20, CWE-88); argument arrays, our project's node service only, read-only GETs (CWE-78, AC-6); kinds and sources allow-listed, strings cleaned and cut, numbers clamped, lists capped (CWE-117, CWE-400); paths render as text and the filter is a substring test (CWE-79, CWE-1333); the node serves no contents (CWE-200).
 - **Verification:** unit tests and UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
 
+## 2026-11-17 — Federation hub carries universal accounts: announced home, hub-listed audiences, pushed revocation (ADR-030 A2b)
+- **Type:** hardening (new opt-in path with its controls; closes the A2a accepted risk "no push revocation" inside a hub)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-307, CWE-319, CWE-321, CWE-345, CWE-359, CWE-400, CWE-532, CWE-601, CWE-613, CWE-636, CWE-770; NIST AC-2(3), AC-3, AC-4, AC-6, SC-8, SC-13.
+- **Severity:** not scored (no vulnerability).
+- **Affected:** `internal/accounts/{hub.go,config.go,server.go,service.go}`, `cmd/p2p-accounts`; `internal/gateway/{federation_hub_accounts.go,federation_hub.go,federation_member.go,accounts_accept.go,config.go,admin_ui.go,server.go}`.
+- **What changed:**
+  - The hub sends the account service's URL and Ed25519 key to approved members only inside its signed command envelope. Members verify it against the pinned hub key, check it like a pinned home, and let an operator pin for the same issuer win.
+  - Each member's account id is bound to that member, unique, never the hub's id, and fixed until the operator approves the member again.
+  - The service issues gateway tokens only for the ids the hub lists (`ACCOUNTS_AUDIENCES=hub`), and none before the first list after a restart (fail closed).
+  - Revocations reach members as pairwise subjects for their own id only. Members refuse tokens issued at or before the revocation and remember it for 11 minutes, longer than any token they accept.
+  - The hub key is a separate 32+ character secret that can only list ids and read revocations. It is compared in constant time, failures are rate limited, and it is never logged or shown.
+  - Hub-to-service traffic is https with TLS 1.2 minimum and no redirects. Every list and table is bounded.
+- **Accepted risk:**
+  - Revocation is pushed only through a hub. Gateways with only pinned homes still rely on the 5-minute token lifetime.
+  - Ending a single app session does not revoke tokens already issued from it.
+  - A hub you join can sign people in at your gateway through the home it announces, as any trusted home can, so join only hubs you trust.
+- **Why it is secure now:** deny by default (NIST CM-7, AC-3), signed distribution of trust anchors (SC-13, CWE-345), least privilege for the new key (AC-6), and timely account disablement (AC-2(3)). These are implemented controls, not a compliance assessment.
+- **Verification:** [full module pass](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md), [hub e2e 13 of 13](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md), [A2a e2e 14 of 14](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md), [vet and govulncheck clean](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
+- **Type:** hardening (new compute path with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp`, `gguf_inference.cpp`, `stage_worker.cpp`, `stage_head.cpp`, both stage binaries.
+- **What changed:**
+  - A stage runs on exactly the backend and device named. Not compiled in, no such device, or an index past the last device fails the load with `DeviceInvalid`; there is no CPU fallback and `--backend auto` or lists are refused, so a node never reports GPU capacity it is not using.
+  - The stage checks the device's free memory before allocating weights and KV cache, and fails with `ResourceExhausted` and the numbers.
+  - The graph's node limit grows with the stage's layer count. Before, a stage of about 200 layers or more could overflow the fixed 8192-node graph and abort.
+  - The driver's device name is cut to printable ASCII before it is logged.
+  - Plans, signatures, replay checks and mTLS are unchanged for GPU stages.
+  - The stage executor's architecture allow-list grows from qwen2 to qwen2 and qwen3. Qwen3's head size is bounded (even, at most 1024, heads × size at most 65536), and K and V must have the same size. Everything else, including `qwen3moe`, is still refused before a tensor is read.
+- **Why it is secure now:** fail closed on device choice (CWE-636), bounded resources (CWE-400, CWE-770, NIST SC-6), no reachable abort from a long layer range (CWE-617), sanitized logs (CWE-117), allow-listed CLI values (CWE-20, NIST SI-10).
+- **Dependencies:** no new runtime dependency and the pins are unchanged (llama.cpp/ggml 8642541b, zstd 1.5.7, lz4 1.10.0, libsodium 1.0.20). Vulkan builds need the Vulkan headers, loader and `glslc` at build time and the GPU driver's Vulkan loader at run time. No live CVE lookup was run for this change because no version moved.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md) (CPU, 19 of 19) and [run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (Vulkan on Mesa llvmpipe, 19 of 19, split output equal to the CPU baseline). The refusal of an absent backend (Metal) and of a device index past the last device are checked in `test_sharded`; `--backend`/`--gpu-device` parsing in `test_mtls`.
+
 ## 2026-11-17 — Go node file history: metadata only, owner-only, bounded, removed with the copy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-200, CWE-532, CWE-59, CWE-367, CWE-22, CWE-117, CWE-400; NIST SI-12, AU-9, AC-6.

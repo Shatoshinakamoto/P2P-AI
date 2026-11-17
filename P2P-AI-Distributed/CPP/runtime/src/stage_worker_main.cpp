@@ -34,7 +34,7 @@ void usage() {
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH\n"
-               "         [--allow-digest HEX] [--n-ctx N] [--threads N] [--max-sessions N]\n"
+               "         [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--max-sessions N]\n"
                "         [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]\n"
                "See docs/commands/p2p-stage-worker.md.\n");
 }
@@ -85,6 +85,8 @@ int main(int argc, char** argv) {
   gcfg.layer_end = o.layer_end;
   gcfg.n_ctx = o.n_ctx;
   gcfg.n_threads = o.threads;
+  gcfg.backend = o.backend;
+  gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
@@ -98,6 +100,13 @@ int main(int argc, char** argv) {
     return 2;
   }
 
+  // Operator-facing record of where the stage runs (no paths or secrets; device names come from the driver).
+  std::fprintf(stderr, "stage layers %u:%u on %s (backend %s): weights %llu MiB (%llu MiB of them in host memory), kv cache %llu MiB\n",
+               compute.value()->layer_begin(), compute.value()->layer_end(), compute.value()->device_name().c_str(),
+               compute.value()->backend_name().c_str(),
+               static_cast<unsigned long long>(compute.value()->weight_bytes() >> 20),
+               static_cast<unsigned long long>(compute.value()->host_weight_bytes() >> 20),
+               static_cast<unsigned long long>(compute.value()->kv_bytes() >> 20));
   StageServerConfig scfg;
   scfg.policy.local_peer_id = o.peer_id;
   scfg.policy.local_device_count = 1;

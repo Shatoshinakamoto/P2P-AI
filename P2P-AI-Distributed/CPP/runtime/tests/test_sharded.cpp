@@ -16,6 +16,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include "p2pgpu/cli_args.hpp"
 #include "p2pgpu/ggml_stage.hpp"
 #include "p2pgpu/gguf_inference.hpp"
 #include "p2pgpu/stage_protocol.hpp"
@@ -483,10 +484,23 @@ int main() {
     constexpr uint32_t kNew = 12;
 
     // Baseline: ordinary single-node llama.cpp.
-    InferenceConfig ic; ic.n_ctx = 256; ic.expected_sha256 = sha;
-    auto eng = GgufInferenceEngine::load(model, ic);
-    CHECK(eng.ok());
+    // Large models (S2: Qwen2.5-32B, about 20 GB) need a higher file cap than the 8 GiB default:
+    // P2PGPU_TEST_MAX_MODEL_GIB=1..1024. P2PGPU_TEST_BASELINE=0 skips the single-node CPU baseline (slow for 32B);
+    // then the split output is only checked for being non-empty and deterministic across the two runs.
+    uint64_t max_model = 8ull << 30;
+    if (const char* g = std::getenv("P2PGPU_TEST_MAX_MODEL_GIB")) {
+      const long v = std::atol(g);
+      CHECK(v >= 1 && v <= 1024);
+      if (v >= 1 && v <= 1024) max_model = static_cast<uint64_t>(v) << 30;
+    }
+    const char* bl = std::getenv("P2PGPU_TEST_BASELINE");
+    const bool want_baseline = !(bl && std::string(bl) == "0");
+    InferenceConfig ic; ic.n_ctx = 256; ic.expected_sha256 = sha; ic.max_model_bytes = max_model;
     CompletionResult base;
+    auto eng = want_baseline ? GgufInferenceEngine::load(model, ic)
+                             : Result<std::unique_ptr<GgufInferenceEngine>>(Err(ErrorCode::InvalidTransition, "baseline skipped"));
+    if (want_baseline) CHECK(eng.ok());
+    else std::printf("baseline skipped (P2PGPU_TEST_BASELINE=0)\n");
     if (eng.ok()) {
       CompletionRequest cr; cr.prompt = prompt_text; cr.max_new_tokens = kNew;
       auto c = eng.value()->complete(cr);
@@ -495,12 +509,43 @@ int main() {
       std::printf("baseline (single-node llama.cpp): \"%s\" (%u tokens)\n", base.text.c_str(), base.generated_tokens);
     }
     auto tok = LlamaTokenizer::load(model);
-    auto L = ggml_stage_layer_count(model, sha);
+    auto L = ggml_stage_layer_count(model, sha, max_model);
     CHECK(tok.ok() && L.ok());
     if (tok.ok() && L.ok()) {
-      const uint32_t N = L.value(), split = N / 2;
+      const uint32_t N = L.value();
+      // P2PGPU_TEST_SPLIT=k puts layers [0,k) on the head and [k,N) on the tail (default N/2), for unequal GPUs.
+      uint32_t split = N / 2;
+      if (const char* sp = std::getenv("P2PGPU_TEST_SPLIT")) {
+        const long v = std::atol(sp);
+        CHECK(v >= 1 && v < static_cast<long>(N));
+        if (v >= 1 && v < static_cast<long>(N)) split = static_cast<uint32_t>(v);
+      }
       GgmlStageConfig hc; hc.model = model; hc.layer_begin = 0; hc.layer_end = split; hc.n_ctx = 256; hc.expected_sha256 = sha;
+      hc.max_model_bytes = max_model;
       GgmlStageConfig tc = hc; tc.layer_begin = split; tc.layer_end = N;
+      // Optional GPU stages: P2PGPU_TEST_STAGE_BACKEND=cpu|vulkan|rocm|cuda|metal (default cpu), and the device
+      // index of each stage (P2PGPU_TEST_HEAD_GPU / P2PGPU_TEST_TAIL_GPU, default 0). The baseline above stays
+      // single-node llama.cpp on the CPU, so a GPU run is checked against CPU output.
+      if (const char* be = std::getenv("P2PGPU_TEST_STAGE_BACKEND"); be && *be) {
+        BackendKind k{};
+        CHECK(cli::parse_stage_backend(be, k));
+        hc.backend = tc.backend = k;
+      }
+      if (const char* d = std::getenv("P2PGPU_TEST_HEAD_GPU")) hc.gpu_device_index = static_cast<uint32_t>(std::atoi(d));
+      if (const char* d = std::getenv("P2PGPU_TEST_TAIL_GPU")) tc.gpu_device_index = static_cast<uint32_t>(std::atoi(d));
+      {  // SECURITY: an unavailable backend is refused, never replaced by the CPU (Metal is never present on Linux)
+        GgmlStageConfig bad = tc;
+#ifndef __APPLE__
+        bad.backend = BackendKind::kMetal;
+        auto e = GgmlStageExecutor::load(bad);
+        CHECK(!e.ok() && e.error().code == ErrorCode::DeviceInvalid);
+#endif
+        bad = tc; bad.backend = hc.backend; bad.gpu_device_index = 63;
+        if (bad.backend != BackendKind::kCpu) {  // a device index past the last device is refused too
+          auto e2 = GgmlStageExecutor::load(bad);
+          CHECK(!e2.ok() && e2.error().code == ErrorCode::DeviceInvalid);
+        }
+      }
       auto head = GgmlStageExecutor::load(hc);
       auto tail = GgmlStageExecutor::load(tc);
       if (!head.ok()) std::printf("head load: %s %s\n", to_string(head.error().code), head.error().detail.c_str());
@@ -508,6 +553,13 @@ int main() {
       CHECK(head.ok() && tail.ok());
       if (head.ok() && tail.ok()) {
         const auto fsz = fs::file_size(model);
+        std::printf("stage devices: head %s (%s, %llu of %llu weight bytes in host memory), tail %s (%s, %llu of %llu)\n",
+                    head.value()->device_name().c_str(), head.value()->backend_name().c_str(),
+                    (unsigned long long)head.value()->host_weight_bytes(), (unsigned long long)head.value()->weight_bytes(),
+                    tail.value()->device_name().c_str(), tail.value()->backend_name().c_str(),
+                    (unsigned long long)tail.value()->host_weight_bytes(), (unsigned long long)tail.value()->weight_bytes());
+        CHECK(head.value()->backend_name() == backend_kind_name(hc.backend));
+        CHECK(tail.value()->backend_name() == backend_kind_name(tc.backend));
         std::printf("layers=%u split=%u | node A loaded %llu bytes (layers [0,%u) + embeddings), node B loaded %llu bytes (layers [%u,%u) + output) of a %llu-byte file\n",
                     N, split, (unsigned long long)head.value()->weight_bytes(), split,
                     (unsigned long long)tail.value()->weight_bytes(), split, N, (unsigned long long)fsz);
@@ -527,8 +579,13 @@ int main() {
         hcfg.recv_timeout_ms = 20000;
         auto ch = make_channel(dial(srv.port), 9000, hcfg.limits);
         StageHead sh(hcfg);
+        const auto t0 = std::chrono::steady_clock::now();
         auto g = sh.generate(ch, pt.value(), kNew, [&](int32_t t) { return tok.value()->is_eog(t); });
+        const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         srv.join();
+        if (g.ok() && secs > 0)
+          std::printf("split generation: %zu tokens in %.2f s (%.2f tokens/s, prompt %zu tokens, includes prefill)\n",
+                      g.value().tokens.size(), secs, static_cast<double>(g.value().tokens.size()) / secs, pt.value().size());
         if (!g.ok()) std::printf("head err: %s %s\n", to_string(g.error().code), g.error().detail.c_str());
         if (!srv.result.ok()) std::printf("tail err: %s %s\n", to_string(srv.result.error().code), srv.result.error().detail.c_str());
         CHECK(g.ok());
@@ -540,9 +597,16 @@ int main() {
                       split, split, N, text.c_str(), g.value().tokens.size(), (unsigned long long)g.value().remote_steps);
           CHECK(g.value().remote_steps >= g.value().tokens.size());
           CHECK(srv.steps == g.value().remote_steps);
-          CHECK(text == base.text);
-          CHECK(g.value().tokens.size() == base.generated_tokens);
+          if (want_baseline) {
+            CHECK(text == base.text);
+            CHECK(g.value().tokens.size() == base.generated_tokens);
+          } else {
+            CHECK(!g.value().tokens.empty());
+          }
         }
+        // Free the first pair before loading a second: on GPUs a 32B stage pair does not fit twice (S2 PC run).
+        head.value().reset();
+        tail.value().reset();
         // tamper on the real model path: signature rejects, node B computes nothing past the tampered frame
         {
           GgmlStageConfig tc2 = tc;

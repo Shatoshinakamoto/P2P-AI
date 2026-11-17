@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -76,6 +77,7 @@ func (j *job) pub() Map {
 type Gateway struct {
 	Cfg             Config
 	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
+	acct            acctLive         // the hub-announced home and revocations (accounts_accept.go, phase A2b)
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -155,6 +157,14 @@ func New(cfg Config) *Gateway {
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
+		if err == nil && cfg.FederationHubAccountsHome != "" {
+			// A hub accepts sign-ins from the account service beside it, too (phase A2b).
+			var own []acctHome
+			if own, err = parseAccountHomes([]string{cfg.FederationHubAccountsHome}); err == nil &&
+				!slices.ContainsFunc(homes, func(h acctHome) bool { return h.issuer == own[0].issuer }) {
+				homes = append(homes, own[0])
+			}
+		}
 		if err != nil {
 			defer func() {
 				if g.initErr == nil {
@@ -416,6 +426,9 @@ func (g *Gateway) ListenAndServe() error {
 				g.Close() // fail closed: never keep serving users without the node listener
 			}
 		}()
+	}
+	if g.hub != nil && g.hub.acct != nil {
+		go g.hub.acctLoop() // phase A2b: list members at the account service, pass on revocations
 	}
 	if g.hub != nil {
 		hln, err := net.Listen("tcp", g.Cfg.FederationHubListen)
