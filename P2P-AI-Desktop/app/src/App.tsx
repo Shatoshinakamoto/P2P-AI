@@ -63,9 +63,13 @@ function Shell() {
   }, []);
 
   // Start and Stop stream Docker's lines into the shared live log (redesign R2); the message bar says where to look.
+  // `composeRuns` counts finished Start and Stop runs; Home is keyed on it, so its container table reads again after one
+  // (found in the R2 window check on the PC: Home still said 0 of 0 after Start).
+  const [composeRuns, setComposeRuns] = useState(0);
   const compose = async (action: "start" | "stop") => {
     app.say(`${action === "start" ? "Starting" : "Stopping"}. Docker's output is in the live log on Setup.`);
     const ok = await liveCompose(app, action);
+    setComposeRuns((n) => n + 1);
     if (ok) app.say(`${action === "start" ? "Started" : "Stopped"}. The output is in the live log on Setup.`);
     else if (app.dir.trim()) app.say("Docker finished with an error; the live log on Setup shows what it said.");
   };
@@ -133,8 +137,10 @@ function Shell() {
       </aside>
 
       <main className="box-border flex min-w-0 flex-[999_1_560px] flex-col gap-5 px-7 pb-8 pt-5">
+        {/* The title block takes the free width (and wraps its own text), so a long page description never pushes the
+            header buttons onto a second line (found in the R2 window check). */}
         <header className="flex flex-wrap items-center gap-3">
-          <div className="mr-auto flex flex-col gap-0.5">
+          <div className="flex min-w-[240px] flex-1 flex-col gap-0.5">
             <h1 className="m-0 text-[22px] font-bold tracking-tight">{def.label}</h1>
             <p className="m-0 text-[13px] text-muted">{def.sub}</p>
           </div>
@@ -151,7 +157,7 @@ function Shell() {
         {shown === "setup" && <SetupPage />}
         {shown === "nodes" && <NodesPage />}
         {shown === "keys" && <KeysPage />}
-        {shown === "home" && <HomePage go={go} />}
+        {shown === "home" && <HomePage key={composeRuns} go={go} />}
         {shown === "settings" && <SettingsPage pref={pref} setPref={setPref} />}
         {shown === "containers" && <ContainersPage />}
         {shown === "overview" && <OverviewPage />}

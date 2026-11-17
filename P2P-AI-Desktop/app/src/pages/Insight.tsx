@@ -84,7 +84,7 @@ export function ExplainPage() {
       {e && (
         <>
           <Panel title={`Candidates for ${e.model}`} note={`Needs about ${e.need_gb} GB. Tried in this order: ${e.order || "tier, then score"}. Hover a score part for what it rewards.`}>
-            {e.candidates.length === 0 ? <p className="m-0 text-[13px] text-muted">No node can take this model now; see the reasons below.</p> : (
+            {e.candidates.length === 0 ? <p className="m-0 text-[13px] text-muted">{e.excluded.length ? "No node can take this model now; see the reasons below." : "No node is registered with this gateway yet, so nothing can take this model."}</p> : (
               <Table min={860} head={["#", "Node", "State", "Score", ...PARTS.map((p) => p[1]), "After loading"]}>
                 {e.candidates.map((c, i) => (
                   <tr key={`${c.node}-${i}`} className="border-t border-line">
