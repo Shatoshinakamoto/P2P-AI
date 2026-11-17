@@ -113,6 +113,20 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
 
+### More read-only gateway views (`insight`, added 2026-11-17)
+
+`insight` (redesign R2 slice 3) uses the same client. Every string is cut and stripped of control characters, every
+list capped at 1000; a feature that is off on the gateway (404 or 503) comes back as off, not as an error.
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `insight::explain(&admin, model, trust)` | `POST /v1/admin/scheduler/explain` | Dry run, reserves nothing. `model` must match the gateway's own rule `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`; `trust` is empty, `private`, `trusted` or `public`. Returns candidates in order with the six score parts, and every excluded node with its reason |
+| `insight::missions(&admin)` | `GET /v1/missions`, `GET /v1/missions/stats` | Every mission (an admin key sees all), counts per state, tokens and the daily cap; `enabled: false` when missions are off |
+| `insight::experimental(&admin)` | `GET /v1/experimental`, `GET /v1/experimental/self-training` | Which features are available, the mission limits, idle evaluation counters and pass rates (clamped to 0..1) |
+| `insight::federation(&admin)` | `GET /v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/federation/members`, `/v1/admin/discovery` | Member link, hub with its members, discovery; each part `None` when off. No session, token or key material is read |
+| `insight::settings(&admin)` | `GET /v1/admin/config/schema` | Every setting (key, group, type, default, range, options, help) and the presets. Never current values |
+| `insight::check_settings(&admin, pairs)` | `POST /v1/admin/config/validate` | Saves nothing. 1 to 128 `(name, value)` pairs; names with or without `GATEWAY_`, then `GATEWAY_[A-Z0-9_]{1,64}`; one-line values up to 4096 characters. Settings of type `secret` in the gateway's own schema are refused before sending. A 400 (unknown setting) is reported as a failed check |
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None

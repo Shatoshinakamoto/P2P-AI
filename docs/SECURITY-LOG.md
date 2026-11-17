@@ -1,3 +1,13 @@
+## 2026-11-17 — Desktop app read-only views of the scheduler, missions, federation, experimental features and settings (redesign R2 slice 3)
+- **Type:** hardening (new read paths and two dry-run POSTs)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-79, CWE-117, CWE-400, CWE-522, CWE-602, CWE-1333; NIST AC-6.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/insight.rs` (new), `observe.rs` (helpers shared within the crate), `P2P-AI-Desktop/app/src-tauri/src/main.rs` (six new commands), `P2P-AI-Desktop/app/src/pages/Insight.tsx` (new).
+- **What changed:** the app reads the gateway's missions, experimental state, federation state and settings schema, and sends two dry runs: the scheduler explain (reserves nothing) and the config validate (saves nothing). Model names, trust levels and setting names are allow-listed in Rust with the gateway's own rules before sending; at most 128 one-line settings up to 4096 characters. Settings that the gateway's schema marks `secret` are refused in Rust, so no secret is typed into or sent from this page. Every answer string is cut and stripped of control characters, lists capped at 1000; features that are off come back as off. The settings filter is a substring test.
+- **Why it is secure now:** typed values cannot carry anything the gateway would not accept (CWE-20); secrets stay with Setup's owner-only files, and the refusal does not trust the webview's list (CWE-522, CWE-602); hostile labels and goals render as text (CWE-79, CWE-117); the pages change nothing on the gateway (NIST AC-6).
+- **Dependency check:** no new dependency; `npm audit --omit=dev` 2026-11-17: 0 vulnerabilities.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md) (47 Rust tests incl. 8 new allow-list and parser tests, clippy -D warnings); [run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md) (UI smoke 32 of 32 with hostile text in a node name, a mission goal and a member label).
+
 ## 2026-11-17 — Gateway route to edit a key's limits; desktop app Edit limits
 - **Type:** hardening (new admin write path)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-915, CWE-284; NIST AC-3, AC-6, AU-2.

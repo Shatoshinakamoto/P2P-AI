@@ -1,3 +1,17 @@
+## 2026-11-17 - Desktop app: Why this node?, Missions, Federation, Experimental and Gateway settings (redesign R2, slice 3)
+
+More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md) (G-4, G-8, G-13, G-14, G-16). Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Pages **Why this node?** (the scheduler's dry-run explanation for a model: candidates with score parts, nodes left out with reasons), **Missions** (Autopilot and auto-improve missions with checks, tasks and tokens), **Federation** (member link, hub members, discovery), **Experimental** (which features are on, limits, idle evaluation pass rates) and **Gateway settings** (every setting with default, range and help, presets, and a check of planned values that saves nothing). Read-only; gateway roles only.
+- Core module `insight.rs` and Rust commands `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` (28 commands in all).
+
+### Changed
+- On windows 800 px and wider the sidebar keeps to the window's height and scrolls on its own.
+
+### Tests
+- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)).
+
 ## 2026-11-16 - Desktop app: Containers and logs, Gateway overview, Live jobs and Audit log (redesign R2)
 
 Phase R2 of [restructure/desktop-visibility-and-redesign.md](restructure/desktop-visibility-and-redesign.md), started after Pheonix said "Yes start it and continue on". Guide: [features/desktop-app.md](features/desktop-app.md).

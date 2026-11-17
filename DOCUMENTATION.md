@@ -12598,6 +12598,20 @@ key or the answer's body. `Admin`'s `Debug` leaves the key out.
 The key file is plain text: three `#` lines (who it is for, keep it private, use it as `Authorization: Bearer`) and
 `P2P_API_KEY=p2p-...`.
 
+#### More read-only gateway views (`insight`, added 2026-11-17)
+
+`insight` (redesign R2 slice 3) uses the same client. Every string is cut and stripped of control characters, every
+list capped at 1000; a feature that is off on the gateway (404 or 503) comes back as off, not as an error.
+
+| Call | Endpoint | Notes |
+|---|---|---|
+| `insight::explain(&admin, model, trust)` | `POST /v1/admin/scheduler/explain` | Dry run, reserves nothing. `model` must match the gateway's own rule `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`; `trust` is empty, `private`, `trusted` or `public`. Returns candidates in order with the six score parts, and every excluded node with its reason |
+| `insight::missions(&admin)` | `GET /v1/missions`, `GET /v1/missions/stats` | Every mission (an admin key sees all), counts per state, tokens and the daily cap; `enabled: false` when missions are off |
+| `insight::experimental(&admin)` | `GET /v1/experimental`, `GET /v1/experimental/self-training` | Which features are available, the mission limits, idle evaluation counters and pass rates (clamped to 0..1) |
+| `insight::federation(&admin)` | `GET /v1/admin/federation`, `/v1/admin/federation/hub`, `/v1/admin/federation/members`, `/v1/admin/discovery` | Member link, hub with its members, discovery; each part `None` when off. No session, token or key material is read |
+| `insight::settings(&admin)` | `GET /v1/admin/config/schema` | Every setting (key, group, type, default, range, options, help) and the presets. Never current values |
+| `insight::check_settings(&admin, pairs)` | `POST /v1/admin/config/validate` | Saves nothing. 1 to 128 `(name, value)` pairs; names with or without `GATEWAY_`, then `GATEWAY_[A-Z0-9_]{1,64}`; one-line values up to 4096 characters. Settings of type `secret` in the gateway's own schema are refused before sending. A 400 (unknown setting) is reported as a failed check |
+
 #### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -12745,6 +12759,18 @@ Ollama check and the container status; the other sidebar pages are marked "soon"
 * **Toolkit calls** (Both, Gateway): calls, errors, refusals, approvals and timings per tool, and the newest calls
   (counts only; the gateway keeps no arguments there).
 * **Model catalog** (Both, Gateway): the allowed models with pinned digests, sizes and sources, and pulls in progress.
+* **Why this node?** (Both, Gateway): type a model name (and optionally the trust level a request needs) and the
+  scheduler explains where that request would go now: every candidate with its score split into six parts, and every
+  node it left out with the reason. A dry run; nothing is reserved.
+* **Missions** (Both, Gateway): Autopilot and auto-improve missions with state, approvals waiting, checks passed, tasks
+  done, cycles and tokens, plus the totals and the daily token cap. Says so when missions are off on the gateway.
+* **Federation** (Both, Gateway): this gateway as a member of a hub (link state, limits, tokens served), as a hub (its
+  member gateways, connected or not), and its discovery adverts. Parts that are off are left out.
+* **Experimental** (Both, Gateway): which experimental features are on, mission limits, and idle evaluation pass
+  rates per model and environment. Shows state only; it changes nothing.
+* **Gateway settings** (Both, Gateway): every `GATEWAY_*` setting with its group, type, default, range and help, with
+  search and a group filter; the presets; and **Check a change**, where `NAME=value` lines are run through the gateway's
+  own start-up rules. Nothing is saved, current values are never shown, and secret settings cannot be typed there.
 * **Start and Stop** stream Docker's output into the live log line by line, like Set up.
 * **Home** shows its own container table. It used to show the shared Setup log, so after Show command it showed the
   command (found in the R1 window check on the PC).
@@ -12795,7 +12821,8 @@ sequenceDiagram
 | View state and IPC | `src/state.tsx`, `src/ipc.ts`, `src/view.ts`, `src/theme.tsx` | Shared setup state; one typed wrapper per Rust command; pages per role, theme choice and result text (no DOM, tested with `node --test`) |
 | Components and look | `src/components/ui/index.tsx`, `src/components/ui/confirm.tsx`, `src/styles.css` | Our own Button, Panel, Field, Select, Checkbox, Badge, Hint (Radix Tooltip) and a native `<dialog>` confirmation; Tailwind CSS 4 with light and dark colour tokens |
 | Read-only views (R2) | `core/src/observe.rs`, `src/pages/Containers.tsx`, `src/pages/Gateway.tsx`, `src/live.ts` | Parse and bound Docker's container list and the gateway's status, usage, jobs and audit answers; the pages that show them; Start and Stop with the live log |
-| Shell | `src-tauri/src/main.rs` | Twenty-two commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `update_key` (R2), `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models` |
+| More read-only views (R2 slice 3) | `core/src/insight.rs`, `src/pages/Insight.tsx` | Scheduler explain, missions, experimental features, federation and the settings schema; the settings check; the five pages that show them |
+| Shell | `src-tauri/src/main.rs` | Twenty-eight commands: `load_options`, `current_setup`, `check_host`, `preview_command`, `import_join`, `issue_join`, `nodes`, `set_approval`, `keys`, `create_key`, `delete_key`, `update_key` (R2), `run_setup`, `status`, `compose` (streams since R2), and since R2 `containers`, `container_logs`, `gateway_overview`, `gateway_jobs`, `gateway_audit`, `gateway_tools`, `gateway_models`, and since R2 slice 3 `gateway_explain`, `gateway_missions`, `gateway_experimental`, `gateway_federation`, `gateway_settings`, `check_settings` |
 | Settings | `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json` | Window, CSP, no plugins ([configuration page](docs/configuration/desktop-app.md)) |
 
 On Windows `run_setup` starts `setup.ps1` (which runs `setup.sh` in Git Bash); elsewhere `bash setup.sh`. Its output
@@ -12806,7 +12833,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 
 | Threat | Control | Reference |
 |---|---|---|
-| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twenty-two typed commands exist | CWE-78, NIST AC-6 |
+| The webview runs programs or reads files | No Tauri plugin is enabled; the capability grants only `core:default`; only twenty-eight typed commands exist | CWE-78, NIST AC-6 |
 | Injected script in the page | CSP `default-src 'self'`, no remote content, `freezePrototype`; React renders every value as text, and the app never uses `dangerouslySetInnerHTML` (checked by the UI smoke test with a node named `<img src=x onerror=...>`) | CWE-79, ASVS V14.4, V5.3.3 |
 | A UI library breaks the CSP or loads remote content | Styles are one built file (Tailwind), fonts are the system's, icons are inline SVG (lucide); confirmations use the native `<dialog>` because Radix's dialog scroll lock injects a `<style>` element that `style-src 'self'` refuses; the UI smoke test fails on any CSP violation or request outside the app | ASVS V14.4, NIST SC-18 |
 | A click approves or deletes by accident | The confirmation dialog's default is Cancel: Escape, closing or a second question answer no | NIST AC-3, AC-2 |
@@ -12829,6 +12856,10 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | A typed log filter hangs the window (R2) | The filter is a plain substring test, never a regex from typed text; at most 2000 lines are shown | CWE-1333, CWE-400 |
 | The new pages poll a gateway too often (R2) | Refresh is a button; automatic refresh is opt-in, 5 s apart, stops when the page closes and stops after an error | CWE-400 |
 | The audit log exposes callers' addresses (R2) | Read on demand from the operator's own gateway with the admin key held in Rust; the app keeps no copy | NIST AU-9, AU-6 |
+| A typed model name, trust level or setting reaches the gateway unchecked (R2 slice 3) | Rust checks them with the gateway's own allow-lists first: model names `[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}`, trust `private`/`trusted`/`public`, setting names `GATEWAY_[A-Z0-9_]{1,64}`, at most 128 settings, one-line values up to 4096 characters | CWE-20 |
+| A secret is typed into the settings check (R2 slice 3) | Rust reads the gateway's schema and refuses every setting of type `secret` before anything is sent; secrets are set in Setup only. The settings page shows defaults and help, never current values | CWE-522, CWE-602 |
+| A dry run changes the gateway (R2 slice 3) | Only `POST /v1/admin/scheduler/explain` (reserves nothing) and `POST /v1/admin/config/validate` (saves nothing) are sent; the federation, missions and experimental pages only read, their switches stay in the gateway's own tools | NIST AC-6 |
+| Hostile member labels or mission goals (R2 slice 3) | Cut and stripped of control characters in Rust, shown as text (the UI smoke test uses `<u>` in a node name, `<s>` in a goal and `<em>` in a member label) | CWE-79, CWE-117 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
 This follows the project's standards; it is not a compliance claim. Signed installers and updates come with step 8.
@@ -12898,6 +12929,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 ### 6. Limitations and known risks
 
 * React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* R2 slice 3: **Gateway settings** is a reference and a check; it does not save changes to the gateway's environment yet (a later step, through Setup's `.env`). **Agent runs** (G-5) is not built: the gateway lists only the runs made with the calling key, so an operator's view of every run needs an admin-wide list route first. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
 * Gateway view, phase 2: join files, node approval and API keys (with this month's use) are in the window; changing an existing key's limits, admin keys, usage history and the audit log are not yet. Approval uses the node's current claims as limits; custom limits need the admin API directly.
@@ -12922,6 +12954,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 ### 8. Test evidence
 
 * React redesign R1 (cloud, 2026-11-16): type check, 10 view tests, build, `npm audit` ([run](HistoryTest/runs/2026-11-16_162202Z_desktop_80a7335/RUN.md)), and the UI smoke test, 20 of 20 in light and dark under the app's CSP with a mocked IPC layer, with screenshots ([run](HistoryTest/runs/2026-11-16_162218Z_desktop_80a7335/RUN.md)). On the PC (2026-11-16): full build with every check and the release exe ([run](HistoryTest/runs/2026-11-16_162414Z_desktop_93ba9bd/RUN.md)), and the real window checked path by path, 7 of 7 ([run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)).
+* R2 slice 3 (cloud, 2026-11-17): core fmt, clippy and 47 Rust tests (8 new in `insight.rs`) ([run](HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, `npm audit` 0 and UI smoke 32 of 32 with screenshots of the five new pages ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)).
 * React redesign R2 (cloud, 2026-11-16): core fmt, clippy and 33 tests (5 new), view type check, 15 tests (5 new), build and `npm audit` 0 ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2/RUN.md)); UI smoke test 26 of 26 in light and dark, with screenshots of the new pages ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). On the PC: full build, core and shell clippy, 33 core tests, 4 shell tests and the release exe ([run](HistoryTest/runs/2026-11-16_225603Z_desktop_cfaf0c2/RUN.md)); real window check pending. PC build of all R2 so far with main merged: clippy, 43 Rust tests, release exe ([run](HistoryTest/runs/2026-11-17_002838Z_desktop_b6434c1/RUN.md)). Slice 2 (Toolkit calls, Model catalog), cloud: core 35 tests, Edit limits: core 36 tests, UI smoke 30 of 30 ([run](HistoryTest/runs/2026-11-17_002559Z_desktop_6c76892/RUN.md)); gateway route: 775 Go tests ([run](HistoryTest/runs/2026-11-17_002559Z_gateway_6c76892/RUN.md)). Slice 2: UI smoke 28 of 28 ([run](HistoryTest/runs/2026-11-16_230702Z_desktop_aa2a4a6/RUN.md)).
 * Open an existing setup: [2026-11-16_075154Z_desktop_29da40f](HistoryTest/runs/2026-11-16_075154Z_desktop_29da40f/RUN.md), **pass**: the form switched to the setup's role (Gateway) and showed its public host; Show command matched. Cloud: [2026-11-16_075155Z_desktop_29da40f](HistoryTest/runs/2026-11-16_075155Z_desktop_29da40f/RUN.md).
 * Check this computer: [2026-11-16_144948Z_desktop_e7d43f8](HistoryTest/runs/2026-11-16_144948Z_desktop_e7d43f8/RUN.md), **pass**: the line read Docker 29.9.2 and Ollama 0.40.16, as `docker version` and `/api/version` said. Cloud: [2026-11-16_144953Z_desktop_e7d43f8](HistoryTest/runs/2026-11-16_144953Z_desktop_e7d43f8/RUN.md).
@@ -31897,7 +31930,7 @@ node decentralized/run.mjs check-hub P2P-AI-Gateways/Go/federation-hub
 | `npm run check` | `tsc --noEmit`: type check of `src/` and `tests/` | |
 | `npm test` | `node --test tests/model.test.ts tests/view.test.ts`: the view logic against the real `deploy/volunteer/options.json`, and the shell logic (pages per role, theme allow-list, R2 helpers) | Node 22.18 or newer (strips TypeScript types itself) |
 | `npm run build` | Type check, then `vite build` into `dist/` | |
-| `npm run ui-smoke` (`node tests/ui-smoke.mjs [folder]`) | Serves `dist/` with the app's CSP, opens it in headless Chromium against a mocked Tauri IPC layer, runs 13 checks in light and in dark (R2), and saves screenshots to `folder` (default `ui-smoke-shots/`, git-ignored) | Run `npm run build` first. Needs Playwright with Chromium installed (not an app dependency; it is found like `require("playwright")`). Exit code 0 when every check passes, 1 otherwise. Archive the screenshots in HistoryTest |
+| `npm run ui-smoke` (`node tests/ui-smoke.mjs [folder]`) | Serves `dist/` with the app's CSP, opens it in headless Chromium against a mocked Tauri IPC layer, runs 16 checks in light and in dark (R2 slice 3), and saves screenshots to `folder` (default `ui-smoke-shots/`, git-ignored) | Run `npm run build` first. Needs Playwright with Chromium installed (not an app dependency; it is found like `require("playwright")`). Exit code 0 when every check passes, 1 otherwise. Archive the screenshots in HistoryTest |
 | `npm run dev` | Vite dev server on `127.0.0.1:5173` (`--strictPort`) | Never bound to the LAN |
 | `npm run tauri dev` | Builds the Rust shell and opens the window with the dev server | Needs Rust; on Linux `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` |
 | `npm run release` | `tauri build --no-bundle`: builds the view and a release `p2p-desktop` binary with the view embedded, without installers | Use this, never plain `cargo build --release`: that leaves Tauri in dev mode, so the window loads `127.0.0.1:5173` and shows "can't reach this page". The shell refuses to compile in that state (`compile_error!` in `main.rs`). On a PC whose default Rust toolchain is GNU, set `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` first |
@@ -39912,7 +39945,7 @@ Secure values: keep `withGlobalTauri` false, never add `unsafe-inline`, `unsafe-
 |---|---|---|
 | `identifier` | `default` | |
 | `windows` | `["main"]` | Only the app's window |
-| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's twenty-two commands (NIST AC-6, CWE-78) |
+| `permissions` | `["core:default"]` | Tauri's core defaults only. No `shell`, `fs`, `http`, `dialog` or other plugin permission is granted, so the page can call nothing but the app's twenty-eight commands (NIST AC-6, CWE-78) |
 
 Adding a permission (for example the dialog plugin for a file picker) is a security change: record it in
 `docs/SECURITY-LOG.md` and have Pheonix approve it.
@@ -51571,7 +51604,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 |---|---|---|
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
-| R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Next: G-4, G-5, G-8, G-13, G-14, G-16 |
+| R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). Open: G-5 Agent runs needs an admin-wide list route (the gateway lists only the caller's own runs) |
 | R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
