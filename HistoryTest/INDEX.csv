@@ -1038,3 +1038,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085725Z_tracing_25c2313,2026-11-17T08:57:25Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Go gateway: govulncheck (current release)
 2026-11-17_085728Z_tracing_25c2313,2026-11-17T08:57:28Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,,,,Tracing against a real Jaeger 2.23.0
 2026-11-17_085734Z_tracing_25c2313,2026-11-17T08:57:34Z,tracing,25c2313,claude/project-thread-j5b45a,cloud container,pass,32,0,0,"Volunteer --tracing option: setup, options list, compose hardening, desktop core"
+2026-11-17_124915Z_tracing_644074c,2026-11-17T12:49:15Z,tracing,644074c,claude/project-thread-j5b45a,cloud container,pass,5,0,1,"Go gateway after the race fix: tracing tests x30 with -race, full suite"

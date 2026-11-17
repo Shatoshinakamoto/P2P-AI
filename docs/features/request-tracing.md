@@ -105,5 +105,6 @@ The OpenTelemetry Go SDK was deliberately not added: the OTLP/HTTP JSON encoding
 
 ## 8. Test evidence
 * Gateway: `go vet`, the full Go gateway suite (4 packages ok) and the 15 tracing tests passed: [run](../../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md). Its verdict is fail only because its last step, a pinned old `govulncheck`, could not load a Go 1.26 module (test-setup fault, see its NOTES.md); the scan with the current release found no vulnerabilities: [run](../../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md).
+* After a data-race fix in the exporter's start (found with `go test -race` while looking into the PC's `local-ci/test-all` failure): tracing tests 30 times with `-race` and the full gateway module passed: [run](../../HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md).
 * Real Jaeger 2.23.0, a streamed and a non-streamed chat and a refused request, 14 of 14 checks, no prompt, answer or secret in any span: [run](../../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md).
 * Volunteer `--tracing` (32 setup and options tests), `volunteer_options.py check` (39 options, 0 problems), compose hardening 45 of 45 for the overlay and the root stack, desktop core `cargo test` all passed: [run](../../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md).
