@@ -210,6 +210,16 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+### Network page (`network`, added 2026-11-17)
+
+`link_from_env(env)` reads the node's gateway link: `P2P_GATEWAY_ID` and `P2P_NODE_NAME` (1 to 64 of letters, digits,
+`.`, `_`, `-`), `P2P_GATEWAY_NODE_URL` cut by `address()` to `scheme://host:port` (http or https, no user info, path or
+query; CWE-200), the path (`remote` when `COMPOSE_FILE` has `compose.remote-gateway.yml`, else `local`), and the
+certificate check: `pin` (64 hex in `P2P_NODE_TLS_PIN_SHA256`, shown as its first 16), `ca` (`P2P_NODE_TLS_CA_FILE`
+set), `system`, or `none` for http. `P2P_NODE_SCALE=0` (role gateway) means no node. A malformed value is dropped and
+named in `notes`. Shell command `node_link` adds the node's status from the fixed `node_local` status probe. The
+gateway map in the view reuses `gateway_overview` and `gateway_federation`.
+
 ### Security page (`security`, added 2026-11-17)
 
 * `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
@@ -372,9 +382,11 @@ this crate.
 
 ## 8. Test evidence
 
+* `network` (2026-11-17): unit tests for a local and a remote link, role gateway, and dropped malformed values ([run](../../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); `tests/network_live.rs` on a real setup's `.env` ([run](../../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
+
 * `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
 
-* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); `tests/security_live.rs` (ignored by default) on output captured from a real PC stack passes ([run](../../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). Real proxy lines use kind `http` or `connect`, and a refused request can have host `-`.
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 

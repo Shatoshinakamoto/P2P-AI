@@ -425,6 +425,13 @@ var configSchema = []configSetting{
 	{"MCP_EXEC", "agents", "bool", "false", nil, nil, nil, "MCP sessions opened with ?access=exec may call sandbox tools (run_command, run_tests, ...); every call that runs code waits for an approval of the session's key (/v1/projects/{id}/mcp/approvals). Needs MCP_ENDPOINT and EXEC."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
+	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.
+	{"TRACING", "logging", "enum", "off", nil, nil, []string{"off", "otlp"}, "Request traces (OpenTelemetry). otlp sends them to TRACING_ENDPOINT; off records nothing."},
+	{"TRACING_ENDPOINT", "logging", "string", "", nil, nil, nil, "OTLP/HTTP collector base URL, e.g. http://jaeger:4318 (/v1/traces is added). Plain http only to this host or a private network."},
+	{"TRACING_SAMPLE", "logging", "number", "1", fp(0), fp(1), nil, "Share of requests traced, 0 to 1."},
+	{"TRACING_TRUST_PARENT", "logging", "bool", "false", nil, nil, nil, "Join a client's traceparent header (only behind your own front end); false starts a new trace per request."},
+	{"TRACING_SERVICE_NAME", "logging", "string", "p2p-ai-gateway", nil, nil, nil, "service.name of this gateway's spans."},
+	{"TRACING_HEADERS", "logging", "secret", "", nil, nil, nil, "Name=value pairs sent to the collector (a hosted backend's credential). Use TRACING_HEADERS_FILE."},
 	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
 	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
 	{"EXEC", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
@@ -436,6 +443,9 @@ var configSchema = []configSetting{
 	{"NET_TOOLS", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "Internet tools (web_fetch, web_browse): an approved node's web runner fetches one public page as text, or opens it in a headless browser. off = not offered, admin = admin keys only, all = any key. Needs NODE_LISTEN and WORKSPACE_TOOLS."},
 	{"NET_ALLOWED_HOSTS", "agents", "list", "", nil, nil, nil, "Hosts an agent run may fetch from without asking its owner: exact names, or .domain for a domain with its subdomains (at most 256). Every other host waits for the owner's approval once per run. Empty = every new host asks."},
 	{"NET_MAX_TEXT_BYTES", "agents", "integer", "65536", fp(4096), fp(1048576), nil, "Most page text one web_fetch returns; a larger max_chars is lowered to it."},
+	// SECURITY: the provider templates of web_search and docs_lookup (net_lookup.go); the caller's words go to that host.
+	{"NET_SEARCH_URL", "agents", "string", "", nil, nil, nil, "web_search provider: https address with {query} as a query parameter, e.g. https://html.duckduckgo.com/html/?q={query} or your SearXNG /search?q={query}. Empty = web_search off. The query leaves for that host."},
+	{"NET_DOCS_URL", "agents", "string", "", nil, nil, nil, "docs_lookup service: https address with {library} and optional {topic}, e.g. https://context7.com/api/v1/{library}?type=txt&topic={topic}. Empty = docs_lookup off. The library and topic leave for that host."},
 	{"COMPOSE_TESTS", "agents", "bool", "false", nil, nil, nil, "Offer the compose-test toolkit (compose_up_test): a project's compose file, made safe like compose_check, runs on an approved node's own Docker engine behind its compose broker with no network, one check runs, and everything is removed. An exec tool: EXEC decides which keys may call it and every call in an agent run waits for the owner. Needs NODE_LISTEN, WORKSPACE_TOOLS and EXEC (admin or all); the volunteer runs setup.sh --docker-tests."},
 	// Federation member (federation_member.go, docs/features/federation-member.md). SECURITY: off by
 	// default; the token and key are files, never values in this form (CWE-526).
@@ -471,6 +481,9 @@ var configSchema = []configSetting{
 	{"REACH_RENDEZVOUS", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-026: serve the HTTPS rendezvous (/v1/reach/*) so gateways behind NAT can use this public gateway or hub for hole-punch signaling. Needs TLS."},
 	{"REACH_RENDEZVOUS_HOST", "discovery", "string", "", nil, nil, nil, "Host name (optional :port) that rendezvous registrations must sign. Empty = the request's Host header."},
 	{"REACH_RENDEZVOUS_MAX", "discovery", "integer", "1024", fp(1), fp(100000), nil, "Rendezvous registrations at once."},
+	{"ACCOUNTS_ACCEPT", "accounts", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-030: accept universal account sign-ins (5-minute tokens from the account services in ACCOUNTS_HOMES). Needs a unique GATEWAY_ID and ACCOUNTS_KEY."},
+	{"ACCOUNTS_HOMES", "accounts", "list", "", nil, nil, nil, "Account services to trust, comma separated: https://host|<Ed25519 public key, base64url> (at most 8; the key is the x value of the service's /v1/keys)."},
+	{"ACCOUNTS_KEY", "accounts", "secret", "", fp(32), nil, nil, "Secret, at least 32 characters, that turns each account into its own user key on this gateway. Keep it the same across restarts and replicas."},
 	{"DISCOVERY_CLIENT_ACCESS", "discovery", "enum", "off", nil, nil, []string{"off", "key", "signup"}, "ADR-028 client side: list this gateway for users (key = people ask you for a key; signup = an open sign-up page). Adds a signed client_access block to the advertisement; parsers older than 2026-11-17 refuse it. Needs DISCOVERY_ADVERTISE=on and DISCOVERY_CLIENT_LOGS_PROMPTS (docs/features/discovery-client-access.md)."},
 	{"DISCOVERY_CLIENT_API_URL", "discovery", "string", "", nil, nil, nil, "Public https address users send requests to; default DISCOVERY_PUBLIC_URL."},
 	{"DISCOVERY_CLIENT_SIGNUP_URL", "discovery", "string", "", nil, nil, nil, "Public https sign-up page; required for DISCOVERY_CLIENT_ACCESS=signup, refused for key."},

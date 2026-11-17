@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 /tmp/claude-0/-home-user/61cd5421-c16a-5ec4-8fbe-0544e52079a5/scratchpad/linkcheck.py docs/features/gateway-universal-accounts.md docs/commands/gateway-accounts-e2e.md docs/configuration/gateway-compose.md docs/features/account-service.md docs/features/universal-accounts-design.md docs/CHANGELOG.md docs/SECURITY-LOG.md docs/README.md docs/commands/account-service-smoke.md

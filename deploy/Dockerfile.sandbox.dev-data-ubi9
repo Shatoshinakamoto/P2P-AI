@@ -56,7 +56,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 # the base digest and these versions together (docs/files/os-package-pinning.md). Their
 # dependencies come from the same repositories; the image SBOM records the exact set.
 RUN microdnf -y install --nodocs --setopt=install_weak_deps=0 \
-        git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9 \
+        git-core-2.52.0-1.el9 gcc-11.5.0-17.el9_9 gcc-c++-11.5.0-17.el9_9 make-4.3-8.el9 \
         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9 \
     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
 # UBI 9's unversioned python3 is 3.9 (not installed here); jobs and the platform probe find 3.12

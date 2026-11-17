@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "041c3c87509edccb0cf9c4262596ffe660a6b107133c4b9deb62d98dff97ca30",
+   "size": 1911
+  },
+  "command.txt": {
+   "sha256": "f8d7c0ce4215ea7809450aa86275e828b118ffd51bf7751948f243c1a68f1671",
+   "size": 538
+  },
+  "environment.md": {
+   "sha256": "1132a271e3ba7edcb2da85502f47cade4ec0123dac6108001f587c0e20e1d59a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3823666f7f0d2d4de0f4a408a4d8082b719e7a55513de1a90a726042d5cdea8f",
+   "size": 1528
+  },
+  "results/summary.txt": {
+   "sha256": "3f45cdfa40ff7b18c9b1f05d4c4f5020e56c8baf9f8ff6fe270574fa4ce8ca71",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87a80f45d85b710e4e74aff01bc99dc99391642172bd83345c6bc9ee72b11758",
+  "run_id": "2026-11-17_085728Z_tracing_25c2313"
+ },
+ "run": {
+  "area": "tracing",
+  "branch_or_pr": "claude/project-thread-j5b45a",
+  "collected_utc": "",
+  "commit": "25c231379a53b860c4e752a131d8988365ee23f7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T08:57:34Z",
+  "dirty": false,
+  "duration_s": 26.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085734Z_tracing_25c2313",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add end-to-end request tracing",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer --tracing option: setup, options list, compose hardening, desktop core",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

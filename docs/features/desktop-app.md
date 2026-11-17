@@ -96,6 +96,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Network** (every role, added 2026-11-17): on a node, **The gateway your node works for**: joined or not (from
+  the node's own status), the gateway's id, the address the node dials (scheme, host and port only), whether it is on
+  this computer or reached through this setup's relay (linked to Connectivity), how the gateway's certificate is
+  checked (pinned fingerprint, CA file, system trust, or plain http in amber), and the node's name and count. A value
+  in `.env` with the wrong shape is not shown and a note says which. With a gateway, **Network map**: the hub this
+  gateway is a member of, this gateway (version, routing, uptime, discovery), the member gateways it is the hub for,
+  and its nodes grouped by cluster, online or not; Open Federation and Open Nodes hold the controls.
 * **Security** (every role, added 2026-11-17): **Run the isolation check** runs this setup's isolation probes again
   (the same `probe-*` services setup runs after every start, chosen from `.env` as setup.sh chooses them) and shows,
   per internal network, each address tried, what it must be and whether that held. A probe without its summary line
@@ -297,7 +304,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 6. Limitations and known risks
 
-* React redesign: Files and history and Network are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: Files and history is still a placeholder (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -330,9 +337,11 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
+* Network page (2026-11-17): core `network.rs` tests, shell, UI smoke 62 of 62 with two new checks ([run](../../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link read from the `.env` setup.sh wrote on the Windows PC, nothing dropped ([run](../../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)). The map was checked with mocked gateway answers only.
+
 * Connectivity page (2026-11-17): core, shell and view tests, UI smoke 54 of 54 ([run](../../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)), and 58 of 58 after merging the Security page ([run](../../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md)); the NAT check with the app's exact Docker options and the real reach image on the Windows PC, 1 of 1 ([run](../../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)). Not yet run in the Windows window against a running setup with a relay.
 
-* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
+* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Live data on the Windows PC (2026-11-17, main 9891896a, web tools in docs mode): the three probes setup chose, run with the app's arguments, each 20 checks and isolated; four real egress lines, three refused (private IP, invalid target, host not listed), all read by `security.rs` ([run](../../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). The window itself was not driven.
 
 * Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](../../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 

@@ -122,7 +122,7 @@ digest on that date, read with `rpm -q` after installing the packages in a throw
 | Dockerfile | Base | Package | Why |
 |---|---|---|---|
 | `deploy/Dockerfile.sandbox.dev-core-ubi9` | `redhat/ubi9-minimal@sha256:4b79c931…` (UBI 9.8) | `git-core-2.52.0-1.el9` | git for jobs and the read-only git tools |
-| same | same | `gcc-11.5.0-14.el9`, `gcc-c++-11.5.0-14.el9`, `make-4.3-8.el9` | the C and C++ toolchain of the dev-core toolkit |
+| same | same | `gcc-11.5.0-17.el9_9`, `gcc-c++-11.5.0-17.el9_9` (was `-14.el9` until 2026-11-17, when UBI no longer served it), `make-4.3-8.el9` | the C and C++ toolchain of the dev-core toolkit |
 | same | same | `python3.12-3.12.15-1.el9_8`, `python3.12-pip-23.2.1-5.el9` | Python 3.12 and pip for pytest (UBI 9's default `python3` is 3.9) |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The

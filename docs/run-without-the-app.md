@@ -49,6 +49,7 @@ cd deploy/volunteer
 |---|---|---|---|---|
 | Website | `--website` | off | on or off | **Experimental.** Also runs the P2P-AI website next to your gateway: people sign in, chat and get results there instead of using API keys. Opens at http://localhost:3000 on this computer only. About 1 GB of memory. **Cost:** about 1 GB of memory. Roles: both, gateway. |
 | Website admin e-mail | `--website-admin-email` | none | text | **Experimental.** The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder. Roles: both, gateway. |
+| Request tracing | `--tracing` | off | on or off | **Experimental.** Shows where each request's time goes: the gateway, every node it tried, and the model's loading, reading and writing. Opens at http://localhost:16686 on this computer only. Never records prompts, answers, keys or tokens. About 512 MB of memory. **Cost:** about 512 MB of memory. Roles: both, gateway. |
 
 ## Join someone else's gateway
 

@@ -1,0 +1,114 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba718ddad40a2f85fce2aceb3da03ca14c9c05d300b81250817c1da3c81f5a58",
+   "size": 2643
+  },
+  "command.txt": {
+   "sha256": "492ead624faa059acb5e9c9ead045004e9fbf074607331a76a6bac7394e0e08e",
+   "size": 214
+  },
+  "environment.md": {
+   "sha256": "c80dbf182af276351ef83fe8a88041654e4e7746f10bbae55a61536b28272829",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "b4dd3012858a7301b888f3da24fe0d53676d6156cbd8a6046c456f38d8c4e7aa",
+   "size": 66658
+  },
+  "projects/input/Dockerfile.desktop-commander-debian12": {
+   "sha256": "993362b4de59cce49a8a8a063f0845c5cacb932744e098b6570efaf3c98e07e4",
+   "size": 11240
+  },
+  "projects/input/Dockerfile.dev-all-debian12": {
+   "sha256": "20e8985b113b4fa4590b28eee458bef6a47dbdaf1aa42d73259cc7a0535f82a6",
+   "size": 11903
+  },
+  "projects/input/Dockerfile.dev-core-debian12": {
+   "sha256": "c67d8a157d1c0b2b64f86fc6424fa0fe70918a1a18ce557705cbce128e9db1f9",
+   "size": 7913
+  },
+  "projects/input/Dockerfile.dev-core-ubi9": {
+   "sha256": "103dac95edfd6d6ae116cb776012f0c9c05602e639f96ee11c496d171ea4171f",
+   "size": 8232
+  },
+  "projects/input/Dockerfile.dev-core-ubuntu2604": {
+   "sha256": "f9cfb6d86def010102a7be23d6fc85922f39aedc65726a9e0718ae90d6275ef3",
+   "size": 9082
+  },
+  "projects/input/all.out": {
+   "sha256": "2938421f694d4824ac9e61c9b1096b23f5dca0a0a37d590b416ca883d668333e",
+   "size": 82
+  },
+  "projects/input/build.sh": {
+   "sha256": "c2ed1ea288bbb0c3d254c7db238b7044f52c6cc7be6809169c59351293536b24",
+   "size": 1156
+  },
+  "projects/input/dc.out": {
+   "sha256": "02ce3d27f780aab69139294cbe0200245c1929dd28edc6133e704fd0d0205709",
+   "size": 82
+  },
+  "projects/input/queue.out": {
+   "sha256": "cbf37cb1780b377e017905e6e4025f8d2d19f19c9ea12ce68c0b0812ba12e071",
+   "size": 331
+  },
+  "projects/input/queue.sh": {
+   "sha256": "ff018f0ac115785eaa17e758ba60ac9c06de8136433d9b92203e4855895f9b12",
+   "size": 1920
+  },
+  "projects/input/queue2.out": {
+   "sha256": "e23fd96268d2cbf21357d6d90df41dbaf591528cdd2fa1aa5ec0942976e6df2c",
+   "size": 390
+  },
+  "projects/input/queue2.sh": {
+   "sha256": "9ace94d0cce04abba07a85f2bd8bee57277b51b35d7c47257d2e7e40b83bdb6b",
+   "size": 2131
+  },
+  "projects/input/queue3.out": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "projects/input/queue3.sh": {
+   "sha256": "62c8568a28123f443df94299438782cfb266aff2183c838774d4f2f9297234c5",
+   "size": 1432
+  },
+  "results/summary.txt": {
+   "sha256": "7ae2345ce85c7f8e3e3df185d458822563658750f6245787826ace7a175f3853",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "601f72b86d96f0a64b1211ddd6915283c78b2101fea4b8b6a137be648411cfa4",
+  "run_id": "2026-11-17_084940Z_sandbox-images_cc11aa0"
+ },
+ "run": {
+  "area": "sandbox-images",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cc11aa061e9dc99aa299a532f931d72f4498127e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:49:40Z",
+  "dirty": false,
+  "duration_s": 1179.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084940Z_sandbox-images_cc11aa0-2",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud build of sandbox dev-core-ubuntu2604 (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
