@@ -34,7 +34,8 @@ x-helper: &helper
   build: { context: .., dockerfile: deploy/Dockerfile.punch-test }
 
 services:
-  # One-shot: a P-256 certificate for relay.test, readable by the relay's UID only. TEST ONLY.
+  # One-shot: a P-256 certificate for relay.test, readable by the relay's UID only (chmod before chown: root has
+  # CAP_CHOWN here but not CAP_FOWNER). TEST ONLY.
   tls-init:
     <<: *helper
     user: "0:0"
@@ -43,7 +44,7 @@ services:
     network_mode: none
     restart: "no"
     volumes: ["punch_tls:/tls"]
-    entrypoint: ["sh", "-c", "test -s /tls/relay.pem || { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=relay.test -addext subjectAltName=DNS:relay.test -days 1 -keyout /tls/relay.key -out /tls/relay.pem 2>/dev/null && chown 10008:10008 /tls/relay.key && chmod 600 /tls/relay.key && chmod 644 /tls/relay.pem; }"]
+    entrypoint: ["sh", "-c", "test -s /tls/relay.pem || { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj /CN=relay.test -addext subjectAltName=DNS:relay.test -days 1 -keyout /tls/relay.key -out /tls/relay.pem && chmod 600 /tls/relay.key && chmod 644 /tls/relay.pem && chown 10008:10008 /tls/relay.key; }"]
 
   # One-shot: the gateway's key, made by p2preach itself (O_EXCL, 0600) in its volume; prints the id and relay name.
   keygen:
