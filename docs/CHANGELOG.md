@@ -1,3 +1,14 @@
+## 2026-11-17 - Security to-do sweep, part 2: web app without inline style attributes; Next.js 16.4.6
+
+### Changed
+- The web app's page CSP is `style-src-attr 'none'` (was `'unsafe-inline'`). The four bars that used `style` props (usage limits, usage chart, chat stage progress, getting started) are SVG attributes now, through the new `Fill` and `Columns` components ([features/content-security-policy.md](features/content-security-policy.md)).
+
+### Security
+- Next.js 16.4.3 to 16.4.6 (and `eslint-config-next`): GHSA-mfr8-8qww-v76h, moderate, affects 16.3.0-16.4.4. The app does not use the affected `unstable_cache` path.
+
+### Tests
+- Cloud: unit 125 passed ([run](../HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md)); browser suite 20 passed with the new no-style-attribute check ([run](../HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md)); `npm audit --omit=dev` 0 ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)).
+
 ## 2026-11-17 - Security to-do sweep, part 1: FIPS password hash option, DNS-rebinding check, TandemForge CSP
 
 From the resolved-threads audit; Pheonix: "finish those for me" (2026-11-17).

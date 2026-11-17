@@ -1,0 +1,11 @@
+id: 2026-11-17_090328Z_web_db23e15
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 31.3
+commit: db23e15007d3ac77200ecd8f787c9cc1ac76648e
+machine: cloud
