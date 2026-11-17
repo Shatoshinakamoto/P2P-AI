@@ -49,9 +49,15 @@ _HISTORY = {}
 _NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _FIELDS = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key",
-           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "sig"}
+           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "sig"}
 # ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 REACH_SUFFIX = ".reach.p2p-ai.invalid"
+# ADR-028 client side (2026-11-17): the optional client_access block, the operator's signed statement that people may
+# use the gateway as a client (decentralized/protocol/src/advert.ts is the reference).
+CLIENT_KEYS = {"mode", "api_url", "signup_url", "features", "terms_url", "logs_prompts", "retention_days"}
+CLIENT_MODES = ("key", "signup")
+CLIENT_FEATURES = ("chat", "openai_api", "agent_runs")
+MAX_RETENTION_DAYS = 3650
 
 
 class DiscoveryConfigError(ValueError):
@@ -215,9 +221,11 @@ def _str(m, k, mx):
 
 
 class Advert:
-    """A verified advertisement. relays and rendezvous are [] unless the record carries reach (ADR-026)."""
+    """A verified advertisement. relays and rendezvous are [] unless the record carries reach (ADR-026);
+    client_access is None unless the operator lists the gateway for users (ADR-028 client side)."""
     relays = ()
     rendezvous = ()
+    client_access = None
 
 
 def _is_reach_host(raw):
@@ -263,6 +271,36 @@ def _ad_reach(v, allow_private):
     return out[0], out[1]
 
 
+def _ad_client(v, allow_private):
+    """Parses client_access: exactly CLIENT_KEYS, a known mode, public https URLs (no relay names), 1-3 distinct known
+    features, a boolean logs_prompts and retention_days 0-3650 (0 when prompts are not logged). Returns a dict or None.
+    SECURITY: no private targets or relay names (CWE-918); the record cannot promise what the fields cannot say (CWE-451)."""
+    if not isinstance(v, dict) or set(v) != CLIENT_KEYS:
+        return None
+
+    def url(u):
+        return isinstance(u, str) and u != "" and len(u) <= 256 and not _is_reach_host(u) and \
+            valid_ad_url(u, allow_private) is not None
+
+    mode = v["mode"]
+    if mode not in CLIENT_MODES or not url(v["api_url"]):
+        return None
+    if (v["signup_url"] != "") if mode == "key" else not url(v["signup_url"]):
+        return None
+    f = v["features"]
+    if not isinstance(f, list) or not 1 <= len(f) <= len(CLIENT_FEATURES) or any(x not in CLIENT_FEATURES for x in f) \
+            or len(set(f)) != len(f):
+        return None
+    if v["terms_url"] != "" and not url(v["terms_url"]):
+        return None
+    logs, days = v["logs_prompts"], v["retention_days"]
+    if not isinstance(logs, bool) or isinstance(days, bool) or not isinstance(days, int) or not 0 <= days <= MAX_RETENTION_DAYS:
+        return None
+    if not logs and days != 0:
+        return None
+    return dict(v, features=list(f))
+
+
 def verify_advert(text, now, allow_private=False):
     """Verifies one advertisement text in the protocol's fixed order. Returns (Advert, "") or (None, error code).
     SECURITY: fails closed on every irregularity; the signature is checked before the time."""
@@ -289,6 +327,10 @@ def verify_advert(text, now, allow_private=False):
         if r is None:
             return bad
         a.relays, a.rendezvous = r
+    if "client_access" in m:
+        a.client_access = _ad_client(m["client_access"], allow_private)
+        if a.client_access is None:
+            return bad
     claimed_id = m.get("gateway_id")  # checked against the key below; a mismatch fails closed there
     urls = {}
     for k in ("api", "attach", "probe"):

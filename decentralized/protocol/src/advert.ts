@@ -6,6 +6,10 @@
 //   Optional `reach` (ADR-026, 2026-11-16): relay and rendezvous URLs pass the same endpoint rules; an endpoint may use
 //   the relay name `<gateway_id>.reach.p2p-ai.invalid` only with relays listed and only for this advert's own id, so a
 //   record cannot point nodes at another gateway's relay name (CWE-345, CWE-601).
+//   Optional `client_access` (ADR-028 client side, 2026-11-17): the operator's signed statement that people may use this
+//   gateway as a client, how to get a key and what happens to prompts. Exact keys, closed value sets, public https URLs
+//   only (never a relay name, CWE-918), so a record cannot promise a door that is not there (CWE-451) or point a user
+//   at an internal address. It is information for a person deciding whether to connect, never a credential.
 import { canonicalize, parseStrict } from "./canonical.js";
 import { GatewayKey, gatewayIdOf, verifySig, b64decode } from "./keys.js";
 import { validateEndpoint } from "./endpoint.js";
@@ -40,8 +44,27 @@ export interface Advert {
   // ADR-026: how to reach a gateway that has no open port. Absent for a gateway reachable at its endpoints directly.
   // Parsers older than 2026-11-16 refuse a record that carries it, so gateways emit it only when configured.
   reach?: Reach;
+  // ADR-028 client side: present only when the operator opts in to being listed for users. Parsers older than
+  // 2026-11-17 refuse a record that carries it, so gateways emit it only when configured.
+  client_access?: ClientAccess;
   sig?: string;
 }
+
+/** How a person gets access to this gateway as a client, and what it does with their prompts. */
+export interface ClientAccess {
+  mode: (typeof CLIENT_MODES)[number]; // "key": ask the operator for a key; "signup": open sign-up page
+  api_url: string; // where clients send requests (public https)
+  signup_url: string; // "" for mode key; the sign-up page for mode signup
+  features: (typeof CLIENT_FEATURES)[number][]; // 1-3, no repeats
+  terms_url: string; // "" when none
+  logs_prompts: boolean; // the operator's statement: prompts are kept in logs
+  retention_days: number; // how long logged prompts are kept, 0-3650 (0 when not logged)
+}
+
+export const CLIENT_MODES = ["key", "signup"] as const;
+export const CLIENT_FEATURES = ["chat", "openai_api", "agent_runs"] as const;
+export const MAX_RETENTION_DAYS = 3650;
+const CLIENT_KEYS = ["mode", "api_url", "signup_url", "features", "terms_url", "logs_prompts", "retention_days"];
 
 /** Relays (1 to 4) hold the gateway's outbound tunnel; rendezvous services (0 to 4) swap hole-punching candidates. */
 export interface Reach { relays: string[]; rendezvous: string[] }
@@ -53,7 +76,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -83,6 +106,31 @@ function checkReach(r: unknown, allowPrivate: boolean): boolean {
   return list(relays, 1) && list(rendezvous, 0);
 }
 
+/**
+ * Checks the optional client_access object: exactly CLIENT_KEYS; mode in CLIENT_MODES; api_url a public https URL;
+ * signup_url "" for key and a public https URL for signup; features 1-3 distinct values of CLIENT_FEATURES; terms_url
+ * "" or a public https URL; logs_prompts a boolean; retention_days 0-3650 and 0 when prompts are not logged.
+ * SECURITY: no relay names in any URL (a user's client has no relay dialer), no private targets (CWE-918).
+ */
+function checkClientAccess(c: unknown, allowPrivate: boolean): boolean {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return false;
+  const keys = Object.keys(c);
+  if (keys.length !== CLIENT_KEYS.length || !CLIENT_KEYS.every((k) => keys.includes(k))) return false;
+  const x = c as ClientAccess;
+  const url = (u: unknown) => isStr(u, 256) && u !== "" && !isReachHost(u) && validateEndpoint(u, allowPrivate) !== null;
+  if (!(CLIENT_MODES as readonly string[]).includes(x.mode)) return false;
+  if (!url(x.api_url)) return false;
+  if (x.mode === "key" ? x.signup_url !== "" : !url(x.signup_url)) return false;
+  const f = x.features;
+  if (!Array.isArray(f) || f.length < 1 || f.length > CLIENT_FEATURES.length || new Set(f).size !== f.length ||
+    !f.every((v) => (CLIENT_FEATURES as readonly string[]).includes(v))) return false;
+  if (x.terms_url !== "" && !url(x.terms_url)) return false;
+  if (typeof x.logs_prompts !== "boolean") return false;
+  if (!isInt(x.retention_days) || x.retention_days > MAX_RETENTION_DAYS) return false;
+  if (!x.logs_prompts && x.retention_days !== 0) return false;
+  return true;
+}
+
 /** True when the URL's host is a relay name (any id). */
 function isReachHost(url: unknown): boolean {
   if (typeof url !== "string") return false;
@@ -105,6 +153,7 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (a.v !== 1) return "bad_shape";
   if (!a.endpoints || typeof a.endpoints !== "object" || !a.summary || typeof a.summary !== "object") return "bad_shape";
   if (a.reach !== undefined && !checkReach(a.reach, allowPrivate)) return "bad_shape";
+  if (a.client_access !== undefined && !checkClientAccess(a.client_access, allowPrivate)) return "bad_shape";
   for (const k of ["api", "attach", "probe"] as const) if (!endpointOK(a.endpoints[k], allowPrivate, a)) return "bad_endpoint";
   if (Object.keys(a.endpoints).length !== 3) return "bad_shape";
   if (!isInt(a.seq) || !isInt(a.issued_at) || !isInt(a.expires_at)) return "bad_shape";

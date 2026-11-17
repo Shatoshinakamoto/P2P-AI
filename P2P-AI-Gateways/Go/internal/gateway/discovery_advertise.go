@@ -224,8 +224,16 @@ func validReachConfig(c *Config) error {
 
 // validDiscoveryConfig checks the GATEWAY_DISCOVERY_* settings. Off needs nothing.
 func validDiscoveryConfig(c *Config) error {
+	switch c.DiscoveryClientAccess {
+	case "", "off", "key", "signup":
+	default:
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS must be off, key or signup")
+	}
 	switch c.DiscoveryAdvertise {
 	case "off":
+		if clientAccessOn(c) {
+			return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS needs GATEWAY_DISCOVERY_ADVERTISE=on")
+		}
 		return nil
 	case "on":
 	default:
@@ -303,7 +311,115 @@ func validDiscoveryConfig(c *Config) error {
 			return errors.New("GATEWAY_DISCOVERY_TERMS_URL must be a public https:// URL")
 		}
 	}
+	return validClientAccess(c)
+}
+
+// clientAccessOn reports whether the operator lists this gateway for users (GATEWAY_DISCOVERY_CLIENT_ACCESS).
+func clientAccessOn(c *Config) bool {
+	return c.DiscoveryClientAccess == "key" || c.DiscoveryClientAccess == "signup"
+}
+
+// clientAPIURL is the API address users are told to use: GATEWAY_DISCOVERY_CLIENT_API_URL, else the public URL.
+func clientAPIURL(c *Config) string {
+	if c.DiscoveryClientAPIURL != "" {
+		return c.DiscoveryClientAPIURL
+	}
+	if c.DiscoveryPublicURL == "" {
+		return ""
+	}
+	return strings.TrimRight(c.DiscoveryPublicURL, "/") + "/"
+}
+
+// clientFeatureOrder is the fixed order features are advertised in (so the signed bytes do not depend on how the
+// operator listed them).
+var clientFeatureOrder = []string{"chat", "openai_api", "agent_runs"}
+
+// validClientAccess checks the client_access settings (ADR-028 client side).
+//
+// SECURITY: the advert must never promise a door that is shut (CWE-451): agent_runs only with GATEWAY_AGENT_RUNS on,
+// a sign-up page only in signup mode, and the prompt-logging statement is required, never assumed. Every URL must be
+// public https and never a relay name, because a user's client dials it directly (CWE-918, CWE-319).
+func validClientAccess(c *Config) error {
+	if !clientAccessOn(c) {
+		if c.DiscoveryClientSignupURL != "" || c.DiscoveryClientAPIURL != "" || c.DiscoveryClientTermsURL != "" {
+			return errors.New("GATEWAY_DISCOVERY_CLIENT_* addresses need GATEWAY_DISCOVERY_CLIENT_ACCESS=key or signup")
+		}
+		return nil
+	}
+	url := func(name, u string) error {
+		if v, ok := validAdvertURL(u); !ok || v == "" || isReachHost(u) || len(u) > 256 {
+			return errors.New(name + " must be a public https:// URL (not a relay name)")
+		}
+		return nil
+	}
+	if err := url("GATEWAY_DISCOVERY_CLIENT_API_URL (or GATEWAY_DISCOVERY_PUBLIC_URL)", clientAPIURL(c)); err != nil {
+		return err
+	}
+	switch {
+	case c.DiscoveryClientAccess == "signup" && c.DiscoveryClientSignupURL == "":
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_ACCESS=signup needs GATEWAY_DISCOVERY_CLIENT_SIGNUP_URL")
+	case c.DiscoveryClientAccess == "key" && c.DiscoveryClientSignupURL != "":
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_SIGNUP_URL is only for GATEWAY_DISCOVERY_CLIENT_ACCESS=signup")
+	case c.DiscoveryClientSignupURL != "":
+		if err := url("GATEWAY_DISCOVERY_CLIENT_SIGNUP_URL", c.DiscoveryClientSignupURL); err != nil {
+			return err
+		}
+	}
+	if c.DiscoveryClientTermsURL != "" {
+		if err := url("GATEWAY_DISCOVERY_CLIENT_TERMS_URL", c.DiscoveryClientTermsURL); err != nil {
+			return err
+		}
+	}
+	if len(c.DiscoveryClientFeatures) == 0 {
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_FEATURES must list chat, openai_api and/or agent_runs")
+	}
+	seen := map[string]bool{}
+	for _, f := range c.DiscoveryClientFeatures {
+		known := false
+		for _, k := range clientFeatureOrder {
+			known = known || f == k
+		}
+		if !known || seen[f] {
+			return errors.New("GATEWAY_DISCOVERY_CLIENT_FEATURES must list chat, openai_api and/or agent_runs, each once")
+		}
+		seen[f] = true
+	}
+	if seen["agent_runs"] && !c.AgentRuns {
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_FEATURES=agent_runs needs GATEWAY_AGENT_RUNS=true")
+	}
+	switch c.DiscoveryClientLogsPrompts {
+	case "true":
+	case "false":
+		if c.DiscoveryClientRetentionDays != 0 {
+			return errors.New("GATEWAY_DISCOVERY_CLIENT_RETENTION_DAYS must be 0 when prompts are not logged")
+		}
+	default:
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_LOGS_PROMPTS must be set to true or false: users see this statement")
+	}
+	if c.DiscoveryClientRetentionDays < 0 || c.DiscoveryClientRetentionDays > 3650 {
+		return errors.New("GATEWAY_DISCOVERY_CLIENT_RETENTION_DAYS must be 0-3650")
+	}
 	return nil
+}
+
+// clientAccessBody is the signed client_access object for the advert (nil when client access is off).
+func clientAccessBody(c *Config) map[string]any {
+	if !clientAccessOn(c) {
+		return nil
+	}
+	feats := []string{}
+	for _, k := range clientFeatureOrder {
+		for _, f := range c.DiscoveryClientFeatures {
+			if f == k {
+				feats = append(feats, k)
+			}
+		}
+	}
+	return map[string]any{
+		"mode": c.DiscoveryClientAccess, "api_url": clientAPIURL(c), "signup_url": c.DiscoveryClientSignupURL,
+		"features": feats, "terms_url": c.DiscoveryClientTermsURL, "logs_prompts": c.DiscoveryClientLogsPrompts == "true",
+		"retention_days": c.DiscoveryClientRetentionDays,
+	}
 }
 
 // ------------------------------------------------------------------ advertiser
@@ -435,6 +551,9 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	}
 	if len(c.DiscoveryReachRelays) > 0 {
 		body["reach"] = map[string]any{"relays": toAny(c.DiscoveryReachRelays), "rendezvous": toAny(c.DiscoveryReachRendezvous)}
+	}
+	if ca := clientAccessBody(&c); ca != nil {
+		body["client_access"] = ca
 	}
 	text, err := canonJSON(body)
 	if err != nil {
