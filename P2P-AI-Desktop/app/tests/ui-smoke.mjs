@@ -238,6 +238,12 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("heading", { level: 1, name: "Setup" }).waitFor();
     await page.getByText("Docker 29.9.2 is running.").waitFor();
   });
+  await check(`${scheme}: the header shows the P2P-AI logo, loaded same-origin under the CSP`, async () => {
+    const logo = page.locator('aside img[src="/logo.png"]');
+    await logo.waitFor();
+    // naturalWidth is 0 when the image was blocked or failed to load.
+    assert.equal(await logo.evaluate((img) => img.complete && img.naturalWidth), 64);
+  });
   await check(`${scheme}: Open loads the options list and draws the groups`, async () => {
     await page.getByPlaceholder("the deploy/volunteer folder of a release").fill("D:\\P2P-AI\\deploy\\volunteer");
     await page.getByRole("button", { name: "Open" }).click();
@@ -306,7 +312,8 @@ for (const scheme of ["light", "dark"]) {
     assert.match(await notice(), /valid until 2026-11-17T16:00:00Z/);
     await page.getByRole("button", { name: "Refresh" }).click();
     await page.getByText("<img src=x onerror=alert(1)>").waitFor(); // rendered as text (CWE-79)
-    assert.equal(await page.locator("img").count(), 0);
+    // SECURITY: no injected <img> element (CWE-79); the header logo is the only image the app draws.
+    assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("button", { name: "Cancel" }).click();
     assert.ok(!(await calls()).some((c) => c.cmd === "set_approval"), "Cancel approves nothing");
@@ -387,7 +394,8 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("42%, 12 s left").waitFor();
     await page.getByRole("button", { name: "Audit log" }).click();
     await page.getByText("GET /v1/admin/keys<img src=x>").waitFor();
-    assert.equal(await page.locator("img").count(), 0);
+    // SECURITY: no injected <img> element (CWE-79); the header logo is the only image the app draws.
+    assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
     await page.getByRole("radio", { name: "Refused" }).click();
     assert.equal(await page.getByText("/v1/admin/nodes/approve").count(), 0, "filter hides changes");
   });

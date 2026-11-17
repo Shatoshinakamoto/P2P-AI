@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+bash -c node_modules/.bin/tsc --noEmit -p . && node scripts/check-i18n.mjs && node_modules/.bin/eslint --ext ts,tsx src/components/autopilot/MissionGatewayPanel.tsx src/lib/locales/missionGateway.ts src/components/ProjectSettingsPanel.tsx src/pages/Autopilot.tsx src/api.ts

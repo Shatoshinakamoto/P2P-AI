@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e27c657c7b23f38734f68bd302ea0a5337013dedd3ede9192489b5fed81ddfa6",
+   "size": 1710
+  },
+  "command.txt": {
+   "sha256": "ff5b9fe0718454249c522fe91fa5373eebdc3fd4eafdaf93034a7ed75a36e2d2",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "8f22871db7fb7df86147f84d5913cbbee4289631427c2f451f0ac9d50a2a71ec",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "45e1c0d4a6fb6cd7111f9524f2df094a075bb46749b196e30b9d47c811f9ac76",
+   "size": 1145
+  },
+  "results/summary.txt": {
+   "sha256": "b5eb44865349689cddc299a6f24963234c3b8d585d0390ae8fff8b8b35350e8e",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d652c4aa5624e0e18a7590b784a395fde57eea2129c69b2ccb6f9f20afade84",
+  "run_id": "2026-11-17_062013Z_web_2901128"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-de9owl",
+  "collected_utc": "",
+  "commit": "bfb41ca",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:30:55Z",
+  "dirty": false,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_063055Z_tandemforge_bfb41ca",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Apply the new logo across all apps thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge webview build with the new tab icon",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

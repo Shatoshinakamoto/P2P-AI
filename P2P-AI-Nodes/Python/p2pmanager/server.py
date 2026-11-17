@@ -2,7 +2,7 @@
 
 Routes (all but /login need a session):
 - ``GET /login?token=<one-time token>``: exchanges a one-time launch token for a session cookie, then redirects to /.
-- ``GET /``, ``GET /static/<file>``: the dashboard page and its script/stylesheet.
+- ``GET /``, ``GET /static/<file>``: the dashboard page and its script, stylesheet and logo.
 - ``GET /api/session``: the session's CSRF token (needed for every POST).
 - ``GET /api/status``: sanitized node health + status snapshot, plus the supervised process state.
 - ``GET /api/config``: redacted node.json view and the editable-field definitions.
@@ -52,7 +52,9 @@ log = logging.getLogger("p2pmanager")
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 # Allow-list of static files and their content types; nothing else under static/ is served (CWE-22).
-STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8"}
+STATIC_FILES = {"app.js": "text/javascript; charset=utf-8", "app.css": "text/css; charset=utf-8",
+                # The P2P-AI logo with the Node badge: tab icon and header mark (built by branding/make_icons.py).
+                "logo-node.png": "image/png"}
 
 LOGIN_TOKEN_TTL_S = 120
 SESSION_IDLE_S = 12 * 3600

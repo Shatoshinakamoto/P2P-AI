@@ -60,7 +60,7 @@ manager = Analysis(  # noqa: F821
     pathex=[SRC],
     # SECURITY: bundle exactly the served static files, nothing else from the source tree.
     datas=[(os.path.join(SRC, "p2pmanager", "static", n), os.path.join("p2pmanager", "static"))
-           for n in ("index.html", "app.js", "app.css")],
+           for n in ("index.html", "app.js", "app.css", "logo-node.png", "logo-tray.png")],
     hiddenimports=(["pystray._win32"] if WINDOWS else ["pystray._darwin"] if MACOS
                    else ["pystray._xorg", "pystray._appindicator"]),
     # SECURITY: drop Pillow parts the tray never uses (image codecs with their own native libraries, Qt/Tk,

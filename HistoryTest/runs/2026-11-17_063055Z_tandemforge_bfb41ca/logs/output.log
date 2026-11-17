@@ -1,0 +1,18 @@
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) /home/user/TandemForge/apps/desktop/node_modules/@tauri-apps/plugin-notification/dist-js/index.js is dynamically imported by /home/user/TandemForge/apps/desktop/src/lib/notifications.tsx but also statically imported by /home/user/TandemForge/apps/desktop/src/main.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                     0.77 kB │ gzip:   0.43 kB
+dist/assets/logo-BhRxdJz4.png      27.67 kB
+dist/assets/index-DvO00Fs1.css     84.00 kB │ gzip:  14.98 kB
+dist/assets/event-DDKIBwGs.js       1.13 kB │ gzip:   0.59 kB
+dist/assets/index-GUSmwmvN.js   1,200.12 kB │ gzip: 309.80 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.97s
+--- emitted:
+logo-BhRxdJz4.png
+rel="icon" type="image/png" href="/assets/logo-BhRxdJz4.png" /

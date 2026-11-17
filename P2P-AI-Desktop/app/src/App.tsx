@@ -38,15 +38,10 @@ const ROLE_LABEL: Record<Role, [string, string]> = {
   gateway: ["Gateway", "Run only a gateway that other computers' nodes join."],
 };
 
+/** The P2P-AI logo with the desktop badge (built by branding/make_icons.py into public/logo.png). Decorative: the
+ *  app name sits next to it, so alt is empty. Same-origin file, allowed by the CSP's img-src 'self'. */
 function Logo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="7" fill="var(--accent)" />
-      <circle cx="9" cy="10" r="2.5" fill="var(--on-accent)" /><circle cx="19" cy="10" r="2.5" fill="var(--on-accent)" />
-      <circle cx="14" cy="19" r="2.5" fill="var(--on-accent)" />
-      <path d="M9 10L19 10L14 19Z" fill="none" stroke="var(--on-accent)" strokeWidth="1.4" />
-    </svg>
-  );
+  return <img src="/logo.png" width={28} height={28} alt="" className="shrink-0" />;
 }
 
 function Shell() {

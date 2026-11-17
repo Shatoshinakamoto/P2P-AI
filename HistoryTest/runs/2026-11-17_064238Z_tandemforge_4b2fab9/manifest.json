@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afafa55fa4672826b9a542935e629f8dadf5edce5a3f1f29606919e667f11bb4",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "1eb1a9153fd18bdc3ae26b710410ebd033eef9e638c07027eebbb580a15d6091",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "874023cf3cc8bc848cbe034835383eebbbf04d8fa8f950e17f3b977f521c94f5",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "870d0081904f069df601f68aa994e981d989460172e57c20d4b9716aabd27330",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "7c7b7456b7dd3bb7ffc4c980df3f39f166c10443ba41ef43fb4e90cfb37edf2c",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "601017a6cb072807154c288ef5abd4f1ccfa59dbd060eecb7c87b109c1ee732c",
+  "run_id": "2026-11-17_064115Z_tandemforge_4b2fab9"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "4b2fab9",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:42:38Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_064238Z_tandemforge_4b2fab9",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on the gateway mission routes",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
