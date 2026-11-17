@@ -1,0 +1,1 @@
+python -I scripts/release.py verify --version v0.1.0-rc.1 --public-key docs/files/release-signing-key.pub --images

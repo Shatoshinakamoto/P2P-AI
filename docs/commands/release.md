@@ -63,14 +63,14 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--tlog` | publish, manifest, sign, verify | none | off | | Also record signatures in the public Rekor transparency log (and, in verify, require them). Off by default because a private project's artifact hashes and public key would become public. Turn it on for public releases: it gives users an independent, timestamped record of every signature. |
 | `--public-key` | verify | file | required | | The project's `cosign.pub`, obtained from a trusted place (see "Distributing the public key"). |
 | `--dir` | verify | directory | `dist/<version>` | | Where the downloaded release is. |
-| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). |
+| `--images` (verify) | verify | none | off | | Also verify `cosign verify` and `cosign verify-attestation --type spdxjson` for every digest in `published.txt` (needs network access to the registry). For a multi-arch release (`published-platforms.txt`), the index is checked for its signature and each platform manifest for its provenance and SBOM attestations. |
 
 ### Environment variables
 
 | Variable | Used by | Secret | Description |
 |---|---|---|---|
 | `COSIGN_PASSWORD` | keygen, publish, sign | **yes** | Passphrase of `cosign.key`, at least 16 characters. Passed to the cosign container by name only (`-e COSIGN_PASSWORD`), so its value is not in any command line or `docker inspect` output. Keep it in a password manager; set it in the shell only for the signing session. |
-| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
+| `REGISTRY_USERNAME`, `REGISTRY_PASSWORD` | publish; verify `--images` (optional) | **yes** (password) | Registry account and token with push rights (for GHCR, a token with `write:packages`). `verify --images` uses them, when set, to pull private packages (new GHCR packages are private); public images verify without them. Written to a private temporary Docker config (0600, deleted afterwards) that only the cosign container reads. `docker push` uses your normal `docker login`. |
 | `SOURCE_DATE_EPOCH` | build (set by the script) | no | The commit time, so the images' creation time comes from the source, not the build clock. |
 
 ### Third-party tools used

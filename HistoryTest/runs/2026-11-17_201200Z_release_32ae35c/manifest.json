@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ddb80fc4fe96a08e645a4e4bc4915442d629e9b7db77949f90777d7d830df07",
+   "size": 1529
+  },
+  "command.txt": {
+   "sha256": "38830f2917bd6d0ffc417042de404dd3c6c3fff57aabd1aacefea38759c1bffa",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "bef40412509a7d49f1f96525d5529bc843feaa0500c2acd7361b66d8b955da4e",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "09b35beb3249560ee675ddda4504c319301d4c6b4bb49cf37904fa53606d6ca8",
+   "size": 228
+  },
+  "results/verify4.txt": {
+   "sha256": "87b3ce43a8d3808288713c9c2659db332a82b1adbf7608b0d837994076e2a674",
+   "size": 1389
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce9b079f34da6f84eed0fe40f832443e3725b84f91cd7d610bc31a03c05d9dd0",
+  "run_id": "2026-11-17_200909Z_release_325d395"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "594",
+  "collected_utc": "2026-11-17T20:10:24Z",
+  "commit": "32ae35c7",
+  "count_unit": "",
+  "date_utc": "2026-11-17T20:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_201200Z_release_32ae35c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 17,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Ship signed installers and releases",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: verify --images of the multi-arch GHCR test release passes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

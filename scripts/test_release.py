@@ -592,5 +592,68 @@ class KeyPreflight(unittest.TestCase):
                 R.check_key(Path(d), {})
 
 
+class VerifyImagesAuth(unittest.TestCase):
+    """verify --images pulls private GHCR packages with the registry credentials (PC run 2, 2026-11-17)."""
+
+    REF = "ghcr.io/o/p2p-ai-test-gateway@sha256:" + "a" * 64
+
+    def _run(self, env):
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            out, pub = Path(d) / "out", Path(d) / "cosign.pub"
+            out.mkdir()
+            pub.write_text("pub")
+            (out / "published.txt").write_text(f"gateway {self.REF}\n")
+            a = mock.Mock(tlog=False)
+            with mock.patch.dict(os.environ, env, clear=False), \
+                    mock.patch.object(R, "tool_run", side_effect=lambda *x, **k: calls.append((x, k)) or ""):
+                R.verify_images(a, out, pub)
+        return calls
+
+    def test_credentials_mounted_and_removed(self):
+        calls = self._run({"REGISTRY_USERNAME": "u", "REGISTRY_PASSWORD": "tok-SECRET-123"})
+        self.assertEqual(len(calls), 2)
+        for args, kw in calls:
+            self.assertEqual(kw["env_values"], {"DOCKER_CONFIG": "/auth"})
+            auth = next(m for m in args[2] if m[1] == "/auth")
+            self.assertTrue(auth[2])  # read-only
+            self.assertFalse(auth[0].exists())  # deleted after verify
+            self.assertNotIn("tok-SECRET-123", " ".join(args[1]))  # token never in argv
+
+    def _run_multi(self, plat_lines):
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            out, pub = Path(d) / "out", Path(d) / "cosign.pub"
+            out.mkdir()
+            pub.write_text("pub")
+            (out / "published.txt").write_text(f"gateway {self.REF}\n")
+            (out / "published-platforms.txt").write_text("".join(x + "\n" for x in plat_lines))
+            with mock.patch.object(R, "tool_run", side_effect=lambda *x, **k: calls.append(x[1]) or ""):
+                R.verify_images(mock.Mock(tlog=False), out, pub)
+        return calls
+
+    def test_multiarch_index_signature_then_per_platform(self):
+        p = "ghcr.io/o/p2p-ai-test-gateway@sha256:" + "b" * 64
+        calls = self._run_multi([f"gateway linux/amd64 {p} slsaprovenance1"])
+        self.assertEqual(calls[0][0], "verify")  # index: signature only (PC run 3, 2026-11-17)
+        types = [c[c.index("--type") + 1] for c in calls[1:]]
+        self.assertEqual(types, ["slsaprovenance1", "spdxjson"])
+        self.assertTrue(all(c[-1] == p for c in calls[1:]))
+
+    def test_multiarch_image_without_platform_fails(self):
+        p = "ghcr.io/o/p2p-ai-test-node-go@sha256:" + "b" * 64
+        with self.assertRaisesRegex(R.ReleaseError, "no platform for gateway"):
+            self._run_multi([f"node-go linux/amd64 {p} slsaprovenance1"])
+
+    def test_public_images_without_credentials(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("REGISTRY_USERNAME", None)
+            os.environ.pop("REGISTRY_PASSWORD", None)
+            calls = self._run({})
+        for args, kw in calls:
+            self.assertIsNone(kw["env_values"])
+            self.assertEqual([m[1] for m in args[2]], ["/key"])
+
+
 if __name__ == "__main__":
     unittest.main()

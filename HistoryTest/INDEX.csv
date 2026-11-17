@@ -1195,11 +1195,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_183804Z_busy-heartbeat_f036dc6,2026-11-17T18:38:04Z,busy-heartbeat,f036dc6,PR #592 merged with main,cloud container,pass,,,,"Busy-model mock e2e, Python nodes, after merging main"
 2026-11-17_185018Z_node-python_7d1c3e0,2026-11-17T18:50:18Z,node-python,7d1c3e0,,user PC (Windows),pass,11,0,6,Windows PC: Python node tool tests (tools_v1)
 2026-11-17_185041Z_node-python_7d1c3e0,2026-11-17T18:50:41Z,node-python,7d1c3e0,,user PC (Windows),pass,19,0,,Windows PC: Python node tools_v1 + delta against the real Go gateway
+2026-11-17_192805Z_installers_728f134,2026-11-17T19:28:05Z,installers,728f134,594,user PC (Windows),partial,4,1,,"PC unattended release run: key rotated, test image deleted, desktop installers built, IDE stopped at licence gate"
 2026-11-17_194116Z_accounts_76ed3dd,2026-11-17T19:41:16Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,21,0,0,"Account service unit and attack tests with passkeys, race detector, 30 s CBOR fuzz"
+2026-11-17_194142Z_installers_3017a96,2026-11-17T19:41:42Z,installers,3017a96,594,user PC (Windows),partial,2,1,,"PC release run 2: all installers built and signed; images published, registry verify failed on auth"
 2026-11-17_194219Z_accounts_76ed3dd,2026-11-17T19:42:19Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,,,,"Passkey sign-in in headless Chromium with a virtual authenticator, real p2p-accounts binary"
 2026-11-17_194223Z_accounts_76ed3dd,2026-11-17T19:42:23Z,accounts,76ed3dd,claude/project-thread-1x3ij1,cloud container,pass,,,,Account service smoke test after the passkey change
 2026-11-17_195600Z_node-go_ed5ecfe,2026-11-17T19:56:00Z,node-go,ed5ecfe,claude/project-thread-1x3ij1,user PC (Windows),fail,7,2,,"Windows PC round 1: AppContainer launcher, go test ./..."
 2026-11-17_200500Z_node-go_c45565d,2026-11-17T20:05:00Z,node-go,c45565d,claude/project-thread-1x3ij1,user PC (Windows),fail,1,1,,Windows PC round 2: AppContainer tests after the error 203 fix
+2026-11-17_200627Z_release_3017a96,2026-11-17T20:06:27Z,release,3017a96,,cloud container,pass,41,0,0,release.py tests after verify --images gets registry pull credentials
+2026-11-17_200909Z_release_325d395,2026-11-17T20:09:09Z,release,325d395,,cloud container,pass,43,0,0,"release.py tests: multi-arch verify checks SBOM per platform, not on the index"
+2026-11-17_201200Z_release_32ae35c,2026-11-17T20:12:00Z,release,32ae35c,594,user PC (Windows),pass,17,0,,PC: verify --images of the multi-arch GHCR test release passes
 2026-11-17_201348Z_node-go_93d41c3,2026-11-17T20:13:48Z,node-go,93d41c3,claude/project-thread-1x3ij1,user PC (Windows),partial,26,0,,Windows PC round 3: --preserve-symlinks fix
 2026-11-17_201651Z_node-go_787ab81,2026-11-17T20:16:51Z,node-go,787ab81,claude/project-thread-1x3ij1,cloud container,pass,1,0,0,"Go node internal/node on Linux plus Windows vet, after the AppContainer launcher"
 2026-11-17_201658Z_node-go_787ab81,2026-11-17T20:16:58Z,node-go,787ab81,claude/project-thread-1x3ij1,user PC (Windows),pass,27,0,,"Windows PC round 4: AppContainer isolation, final"
+2026-11-17_210510Z_release_fa61298,2026-11-17T21:05:10Z,release,fa61298,PR #594 merged with main,cloud container,pass,,,,release.py tests after merging main into PR 594

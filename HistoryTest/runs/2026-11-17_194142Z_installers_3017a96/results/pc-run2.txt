@@ -1,0 +1,15 @@
+PC release run 2 (release-pc.ps1 -FromEnv -AllowDirty). P2P-AI 3017a969, P2P-AI-IDE 3321ff8 (PR 13 branch).
+build   exit 0 19:41:42Z-19:56:37Z  all four builds (desktop+IDE, Windows+Linux). Windows rustc 1.99.1 node v24.21.0; Linux builder rust:1.93-bookworm + node:22-bookworm-slim (images sha256:ef4aef4c... desktop, sha256:86da61d4... IDE)
+dist/apps/desktop/v0.1.0: setup.exe 3782702, .msi 5611520, .deb 6291446, .rpm 6296075, cdx.json 692056, THIRD-PARTY-NOTICES 662060, SHA256SUMS 935, SHA256SUMS.sigstore.json 383
+dist/apps/ide/v0.1.0:     setup.exe 5952888, .msi 7245824, .deb 7840868, .rpm 7845709, cdx.json 832399, THIRD-PARTY-NOTICES 809557, SHA256SUMS 915, SHA256SUMS.sigstore.json 383
+sign    exit 0  both apps: PASS signature on SHA256SUMS, 10/10 files PASS, "release verified"
+publish exit 1 19:56:42Z-20:04:44Z
+  pushed+signed+attested (provenance + SBOM per platform):
+  gateway ghcr.io/shatoshinakamoto/p2p-ai-test-gateway@sha256:d203eea0cb0ada765c59ad2222eaf109ee4a1fbd18773bb0402b6be9a52eb2d9
+    linux/amd64 sha256:3452ba0c41d14e88b888ad143259fb171dcd7ea2400f8b0852f7f3261bb41734
+    linux/arm64 sha256:ca9f8c004a2279c852746b69b847bc08f1027a8fc1d7910381843319fc52e39d
+  node-go ghcr.io/shatoshinakamoto/p2p-ai-test-node-go@sha256:f292cf5ea10bd5707e3007df6165100fea83d1aa4710da90d4df65a56ebe914a
+    linux/amd64 sha256:0b3fa702b15f2cab522222f4716227477e66909bdbb905cdf73ac1a37836f94e
+    linux/arm64 sha256:8bf069ca87b40b15c1050d84183ae323834d9cb10dabd8740d73b1aba417234f
+  release.py sign v0.1.0-rc.1: SHA256SUMS signed (10 files); local verify (signature, 4 provenance, 4 SBOM, published lists) PASS
+  verify --images FAIL: GET https://ghcr.io/token?scope=repository:shatoshinakamoto/p2p-ai-test-gateway:pull UNAUTHORIZED (private package, verify container had no pull credentials) -> fixed in release.py on PR 594

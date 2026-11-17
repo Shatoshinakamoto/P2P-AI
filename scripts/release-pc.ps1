@@ -17,6 +17,9 @@
       publish  Asks for the GHCR token (and the passphrase), logs Docker in with --password-stdin, and runs
                release.py publish --platforms linux/amd64,linux/arm64 for -Images under -Prefix.
       upload   Verifies, then uploads each app folder to a DRAFT GitHub release (needs the release tags).
+      delete-test-images  Deletes the GHCR container packages <prefix-name>-<image> for -Images, only when the
+               prefix is a -test prefix (the package name must start with p2p-ai-test-). Needs GHCR_TOKEN with
+               delete:packages. Used to remove test pushes, for example an image left unsigned.
       rotate-key  Retires the current key folder %USERPROFILE%\.p2p-ai-release (renamed, never deleted), asks twice
                for a new passphrase of at least 16 characters, runs release.py keygen, limits the new folder to
                the owner and SYSTEM, copies cosign.key + cosign.pub into a dated folder under -BackupDir, and
@@ -60,6 +63,12 @@
 .PARAMETER BackupDir
     rotate-key: folder that receives a dated copy of the new key pair. Default D:\P2P-AI-cosign-backup.
 
+.PARAMETER FromEnv
+    Read the secrets from the environment instead of the keyboard, so a stage can run unattended:
+    COSIGN_PASSWORD (the key passphrase; for rotate-key the NEW passphrase) and GHCR_TOKEN. Each is taken from
+    this process first, then from the current user's environment (HKCU\Environment), which the owner sets with
+    setx. The values are never printed. See docs/commands/release-pc.md for the risk of keeping them there.
+
 .PARAMETER AllowDirty
     TEST RUNS ONLY: pass --allow-dirty (no release tag needed). Never upload or publish a real release with it.
 
@@ -72,7 +81,7 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('build', 'sign', 'publish', 'upload', 'rotate-key')][string]$Stage,
+    [Parameter(Mandatory = $true)][ValidateSet('build', 'sign', 'publish', 'upload', 'rotate-key', 'delete-test-images')][string]$Stage,
     [string]$BackupDir = 'D:\P2P-AI-cosign-backup',
     [string]$Root = '',
     [ValidatePattern('^v\d{1,4}\.\d{1,4}\.\d{1,4}(-rc\.\d{1,3})?$')][string]$DesktopVersion = 'v0.1.0',
@@ -82,7 +91,8 @@ param(
     [ValidatePattern('^[a-z0-9][a-z0-9._/-]{0,200}$')][string]$Prefix = 'ghcr.io/shatoshinakamoto/p2p-ai-test',
     [ValidatePattern('^[a-z0-9-]+(,[a-z0-9-]+)*$')][string]$Images = 'gateway,node-go',
     [ValidatePattern('^[A-Za-z0-9-]{1,39}$')][string]$RegistryUser = 'Shatoshinakamoto',
-    [switch]$AllowDirty
+    [switch]$AllowDirty,
+    [switch]$FromEnv
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -113,6 +123,17 @@ function Read-Secret {
     finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
 }
 
+function Get-Secret {
+    <# Returns a secret: from the environment with -FromEnv (process first, then the user's), else from the keyboard.
+       SECURITY: the value is never written to the console or a log (CWE-532). #>
+    param([string]$Name, [string]$Prompt)
+    if (-not $FromEnv) { return Read-Secret $Prompt }
+    $v = [Environment]::GetEnvironmentVariable($Name, 'Process')
+    if (-not $v) { $v = [Environment]::GetEnvironmentVariable($Name, 'User') }
+    if (-not $v) { throw "-FromEnv: $Name is not set for this user" }
+    return $v
+}
+
 function App-Args {
     <# --app/--version (and --repo for the IDE) for release_app.py. #>
     param([string]$App, [switch]$WithRepo)
@@ -133,21 +154,21 @@ try {
         }
         'sign' {
             # SECURITY: the passphrase lives in this process's environment only while release.py runs (CWE-214).
-            $env:COSIGN_PASSWORD = Read-Secret 'cosign key passphrase'
+            $env:COSIGN_PASSWORD = Get-Secret 'COSIGN_PASSWORD' 'cosign key passphrase'
             foreach ($app in $appList) {
                 Invoke-Step $Py (@('-I', 'scripts\release_app.py', 'sign') + (App-Args $app))
                 Invoke-Step $Py (@('-I', 'scripts\release_app.py', 'verify') + (App-Args $app))
             }
         }
         'publish' {
-            $token = Read-Secret 'GHCR token (write:packages)'
+            $token = Get-Secret 'GHCR_TOKEN' 'GHCR token (write:packages)'
             # SECURITY: the token reaches Docker on stdin, never in argv (CWE-214).
             $token | & docker login ghcr.io -u $RegistryUser --password-stdin
             if ($LASTEXITCODE -ne 0) { throw 'docker login ghcr.io failed' }
             $env:REGISTRY_USERNAME = $RegistryUser
             $env:REGISTRY_PASSWORD = $token
             $token = $null
-            $env:COSIGN_PASSWORD = Read-Secret 'cosign key passphrase'
+            $env:COSIGN_PASSWORD = Get-Secret 'COSIGN_PASSWORD' 'cosign key passphrase'
             Invoke-Step $Py (@('-I', 'scripts\release.py', 'publish', '--version', $ImageVersion, '--prefix', $Prefix,
                     '--images', $Images, '--platforms', 'linux/amd64,linux/arm64') + $dirty)
             Invoke-Step $Py @('-I', 'scripts\release.py', 'sign', '--version', $ImageVersion)
@@ -157,8 +178,8 @@ try {
         'rotate-key' {
             $kd = Join-Path $env:USERPROFILE '.p2p-ai-release'
             $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
-            $p1 = Read-Secret 'new cosign passphrase (at least 16 characters)'
-            $p2 = Read-Secret 'type it again'
+            $p1 = Get-Secret 'COSIGN_PASSWORD' 'new cosign passphrase (at least 16 characters)'
+            $p2 = if ($FromEnv) { $p1 } else { Read-Secret 'type it again' }
             if ($p1 -cne $p2) { throw 'the two passphrases differ; nothing was changed' }
             if ($p1.Length -lt 16) { throw 'the passphrase must be at least 16 characters (NIST SP 800-63B); nothing was changed' }
             $p2 = $null
@@ -183,6 +204,29 @@ try {
             Write-Host "new key: $kd (backup copy in $bk)"
             Write-Host "new public key written to docs\files\release-signing-key.pub, SHA-256 $hash"
             Write-Host 'Store the new passphrase in your password manager now; the old key folder is kept beside it.'
+        }
+        'delete-test-images' {
+            $base = ($Prefix -split '/')[-1]
+            if ($Prefix -notlike 'ghcr.io/*' -or $base -notlike 'p2p-ai-test*') {
+                throw 'delete-test-images only deletes -test packages on ghcr.io (prefix ghcr.io/<owner>/p2p-ai-test...)'
+            }
+            # SECURITY: the token travels in an HTTP header over TLS, never in argv or a URL (CWE-214, CWE-598).
+            $headers = @{ Authorization = "Bearer $(Get-Secret 'GHCR_TOKEN' 'GHCR token (delete:packages)')";
+                          Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+            foreach ($img in ($Images -split ',')) {
+                $pkg = "$base-$img"
+                if ($pkg -notmatch '^p2p-ai-test[a-z0-9-]*$') { throw "refusing to delete $pkg" }
+                try {
+                    Invoke-RestMethod -Method Delete -Headers $headers -Uri "https://api.github.com/user/packages/container/$pkg" | Out-Null
+                    Write-Host "deleted ghcr.io package $pkg"
+                } catch {
+                    # StrictMode-safe: a network error has no Response.
+                    $resp = $_.Exception.Response
+                    $code = if ($resp) { [int]$resp.StatusCode } else { 0 }
+                    if ($code -eq 404) { Write-Host "no package $pkg (already gone)" } else { throw "deleting $pkg failed: HTTP $code" }
+                }
+            }
+            $headers = $null
         }
         'upload' {
             if ($AllowDirty) { throw 'upload refuses -AllowDirty: test builds are never uploaded' }

@@ -1,3 +1,21 @@
+## 2026-11-17 — Release signing key rotated
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-521: the 2026-11-09 key's passphrase was under the 16-character minimum and could not be used)
+- **Severity:** not scored; no signature was ever made with the old key in a public release
+- **Affected:** `docs/files/release-signing-key.pub`, the cosign key pair on the release PC
+- **What changed:** `release-pc.ps1 -Stage rotate-key -FromEnv` made a new ECDSA P-256 key pair with a 16+ character passphrase. The old key folder was renamed (kept, not deleted), the new pair was copied to the offline backup folder, and the new public key was committed (SHA-256 of the file `7fd02cac5cf4d3a9fc62666a44807aabf39942650248e21ab662082d47b6845d`). The test GHCR packages pushed while the key was broken (one unsigned, one signed by an interim key) were deleted.
+- **Why it is secure now:** the key's passphrase meets NIST SP 800-63B length, and `publish` refuses to push until the passphrase decrypts the key (`check_key`). Key lifecycle per NIST SP 800-57 (retire, back up, publish the new public key through a reviewed commit).
+- **Verification:** PC run [2026-11-17_192805Z_installers_728f134](../HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md): rotate-key exit 0, delete-test-images exit 0.
+
+## 2026-11-17 — Release secrets in persistent user environment variables (unattended PC runs)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** CWE-526 (exposure of sensitive information through environment variables), CWE-522
+- **Severity:** not scored (local exposure to programs running as the operator's Windows user)
+- **Affected:** `scripts/release-pc.ps1` (`-FromEnv`, new `delete-test-images` stage), the operator's PC
+- **What changed:** at the owner's request, `GHCR_TOKEN` and `COSIGN_PASSWORD` are stored as user environment variables on the release PC so releases can run while the owner is away. `-FromEnv` reads them (process first, then user scope); without it the script still prompts. Secrets are never printed, never put on a command line (cosign reads `COSIGN_PASSWORD` by name, `docker login` and the GitHub API get the token through stdin or an `Authorization` header), and the process copies are removed in the `finally` block. `delete-test-images` only deletes packages named `p2p-ai-test*` under a `ghcr.io` prefix whose last segment starts with `p2p-ai-test`.
+- **Why it is acceptable:** the PC is already the trusted builder and holds the encrypted key; anything running as that user could already read the key file and a typed passphrase. Mitigations: scope the token to `write:packages`/`delete:packages` only with an expiry (NIST IA-5(1), AC-6), remove the variables when unattended runs are not needed (`[Environment]::SetEnvironmentVariable('GHCR_TOKEN', $null, 'User')`), the 16-character passphrase minimum stays (NIST SP 800-63B), and `publish` checks the passphrase decrypts the key before it pushes anything.
+- **Verification:** No PowerShell in the cloud machine, so the script was reviewed but not run there; the first real run on the PC is archived in HistoryTest when it happens.
+
 ## 2026-11-17 — Windows: workspace toolkit in an AppContainer (no network)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-250, CWE-732, CWE-403, CWE-404, CWE-636; NIST SC-7, AC-6, SC-39.

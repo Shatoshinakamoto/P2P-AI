@@ -1,0 +1,1 @@
+release-pc.ps1 -Stage rotate-key|delete-test-images|build -FromEnv -AllowDirty

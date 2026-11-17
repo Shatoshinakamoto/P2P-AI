@@ -1,0 +1,21 @@
+release.py verify --version v0.1.0-rc.1 --public-key docs/files/release-signing-key.pub --images (PC, P2P-AI 32ae35c7), exit 0
+PASS signature on SHA256SUMS
+PASS provenance/gateway-linux-amd64.slsa.json
+PASS provenance/gateway-linux-arm64.slsa.json
+PASS provenance/node-go-linux-amd64.slsa.json
+PASS provenance/node-go-linux-arm64.slsa.json
+PASS published-platforms.txt
+PASS published.txt
+PASS sbom/gateway-linux-amd64.spdx.json
+PASS sbom/gateway-linux-arm64.spdx.json
+PASS sbom/node-go-linux-amd64.spdx.json
+PASS sbom/node-go-linux-arm64.spdx.json
+PASS signature ghcr.io/shatoshinakamoto/p2p-ai-test-gateway@sha256:d203eea0cb0ada765c59ad2222eaf109ee4a1fbd18773bb0402b6be9a52eb2d9 (SBOM and provenance checked per platform)
+PASS signature ghcr.io/shatoshinakamoto/p2p-ai-test-node-go@sha256:f292cf5ea10bd5707e3007df6165100fea83d1aa4710da90d4df65a56ebe914a (SBOM and provenance checked per platform)
+PASS provenance and SBOM attestations gateway linux/amd64
+PASS provenance and SBOM attestations gateway linux/arm64
+PASS provenance and SBOM attestations node-go linux/amd64
+PASS provenance and SBOM attestations node-go linux/arm64
+release verified
+Warning: Skipping tlog verification (expected: test runs are offline-signed, no Rekor)
+Earlier attempts: verify-3 (325d395f) failed: index had no spdxjson attestation (fixed in 32ae35c7); run 2 verify failed UNAUTHORIZED (fixed in 6211ffbc).

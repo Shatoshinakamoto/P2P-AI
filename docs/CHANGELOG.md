@@ -1,3 +1,21 @@
+## 2026-11-17 - Release script reads its secrets from the environment; test image clean-up
+
+### Added
+- `scripts/release-pc.ps1 -FromEnv`: the `sign`, `publish` and `rotate-key` stages read `COSIGN_PASSWORD` and `GHCR_TOKEN` from the process or the current user's environment instead of prompting, so the operator can leave a run unattended ([commands/release-pc.md](commands/release-pc.md)). With `rotate-key`, `COSIGN_PASSWORD` is the new key's passphrase (16 characters or more, unchanged rule).
+- `release-pc.ps1 -Stage delete-test-images`: deletes the `p2p-ai-test-*` GHCR packages left by test publishes (only names that match `^p2p-ai-test[a-z0-9-]*$`; a missing package is reported, not an error).
+
+### Fixed
+- `release.py verify --images` on a multi-arch release wanted an SPDX attestation on the image index, but `publish --platforms` attests the SBOM and provenance on each platform manifest. The index is now checked for its signature only, every platform manifest for provenance and SBOM, and an image with no platform line fails. Tests: [run](../HistoryTest/runs/2026-11-17_200909Z_release_325d395/RUN.md), 43 of 43 pass.
+- `release.py verify --images` failed with `UNAUTHORIZED` on private GHCR packages: it now pulls with `REGISTRY_USERNAME`/`REGISTRY_PASSWORD` when they are set, through the same owner-only temporary Docker config as `publish` (token never on a command line). Tests: [run](../HistoryTest/runs/2026-11-17_200627Z_release_3017a96/RUN.md), 41 of 41 pass.
+
+- PC, multi-arch GHCR test release (gateway and node-go, amd64 and arm64): pushed, signed, provenance and SBOM attested per platform, and `verify --images` passes ([run](../HistoryTest/runs/2026-11-17_201200Z_release_32ae35c/RUN.md)); all eight installers built and signed ([run](../HistoryTest/runs/2026-11-17_194142Z_installers_3017a96/RUN.md)).
+
+### Changed
+- New release signing key in `docs/files/release-signing-key.pub` (rotated on the PC; the old key's passphrase was too short to use). No public release was signed with the old key.
+
+### Tests
+- PC unattended run ([run](../HistoryTest/runs/2026-11-17_192805Z_installers_728f134/RUN.md)): key rotated, test packages deleted, desktop Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` built (the Linux builder now works on Rust 1.93). The IDE stopped at the licence gate (stale notices file, fixed in P2P-AI-IDE); sign and publish were not reached.
+
 ## 2026-11-17 - Security to-do sweep, part 7: Windows toolkit isolation
 
 ### Added
