@@ -1,0 +1,14 @@
+PASS account service up with the hub API
+PASS hub up, member enrollment token issued
+PASS member up with no GATEWAY_ACCOUNTS_HOMES, fake node registered
+PASS member joined the hub (pending)
+PASS approved member's account audience bound at the hub
+PASS home issues a token for the gateway the hub listed
+PASS home refuses a token for a gateway the hub does not list
+PASS member accepts the sign-in with the home the hub announced
+PASS chat at the member with the account token
+PASS hub accepts sign-ins from the home beside it
+PASS hub status shows the account sync, no error, no key
+PASS member refuses the disabled account's token within seconds (3.8 s)
+PASS hub refuses the disabled account's token
+0 failed

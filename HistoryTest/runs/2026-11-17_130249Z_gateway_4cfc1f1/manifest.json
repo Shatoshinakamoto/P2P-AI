@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c930bc5f159b00f02cb40c66b8f17257ee51b396e57c09745e535c8f535db34",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e54dd10e7e77c197b5169822bca51a04d01999ffe84c541aac286fc3cd1b5b89",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "4e85d47070e5cedf4c4aef4161eb1d5ff887a12e24c597d111a75dc64fc439b9",
+   "size": 518
+  },
+  "results/summary.txt": {
+   "sha256": "ce801b864fdbbd722cec62656493a25b792cd620fe39d928486aa601c2d05e57",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6caf488cc14b5420266ac7fadcaac00c05390482ad3aad838579832db0bcda82",
+  "run_id": "2026-11-17_130151Z_docs_3e5004c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "4cfc1f1b2e022a81288b6a1e04111af3d334b0ee",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T13:02:49Z",
+  "dirty": false,
+  "duration_s": 110.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130249Z_gateway_4cfc1f1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go module full suite after merging main (tracing) into the A2b branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
