@@ -1,0 +1,11 @@
+id: 2026-11-17_020330Z_tandemforge_2341627
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 40.9
+commit: 2341627
+machine: cloud

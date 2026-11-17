@@ -1,0 +1,5 @@
+# Notes for 2026-11-17_020441Z_tandemforge_2341627
+
+## 2026-11-17 02:05 UTC
+
+Bandit 1.9.4: 0 high, 4 medium, 9 low; the tool exits 1 whenever it reports findings. Triage (by Claude, for review): Bandit B108 had flagged confine.py granting the user's shared /dev/shm to jobs, which was a real issue (a job could read or write other programs' POSIX shared memory). Fixed in commit 2341627: each job gets a private tmpfs in its own mount namespace and the shared one is never granted; new self-test check host_shm. The 4 medium B108 findings left are the intended /dev/shm references of that fix: the Landlock grant only for the private tmpfs (confine.py:372), the isdir check before mounting (confine.py:670), and the self-test canary file created with tempfile.mkstemp (O_EXCL, 0600, removed afterwards) at runner.py:699-700. The 9 low findings are B404/B603/B606 (subprocess and exec with argument lists and no shell; argv is checked by the execution policy), B105 on the string 'enroll_token' (a file name, not a secret) and B110 (a deliberate best-effort except). No further code change was made for these.
