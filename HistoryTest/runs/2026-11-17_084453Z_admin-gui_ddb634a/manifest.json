@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "853380eeb9b46259f0935be19b42096ef421d842d78b382159e40d281031742a",
+   "size": 1903
+  },
+  "command.txt": {
+   "sha256": "2ae1d3c9336f959c907efb8444cfc6d6bec28c9de499521a84c50a737aab7cd3",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "573e3e1178f6d569412bec6cdbe98f2ac36a01505b81c0ef5b0fb0c78f711f4b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "38d1d26079b71390ae8926b8bb3523615781f9e26324f2039243b7399523db0e",
+   "size": 2658
+  },
+  "results/summary.txt": {
+   "sha256": "8940e4217726bac762148d00b5cb05d053547ea343e64cf46c1dcdcc22feef85",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5837e35b7227b6aa682cc40728fe81fe11a185da55b284b3fe60f9f3bc5156fe",
+  "run_id": "2026-11-17_082927Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "admin-gui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddb634aafba3945109be458d39ee37e4f8b6cf28",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:44:53Z",
+  "dirty": false,
+  "duration_s": 48.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084453Z_admin-gui_ddb634a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Run admin checks, soak and real-model tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Admin GUI pass B/C/D in the cloud: two Go gateways on real Redis, allow-list, 390 px Chromium",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
