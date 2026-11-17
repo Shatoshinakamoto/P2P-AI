@@ -24,7 +24,7 @@ GgmlStageExecutor::~GgmlStageExecutor() = default;
 Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlStageConfig&) {
   return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml (-DP2PGPU_WITH_LLAMA=ON)");
 }
-Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path&, const std::string&) {
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path&, const std::string&, uint64_t) {
   return Err(ErrorCode::InvalidTransition, "built without llama.cpp/ggml");
 }
 uint32_t GgmlStageExecutor::layer_begin() const { return 0; }
@@ -200,9 +200,10 @@ Result<Unit> open_gguf(const std::filesystem::path& p, GgufHandle& h) {
 
 }  // namespace
 
-Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& sha) {
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& sha, uint64_t max_model_bytes) {
   InferenceConfig ic;
   ic.expected_sha256 = sha;
+  ic.max_model_bytes = max_model_bytes;  // same bounded cap as load(); the caller chooses it
   std::string arch;
   if (auto s = validate_gguf_for_inference(model, ic, &arch); !s.ok()) return s.error();
   GgufHandle h;

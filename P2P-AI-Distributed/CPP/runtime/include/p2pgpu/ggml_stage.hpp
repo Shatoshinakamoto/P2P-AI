@@ -40,7 +40,8 @@ struct GgmlStageConfig {
 };
 
 // Total transformer blocks of a qwen2 GGUF (for building plans). Validates like load().
-Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& expected_sha256 = {});
+Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& expected_sha256 = {},
+                                        uint64_t max_model_bytes = 8ull << 30);
 
 class GgmlStageExecutor final : public StageCompute {
  public:
