@@ -94,5 +94,5 @@ and licences are the operator's to accept (not verified by the project, 2026-11-
 | `refused` in the result | The volunteer's egress proxy does not allow the provider's host |
 
 ## 8. Test evidence
-Gateway unit and route tests `TestNetLookup*` (`net_lookup_test.go`), in the gateway package run linked from the
-CHANGELOG entry of 2026-11-17.
+Gateway unit and route tests `TestNetLookup*` (`net_lookup_test.go`), in the full gateway package run
+([run](../../HistoryTest/runs/2026-11-17_091331Z_gateway_bee8953/RUN.md), pass).

@@ -1,0 +1,10 @@
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+[90m9:16AM[0m [32mINF[0m [1m1283 commits scanned.[0m
+[90m9:16AM[0m [32mINF[0m [1mscanned ~92274860 bytes (92.27 MB) in 6.5s[0m
+[90m9:16AM[0m [33mWRN[0m [1mleaks found: 45[0m

@@ -1,0 +1,11 @@
+id: 2026-11-17_091628Z_licence-review_bee8953
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.1
+commit: bee89530dcc39d515c415935b6848facaf4af4c0
+machine: cloud

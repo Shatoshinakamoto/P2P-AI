@@ -1,0 +1,95 @@
+# Sandbox runner image with the dev-core toolkit on Red Hat UBI 9 (platform roadmap phase 4,
+# docs/features/dev-images.md).
+#
+# The same p2psandbox runner and the same toolkit as deploy/Dockerfile.sandbox.dev-core-debian12
+# (git, gcc/g++/make, Python with pip and pytest, Node.js 22 with npm), on the Red Hat Universal
+# Base Image, which CLAUDE.md prefers for hardened deployments. Jobs still run with no network, as
+# UID 10002, under every control of the compose `sandbox` service; this image only adds tools.
+#
+# Inputs and trust:
+#   - UBI 9 minimal 9.8, pinned by digest. The digest is that of Red Hat's own copy on Docker Hub
+#     (redhat/ubi9-minimal, Red Hat's verified publisher account); registry.access.redhat.com
+#     serves the same image.
+#   - RPMs come from Red Hat's UBI repositories, which microdnf checks against Red Hat's GPG keys
+#     (CWE-494). They are free to redistribute; no subscription is needed.
+#   - Node.js 22 is the binary from the same pinned official image as the Debian variant (UBI 9's
+#     glibc 2.34 and libstdc++ 11 meet its needs), so both images report the same Node version.
+#   - Python packages are hash-locked (deploy/requirements/sandbox-dev-core.txt).
+#   - The release pipeline (scripts/release.py) adds the SBOM, the trivy gate and the signature.
+#
+# Build: docker compose -f deploy/compose.yml --profile sandbox build sandbox
+#        with SANDBOX_TOOLKIT=dev-core-ubi9, or scripts/release.py build.
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with no dependency on the runtime image's libc.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+
+# Node.js 22, from the same pinned image as deploy/Dockerfile.node.typescript.
+FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS node
+# SECURITY: the npm bundled with node 22 carries fixable HIGH findings in its own packages (brace-expansion,
+# picomatch, pacote, sigstore, ip-address; found by the trivy scan of 2026-11-10). npm stays, but is replaced
+# with 11.21.2, whose bundled packages are fixed and which supports node 22.9+. The tarball is checked against
+# a SHA-256 written here (it equals the registry's file), so a changed download fails the build (CWE-494,
+# SLSA). Move the version and the hash together, after a trivy scan (docs/files/image-vulnerability-review.md).
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
+    echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -; \
+    rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm; \
+    tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz; \
+    node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+
+# Runtime: Red Hat UBI 9 minimal (9.8), pinned by digest.
+FROM redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# git, the C/C++ toolchain and Python 3.12 from the UBI repositories. No weak dependencies and no
+# documentation keep the set minimal (CIS Docker 4.3); the package cache is removed afterwards.
+# SECURITY: microdnf verifies every RPM's GPG signature against Red Hat's keys (CWE-494).
+# SECURITY: each package is pinned to its exact name-version-release (check D8 of
+# scripts/check-dockerfile-pins.py; NIST CM-2). UBI has no dated archive like the Debian snapshot,
+# so these are the versions the UBI 9.8 repositories served for this base digest, looked up on
+# 2026-11-09 by installing them in a throw-away container of the same digest. Fixes arrive by moving
+# the base digest and these versions together (docs/files/os-package-pinning.md). Their
+# dependencies come from the same repositories; the image SBOM records the exact set.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; sed -i "/^\[/a sslcacert=/run/secrets/ca" /etc/yum.repos.d/ubi.repo; microdnf -y install --nodocs --setopt=install_weak_deps=0 \
+        git-core-2.52.0-1.el9 gcc-11.5.0-17.el9_9 gcc-c++-11.5.0-17.el9_9 make-4.3-8.el9 \
+        python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9 \
+    && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf && sed -i "/^sslcacert=\/run\/secrets\/ca$/d" /etc/yum.repos.d/ubi.repo
+# UBI 9's unversioned python3 is 3.9 (not installed here); jobs and the platform probe find 3.12
+# as python3 and pip3 through /usr/local/bin, which is first on the job PATH.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s /usr/bin/python3.12 /usr/local/bin/python3 \
+    && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3 \
+    && ln -s /usr/bin/pip3.12 /usr/local/bin/pip \
+    && python3 --version
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
+# SECURITY: hash-locked, wheels only: a changed file, an unlisted dependency or a source build
+# fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
+COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001), so a
+# job cannot read the node's identity key or config. Its group is the node's group (10001), which
+# is how the node may connect to the 0660 socket; nothing else is shared (CWE-250).
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca export SSL_CERT_FILE=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca PIP_CERT=/run/secrets/ca npm_config_cafile=/run/secrets/ca; groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox /app \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner: a job cannot replace the binary or the probe
+# (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+# Capability record v1 probe (docs/commands/probe-platform.md), run by the runner at start-up for
+# P2P_SANDBOX_PLATFORM=auto. It reports this image's toolchains, and this tag, to the gateway.
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto \
+    P2P_SANDBOX_IMAGE_TAG=dev-core-ubi9
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after each
+# job (it refuses to start otherwise). Do not add an init wrapper (no `init: true`).
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

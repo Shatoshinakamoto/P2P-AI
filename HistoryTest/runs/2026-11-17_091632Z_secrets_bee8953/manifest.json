@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b59333f104f454a361991d785d3fca32d0db8e164d11758b4e1f42d9939e807",
+   "size": 1563
+  },
+  "command.txt": {
+   "sha256": "8b8986b46bd77df8358d97d3730a72c0be5895e2ccbb997f92dcc97e467bb7b2",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "28ad75454e677b7a31513a0b3c03e9833f88f25e8664781b642f91ba58acf93c",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "7b4697a5711d21d0d794076b9ed2d6a85bbb034e20f61dbe591bd25ed1b79618",
+   "size": 257
+  },
+  "results/summary.txt": {
+   "sha256": "cbe9fc3301fa29f6925d680305a3c69bac1010588cbac6006ba2d39324ebace6",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a41ec348de22e7a3863a9501bd87ff4b81df08e83995c8514d14057cbbd8be70",
+  "run_id": "2026-11-17_091629Z_licence-review_bee8953"
+ },
+ "run": {
+  "area": "secrets",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bee89530dcc39d515c415935b6848facaf4af4c0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T09:16:32Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_091632Z_secrets_bee8953",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "gitleaks 8.30.1 full-history scan with .gitleaksignore",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

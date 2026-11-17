@@ -1,3 +1,23 @@
+## 2026-11-17 - Housekeeping: web search and Context7 lookup, Linux image builds, large-repo pool test
+
+### Added
+- Go gateway tools `web_search` and `docs_lookup` (toolkits `web-search`, `docs-lookup` 0.1.0), off by default: a `web_fetch` of the operator's template `GATEWAY_NET_SEARCH_URL` / `GATEWAY_NET_DOCS_URL` (for example DuckDuckGo HTML, SearXNG, Context7), with the caller's words escaped for their place and the first call per run to the provider's host waiting for the owner ([feature](features/web-search.md)).
+- `TestLargeRepoBuild`: context pool build, load, search and rebuild on a large real corpus, run on demand with `CONTEXTPOOL_LARGE_REPO`.
+- `.gitleaksignore` for the five rotated development values of commit `3a6d2fd` ([files](files/gitleaks-config.md)).
+
+### Changed
+- UBI 9 sandbox images: `gcc` pin 11.5.0-14.el9 to 11.5.0-17.el9_9 (the old build left the repositories) ([pins](files/os-package-pinning.md)).
+
+### Fixed
+- Context pool: a no-change rebuild read again every file refused for its content (3 418 of 43 390 in the large test); those keep their verdict now while path and digest match ([feature](features/context-pool.md)).
+
+### Tests
+- Cloud image builds, first on real images: desktop-commander-debian12 ([run](../HistoryTest/runs/2026-11-17_084403Z_sandbox-images_975420c/RUN.md)), dev-all-debian12 ([run](../HistoryTest/runs/2026-11-17_084939Z_sandbox-images_cc11aa0/RUN.md)), dev-core-debian12 ([run](../HistoryTest/runs/2026-11-17_084837Z_sandbox-images_975420c/RUN.md)), dev-core-ubuntu2604 ([run](../HistoryTest/runs/2026-11-17_084940Z_sandbox-images_cc11aa0-2/RUN.md)), dev-core-ubi9 after three failed attempts that are kept with notes ([run](../HistoryTest/runs/2026-11-17_091251Z_sandbox-images_bee8953/RUN.md)).
+- Desktop Commander end-to-end on the real image, 17 of 17 ([run](../HistoryTest/runs/2026-11-17_084845Z_desktop-commander_975420c/RUN.md)); test matrix on the three real dev-core images, 20 of 20 ([run](../HistoryTest/runs/2026-11-17_091317Z_test-matrix_bee8953/RUN.md)).
+- Gateway and contextpool packages pass ([run](../HistoryTest/runs/2026-11-17_091331Z_gateway_bee8953/RUN.md)); large-repo test fail then pass after the fix ([run](../HistoryTest/runs/2026-11-17_091512Z_contextpool_bee8953/RUN.md), [run](../HistoryTest/runs/2026-11-17_124409Z_contextpool_1f024b5/RUN.md)).
+- Licence review unit tests 11 of 11 ([run](../HistoryTest/runs/2026-11-17_091628Z_licence-review_bee8953/RUN.md)); report regenerated after Next.js 16.4.6, unchanged, 1 package still open ([run](../HistoryTest/runs/2026-11-17_091629Z_licence-review_bee8953/RUN.md)).
+- gitleaks 8.30.1 full history: the rotated values are ignored; 45 older findings remain, sampled as test fixtures and placeholders, handed to the security thread for triage ([run](../HistoryTest/runs/2026-11-17_091632Z_secrets_bee8953/RUN.md)).
+
 ## 2026-11-17 - Per-dependency licence review
 
 ### Added

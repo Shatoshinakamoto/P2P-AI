@@ -1,0 +1,54 @@
+=== RUN   TestTokens
+--- PASS: TestTokens (0.03s)
+=== RUN   TestSplitChunks
+--- PASS: TestSplitChunks (0.00s)
+=== RUN   TestSplitChunksHostile
+--- PASS: TestSplitChunksHostile (0.11s)
+=== RUN   TestFindDefs
+--- PASS: TestFindDefs (0.00s)
+=== RUN   TestBuildSearchAndReuse
+--- PASS: TestBuildSearchAndReuse (0.00s)
+=== RUN   TestBuildRefusesWhatItCannotVouchFor
+--- PASS: TestBuildRefusesWhatItCannotVouchFor (0.00s)
+=== RUN   TestBuildLimitsAndCancel
+--- PASS: TestBuildLimitsAndCancel (0.00s)
+=== RUN   TestStoreRefusesBadIdsAndDamage
+--- PASS: TestStoreRefusesBadIdsAndDamage (0.00s)
+=== RUN   TestStorePermissionsAndRemove
+--- PASS: TestStorePermissionsAndRemove (0.00s)
+=== RUN   TestFindDefsImports
+--- PASS: TestFindDefsImports (0.00s)
+=== RUN   TestFindDepsManifests
+--- PASS: TestFindDepsManifests (0.00s)
+=== RUN   TestFindDepsBounds
+--- PASS: TestFindDepsBounds (0.00s)
+=== RUN   TestLargeRepoBuild
+    large_repo_test.go:73: corpus: 43390 files listed in 24.869s
+    large_repo_test.go:100: first build: 44.163s; files 43390, indexed 36620, skipped 6770, bytes 441791034, chunks 120000; heap in use 70 MiB, total alloc 15453 MiB
+    large_repo_test.go:108: skipped by reason: map[not_text:4001 pool_full:2713 too_large:56]
+    large_repo_test.go:113: index.json: 8 MiB (read cap 256 MiB)
+    large_repo_test.go:128: load + search index: 7.362s; chunks 120000, missing 0; heap in use 535 MiB
+    large_repo_test.go:142: search "parse duration": 8 hits in 38.871ms; top b/index.crates.io-1949cf8c6b5b557f/serde_with-3.24.0/src/utils/duration.rs
+    large_repo_test.go:142: search "http server shutdown": 8 hits in 33.9ms; top a/net/http/server.go
+    large_repo_test.go:142: search "serde deserialize": 8 hits in 11.859ms; top b/index.crates.io-1949cf8c6b5b557f/serde_path_to_error-0.1.20/tests/deserialize.rs
+    large_repo_test.go:142: search "tokio runtime spawn": 8 hits in 45.807ms; top b/index.crates.io-1949cf8c6b5b557f/tokio-1.54.1/src/runtime/local_runtime/runtime.rs
+    large_repo_test.go:142: search "utf8 valid string": 8 hits in 145.502ms; top a/unicode/utf8/example_test.go
+    large_repo_test.go:142: search "mutex lock unlock": 8 hits in 31.625ms; top b/index.crates.io-1949cf8c6b5b557f/lock_api-0.4.14/src/mutex.rs
+    large_repo_test.go:156: rebuild without changes: 9.552s, 2554 files read
+--- PASS: TestLargeRepoBuild (89.11s)
+=== RUN   TestSizesStandardUnchanged
+--- PASS: TestSizesStandardUnchanged (0.00s)
+=== RUN   TestSizesLargeRaisesButStaysFinite
+--- PASS: TestSizesLargeRaisesButStaysFinite (0.00s)
+=== RUN   TestSizesUnknownFailsClosed
+--- PASS: TestSizesUnknownFailsClosed (0.00s)
+=== RUN   TestStoreUsesItsPresetReadCaps
+--- PASS: TestStoreUsesItsPresetReadCaps (0.00s)
+=== RUN   TestVecRoundTripAndValidation
+--- PASS: TestVecRoundTripAndValidation (0.00s)
+=== RUN   TestVectorStoreAndHybridSearch
+--- PASS: TestVectorStoreAndHybridSearch (0.00s)
+=== RUN   TestSymbolsRankingAndFilters
+--- PASS: TestSymbolsRankingAndFilters (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	89.282s
