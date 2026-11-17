@@ -168,6 +168,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 08:41:09 | desktop | `63c480c` | pass | [Desktop app: Sign-ins and keys and the wider .env read-back (core, shell, UI smoke)](runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) |
 | 2026-11-17 08:41:07 | release | `4e3786b` | partial | [release.py and setup image tests after the deprecation lines](runs/2026-11-17_084107Z_release_4e3786b/RUN.md) |
 | 2026-11-17 08:40:55 | node-manager | `4e3786b` | pass | [Node Manager tests after the deprecation notice](runs/2026-11-17_084055Z_node-manager_4e3786b/RUN.md) |
+| 2026-11-17 08:37:25 | docs | `47622e7` | pass | [Link check of the universal accounts design docs](runs/2026-11-17_083725Z_docs_47622e7/RUN.md) |
 | 2026-11-17 08:29:27 | tandemforge | `2a94c32` | pass | [TandemForge desktop: type check, i18n check and build with the Stop button](runs/2026-11-17_082927Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:29:13 | tandemforge | `2a94c32` | fail | [Semgrep again on the e2e scripts after the argv fix](runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md) |
 | 2026-11-17 08:29:00 | reach | `8691cfd` | fail | [Phase 4 router mapping, first PC run of the portmap scenario: mapping works, punch fails](runs/2026-11-17_082900Z_reach_8691cfd/RUN.md) |
