@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9d86384fc0b70f149c39fe380ca1a713a484a583d5d064e768be90f29aead0b8",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "ed001e686c60cfa98eb20cce487b9fb4f394f686a16e20609307c372aa902f46",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "61df50dcc3a6e4d2d38106020f68c27a160371f4492d8e64e03537c7464612c1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1ed3b2025f6b0f58dcdff675ddb3384b445d60edbe2d0b8ba4d462c35bbd8fa4",
+   "size": 640
+  },
+  "results/summary.txt": {
+   "sha256": "65499df0d178583139656530904b62679a7a8cc9fb8b288e76391e4f9799c2e7",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26225fbbdb1066e360a39a5bd30720858b3d199c4ad82a87f13e92f868035093",
+  "run_id": "2026-11-17_125905Z_accounts_d17b0e0"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "d17b0e0a6fe8dc386121bf2bca0d0939578cd501",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:59:24Z",
+  "dirty": false,
+  "duration_s": 2.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125924Z_accounts_d17b0e0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "A2a regression: gateway with pinned homes accepts account tokens (14 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

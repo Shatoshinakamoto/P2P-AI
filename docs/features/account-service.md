@@ -69,7 +69,9 @@ sequenceDiagram
 | `GET /v1/me/sessions`, `DELETE /v1/me/sessions/{id}` | account token | signed-in app installs; sign one out |
 | `GET /v1/admin/accounts`, `POST /v1/admin/accounts {email, name?}` | admin key | list; create with a one-time password (shown once) |
 | `POST /v1/admin/accounts/{id}/disable`, `/enable`, `DELETE /v1/admin/accounts/{id}` | admin key | disable (ends all sessions), enable, delete |
-| `GET /v1/admin/revocations?since=<unix>` | admin key | accounts whose sessions ended in the last 24 h (for A2) |
+| `GET /v1/admin/revocations?since=<unix>` | admin key | accounts whose sessions ended in the last 24 h |
+| `PUT /v1/hub/audiences {audiences: [...]}` | hub key (`ACCOUNTS_HUB_KEY_FILE`) | A2b: the gateways the hub lists (at most 256); with `ACCOUNTS_AUDIENCES=hub` only these get tokens |
+| `GET /v1/hub/revocations?since=<unix>` | hub key | A2b: `{now, more, revocations: [{aud, sub, at}]}`, one pairwise subject per listed gateway, never the account id ([gateway-universal-accounts.md](gateway-universal-accounts.md) section 9) |
 | `GET /healthz` | anyone | `{ok: true}` |
 
 An "account token" is an access token whose audience is the service's own `ACCOUNTS_ISSUER` and whose scope includes
@@ -140,8 +142,10 @@ Build this program with Go 1.27.4 or newer (or Go 1.26.11 or newer). See the [se
 
 ## 6. Limitations and known risks
 
-* **No gateway accepts the tokens yet** (phase A2). Until then audiences are only checked for format; A2 limits them to
-  gateways the hub lists (`TODO(security)` in `tokens.go`).
+* **Audiences** are only checked for format unless `ACCOUNTS_AUDIENCES=hub` (A2b), which limits gateway tokens to the
+  gateways the hub beside the service lists. Use `hub` whenever the service runs beside a hub.
+* **Revocation times are whole seconds.** A gateway token issued in the same second as a revocation (for example
+  right after a password change) is refused for its 5 minutes; the app's next refresh a second later gets a working one.
 * **One signing key, no rotation command yet.** Rotation means replacing `signing.key` and restarting; tokens in flight
   then fail within 5 minutes. A2 will publish an old and a new key side by side.
 * **Single process.** State is one file and in-memory tables (codes, lockouts, rate limits); run one instance. Lockouts and

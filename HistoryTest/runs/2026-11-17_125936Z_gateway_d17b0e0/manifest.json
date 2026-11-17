@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d7ecdc8e4cadffc571f61ab075fd1021cb51051c773a5cab609a46abbc47b5c",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "1fab81017960ff57a7c7387f3e8dbaa38e2259668fbde2743c2a1fa13cabe01e",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "d94fa4326ea8669608b3a23248ffdc419bd9763f9ca0bfb8c608e8dbd46aae7b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "cf9f1b5a89d67b0a93a1ff5d05f346bb9be5a21b2887fb097a37338c03774009",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "224ec2825d562985ef5d86b61a2dc73fb7d5dd7ec1ed4e275f79edc12ba661e0",
+  "run_id": "2026-11-17_125927Z_accounts_d17b0e0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "d17b0e0a6fe8dc386121bf2bca0d0939578cd501",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:59:36Z",
+  "dirty": false,
+  "duration_s": 4.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125936Z_gateway_d17b0e0",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "go vet and govulncheck v1.9.0 on the Go module after A2b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

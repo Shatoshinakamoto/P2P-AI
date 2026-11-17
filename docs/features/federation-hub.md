@@ -191,6 +191,14 @@ route answers 403 `experience_relay_off`.
 
 The hub stores no record and never reads one into anything.
 
+### 2.9 Universal accounts (ADR-030 A2b, 2026-11-17)
+
+With `GATEWAY_FEDERATION_HUB_ACCOUNTS_HOME` and `_KEY`, the hub's hello lists `accounts_v1`, approved members' account
+ids (`accounts_audience` in their records) are bound one per member, the hub lists them at the account service every
+5 s and passes revocations on in a signed `fed_accounts` command. `GET /v1/admin/federation/members` shows
+`accounts_audience`; `GET /v1/admin/federation/hub` shows `accounts: {home, last_sync, last_error, revocations_passed}`.
+Details: [gateway-universal-accounts.md](gateway-universal-accounts.md) section 9.
+
 ## 3. How it is secure
 
 | Threat (STRIDE) | Control | Reference |

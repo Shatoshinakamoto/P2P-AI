@@ -1112,9 +1112,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC
 2026-11-17_125632Z_node-go_b0c1ac0,2026-11-17T12:56:32Z,node-go,b0c1ac0,claude/project-thread-1x3ij1,cloud container,invalid,,,,"INVALID (Recorded before the comment change was committed, so the recorded commit b0c1ac0 does not hold the code that was checked. Re-run after the commit.): p2psandbox: go vet for Windows after repla"
 2026-11-17_125639Z_node-go_8018c5b,2026-11-17T12:56:39Z,node-go,8018c5b,claude/project-thread-1x3ij1,cloud container,pass,,,,p2psandbox: go vet for Windows after replacing its stale TODO(security) comment
+2026-11-17_125700Z_gateway_d17b0e0,2026-11-17T12:57:00Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,"Go gateway module, full test suite, after A2b (hub carries accounts)"
 2026-11-17_125720Z_sharded_9ff9c55,2026-11-17T12:57:20Z,sharded,9ff9c55,569,cloud container,pass,,,,"S3a: Qwen3 dense split, CPU build (plus full ctest with Qwen2)"
 2026-11-17_125729Z_gateway_69f8999,2026-11-17T12:57:29Z,gateway,69f8999,563,cloud container,pass,5,0,2,PR 563 (tracing) with main merged: Go module tests with -race
 2026-11-17_125859Z_sharded_9ff9c55,2026-11-17T12:58:59Z,sharded,9ff9c55,569,cloud container,pass,,,,"S3a: Qwen3 dense split, Vulkan build, both stages on Vulkan (llvmpipe), plus full ctest with Qwen2"
+2026-11-17_125905Z_accounts_d17b0e0,2026-11-17T12:59:05Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,"Hub carries accounts to a member: real account service, hub and member (13 checks)"
+2026-11-17_125924Z_accounts_d17b0e0,2026-11-17T12:59:24Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,A2a regression: gateway with pinned homes accepts account tokens (14 checks)
+2026-11-17_125927Z_accounts_d17b0e0,2026-11-17T12:59:27Z,accounts,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke after the hub API (25 checks)
+2026-11-17_125936Z_gateway_d17b0e0,2026-11-17T12:59:36Z,gateway,d17b0e0,claude/project-thread-xj1lbo,cloud container,pass,,,,go vet and govulncheck v1.9.0 on the Go module after A2b
 2026-11-17_130005Z_node-go_b21c1a0,2026-11-17T13:00:05Z,node-go,b21c1a0,claude/project-thread-1y6zcp,cloud container,pass,5,0,0,Go node file history (GET /changes): new tests and every Go package
+2026-11-17_130151Z_docs_3e5004c,2026-11-17T13:01:51Z,docs,3e5004c,claude/project-thread-xj1lbo,cloud container,pass,,,,Relative links in the A2b docs
 2026-11-17_130205Z_release_2052686,2026-11-17T13:02:05Z,release,2052686,564,cloud container,fail,,,,PR 564 (installers) with main merged: release tests
+2026-11-17_130249Z_gateway_4cfc1f1,2026-11-17T13:02:49Z,gateway,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,Go module full suite after merging main (tracing) into the A2b branch
 2026-11-17_130355Z_distributed-cpp_7d4f082,2026-11-17T13:03:55Z,distributed-cpp,7d4f082,569,cloud container,invalid,,,,"INVALID (Environment, not code: this cloud container's proxy answers 403 for github.com archive downloads, so CMake FetchContent (zstd, lz4, libsodium) could not fetch and nothing was compiled. The C+"
+2026-11-17_130439Z_accounts_4cfc1f1,2026-11-17T13:04:39Z,accounts,4cfc1f1,claude/project-thread-xj1lbo,cloud container,pass,,,,Hub carries accounts e2e on the merged tree (13 checks)

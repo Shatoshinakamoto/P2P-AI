@@ -1,3 +1,21 @@
+## 2026-11-17 — Federation hub carries universal accounts: announced home, hub-listed audiences, pushed revocation (ADR-030 A2b)
+- **Type:** hardening (new opt-in path with its controls; closes the A2a accepted risk "no push revocation" inside a hub)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-307, CWE-319, CWE-321, CWE-345, CWE-359, CWE-400, CWE-532, CWE-601, CWE-613, CWE-636, CWE-770; NIST AC-2(3), AC-3, AC-4, AC-6, SC-8, SC-13.
+- **Severity:** not scored (no vulnerability).
+- **Affected:** `internal/accounts/{hub.go,config.go,server.go,service.go}`, `cmd/p2p-accounts`; `internal/gateway/{federation_hub_accounts.go,federation_hub.go,federation_member.go,accounts_accept.go,config.go,admin_ui.go,server.go}`.
+- **What changed:**
+  - The hub sends the account service's URL and Ed25519 key to approved members only inside its signed command envelope. Members verify it against the pinned hub key, check it like a pinned home, and let an operator pin for the same issuer win.
+  - Each member's account id is bound to that member, unique, never the hub's id, and fixed until the operator approves the member again.
+  - The service issues gateway tokens only for the ids the hub lists (`ACCOUNTS_AUDIENCES=hub`), and none before the first list after a restart (fail closed).
+  - Revocations reach members as pairwise subjects for their own id only. Members refuse tokens issued at or before the revocation and remember it for 11 minutes, longer than any token they accept.
+  - The hub key is a separate 32+ character secret that can only list ids and read revocations. It is compared in constant time, failures are rate limited, and it is never logged or shown.
+  - Hub-to-service traffic is https with TLS 1.2 minimum and no redirects. Every list and table is bounded.
+- **Accepted risk:**
+  - Revocation is pushed only through a hub. Gateways with only pinned homes still rely on the 5-minute token lifetime.
+  - Ending a single app session does not revoke tokens already issued from it.
+  - A hub you join can sign people in at your gateway through the home it announces, as any trusted home can, so join only hubs you trust.
+- **Why it is secure now:** deny by default (NIST CM-7, AC-3), signed distribution of trust anchors (SC-13, CWE-345), least privilege for the new key (AC-6), and timely account disablement (AC-2(3)). These are implemented controls, not a compliance assessment.
+- **Verification:** [full module pass](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md), [hub e2e 13 of 13](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md), [A2a e2e 14 of 14](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md), [vet and govulncheck clean](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
 ## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
 - **Type:** hardening (new compute path with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.

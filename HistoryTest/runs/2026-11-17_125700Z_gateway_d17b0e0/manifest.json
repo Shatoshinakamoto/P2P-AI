@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dbf5898388092086bab17d9ca0ed14489abda27a79f5cfde492c2e8135672403",
+   "size": 1682
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "0cbc2ad9579cac7e92bad246ae98f149d48701614a5fa983290d7940221d90df",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "cbf6693487d2ad4614c25b7d5d46a43e4722b1d930f1385010430e709c279709",
+   "size": 519
+  },
+  "results/summary.txt": {
+   "sha256": "b50c1cac3450b9e29baa953747c66695900348b73f636909e7161bdc0ef59213",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00947b3470f159f058bf37b8bbf4a0b8645cfe184e2c10633457f53ee3ef30bf",
+  "run_id": "2026-11-17_124146Z_docs_d9b3222"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "d17b0e0a6fe8dc386121bf2bca0d0939578cd501",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:57:00Z",
+  "dirty": false,
+  "duration_s": 117.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125700Z_gateway_d17b0e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Universal accounts thread, phase A2b",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway module, full test suite, after A2b (hub carries accounts)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
