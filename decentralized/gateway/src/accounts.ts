@@ -11,8 +11,11 @@
 //   - Passwords hashed with scrypt (N=2^17, r=8, p=1, 16-byte random salt, 32-byte output), the OWASP Password Storage
 //     minimum; compared in constant time; at most 2 hashes run at once so sign-in floods cannot exhaust memory
 //     (CWE-916, CWE-759, CWE-208, CWE-400, NIST SP 800-63B 5.1.1.2). FIPS deployments should note that scrypt is not a
-//     FIPS-approved KDF (SP 800-132 names PBKDF2); see docs/features/decentralized-accounts.md.
-//     TODO(security): offer PBKDF2-HMAC-SHA-256 (600000 iterations) for FIPS deployments.
+//     FIPS-approved KDF (SP 800-132 names PBKDF2), so DGW_ACCOUNTS_HASH=pbkdf2 switches new hashes to
+//     PBKDF2-HMAC-SHA-256 with 600000 iterations (the OWASP minimum for that hash; NIST SP 800-132, FIPS 140-3 approved
+//     with a validated OpenSSL provider). Both formats always verify, and a successful sign-in re-hashes a password
+//     stored with the other algorithm or a lower cost, so switching never locks anyone out. See
+//     docs/features/decentralized-accounts.md.
 //   - Password rules from SP 800-63B: 10-128 characters, any characters, no composition rules, a block-list of common
 //     passwords and of the account's own email; no forced rotation.
 //   - Sign-in answers the same "wrong email or password" for an unknown email, a wrong password and a disabled account, and
@@ -25,8 +28,8 @@
 //   - Accounts are always role "user"; nothing here can create an admin (CWE-269). Sign-up is closed unless the operator
 //     opens it, is limited per IP and capped in total (OWASP API6:2023 unrestricted access to sensitive business flows).
 //   - Events are logged with the account id only, never the email, password, code or token (CWE-532, NIST AU-2/AU-3).
-// Dependencies: node:crypto (scrypt, randomBytes, timingSafeEqual) and the TOTP helpers in totp.ts; no third-party code.
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
+// Dependencies: node:crypto (scrypt, pbkdf2, randomBytes, timingSafeEqual) and the TOTP helpers in totp.ts; no third-party code.
+import { createHash, pbkdf2 as pbkdf2Cb, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { AuthFailTracker, type ApiKey } from "p2p-gateway/core";
 import { base32Encode, base32Decode, hotp, STEP_S, DIGITS } from "./totp.js";
@@ -42,8 +45,14 @@ export interface AccountsConfig {
   monthlyCap: number | null;
   /** DGW_ACCOUNTS_SESSION_HOURS: absolute session lifetime in hours (default 12). */
   sessionHours: number;
+  /** DGW_ACCOUNTS_HASH: "scrypt" (default) or "pbkdf2" (PBKDF2-HMAC-SHA-256, for FIPS 140-3 deployments) for new hashes. */
+  hash: "scrypt" | "pbkdf2";
+  /** PBKDF2 iterations for new hashes (600000; tests pass a small value to run fast). Not settable from the environment. */
+  pbkdf2Iterations: number;
 }
-export const defaultAccountsConfig = (file: string): AccountsConfig => ({ file, signup: "closed", max: 1000, monthlyCap: 200_000, sessionHours: 12 });
+/** PBKDF2-HMAC-SHA-256 iterations: the OWASP Password Storage Cheat Sheet minimum for SHA-256. */
+export const PBKDF2_ITERATIONS = 600_000;
+export const defaultAccountsConfig = (file: string): AccountsConfig => ({ file, signup: "closed", max: 1000, monthlyCap: 200_000, sessionHours: 12, hash: "scrypt", pbkdf2Iterations: PBKDF2_ITERATIONS });
 
 /** The parts of the base gateway's KeyStore this module uses. */
 export interface KeyBackend { keys: Map<string, ApiKey>; create(name: string, role?: string, cap?: number | null): [ApiKey, string]; delete(id: string): boolean }
@@ -100,6 +109,26 @@ function scryptAsync(pw: string, salt: Buffer, logN: number): Promise<Buffer> {
   return new Promise((ok, fail) => scryptCb(pw.normalize("NFKC"), salt, 32, { N: 2 ** logN, r: 8, p: 1, maxmem: 2 ** (logN + 11) }, (e, k) => (e ? fail(e) : ok(k))));
 }
 
+/**
+ * PBKDF2-HMAC-SHA-256, 32-byte output. @param iterations from the stored hash or the config, already range-checked.
+ * Security: SP 800-132 approved KDF with a 16-byte random salt per password (CWE-759, CWE-916).
+ */
+function pbkdf2Async(pw: string, salt: Buffer, iterations: number): Promise<Buffer> {
+  return new Promise((ok, fail) => pbkdf2Cb(pw.normalize("NFKC"), salt, iterations, 32, "sha256", (e, k) => (e ? fail(e) : ok(k))));
+}
+/** Stored hash formats: scrypt$<logN>$8$1$<salt>$<hash> and pbkdf2-sha256$<iterations>$<salt>$<hash> (base64; 16 and 32 bytes). */
+const SCRYPT_HASH_RE = /^scrypt\$\d{2}\$8\$1\$[A-Za-z0-9+/=]{24}\$[A-Za-z0-9+/=]{44}$/;
+const PBKDF2_HASH_RE = /^pbkdf2-sha256\$(\d{4,8})\$[A-Za-z0-9+/=]{24}\$[A-Za-z0-9+/=]{44}$/;
+/** Lowest and highest PBKDF2 iteration counts accepted: a damaged or hostile file cannot make one sign-in run for minutes (CWE-400). */
+const PBKDF2_MIN = 1000, PBKDF2_MAX = 10_000_000;
+/** @returns true when a stored hash has one of the two formats and, for PBKDF2, an iteration count in range. */
+export function validStoredHash(h: unknown): boolean {
+  if (typeof h !== "string") return false;
+  if (SCRYPT_HASH_RE.test(h)) return true;
+  const m = PBKDF2_HASH_RE.exec(h);
+  return !!m && Number(m[1]) >= PBKDF2_MIN && Number(m[1]) <= PBKDF2_MAX;
+}
+
 export class AccountStore {
   private accounts = new Map<string, Account>();
   private byEmail = new Map<string, string>();
@@ -133,7 +162,7 @@ export class AccountStore {
     for (const raw of list) {
       const a = raw as Account;
       // SECURITY: every field is checked; one bad entry stops start-up instead of loading partly trusted data (CWE-20).
-      const ok = a && ID_RE.test(a.id) && normEmail(a.email) === a.email && normName(a.name) === a.name && typeof a.hash === "string" && /^scrypt\$\d{2}\$8\$1\$[A-Za-z0-9+/=]{24}\$[A-Za-z0-9+/=]{44}$/.test(a.hash) &&
+      const ok = a && ID_RE.test(a.id) && normEmail(a.email) === a.email && normName(a.name) === a.name && validStoredHash(a.hash) &&
         typeof a.key_id === "string" && a.key_id.length <= 64 && Number.isFinite(a.created) && Number.isFinite(a.last_login) && typeof a.disabled === "boolean" &&
         (a.totp === null || (typeof a.totp === "string" && (base32Decode(a.totp)?.length ?? 0) >= 10)) && (a.totp_pending === null || (typeof a.totp_pending === "string" && (base32Decode(a.totp_pending)?.length ?? 0) >= 10)) && Number.isInteger(a.totp_last_step);
       if (!ok || this.byEmail.has(a.email) || this.accounts.has(a.id)) throw new Error("accounts file has an invalid entry");
@@ -152,15 +181,36 @@ export class AccountStore {
     // SECURITY: ids and fixed words only; never the email, password, code or token (CWE-532). ip is the socket address.
     console.error(JSON.stringify({ event: "account", action, account: id || "-", ip: ip.slice(0, 64), at: new Date(this.clock()).toISOString() }));
   }
+  /** A new hash with the configured algorithm (cfg.hash) and cost, with a fresh 16-byte CSPRNG salt (CWE-759). */
   private async hash(pw: string): Promise<string> {
     const salt = randomBytes(16);
+    if (this.cfg.hash === "pbkdf2") {
+      const n = this.cfg.pbkdf2Iterations;
+      return `pbkdf2-sha256$${n}$${salt.toString("base64")}$${(await this.slot(() => pbkdf2Async(pw, salt, n))).toString("base64")}`;
+    }
     return `scrypt$${String(this.logN).padStart(2, "0")}$8$1$${salt.toString("base64")}$${(await this.slot(() => scryptAsync(pw, salt, this.logN))).toString("base64")}`;
   }
+  /** Checks a password against a stored hash of either format, using the stored algorithm and cost. */
   private async verify(pw: string, stored: string): Promise<boolean> {
-    const [, n, , , s, h] = stored.split("$");
-    const got = await this.slot(() => scryptAsync(pw, Buffer.from(s, "base64"), Number(n)));
+    // SECURITY: the format was checked on load or made by hash(); an unknown one never verifies (fail closed, CWE-636).
+    if (!validStoredHash(stored)) return false;
+    const parts = stored.split("$");
+    let got: Buffer, h: string;
+    if (parts[0] === "pbkdf2-sha256") {
+      h = parts[3];
+      got = await this.slot(() => pbkdf2Async(pw, Buffer.from(parts[2], "base64"), Number(parts[1])));
+    } else {
+      h = parts[5];
+      got = await this.slot(() => scryptAsync(pw, Buffer.from(parts[4], "base64"), Number(parts[1])));
+    }
     const want = Buffer.from(h, "base64");
     return got.length === want.length && timingSafeEqual(got, want); // SECURITY: constant-time compare (CWE-208)
+  }
+  /** True when a stored hash uses another algorithm or a lower cost than new hashes would, so it is re-hashed at sign-in. */
+  private needsRehash(stored: string): boolean {
+    const parts = stored.split("$");
+    if (this.cfg.hash === "pbkdf2") return parts[0] !== "pbkdf2-sha256" || Number(parts[1]) < this.cfg.pbkdf2Iterations;
+    return parts[0] !== "scrypt" || Number(parts[1]) < this.logN;
   }
   /** Runs at most 2 password hashes at once; others are refused with 429 (CWE-400: each hash holds 128 MiB). */
   private async slot<T>(fn: () => Promise<T>): Promise<T> {
@@ -257,6 +307,11 @@ export class AccountStore {
       a.totp_last_step = step;
     }
     this.accountFails.success(lockKey);
+    // SECURITY: move the password to the configured algorithm and cost while the plain text is at hand (for example
+    // scrypt to PBKDF2 after DGW_ACCOUNTS_HASH=pbkdf2). A busy hash slot only skips the upgrade; the next sign-in retries.
+    if (this.needsRehash(a.hash)) {
+      try { a.hash = await this.hash(pw); this.log("password_rehashed", a.id); } catch (err) { if (!(err instanceof AccountError)) throw err; }
+    }
     a.last_login = Math.floor(this.clock() / 1000); this.keyOf(a); this.save();
     const s = this.newSession(a); this.log("login", a.id, ip);
     return { ...s, account: AccountStore.publicView(a) };
