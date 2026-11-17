@@ -1132,3 +1132,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131158Z_accounts_2cf072d,2026-11-17T13:11:58Z,accounts,2cf072d,,cloud container,pass,1,0,0,Account service tests with platform-aware owner-only checks; Windows build of the tests
 2026-11-17_131202Z_release_2cf072d,2026-11-17T13:12:02Z,release,2cf072d,,cloud container,pass,,,,release tests with SETUP_ONLY_SANDBOXES
 2026-11-17_131246Z_reach_dc65c3c,2026-11-17T13:12:46Z,reach,dc65c3c,claude/project-thread-vldxj2,user PC (Windows),pass,93,0,,"Two-NAT punch test, all seven scenarios incl. the Python node's dialer (python-cone, python-symmetric)"
+2026-11-17_131711Z_licences_1194595,2026-11-17T13:17:11Z,licences,1194595,,cloud container,fail,,,,Licence review with the node-punch lockfile

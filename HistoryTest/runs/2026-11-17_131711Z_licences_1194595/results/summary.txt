@@ -1,0 +1,11 @@
+id: 2026-11-17_131711Z_licences_1194595
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 3.5
+commit: 1194595fc54d71cfe21bbb38c6d76099f5c1a9ff
+machine: cloud
