@@ -13148,6 +13148,15 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+#### Files and history page (`file_history`, added 2026-11-17)
+
+`changes_args(None)` asks `http://127.0.0.1:8081/changes` and `changes_args(Some(id))` asks
+`.../changes?workspace=<id>&limit=500` through the node container, only when `copy_id_ok(id)` (`prj-` and 32 lowercase
+hex; CWE-20, CWE-88). `parse_copies` keeps only copy ids; `parse_changes` allow-lists `kind` (else `other`) and `source`
+(`tool`, `sync`, else `other`), cuts paths to 512 characters without control characters and clamps numbers (CWE-117,
+CWE-400). Shell command `file_history(dir, workspace?)`; when the node does not answer, the status probe tells an older
+node ("update the node image") from a stopped one.
+
 #### Network page (`network`, added 2026-11-17)
 
 `link_from_env(env)` reads the node's gateway link: `P2P_GATEWAY_ID` and `P2P_NODE_NAME` (1 to 64 of letters, digits,
@@ -13320,6 +13329,8 @@ this crate.
 
 ### 8. Test evidence
 
+* `file_history` (2026-11-17): unit tests for ids and arguments, copy lists and allow-listed, cleaned, clamped changes ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
+
 * `network` (2026-11-17): unit tests for a local and a remote link, role gateway, and dropped malformed values ([run](HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); `tests/network_live.rs` on a real setup's `.env` ([run](HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
 
 * `connectivity` (2026-11-17): unit tests for the `.env` allow-lists, the fixed arguments, the parser on real natcheck output (`tests/data/natcheck-loopback.json`), address masking and the agent log parser ([run](HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); live with Docker and the real reach image, `tests/natcheck_live.rs` (ignored by default) passes on the PC ([run](HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
@@ -13442,6 +13453,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Files and history** (Node and Both, added 2026-11-17): the project copies this computer's node holds, newest
+  change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),
+  moved (old to new path) and deleted, new folders, snapshot restores and copies from the gateway (version and file
+  count), with lines added and removed for text files up to 1 MiB and the tool that made each change. A path filter
+  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17; an older node says to
+  update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
+  the page points to Toolkit calls.
 * **Network** (every role, added 2026-11-17): on a node, **The gateway your node works for**: joined or not (from
   the node's own status), the gateway's id, the address the node dials (scheme, host and port only), whether it is on
   this computer or reached through this setup's relay (linked to Connectivity), how the gateway's certificate is
@@ -13650,7 +13668,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 6. Limitations and known risks
 
-* React redesign: Files and history is still a placeholder (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: every planned page is built (2026-11-17); the gateway's per-project version history (G5) is not; the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -13682,6 +13700,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
+
+* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Not yet run against a live node with a project copy.
 
 * Network page (2026-11-17): core `network.rs` tests, shell, UI smoke 62 of 62 with two new checks ([run](HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link read from the `.env` setup.sh wrote on the Windows PC, nothing dropped ([run](HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)). The map was checked with mocked gateway answers only.
 
@@ -56553,7 +56573,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
 | R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Security page (V10 isolation check on request, V7 outgoing and refused requests) built 2026-11-17 ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); its probe and egress parsing checked on real PC output ([run](HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). Open: G3 readings, V5/V6, the other four nodes |
-| R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
+| R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files. **Files and history page built 2026-11-17** on the node's file history (G2, NODE-SPEC 9.2) ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); G5 and the PC run are open |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | **Built 2026-11-17**: the node's gateway link and joined state, and the gateway map (hub, this gateway, member gateways, nodes by cluster); the relay and direct paths are on the Connectivity page (ADR-026 phase 5), linked from it ([run](HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md), [real .env](HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)) |
 

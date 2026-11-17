@@ -1,3 +1,12 @@
+## 2026-11-17 — Desktop Files and history page: copy id pattern-checked, answers allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-88, CWE-78, CWE-117, CWE-400, CWE-79, CWE-1333; NIST AC-6.
+- **Severity:** not scored (new read-only view).
+- **Affected:** `P2P-AI-Desktop/core/src/file_history.rs` (new), `app/src-tauri/src/main.rs` (`file_history`), `app/src/pages/Files.tsx` (new).
+- **What changed:** the operator can see what models and copies changed in each project copy on their node.
+- **Why it is secure now:** the only variable part of the command is a copy id that must match `prj-<32 hex>` before it reaches the URL (CWE-20, CWE-88); argument arrays, our project's node service only, read-only GETs (CWE-78, AC-6); kinds and sources allow-listed, strings cleaned and cut, numbers clamped, lists capped (CWE-117, CWE-400); paths render as text and the filter is a substring test (CWE-79, CWE-1333); the node serves no contents (CWE-200).
+- **Verification:** unit tests and UI smoke 66 of 66 ([run](../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
+
 ## 2026-11-17 — Go node file history: metadata only, owner-only, bounded, removed with the copy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-200, CWE-532, CWE-59, CWE-367, CWE-22, CWE-117, CWE-400; NIST SI-12, AU-9, AC-6.

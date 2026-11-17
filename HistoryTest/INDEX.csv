@@ -1108,3 +1108,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_125729Z_gateway_69f8999,2026-11-17T12:57:29Z,gateway,69f8999,563,cloud container,pass,5,0,2,PR 563 (tracing) with main merged: Go module tests with -race
 2026-11-17_130005Z_node-go_b21c1a0,2026-11-17T13:00:05Z,node-go,b21c1a0,claude/project-thread-1y6zcp,cloud container,pass,5,0,0,Go node file history (GET /changes): new tests and every Go package
 2026-11-17_130205Z_release_2052686,2026-11-17T13:02:05Z,release,2052686,564,cloud container,fail,,,,PR 564 (installers) with main merged: release tests
+2026-11-17_130550Z_desktop_ac6eb53,2026-11-17T13:05:50Z,desktop,ac6eb53,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Files and history page: core file_history.rs, file_history command, page and UI smoke"
