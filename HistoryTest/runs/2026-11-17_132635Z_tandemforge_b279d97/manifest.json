@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6cda098166f5b42a2af1092c7ba143ab74c1670d55589c6234b32b5a4978ab2",
+   "size": 1688
+  },
+  "command.txt": {
+   "sha256": "b43ae674f949bba688525b4e44ff19f1138e4bca7c8e9a65a14d845306981fba",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "80b412da247fc4d1196ed60477280f184d2c29294239301a35407ffb3a05edaf",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5eced18069dd800754151249cb0cee221230255b29502fd42350d2ef1e3fceeb",
+   "size": 48978
+  },
+  "results/summary.txt": {
+   "sha256": "abfe3b96ac92c4a660e3a36c2ca7ddd60d5153cf208dc16fb3926125b87bdeb2",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "35819194ce5d7081026b877ae699c1bc179e36de4f91cef90cb0d7042afdaf0f",
+  "run_id": "2026-11-17_132438Z_tandemforge_b279d97"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-0kt5oi",
+  "collected_utc": "",
+  "commit": "b279d97",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:26:35Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132635Z_tandemforge_b279d97",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge desktop: npm audit, lint and build with typescript-eslint 8 and vite 6",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
