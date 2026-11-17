@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -eo pipefail; (cd P2P-AI-Desktop/core && cargo test --offline 2>&1 | grep -E "^test result|FAILED"); (cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/gateway/ && echo go-build-vet-ok); (cd P2P-AI-Nodes/Python && python3 -m pytest -q -x 2>&1 | tail -2)
