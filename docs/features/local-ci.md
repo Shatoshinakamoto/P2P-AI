@@ -41,8 +41,9 @@ flowchart LR
    commit and run `git clean -ffdx`, so nothing from the previous commit is left behind. The fetched SHA
    must equal the SHA GitHub reported, so the status lands on exactly the commit tested.
 4. **Run.** Each check's steps run in order: a program with arguments, a placeholder file, or a Python
-   venv kept in `workdir/cache` between commits. Cargo builds share `workdir/cache/<repo>/cargo-target`,
-   which keeps repeat builds fast.
+   venv kept in `workdir/cache` between commits. Checks marked `shared_cargo_target` (the IDE's Rust
+   checks) build into `workdir/cache/<repo>/cargo-target`, which keeps repeat builds fast; P2P-AI's
+   `test-all` keeps `./target` because its conformance step runs the binary from there.
 5. **Report.** `pending` is posted when a commit starts; then `success`, `failure` (a step exited non-zero)
    or `error` (timeout, a missing tool, checkout failure) for each check, and the summary.
 
