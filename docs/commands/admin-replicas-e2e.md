@@ -97,3 +97,9 @@ python scripts\admin_replicas_e2e.py --redis docker --rust --browser --python --
 
 * Cloud (Linux, redis-server, Playwright Chromium), 41 of 41:
   [2026-11-17_084453Z_admin-gui_ddb634a](../../HistoryTest/runs/2026-11-17_084453Z_admin-gui_ddb634a/RUN.md).
+* Windows PC, B and C (Redis container, Go and Rust allow-list), 28 passed, 1 skipped:
+  [2026-11-17_090500Z_admin-gui_119d06e](../../HistoryTest/runs/2026-11-17_090500Z_admin-gui_119d06e/RUN.md).
+* Windows PC, D in headless Edge, 15 of 17 (one browser-level 404 per page, most likely `/favicon.ico`):
+  [2026-11-17_091600Z_admin-gui_ac649a2](../../HistoryTest/runs/2026-11-17_091600Z_admin-gui_ac649a2/RUN.md).
+* Windows native tests of the four gateways (checklist section A):
+  [2026-11-17_085054Z_admin-gui_259cd1a](../../HistoryTest/runs/2026-11-17_085054Z_admin-gui_259cd1a/RUN.md).

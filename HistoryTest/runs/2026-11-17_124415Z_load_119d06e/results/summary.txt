@@ -1,0 +1,11 @@
+id: 2026-11-17_124415Z_load_119d06e
+verdict: fail
+verdict_reason: not recorded
+passed: 9
+failed: 94
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 930.0
+commit: 119d06e
+machine: pc

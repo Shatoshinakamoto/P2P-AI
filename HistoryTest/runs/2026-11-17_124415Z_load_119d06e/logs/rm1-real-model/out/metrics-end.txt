@@ -1,0 +1,12 @@
+p2p_gateway_inflight_requests 0
+p2p_gateway_scheduler_nodes{state="ready"} 0
+p2p_gateway_scheduler_nodes{state="busy"} 0
+p2p_gateway_scheduler_nodes{state="provisioning"} 0
+p2p_gateway_scheduler_nodes{state="draining"} 0
+p2p_gateway_scheduler_nodes{state="quarantined"} 0
+p2p_gateway_scheduler_nodes{state="offline"} 0
+p2p_gateway_scheduler_device_memory_gb{kind="total"} 0
+p2p_gateway_scheduler_device_memory_gb{kind="reserved"} 0
+p2p_gateway_scheduler_quarantines_total 0
+p2p_gateway_scheduler_busy_refusals_total 0
+p2p_gateway_scheduler_idle_unloads_total 0

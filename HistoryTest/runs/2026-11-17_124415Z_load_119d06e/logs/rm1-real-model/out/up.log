@@ -1,0 +1,272 @@
+ Image p2p-ai/node:python Building 
+ Image p2p-ai/node:python Building 
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/gateway:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.86kB done
+#1 DONE 0.0s
+
+#2 [ollama-guard internal] load build definition from Dockerfile.ollama-guard
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.02kB 0.0s done
+#3 DONE 0.1s
+
+#2 [ollama-guard internal] load build definition from Dockerfile.ollama-guard
+#2 transferring dockerfile: 888B done
+#2 DONE 0.1s
+
+#4 [node-b internal] load build definition from Dockerfile.node.python
+#4 transferring dockerfile: 2.88kB 0.0s done
+#4 DONE 0.1s
+
+#5 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.1s
+
+#6 [node-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 DONE 0.5s
+
+#7 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 DONE 0.5s
+
+#8 [gateway internal] load .dockerignore
+#8 transferring context: 299B 0.0s done
+#8 DONE 0.1s
+
+#9 [gateway internal] load build context
+#9 DONE 0.0s
+
+#10 [node 1/4] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#10 DONE 0.1s
+
+#11 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#11 DONE 0.1s
+
+#12 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#12 DONE 0.1s
+
+#13 [ollama-guard internal] load build context
+#13 transferring context: 19.20kB 0.0s done
+#13 DONE 0.1s
+
+#14 [ollama-guard 2/4] RUN useradd --system --uid 10003 --no-create-home guard
+#14 CACHED
+
+#15 [ollama-guard 3/4] WORKDIR /app
+#15 CACHED
+
+#16 [ollama-guard 4/4] COPY deploy/ollama_guard.py ./
+#16 CACHED
+
+#17 [ollama-guard] exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:c5fd2d53da53993c09b51395c856b2ff93db19e5d91ea93bc9433c453c52899f 0.0s done
+#17 exporting config sha256:1f9fc646c43a3ede762f873c4a6b3ed9b98f7de6e456e352193834e3a7c47617 0.0s done
+#17 exporting attestation manifest sha256:cb36e6a36af6ed13905a473b3e90d37243ee57554642688b9568db4a1500c77a
+#17 ...
+
+#18 [node-b internal] load build context
+#18 transferring context: 367.01kB 0.1s done
+#18 DONE 0.2s
+
+#19 [node-b stage-0 2/9] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#19 CACHED
+
+#20 [node-b stage-0 3/9] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#20 CACHED
+
+#21 [node-b stage-0 4/9] WORKDIR /app
+#21 CACHED
+
+#22 [node-b stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#22 DONE 0.1s
+
+#17 [ollama-guard] exporting to image
+#17 exporting attestation manifest sha256:cb36e6a36af6ed13905a473b3e90d37243ee57554642688b9568db4a1500c77a 0.0s done
+#17 exporting manifest list sha256:30e42b4b42cce741027bd0c061de04e4b9cbe6050c4b30da53ec2a0b12790c9c 0.0s done
+#17 naming to docker.io/p2p-ai/ollama-guard:dev done
+#17 unpacking to docker.io/p2p-ai/ollama-guard:dev 0.0s done
+#17 DONE 0.2s
+
+#22 [node stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#22 DONE 0.1s
+
+#9 [gateway internal] load build context
+#9 ...
+
+#23 [ollama-guard] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#9 [gateway internal] load build context
+#9 transferring context: 4.05MB 0.6s done
+#9 DONE 0.7s
+
+#24 [gateway build 2/5] WORKDIR /src
+#24 CACHED
+
+#25 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#25 CACHED
+
+#26 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#26 CACHED
+
+#27 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#27 DONE 2.4s
+
+#28 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#28 CACHED
+
+#29 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#29 DONE 0.1s
+
+#30 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#30 2.472 Collecting cffi==2.1.1 (from -r /tmp/requirements.txt (line 15))
+#30 2.628   Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#30 2.886 Collecting cryptography==50.0.2 (from -r /tmp/requirements.txt (line 117))
+#30 2.918   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#30 3.096      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 29.1 MB/s  0:00:00
+#30 3.134 Collecting pycparser==3.12 (from -r /tmp/requirements.txt (line 178))
+#30 3.163   Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#30 3.241 Installing collected packages: pycparser, cffi, cryptography
+#30 3.492 
+#30 3.493 Successfully installed cffi-2.1.1 cryptography-50.0.2 pycparser-3.12
+#30 3.493 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#30 3.494 
+#30 3.494 [notice] A new release of pip is available: 26.2.2 -> 26.3
+#30 3.494 [notice] To update, run: pip install --upgrade pip
+#30 ...
+
+#31 [gateway] exporting to image
+#31 exporting layers 1.1s done
+#31 exporting manifest sha256:288ba871437d6f66fc09492a3ab0fb22528d26c108716c04d101bdba049d7952 0.0s done
+#31 exporting config sha256:aef6a5df5a14696d98e57f0da94a46ebf99196065511250c90728b1835777f69 0.0s done
+#31 exporting attestation manifest sha256:9764290166da70b1e65719ac2f397a186a982f1989b2039a3394642f72ef0f8b 0.0s done
+#31 exporting manifest list sha256:e9297d41166fa9cc0fc5245dca002a81a76f4670389b22579fdf24157ed48403 0.0s done
+#31 naming to docker.io/p2p-ai/gateway:dev done
+#31 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#31 DONE 1.4s
+
+#30 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#30 4.384 Found existing installation: pip 26.2.2
+#30 4.428 Uninstalling pip-26.2.2:
+#30 ...
+
+#32 [gateway] resolving provenance for metadata file
+#32 DONE 0.0s
+
+#30 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#30 4.736   Successfully uninstalled pip-26.2.2
+#30 4.753 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#30 DONE 4.8s
+
+#33 [node stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#33 DONE 0.1s
+
+#33 [node-b stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#33 DONE 0.1s
+
+#34 [node stage-0 8/9] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#34 DONE 0.0s
+
+#35 [node stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#35 DONE 0.1s
+
+#35 [node-b stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#35 DONE 0.1s
+
+#36 [node] exporting to image
+#36 exporting layers 0.7s done
+#36 exporting manifest sha256:37260f99a371a2bc26f732247f3015a87ce9396c9b7e1a0d9b0ed7961b1761ef 0.1s done
+#36 exporting config sha256:2f6c2907f7aad7c2f8fc620978b9bb2d28c49ca1400719ef8b649bf425cb533b
+#36 exporting config sha256:2f6c2907f7aad7c2f8fc620978b9bb2d28c49ca1400719ef8b649bf425cb533b 0.0s done
+#36 exporting attestation manifest sha256:2decb8324196b76c692d46848946b0b737db9651fad617265dbff12ac36f2c0f 0.0s done
+#36 exporting manifest list sha256:bd4a8bf01b2dc6fe67ff8d936e77ad62d0c630782a75bf2ca71e05d2c0b7f365 0.0s done
+#36 naming to docker.io/p2p-ai/node:python done
+#36 unpacking to docker.io/p2p-ai/node:python
+#36 unpacking to docker.io/p2p-ai/node:python 0.2s done
+#36 DONE 1.2s
+
+#37 [node-b] exporting to image
+#37 exporting layers 0.7s done
+#37 exporting manifest sha256:30b5447b1cec876dad18c7762628ccb69c91e22d3603d04a4340ec6e92a62bd4 0.1s done
+#37 exporting config sha256:b28c77c1300c63d608360b06ea9718bf4764b950951db190264c3d8a66ea105f 0.0s done
+#37 exporting attestation manifest sha256:fe96546284935cdc69b3255d7abf7658c0c2002a975a8d6a03cce7d2c0fb9674 0.0s done
+#37 exporting manifest list sha256:8149556a36b92ac700ad1fe0c0a335bc2530ef85d84b9415b1ebf7be964954f0 0.0s done
+#37 naming to docker.io/p2p-ai/node:python done
+#37 unpacking to docker.io/p2p-ai/node:python 0.2s done
+#37 DONE 1.2s
+
+#38 [node-b] resolving provenance for metadata file
+#38 DONE 0.1s
+
+#39 [node] resolving provenance for metadata file
+#39 DONE 0.0s
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/ollama-guard:dev Built 
+ Image p2p-ai/node:python Built 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_sandbox_sock Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_gateway_data Creating 
+ Volume p2p-load_web_sock Creating 
+ Volume p2p-load_web_sock Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_node_b_data Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Volume p2p-load_gateway_pub Creating 
+ Network p2p-load_p2p Creating 
+ Volume p2p-load_node_data Creating 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_web_sock Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_gateway_data Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_sandbox_sock Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_node_b_data Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_gateway_pub Created 
+ Volume p2p-load_node_data Created 
+ Volume p2p-load_node_data Created 
+ Network p2p-load_p2p Created 
+ Network p2p-load_p2p Created 
+ Container p2p-load-ollama-guard-1 Creating 
+ Container p2p-load-gateway-1 Creating 
+ Container p2p-load-ollama-guard-1 Created 
+ Container p2p-load-gateway-1 Created 
+ Container p2p-load-node-b-1 Creating 
+ Container p2p-load-node-1 Creating 
+ Container p2p-load-node-b-1 Created 
+ Container p2p-load-node-1 Created 
+ Container p2p-load-gateway-1 Starting 
+ Container p2p-load-ollama-guard-1 Starting 
+ Container p2p-load-gateway-1 Started 
+ Container p2p-load-ollama-guard-1 Started 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-ollama-guard-1 Waiting 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-ollama-guard-1 Waiting 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-ollama-guard-1 Healthy 
+ Container p2p-load-node-1 Starting 
+ Container p2p-load-ollama-guard-1 Healthy 
+ Container p2p-load-node-b-1 Starting 
+ Container p2p-load-node-1 Started 
+ Container p2p-load-node-b-1 Started 
+ Container p2p-load-node-1 Waiting 
+ Container p2p-load-node-b-1 Waiting 
+ Container p2p-load-ollama-guard-1 Waiting 
+ Container p2p-load-gateway-1 Waiting 
+ Container p2p-load-node-1 Healthy 
+ Container p2p-load-ollama-guard-1 Healthy 
+ Container p2p-load-gateway-1 Healthy 
+ Container p2p-load-node-b-1 Healthy 
