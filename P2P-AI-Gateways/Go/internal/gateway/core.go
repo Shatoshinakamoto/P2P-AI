@@ -197,6 +197,9 @@ type APIKey struct {
 	// file and in Redis with the rest of the record; read it through KeyStore.TrustOf, which
 	// also maps an unknown stored value to the default (never to public, CWE-1188).
 	MinTrust string `json:"MinTrust,omitempty"`
+	// Issuer is the id of the key_issuer key that created this user key, or empty (created by an
+	// admin). A key_issuer key may delete only keys whose Issuer is its own id (key_issuer.go).
+	Issuer string `json:"Issuer,omitempty"`
 }
 
 type Usage struct {
@@ -329,6 +332,23 @@ func (k *KeyStore) Create(name, role string, cap *int64, rps *float64, models ..
 // /v1/admin/keys), so only an admin can issue a key that may use public nodes (docs/
 // public-network.md 2.3: the web app warns the user before it asks for one).
 func (k *KeyStore) CreateWithTrust(name, role string, cap *int64, rps *float64, minTrust string, models ...string) (*APIKey, string, error) {
+	return k.create("", name, role, cap, rps, minTrust, models...)
+}
+
+// CreateIssued creates a role "user" key on behalf of a key_issuer key and records issuer as
+// its Issuer, so that issuer can later delete it and nothing else (key_issuer.go).
+//
+// SECURITY: the role is fixed to "user" here, not taken from the request, so a key_issuer key
+// can never mint an admin, monitor or key_issuer key (CWE-269, NIST AC-6).
+func (k *KeyStore) CreateIssued(issuer, name string, cap *int64, rps *float64, minTrust string, models ...string) (*APIKey, string, error) {
+	if issuer == "" {
+		return nil, "", errors.New("issuer required")
+	}
+	return k.create(issuer, name, "user", cap, rps, minTrust, models...)
+}
+
+// create is CreateWithTrust with the Issuer field (empty for keys an admin creates).
+func (k *KeyStore) create(issuer, name, role string, cap *int64, rps *float64, minTrust string, models ...string) (*APIKey, string, error) {
 	if minTrust != "" {
 		if _, ok := ParseTrust(minTrust); !ok {
 			return nil, "", errors.New("min_trust must be private, trusted or public")
@@ -338,8 +358,9 @@ func (k *KeyStore) CreateWithTrust(name, role string, cap *int64, rps *float64, 
 		role = "user"
 	}
 	// monitor: GET on the four federation hub read routes only (federation_hub_clusters.go).
-	if role != "user" && role != "admin" && role != "monitor" {
-		return nil, "", errors.New("role must be user, admin or monitor")
+	// key_issuer: create user keys and delete the ones it created, nothing else (key_issuer.go).
+	if !validRole(role) {
+		return nil, "", errors.New("role must be user, admin, monitor or key_issuer")
 	}
 	if !nameRe.MatchString(name) {
 		return nil, "", errors.New("invalid name")
@@ -354,7 +375,7 @@ func (k *KeyStore) CreateWithTrust(name, role string, cap *int64, rps *float64, 
 	}
 	secret := "p2p-" + base64.RawURLEncoding.EncodeToString(raw)
 	h := sha256Hex([]byte(secret))
-	key := &APIKey{ID: "k" + h[:10], Name: name, Role: role, Hash: h, RPS: rps, MinTrust: minTrust}
+	key := &APIKey{ID: "k" + h[:10], Name: name, Role: role, Hash: h, RPS: rps, MinTrust: minTrust, Issuer: issuer}
 	if len(models) > 0 {
 		key.Models = append([]string{}, models...)
 	}
@@ -595,6 +616,9 @@ func (k *KeyStore) Public(key *APIKey) Map {
 		m["models"] = append([]string{}, key.Models...)
 	}
 	m["min_trust"] = k.TrustOf(key).String() // the level in force, after defaulting
+	if key.Issuer != "" {
+		m["issuer"] = key.Issuer // the key_issuer key that created it
+	}
 	return m
 }
 
