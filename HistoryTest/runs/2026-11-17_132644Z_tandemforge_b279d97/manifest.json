@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b1eb45387eaf4049c57cb1be951e87da36a2111c617af41816370dc6e2bd3d9",
+   "size": 1451
+  },
+  "command.txt": {
+   "sha256": "2529786ff4c89a5d54975aa27b172155b4f3169960f4eb05c2ef75947d5b5754",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "178f4ee094282e605e2d4e08b7a47d3d7496369d0112d416f0732e8482ad8b19",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "c1061f7173163a9cabf18367476b8cbb1f23ab934279ba3a2fe5cbbcebbef0f9",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3bbcceb2a2b207bb967580a13399b1cfa3555beb9c7f61c6ab3d968294f8ef3",
+  "run_id": "2026-11-17_132635Z_tandemforge_b279d97"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-0kt5oi",
+  "collected_utc": "",
+  "commit": "b279d97",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:26:44Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_132644Z_tandemforge_b279d97",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge cargo fmt --check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

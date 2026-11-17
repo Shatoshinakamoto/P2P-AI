@@ -1,0 +1,11 @@
+id: 2026-11-17_132710Z_tandemforge_d410dc6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 14.7
+commit: d410dc6
+machine: cloud
