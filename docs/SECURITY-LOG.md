@@ -1,3 +1,12 @@
+## 2026-11-17 — Desktop Network page: node gateway link shown through shape allow-lists
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-200, CWE-79, CWE-117; NIST AC-6, SC-8 (visibility of the certificate check).
+- **Severity:** not scored (new read-only view).
+- **Affected:** `P2P-AI-Desktop/core/src/network.rs` (new), `app/src-tauri/src/main.rs` (`node_link`), `app/src/pages/Network.tsx` (new).
+- **What changed:** the operator can see which gateway the node trusts, how its certificate is checked (plain http shown as a warning) and whether the node is joined, plus a map of the gateway's federation and nodes.
+- **Why it is secure now:** `.env` values pass shape allow-lists before display and the address is cut to scheme, host and port so credentials or paths in a malformed value never reach the screen (CWE-20, CWE-200); the only command is the fixed node status probe (AC-6); names from other gateways and nodes render as text (CWE-79).
+- **Verification:** unit tests, UI smoke 62 of 62 ([run](../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); a real `.env` ([run](../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
+
 ## 2026-11-17 — Development secrets of commit 3a6d2fd rotated; scanner ignores the dead values
 - **Type:** accepted risk (after remediation)
 - **CVE / CWE / advisory:** none. CWE-798, CWE-540; NIST IA-5(1), SC-12.
