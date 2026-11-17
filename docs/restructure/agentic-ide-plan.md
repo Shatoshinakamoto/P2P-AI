@@ -2,7 +2,7 @@
 
 * **Status:** plan, nothing built. Requested by Pheonix on 2026-11-17. **Decisions D1-D4 answered by Pheonix on
   2026-11-17 (section 10, [ADR-029](../DECISIONS.md)).** Next step is phase I0 (mockup) once the new repository exists.
-* **Related:** desktop app redesign (`docs/restructure/desktop-visibility-and-redesign.md`, PR #512),
+* **Related:** desktop app redesign ([desktop-visibility-and-redesign.md](desktop-visibility-and-redesign.md), PR #512),
   release shape ([README.md](README.md), ADR-025), TandemForge interop ([../features/tandemforge-interop.md](../features/tandemforge-interop.md),
   ADR-028), NAT traversal and discovery ([../features/nat-traversal-design.md](../features/nat-traversal-design.md), ADR-026),
   Autopilot and Auto Improve ([../features/autopilot-and-auto-improve.md](../features/autopilot-and-auto-improve.md), ADR-022),
