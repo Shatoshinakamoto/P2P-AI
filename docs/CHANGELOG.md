@@ -9,6 +9,19 @@
 ### Tests
 - Cloud: unit 125 passed ([run](../HistoryTest/runs/2026-11-17_090302Z_web_db23e15/RUN.md)); browser suite 20 passed with the new no-style-attribute check ([run](../HistoryTest/runs/2026-11-17_090328Z_web_db23e15/RUN.md)); `npm audit --omit=dev` 0 ([run](../HistoryTest/runs/2026-11-17_090400Z_web_db23e15/RUN.md)).
 
+## 2026-11-17 - Universal accounts phase A1: the account service (`p2p-accounts`)
+
+Pheonix took the recommended answers to ADR-030's U1-U6 (2026-11-17); this is the first phase.
+
+### Added
+- `P2P-AI-Gateways/Go/cmd/p2p-accounts` and `internal/accounts`: the home of universal accounts ([feature](features/account-service.md), [command](commands/p2p-accounts.md), [data files](files/account-service-data.md)). It has email + password accounts (PBKDF2-HMAC-SHA-256, 600,000 iterations), optional TOTP, a sign-in page with OAuth 2.0 code + PKCE for the IDE, TandemForge, the desktop app, the CLI and listed web apps, refresh tokens that rotate with replay detection, 5-minute Ed25519 access tokens for one gateway with a different user id per gateway, an account API (profile, password, TOTP, sessions), an admin API, and JSON audit records.
+- `scripts/account_service_smoke.py` ([command](commands/account-service-smoke.md)).
+
+### Tests
+- Unit and attack tests with the race detector, 12 of 12 test functions ([run](../HistoryTest/runs/2026-11-17_090141Z_accounts_b09f584/RUN.md)).
+- Real binary smoke test, 25 of 25 checks ([run](../HistoryTest/runs/2026-11-17_090202Z_accounts_b09f584/RUN.md)).
+- `govulncheck` with Go 1.27.4: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_090215Z_accounts_b09f584/RUN.md)). With the container's Go 1.26.0: 31 standard library findings, so build with Go 1.27.4+ ([run](../HistoryTest/runs/2026-11-17_090229Z_accounts_b09f584/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
 
 ### Tests

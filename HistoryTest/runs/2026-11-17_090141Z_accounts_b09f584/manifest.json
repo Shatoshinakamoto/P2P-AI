@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da90269ff43685a362221294348beecfb5c202a6b36725cffdc77f2450bea58a",
+   "size": 1682
+  },
+  "command.txt": {
+   "sha256": "bebe88042c3642b4d46c4c8ac132a91e469d46bd787c0eb62b9d7646e29a420c",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "1d839d341cceef6a4db22e5aabfe56d482f580e281c40c2a209936d24eeb3643",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d55114a423edb7f598b701e30cf5f1e8f67b394adc863327c36a77f9b9deeffd",
+   "size": 857
+  },
+  "results/summary.txt": {
+   "sha256": "368c240260f8ae2038c5bfd74d3a5b018ae493dc8dc96f99c35c9f2094b7677e",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83c06eea50263ca350dafe70359def99708978216de5d5e732610769c6e53861",
+  "run_id": "2026-11-17_085129Z_tandemforge_5234ad3"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-xj1lbo",
+  "collected_utc": "",
+  "commit": "b09f5844ede2c1ce41193ce565ee956ca7d3be6a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T09:01:41Z",
+  "dirty": false,
+  "duration_s": 21.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_090141Z_accounts_b09f584",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan universal accounts across gateways",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service unit and attack tests (race detector)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
