@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1661b31d4e3930657055ba923d4097011aa098888ff89bb9248f0bb7edf2c287",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "2f4407fa3efd9d80377339cc34a0fb819c2362574e4d51a6a429650760063115",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "d6ff8974b1c433de23140873886d43518ee7e230586f0193ef06c3aed5e90177",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "955dfa0c675f4b335542e5e5b4acd9c31f8ce4023f8e610343c71688ecc3cfcf",
+   "size": 4495
+  },
+  "results/summary.txt": {
+   "sha256": "fc3a37df25f6b1838853f3e786db64fcb872ca2091f05c267f3b662cce088700",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1b6966f79198722f375e6b06e804af245ffa62c43dbea91557a741721042698",
+  "run_id": "2026-11-17_133136Z_docker-build_1ca136d"
+ },
+ "run": {
+  "area": "docker-build",
+  "branch_or_pr": "587",
+  "collected_utc": "",
+  "commit": "1ca136d85dab8975ea7c39e409151edaa49cc443",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:31:39Z",
+  "dirty": false,
+  "duration_s": 80.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_133139Z_docker-build_1ca136d",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work (merger)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependabot 587: docker build P2P-AI-Web/TypeScript/Dockerfile (node 26 alpine)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
