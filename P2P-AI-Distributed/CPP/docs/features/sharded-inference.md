@@ -58,20 +58,73 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2 and qwen3 (dense) only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
+- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
-- Numerics: f32 KV cache vs llama.cpp; output matched baseline for the tested prompt only.
+- Numerics: f32 KV cache vs llama.cpp's f16 cache; output matched baseline for the tested prompt only. On a model with nearly tied logits (the random Q8_0 MoE fixture) the two can pick a different token after a few steps.
 
 ## Qwen3 (dense)
 Since 2026-11-17 the stage executor also runs `general.architecture = "qwen3"`. The differences from qwen2 are all in
 attention. Q, K and V have no biases. Each query and key head gets an RMS norm (`blk.N.attn_q_norm.weight`,
 `attn_k_norm.weight`, `head_dim` values) before RoPE. The head size comes from `qwen3.attention.key_length` and may
 differ from `n_embd / n_head` (Qwen3-0.6B: 1024 / 16 = 64, but heads are 128). The architecture is an allow-list:
-anything other than qwen2 and qwen3 is refused before a tensor is read. Mixture-of-experts files (`qwen3moe`) are refused
-until that forward pass exists. Test evidence: Qwen3-0.6B Q8_0 split 14:14 gives the same 12 tokens as single-node
+anything other than qwen2, qwen3 and qwen3moe is refused before a tensor is read. Test evidence: Qwen3-0.6B Q8_0 split 14:14 gives the same 12 tokens as single-node
 llama.cpp, on the CPU ([run](../../../../HistoryTest/runs/2026-11-17_125720Z_sharded_9ff9c55/RUN.md)) and with both
 stages on Vulkan/llvmpipe ([run](../../../../HistoryTest/runs/2026-11-17_125859Z_sharded_9ff9c55/RUN.md)).
+
+## Qwen3 MoE (`qwen3moe`)
+Since 2026-11-17 the stage executor also runs Qwen3 mixture-of-experts files (`general.architecture = "qwen3moe"`,
+for example Qwen3-30B-A3B and qwen3-coder:30b). Attention is the qwen3 block above. The FFN of each layer is a set of
+`expert_count` experts of which `expert_used_count` run for each token:
+
+```mermaid
+flowchart LR
+  X[normed FFN input] --> R[router ffn_gate_inp, softmax]
+  R --> T[top-k experts per token]
+  T --> N[weights renormalised over the k chosen]
+  X --> E[k experts: SwiGLU via mul_mat_id on ffn_gate_exps, ffn_up_exps, ffn_down_exps]
+  T --> E
+  E --> S[weighted sum over k]
+  N --> S
+  S --> O[+ residual]
+```
+
+The graph is the same, op for op, as llama.cpp's `build_moe_ffn` for qwen3moe (softmax gating, `norm_w = true`, no
+expert biases, optional `expert_weights_scale`), so a split run can be compared with single-node llama.cpp. Each
+expert tensor is a 3D stack `[n_embd, expert_feed_forward_length, expert_count]` (down: `[ff, n_embd, count]`) and
+is read with `ggml_mul_mat_id`. On a GPU, each expert stack is probed with a `mul_mat_id` op before it is placed on
+the device, and stays in host memory if the device cannot run it.
+
+How it is secure:
+- `expert_count` (1 to 512), `expert_used_count` (1 to min(count, 32)) and `expert_feed_forward_length`
+  (1 to 262144) are bounded before any tensor shape is derived from them; `expert_weights_scale` must be finite and
+  not negative (CWE-20, CWE-190, CWE-770). Every expert tensor must have exactly the 3D shape the metadata implies.
+- The expert indices come from the router's top-k inside the graph, never from a peer, so `mul_mat_id` cannot be
+  steered outside the expert stacks (CWE-125, CWE-129).
+- The graph's node limit grows with the active-expert count as well as the layer count (CWE-617).
+- `test_sharded` writes ten small GGUF headers (missing keys, too many experts, more active than total, a too-large
+  expert FFN, a negative or infinite scale, another MoE architecture) and checks each is refused, plus one valid
+  header that must be accepted.
+
+Test fixture: `tools/make_tiny_qwen3moe.py` writes a tiny random qwen3moe GGUF (4 layers, 8 experts top-2, 128-wide,
+fixed seed, tokenizer copied from a real Qwen3 GGUF) in f32 or Q8_0. The real 30B model has not been run yet; that
+is part of the PC run.
+
+```bash
+python3 -I tools/make_tiny_qwen3moe.py --tokenizer-from Qwen3-0.6B-Q8_0.gguf \
+  --gguf-py /path/to/llama.cpp/gguf-py --type f32 --out tiny-qwen3moe-f32.gguf
+P2PGPU_TEST_MODEL=tiny-qwen3moe-f32.gguf P2PGPU_TEST_MODEL_SHA256=<sha256> build/test_sharded
+```
+
+Test evidence:
+- f32 fixture: the split gives the same 12 tokens as single-node llama.cpp, on the CPU ([run](../../../../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md)) and with both
+  stages on Vulkan/llvmpipe ([run](../../../../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md)).
+- Q8_0 fixtures (experts only, or all matrices): the CPU split starts the same as llama.cpp and then picks a different token a few steps in. The
+  cause is llama.cpp's f16 KV cache and flash attention against this executor's f32 KV cache, on a random model whose
+  top two logits are nearly tied: with the baseline switched to an f32 KV cache and no flash attention (a temporary
+  test patch, kept in the run), both Q8_0 fixtures match all 12 tokens ([run](../../../../HistoryTest/runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md)). On Vulkan the Q8_0 fixtures
+  also differ (experts only: at the 12th token; all matrices: a few tokens in) ([run](../../../../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md)); Vulkan's quantized matrix kernels round the activations differently.
+  A real model, whose logits are not near-tied, is the better check (the dense Qwen3-0.6B Q8_0 matches on both).
 
 ## GPU stages
 Since 2026-11-17 each stage can run on one GPU instead of the CPU (`GgmlStageConfig::backend` and

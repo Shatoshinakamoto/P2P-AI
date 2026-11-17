@@ -55,18 +55,34 @@ std::string LlamaTokenizer::piece(int32_t) const { return {}; }
 
 namespace {
 
-// Upper bound on graph nodes per stage step: about 40 per layer today, 64 reserved, plus the head/tail ops.
-// SECURITY: sized from the layer count so a long stage cannot overflow the graph (ggml aborts on that, CWE-617).
-size_t stage_graph_nodes(size_t n_local_layers) { return 256 + n_local_layers * 64; }
+// Upper bound on graph nodes (and graph tensors) per stage step: about 40 per dense layer, 64 reserved, plus for a
+// MoE layer about 20 router/expert ops and two (view + add) per active expert; plus the head/tail ops.
+// SECURITY: sized from the layer and active-expert counts so a long stage cannot overflow the graph (ggml aborts
+// on that, CWE-617). Both inputs are bounded by read_meta (kMaxLayers, kMaxExpertsUsed).
+size_t stage_nodes_per_layer(uint32_t n_expert_used) { return 64 + (n_expert_used ? 24 + 2 * size_t{n_expert_used} : 0); }
+size_t stage_graph_nodes(size_t n_local_layers, uint32_t n_expert_used) {
+  return 256 + n_local_layers * stage_nodes_per_layer(n_expert_used);
+}
 
-// Supported dense architectures. qwen3 differs from qwen2 by an RMS norm on each query and key head (before RoPE),
-// no Q/K/V biases, and a head size that may differ from n_embd / n_head (attention.key_length).
-enum class Arch { kQwen2, kQwen3 };
+// Supported architectures. qwen3 differs from qwen2 by an RMS norm on each query and key head (before RoPE),
+// no Q/K/V biases, and a head size that may differ from n_embd / n_head (attention.key_length). qwen3moe has the
+// qwen3 attention block and replaces the dense FFN with a mixture of experts: a softmax router picks the top
+// n_expert_used of n_expert experts per token and sums their SwiGLU outputs weighted by the renormalised router
+// probabilities (the same graph as llama.cpp's build_moe_ffn for qwen3moe).
+enum class Arch { kQwen2, kQwen3, kQwen3Moe };
+
+// SECURITY: upper bounds on the MoE hyperparameters (CWE-190/CWE-770). Real Qwen3 MoE files use 128 experts with
+// 8 active; the bounds leave room for larger models while keeping the per-layer graph (one view + add per active
+// expert) and the router tensors small.
+constexpr uint32_t kMaxExperts = 512;
+constexpr uint32_t kMaxExpertsUsed = 32;
 
 struct Meta {
   Arch arch = Arch::kQwen2;
   uint32_t n_layer = 0, n_embd = 0, n_head = 0, n_kv = 0, n_ff = 0, n_ctx_train = 0;
   uint32_t head_dim = 0;  // per-head size of Q, K and V
+  uint32_t n_expert = 0, n_expert_used = 0, n_ff_exp = 0;  // qwen3moe only; zero for the dense architectures
+  float expert_weights_scale = 0.f;  // qwen3moe: 0 or 1 = no scaling (llama.cpp's default)
   float eps = 1e-6f, freq_base = 10000.f;
 };
 
@@ -88,17 +104,36 @@ Result<Meta> read_meta(const gguf_context* g) {
   // SECURITY: allow-list of architectures whose forward pass is implemented here; anything else is refused before
   // any tensor is touched (fail closed, CWE-20).
   if (a < 0 || gguf_get_kv_type(g, a) != GGUF_TYPE_STRING)
-    return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+    return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2, qwen3 and qwen3moe are supported for stage execution");
   const std::string an = gguf_get_val_str(g, a);
   Meta m;
   if (an == "qwen2") m.arch = Arch::kQwen2;
   else if (an == "qwen3") m.arch = Arch::kQwen3;
-  else return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2 and qwen3 are supported for stage execution");
+  else if (an == "qwen3moe") m.arch = Arch::kQwen3Moe;
+  else return Err(ErrorCode::ModelNotAllowed, "only architectures qwen2, qwen3 and qwen3moe are supported for stage execution");
+  const bool moe = m.arch == Arch::kQwen3Moe;
   const std::string p = an + ".";
   if (!kv_u32(g, p + "block_count", m.n_layer) || !kv_u32(g, p + "embedding_length", m.n_embd) ||
       !kv_u32(g, p + "attention.head_count", m.n_head) || !kv_u32(g, p + "attention.head_count_kv", m.n_kv) ||
-      !kv_u32(g, p + "feed_forward_length", m.n_ff) || !kv_u32(g, p + "context_length", m.n_ctx_train))
+      !kv_u32(g, p + "context_length", m.n_ctx_train))
     return Err(ErrorCode::InvalidArgument, "missing/typed-wrong " + an + " hyperparameters");
+  // Dense models need feed_forward_length; MoE models need the expert counts and the per-expert FFN size instead
+  // (their feed_forward_length, when present, describes no tensor this executor loads).
+  if (moe) {
+    if (!kv_u32(g, p + "expert_count", m.n_expert) || !kv_u32(g, p + "expert_used_count", m.n_expert_used) ||
+        !kv_u32(g, p + "expert_feed_forward_length", m.n_ff_exp))
+      return Err(ErrorCode::InvalidArgument, "missing/typed-wrong " + an + " expert hyperparameters");
+    (void)kv_f32(g, p + "expert_weights_scale", m.expert_weights_scale);
+    // SECURITY: bounds before the expert tensor shapes are derived from them (CWE-190/CWE-770); a non-finite or
+    // negative scale is refused rather than propagated into the logits (CWE-20).
+    if (m.n_expert == 0 || m.n_expert > kMaxExperts || m.n_expert_used == 0 ||
+        m.n_expert_used > std::min(m.n_expert, kMaxExpertsUsed) || m.n_ff_exp == 0 || m.n_ff_exp > 262144 ||
+        !std::isfinite(m.expert_weights_scale) || m.expert_weights_scale < 0.f)
+      return Err(ErrorCode::InvalidArgument, "expert hyperparameters out of range");
+    m.n_ff = m.n_ff_exp;  // only used by the range check below
+  } else if (!kv_u32(g, p + "feed_forward_length", m.n_ff)) {
+    return Err(ErrorCode::InvalidArgument, "missing/typed-wrong " + an + " hyperparameters");
+  }
   (void)kv_f32(g, p + "attention.layer_norm_rms_epsilon", m.eps);
   (void)kv_f32(g, p + "rope.freq_base", m.freq_base);
   // Head size: attention.key_length when present (qwen3 files carry it), else n_embd / n_head. K and V heads must
@@ -140,10 +175,12 @@ struct GgmlStageExecutor::Impl {
   ggml_context* kctx = nullptr;
   ggml_backend_buffer_t kbuf = nullptr;
   struct Layer {
-    // bq/bk/bv: qwen2 only; qn/kn (per-head Q/K RMS norm weights): qwen3 only. Unused ones stay null.
+    // bq/bk/bv: qwen2 only; qn/kn (per-head Q/K RMS norm weights): qwen3 and qwen3moe; wg/wu/wd: dense FFN;
+    // gi (router [n_embd, n_expert]) and ge/ue/de (stacked expert matrices): qwen3moe only. Unused ones stay null.
     ggml_tensor *an = nullptr, *wq = nullptr, *bq = nullptr, *wk = nullptr, *bk = nullptr, *wv = nullptr,
                 *bv = nullptr, *wo = nullptr, *fn = nullptr, *wg = nullptr, *wu = nullptr, *wd = nullptr,
-                *qn = nullptr, *kn = nullptr, *kc = nullptr, *vc = nullptr;
+                *qn = nullptr, *kn = nullptr, *gi = nullptr, *ge = nullptr, *ue = nullptr, *de = nullptr,
+                *kc = nullptr, *vc = nullptr;
   };
   std::vector<Layer> layers;
   ggml_tensor *tok_embd = nullptr, *out_norm = nullptr, *out_w = nullptr;
@@ -186,7 +223,8 @@ Status GgmlStageExecutor::reset() {
 namespace {
 
 // True if `dev` can run the op that reads weight `w` with `w` in the device's own buffer type: get_rows for the
-// head's embedding table, mul_mat for other matrices, mul/add for vectors (norm weights and biases). Mirrors
+// head's embedding table, mul_mat_id for stacked expert matrices (3D, qwen3moe), mul_mat for other matrices,
+// mul/add for vectors (norm weights and biases). Mirrors
 // llama.cpp's weight_buft_supported. A zero-size dummy buffer marks the tensor as device-resident for the query.
 bool weight_op_supported(ggml_backend_dev_t dev, const ggml_tensor* w, bool is_embedding_lookup) {
   ggml_init_params p{ggml_tensor_overhead() * 8, nullptr, true};
@@ -200,6 +238,10 @@ bool weight_op_supported(ggml_backend_dev_t dev, const ggml_tensor* w, bool is_e
     op = ggml_mul(c, ggml_new_tensor_2d(c, GGML_TYPE_F32, w->ne[0], 1), t);
   } else if (is_embedding_lookup) {
     op = ggml_get_rows(c, t, ggml_new_tensor_1d(c, GGML_TYPE_I32, 1));
+  } else if (ggml_n_dims(w) == 3) {
+    // One token routed to one expert: the same probe shape llama.cpp uses for its expert buffers.
+    op = ggml_mul_mat_id(c, t, ggml_new_tensor_3d(c, GGML_TYPE_F32, w->ne[0], 1, 1),
+                         ggml_new_tensor_2d(c, GGML_TYPE_I32, 1, 1));
   } else {
     op = ggml_mul_mat(c, t, ggml_new_tensor_2d(c, GGML_TYPE_F32, w->ne[0], 1));
   }
@@ -297,11 +339,13 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   I.wctx_host = ggml_init(wp);
   if (!I.wctx_host) return Err(ErrorCode::ResourceExhausted, "ggml ctx");
 
-  struct Want { ggml_tensor** slot; std::string name; int64_t ne0, ne1; bool optional; ggml_tensor* src; };
+  // Expected shape: ne1 == 0 means a vector of ne0; ne1 < 0 a matrix of any row count; else an ne0 x ne1 matrix,
+  // or (ne2 > 0) a stack of ne2 such matrices (qwen3moe expert tensors).
+  struct Want { ggml_tensor** slot; std::string name; int64_t ne0, ne1, ne2; bool optional; ggml_tensor* src; };
   std::vector<Want> wants;
   I.layers.assign(nl, Impl::Layer{});
-  auto W = [&](ggml_tensor** slot, std::string name, int64_t a, int64_t b, bool opt = false) {
-    wants.push_back({slot, std::move(name), a, b, opt, nullptr});
+  auto W = [&](ggml_tensor** slot, std::string name, int64_t a, int64_t b, int64_t c = 0) {
+    wants.push_back({slot, std::move(name), a, b, c, false, nullptr});
   };
   for (uint32_t i = 0; i < nl; ++i) {
     const std::string b = "blk." + std::to_string(cfg.layer_begin + i) + ".";
@@ -320,9 +364,16 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     }
     W(&L.wo, b + "attn_output.weight", q_dim, m.n_embd);
     W(&L.fn, b + "ffn_norm.weight", m.n_embd, 0);
-    W(&L.wg, b + "ffn_gate.weight", m.n_embd, m.n_ff);
-    W(&L.wu, b + "ffn_up.weight", m.n_embd, m.n_ff);
-    W(&L.wd, b + "ffn_down.weight", m.n_ff, m.n_embd);
+    if (m.arch == Arch::kQwen3Moe) {
+      W(&L.gi, b + "ffn_gate_inp.weight", m.n_embd, m.n_expert);
+      W(&L.ge, b + "ffn_gate_exps.weight", m.n_embd, m.n_ff_exp, m.n_expert);
+      W(&L.ue, b + "ffn_up_exps.weight", m.n_embd, m.n_ff_exp, m.n_expert);
+      W(&L.de, b + "ffn_down_exps.weight", m.n_ff_exp, m.n_embd, m.n_expert);
+    } else {
+      W(&L.wg, b + "ffn_gate.weight", m.n_embd, m.n_ff);
+      W(&L.wu, b + "ffn_up.weight", m.n_embd, m.n_ff);
+      W(&L.wd, b + "ffn_down.weight", m.n_ff, m.n_embd);
+    }
   }
   const bool has_out = gguf_find_tensor(h.g, "output.weight") >= 0;
   if (I.head) W(&I.tok_embd, "token_embd.weight", m.n_embd, -1);
@@ -336,7 +387,11 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     if (!src) return Err(ErrorCode::InvalidArgument, "missing tensor " + w.name);
     // SECURITY: shape must match the metadata (ggml asserts/aborts on mismatch otherwise, CWE-617).
     const int nd = ggml_n_dims(src);
-    const bool ok = src->ne[0] == w.ne0 && (w.ne1 == 0 ? nd == 1 : (w.ne1 < 0 ? nd == 2 : (nd == 2 && src->ne[1] == w.ne1)));
+    const bool ok = src->ne[0] == w.ne0 &&
+                    (w.ne1 == 0   ? nd == 1
+                     : w.ne1 < 0  ? nd == 2
+                     : w.ne2 > 0  ? (nd == 3 && src->ne[1] == w.ne1 && src->ne[2] == w.ne2)
+                                  : (nd == 2 && src->ne[1] == w.ne1));
     if (!ok) return Err(ErrorCode::InvalidArgument, "unexpected shape for " + w.name);
     if (src->type == GGML_TYPE_COUNT) return Err(ErrorCode::InvalidArgument, "type " + w.name);
     w.src = src;
@@ -419,11 +474,62 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
   // backend does not support are copied to the CPU and back by the scheduler.
   ggml_backend_t backs[2] = {I.backend, I.cpu};
   const int nb = I.backend == I.cpu ? 1 : 2;
-  I.sched = ggml_backend_sched_new(I.backend == I.cpu ? &I.cpu : backs, nullptr, nb, stage_graph_nodes(nl), false, false);
+  I.sched = ggml_backend_sched_new(I.backend == I.cpu ? &I.cpu : backs, nullptr, nb, stage_graph_nodes(nl, I.m.n_expert_used), false, false);
   if (!I.sched) return Err(ErrorCode::ResourceExhausted, "scheduler");
   (void)q_dim;
   return ex;
 }
+
+namespace {
+
+// Mixture-of-experts FFN of one qwen3moe layer, for `cur` = the normed FFN input [n_embd, nt]. Returns
+// [n_embd, nt] (the caller adds the residual). Same ops and order as llama.cpp's build_moe_ffn with softmax
+// gating, norm_w = true and no expert biases, so a split run matches a single-node llama.cpp run:
+//   probs    = softmax(router @ cur)                       [n_expert, nt]
+//   selected = top-k indices of probs                      [k, nt]   (k = n_expert_used)
+//   weights  = probs[selected] / max(sum, 2^-14)           [1, k, nt]
+//   out      = sum_k weights_k * down_k(silu(gate_k(x)) * up_k(x))
+// SECURITY: every shape here comes from tensors whose dimensions load() checked against the bounded metadata, and
+// the expert indices are produced by argsort inside the graph (never taken from the peer), so mul_mat_id cannot be
+// steered to read outside the expert stacks (CWE-125/CWE-129).
+struct MoeWeights { ggml_tensor *gi, *ge, *ue, *de; };  // router, gate/up/down expert stacks of one layer
+ggml_tensor* moe_ffn(ggml_context* ctx, ggml_cgraph* gf, const MoeWeights& L, ggml_tensor* cur, const Meta& m,
+                     uint32_t nt) {
+  const int64_t n_embd = m.n_embd, n_exp = m.n_expert, k = m.n_expert_used;
+  ggml_tensor* probs = ggml_soft_max(ctx, ggml_mul_mat(ctx, L.gi, cur));                 // [n_exp, nt]
+  ggml_tensor* selected = ggml_argsort_top_k(ctx, probs, static_cast<int>(k));            // [k, nt] i32
+  ggml_tensor* weights = ggml_get_rows(ctx, ggml_reshape_3d(ctx, probs, 1, n_exp, nt), selected);  // [1, k, nt]
+  weights = ggml_reshape_2d(ctx, weights, k, nt);
+  // Renormalise over the chosen experts; the clamp (smallest normal f16) avoids a division by zero exactly as
+  // llama.cpp does.
+  ggml_tensor* wsum = ggml_clamp(ctx, ggml_sum_rows(ctx, weights), 6.103515625e-5f, INFINITY);  // [1, nt]
+  weights = ggml_div(ctx, weights, wsum);
+  weights = ggml_reshape_3d(ctx, weights, 1, k, nt);
+  if (m.expert_weights_scale != 0.f && m.expert_weights_scale != 1.f) weights = ggml_scale(ctx, weights, m.expert_weights_scale);
+  ggml_build_forward_expand(gf, weights);
+  ggml_tensor* x = ggml_reshape_3d(ctx, cur, n_embd, 1, nt);
+  ggml_tensor* up = ggml_mul_mat_id(ctx, L.ue, x, selected);                              // [n_ff_exp, k, nt]
+  ggml_tensor* gate = ggml_mul_mat_id(ctx, L.ge, x, selected);                            // [n_ff_exp, k, nt]
+  ggml_tensor* act = ggml_swiglu_split(ctx, gate, up);                                    // silu(gate) * up
+  ggml_tensor* experts = ggml_mul_mat_id(ctx, L.de, act, selected);                       // [n_embd, k, nt]
+  experts = ggml_mul(ctx, experts, weights);
+  ggml_build_forward_expand(gf, experts);
+  // Sum over the k active experts: views first, then the adds (llama.cpp orders them the same way).
+  std::vector<ggml_tensor*> parts(static_cast<size_t>(k));
+  for (int64_t i = 0; i < k; ++i) {
+    parts[i] = ggml_view_2d(ctx, experts, n_embd, nt, experts->nb[2], static_cast<size_t>(i) * experts->nb[1]);
+    ggml_build_forward_expand(gf, parts[i]);
+  }
+  ggml_tensor* out = parts[0];
+  for (int64_t i = 1; i < k; ++i) {
+    out = ggml_add(ctx, out, parts[i]);
+    ggml_build_forward_expand(gf, out);
+  }
+  if (k == 1) out = ggml_cont(ctx, out);  // a lone view is not contiguous
+  return out;
+}
+
+}  // namespace
 
 Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   Impl& I = *impl_;
@@ -443,8 +549,8 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   const size_t row_bytes = static_cast<size_t>(nkv) * hd * sizeof(float);
 
   const size_t nl = I.layers.size();
-  const size_t graph_nodes = stage_graph_nodes(nl);
-  std::vector<uint8_t> arena(ggml_tensor_overhead() * (nl * 64 + 64) + ggml_graph_overhead_custom(graph_nodes, false) + (1u << 16));
+  const size_t graph_nodes = stage_graph_nodes(nl, m.n_expert_used);
+  std::vector<uint8_t> arena(ggml_tensor_overhead() * (nl * stage_nodes_per_layer(m.n_expert_used) + 64) + ggml_graph_overhead_custom(graph_nodes, false) + (1u << 16));
   ggml_init_params gp{arena.size(), arena.data(), true};
   ggml_context* ctx = ggml_init(gp);
   if (!ctx) return Err(ErrorCode::ResourceExhausted, "graph ctx");
@@ -487,8 +593,13 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
     cur = ggml_add(ctx, ggml_mul_mat(ctx, L.wo, kqv), inp);
     ggml_tensor* ffn_inp = cur;
     cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.fn);
-    cur = ggml_mul(ctx, ggml_silu(ctx, ggml_mul_mat(ctx, L.wg, cur)), ggml_mul_mat(ctx, L.wu, cur));
-    cur = ggml_add(ctx, ggml_mul_mat(ctx, L.wd, cur), ffn_inp);
+    if (L.gi) {
+      cur = moe_ffn(ctx, gf, MoeWeights{L.gi, L.ge, L.ue, L.de}, cur, m, nt);  // qwen3moe
+    } else {
+      cur = ggml_mul(ctx, ggml_silu(ctx, ggml_mul_mat(ctx, L.wg, cur)), ggml_mul_mat(ctx, L.wu, cur));
+      cur = ggml_mul_mat(ctx, L.wd, cur);
+    }
+    cur = ggml_add(ctx, cur, ffn_inp);
   }
   ggml_tensor* out = nullptr;
   if (I.tail) {

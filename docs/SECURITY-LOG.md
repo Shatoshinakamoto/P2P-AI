@@ -1,3 +1,18 @@
+## 2026-11-17 — Sharded runtime: Qwen3 MoE stages, bounded expert metadata
+- **Type:** hardening (new compute path with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-129, CWE-190, CWE-617, CWE-770; NIST SI-10, SC-6.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp`; test fixture tool `P2P-AI-Distributed/CPP/tools/make_tiny_qwen3moe.py` (never shipped).
+- **What changed:**
+  - The stage executor's architecture allow-list grows to qwen2, qwen3 and qwen3moe. Everything else, including other MoE architectures such as mixtral, is still refused before a tensor is read.
+  - `expert_count` (1 to 512), `expert_used_count` (1 to min(count, 32)) and `expert_feed_forward_length` (1 to 262144) are bounded before any shape is derived from them; a negative or non-finite `expert_weights_scale` is refused. Each expert tensor must have exactly the 3D shape the metadata implies.
+  - Expert indices are produced by the router's top-k inside the graph and are never read from a peer, so `mul_mat_id` reads only inside the expert stacks.
+  - The graph node limit grows with the active-expert count, so a large `expert_used_count` cannot overflow the graph.
+  - On a GPU, each expert stack is probed with a `mul_mat_id` op before it is placed on the device; if the device cannot run it, it stays in host memory.
+- **Why it is secure now:** allow-listed architecture and bounded metadata (CWE-20, CWE-190, CWE-770, NIST SI-10), no peer-controlled indices (CWE-125, CWE-129), no reachable graph overflow abort (CWE-617), bounded resources (NIST SC-6).
+- **Dependencies:** no new runtime dependency and no version change (llama.cpp/ggml 8642541b). The fixture tool uses gguf-py from the same llama.cpp checkout and numpy; it is a test tool only. No live CVE lookup was run because no version moved.
+- **Verification:** `test_sharded` metadata refusal cases (10 refused, 1 accepted) in [run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md); MoE split against llama.cpp in [run](../HistoryTest/runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md), [run](../HistoryTest/runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md) and [run](../HistoryTest/runs/2026-11-17_132529Z_sharded_8bd0142/RUN.md).
+
 ## 2026-11-17 — Go is the only gateway: Python, TypeScript and Rust gateways and NodeBridge removed (ADR-031)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Attack-surface reduction: NIST SP 800-53 CM-7, SA-8, SI-2; CWE-287, CWE-306 (one implementation of each authentication boundary).
