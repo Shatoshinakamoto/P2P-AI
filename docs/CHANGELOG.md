@@ -6,6 +6,56 @@
 ### Tests
 - Cloud: 4 new tests and every Go package ([run](../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
 
+## 2026-11-17 - Desktop app and IDE installers, licence gate, multi-arch images with signed provenance
+
+Thread "Ship signed installers and releases". Pheonix's choice (2026-11-17): the first installers have no Authenticode
+signature; cosign-signed `SHA256SUMS` only.
+
+### Added
+- `scripts/release_app.py` (`build`, `sign`, `verify`, `upload`): Windows NSIS/MSI and Linux .deb/.rpm installers for the
+  desktop app (`--app desktop`, tag `desktop-vX.Y.Z`) and the IDE (`--app ide --repo ...`), with LICENSE, NOTICE, notices,
+  SBOM and build info; signed with the project cosign key; uploaded to a **draft** GitHub release with `gh`
+  ([command](commands/release-app.md), [feature](features/desktop-installers.md)). Optional `--sign-thumbprint` for Authenticode later.
+- `deploy/Dockerfile.build.tauri-linux`: pinned, non-root build environment for the Linux packages.
+- `scripts/release-pc.ps1`: runs the build, sign, publish and upload stages on the Windows PC, reading the cosign passphrase and GHCR token with `Read-Host -AsSecureString` ([command](commands/release-pc.md)).
+- `scripts/third_party_notices.py`: deny-by-default licence gate and `THIRD-PARTY-NOTICES.txt`, now committed in
+  `P2P-AI-Desktop/app/src-tauri/` and bundled into the app ([command](commands/third-party-notices.md)).
+- `release.py publish --platforms linux/amd64,linux/arm64`: multi-arch images with buildx, `cosign sign --recursive`, and
+  cosign-signed SLSA provenance and SBOM per platform; `verify --images` checks them ([command](commands/release.md)).
+- `release.py sign --dir` (a folder inside `dist/` only).
+- Licence review of what ships: [files/licence-review.md](files/licence-review.md).
+
+### Changed
+- `tauri.conf.json` of the desktop app: publisher, licence, per-user NSIS install, SHA-256 signing digest, licence resources.
+- `release.py publish` checks that `COSIGN_PASSWORD` unlocks `cosign.key` and that it matches `cosign.pub` before it builds or pushes anything. The first PC run pushed a test image and only then failed to sign it.
+- The Linux builder now uses `rust:1.93-bookworm`; Tauri 2.12 needs Rust 1.90 or later, and the first PC build failed on 1.88.
+- `release-pc.ps1` works in Windows PowerShell 5.1 without `-Root`, and has a `rotate-key` stage.
+
+### Tests
+- Cloud: release_app and notices unit tests 12 of 12 ([run](../HistoryTest/runs/2026-11-17_085240Z_release_13b1bc5/RUN.md)); release.py
+  35 of 36, the one failure is on main already (desktop-commander sandbox missing from `IMAGES`)
+  ([run](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5/RUN.md)); licence gate on the desktop app
+  ([run](../HistoryTest/runs/2026-11-17_085241Z_release_13b1bc5-2/RUN.md)); Linux .deb/.rpm build with the licence files installed
+  ([run](../HistoryTest/runs/2026-11-17_085431Z_installers_13b1bc5/RUN.md); an earlier attempt is marked invalid:
+  [run](../HistoryTest/runs/2026-11-17_085339Z_installers_13b1bc5/RUN.md)). Windows installers, the Docker builder, signing and the
+  upload are pending the first PC run.
+- PC, first run: desktop Windows NSIS + MSI built; the Linux builder failed on Rust 1.88 (fixed: 1.93); a GHCR test push succeeded but signing failed on the passphrase, leaving an unsigned test image (fixed: key check before push) ([run](../HistoryTest/runs/2026-11-17_124411Z_installers_db30056/RUN.md)). Cloud unit tests after the fixes ([run](../HistoryTest/runs/2026-11-17_124344Z_release_479c891/RUN.md)).
+
+## 2026-11-17 - Opt-in end-to-end request tracing (OpenTelemetry)
+
+From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes and the desktop app, opt-in, with no prompt contents or secrets in spans. Feature page: [features/request-tracing.md](features/request-tracing.md).
+
+### Added
+- Go gateway: `GATEWAY_TRACING=otlp` records a span tree per request (`gateway.request`, one `node.attempt` per node tried, and for attached nodes `node.ack_wait`, `node.generate` and the node-reported `backend.load`, `backend.prompt_eval`, `backend.eval`) and sends it as OTLP/HTTP JSON to `GATEWAY_TRACING_ENDPOINT`. Also `GATEWAY_TRACING_SAMPLE`, `GATEWAY_TRACING_TRUST_PARENT`, `GATEWAY_TRACING_SERVICE_NAME` and the secret `GATEWAY_TRACING_HEADERS(_FILE)` ([configuration/gateway-tracing.md](configuration/gateway-tracing.md)). Standard library only.
+- HTTP nodes, the local Ollama and embedding calls receive a W3C `traceparent`; attached nodes in all five languages need no change.
+- Access log lines of traced requests carry `trace_id`; `/metrics` gets `p2p_gateway_trace_spans_exported_total`, `p2p_gateway_trace_spans_dropped_total` and `p2p_gateway_trace_export_failures_total`; the admin settings catalog lists the tracing keys.
+- Volunteer setup: `setup.sh --tracing` and the desktop app's **Request tracing** checkbox (Extras, experimental) add `deploy/volunteer/compose.tracing.yml`, a local Jaeger 2.23.0 viewer at `http://localhost:16686` (127.0.0.1 only).
+- `docker-compose.yml` and `deploy/gateway/compose.yml` pass the tracing keys through from `.env`.
+- `scripts/tracing_e2e.py`: the tracing against a real Jaeger ([command](commands/tracing-e2e.md)).
+
+### Tests
+- Cloud: Go gateway vet, full suite and 15 tracing tests passed ([run](../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md); recorded as fail because a pinned old govulncheck could not load the module, re-run passed: [govulncheck](../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md)). Real Jaeger 14 of 14 ([run](../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md)). Volunteer option, compose hardening and desktop core ([run](../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md)). A data race in the exporter's start, found with `-race`, is fixed; tracing tests 30 times with `-race` and the full suite pass ([run](../HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md)).
+
 ## 2026-11-17 - Security to-do sweep, part 5: p2psandbox firewall note
 
 ### Changed

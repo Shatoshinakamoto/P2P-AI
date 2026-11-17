@@ -36,6 +36,31 @@
       "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "P2P-AI",
+    "copyright": "Copyright 2026 Johnathan Edward Brown. Licensed under the Apache License 2.0.",
+    "category": "Utility",
+    "shortDescription": "Set up and run P2P-AI nodes and gateways",
+    "longDescription": "The P2P-AI desktop app sets up the volunteer Docker stack, joins nodes to gateways and runs gateway admin tasks.",
+    "homepage": "https://github.com/Shatoshinakamoto/P2P-AI",
+    "license": "Apache-2.0",
+    "licenseFile": "../../../LICENSE",
+    "resources": {
+      "THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../../../LICENSE": "LICENSE",
+      "../../../NOTICE": "NOTICE"
+    },
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "certificateThumbprint": null,
+      "timestampUrl": null,
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }

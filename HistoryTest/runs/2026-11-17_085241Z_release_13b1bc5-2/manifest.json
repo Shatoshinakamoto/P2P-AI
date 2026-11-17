@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8657ff413e7478fafb4c8c6736d73ae72ba6089966d8d9f1f9cf8e877ebc15b0",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "b8a616862c472fd36ea91443c318310bb67c666bb27db5022161a9ca8a989b40",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "8981734f98fd6ecf199bd58c251f20f14792ac22de9a078f7f04d27b6fb3c8ca",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "63712c932952712bff715a43b9e9bd257bc267ff470b1d892d4b12eaa249c3bf",
+   "size": 74
+  },
+  "results/summary.txt": {
+   "sha256": "a113c3ce9577795b12663f8001d4ecf5edff69af4545923140b9141ed161c4c8",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "407107bb7c93f1e259fdad268b6dc7ba253fb8034a70ba127f7cb2fe87cecfa3",
+  "run_id": "2026-11-17_085241Z_release_13b1bc5"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "claude/project-thread-mf0qoc",
+  "collected_utc": "",
+  "commit": "13b1bc570320c611f33f7c71a0b31f0da46922f6",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:52:41Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085241Z_release_13b1bc5-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Licence gate: desktop app",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

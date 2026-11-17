@@ -1,0 +1,11 @@
+id: 2026-11-17_085503Z_tracing_25c2313
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 110.6
+commit: 25c231379a53b860c4e752a131d8988365ee23f7
+machine: cloud

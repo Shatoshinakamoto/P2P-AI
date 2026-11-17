@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16638aee4b11b8a1095df62a76f2d804d6f1460a3e81c6caa254b336f42fe5d8",
+   "size": 1636
+  },
+  "command.txt": {
+   "sha256": "4e3b4edfa66e071b4398e998152de0ce4002cb3f38e48fa5c14046dba4d5cdc9",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "42695dce656341288ab84a09095f02b4d656307c7c96e4fe06dd3e5c7e0e801e",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e3800335283fe1a6831687e516a941d23f286662b7946df82a8db87aa250b5ea",
+   "size": 4141
+  },
+  "results/summary.txt": {
+   "sha256": "3a8a204c7fbe4b95754448618e689773bf251251d1e3821afd9fd0e110b98420",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b3cdb99f4a219154c2987df1d44035ef8140e3114c2892a7b72ed4403582abaa",
+  "run_id": "2026-11-17_091232Z_desktop_e58ac0e"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "564",
+  "collected_utc": "",
+  "commit": "479c8915ab022218f09fb5f6af7270c417fcbb3c",
+  "count_unit": "",
+  "date_utc": "2026-11-17T12:43:44Z",
+  "dirty": false,
+  "duration_s": 9.1,
+  "exit_code": 0,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_124344Z_release_479c891",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 73,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ship-signed-installers",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py, release_app.py and local_ci unit tests after the PC-run fixes",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
