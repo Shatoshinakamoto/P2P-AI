@@ -1,0 +1,47 @@
+2026/11/17 13:48:47 p2p-gateway listening on 127.0.0.1:54923
+2026/11/17 13:48:47 node attachment listening on 127.0.0.1:54924 (gateway_id=py-delta-e2e gateway_public_key_hex=2edd07563940cd32be1da2ff893923c3469df4b74cc57586359ddf9e8003d51b)
+2026/11/17 13:48:48 INFO request request_id=req-769c3d3178499636 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 13:48:48 node attach: peer 003c00c4db2004075c45bb21c1fd2238160c999f authenticated from 127.0.0.1
+2026/11/17 13:48:48 node attach: peer 003c00c4db2004075c45bb21c1fd2238160c999f routed as py-delta-e2e-003c00 (cluster edge)
+2026/11/17 13:48:48 workspace sync: keep-list of 0 copy(ies) sent to peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:49 INFO request request_id=req-ec6f52d8677af1b7 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 13:48:49 INFO request request_id=req-91259e0a1133dc0b method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/17 13:48:49 projects: key kf7ed39fff4 created project cd67da8c093d3de9a00046c49d871c4a
+2026/11/17 13:48:49 INFO request request_id=req-9e66a5d274bd5aa8 method=POST route=projects path=/v1/projects status=201 duration_ms=11 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 INFO request request_id=req-d5ce758d9f64a283 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 INFO request request_id=req-18554b87d6402be4 method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 INFO request request_id=req-74e875559a33d9be method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 projects: key kf7ed39fff4 committed 3 change(s) to project cd67da8c093d3de9a00046c49d871c4a (version 1)
+2026/11/17 13:48:49 INFO request request_id=req-77a4e9d0d18a0fe0 method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/commit status=200 duration_ms=6 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 workspace sync: key kf7ed39fff4 started copy of project cd67da8c093d3de9a00046c49d871c4a version 1 (3 file(s), 49 byte(s)) on peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:49 INFO request request_id=req-acd5b9ddf420fd2a method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 INFO request request_id=req-fa57ff0747df5275 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:49 workspace sync: project cd67da8c093d3de9a00046c49d871c4a version 1 ready on peer 003c00c4db2004075c45bb21c1fd2238160c999f (3 fetched, 0 reused)
+2026/11/17 13:48:50 INFO request request_id=req-c898d9ce8e25639c method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 INFO request request_id=req-9085292eb76783c9 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 INFO request request_id=req-2276ffde7baefb20 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 workspace tools: key kf7ed39fff4 ran read_file on project cd67da8c093d3de9a00046c49d871c4a: ok in 5 ms
+2026/11/17 13:48:50 INFO request request_id=req-de2277d09967ae71 method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools/read_file status=200 duration_ms=5 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 WARN request request_id=req-da9b1ae2040244ff method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools/read_file status=400 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4 error_code=invalid_request
+2026/11/17 13:48:50 workspace tools: key kf7ed39fff4 ran write_file on project cd67da8c093d3de9a00046c49d871c4a: ok in 16 ms
+2026/11/17 13:48:50 INFO request request_id=req-78d2c8726f8b99d6 method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools/write_file status=200 duration_ms=16 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 workspace tools: key kf7ed39fff4 ran write_file on project cd67da8c093d3de9a00046c49d871c4a: ok in 6 ms
+2026/11/17 13:48:50 INFO request request_id=req-155bfbf53b7e2024 method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools/write_file status=200 duration_ms=6 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 workspace tools: key kf7ed39fff4 ran delete_path on project cd67da8c093d3de9a00046c49d871c4a: ok in 2 ms
+2026/11/17 13:48:50 INFO request request_id=req-cc9e477476fc3cfc method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/tools/delete_path status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 workspace sync: key kf7ed39fff4 started collecting changes of project cd67da8c093d3de9a00046c49d871c4a version 1 from peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:50 INFO request request_id=req-32137cb70f6f0b3c method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync/delta status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 INFO request request_id=req-8a8a367a682a9c97 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:50 workspace sync: key kf7ed39fff4 committed 3 change(s) from peer 003c00c4db2004075c45bb21c1fd2238160c999f to project cd67da8c093d3de9a00046c49d871c4a (version 2, merged false)
+2026/11/17 13:48:50 workspace sync: key kf7ed39fff4 started copy of project cd67da8c093d3de9a00046c49d871c4a version 2 (3 file(s), 45 byte(s)) on peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:50 workspace sync: project cd67da8c093d3de9a00046c49d871c4a version 2 ready on peer 003c00c4db2004075c45bb21c1fd2238160c999f (0 fetched, 3 reused)
+2026/11/17 13:48:51 INFO request request_id=req-cc4a65d9ae4b58fc method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 INFO request request_id=req-44aa2bf0ccd56a23 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/files status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 INFO request request_id=req-003cfcf419c2a250 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/files/src/app.py status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 INFO request request_id=req-d146c95b55e7d1a4 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/files/src/new.py status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 INFO request request_id=req-1457f7a545894f54 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 workspace sync: key kf7ed39fff4 started collecting changes of project cd67da8c093d3de9a00046c49d871c4a version 2 from peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:51 INFO request request_id=req-daacfbacf55d5d4e method=POST route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync/delta status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 INFO request request_id=req-74b1cca425defb21 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4
+2026/11/17 13:48:51 workspace sync: no changes in the copy of project cd67da8c093d3de9a00046c49d871c4a on peer 003c00c4db2004075c45bb21c1fd2238160c999f
+2026/11/17 13:48:52 INFO request request_id=req-112116d5927d45f5 method=GET route=projects path=/v1/projects/cd67da8c093d3de9a00046c49d871c4a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf7ed39fff4

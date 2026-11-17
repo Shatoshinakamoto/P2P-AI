@@ -1,0 +1,1 @@
+venv\Scripts\python.exe scripts\python_node_delta_e2e.py --python venv\Scripts\python.exe --tools --node <Node.js 24.21.0> --keep

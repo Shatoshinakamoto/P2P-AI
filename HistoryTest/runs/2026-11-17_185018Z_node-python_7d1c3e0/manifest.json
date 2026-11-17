@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1abd1f539cf52229fc173ff4c9d657376f60371550fcdabee54fa6a4ad7b157",
+   "size": 1731
+  },
+  "command.txt": {
+   "sha256": "06392bb8022ec6a546c19ab33ff539afe336a76337abb6942fa71429ac98a505",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "22253e1605b54ca46590970a81b807fa2ffbf78f4b425bf1b301003886e44861",
+   "size": 210
+  },
+  "results/pytest.txt": {
+   "sha256": "12e1133d10083bc32d27f8bff25071a302065a3c044b05c590acf0381246b9af",
+   "size": 616
+  },
+  "results/summary.txt": {
+   "sha256": "224585cdca15a3a673a6202d1c0c63a87aea2502f71cb69040636bf31e3ad45e",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1fb3e0b478472416853bb57da047f897f0ef2dcc6e82d5b0b7a05c451c496173",
+  "run_id": "2026-11-17_183804Z_busy-heartbeat_f036dc6"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T18:50:18Z",
+  "commit": "7d1c3e0",
+  "count_unit": "",
+  "date_utc": "2026-11-17T18:50:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_185018Z_node-python_7d1c3e0",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 11,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "tandemforge-client-thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC: Python node tool tests (tools_v1)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -57,6 +57,11 @@ def child_env(work: Path, extra: dict) -> dict:
     SECURITY: nothing else from the caller's shell (keys, tokens, proxies) reaches a child (CWE-526).
     """
     env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
+    if os.name == "nt":
+        # Windows programs (Python, Go) do not start without SystemRoot, and need a temp folder; the temp folder is
+        # the private work folder, so nothing from the caller's own temp is shared (added 2026-11-17).
+        env.update({k: os.environ[k] for k in ("SystemRoot", "SystemDrive") if k in os.environ})
+        env.update({"TEMP": str(work), "TMP": str(work), "USERPROFILE": str(work)})
     env.update(extra)
     return env
 

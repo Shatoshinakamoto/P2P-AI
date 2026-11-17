@@ -12,7 +12,7 @@ python3 scripts/python_node_delta_e2e.py [--python PY] [--tools [--node NODE]] [
 ```
 
 Needs Go and Python 3.10+ with the Python node's requirements (`P2P-AI-Nodes/Python/requirements.txt`) in `--python`.
-Linux or macOS. It needs no Docker and no sandbox runner, and runs as a normal user. Do not use `sudo`.
+Linux, macOS or Windows (Windows checked 2026-11-17 with `--tools`). It needs no Docker and no sandbox runner, and runs as a normal user. Do not use `sudo`.
 
 ## Options
 
