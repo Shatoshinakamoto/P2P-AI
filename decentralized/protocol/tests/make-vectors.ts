@@ -40,5 +40,28 @@ const advert_reach_refused = [
   { name: "reach_five_relays", error: "bad_shape", text: signRaw({ ...reachBody, endpoints: plainEndpoints, reach: { relays: ["https://r1.example.org/", "https://r2.example.org/", "https://r3.example.org/", "https://r4.example.org/", "https://r5.example.org/"], rendezvous: [] } }) },
   { name: "reach_not_object", error: "bad_shape", text: signRaw({ ...reachBody, endpoints: plainEndpoints, reach: ["https://relay.example.org/"] }) },
 ];
+// ADR-028 client side (2026-11-17): a gateway listed for users; plus client_access records every parser must refuse.
+const clientAccess = { mode: "signup", api_url: "https://gw.example.org/", signup_url: "https://gw.example.org/signup",
+  features: ["chat", "openai_api"], terms_url: "https://gw.example.org/terms", logs_prompts: true, retention_days: 30 };
+const clientBody: Record<string, any> = { ...reachBody, endpoints: plainEndpoints, reach: undefined, seq: 3, client_access: clientAccess };
+delete clientBody.reach;
+const advert_client = signAdvert(key, clientBody as any);
+const ca = (over: Record<string, unknown>) => signRaw({ ...clientBody, client_access: { ...clientAccess, ...over } });
+const advert_client_refused = [
+  { name: "client_unknown_mode", error: "bad_shape", text: ca({ mode: "open" }) },
+  { name: "client_key_with_signup_url", error: "bad_shape", text: ca({ mode: "key" }) },
+  { name: "client_signup_without_url", error: "bad_shape", text: ca({ signup_url: "" }) },
+  { name: "client_private_api", error: "bad_shape", text: ca({ api_url: "https://10.0.0.5/" }) },
+  { name: "client_http_api", error: "bad_shape", text: ca({ api_url: "http://gw.example.org/" }) },
+  { name: "client_relay_name_api", error: "bad_shape", text: ca({ api_url: `https://${relayHost}/` }) },
+  { name: "client_unknown_feature", error: "bad_shape", text: ca({ features: ["chat", "train"] }) },
+  { name: "client_no_features", error: "bad_shape", text: ca({ features: [] }) },
+  { name: "client_repeated_feature", error: "bad_shape", text: ca({ features: ["chat", "chat"] }) },
+  { name: "client_retention_without_logs", error: "bad_shape", text: ca({ logs_prompts: false, retention_days: 5 }) },
+  { name: "client_retention_too_long", error: "bad_shape", text: ca({ retention_days: 3651 }) },
+  { name: "client_logs_not_bool", error: "bad_shape", text: ca({ logs_prompts: "no" }) },
+  { name: "client_unknown_key", error: "bad_shape", text: ca({ free_tier: true }) },
+  { name: "client_not_object", error: "bad_shape", text: signRaw({ ...clientBody, client_access: "signup" }) },
+];
 const probe = answerProbe(key, "00112233445566778899aabbccddeeff", 1800000100);
-writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused }, null, 2) + "\n");
+writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused }, null, 2) + "\n");

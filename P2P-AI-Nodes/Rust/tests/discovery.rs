@@ -486,3 +486,22 @@ fn reach_vectors_verify_and_refuse_like_the_reference() {
     let plain = verify_advert(v["advert"].as_str().unwrap(), now, false).unwrap();
     assert!(plain.relays.is_empty() && plain.rendezvous.is_empty());
 }
+
+/// ADR-028 client side (2026-11-17): the listed-for-users advert verifies; every refused client_access fails with the
+/// reference error code; a plain advert is not listed for users.
+#[test]
+fn client_access_vectors_verify_and_refuse_like_the_reference() {
+    let v = vectors();
+    let now = v["now"].as_i64().unwrap();
+    let a = verify_advert(v["advert_client"].as_str().unwrap(), now, false)
+        .expect("client vector must verify");
+    assert!(a.client_access);
+    let cases = v["advert_client_refused"].as_array().unwrap();
+    assert_eq!(cases.len(), 14);
+    for c in cases {
+        let got = verify_advert(c["text"].as_str().unwrap(), now, false).err();
+        assert_eq!(got, Some(c["error"].as_str().unwrap()), "{}", c["name"]);
+    }
+    let plain = verify_advert(v["advert"].as_str().unwrap(), now, false).unwrap();
+    assert!(!plain.client_access);
+}

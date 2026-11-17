@@ -26,6 +26,7 @@ The Go code builds the same bytes as the TypeScript library; a test compares the
 | Probe signs only a 32-hex nonce plus time and id (no signing oracle); one signature per request; behind the pre-auth IP limit; 404 when off | CWE-347, NIST SC-5 |
 | Settings are checked at start-up and an invalid one stops the gateway | CWE-20, CWE-636 |
 | `reach` relays and rendezvous: 1 to 4 https URLs each, same URL rules as above, no relay names; relay-name endpoints only for this gateway's own id and only with relays listed; `reach` is sent only when configured, so parsers without it are unaffected | CWE-918, CWE-345 |
+| `client_access` (listing the gateway for users, [discovery-client-access.md](discovery-client-access.md)): closed value sets, public https URLs only and no relay names, `agent_runs` only with agent runs on, the prompt-logging statement required; sent only when `GATEWAY_DISCOVERY_CLIENT_ACCESS` is not `off` | CWE-451, CWE-918, CWE-20 |
 
 ## 4. How to use it
 Settings are in [P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md) section 1 and the config wizard group `discovery`.

@@ -291,6 +291,8 @@ pub struct Advert {
     /// ADR-026 (2026-11-16): relays and rendezvous services; empty unless the advert carries `reach`.
     pub relays: Vec<String>,
     pub rendezvous: Vec<String>,
+    /// ADR-028 client side (2026-11-17): true when the advert lists the gateway for users (a valid `client_access`).
+    pub client_access: bool,
     key: [u8; 32],
 }
 
@@ -367,7 +369,70 @@ fn ad_reach(v: &Value, allow_private: bool) -> Option<(Vec<String>, Vec<String>)
     Some((list("relays", 1)?, list("rendezvous", 0)?))
 }
 
-const FIELDS: [&str; 18] = [
+/// The optional client_access object (ADR-028 client side; decentralized/protocol/src/advert.ts is the reference):
+/// exactly its seven keys, mode key|signup, public https URLs that are never relay names (signup_url "" exactly for
+/// key, terms_url "" or set), 1-3 distinct known features, a boolean logs_prompts and retention_days 0-3650 (0 when
+/// prompts are not logged). SECURITY: no private targets or relay names (CWE-918); closed value sets (CWE-20).
+fn ad_client(v: &Value, allow_private: bool) -> bool {
+    const KEYS: [&str; 7] = [
+        "mode",
+        "api_url",
+        "signup_url",
+        "features",
+        "terms_url",
+        "logs_prompts",
+        "retention_days",
+    ];
+    const FEATURES: [&str; 3] = ["chat", "openai_api", "agent_runs"];
+    let Value::Object(c) = v else {
+        return false;
+    };
+    if c.len() != KEYS.len() || !KEYS.iter().all(|k| c.contains_key(*k)) {
+        return false;
+    }
+    let url = |u: &str| {
+        !u.is_empty()
+            && u.len() <= 256
+            && !is_reach_host(u)
+            && valid_ad_url(u, allow_private).is_some()
+    };
+    let (Some(mode), Some(api), Some(signup), Some(terms)) = (
+        c["mode"].as_str(),
+        c["api_url"].as_str(),
+        c["signup_url"].as_str(),
+        c["terms_url"].as_str(),
+    ) else {
+        return false;
+    };
+    let mode_ok = match mode {
+        "key" => signup.is_empty(),
+        "signup" => url(signup),
+        _ => false,
+    };
+    if !mode_ok || !url(api) || (!terms.is_empty() && !url(terms)) {
+        return false;
+    }
+    let Value::Array(f) = &c["features"] else {
+        return false;
+    };
+    let mut seen: Vec<&str> = Vec::new();
+    for e in f {
+        match e.as_str() {
+            Some(x) if FEATURES.contains(&x) && !seen.contains(&x) => seen.push(x),
+            _ => return false,
+        }
+    }
+    if seen.is_empty() {
+        return false;
+    }
+    let (Some(logs), Some(days)) = (c["logs_prompts"].as_bool(), c["retention_days"].as_i64())
+    else {
+        return false;
+    };
+    (0..=3650).contains(&days) && (logs || days == 0)
+}
+
+const FIELDS: [&str; 19] = [
     "v",
     "gateway_id",
     "public_key",
@@ -385,6 +450,7 @@ const FIELDS: [&str; 18] = [
     "terms_url",
     "reach",
     "contact",
+    "client_access",
     "sig",
 ];
 
@@ -444,6 +510,11 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
     let (relays, rendezvous) = match m.get("reach") {
         Some(r) => ad_reach(r, allow_private).ok_or("bad_shape")?,
         None => (Vec::new(), Vec::new()),
+    };
+    let client_access = match m.get("client_access") {
+        Some(c) if ad_client(c, allow_private) => true,
+        Some(_) => return Err("bad_shape"),
+        None => false,
     };
     // Checked against the key below; a mismatch fails closed there.
     let claimed_id = m
@@ -578,6 +649,7 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
         seq,
         relays,
         rendezvous,
+        client_access,
         key,
     })
 }

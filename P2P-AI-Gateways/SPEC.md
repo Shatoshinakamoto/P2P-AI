@@ -82,6 +82,10 @@ never calls them.
 | `DISCOVERY_ENROLLMENT` | `closed` | **Go gateway.** `closed` or `approval` (needs `NODE_REQUIRE_APPROVAL`); `open` is refused until the public network phase |
 | `DISCOVERY_INTERVAL_SEC` | `600` | **Go gateway.** Seconds between publications, 60-1800 |
 | `DISCOVERY_REGION` / `DISCOVERY_TERMS_URL` / `DISCOVERY_CONTACT` | | **Go gateway.** Optional public text (32, 256 and 128 characters) |
+| `DISCOVERY_CLIENT_ACCESS` | `off` | **Go gateway.** `key` or `signup` adds a signed `client_access` block that lists this gateway for users (docs/features/discovery-client-access.md). Needs `DISCOVERY_ADVERTISE=on` and `DISCOVERY_CLIENT_LOGS_PROMPTS` |
+| `DISCOVERY_CLIENT_API_URL` / `DISCOVERY_CLIENT_SIGNUP_URL` / `DISCOVERY_CLIENT_TERMS_URL` | `DISCOVERY_PUBLIC_URL` / empty / empty | **Go gateway.** Public https URLs, no relay names; the sign-up URL is required for `signup` and refused for `key` |
+| `DISCOVERY_CLIENT_FEATURES` | `chat,openai_api` | **Go gateway.** Any of `chat`, `openai_api`, `agent_runs` (`agent_runs` needs `AGENT_RUNS=true`) |
+| `DISCOVERY_CLIENT_LOGS_PROMPTS` / `DISCOVERY_CLIENT_RETENTION_DAYS` | not set / `0` | **Go gateway.** The operator's statement: `true` or `false` (required), and 0-3650 days (0 when not logged) |
 | `FEDERATION_HUB` | `off` | **Go gateway.** `off` or `on`: act as a federation hub (`docs/features/federation-hub.md`). Opens the member listener; approved members become routing targets for plain chat. Cannot be combined with `FEDERATION=on` or `REDIS_URL` (one replica). The `federation-hub` command turns it on |
 | `FEDERATION_HUB_LISTEN` | empty | **Go gateway.** `host:port` of the member listener; required with the hub on. HTTPS only with `TLS_CERT`/`TLS_KEY`; `ALLOW_INSECURE_HTTP` does not apply. Must differ from `LISTEN` and `NODE_LISTEN` |
 | `FEDERATION_HUB_KEY_FILE` | empty | **Go gateway.** Secret. Ed25519 seed that signs member commands, created owner-only on first start; required with the hub on. Must differ from the node, plan and approvals files and hold a different key than the node and plan keys |

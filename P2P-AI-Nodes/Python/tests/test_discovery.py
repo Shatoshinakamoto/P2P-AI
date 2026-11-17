@@ -257,3 +257,17 @@ def test_reach_vectors():
         assert got is None and code == c["error"], (c["name"], code)
     plain, _ = d.verify_advert(VEC["advert"], NOW)
     assert list(plain.relays) == [] and list(plain.rendezvous) == []
+
+
+def test_client_access_vectors():
+    """ADR-028 client side: the listed-for-users record verifies; every refused client_access fails like the reference."""
+    a, code = d.verify_advert(VEC["advert_client"], NOW)
+    assert a is not None, code
+    assert a.client_access["mode"] == "signup" and a.client_access["features"] == ["chat", "openai_api"]
+    assert d.canon_json(d.parse_strict(VEC["advert_client"])) == VEC["advert_client"]
+    assert len(VEC["advert_client_refused"]) == 14
+    for c in VEC["advert_client_refused"]:
+        got, code = d.verify_advert(c["text"], NOW)
+        assert got is None and code == c["error"], (c["name"], code)
+    plain, _ = d.verify_advert(VEC["advert"], NOW)
+    assert plain.client_access is None
