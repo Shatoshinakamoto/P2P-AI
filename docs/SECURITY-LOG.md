@@ -1,3 +1,72 @@
+## 2026-11-17 — PBKDF2 for FIPS accounts, connect-time DNS-rebinding check, TandemForge desktop CSP
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-916, CWE-918, CWE-367, CWE-79, CWE-1021; NIST SC-13, SC-7, SI-10; SP 800-132.
+- **Severity:** not scored (closes three `TODO(security)` items; no released vulnerability).
+- **Affected:** `decentralized/gateway/src/accounts.ts`, `config.ts`, `advertiser.ts`; `decentralized/protocol/src/endpoint.ts` and `P2P-AI-Nodes/TypeScript/src/protocol/endpoint.ts`; TandemForge `server.py` and `apps/desktop/src-tauri/tauri.conf.json`.
+- **What changed:**
+  - Accounts can hash with PBKDF2-HMAC-SHA-256 (600000 iterations, 16-byte salt) instead of scrypt, which is not an approved KDF under FIPS 140-3. Stored PBKDF2 counts outside 1000-10000000 stop start-up, so a damaged file cannot make sign-in cheap or very slow. Successful sign-ins re-hash to the configured kind and cost.
+  - `connectLookup()` checks every resolved address at connect time and refuses the whole answer if one is blocked, so a directory name that resolves, or later rebinds, to an internal address cannot be reached. The gateway's directory POSTs use it with `agent: false`; the peer reader and the node's discovery client already had an equivalent check.
+  - TandemForge's desktop UI no longer allows inline script or style (both UI sources), and the bundled page has a policy at all.
+- **Why it is secure now:** an approved KDF is available where FIPS is required (SC-13, SP 800-132); the address that is checked is the address used (CWE-367, SC-7); injected markup cannot run script (CWE-79, ASVS V14.4.3). Choosing PBKDF2 is not FIPS compliance by itself: that needs a validated OpenSSL provider and an assessment.
+- **Verification:** protocol 14/14 ([run](../HistoryTest/runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md)), gateway 81/81 ([run](../HistoryTest/runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md)), TypeScript node 327/327 ([run](../HistoryTest/runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md)); TandemForge CSP browser walk 0 violations ([run](../HistoryTest/runs/2026-11-17_084030Z_tandemforge_45b0c36/RUN.md)) and suite 911 passed ([run](../HistoryTest/runs/2026-11-17_084329Z_tandemforge_45b0c36/RUN.md)).
+
+## 2026-11-17 — MCP exec sessions: sandbox tools for MCP clients behind per-call approvals (T4)
+- **Type:** hardening (new capability, off by default, with its access policy)
+- **CVE / CWE / advisory:** none. CWE-345, CWE-294, CWE-362, CWE-639, CWE-613, CWE-770; NIST AC-3, AC-6, AU-2, AU-3, CM-7; OWASP LLM06.
+- **Severity:** not scored (no vulnerability; a new, opt-in path for code execution).
+- **Affected:** Go gateway `mcp_exec_approvals.go` (new), `mcp_endpoint.go`, `config.go`, `admin_ui.go`, `projects_api.go`, `tool_registry.go`; compose files and `.env.example`.
+- **What changed:** MCP sessions can call sandbox tools only when opened with `?access=exec`, which needs `GATEWAY_MCP_EXEC` (start-up refuses it without `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC`), the editor role and the exec policy for the key. Every call that runs caller-chosen code (`run_command`, `run_tests`, `test_matrix`, `run_python`, `process_start`, `process_write`) waits for an approval of the session's key, bound to the tool and the SHA-256 of the checked arguments, used once, expiring after 10 minutes, at most 8 per session. Fixed read-only sandbox tools run at once. Read and write sessions are unchanged.
+- **Why it is secure now:** deny by default (NIST CM-7); role and exec policy re-checked at `initialize`, every call and every decision (NIST AC-3, CWE-613); no code runs without an approve of that exact call (OWASP LLM06, CWE-345), which cannot be spent twice (CWE-294) or decided twice (CWE-362); only the session's own key and session find its approvals (CWE-639); bounded in-memory state (CWE-770); decisions logged without arguments (NIST AU-2, AU-3, CWE-532). Accepted risk: the approver is the session's own key, as for agent runs, so the gateway proves the client asked for each call, not that a person pressed approve; documented in the feature page, and the switch stays off unless the client shows approvals to a person.
+- **Verification:** `TestMCPExecConfigAndAccess`, `TestMCPExecApprovalFlow`, `TestMCPExecApprovalLimitsAndReauth` and the whole gateway suite with `-race` ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)). No SAST scanner was available in the cloud session; run `semgrep --config p/golang P2P-AI-Gateways/Go/internal/gateway/mcp_exec_approvals.go` and `gosec ./internal/gateway/...` in the next PC batch.
+## 2026-11-17 — Local checker that runs PR code on the owner's PC (local-ci)
+- **Type:** hardening (new component with its controls) and accepted risk
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-78, CWE-88, CWE-117, CWE-200, CWE-319, CWE-362, CWE-400, CWE-427, CWE-526, CWE-532; NIST AC-3, AC-6, AU-3, AU-8, SI-10.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `scripts/local_ci.py`, `scripts/local-ci.json` (new).
+- **What changed:** checks that used to run on GitHub-hosted runners can now run on the owner's PC. Only same-repository PRs from `allowed_authors` run; the config comes from the runner's own checkout, never from the commit under test; children get an allow-listed environment without `GH_TOKEN`/`GITHUB_TOKEN`; no shell; programs are resolved on PATH, never from the worktree; worktree paths cannot escape; a timeout kills the whole process tree; git runs with hooks disabled and https/file transports only; statuses carry no command output; audit lines are sanitized and UTC-stamped.
+- **Accepted risk:** checks run as the owner's Windows user, so code in a PR could use the user's `gh` sign-in or files. Accepted because all three repositories are private and only the owner's own sessions push to them. TODO(security): run checks in a container or a separate low-privilege account before adding any other author or a public repository.
+- **Why it is secure now:** deny-by-default selection of what runs (NIST AC-3), least privilege with no elevation or stored password for the scheduled task (AC-6), input validation at every boundary (SI-10).
+- **Verification:** unit and end-to-end tests 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)); dry run on the real P2P-AI-IDE repository, main and PR #4, 3 of 4 checks pass per commit, shell needs WebKitGTK which the cloud lacks ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)); 23 of 23 after the CA/proxy fix ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
+## 2026-11-17 — Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
+- **Type:** hardening (new opt-in feature with its controls), plus one test race fix
+- **CVE / CWE / advisory:** none fixed. CWE-20, CWE-345, CWE-362 (test race), CWE-400, CWE-441, CWE-532, CWE-918; NIST SC-7, CM-7, AC-6.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{portmap.go,punch.go,tunnel.go}`, `cmd/p2preach/relaycmds.go`, `internal/node/backend_breaker.go`; TEST ONLY: `deploy/{compose.punch-test.yml,compose.punch-portmap.yml,Dockerfile.punch-test}`, `scripts/punch_nat_e2e.py`.
+- **What changed:**
+  - `p2preach serve --portmap` (off by default) maps only the punch socket's own UDP port, with a 600 s lease (a longer grant is clamped, under 60 s refused), renewed at half-life and deleted on stop (risk R9).
+  - Requests go only to a private or CGNAT IPv4 router, on a connected UDP socket; replies are checked for size, version, opcode, result, the random PCP nonce, protocol and port. The mapped address must pass the candidate rules; a private answer (double NAT) is dropped.
+  - UPnP-IGD is not implemented (decision Q4a).
+  - Test router: miniupnpd with UPnP off, `secure_mode`, ports 1024-65535 for the test LAN only; the firewall still drops unsolicited packets except those a mapping translated.
+- **Why it is secure now:** the opening is one UDP port that only speaks QUIC with TLS 1.3 pinned to the gateway key and forwards only the operator's ports, it lasts minutes and disappears on stop (NIST SC-7, CM-7). Router replies cannot be injected off-path or point a candidate somewhere unsafe (CWE-345, CWE-918).
+- **Dependency check:** no new Go module. TEST ONLY image: `miniupnpd-nftables` 2.3.10-r0 (Alpine 3.24), checked 2026-11-17 on OSV.dev (six Alpine advisories, all fixed at or before 2.3.10-r0, newest CVE-2026-5720, CVSS 4.0 `AV:A/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:H/SC:N/SI:N/SA:N`, in the UPnP HTTP part, which the test keeps off) and CISA KEV (catalog 2026.11.13, no entry). govulncheck on the Nodes Go module: no vulnerabilities.
+- **Verification:** [PC two-NAT e2e, 66 of 66](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md); [first PC try, fail, test network cause](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md); [cloud Go suite](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md).
+
+## 2026-11-17 — Python node: delta_v1 with the Go node's controls; workspace results fixed
+- **Type:** hardening (new feature with its controls) and a patch (wrong result shape)
+- **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-178, CWE-345, CWE-362, CWE-367, CWE-400, CWE-532, CWE-770; NIST SI-7, AC-3.
+- **Severity:** not scored. The result-shape bug failed closed: every copy was refused, and no data was exposed.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/{workspace.py,node.py,httpx.py}` and, through the vendored copy, TandemForge's embedded node.
+- **What changed:**
+  - `workspace_delta` only runs on a copy whose saved manifest names exactly the signed version and digest.
+  - The walk never follows links. It refuses special files, names that are not portable, names that differ only in case, and a file that is also a folder.
+  - Limits apply: the node's own for the walk, and the command's, capped by the node's, for what is sent.
+  - Each changed file is re-read as the same regular file and re-hashed before upload, and the gateway hashes it again.
+  - The copy's lock is held, so no other command changes it meanwhile.
+  - The session token and grant go in headers only. Logs carry ids and counts.
+  - Separately, workspace results are now sent at the top level, as the gateway expects.
+- **Why it is secure now:** the delta's integrity is bound to the signed version (CWE-345, NIST SI-7). File access is confined to regular files inside the copy (CWE-22, CWE-59, CWE-367). Resources are bounded (CWE-400, CWE-770), and secrets stay out of logs (CWE-532).
+- **Verification:** real Go gateway, 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)); 9 new unit tests in a suite of 923 passed ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)); Bandit and Semgrep, triaged ([run](../HistoryTest/runs/2026-11-17_084638Z_node-python_24eb9fd/RUN.md)).
+
+## 2026-11-17 — Desktop app shows setup's secrets on request
+- **Type:** hardening (a new way to read secrets, with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-73, CWE-79, CWE-117, CWE-200, CWE-209, CWE-400, CWE-532; ASVS V8.3.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Desktop/core/src/setup_info.rs` (new), `core/src/current.rs`, `core/src/options.rs` (`overlays`); `app/src-tauri/src/main.rs` (`setup_details`, `reveal_secret`); `app/src/components/SetupDetails.tsx` (new), `pages/Setup.tsx`, `ipc.ts`.
+- **What changed:** the app lists what setup made and can show or copy four secrets (website admin password, gateway admin key, enrollment token, Windows VM password) from the setup's own `secrets/` folder. The signing key and the website data key are never handed to the page.
+- **Why it is secure now:** the page names a secret by a fixed id, never a path (CWE-22, CWE-73); links, files over 4 KiB and non-printable files are refused (CWE-59, CWE-400, CWE-20); the listing carries no value, a value crosses to the page only on Show or Copy and leaves it after 30 s or on Hide (CWE-200); errors never hold a value (CWE-209, CWE-532); text from `.env` is cleaned and rendered as text (CWE-117, CWE-79). The person reading them is the operator on their own computer, who can already open the folder; the app adds no new reader.
+- **Dependency check:** no new dependency.
+- **Verification:** [run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md) (unit tests incl. path, link, damaged-file and hidden-key refusals; UI smoke checks nothing is read before Show).
+
 ## 2026-11-17 — TandemForge gateway missions: Stop cancels the gateway run; e2e key out of argv
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-214, CWE-400, CWE-532; NIST AC-12, SC-5.

@@ -153,7 +153,9 @@ func rvSend(w http.ResponseWriter, status int, body any) {
 	}
 }
 
-func rvErr(w http.ResponseWriter, status int, code string) { rvSend(w, status, map[string]string{"error": code}) }
+func rvErr(w http.ResponseWriter, status int, code string) {
+	rvSend(w, status, map[string]string{"error": code})
+}
 
 // rvDecode reads a JSON body strictly: at most 4 KiB, application/json, no unknown fields, nothing after it.
 func rvDecode(r *http.Request, v any) bool {

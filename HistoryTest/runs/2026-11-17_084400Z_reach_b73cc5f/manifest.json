@@ -1,0 +1,121 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e947b93d5c498911ab5c84a6db1bcccde11a52c30726aa1f81d693906078c2db",
+   "size": 2883
+  },
+  "command.txt": {
+   "sha256": "eb24d9185d07f312181423b81182abe07fd37aa4aa2c44c59dd2077c596fb00d",
+   "size": 59
+  },
+  "environment.md": {
+   "sha256": "8eb9666a035f95edfbdf91374b30ba0e36155bb83f3cedb83bac03625a7f4917",
+   "size": 126
+  },
+  "logs/cone-agent-a.log": {
+   "sha256": "1500f80ac754b7f9c947b64e89948f0d52b9fe86a67724e0acde1d5f51992c57",
+   "size": 712
+  },
+  "logs/cone-agent-b.log": {
+   "sha256": "6def344be1628d021acfc3195f3813293bd67520a26a10eb9327786f64d49f0c",
+   "size": 569
+  },
+  "logs/portmap-agent-a.log": {
+   "sha256": "86a21c06729e67aa752c9a4c47b2ed9e5e77860df3dd419a3de5e7d18acbd2ce",
+   "size": 875
+  },
+  "logs/portmap-agent-b.log": {
+   "sha256": "672eba37d80a73fe25bb97c2aaca8d0797a962504fc69f58fb95e457d1931457",
+   "size": 569
+  },
+  "logs/portmap-relay.log": {
+   "sha256": "9c2e80ab1649eebf27f0491e789a10159d58ed06b1c84d5e10063295c6db2f78",
+   "size": 583
+  },
+  "logs/portmap-router-a-nat.txt": {
+   "sha256": "43cabcebe92cce98ab9d33f4c39c95844fabef17f30fff982ccc7252a6519376",
+   "size": 1826
+  },
+  "logs/portmap-router-a.log": {
+   "sha256": "3a289299f5680d6e62ca30c6e4cd1f4d69e4edb0de4120255b1ef31a0e205924",
+   "size": 2025
+  },
+  "logs/rendezvous-agent-a.log": {
+   "sha256": "0467bb5a19d53183b67854beb3baa39294526550442d001e5c08b9e3bad2efa4",
+   "size": 747
+  },
+  "logs/rendezvous-agent-b.log": {
+   "sha256": "c32ae6b46a9419355bfbdc3251a8eb22dfb577005e0413fba79da2aafa30e1cc",
+   "size": 567
+  },
+  "logs/rendezvous-dir-agent-a.log": {
+   "sha256": "7842f8c658e015de1c5dcf0029ce402feebf2e5c8b5fc102e525237b42e8bc48",
+   "size": 747
+  },
+  "logs/rendezvous-dir-agent-b.log": {
+   "sha256": "2d113c6c348250431e1bd4ca5e7b090fdf5054b776fa836edf7b80e1d1987194",
+   "size": 568
+  },
+  "logs/runner-output.txt": {
+   "sha256": "fec393ed7a2ac6cc0cae116ec58abe47983f14e1b89176b30332287386d197fc",
+   "size": 4413
+  },
+  "logs/symmetric-agent-a.log": {
+   "sha256": "1b3315d819a91e2f59d0a4d0dce5222bdd3bc154e4e7e4ebb562cb2eae1f90da",
+   "size": 648
+  },
+  "logs/symmetric-agent-b.log": {
+   "sha256": "7d7a0c060f46f235161a567839287fc5a37171cfbde3b1c3117b23f78b15279b",
+   "size": 610
+  },
+  "results/summary.json": {
+   "sha256": "64c14c5f6102165a0361d6859861ef5744a132047d34ce322cb8ec9813c3a0c1",
+   "size": 6787
+  },
+  "results/summary.txt": {
+   "sha256": "702b66006f583e23222536dae3439626b8ce0f3491156998d5aef710c69f9062",
+   "size": 225
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0bc55fe93dcfc5238441eb107deaf9f4b6e48bc76553a1f0211be13ac5dc4b5",
+  "run_id": "2026-11-17_082900Z_reach_8691cfd"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "2026-11-17T08:43:53Z",
+  "commit": "b73cc5f",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:44:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084400Z_reach_b73cc5f",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 66,
+  "record": "imported",
+  "redactions": {
+   "logs/portmap-router-a-nat.txt": {
+    "private-ip": 16
+   },
+   "logs/portmap-router-a.log": {
+    "private-ip": 5
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase 4 router mapping: all five two-NAT scenarios on the PC, 66 of 66",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

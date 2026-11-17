@@ -1,0 +1,1217 @@
+/tmp/claude-0/tfvenv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+==================================== ERRORS ====================================
+_________________ ERROR collecting tests/test_api_lockdown.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_api_lockdown.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_api_lockdown.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+______________ ERROR collecting tests/test_approval_decisions.py _______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_approval_decisions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_approval_decisions.py:16: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_approval_grants.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_approval_grants.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_approval_grants.py:6: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_auto_improve.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_auto_improve.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_auto_improve.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+______________ ERROR collecting tests/test_auto_improve_verify.py ______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_auto_improve_verify.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_auto_improve_verify.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_auto_train.py ___________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_auto_train.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_auto_train.py:10: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+___________________ ERROR collecting tests/test_autonomy.py ____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_autonomy.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autonomy.py:3: in <module>
+    from tandemforge.autonomy import (
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_autopilot_checks.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_autopilot_checks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_autopilot_checks.py:16: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_chat_extras.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_chat_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_chat_extras.py:5: in <module>
+    from tests.test_chat_models import chat  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_chat_models.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_chat_models.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_chat_models.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_chat_models.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_check_detect.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_check_detect.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_check_detect.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_check_review.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_check_review.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_check_review.py:11: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_check_trial.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_check_trial.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_check_trial.py:10: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_debug_and_tasks.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_debug_and_tasks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_debug_and_tasks.py:17: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+______________ ERROR collecting tests/test_diagnostics_extras.py _______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_diagnostics_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_diagnostics_extras.py:20: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+____________________ ERROR collecting tests/test_domain.py _____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_domain.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_domain.py:3: in <module>
+    from tandemforge.domain import (
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_durable_state.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_durable_state.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_durable_state.py:10: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_edit_journal.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_edit_journal.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_edit_journal.py:11: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+___________ ERROR collecting tests/test_file_edit_history_import.py ____________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_file_edit_history_import.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_file_edit_history_import.py:9: in <module>
+    from tests.test_mission_runner import needs_git, project  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_runner.py:15: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+____________ ERROR collecting tests/test_gateway_mission_routes.py _____________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_gateway_mission_routes.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_gateway_mission_routes.py:20: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_hostrun_macos.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_macos.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_macos.py:22: in <module>
+    from tandemforge.hostrun import macsandbox as ms
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_hostrun_policy.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_policy.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_policy.py:21: in <module>
+    from tandemforge.hostrun import policy as hp
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_hostrun_runner.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_runner.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_runner.py:38: in <module>
+    from tandemforge import p2pai_node
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_hostrun_sessions.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_sessions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_sessions.py:27: in <module>
+    from test_hostrun_runner import PY, Gateway, make_runner, make_server, home, sandboxed  # noqa: E402,F401
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_runner.py:38: in <module>
+    from tandemforge import p2pai_node
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_hostrun_windows.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_windows.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_windows.py:34: in <module>
+    from tandemforge.hostrun import policy as hp
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_hostrun_workspace.py _______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_hostrun_workspace.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_hostrun_workspace.py:28: in <module>
+    from test_hostrun_runner import (  # noqa: E402,F401
+tests/test_hostrun_runner.py:38: in <module>
+    from tandemforge import p2pai_node
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_housekeeping.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_housekeeping.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_housekeeping.py:5: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________________ ERROR collecting tests/test_i18n.py ______________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_i18n.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_i18n.py:3: in <module>
+    from tandemforge.i18n import LanguageManager, t
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________ ERROR collecting tests/test_improve_train_extras.py ______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_improve_train_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_improve_train_extras.py:13: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________________ ERROR collecting tests/test_inbox.py _____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_inbox.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_inbox.py:11: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_job_controls.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_job_controls.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_job_controls.py:13: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_live_mission.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_live_mission.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_live_mission.py:18: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_mcp_extras.py ___________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mcp_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mcp_extras.py:9: in <module>
+    from test_mcp_servers import FAKE, connect_subject, grant
+tests/test_mcp_servers.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_mcp_servers.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mcp_servers.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mcp_servers.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_mcp_toolkits.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mcp_toolkits.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mcp_toolkits.py:11: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_mission_branch.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_branch.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_branch.py:14: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________ ERROR collecting tests/test_mission_budget_flaky.py ______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_budget_flaky.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_budget_flaky.py:12: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+___________ ERROR collecting tests/test_mission_compare_templates.py ___________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_compare_templates.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_compare_templates.py:5: in <module>
+    from tests.test_mission_runner import (  # noqa: F401
+tests/test_mission_runner.py:15: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________ ERROR collecting tests/test_mission_delete_rerun.py ______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_delete_rerun.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_delete_rerun.py:10: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_mission_edit.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_edit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_edit.py:10: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_mission_report.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_report.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_report.py:5: in <module>
+    from tandemforge import mission_report
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_mission_runner.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_runner.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_runner.py:15: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_mission_schedule.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_schedule.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_schedule.py:10: in <module>
+    from tandemforge import mission_schedule
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_mission_scope.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_scope.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_scope.py:11: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_mission_split.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_split.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_split.py:9: in <module>
+    from tandemforge import mission_scope
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________ ERROR collecting tests/test_mission_timeline_undo_publish.py _________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_timeline_undo_publish.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_timeline_undo_publish.py:8: in <module>
+    from tandemforge import mission_git
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_mission_work.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_mission_work.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_work.py:12: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_model_catalog.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_model_catalog.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_model_catalog.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________ ERROR collecting tests/test_model_registry_extras.py _____________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_model_registry_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_model_registry_extras.py:12: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_model_router.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_model_router.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_model_router.py:8: in <module>
+    from tandemforge import model_router
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_model_scorecards.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_model_scorecards.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_model_scorecards.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_origin_guard.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_origin_guard.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_origin_guard.py:5: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_p2pai_connections.py _______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_connections.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_connections.py:22: in <module>
+    from tandemforge import p2pai_connections as pc
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_p2pai_missions.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_missions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_missions.py:22: in <module>
+    from tandemforge import p2pai_connections as pc
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_p2pai_node.py ___________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_node.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_node.py:22: in <module>
+    from tandemforge import p2pai_node
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_p2pai_node_reach.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_node_reach.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_node_reach.py:22: in <module>
+    from tandemforge import p2pai_node
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_p2pai_provider.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_provider.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_provider.py:15: in <module>
+    from tandemforge import model_router, p2pai_gateway
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_p2pai_routing.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_p2pai_routing.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_p2pai_routing.py:19: in <module>
+    import server  # noqa: F401 - binds tandemforge.api (mission runner, project storage)
+    ^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________________ ERROR collecting tests/test_patch.py _____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_patch.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_patch.py:3: in <module>
+    from tandemforge.patch import PatchEngine, PatchError
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_project_delete.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_delete.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_delete.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_project_files.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_files.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_files.py:12: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_project_git.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_git.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_git.py:12: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+___________ ERROR collecting tests/test_project_health_tags_open.py ____________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_health_tags_open.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_health_tags_open.py:7: in <module>
+    from tandemforge import project_open
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_project_settings.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_settings.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_settings.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_______________ ERROR collecting tests/test_project_task_edit.py _______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_project_task_edit.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_project_task_edit.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_repository.py ___________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_repository.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_repository.py:6: in <module>
+    from tandemforge.repository import Repository
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_repository_map.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_repository_map.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_repository_map.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_request_ids.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_request_ids.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_request_ids.py:9: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________________ ERROR collecting tests/test_rooms.py _____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+_____________ ERROR collecting tests/test_rooms_cluster_extras.py ______________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_cluster_extras.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_cluster_extras.py:10: in <module>
+    from test_rooms import fake_stun, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_rooms_hardening.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_hardening.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_hardening.py:9: in <module>
+    from test_rooms import fake_stun, make_service, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_rooms_missions.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_missions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_missions.py:10: in <module>
+    from test_rooms import fake_stun, make_service, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_rooms_patches.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_patches.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_patches.py:7: in <module>
+    from tandemforge.rooms.patches import PatchCheckError, apply, check, extract, undo
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_rooms_phase7.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_phase7.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_phase7.py:9: in <module>
+    from test_rooms import fake_stun, make_service, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_rooms_phase8.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_phase8.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_phase8.py:9: in <module>
+    from test_rooms import fake_stun, make_service, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_rooms_phase9.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_phase9.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_phase9.py:12: in <module>
+    from test_rooms import fake_stun, make_service, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_rooms_relay.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_relay.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_relay.py:9: in <module>
+    from test_rooms import fake_stun, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_rooms_scheduler.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_rooms_scheduler.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_rooms_scheduler.py:9: in <module>
+    from test_rooms import fake_stun, wait_for
+tests/test_rooms.py:18: in <module>
+    from tandemforge.rooms import apex, crypto, schnorr, stun
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_saved_goals.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_saved_goals.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_saved_goals.py:7: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+____________________ ERROR collecting tests/test_server.py _____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_server.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_server.py:19: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_state_machine.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_state_machine.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_state_machine.py:3: in <module>
+    from tandemforge.domain import ProjectId, Task, TaskId, TaskStatus
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_state_snapshot.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_state_snapshot.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_state_snapshot.py:9: in <module>
+    from tandemforge.state_snapshot import StateSnapshot
+E   ModuleNotFoundError: No module named 'tandemforge'
+____________________ ERROR collecting tests/test_storage.py ____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_storage.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_storage.py:3: in <module>
+    from tandemforge.storage import Storage
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_supervisor.py ___________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_supervisor.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_supervisor.py:6: in <module>
+    from tandemforge.supervisor import CommandSpec, Supervisor
+E   ModuleNotFoundError: No module named 'tandemforge'
+_________________ ERROR collecting tests/test_task_actions.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_task_actions.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_task_actions.py:12: in <module>
+    from tandemforge import task_actions
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_task_center.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_task_center.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_task_center.py:10: in <module>
+    from tandemforge import task_details
+E   ModuleNotFoundError: No module named 'tandemforge'
+__________________ ERROR collecting tests/test_tool_probes.py __________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_tool_probes.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_tool_probes.py:7: in <module>
+    from tandemforge.tool_probes import run_conformance_probe
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_trusted_checks.py _________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_trusted_checks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_trusted_checks.py:7: in <module>
+    from tests.test_mission_runner import project  # noqa: F401
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_mission_runner.py:15: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+____________________ ERROR collecting tests/test_updates.py ____________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_updates.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_updates.py:5: in <module>
+    import server
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+________________ ERROR collecting tests/test_workspace_edits.py ________________
+ImportError while importing test module '/home/user/TandemForge/packages/python/tests/test_workspace_edits.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_workspace_edits.py:16: in <module>
+    server = importlib.import_module("server")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server.py:43: in <module>
+    from tandemforge import debug_log as _debug_log  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'tandemforge'
+=============================== warnings summary ===============================
+../../../../../tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/claude-0/tfvenv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+ERROR tests/test_api_lockdown.py
+ERROR tests/test_approval_decisions.py
+ERROR tests/test_approval_grants.py
+ERROR tests/test_auto_improve.py
+ERROR tests/test_auto_improve_verify.py
+ERROR tests/test_auto_train.py
+ERROR tests/test_autonomy.py
+ERROR tests/test_autopilot_checks.py
+ERROR tests/test_chat_extras.py
+ERROR tests/test_chat_models.py
+ERROR tests/test_check_detect.py
+ERROR tests/test_check_review.py
+ERROR tests/test_check_trial.py
+ERROR tests/test_debug_and_tasks.py
+ERROR tests/test_diagnostics_extras.py
+ERROR tests/test_domain.py
+ERROR tests/test_durable_state.py
+ERROR tests/test_edit_journal.py
+ERROR tests/test_file_edit_history_import.py
+ERROR tests/test_gateway_mission_routes.py
+ERROR tests/test_hostrun_macos.py
+ERROR tests/test_hostrun_policy.py
+ERROR tests/test_hostrun_runner.py
+ERROR tests/test_hostrun_sessions.py
+ERROR tests/test_hostrun_windows.py
+ERROR tests/test_hostrun_workspace.py
+ERROR tests/test_housekeeping.py
+ERROR tests/test_i18n.py
+ERROR tests/test_improve_train_extras.py
+ERROR tests/test_inbox.py
+ERROR tests/test_job_controls.py
+ERROR tests/test_live_mission.py
+ERROR tests/test_mcp_extras.py
+ERROR tests/test_mcp_servers.py
+ERROR tests/test_mcp_toolkits.py
+ERROR tests/test_mission_branch.py
+ERROR tests/test_mission_budget_flaky.py
+ERROR tests/test_mission_compare_templates.py
+ERROR tests/test_mission_delete_rerun.py
+ERROR tests/test_mission_edit.py
+ERROR tests/test_mission_report.py
+ERROR tests/test_mission_runner.py
+ERROR tests/test_mission_schedule.py
+ERROR tests/test_mission_scope.py
+ERROR tests/test_mission_split.py
+ERROR tests/test_mission_timeline_undo_publish.py
+ERROR tests/test_mission_work.py
+ERROR tests/test_model_catalog.py
+ERROR tests/test_model_registry_extras.py
+ERROR tests/test_model_router.py
+ERROR tests/test_model_scorecards.py
+ERROR tests/test_origin_guard.py
+ERROR tests/test_p2pai_connections.py
+ERROR tests/test_p2pai_missions.py
+ERROR tests/test_p2pai_node.py
+ERROR tests/test_p2pai_node_reach.py
+ERROR tests/test_p2pai_provider.py
+ERROR tests/test_p2pai_routing.py
+ERROR tests/test_patch.py
+ERROR tests/test_project_delete.py
+ERROR tests/test_project_files.py
+ERROR tests/test_project_git.py
+ERROR tests/test_project_health_tags_open.py
+ERROR tests/test_project_settings.py
+ERROR tests/test_project_task_edit.py
+ERROR tests/test_repository.py
+ERROR tests/test_repository_map.py
+ERROR tests/test_request_ids.py
+ERROR tests/test_rooms.py
+ERROR tests/test_rooms_cluster_extras.py
+ERROR tests/test_rooms_hardening.py
+ERROR tests/test_rooms_missions.py
+ERROR tests/test_rooms_patches.py
+ERROR tests/test_rooms_phase7.py
+ERROR tests/test_rooms_phase8.py
+ERROR tests/test_rooms_phase9.py
+ERROR tests/test_rooms_relay.py
+ERROR tests/test_rooms_scheduler.py
+ERROR tests/test_saved_goals.py
+ERROR tests/test_server.py
+ERROR tests/test_state_machine.py
+ERROR tests/test_state_snapshot.py
+ERROR tests/test_storage.py
+ERROR tests/test_supervisor.py
+ERROR tests/test_task_actions.py
+ERROR tests/test_task_center.py
+ERROR tests/test_tool_probes.py
+ERROR tests/test_trusted_checks.py
+ERROR tests/test_updates.py
+ERROR tests/test_workspace_edits.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 90 errors during collection !!!!!!!!!!!!!!!!!!!
+1 warning, 90 errors in 3.79s

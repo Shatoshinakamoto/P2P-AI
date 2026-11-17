@@ -13,6 +13,119 @@ From the resolved-threads audit (2026-11-17): tracing across the gateway, nodes 
 ### Tests
 - Cloud: Go gateway vet, full suite and 15 tracing tests passed ([run](../HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md); recorded as fail because a pinned old govulncheck could not load the module, re-run passed: [govulncheck](../HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md)). Real Jaeger 14 of 14 ([run](../HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md)). Volunteer option, compose hardening and desktop core ([run](../HistoryTest/runs/2026-11-17_085734Z_tracing_25c2313/RUN.md)).
 
+## 2026-11-17 - Desktop app: Node pages and Sign-ins and keys checked on a real stack
+
+### Tests
+- Windows PC, real setup from main 4a3de497 (node plus gateway, llama3.2:1b, website): Sign-ins and keys, the website read back on Open, Models and Activity, 5 of 5 ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); build ([run](../HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
+- Found while testing: back-to-back chat requests can fail with 502 when the node accepts a job after the gateway's 5 s wait (the node took 9.4 s); handed to the real-model and soak test thread.
+
+## 2026-11-17 - Security to-do sweep, part 1: FIPS password hash option, DNS-rebinding check, TandemForge CSP
+
+From the resolved-threads audit; Pheonix: "finish those for me" (2026-11-17).
+
+### Added
+- `DGW_ACCOUNTS_HASH=scrypt|pbkdf2` on the decentralized gateway: `pbkdf2` stores new passwords as PBKDF2-HMAC-SHA-256 with 600000 iterations for FIPS 140-3 deployments. Both kinds always verify, and each person's hash moves to the chosen kind at their next sign-in ([features/decentralized-accounts.md](features/decentralized-accounts.md)).
+- `connectLookup()` and `addressBlocked()` in the shared protocol library (and the TypeScript node's identical copy): a connect-time check of the resolved address against loopback, private, link-local, metadata, multicast, NAT64, 6to4 and Teredo ranges ([features/decentralized-protocol.md](features/decentralized-protocol.md)).
+
+### Changed
+- The TypeScript gateway posts its advertisement to directories through `connectLookup` (it used `fetch`, which had no address check), still without redirects.
+- TandemForge (its PR #161, merged): the desktop UI has a strict Content-Security-Policy on both of its sources (bundled `csp` was `null`; the backend's dropped `'unsafe-inline'`).
+
+### Tests
+- Cloud: protocol 14 passed ([run](../HistoryTest/runs/2026-11-17_085404Z_decentralized-protocol_dbacfaa/RUN.md)), decentralized gateway 81 passed ([run](../HistoryTest/runs/2026-11-17_085406Z_decentralized-gateway_dbacfaa/RUN.md)), TypeScript node 327 passed ([run](../HistoryTest/runs/2026-11-17_085440Z_node-typescript_dbacfaa/RUN.md)).
+- TandemForge: all 17 pages under the new CSP with 0 violations plus a negative control ([run](../HistoryTest/runs/2026-11-17_084030Z_tandemforge_45b0c36/RUN.md)); backend 911 passed, 6 skipped ([run](../HistoryTest/runs/2026-11-17_084329Z_tandemforge_45b0c36/RUN.md)). Two earlier suite runs are kept as invalid (test setup).
+
+## 2026-11-17 - Universal accounts design (ADR-030, accepted)
+
+Pheonix asked for one account kept on the gateway of gateways, used by P2P-AI, the IDE and TandemForge (2026-11-17).
+
+### Added
+- [features/universal-accounts-design.md](features/universal-accounts-design.md): home account service beside a hub, browser sign-in with PKCE, 5-minute tokens for one gateway with pairwise subjects, encrypted temporary copies on visited gateways (key in memory, purged after 24 h), changes pushed back within seconds with conflicts kept as versions, git history with quotas, proposed gateway settings, threat model, phases A0-A7 and choices U1-U6.
+- ADR-030 in [DECISIONS.md](DECISIONS.md), accepted 2026-11-17 when Pheonix took the recommended answers to U1-U6; the IDE plan's section 13 links the design.
+
+## 2026-11-17 - MCP exec sessions: models call sandbox tools with per-call approvals (T4)
+
+Toolkit phase T4 (ADR-019): models could call sandbox tools only in agent runs. MCP clients such as the P2P-AI IDE (phase I5) can now too.
+
+### Added
+- `GATEWAY_MCP_EXEC` (default `false`; needs `GATEWAY_MCP_ENDPOINT` and `GATEWAY_EXEC`): MCP sessions opened with `?access=exec` by an editor whose key the exec policy covers. They list the write tools plus the sandbox tools (`run_command`, `run_tests`, `test_matrix`, `run_python`, git reads, `diagnostics`, `lookup_docs`, OS info, shell sessions where on) ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)).
+- Per-call approvals in exec sessions, with the same shape as agent-run approvals: a call that runs caller-chosen code answers the tool error `approval_pending` with `approval_id` and `arguments_sha256`; `GET`/`POST /v1/projects/{id}/mcp/approvals` (with `Mcp-Session-Id`) lists and decides; the same call again runs once.
+- `tools/list` gives each tool `_meta["p2p-ai/approval"]` (`auto`, `session`, `required`); `GET /v1/toolkits` gives `mcp_sessions` per tool.
+
+### Tests
+- Cloud: `go vet` and `go test ./... -race` of the Go gateway module ([run](../HistoryTest/runs/2026-11-17_084346Z_gateway_6e68237/RUN.md)).
+## 2026-11-17 - Automatic checks again, without GitHub Actions (local-ci)
+
+Pheonix: "We dont have github action usage available. But i have gh logged in on this pc if that helps" (2026-11-17). Every Actions job in all three repositories stops with "recent account payments have failed or your spending limit needs to be increased".
+
+### Added
+- `scripts/local_ci.py` and `scripts/local-ci.json`: a checker for the owner's PC that runs the old CI checks on main and on every open PR head in P2P-AI, TandemForge and P2P-AI-IDE, and posts the results as commit statuses `local-ci` and `local-ci/<check>` (REST API, no Actions minutes). Subcommands `once`, `check-config`, `status`, `print-task` ([command](commands/local-ci.md), [configuration](configuration/local-ci.md), [feature](features/local-ci.md)).
+- `scripts/test_local_ci.py`: config allow-lists, fork and author filters, token scrubbing, timeouts, and a full pass against a local origin with a fake `gh`.
+
+### Tests
+- Cloud: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)).
+- Cloud dry run on the real P2P-AI-IDE repository, main and PR #4: core, webview and supply-chain pass; shell fails as expected without WebKitGTK in the cloud ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)). Tests after the CA/proxy fix: 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
+## 2026-11-17 - Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q4a (PCP and NAT-PMP, opt-in, no UPnP-IGD).
+
+### Added
+- `p2preach serve --portmap off|auto|ROUTER` (default `off`): maps the punch socket's UDP port on the home router with PCP, falling back to NAT-PMP, and offers the mapped address as the first punch candidate. A punch now also works when the dialer is behind a symmetric NAT ([features/reach-portmap.md](features/reach-portmap.md), [commands/p2preach.md](commands/p2preach.md#serve-router-port-mapping---portmap-phase-4)).
+- `deploy/compose.punch-portmap.yml` and `scripts/punch_nat_e2e.py --scenario portmap` (also in `all`): miniupnpd on router A, NAT B symmetric ([config page](configuration/compose-punch-portmap.md)).
+
+### Changed
+- `deploy/compose.punch-test.yml`: no host masquerade on the test `wan` network. Docker's host rule rewrote new flows forwarded into a LAN, which hid any port mapping; the earlier scenarios were not affected ([config page](configuration/compose-punch-test.md)).
+- `deploy/Dockerfile.punch-test`: adds `miniupnpd-nftables` and `nftables` (test image only).
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node`: the breaker's probe interval is atomic; a test changed it while a prober from an earlier test read it (a data race under `go test -race`).
+
+### Tests
+- PC, all five two-NAT scenarios: 66 of 66; with the router mapping, the punch succeeded through a symmetric NAT and the mapping was gone after the agent stopped ([run](../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md)). The first try failed on the test network's masquerade ([run](../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md)).
+- Cloud: Nodes Go module with `-race`, vet, gofmt, govulncheck clean ([run](../HistoryTest/runs/2026-11-17_084755Z_reach_26eb878/RUN.md)).
+
+## 2026-11-17 - Python node brings copy changes back (delta_v1)
+
+### Added
+- Python node: `workspace_delta` (`delta_v1`). It sends the files that changed in a project copy back to the gateway, as the Go node does. Copies now save their manifest (`entries` in `.meta-<id>.json`) ([feature](features/node-workspace-sync.md#python-node)).
+- `scripts/python_node_delta_e2e.py`: the Python node and a real Go gateway, copy, edit, delta, copy back ([command](commands/python-node-delta-e2e.md)).
+
+### Fixed
+- Python node: the results of workspace commands go at the top level of the command result, as the Go node sends them. Before, they were nested under `result`, so a real Go gateway refused every copy from a Python node (`manifest_mismatch`). Unit tests with the mock gateway had not caught it; the new real-stack check did.
+
+### Tests
+- Real Go gateway: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_084353Z_node-python_24eb9fd/RUN.md)).
+- Python node suite: 923 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_084400Z_node-python_24eb9fd/RUN.md)).
+
+## 2026-11-17 - Desktop app: Sign-ins and keys; Open keeps the website and Windows choices
+
+Pheonix's ask of 2026-11-17: the values the setup makes, such as the website admin e-mail and password, should be visible in the desktop app. Guide: [features/desktop-app.md](features/desktop-app.md).
+
+### Added
+- Setup page, **Sign-ins and keys**: the website address and admin e-mail, gateway API, id and address for nodes, node name and models, Windows VM user, and the secrets setup made (website admin password, gateway admin key, node enrollment token, Windows VM password) masked until **Show**, with **Copy**. The signing key and website data key are listed as never shown.
+- Core module `setup_info.rs`; Rust commands `setup_details` and `reveal_secret` (46 in all).
+
+### Fixed
+- Open read back only seven settings, so an existing setup's Website box, its admin e-mail and the Windows VM choices showed as defaults and Set up again with Replace dropped them. They now come back from `.env` (`COMPOSE_FILE`, `WEBSITE_ADMIN_EMAIL`, `P2P_WINDOWS_*`).
+
+### Tests
+- Core, shell and UI smoke 52 of 52 ([run](../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
+
+## 2026-11-17 - Node Manager and the old Compose stacks are deprecated
+
+Pheonix's answers to the two calls ADR-025 left open: "Retire it, desktop app only" (Node Manager) and "Deprecate now, remove later" (`deploy/peer-node`, `deploy/everything`, `deploy/gateway`). Recorded as the ADR-025 follow-up in [DECISIONS.md](DECISIONS.md).
+
+### Deprecated
+- The Python Node Manager (`p2pmanager`): its dashboard shows a fixed notice, it logs one warning at start, and the Windows installer's welcome page says so. It still works; it is removed in a later release. Use the P2P-AI desktop app.
+- `deploy/peer-node`, `deploy/everything` and `deploy/gateway`: their setup scripts print a notice on stderr only (stdout and exit codes unchanged), their READMEs and `deploy/gateway/compose.yml` carry a banner, and the release archives' README-RELEASE.txt starts with a deprecation line. Removed after the next release; use `deploy/volunteer` and the desktop app.
+
+### Changed
+- The website's Support page lists the desktop app instead of the Node Manager.
+
+### Removed
+- Dependabot PR #62 closed: it bumped `@bufbuild/buf` in `p2p-ai-model-network/protocol`, a folder that no longer exists.
+
+
 ## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
 
 ### Added

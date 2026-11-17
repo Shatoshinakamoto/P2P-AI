@@ -1,0 +1,11 @@
+id: 2026-11-17_085719Z_desktop_4a3de49
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4a3de497
+machine: pc

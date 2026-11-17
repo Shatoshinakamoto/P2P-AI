@@ -1,5 +1,7 @@
 # `p2pmanager`: local node dashboard and tray app
 
+> **Deprecated (ADR-025 follow-up, 2026-11-17).** The Node Manager is replaced by the P2P-AI desktop app ([restructure/desktop-app.md](../restructure/desktop-app.md)) and is removed in a later release. The dashboard, its log and the Windows installer say so; everything below still works until then.
+
 ## Purpose
 Serves the Node Manager dashboard for a node on this computer, optionally shows a tray icon, and starts/stops the
 node program. Feature page: [features/node-manager.md](../features/node-manager.md).

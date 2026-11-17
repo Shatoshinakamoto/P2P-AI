@@ -1,0 +1,116 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "924a429d4e94e128c779fa544ea210aa2adf69b5c582b963b2ed7695e77f902d",
+   "size": 3766
+  },
+  "artifacts/shots/1-signins-masked.jpg": {
+   "sha256": "ce7572299cabe875997662d7e3be8ea26944382a2c31907e3b3278c9c3016e4b",
+   "size": 32407
+  },
+  "artifacts/shots/2-password-hidden-again.jpg": {
+   "sha256": "f621b63f46aaa1281964f2313ae0fc47315968e730ac0386a09a9d0a398cd979",
+   "size": 1818
+  },
+  "artifacts/shots/3-models.jpg": {
+   "sha256": "4c7bc97a1d5e71ad911ec0c7d33bccca83d570ddbf56416dd4a2b513fcfae23c",
+   "size": 55850
+  },
+  "artifacts/shots/4-activity.jpg": {
+   "sha256": "dc0d6ab2cb945ad2e9a94f4a940216bfb5b801bf5da9cc3002df838dc8cb924e",
+   "size": 18639
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c8f948df5b5923a96ede0399acd69950aab904d7bbb8998692df10e7254b90a9",
+   "size": 130
+  },
+  "logs/dk21-down.txt": {
+   "sha256": "0f08a5134206f4767fb329f91457a7c393ba9cf6e6f4c5753a8ea7d956691cdf",
+   "size": 19279
+  },
+  "logs/dk21-logs.txt": {
+   "sha256": "20e364e910bc5060f707aca5e5e1fae546e1728345e2544007f154da01e03d14",
+   "size": 8896
+  },
+  "logs/dk21-setup.txt": {
+   "sha256": "9ea21e378633e66435b734705f57603c8ad24abb87e6e6beb91517a97013b93e",
+   "size": 26788
+  },
+  "logs/dk21-traffic.txt": {
+   "sha256": "1ded3a4c8675d002b6233826b34ac8726a35c03c9cf740325e3c22ea6db4607a",
+   "size": 663
+  },
+  "projects/input/dk21-build.cmd": {
+   "sha256": "c8bb13c49cb048bba590dbf23da0057ff2888bc73ac55c601ff5590921a906f5",
+   "size": 1499
+  },
+  "projects/input/dk21-down.cmd": {
+   "sha256": "1eba42f43fce3e7705fccb2039e8dab5b133ff54b42d402947faf519d702a80f",
+   "size": 294
+  },
+  "projects/input/dk21-run.cmd": {
+   "sha256": "b1e671eff472b7831e5392b4163321f0c71fc06f82ed7f9491eb01ecf2e5e9bd",
+   "size": 875
+  },
+  "projects/input/dk21-traffic.sh": {
+   "sha256": "76777be6958992804de238ea67a61daee14ace21c07dcedf2dc95583b24a508b",
+   "size": 1468
+  },
+  "results/summary.txt": {
+   "sha256": "a79ce6e7332286a01d4833a18c9d0052e47e26d69933279c10fd3c443e15be2a",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "974240b287bb13b78c161b2d1bc2d331b979a6be26f1b20e0f6e721b18b109e9",
+  "run_id": "2026-11-17_085719Z_desktop_4a3de49"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#546, #554",
+  "collected_utc": "2026-11-17T08:57:19Z",
+  "commit": "4a3de497",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:57:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085719Z_desktop_4a3de49-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {
+   "logs/dk21-down.txt": {
+    "private-ip": 6
+   },
+   "logs/dk21-logs.txt": {
+    "private-ip": 6
+   },
+   "logs/dk21-setup.txt": {
+    "email": 2,
+    "private-ip": 2
+   },
+   "projects/input/dk21-run.cmd": {
+    "email": 1
+   }
+  },
+  "requested_by": "desktop thread, Pheonix's env visibility ask",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

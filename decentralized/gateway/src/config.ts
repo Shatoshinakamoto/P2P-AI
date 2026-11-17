@@ -100,7 +100,8 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
 /**
  * DGW_ACCOUNTS_* (off by default). Fails closed on anything outside the allowed values (CWE-20).
  * DGW_ACCOUNTS=off|on, DGW_ACCOUNTS_FILE (absolute path, required when on), DGW_ACCOUNTS_SIGNUP=closed|open,
- * DGW_ACCOUNTS_MAX 1-100000 (1000), DGW_ACCOUNTS_MONTHLY_CAP 0-10^12 or "none" (200000), DGW_ACCOUNTS_SESSION_HOURS 1-168 (12).
+ * DGW_ACCOUNTS_MAX 1-100000 (1000), DGW_ACCOUNTS_MONTHLY_CAP 0-10^12 or "none" (200000), DGW_ACCOUNTS_SESSION_HOURS 1-168 (12),
+ * DGW_ACCOUNTS_HASH=scrypt|pbkdf2 (scrypt; pbkdf2 for FIPS 140-3 deployments, NIST SP 800-132).
  */
 function accountsFromEnv(g: (k: string) => string): AccountsConfig | null {
   const on = (g("ACCOUNTS") || "off").toLowerCase();
@@ -112,6 +113,10 @@ function accountsFromEnv(g: (k: string) => string): AccountsConfig | null {
   const su = (g("ACCOUNTS_SIGNUP") || "closed").toLowerCase();
   if (su !== "closed" && su !== "open") throw new DConfigError("DGW_ACCOUNTS_SIGNUP must be closed or open");
   c.signup = su;
+  const hash = (g("ACCOUNTS_HASH") || "scrypt").toLowerCase();
+  // SECURITY: allow-list of the two password hashes; anything else stops start-up (CWE-20, CWE-916).
+  if (hash !== "scrypt" && hash !== "pbkdf2") throw new DConfigError("DGW_ACCOUNTS_HASH must be scrypt or pbkdf2");
+  c.hash = hash;
   const int = (k: string, def: number, lo: number, hi: number): number => {
     const v = g(k); if (!v) return def; const n = Number(v);
     if (!/^\d+$/.test(v) || n < lo || n > hi) throw new DConfigError(`DGW_${k} must be a whole number from ${lo} to ${hi}`);

@@ -83,3 +83,59 @@ fn edited_or_foreign_files_fail_closed() {
     .unwrap();
     assert_eq!(twice.values["name"], json!("new"));
 }
+
+/// Added 2026-11-17: the website, its admin e-mail and the Windows VM's settings come back from `.env`, so Set up
+/// again with Replace keeps them (before, the form fell back to "no website" and setup dropped it).
+#[test]
+fn website_and_windows_choices_come_back() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml:compose.website.yml:compose.windows.yml\nCOMPOSE_PROFILES=gateway,windows,windows-prepare\n\
+               P2P_NODE_SCALE=1\nWEBSITE_ADMIN_EMAIL=admin@example.org\nP2P_WINDOWS_VERSION=11\nP2P_WINDOWS_RAM_GB=12\n\
+               P2P_WINDOWS_CPUS=6\nP2P_WINDOWS_DISK_GB=96\nP2P_WINDOWS_TOOLKITS=git,pwsh\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.role, "both");
+    assert_eq!(c.values["website"], json!(true));
+    assert_eq!(c.values["website-admin-email"], json!("admin@example.org"));
+    assert_eq!(c.values["windows"], json!(true));
+    assert_eq!(c.values["windows-ram"], json!(12));
+    assert_eq!(c.values["windows-cpus"], json!(6));
+    assert_eq!(c.values["windows-disk"], json!(96));
+    assert_eq!(c.values["windows-git"], json!(true));
+    assert_eq!(c.values["windows-pwsh"], json!(true));
+    assert!(!c.values.contains_key("windows-python"));
+    assert!(
+        !c.values.contains_key("browser"),
+        "its overlay is not in COMPOSE_FILE"
+    );
+    let req = Request {
+        role: c.role.clone(),
+        values: c.values.clone(),
+        // The Windows VM opens something, so the person still confirms it in the form.
+        confirmed: ["windows".to_string()].into(),
+        ..Default::default()
+    };
+    let args = build_args(&cat, &req).unwrap();
+    assert!(args
+        .windows(2)
+        .any(|w| w == ["--website-admin-email", "admin@example.org"]));
+    assert!(args.contains(&"--website".to_string()));
+
+    // An e-mail without the website overlay is dropped (setup would refuse it), and so is a bad one, an out-of-range
+    // number and an unknown toolkit name (CWE-20).
+    let c = from_env(
+        &cat,
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nWEBSITE_ADMIN_EMAIL=admin@example.org\n\
+         P2P_WINDOWS_RAM_GB=12\nP2P_WINDOWS_TOOLKITS=git\n",
+    )
+    .unwrap();
+    assert!(c.values.is_empty(), "{:?}", c.values);
+    let c = from_env(
+        &cat,
+        "COMPOSE_FILE=compose.yml:compose.website.yml:compose.windows.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\n\
+         WEBSITE_ADMIN_EMAIL=not an email\nP2P_WINDOWS_RAM_GB=100000\nP2P_WINDOWS_CPUS=-1\nP2P_WINDOWS_TOOLKITS=$(id),evil\n",
+    )
+    .unwrap();
+    assert_eq!(c.values["website"], json!(true));
+    assert_eq!(c.values["windows"], json!(true));
+    assert_eq!(c.values.len(), 2, "{:?}", c.values);
+}

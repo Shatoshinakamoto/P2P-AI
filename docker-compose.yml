@@ -230,6 +230,10 @@ services:
       # sessions are bound to one key, project and access; read-only unless ?access=write by an
       # editor; membership re-checked on every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
       GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
+      # MCP exec sessions (Go gateway only; off by default; needs MCP_ENDPOINT and EXEC): sandbox tools
+      # for MCP clients. SECURITY: every call that runs code waits for an approval of the session's key,
+      # bound to its arguments' SHA-256 (OWASP LLM06; docs/features/remote-mcp-endpoint.md).
+      GATEWAY_MCP_EXEC: ${GATEWAY_MCP_EXEC:-false}
       # Context pool (Go gateway only; off by default): search and outline over a project's text
       # files. SECURITY: derived data is deleted with the project; viewers read, editors build
       # (NIST AC-3, SI-12; docs/features/context-pool.md).

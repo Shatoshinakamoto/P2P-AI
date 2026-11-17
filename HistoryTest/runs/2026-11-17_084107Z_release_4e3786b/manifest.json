@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "67d908c3b49644c7447b85120e5a1b26a9edf45433013734384bec325026ae7c",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "acf3b7935f8da95598369a6a86ce54ed66b01b53a7fa957eedc7e2c33e9b1090",
+   "size": 218
+  },
+  "environment.md": {
+   "sha256": "91aa3c9d0c1d31b38d730bbfb54d24fc042b59dbe79f60f5e78d54035d140c72",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "08e4b6006defb2d01df4370992502fa2eaec8dc2d1cb102500aba79615e830c6",
+   "size": 2128
+  },
+  "results/summary.txt": {
+   "sha256": "cdefe611c922d76ba69facb8e64ffb00c877d24cc0ec39a55d91ddc340635e0e",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "53004ddfbf64ea505ad8be62cdc1194761196efb2bd9521d942c89a84bcfd55a",
+  "run_id": "2026-11-17_084055Z_node-manager_4e3786b"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e3786ba0f926b6863db7b9dcc2614630121bc24",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:41:07Z",
+  "dirty": false,
+  "duration_s": 2.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_084107Z_release_4e3786b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish housekeeping and leftover work",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py and setup image tests after the deprecation lines",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

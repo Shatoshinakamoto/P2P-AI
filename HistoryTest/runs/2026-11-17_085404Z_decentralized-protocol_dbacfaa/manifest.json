@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c2e0567305e32f0ff7c4fbb37f1d3a6cb25866837d041ac3b4072f13c911e9c",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "22f2b4486cf20a144c1128aa9d06fdf554a950db9a2b579fbb97b1074c8207b4",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "a9aa05d5d204941e0cb464c94354b544988ba51b32b86f304e884a6b44f34885",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "e8a6f73da1ab09673aa7bb8a9389ea2570b0f339f623b65063e1bbd684ef2761",
+   "size": 3315
+  },
+  "results/summary.txt": {
+   "sha256": "3fd83fd3665bb928d2d6c08617f9a3ef1ff3f0d894d3dff03d16e778e9648633",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1472c97551016cd1340585904c5b938c2c2d17f592d7d3a839dabb11e07de34",
+  "run_id": "2026-11-17_084329Z_tandemforge_45b0c36"
+ },
+ "run": {
+  "area": "decentralized-protocol",
+  "branch_or_pr": "claude/project-thread-1x3ij1",
+  "collected_utc": "",
+  "commit": "dbacfaadf5286d3b268a2361cb7e3cd3911af763",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T08:54:04Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_085404Z_decentralized-protocol_dbacfaa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Sweep open security to-dos",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Protocol library tests with the connect-time address check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
