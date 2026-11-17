@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e557c7b6311fb178c62103195e0a21233a88c7b9e9b60f1d8bdf0eadee4d4cf6",
+   "size": 2118
+  },
+  "artifacts/ui-shots/01-local-only.png": {
+   "sha256": "412c7b5f6462373c238ade89d6d29d5fb9b7c2108da51cc35ff86e45bd90da33",
+   "size": 205420
+  },
+  "artifacts/ui-shots/02-ready.png": {
+   "sha256": "b7e5156692a957f9f7ca259e9b5a9d6d9df4836096b50a42b685f79123944708",
+   "size": 157993
+  },
+  "artifacts/ui-shots/03-done.png": {
+   "sha256": "640bf1fac648788e56be9d209fa462d7bbb7f45bb583a3fc8f618aeb3f53e9a0",
+   "size": 165943
+  },
+  "artifacts/ui-shots/04-running.png": {
+   "sha256": "836e5f679e265067aa8e404527ef38cdfbc484a66f2737420e5807ec77132c9a",
+   "size": 167882
+  },
+  "artifacts/ui-shots/05-stopped.png": {
+   "sha256": "dd0878856949d4acfd852ccfc6e980b397865a8fbd743d1d412f273b406d9a81",
+   "size": 169995
+  },
+  "command.txt": {
+   "sha256": "309b36b3de633fca078b02ceda7f97e490fdc9c4534339211cf971637e14b96e",
+   "size": 357
+  },
+  "environment.md": {
+   "sha256": "5a94eb5c7b9f7c4a5729e43fb1d0a99a981cca154ac881e8b20c566fdb9e8761",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "2bf52786639400e7504f4c1fd4b8d956dc77bc97c6e6f2d1ae989c2fcf7133e7",
+   "size": 2541
+  },
+  "results/summary.txt": {
+   "sha256": "b31c54bbad7fff64f86cd604c55265a263e8c7315cd516727f822954b6f011ee",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dbbf7e9123a20821a8cc6429b10c561aff5abfbdcc30b7b23445f848013a6842",
+  "run_id": "2026-11-17_080329Z_reach_d220965"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "73a7764",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:21:58Z",
+  "dirty": false,
+  "duration_s": 26.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_082158Z_tandemforge_73a7764",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway panel clicked through in Chromium on a real Go gateway, node and sandbox, with Stop",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

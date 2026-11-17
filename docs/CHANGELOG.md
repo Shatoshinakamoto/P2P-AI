@@ -1,3 +1,14 @@
+## 2026-11-17 - TandemForge gateway missions: Stop, and the panel checked in a browser
+
+### Added
+- `scripts/tandemforge_gateway_mission_e2e.py --ui [--shots DIR]`: TandemForge's backend serves its built UI with a per-launch token, and the new `scripts/tandemforge_gateway_mission_ui.mjs` clicks through the mission's gateway panel in Chromium on the real Go gateway, Go node and sandbox runner, including Stop ([command](commands/tandemforge-gateway-mission-e2e.md)).
+
+### Changed
+- The e2e script hands the gateway key to its TandemForge child through an owner-only file instead of argv (`--client WORK URL KEY_FILE`).
+
+### Tests
+- Cloud, real stack with the browser: 36 of 36 ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). The first browser run failed and found a TandemForge Stop gap, fixed in TandemForge `2a94c32` ([run](../HistoryTest/runs/2026-11-17_082158Z_tandemforge_73a7764/RUN.md)). TandemForge suite 911 passed, 6 skipped ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)).
+
 ## 2026-11-17 - Rendezvous for hole punching, beside the relays (ADR-026 phase 3b)
 
 Pheonix's choice of 2026-11-17 ("Both so there is fallbacks here"): relays keep carrying the punch signaling, and an HTTPS rendezvous is a second path, or the only one where no relay is set. Specification: [features/reach-rendezvous.md](features/reach-rendezvous.md).

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a5dadd9c06010ebf647efbbfb92a7da6775d39a03dafdf35073a0511467750a",
+   "size": 1843
+  },
+  "artifacts/ui-shots/01-local-only.png": {
+   "sha256": "283bd09db73016ad9d2eac431538cab8b0530e097f0fe6053a7e35486d5e3307",
+   "size": 205449
+  },
+  "artifacts/ui-shots/02-ready.png": {
+   "sha256": "b8c6b1799063b979c4dd108727a08d832ef5c40e77119613a39437477b22004d",
+   "size": 157943
+  },
+  "artifacts/ui-shots/03-done.png": {
+   "sha256": "9c1f572a7b4bfa973f5926efa96b9dccfb043a61aee1780c0fc1490749f659a0",
+   "size": 166433
+  },
+  "artifacts/ui-shots/04-running.png": {
+   "sha256": "51cb5851e4911312a57fd8bb0d0b4136236a559944bd776e9503604f73d357d5",
+   "size": 167178
+  },
+  "artifacts/ui-shots/05-stopped.png": {
+   "sha256": "23a0a76f97089f9ada3a7f81e89a3f35a49e710522b4cd6124e500a827f6a1d8",
+   "size": 165912
+  },
+  "command.txt": {
+   "sha256": "309b36b3de633fca078b02ceda7f97e490fdc9c4534339211cf971637e14b96e",
+   "size": 357
+  },
+  "environment.md": {
+   "sha256": "5434f2889edb1acf1b4903bc98e1f4177954a23e1a95b4c8c3d17cd1660a4999",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "8488186363bfe6e7d9e54477668100d83e2e8eb3a4b42d2c364e4603b7a3e831",
+   "size": 2586
+  },
+  "results/summary.txt": {
+   "sha256": "ebeb78d90de0d798bf6d35f92b27a6f59f1b73bae703c0bb122c40eaa6ce6cc3",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3a64ef631c482c406ce4ba2b0e488575fc5a57516eb614267505e609a59b556",
+  "run_id": "2026-11-17_082735Z_tandemforge_2a94c32"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2a94c32",
+  "count_unit": "",
+  "date_utc": "2026-11-17T08:28:47Z",
+  "dirty": false,
+  "duration_s": 26.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d4755dc3",
+  "id": "2026-11-17_082847Z_tandemforge_2a94c32",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway panel in Chromium plus client checks, after moving the key out of argv",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

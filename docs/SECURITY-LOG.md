@@ -1,3 +1,14 @@
+## 2026-11-17 — TandemForge gateway missions: Stop cancels the gateway run; e2e key out of argv
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-214, CWE-400, CWE-532; NIST AC-12, SC-5.
+- **Severity:** not scored (no released vulnerability; the argv case was a loopback throw-away key in a developer script).
+- **Affected:** TandemForge `p2pai_missions.py`, `api/gateway_mission_routes.py`, `MissionGatewayPanel.tsx` (client side of ADR-028); P2P-AI `scripts/tandemforge_gateway_mission_e2e.py`, `scripts/tandemforge_gateway_mission_ui.mjs`.
+- **What changed:**
+  - TandemForge's Stop for a running gateway step cancels the task and also cancels the agent run on the gateway, so the volunteer node stops working on the copy and no further tool call is approved. A Stop that lands while the run is being started still learns the run's id and cancels it, so no run is left working unattended. The cancel waits at most 10 s, and nothing from a stopped run is proposed.
+  - The e2e script no longer puts the gateway key in a child's argv, where other local users could read it through the process list. The key goes through an owner-only file; the browser script gets the TandemForge token the same way.
+- **Why it is secure now:** a stopped step ends on both sides (fail closed, NIST AC-12 style). The cancel is time-bounded (CWE-400). Secrets stay out of argv (CWE-214) and out of output (CWE-532).
+- **Verification:** browser click-through on the real stack, 36 of 36, including "the run is cancelled on the gateway too" ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). TandemForge unit tests cover Stop before the run, during the start, during the run and with a dead gateway; the suite passed with 911 tests ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)). Semgrep found the argv key ([run](../HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md)); after the fix, one accepted false positive remains ([run](../HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md)).
+
 ## 2026-11-17 — HTTPS rendezvous for hole-punch signaling (ADR-026 phase 3b)
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-208, CWE-290, CWE-294, CWE-295, CWE-319, CWE-345, CWE-347, CWE-400, CWE-406, CWE-532, CWE-639, CWE-770, CWE-918; NIST IA-3, SC-5, SC-8, SC-13, CM-6.
