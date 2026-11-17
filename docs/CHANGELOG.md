@@ -1,7 +1,7 @@
 ## 2026-11-17 - Admin GUI PC pass, first real-model load runs, 24 h soak started
 
 ### Added
-- `scripts/admin_replicas_e2e.py` and `scripts/admin_phone_check.mjs`: sections B-D of the admin GUI PC checklist on real binaries: two Go gateways on a real Redis (shared audit, usage history and job list, Redis outage fallback, history file reload), the admin allow-list on the Go and Rust gateways, and the admin page at 390 px in a real browser ([command](commands/admin-replicas-e2e.md)).
+- `scripts/admin_replicas_e2e.py` and `scripts/admin_phone_check.mjs`: sections B-D of the admin GUI PC checklist on real binaries: two Go gateways on a real Redis (shared audit, usage history and job list, Redis outage fallback, history file reload), the admin allow-list on the Go gateway, and the admin page at 390 px in a real browser (the `--rust` and `--python` checks were dropped when this merged after ADR-031; [run](../HistoryTest/runs/2026-11-17_183016Z_admin-gui_d07970b/RUN.md)) ([command](commands/admin-replicas-e2e.md)).
 - `scripts/load-soak.sh --real-model MODEL` with the TEST ONLY overlay `deploy/compose.load-real.yml`: both test nodes serve a model of the host's Ollama through ollama-guard ([command](commands/load-test.md), [configuration](configuration/compose-load.md#real-model-overlay)).
 
 ### Tests

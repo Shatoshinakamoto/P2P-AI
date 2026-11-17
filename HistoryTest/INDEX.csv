@@ -1178,3 +1178,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_135504Z_accounts_a5688df,2026-11-17T13:55:04Z,accounts,a5688df,claude/project-thread-xj1lbo,cloud container,pass,1,0,0,"Account service unit tests (Linux, race) after the Windows temp-file fix"
 2026-11-17_135512Z_accounts_a5688df,2026-11-17T13:55:12Z,accounts,a5688df,claude/project-thread-xj1lbo,cloud container,pass,,,,Windows cross-check: go vet and test build of internal/accounts and cmd/p2p-accounts
 2026-11-17_135513Z_gateway_a5688df,2026-11-17T13:55:13Z,gateway,a5688df,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,Go module full suite after the Windows temp-file fix
+2026-11-17_183016Z_admin-gui_d07970b,2026-11-17T18:30:16Z,admin-gui,d07970b,PR #586 merged with main,cloud container,pass,,,,Admin GUI B/C/D after merging main into PR 586

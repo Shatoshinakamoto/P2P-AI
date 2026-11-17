@@ -1,0 +1,11 @@
+id: 2026-11-17_183016Z_admin-gui_d07970b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 58.9
+commit: d07970b6e7d109615773bf46db9ba819d94db976
+machine: cloud
