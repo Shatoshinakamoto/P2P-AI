@@ -6,9 +6,11 @@
  * key, cuts every string and caps every list. Node names, member labels and mission goals are other people's text;
  * they are rendered as React text only (CWE-79). What the operator types here (a model name, a trust level, proposed
  * settings) is checked again in Rust before anything is sent (CWE-20).
- * Security: read-only pages. The two POST calls are dry runs: the scheduler explanation reserves nothing and the
- * settings check saves nothing. Secret settings cannot be typed into the check; Rust refuses them by the gateway's own
- * schema (CWE-522). Automatic refresh is opt-in, 5 s apart, and stops when the page closes (CWE-400).
+ * Security: read-only pages, with one exception. The scheduler explanation and the settings check are dry runs that
+ * reserve and save nothing. "Save to this setup" writes the setup folder's gateway-settings.env, and only after the
+ * gateway accepts the whole merged set; Rust refuses secret, Compose-managed and unsafe values (CWE-522, CWE-693, CWE-74)
+ * and writes the file atomically (CWE-367). Nothing changes on the running gateway until the operator presses Start.
+ * Automatic refresh is opt-in, 5 s apart, and stops when the page closes (CWE-400).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts, view.ts and the shared helpers of Gateway.tsx.
  */
 import { useMemo, useState, type ReactNode } from "react";
@@ -294,6 +296,10 @@ export function GatewaySettingsPage() {
   const [group, setGroup] = useState("");
   const [text, setText] = useState("");
   const [check, setCheck] = useState<ipc.Check | null>(null);
+  const [savedMsg, setSavedMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  // The saved file is read from the setup folder, not the gateway, so it shows even while the gateway is stopped.
+  const saved = useRead(ipc.gatewaySavedSettings);
   const groups = useMemo(() => [...new Set((st?.settings ?? []).map((s) => s.group))].sort(), [st]);
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
   const needle = q.trim().toLowerCase();
@@ -311,14 +317,33 @@ export function GatewaySettingsPage() {
 
   async function run() {
     setCheck(null);
+    setSavedMsg("");
     const r = await ipc.checkSettings(dir, pairs());
     if (!r.ok) { app.fail(r.error); return; }
     setCheck(r.value);
   }
 
+  /**
+   * Saves `changes` (an empty value removes a setting). Rust merges them with the saved file, the gateway checks the
+   * merged set, and the file is written only when it passes.
+   */
+  async function save(changes: [string, string][]) {
+    setBusy(true);
+    setCheck(null);
+    setSavedMsg("");
+    const r = await ipc.saveGatewaySettings(dir, changes);
+    setBusy(false);
+    if (!r.ok) { app.fail(r.error); return; }
+    setCheck(r.value.check);
+    if (r.value.saved) {
+      setSavedMsg("Saved to this setup. Press Start on Home to apply it.");
+      void saved.load();
+    }
+  }
+
   return (
     <>
-      <Panel title="Check a change" note="Type settings as NAME=value, one per line, and the gateway runs its own start-up rules on them. Nothing is saved. Secrets are set in Setup and cannot be typed here.">
+      <Panel title="Check a change" note="Type settings as NAME=value, one per line, and the gateway runs its own start-up rules on them. Check saves nothing. Save to this setup keeps them in this setup's gateway-settings.env when they pass; an empty value (NAME=) removes a saved one. Secrets are set in Setup and cannot be typed here.">
         <textarea
           aria-label="Settings to check" rows={4} maxLength={20000} spellCheck={false} value={text}
           placeholder={"IP_RATE_RPS=30\nMAX_CONCURRENT_PER_KEY=4"}
@@ -326,12 +351,41 @@ export function GatewaySettingsPage() {
           className="w-full rounded-lg border border-line bg-well p-3 font-mono text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" disabled={!text.trim()} onClick={() => void run()}>Check</Button>
+          <Button variant="primary" disabled={!text.trim() || busy} onClick={() => void run()}>Check</Button>
+          <Button disabled={!text.trim() || busy} onClick={() => void save(pairs())}>Save to this setup</Button>
           {check && (check.valid
             ? <Badge round tone="ok">These settings pass the gateway's rules</Badge>
             : <Badge round tone="err">{check.error || "These settings do not pass"}</Badge>)}
           {check?.note && <span className="text-xs text-muted">{check.note}</span>}
+          {savedMsg && <span className="text-xs font-medium text-ok">{savedMsg}</span>}
         </div>
+      </Panel>
+      <Panel
+        title="Saved in this setup"
+        note="These settings are in this setup's gateway-settings.env and apply each time the gateway starts. Settings that compose.yml sets itself always win, so they cannot be saved here."
+        actions={<Button onClick={() => void saved.load()}>Refresh</Button>}
+      >
+        {saved.value && (saved.value.values.length === 0
+          ? <p className="m-0 text-[13px] text-muted">Nothing saved yet; the gateway uses its defaults and what Setup chose.</p>
+          : (
+            <Table min={560} head={["Setting", "Saved value", ""]}>
+              {saved.value.values.map(([k, v]) => (
+                <tr key={k} className="border-t border-line">
+                  <td className={`${TD} font-mono text-xs`}>{k}</td>
+                  <td className={`${TD} max-w-[320px] break-all font-mono text-xs`}>{v}</td>
+                  <td className={`${TD} text-right`}>
+                    <Button disabled={busy} aria-label={`Remove ${k}`} onClick={() => void save([[k, ""]])}>Remove</Button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          ))}
+        {saved.value && saved.value.managed.length > 0 && (
+          <details className="text-[13px]">
+            <summary className="cursor-pointer text-muted">{saved.value.managed.length} settings compose.yml sets itself</summary>
+            <p className="mb-0 mt-2 break-words font-mono text-xs text-muted">{saved.value.managed.join(", ")}</p>
+          </details>
+        )}
       </Panel>
       <Panel
         title="Every setting"

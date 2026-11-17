@@ -55,6 +55,8 @@ function mock(optionsText) {
       { id: "k-admin", name: "admin", role: "admin", monthly_cap: null, min_trust: "private", total_tokens: 0, requests: 0 },
       { id: "k-team-01", name: "alice", role: "user", monthly_cap: 5000000, min_trust: "trusted", total_tokens: 1240, requests: 3 },
     ],
+    // Saved gateway settings (gateway-settings.env); the value is hostile text that must stay text.
+    saved: [["GATEWAY_ROUTING_MODE", "<b>fast</b>"]],
   };
   window.__calls = calls;
   window.__TAURI_INTERNALS__ = {
@@ -129,6 +131,17 @@ function mock(optionsText) {
         case "check_settings": return args.pairs.some(([, v]) => v === "-1")
           ? { valid: false, key: "GATEWAY_IP_RATE_RPS", error: "GATEWAY_IP_RATE_RPS must be at least 0", note: "" }
           : { valid: true, key: "", error: "", note: "" };
+        case "gateway_saved_settings": return { values: state.saved, managed: ["GATEWAY_P2P_ONLY", "GATEWAY_TLS_CERT"] };
+        case "save_gateway_settings": {
+          if (args.pairs.some(([, v]) => v === "-1")) return { saved: false, check: { valid: false, key: "GATEWAY_IP_RATE_RPS", error: "GATEWAY_IP_RATE_RPS must be at least 0", note: "" }, values: state.saved };
+          for (const [k0, v] of args.pairs) {
+            const k = k0.startsWith("GATEWAY_") ? k0 : `GATEWAY_${k0}`;
+            state.saved = state.saved.filter(([x]) => x !== k);
+            if (v) state.saved.push([k, v]);
+          }
+          state.saved.sort();
+          return { saved: true, check: { valid: true, key: "", error: "", note: "" }, values: state.saved };
+        }
         case "issue_join": return { gateway_id: "volunteer-gw", gateway_url: "https://gw.example.org:8090", expires: "2026-11-17T16:00:00Z", path: args.path };
         case "nodes": return { approval_required: true, nodes: state.nodes };
         case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
@@ -334,6 +347,22 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("These settings pass the gateway's rules").waitFor();
     const ck = (await calls()).filter((x) => x.cmd === "check_settings").at(-1);
     assert.deepEqual(ck.args.pairs, [["IP_RATE_RPS", "30"]], "comments skipped, NAME=value split");
+    // Saved settings: the list, hostile text as text, a refused save, a good save, then a removal.
+    await page.getByRole("cell", { name: "<b>fast</b>", exact: true }).waitFor();
+    assert.equal(await page.locator("main b").count(), 0, "a saved value is text, not markup");
+    await page.getByText("2 settings compose.yml sets itself").waitFor();
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=-1");
+    await page.getByRole("button", { name: "Save to this setup" }).click();
+    await page.getByText("GATEWAY_IP_RATE_RPS must be at least 0").waitFor();
+    assert.equal(await page.getByRole("cell", { name: "GATEWAY_IP_RATE_RPS" }).count(), 0, "a refused save keeps the list");
+    await page.getByLabel("Settings to check").fill("IP_RATE_RPS=30");
+    await page.getByRole("button", { name: "Save to this setup" }).click();
+    await page.getByText("Saved to this setup. Press Start on Home to apply it.").waitFor();
+    await page.getByRole("cell", { name: "GATEWAY_IP_RATE_RPS", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Remove GATEWAY_ROUTING_MODE" }).click();
+    await page.getByRole("cell", { name: "<b>fast</b>", exact: true }).waitFor({ state: "detached" });
+    const sv = (await calls()).filter((x) => x.cmd === "save_gateway_settings").at(-1);
+    assert.deepEqual(sv.args.pairs, [["GATEWAY_ROUTING_MODE", ""]], "Remove saves an empty value");
     if (scheme === "light") await page.screenshot({ path: join(shots, "gwsettings-light.png"), fullPage: true });
   });
   await check(`${scheme}: Containers and logs: table, log filter, script text stays text (R2)`, async () => {

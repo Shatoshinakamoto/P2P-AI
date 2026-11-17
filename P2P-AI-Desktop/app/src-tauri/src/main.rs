@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these twenty-nine commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -35,8 +35,8 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, current, host, insight, issue, keys, observe, Admin, Attached, Catalog, Current,
-    JoinFile, KeyRow, Request,
+    build_args, current, gwsettings, host, insight, issue, keys, observe, Admin, Attached, Catalog,
+    Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -786,6 +786,35 @@ async fn check_settings(
     .map_err(|_| "the settings check stopped unexpectedly".to_string())?
 }
 
+/// This setup's saved gateway settings (`gateway-settings.env`) and the names `compose.yml` sets itself
+/// (Gateway settings page). Reads two files in the setup folder; asks the gateway nothing.
+#[tauri::command]
+async fn gateway_saved_settings(dir: String) -> Result<gwsettings::Saved, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || gwsettings::read(&d).map_err(|e| e.to_string()))
+        .await
+        .map_err(|_| "reading the saved settings stopped unexpectedly".to_string())?
+}
+
+/// Saves checked settings to this setup's `gateway-settings.env` (an empty value removes one). The gateway checks the
+/// whole merged set first; nothing is written unless it passes. Applies on the next Start.
+/// SECURITY: names allow-listed, unsafe values refused, Compose-managed and secret names refused, atomic write, all in
+/// the core (CWE-20, CWE-74, CWE-522, CWE-693, CWE-367).
+#[tauri::command]
+async fn save_gateway_settings(
+    dir: String,
+    pairs: Vec<(String, String)>,
+) -> Result<gwsettings::SaveResult, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| gwsettings::save(&a, &d, &pairs))
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "saving the settings stopped unexpectedly".to_string())?
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -812,6 +841,8 @@ fn main() {
             gateway_tools,
             gateway_models,
             gateway_agent_runs,
+            gateway_saved_settings,
+            save_gateway_settings,
             gateway_missions,
             gateway_experimental,
             gateway_federation,

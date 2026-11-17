@@ -196,6 +196,17 @@ export interface Check { valid: boolean; key: string; error: string; note: strin
 /** Runs the gateway's own rules on proposed settings; saves nothing. Secrets are refused in Rust. */
 export const checkSettings = (dir: string, pairs: [string, string][]) => call<Check>("check_settings", { dir, pairs });
 
+/** This setup's saved gateway settings, and the names compose.yml sets itself (those cannot be saved). */
+export interface SavedSettings { values: [string, string][]; managed: string[] }
+export const gatewaySavedSettings = (dir: string) => call<SavedSettings>("gateway_saved_settings", { dir });
+export interface SaveResult { saved: boolean; check: Check; values: [string, string][] }
+/**
+ * Saves checked settings to this setup's gateway-settings.env (an empty value removes one); they apply on the next Start.
+ * Security: the gateway checks the merged set first, and Rust refuses secret, Compose-managed and unsafe values.
+ */
+export const saveGatewaySettings = (dir: string, pairs: [string, string][]) =>
+  call<SaveResult>("save_gateway_settings", { dir, pairs });
+
 /**
  * Runs setup; `onLine` gets each output line while it runs (already masked and bounded in Rust).
  * Security: the lines are shown as React text only (CWE-79); the view keeps a bounded number (CWE-400).
