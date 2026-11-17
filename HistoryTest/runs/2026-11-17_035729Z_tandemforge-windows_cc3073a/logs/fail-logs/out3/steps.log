@@ -1,0 +1,4 @@
+22:59:43 diag
+23:00:01 diag rc=0
+23:00:01 pytest
+23:00:04 pytest rc=1

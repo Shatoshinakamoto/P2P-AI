@@ -1,3 +1,15 @@
+## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
+
+Changes are in the TandemForge repository (commit `c8e6cf2`); this repository gets the test evidence and docs.
+
+### Fixed
+- TandemForge's Windows host runner could not start any sandboxed program (missing `LOCALAPPDATA`, and a hidden
+  console the no-child-process policy refuses); jobs now start detached with `LOCALAPPDATA` set.
+- The AppContainer's own folder (a job's `TEMP` on Windows) is emptied after each job and session.
+
+### Security
+- SECURITY-LOG 2026-11-17 (TandemForge Windows sandbox start fixes and shared temp folder).
+
 ## 2026-11-17 - TandemForge process sessions (ADR-028 phase 5a)
 
 Changes are in the TandemForge repository (commit `06bc376`); this repository gets the test evidence and docs.

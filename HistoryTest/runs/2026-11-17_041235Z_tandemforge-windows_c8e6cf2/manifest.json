@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f3632b7cd13cba2c9aee07004def82de4e63def4508e616284ba19dfb5b20ec1",
+   "size": 3682
+  },
+  "artifacts/pass-scripts/wincheck_tf8.py": {
+   "sha256": "6ed5d78549065cbb4c70aab4a77eb8c79a3568cbfcca1ff58c6af0b5b0016031",
+   "size": 4210
+  },
+  "artifacts/pass-scripts/wincheck_tf9.py": {
+   "sha256": "d3cc5c38a7403d62b717883e565483822486de7aafc581d61319872c94b601e5",
+   "size": 4527
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "43a2e6192610d1e03a527ca7ea46edd8a43feae6bd847117bbeb44367bfd6a68",
+   "size": 201
+  },
+  "logs/pass-logs/out8/clean.txt": {
+   "sha256": "c6da862d5c3425f1c9d72d5dba040027a836c65e8b475cbdbe8b38b147043de3",
+   "size": 9
+  },
+  "logs/pass-logs/out8/envdiag.txt": {
+   "sha256": "8a255ea986399b6af18ce10276d8316d6ef5aea84a10799cb19746b06b7deaab",
+   "size": 126
+  },
+  "logs/pass-logs/out8/pytest.log": {
+   "sha256": "e28a676b757ee60ac17661a5487058492f010594728c9a268084894c2f96abe5",
+   "size": 25340
+  },
+  "logs/pass-logs/out8/selftest.txt": {
+   "sha256": "4595c1a3ecc9694607e7533c324f2613b0b4e4790a05f2e77de4cc747f4b89f3",
+   "size": 350
+  },
+  "logs/pass-logs/out8/steps.log": {
+   "sha256": "722b0c68ac1d09284566f5c722acf15031d97c0dd90439ab660cde8156063b6f",
+   "size": 141
+  },
+  "logs/pass-logs/out9/clean.txt": {
+   "sha256": "c6da862d5c3425f1c9d72d5dba040027a836c65e8b475cbdbe8b38b147043de3",
+   "size": 9
+  },
+  "logs/pass-logs/out9/envdiag.txt": {
+   "sha256": "41eba6c995118f436da5924762042a400656b017ed4d063c8575f2149a3a0286",
+   "size": 200
+  },
+  "logs/pass-logs/out9/pytest.log": {
+   "sha256": "8773072906bb4c0aaa0161ef15c97b5e0f781fdeef3095a0043d5386bcd01a56",
+   "size": 726
+  },
+  "logs/pass-logs/out9/selftest.txt": {
+   "sha256": "4595c1a3ecc9694607e7533c324f2613b0b4e4790a05f2e77de4cc747f4b89f3",
+   "size": 350
+  },
+  "logs/pass-logs/out9/steps.log": {
+   "sha256": "86b79bc1a55d8e9e8cf5faaf9eaab9401356db1e037cd36ae7269e500e206f36",
+   "size": 141
+  },
+  "results/summary.txt": {
+   "sha256": "e48a0978f764e8df253bf23f024b536e66b322fe3d683cab2fabab764f2ef984",
+   "size": 344
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ceea04a3233963e23eefeafee1e8834941a090a8ca323c145463950d37249af",
+  "run_id": "2026-11-17_035729Z_tandemforge-windows_cc3073a"
+ },
+ "run": {
+  "area": "tandemforge-windows",
+  "branch_or_pr": "TandemForge claude/project-thread-c44h2m (c8e6cf2)",
+  "collected_utc": "2026-11-17T04:21:11Z",
+  "commit": "c8e6cf2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:12:35Z",
+  "dirty": false,
+  "duration_s": 252.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_041235Z_tandemforge-windows_c8e6cf2",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 182,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Join P2P-AI as a node thread",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Windows sandbox on Windows 11 after the start fixes: self-test 11/11",
+  "verdict": "pass",
+  "verdict_reason": "Self-test 11/11 and all Windows and policy tests pass on Windows 11; the container-folder cleanup removes what a job wrote."
+ },
+ "schema": 1
+}

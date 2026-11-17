@@ -1,0 +1,6 @@
+22:57:29 extract tf-cc3073a.tar
+22:57:29 venv
+22:57:29 pytest
+22:57:31 pytest rc=4
+22:57:31 selftest
+22:57:49 selftest rc=0

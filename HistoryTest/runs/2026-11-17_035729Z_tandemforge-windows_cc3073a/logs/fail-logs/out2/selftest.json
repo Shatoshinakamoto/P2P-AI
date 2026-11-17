@@ -1,0 +1,67 @@
+{
+ "report": {
+  "ok": false,
+  "namespaces": false,
+  "landlock_abi": 0,
+  "checks": {
+   "write_workspace": false,
+   "read_workspace": false,
+   "write_outside": false,
+   "read_protected": false,
+   "list_protected": false,
+   "tcp_connect": false,
+   "exec_denied": false,
+   "signal_runner": false,
+   "app_container": false,
+   "memory_limit": false,
+   "kill_on_close": false
+  },
+  "reason": "the sandbox self-test failed: write_workspace, read_workspace, write_outside, read_protected"
+ },
+ "calls": [
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312', '/grant', '*S-1-15-2-<appcontainer-sid>:(OI)(CI)(RX)', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  },
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'D:\\\\p2p-ai-ci\\\\tfwin-1\\\\st\\\\selftest-zo_lnhw6\\\\ws', '/grant', '*S-1-15-2-<appcontainer-sid>:(OI)(CI)(R,W,D)', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  },
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'D:\\\\p2p-ai-ci\\\\tfwin-1\\\\w\\\\src\\\\tandemforge\\\\hostrun', '/grant', '*S-1-15-2-<appcontainer-sid>:(OI)(CI)(R)', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  },
+  {
+   "argv0": "['D:\\\\p2p-ai-ci\\\\tfwin-1\\\\venv\\\\Scripts\\\\python.exe', '-I', '-m', 'tandemforge.hostrun.confine', '{\"mode\": \"host-os\", \"cwd\": \"D:\\\\\\\\p2p-ai-ci\\\\\\\\tfwin-1\\\\\\\\st\\\\\\\\selftest-zo_lnhw6\\\\\\\\ws\", \"profile\": \"TandemForge.HostRun.de1f17dcb00d4c0941f70d26\", \"env\": {\"SystemRoot\": \"C:\\\\\\\\WINDOWS\", \"PATH\": \"C:\\\\\\\\WINDOWS\\\\\\\\System32\", \"TEMP\": \"D:\\\\\\\\p2p-ai-ci\\\\\\\\tfwin-1\\\\\\\\st\\\\\\\\selftest-zo_lnhw6\\\\\\\\ws\\\\\\\\.tmp\", \"TMP\": \"D:\\\\\\\\p2p-ai-ci\\\\\\\\tfwin-1\\\\\\\\st\\\\\\\\selftest-zo_lnhw6\\\\\\\\ws\\\\\\\\.tmp\"}, \"limits\": {\"as_mb\": 1024, \"cpu_s\": 20}, \"status_file\": \"D:\\\\\\\\p2p-ai-ci\\\\\\\\tfwin-1\\\\\\\\st\\\\\\\\selftest-zo_lnhw6\\\\\\\\status\"}', '--']",
+   "rc": 127,
+   "stdout": "",
+   "stderr": "tandemforge: the command could not be started\r\n"
+  },
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Programs\\\\Python\\\\Python312', '/remove:g', '*S-1-15-2-<appcontainer-sid>', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  },
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'D:\\\\p2p-ai-ci\\\\tfwin-1\\\\st\\\\selftest-zo_lnhw6\\\\ws', '/remove:g', '*S-1-15-2-<appcontainer-sid>', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  },
+  {
+   "argv0": "['C:\\\\WINDOWS\\\\System32\\\\icacls.exe', 'D:\\\\p2p-ai-ci\\\\tfwin-1\\\\w\\\\src\\\\tandemforge\\\\hostrun', '/remove:g', '*S-1-15-2-<appcontainer-sid>', '/q']",
+   "rc": 0,
+   "stdout": "Successfully processed 1 files; Failed processing 0 files\r\n",
+   "stderr": ""
+  }
+ ]
+}
+
+--stderr--

@@ -1,0 +1,5 @@
+RESULT {"rc": 3221225794, "rc_hex": "0xc0000142", "last_error": 0}
+
+--stderr--
+
+rc=0
