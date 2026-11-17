@@ -1,0 +1,6 @@
+PASS: gateway: both nodes attached, online and serving the model
+  10 requests in 77 s: 10 ok (p50 15.1 s, max 15.7 s), 0 retried no-capacity refusals, failed statuses none
+PASS: clients: every request answered 200 (10/10)
+PASS: gateway: no busy node was taken for gone (0 false departure line(s))
+PASS: gateway: both nodes online at every sample (77 samples, 0 offline)
+busy-heartbeat-e2e (go nodes, qwen2.5:0.5b): 4 passed, 0 failed

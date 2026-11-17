@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09b71c3c5ba7e9234250c05be5946d7f8ccfc41464aebfaefbf765a26c0307c7",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "cfa4fb17f4dfcf4adac85c0ad30502ee5c481947d69c5f19a0f1df891340defc",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c6ec36d0c18155ad053474a4d327ce02f73c7242964cb49b6b6a8c71015bf120",
+   "size": 1053
+  },
+  "results/summary.txt": {
+   "sha256": "86fae46dd8703ce6f7e3012e98e13e9447bcc1e7afd6a893263389d8efbb5334",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fffe19f3ec1d4312000fb1c5a993ebb36412c04ce9032478a8b6a335f0929f26",
+  "run_id": "2026-11-17_140835Z_gateway_75bd1b3"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "75bd1b3fd9c8413feebf7a42e1986231c8ec43b3",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T14:10:39Z",
+  "dirty": false,
+  "duration_s": 38.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_141039Z_node-go_75bd1b3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests with bounded Ollama status reads",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

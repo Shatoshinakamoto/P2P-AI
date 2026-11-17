@@ -12,6 +12,11 @@ vectors (see ComposeOllamaHandler.embed). The smoke reads that to prove the
 node closed its Ollama request after the gateway cancelled the job; the multi-node smoke
 (deploy/smoke_multi.py) reads the generation counts to tell which node served a request.
 
+Busy-model mode (added 2026-11-17, MOCK_OLLAMA_BUSY_S): every chat or generate request with text streams for that many
+seconds (ten chunks a second), and a GET /api/ps or /api/tags made while such a generation runs waits until no
+generation runs (at most the same number of seconds). That is what the first real-model load runs looked like from the
+node: status reads stalled while the model was busy, so heartbeats came late (scripts/busy_heartbeat_e2e.py --mock-busy).
+
 Inputs: HTTP requests from the node on the private compose network (port 11434, never published).
 Security: test-only, no secrets, no file or shell access. Request bodies are bounded by the shared
 handler's Content-Length read; the slow stream is bounded in time and stops at the first failed write.
@@ -75,6 +80,11 @@ class Mock:
         # nodes forward them in their completed event (NODE-SPEC 3.3), so a stack run fills the gateway's
         # node-reported latency histograms for attached nodes too. Fixed stand-in values, not measurements.
         self.timings = {"load_duration": 2_000_000, "prompt_eval_duration": 1_000_000, "eval_duration": 4_000_000}
+        # Busy-model mode (MOCK_OLLAMA_BUSY_S, see the module docstring): 0 = off. generating counts the busy streams
+        # running now; status reads wait on busy_cond while it is above 0.
+        self.busy_s = 0.0
+        self.generating = 0
+        self.busy_cond = threading.Condition()
 
 
 class ComposeOllamaHandler(OllamaHandler):
@@ -93,6 +103,13 @@ class ComposeOllamaHandler(OllamaHandler):
             with s.lock:
                 return self.reply({"slow_started": s.slow_started, "slow_aborted": s.slow_aborted,
                                    "generations": dict(s.generations)})
+        s = self.server.owner
+        if s.busy_s > 0 and self.path in ("/api/ps", "/api/tags"):
+            # Busy-model mode: a status read waits while a generation runs (bounded by busy_s, CWE-400).
+            end = time.monotonic() + s.busy_s
+            with s.busy_cond:
+                while s.generating > 0 and time.monotonic() < end:
+                    s.busy_cond.wait(max(0.0, end - time.monotonic()))
         return super().do_GET()
 
     def do_POST(self):
@@ -110,6 +127,8 @@ class ComposeOllamaHandler(OllamaHandler):
                     s.generations[b["model"]] += 1
         if SLOW_MARKER in text:
             return self.slow_stream(self.path == "/api/chat")
+        if text and self.server.owner.busy_s > 0 and self.path in ("/api/chat", "/api/generate"):
+            return self.busy_stream(self.path == "/api/chat")
         if self.path == "/api/embed":
             return self.embed(b)
         if self.path == "/api/show":
@@ -151,6 +170,35 @@ class ComposeOllamaHandler(OllamaHandler):
         dims = b.get("dimensions") if isinstance(b.get("dimensions"), int) and 3 <= b.get("dimensions") <= 4096 else 3
         vecs = [[float(len(str(x))), 0.5, -1.0] + [0.0] * (dims - 3) for x in inputs]
         return self.reply({"model": name, "embeddings": vecs, "prompt_eval_count": len(inputs)})
+
+    def busy_stream(self, chat):
+        """Busy-model mode: stream ten chunks a second for busy_s seconds, then the done chunk; status reads wait
+        meanwhile (do_GET). SECURITY: bounded in time (busy_s <= 120) and stops at the first failed write (CWE-400)."""
+        s = self.server.owner
+        with s.busy_cond:
+            s.generating += 1
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.end_headers()
+            n = max(1, int(s.busy_s * 10))
+            for i in range(n):
+                piece = f"{i + 1} "
+                chunk = {"message": {"role": "assistant", "content": piece}, "done": False} if chat else \
+                    {"response": piece, "done": False}
+                self.wfile.write(json.dumps(chunk).encode() + b"\n")
+                self.wfile.flush()
+                time.sleep(0.1)
+            done = {"done": True, "done_reason": "stop", "eval_count": n}
+            done.update(s.timings)
+            self.wfile.write(json.dumps(done).encode() + b"\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+        finally:
+            with s.busy_cond:
+                s.generating -= 1
+                s.busy_cond.notify_all()
 
     def slow_stream(self, chat):
         """Stream SLOW_CHUNKS chunks; count the stream as aborted if a write fails before the end."""
@@ -225,6 +273,13 @@ def main() -> int:
         print("MOCK_OLLAMA_HANG_S must be 0-120", file=sys.stderr)
         return 2
     srv.owner.hang = float(int(hang_text))
+    # MOCK_OLLAMA_BUSY_S (0-120, default 0 = off, added 2026-11-17): busy-model mode (module docstring).
+    # SECURITY: whole seconds in a closed range (CWE-20), so a stream or a waiting status read is bounded (CWE-400).
+    busy_text = os.environ.get("MOCK_OLLAMA_BUSY_S", "0")
+    if not busy_text.isdigit() or int(busy_text) > 120:
+        print("MOCK_OLLAMA_BUSY_S must be 0-120", file=sys.stderr)
+        return 2
+    srv.owner.busy_s = float(int(busy_text))
     srv.serve_forever()
     return 0
 

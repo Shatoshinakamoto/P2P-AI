@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "445abdfad1e677bade3c7ffb32c7ff20985dbe36bc50c4ef7410674c81b60e96",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "b49912c0e66e94f35cd83a33e20e5de3c838a3d849a5191733a58a8ec1ef1a91",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "a8457964e5d97aad3535463186ca5c432cb8d17110bf051a632bc777055c5d85",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "32aea4d305d13a638d366e20b2ffbd8b12ebdd723c9a3ab07100c1b3f6a81860",
+   "size": 440
+  },
+  "results/summary.txt": {
+   "sha256": "7a00a6278fdfed59d829ed0201b1482be6b560879b7dff9bcc1f04e8da6a4265",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "296a37e000de0e950f67df0465eae244b9ec326f59b67f8e5c45c6b135e488fc",
+  "run_id": "2026-11-17_183654Z_busy-heartbeat_f036dc6"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "PR #592 merged with main",
+  "collected_utc": "",
+  "commit": "f036dc68055bd4318cd200ac529761e6357524ad",
+  "count_unit": "",
+  "date_utc": "2026-11-17T18:38:04Z",
+  "dirty": false,
+  "duration_s": 42.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_183804Z_busy-heartbeat_f036dc6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Busy-model mock e2e, Python nodes, after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

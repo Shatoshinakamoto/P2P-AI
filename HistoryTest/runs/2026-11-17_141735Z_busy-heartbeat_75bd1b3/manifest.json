@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1236862895272e6bc31b0d0989aa9d4288adb079cc619dd6bc47adce76e0a12",
+   "size": 1803
+  },
+  "command.txt": {
+   "sha256": "5aedef82db044836cd644553221a5c4bd4a228f9f4953306967e9390296c5855",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "683db2751ad5ea76524c3fde9f59e3b5f13c72369a9ca40f24e646b9aa555b2f",
+   "size": 251
+  },
+  "logs/output.log": {
+   "sha256": "d062ac7e4bde828d922d65afcfbad6df1884fea266684a15c4d1ab887d8db3e7",
+   "size": 448
+  },
+  "results/summary.txt": {
+   "sha256": "d4c76bd3761284b1dea7bd82c51c2d142c3477432f283bea3b5fc84e878c3509",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d6c9132cd1c6774ffe52be4e54d5e982b331488450a33979ba899d0f1e2d07df",
+  "run_id": "2026-11-17_141645Z_busy-heartbeat_75bd1b3"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "75bd1b3fd9c8413feebf7a42e1986231c8ec43b3",
+  "count_unit": "",
+  "date_utc": "2026-11-17T14:17:35Z",
+  "dirty": false,
+  "duration_s": 2110.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_141735Z_busy-heartbeat_75bd1b3",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "AFTER the fix: python nodes, real Ollama qwen2.5:0.5b on CPU",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

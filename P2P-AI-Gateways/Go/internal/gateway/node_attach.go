@@ -243,6 +243,9 @@ type attachPending struct {
 type attachJob struct {
 	events   chan Map
 	overflow atomic.Bool
+	// acked is set once the node acknowledged the run_inference command (its command_result said ok): from then the
+	// node is busy with it, and silentAfterAnswer allows it the longer busy grace. Guarded by nodeAttach.mu.
+	acked bool
 }
 
 // attachedPeer is one authenticated node session. Guarded by nodeAttach.mu.
@@ -289,10 +292,16 @@ type attachedPeer struct {
 	answeredAt time.Time
 	awaitNext  bool
 	lastHold   time.Duration // the hold that answered heartbeat asked for (wait_ms, bounded by holdFor)
-	jobs       map[string]*attachJob
-	active     int
-	lastSeen   time.Time
-	node       *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
+	// lastContact is the time of the peer's latest authenticated request of any kind (heartbeat, job event, command
+	// result, capabilities). A node running a real model posts token events and results between heartbeats, and
+	// its next heartbeat can come seconds late; any such request proves the connection works, so the liveness checks
+	// (alive, silentAfterAnswer, unacknowledged) count from it (busy keep-alive, added 2026-11-17 after the first
+	// real-model load runs). Only a valid session token sets it, never a claim in a body. Guarded by a.mu.
+	lastContact time.Time
+	jobs        map[string]*attachJob
+	active      int
+	lastSeen    time.Time
+	node        *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
 	awaitLogged, overClaimLogged bool
 	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
@@ -605,6 +614,10 @@ func (a *nodeAttach) session(r *http.Request, ip string) (*attachedPeer, *apiErr
 	tok := bearer(r)
 	a.mu.Lock()
 	p := a.sessions[sha256Hex([]byte(tok))]
+	if tok != "" && p != nil {
+		// SECURITY: only an authenticated request counts as contact (CWE-306); the gateway's own clock is used.
+		p.lastContact = a.now()
+	}
 	a.mu.Unlock()
 	if tok == "" || p == nil {
 		a.g.fails.Failure(ip)
@@ -1330,6 +1343,10 @@ ack:
 				}
 				return fail(503, "node rejected job: "+code)
 			}
+			// The node took the job: from now on it is busy (silentAfterAnswer's busy grace).
+			a.mu.Lock()
+			job.acked = true
+			a.mu.Unlock()
 			break ack
 		case <-ctx.Done():
 			a.finish(peerID, jobID, cid, false)
@@ -1598,20 +1615,54 @@ func decodeResult(ev Map) (string, bool) {
 	return string(raw), true
 }
 
-// alive reports whether peerID heartbeated within offline.
+// alive reports whether peerID was in contact (a heartbeat, or since 2026-11-17 any authenticated request such as a
+// job event) within offline and has not departed.
 func (a *nodeAttach) alive(peerID string, offline time.Duration) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	p := a.peers[peerID]
-	return p != nil && !p.departed && a.now().Sub(p.lastSeen) <= offline
+	return p != nil && !p.departed && a.now().Sub(latest(p.lastSeen, p.lastContact)) <= offline
 }
 
-// silentGrace is how long a node that asked to be held may take to send its next heartbeat after an answer: the
-// acknowledgement timeout plus the hold it asked for. A node derives wait_ms from its heartbeat interval and, after
-// an early empty answer, sleeps at most that long before the next heartbeat. The hold is already bounded by
-// holdFor (at most 10 s and a third of the heartbeat timeout), so a node cannot stretch the grace (CWE-20).
+// latest returns the later of two times.
+func latest(x, y time.Time) time.Time {
+	if y.After(x) {
+		return y
+	}
+	return x
+}
+
+// busyLocked reports whether p is running a job whose run_inference it acknowledged. Only the gateway's own record
+// counts, never the node's active_jobs claim. Caller holds a.mu. The job count is bounded by the command queue
+// (enqueueLocked).
+func busyLocked(p *attachedPeer) bool {
+	for _, j := range p.jobs {
+		if j.acked {
+			return true
+		}
+	}
+	return false
+}
+
+// silentGrace is how long a node that asked to be held may stay silent after an answer (or after its latest contact,
+// whichever is later) before it counts as gone. An idle node gets the acknowledgement timeout plus the hold it asked
+// for: it derives wait_ms from its heartbeat interval and, after an early empty answer, sleeps at most that long
+// before the next heartbeat. The hold is already bounded by holdFor (at most 10 s and a third of the heartbeat
+// timeout), so a node cannot stretch the grace (CWE-20). A busy node (busyLocked: it acknowledged a job that is
+// still running) gets the heartbeat timeout (GATEWAY_HEARTBEAT_TIMEOUT_SEC, default 30 s) instead: while a real model
+// runs, its next heartbeat can be seconds late (first real-model load runs, 2026-11-17), and the heartbeat timeout
+// is what every other liveness check (alive) already allows. Its token events count as contact on top, so a node
+// that keeps streaming never runs into either bound. Caller holds a.mu.
+// SECURITY: both bounds come from the gateway's configuration and clock, never from a node claim (CWE-400, NIST
+// SC-5); a silent node still leaves routing at the latest after the heartbeat timeout, as before instant pickup.
 func (a *nodeAttach) silentGrace(p *attachedPeer, ack time.Duration) time.Duration {
-	return ack + p.lastHold
+	grace := ack + p.lastHold
+	if busyLocked(p) {
+		if busy := time.Duration(a.g.Cfg.HeartbeatTimeoutSec * float64(time.Second)); busy > grace {
+			grace = busy
+		}
+	}
+	return grace
 }
 
 // silentAfterAnswer reports whether the peer asked to be held, got an answer more than silentGrace ago and has not
@@ -1622,7 +1673,9 @@ func (a *nodeAttach) silentGrace(p *attachedPeer, ack time.Duration) time.Durati
 func (a *nodeAttach) silentAfterAnswer(peerID string, ack time.Duration) bool {
 	a.mu.Lock()
 	p := a.peers[peerID]
-	if p == nil || !p.awaitNext || a.now().Sub(p.answeredAt) <= a.silentGrace(p, ack) {
+	// Counted from the answer or from the node's latest request after it, whichever is later: a node that posts job
+	// events or results is connected even when its next heartbeat is late (busy keep-alive).
+	if p == nil || !p.awaitNext || a.now().Sub(latest(p.answeredAt, p.lastContact)) <= a.silentGrace(p, ack) {
 		a.mu.Unlock()
 		return false
 	}
@@ -1652,7 +1705,9 @@ func (a *nodeAttach) unacknowledged(peerID, cid string, ack time.Duration) bool 
 		return false
 	}
 	at, sent := p.delivered[cid]
-	if !sent || a.now().Sub(at) <= ack {
+	// A node that sent any request after the delivery is connected; it is only slow to acknowledge (a busy node
+	// working through its commands). Such a job is bounded by the dispatch timer (the heartbeat timeout) instead.
+	if !sent || a.now().Sub(latest(at, p.lastContact)) <= ack {
 		a.mu.Unlock()
 		return false
 	}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8800cbeccd8b53f12c680e68a6eff7acb3040fc786d06bf4ae80f2ddb9fe6ec8",
+   "size": 1486
+  },
+  "command.txt": {
+   "sha256": "8826cabe9db4c90de6afb937e07d95da466056b519889abaf3e5a66d711560af",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "908bd91468f60de4df4e6d1099a9d5d9d5f0bde2709dc1aef6eb6e1551f7e9a4",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "baa0eca304372540b2fdf81ad68f0b73e9d08855df1f4a589e83095fb8ea1556",
+   "size": 436
+  },
+  "results/summary.txt": {
+   "sha256": "2513e5c542c7d05ed357efb5250082f43665b64540e732b371020531b462dd06",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a0e8ed3620dc446d29579e96eca63384112939cf1258b02cd296868abb23a363",
+  "run_id": "2026-11-17_183330Z_gateway_f036dc6"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "PR #592 merged with main",
+  "collected_utc": "",
+  "commit": "f036dc68055bd4318cd200ac529761e6357524ad",
+  "count_unit": "",
+  "date_utc": "2026-11-17T18:36:54Z",
+  "dirty": false,
+  "duration_s": 57.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_183654Z_busy-heartbeat_f036dc6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Busy-model mock e2e, Go nodes, after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

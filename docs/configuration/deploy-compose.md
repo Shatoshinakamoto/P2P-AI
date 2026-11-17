@@ -120,6 +120,7 @@ The script also reads these variables (native test scripts set them; Compose lea
 | `MOCK_OLLAMA_HOST` | string | `0.0.0.0` | `0.0.0.0`, `127.0.0.1` | Bind address; native scripts use loopback. |
 | `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](../commands/pull-heartbeat-e2e.md)). |
 | `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](../commands/selftrain-e2e.md) idle-lost mode). |
+| `MOCK_OLLAMA_BUSY_S` | integer | `0` | 0-120 | Busy-model mode (added 2026-11-17, [busy-heartbeat-e2e.md](../commands/busy-heartbeat-e2e.md)): every chat or generate with text streams for that many seconds (ten chunks a second), and `GET /api/ps` or `/api/tags` waits while such a generation runs (at most the same time), as a busy real model looked from the nodes in the PC runs. Test only; bounded, so no request can hold a thread longer. |
 
 Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
 120 s per request (CWE-400). Test only, never in a production stack.

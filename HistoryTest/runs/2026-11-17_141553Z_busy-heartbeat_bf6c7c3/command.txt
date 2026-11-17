@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 8 --requests 12

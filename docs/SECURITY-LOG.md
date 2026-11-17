@@ -1,3 +1,12 @@
+## 2026-11-17 — Busy keep-alive: busy nodes are no longer taken for gone; bounded Ollama status reads
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none. CWE-400 (a slow backend held the heartbeat loop), CWE-636 (fail-closed rule fired on a healthy node); NIST SC-5, SI-17.
+- **Severity:** not scored (no CVE; availability defect found by our own real-model load runs: 9 of 103 and 2 of 50 requests answered).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`; `P2P-AI-Nodes/Go/internal/node/ollama.go`; `P2P-AI-Nodes/Python/p2pnode/ollama.py`; TEST ONLY `deploy/mock_ollama.py` (`MOCK_OLLAMA_BUSY_S`), `scripts/busy_heartbeat_e2e.py`.
+- **What changed:** the gateway counts any authenticated node request as contact (`lastContact`, set only after the session token is checked, CWE-306) and gives a node running a job it acknowledged the heartbeat timeout before taking it for gone; only the gateway's own record of acknowledged jobs counts, never the node's `active_jobs` claim. The nodes bound `/api/tags` and `/api/ps` to 2 s and fall back to their own last good reading (at most 60 s old) on a timeout only.
+- **Why it is secure now:** liveness is still decided by the gateway's clock and configuration (NIST SC-5); a node cannot stretch a grace beyond the heartbeat timeout; an idle silent node still leaves routing after about 6 s and a busy one after the heartbeat timeout. The node's fallback is its own earlier reading and the policy still checks every job against it (NIST AC-3); a dead backend still fails fast. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date (busy-model mock before 0/12 and 0/12, after 12/12 and 12/12; real Ollama qwen2.5:0.5b on the cloud machine 10/10 for Python and Go nodes; gateway, Go node, Python node and mock unit suites pass). gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-17 — Account service on Windows: secret files created with their DACL (fix of the DACL change)
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-732, CWE-367, CWE-377, CWE-59.
