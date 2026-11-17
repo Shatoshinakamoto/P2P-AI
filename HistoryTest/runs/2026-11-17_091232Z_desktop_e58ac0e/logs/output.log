@@ -1,0 +1,484 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-ecbc0a323f926196)
+
+running 53 tests
+test connectivity::tests::natcheck_args_are_fixed_and_opt_in ... ok
+test connectivity::tests::setup_reads_only_allowed_values ... ok
+test control::tests::node_names_follow_the_gateway ... ok
+test control::tests::node_state_body_allows_three_states_only ... ok
+test control::tests::pull_answer_is_bounded_and_cleaned ... ok
+test control::tests::pull_body_needs_a_target_and_valid_ids ... ok
+test control::tests::pull_inputs_follow_the_gateway ... ok
+test control::tests::rebalance_answer_is_bounded_and_cleaned ... ok
+test connectivity::tests::node_side_log_gives_the_path ... ok
+test experimental_control::tests::mission_ids_follow_the_gateway ... ok
+test experimental_control::tests::switch_answers_parse_and_fail_closed ... ok
+test experimental_control::tests::unknown_actions_are_refused_before_sending ... ok
+test federation::tests::bodies_are_allow_listed ... ok
+test federation::tests::lists_are_bounded_and_cleaned ... ok
+test federation::tests::names_follow_the_gateway ... ok
+test federation::tests::token_file_holds_only_the_token ... ok
+test connectivity::tests::gateway_agent_log_becomes_state ... ok
+test gwsettings::tests::managed_keys_reads_only_the_gateway_block ... ok
+test connectivity::tests::natcheck_json_is_read_and_bounded ... ok
+test gwsettings::tests::merge_sets_removes_and_refuses ... ok
+test gwsettings::tests::render_and_parse_round_trip ... ok
+test gwsettings::tests::values_that_compose_would_read_differently_are_refused ... ok
+test gwsettings::tests::managed_keys_covers_the_real_compose_security_settings ... ok
+test insight::tests::agent_runs_parse_summaries ... ok
+test insight::tests::explain_body_checks_values ... ok
+test insight::tests::experimental_with_and_without_self_training ... ok
+test insight::tests::federation_parts_are_optional ... ok
+test insight::tests::explain_parses_scores_and_reasons ... ok
+test insight::tests::model_and_setting_names_are_allow_listed ... ok
+test insight::tests::off_maps_missing_features ... ok
+test insight::tests::missions_parse_and_sort_states ... ok
+test keys::tests::update_body_is_allow_listed ... ok
+test insight::tests::settings_and_checks ... ok
+test node_local::tests::exec_args_are_fixed ... ok
+test node_local::tests::activity_list_is_parsed_cleaned_and_bounded ... ok
+test node_local::tests::only_the_two_setup_addresses_are_asked ... ok
+test node_local::tests::served_models_are_read_from_env ... ok
+test node_local::tests::status_parses_and_fails_closed ... ok
+test observe::tests::a_404_names_an_older_gateway ... ok
+test observe::tests::jobs_and_audit_parse_and_clamp ... ok
+test observe::tests::model_catalog_parses_and_fails_closed ... ok
+test observe::tests::overview_is_bounded_and_fails_closed ... ok
+test observe::tests::ps_reads_lines_and_arrays_and_drops_bad_names ... ok
+test observe::tests::service_names_are_allow_listed ... ok
+test observe::tests::tool_stats_newest_first_and_bounded ... ok
+test security::tests::egress_lines_are_read_newest_first ... ok
+test gwsettings::tests::read_and_write_in_a_folder ... ok
+test security::tests::probes_follow_the_setup ... ok
+test setup_info::tests::read_secret_takes_only_listed_names_and_plain_files ... ok
+test setup_info::tests::summary_lists_what_applies_and_never_a_secret_value ... ok
+test security::tests::probe_output_is_read_and_fails_closed ... ok
+test node_local::tests::ollama_answers_are_bounded_and_digests_checked ... ok
+test experimental_control::tests::dossiers_are_cleaned_and_bounded ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/current_setup.rs (target/debug/deps/current_setup-ce56a12bb03c366c)
+
+running 3 tests
+test edited_or_foreign_files_fail_closed ... ok
+test website_and_windows_choices_come_back ... ok
+test roles_and_values_come_back ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/experimental_live.rs (target/debug/deps/experimental_live-e7f15969799df16b)
+
+running 1 test
+test controls ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR, P2P_LIVE_MISSION)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/federation_live.rs (target/debug/deps/federation_live-2191d1a0bc8b1e32)
+
+running 2 tests
+test manage ... ignored, needs a live hub and member gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_MEMBER_DIR)
+test setup ... ignored, needs a live hub gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_TOKEN_PATH)
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-37a8db3bc48287b2)
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-c81237e84101d6fc)
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/host_check.rs (target/debug/deps/host_check-790ff681587fab61)
+
+running 2 tests
+test versions_are_plain_and_short ... ok
+test local_listener_answers_or_not ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/join_file.rs (target/debug/deps/join_file-c8aa8bff09329119)
+
+running 7 tests
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test utc_times ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test rendezvous_comes_with_relays_and_becomes_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/join_issue.rs (target/debug/deps/join_issue-c7ecec52592a9e4e)
+
+running 5 tests
+test pin_matches_openssl ... ok
+test utc_round_trip ... ok
+test issues_a_file_the_importer_accepts ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/natcheck_live.rs (target/debug/deps/natcheck_live-9066db1ed0020629)
+
+running 1 test
+test natcheck_runs_with_the_app_options_and_is_read ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/options_list.rs (target/debug/deps/options_list-d5ebffe362930f2d)
+
+running 9 tests
+test every_choice_value_becomes_its_flag ... ok
+test bools_numbers_and_requires ... ok
+test every_opens_option_needs_a_second_confirmation ... ok
+test force_is_added_only_when_asked ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test options_are_limited_to_their_roles ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/pull_live.rs (target/debug/deps/pull_live-8beba0f19673168c)
+
+running 3 tests
+test failed_pull_returns_each_target ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test second_pull_while_one_runs_gets_a_plain_message ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test slow_local_pull_outlasts_the_short_timeout ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking p2p-desktop v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.43s
+   Compiling p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+   Compiling p2p-desktop v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.31s
+     Running unittests src/main.rs (target/debug/deps/p2p_desktop-9aae54a835dd2f2b)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts
+
+TAP version 13
+# Subtest: another schema is refused
+ok 1 - another schema is refused
+  ---
+  duration_ms: 1.034011
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 2 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 0.54908
+  type: 'test'
+  ...
+# Subtest: a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+ok 3 - a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+  ---
+  duration_ms: 0.150741
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 4 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 0.747553
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 5 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.133034
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 6 - opens options must be confirmed
+  ---
+  duration_ms: 1.249873
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 7 - form input becomes the option's type
+  ---
+  duration_ms: 0.37959
+  type: 'test'
+  ...
+# Subtest: API key cap box: empty is the default, only whole numbers pass
+ok 8 - API key cap box: empty is the default, only whole numbers pass
+  ---
+  duration_ms: 0.181681
+  type: 'test'
+  ...
+# Subtest: live setup log keeps only the newest lines
+ok 9 - live setup log keeps only the newest lines
+  ---
+  duration_ms: 0.243985
+  type: 'test'
+  ...
+# Subtest: host line says what is missing
+ok 10 - host line says what is missing
+  ---
+  duration_ms: 0.444088
+  type: 'test'
+  ...
+# Subtest: Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+ok 11 - Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+  ---
+  duration_ms: 0.339944
+  type: 'test'
+  ...
+# Subtest: a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+ok 12 - a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+  ---
+  duration_ms: 1.343144
+  type: 'test'
+  ...
+# Subtest: the Connectivity page is built and offered in every role (ADR-026 phase 5)
+ok 13 - the Connectivity page is built and offered in every role (ADR-026 phase 5)
+  ---
+  duration_ms: 0.23778
+  type: 'test'
+  ...
+# Subtest: theme preference is allow-listed
+ok 14 - theme preference is allow-listed
+  ---
+  duration_ms: 0.201541
+  type: 'test'
+  ...
+# Subtest: container tone follows state and health
+ok 15 - container tone follows state and health
+  ---
+  duration_ms: 0.19024
+  type: 'test'
+  ...
+# Subtest: durations and compact numbers read well
+ok 16 - durations and compact numbers read well
+  ---
+  duration_ms: 0.390235
+  type: 'test'
+  ...
+# Subtest: the log filter is a plain, case-insensitive substring test with a line cap
+ok 17 - the log filter is a plain, case-insensitive substring test with a line cap
+  ---
+  duration_ms: 0.907851
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 128.292802
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 2092 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.83 kB │ gzip:   0.51 kB
+dist/assets/index-c4gALBzf.css   22.11 kB │ gzip:   5.40 kB
+dist/assets/index-DqTVJPa6.js   413.37 kB │ gzip: 124.74 kB
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-tooltip/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-tooltip/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-visually-hidden/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-visually-hidden/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-focus-scope/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-focus-scope/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-portal/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-portal/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-primitive/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-primitive/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-popper/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-popper/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-presence/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-presence/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-arrow/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-arrow/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/context.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/Icon.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+
+✓ built in 300ms
+pass  light: opens on Setup with the host line
+pass  light: the header shows the P2P-AI logo, loaded same-origin under the CSP
+pass  light: Open loads the options list and draws the groups
+pass  light: an option that opens something asks twice; Cancel stops Show command
+pass  light: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+pass  light: Set up streams the live log and shows the result
+pass  light: Start streams Docker's lines into the live log (R2)
+pass  light: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)
+pass  light: Status with nothing running says so
+pass  light: role Node shows Join and hides the gateway pages
+pass  light: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3)
+pass  light: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)
+pass  light: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)
+pass  light: Gateway: join file, nodes with confirm, hostile name as text
+pass  light: Load a model on nodes asks first, then shows each target (admin port step 2)
+pass  light: API keys: bad cap refused, make, delete with confirm
+pass  light: API keys: Edit limits asks before public, then saves cap and trust (R2)
+pass  light: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  light: Rebalance and node Drain ask first, then call the gateway (R2b)
+pass  light: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  light: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)
+pass  light: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)
+pass  light: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4)
+pass  light: Gateway: Activity points to Live jobs and the Audit log and asks no node
+pass  light: Gateway: Security points to the Audit log and asks no node
+pass  light: Containers and logs: table, log filter, script text stays text (R2)
+pass  light: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  light: Home, planned pages and Settings render
+pass  light: no CSP violations, page errors or remote requests
+pass  dark: opens on Setup with the host line
+pass  dark: the header shows the P2P-AI logo, loaded same-origin under the CSP
+pass  dark: Open loads the options list and draws the groups
+pass  dark: an option that opens something asks twice; Cancel stops Show command
+pass  dark: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+pass  dark: Set up streams the live log and shows the result
+pass  dark: Start streams Docker's lines into the live log (R2)
+pass  dark: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)
+pass  dark: Status with nothing running says so
+pass  dark: role Node shows Join and hides the gateway pages
+pass  dark: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3)
+pass  dark: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)
+pass  dark: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)
+pass  dark: Gateway: join file, nodes with confirm, hostile name as text
+pass  dark: Load a model on nodes asks first, then shows each target (admin port step 2)
+pass  dark: API keys: bad cap refused, make, delete with confirm
+pass  dark: API keys: Edit limits asks before public, then saves cap and trust (R2)
+pass  dark: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  dark: Rebalance and node Drain ask first, then call the gateway (R2b)
+pass  dark: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  dark: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)
+pass  dark: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)
+pass  dark: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4)
+pass  dark: Gateway: Activity points to Live jobs and the Audit log and asks no node
+pass  dark: Gateway: Security points to the Audit log and asks no node
+pass  dark: Containers and logs: table, log filter, script text stays text (R2)
+pass  dark: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  dark: Home, planned pages and Settings render
+pass  dark: no CSP violations, page errors or remote requests
+
+58 passed, 0 failed

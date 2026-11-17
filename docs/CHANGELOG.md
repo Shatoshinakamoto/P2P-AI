@@ -1,3 +1,19 @@
+## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
+
+Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
+
+### Added
+- Desktop app: the **Connectivity** page, in every role. "Can others reach me?" runs the reach image's NAT check against this setup's relays (public STUN servers only when ticked; the public address hidden until Show), lists the setup's relays and rendezvous, and shows what the gateway's and node's connectivity agents report: relay tunnel, rendezvous, punches, direct and relayed connections, router mapping ([feature](features/desktop-app.md)).
+- `p2p_desktop_core::connectivity`: `.env` allow-lists, the locked-down `docker run` arguments, the `natcheck --json` parser, address masking and the agent log parser ([core](features/desktop-app-core.md#connectivity-connectivity-added-2026-11-17)); Tauri commands `reach_status` and `nat_check`.
+- `core/tests/natcheck_live.rs` (ignored by default, `P2P_LIVE_DOCKER=1`): the NAT check with the real reach image.
+
+### Changed
+- Docs: the desktop app has fifty commands with the Security page (the pages said thirty-nine and forty-two).
+
+### Tests
+- Cloud: core, shell and view tests, UI smoke 54 of 54 ([run](../HistoryTest/runs/2026-11-17_090655Z_desktop_dc53265/RUN.md)); after merging the Security page, 58 of 58 ([run](../HistoryTest/runs/2026-11-17_091232Z_desktop_e58ac0e/RUN.md); two earlier tries failed on formatting and a duplicate helper, see their notes).
+- PC: the NAT check live with Docker, 1 of 1 ([run](../HistoryTest/runs/2026-11-17_090736Z_desktop_dc53265/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Security page
 
 ### Added

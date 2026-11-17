@@ -84,6 +84,25 @@ export function compose(dir: string, action: "start" | "stop", onLine: (line: st
 
 /** One container of this setup (`docker compose ps`), names allow-listed in Rust. */
 export interface ContainerRow { service: string; state: string; status: string; health: string; image: string }
+/** One event from a connectivity agent's log (masked in Rust). */
+export interface ReachEvent { at: string; ok: boolean; detail: string }
+/** What a connectivity agent reports (ADR-026 phase 5). */
+export interface AgentStatus {
+  lines: number; relay: ReachEvent | null; rendezvous: { n: number; last: ReachEvent }[];
+  punch_ok: number; punch_failed: number; last_punch: ReachEvent | null; direct: number; relayed: number;
+  portmap: ReachEvent | null; path: string;
+}
+export interface ReachSetup {
+  gateway_relay: string; gateway_rendezvous: string[]; reach_name: string; node_relays: string[]; node_rendezvous: string[]; image: string;
+}
+export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null }
+export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
+export interface NatReport { ipv4: NatFamily; ipv6: NatFamily }
+/** This setup's relays and rendezvous services, and what its connectivity agents report. Read-only. */
+export const reachStatus = (dir: string) => call<ReachStatus>("reach_status", { dir });
+/** Runs the NAT check through the reach image; `usepublic` also asks Google's and Cloudflare's STUN servers. */
+export const natCheck = (dir: string, usePublic: boolean) => call<NatReport>("nat_check", { dir, public: usePublic });
+
 /** This setup's containers. Read-only. */
 export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
 /** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */

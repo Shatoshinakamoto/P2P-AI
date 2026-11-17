@@ -29,10 +29,13 @@
 //! (CWE-532, CWE-117), a second confirmation for every choice that opens something (`opens`, NIST CM-7),
 //! linear-time regex (CWE-1333).
 //!
+//! The Connectivity page (ADR-026 phase 5) reads the NAT check and the connectivity agents' logs ([`connectivity`]).
+//!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
 pub mod admin;
 pub mod args;
+pub mod connectivity;
 pub mod control;
 pub mod current;
 pub mod experimental_control;
