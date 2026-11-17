@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "248fe3be937b55bb39c04bf05359ec1656fccd06f2af48674214850e6dcb70e4",
+   "size": 2202
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "81cafe9d94a78cf8eac2e2bcabcf87600dc2e8be7b2b7084f20d11b981030bd5",
+   "size": 151
+  },
+  "logs/dk10.txt": {
+   "sha256": "4d4b0b535ff013636f7220afd52d159f9d0e6cd132c5699d2a872ef32999d127",
+   "size": 38270
+  },
+  "results/summary.txt": {
+   "sha256": "c04701651f8a4cf3e6178b96e94d7d98487b541ebb2072c89cb6add8f24914e3",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bab58a449aadf373dcad167bebaf5d1dd8d8e16d8bf26c7f4c1fc35c4a3dddd6",
+  "run_id": "2026-11-17_004454Z_desktop_32443b5"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "512",
+  "collected_utc": "2026-11-17T00:58:49Z",
+  "commit": "32443b5b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T00:45:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_004554Z_desktop_32443b5",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 66,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "desktop redesign R2 slice 3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\dk10.txt (collected 2026-11-17 ~00:58Z)",
+  "title": "Desktop app R2 slice 3 (five new gateway pages): full PC build",
+  "verdict": "pass",
+  "verdict_reason": "every step exited 0"
+ },
+ "schema": 1
+}

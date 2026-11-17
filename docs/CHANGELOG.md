@@ -10,7 +10,7 @@ More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/
 - On windows 800 px and wider the sidebar keeps to the window's height and scrolls on its own.
 
 ### Tests
-- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)).
+- Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
 
 ## 2026-11-16 - Desktop app: Containers and logs, Gateway overview, Live jobs and Audit log (redesign R2)
 

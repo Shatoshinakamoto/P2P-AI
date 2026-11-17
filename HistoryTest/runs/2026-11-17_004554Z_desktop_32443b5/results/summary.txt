@@ -1,0 +1,11 @@
+id: 2026-11-17_004554Z_desktop_32443b5
+verdict: pass
+verdict_reason: every step exited 0
+passed: 66
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 32443b5b
+machine: pc

@@ -855,3 +855,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_002838Z_desktop_b6434c1,2026-11-17T00:28:38Z,desktop,b6434c1,512,user PC (Windows),pass,58,0,,"Desktop app R2 (all slices so far, main merged): full PC build"
 2026-11-17_004444Z_desktop_32443b5,2026-11-17T00:44:44Z,desktop,32443b5,512,cloud container,pass,,,,Desktop core tests and clippy with the insight module (R2 slice 3)
 2026-11-17_004454Z_desktop_32443b5,2026-11-17T00:44:54Z,desktop,32443b5,512,cloud container,pass,15,0,0,"Desktop view tests, build and UI smoke 32/32 with the five new gateway pages (R2 slice 3)"
+2026-11-17_004554Z_desktop_32443b5,2026-11-17T00:45:54Z,desktop,32443b5,512,user PC (Windows),pass,66,0,,Desktop app R2 slice 3 (five new gateway pages): full PC build
