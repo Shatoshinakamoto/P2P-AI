@@ -5,10 +5,7 @@ Commands come from each component's README (checked 2026-11-08). Run them from t
 | Component | Toolchain | Install deps | Build | Test | Run |
 |---|---|---|---|---|---|
 | Gateway / Go (reference) `P2P-AI-Gateways/Go` | Go (module `go 1.26`) | `go mod download` | `go build -o gateway ./cmd/gateway` | `go vet ./... && go test -race ./...` (`-race` needs a C toolchain) | `GATEWAY_ADMIN_KEY=<16+ chars> GATEWAY_ATTACHMENT_DIR=./data/att GATEWAY_WORKSPACE_DIR=./data/ws ./gateway` |
-| Gateway / Python `P2P-AI-Gateways/Python` | Python 3 (aiohttp) | `pip install -r requirements.txt` | n/a | `python -m unittest discover -s . -t . -p "test_*.py"` | `python -m p2p_gateway` (127.0.0.1:8080) |
-| Gateway / Rust `P2P-AI-Gateways/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release` |
-| Gateway / TypeScript `P2P-AI-Gateways/TypeScript` | Node.js | `npm install` | `npm run build` | `npm test` | `npm start` |
-| NodeBridge `P2P-AI-Gateways/NodeBridge` | Python 3 | `pip install -r requirements.txt` | n/a | see its README | Legacy: only for the Python, TypeScript and Rust gateways, which have no built-in node port. |
+| Gateway core (TypeScript) `decentralized/gateway-core` | Node.js | `npm ci` | `npm run build` | `npm test` | library of the decentralized gateway (ADR-030) |
 | Node / Python `P2P-AI-Nodes/Python` | Python 3 | `python -m pip install -r requirements.txt` | n/a | `python -m pytest tests` | `python -m p2pnode --config node.json` |
 | Node / Go `P2P-AI-Nodes/Go` | Go 1.27+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
 | Node / Rust `P2P-AI-Nodes/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release -- --config node.json` |

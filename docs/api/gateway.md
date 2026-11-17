@@ -242,27 +242,12 @@ also limit them to listed networks. Every change is written to the audit log.
 | `POST` | `/v1/admin/self-training/pause` | admin | Stop sending idle-time evaluations (kept after restart) | `SELF_TRAINING` |
 | `POST` | `/v1/admin/self-training/resume` | admin | Send them again | `SELF_TRAINING` |
 
-## Other gateway languages
+## Other gateway languages (removed)
 
-The Python, TypeScript and Rust gateways are smaller reference ports. They pass the same conformance suite as the Go
-gateway for the routes they share ([gateway-conformance.md](../features/gateway-conformance.md)). They have no node port,
-so P2P nodes reach them only through NodeBridge ([node-port.md](node-port.md#nodebridge-legacy)).
-
-| Route | Go | Python | TypeScript | Rust |
-|---|---|---|---|---|
-| `/health`, `/metrics`, `/admin`, `/admin/app.js`, `/admin/app.css` | yes | yes | yes | yes |
-| `/v1/models`, `/v1/models/{id}`, `/api/tags`, `/api/ps`, `/api/show`, `/api/version` | yes | yes | yes | yes |
-| `/v1/chat/completions`, `/api/chat`, `/api/generate`, `/v1/completions` | yes | yes | yes | yes |
-| `/v1/embeddings`, `/api/embed`, `/api/embeddings` | yes | yes | yes | yes |
-| `/api/pull` | yes | `local` only | `local` only | `local` only |
-| `/v1/nodes/register`, `/v1/nodes/heartbeat`, `/v1/nodes/{id}` | yes | yes | yes | yes |
-| `/v1/jobs/{id}`, `/v1/usage`, `/v1/status` | yes | yes | yes | yes |
-| `/v1/admin/keys`, `/v1/admin/keys/{id}`, `/v1/admin/usage`, `/v1/admin/usage/history`, `/v1/admin/audit`, `/v1/admin/rebalance`, `/v1/admin/models/catalog` | yes | yes | yes | yes |
-| `/v1/admin/nodes/{id}/trust` | yes | yes | no | no |
-| Everything else on this page | yes | no | no | no |
-
-Source: `P2P-AI-Gateways/Python/p2p_gateway/`, `P2P-AI-Gateways/TypeScript/src/`, `P2P-AI-Gateways/Rust/src/`. Parity
-matrix and differences: [P2P-AI-Gateways/README.md](../../P2P-AI-Gateways/README.md).
+The Python, TypeScript and Rust gateways were removed on 2026-11-17
+([ADR-030](../DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge)).
+The Go gateway is the only gateway. The TypeScript gateway's code is now `decentralized/gateway-core`, the base library of
+the decentralized gateway ([decentralized.md](decentralized.md)), which serves the base routes of this page.
 
 ## How it is secure
 

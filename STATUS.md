@@ -2,6 +2,10 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-17 Go is the only gateway (ADR-030)
+
+The maintainer chose to ship the Go gateway only. The Python, TypeScript and Rust gateways and NodeBridge were removed (last commit with them: 56e497b); the TypeScript gateway's code moved to `decentralized/gateway-core`, the base library of the decentralized gateway. Nodes stay in five languages and attach to the Go node port, which `scripts/e2e-matrix.py` now uses directly. Rows below that name those gateways or NodeBridge are history. Details: [docs/DECISIONS.md](docs/DECISIONS.md) ADR-030 and [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
 ## 2026-11-09 All open thread pull requests merged; main audited
 
 Fourteen pull requests from the parallel threads were merged one at a time, each after its required test run (the Docker run on the maintainer's PC, or the shorter run agreed for it), between 2026-11-08 18:55 and 2026-11-09 04:20 UTC. In merge order they are: #71 (`17d1171`), #79 (`f9a007c`), #80 (`74cbdf8`), #52 (`2feddea`), #44 (`75aa79b`), #66 (`3edd974`), #65 (`625e45a`), #84 (`a92fcee`), #75 (`0f22627`), #76 (`dbcbeb7`), #81 (`02c3921`), #77 (`d8e2be9`), #82 (`52019f6`) and #83 (`8f528fd`). What each one changed is in [docs/CHANGELOG.md](docs/CHANGELOG.md).

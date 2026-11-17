@@ -20,7 +20,7 @@ Path entries are Go regular expressions matched against the repo-relative path. 
 ## Entries
 | Entry | Why it is there | Requested by | Date added |
 |---|---|---|---|
-| `paths`: `P2P-AI-Gateways/Rust/tests/fixtures/tls-test-key\.pem` | Deliberately public, self-signed TLS key used only by the Rust gateway TLS tests. It is never referenced by any config, `.env.example` or runtime code path. | Release-gate hardening for the Rust gateway TLS tests (commit 765c775) | 2026-11-01 (documented here 2026-11-02) |
+| `paths`: `decentralized/gateway-core/tests/fixtures/tls-test-key\.pem` | Deliberately public, self-signed TLS key used only by the gateway-core TLS test (moved from `P2P-AI-Gateways/Rust/tests/fixtures/` on 2026-11-17 when the Rust gateway was removed, ADR-030). It is never referenced by any config, `.env.example` or runtime code path. | Release-gate hardening for the Rust gateway TLS tests (commit 765c775) | 2026-11-01 (documented here 2026-11-02) |
 
 ## Changing it safely
 1. Prefer fixing the source. Use an obviously fake value in tests (for example `example-not-a-secret`), or generate fixtures at test time as `runtime/tests/test_mtls.cpp` and `P2P-AI-Nodes/CPP/tests/tls.cpp` do.

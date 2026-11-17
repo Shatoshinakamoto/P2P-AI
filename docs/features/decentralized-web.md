@@ -44,7 +44,7 @@ gateways found through discovery. It also has the P2P-Web pages that fit a key-b
 ## 4. How to use it
 ```
 cd decentralized/protocol && npm ci && npm run build
-cd ../../P2P-AI-Gateways/TypeScript && npm ci && npm run build
+cd ../gateway-core && npm ci && npm run build
 cd ../../decentralized/gateway && npm ci && npm run build
 cd ../web && npm ci && npm run build && npm test
 GATEWAY_ADMIN_KEY=... GATEWAY_ENROLL_TOKEN=... DGW_PROJECTS_DIR=/data/projects DGW_WEB_DIR=$PWD/dist node ../gateway/dist/src/main.js

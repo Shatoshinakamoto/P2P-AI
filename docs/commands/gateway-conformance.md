@@ -19,17 +19,17 @@ It can be run from any directory; paths are resolved from the script's location.
 ## Privileges
 
 An ordinary user. It opens listeners on `127.0.0.1` only (one ephemeral port per gateway and per mock), writes build
-output into each gateway's usual place (`P2P-AI-Gateways/TypeScript/dist`, `P2P-AI-Gateways/Rust/target`) and a
+output into the decentralized packages' `dist` folders when `dts` is selected, and a
 temporary directory that it deletes at the end. It never needs root and never uses Docker.
 
 ## Options
 
 | Option | Argument | Default | Allowed values | Description |
 |---|---|---|---|---|
-| `-g`, `--gateway` | comma-separated list | `go,python,ts,rust` | `go`, `python`, `ts`, `rust`, `dts` | Gateways to test, in this order. `dts` (opt-in, not in the default list) is `decentralized/gateway`; it builds the protocol library, the base TypeScript gateway and itself, and follows the `ts` rules for cases limited to some gateways. |
+| `-g`, `--gateway` | comma-separated list | `go` | `go`, `dts` | Gateways to test, in this order. The Go gateway is the only gateway since ADR-030 (`python`, `ts` and `rust` were removed). `dts` (opt-in) is `decentralized/gateway`; it builds the protocol library, `decentralized/gateway-core` and itself, and follows the `ts` rules for cases limited to some gateways. |
 | `--cases` | path | `cases.json` next to the script | a suite file, format in [files/gateway-conformance-cases.md](../files/gateway-conformance-cases.md) | Use another suite file, for example while writing new cases. It is validated before anything starts. |
 | `--only` | text | all cases | any text | Run only cases whose id contains the text. Setup cases (`setup.*`) and cases that save a value for later cases always run, so the selected cases have what they need. |
-| `--no-build` | none | off (build first) | | Use existing builds. By default the runner builds the Go gateway into its temporary directory, runs `npm run build` (and `npm ci` when `node_modules` is missing) for TypeScript and `cargo build --release` for Rust. Python is not built; `aiohttp` must be importable. |
+| `--no-build` | none | off (build first) | | Use existing builds. By default the runner builds the Go gateway into its temporary directory and, for `dts`, runs `npm run build` (and `npm ci` when `node_modules` is missing) in the three decentralized packages. |
 | `--report` | path | none | a writable file | Write a JSON report: `suite_version`, `finished` (UTC), `summary` (pass, fail, skip per gateway) and `results` (gateway, profile, id, status, detail, spec, ms). Secrets are redacted. |
 | `--keep-logs` | directory | none (logs deleted) | a writable directory | Copy each gateway's log (`<gateway>-<profile>.log`) there, with the run's secrets redacted. |
 | `--timeout` | seconds | `30` | 1 to 600 | Time limit for each request. |
@@ -41,9 +41,7 @@ temporary directory that it deletes at the end. It never needs root and never us
 | Command | When | Flags used | Notes |
 |---|---|---|---|
 | `go build -o <tmp>/gateway-go ./cmd/gateway` | Go selected | `-o` | [go build](https://pkg.go.dev/cmd/go#hdr-Compile_packages_and_dependencies) |
-| `npm ci`, `npm run build` | TypeScript selected and building | none | `npm ci` only without `node_modules`; [npm ci](https://docs.npmjs.com/cli/commands/npm-ci) installs exactly the lockfile |
-| `cargo build --release --manifest-path P2P-AI-Gateways/Rust/Cargo.toml` | Rust selected and building | `--release`, `--manifest-path` | Without network, set `CARGO_NET_OFFLINE=true` to use the local crate cache; [cargo build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) |
-| `python -m p2p_gateway` | Python selected | none | the interpreter running the runner |
+| `npm ci`, `npm run build` | `dts` selected and building | none | `npm ci` only without `node_modules`; [npm ci](https://docs.npmjs.com/cli/commands/npm-ci) installs exactly the lockfile |
 
 None of these is given a dangerous flag. The gateways run with `GATEWAY_LISTEN=127.0.0.1:<port>` and never with
 `GATEWAY_ALLOW_INSECURE_HTTP`.

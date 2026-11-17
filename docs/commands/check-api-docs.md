@@ -32,7 +32,6 @@ The services and their pages are listed in the `SERVICES` table at the top of th
 |---|---|---|
 | `gateway-go` | `P2P-AI-Gateways/Go/internal/gateway/*.go`, `cmd/*/*.go` (no tests) | [gateway.md](../api/gateway.md), [node-port.md](../api/node-port.md) |
 | `gateway-reference` | Python, TypeScript and Rust gateways | [gateway.md](../api/gateway.md) |
-| `nodebridge` | `P2P-AI-Gateways/NodeBridge` | [node-port.md](../api/node-port.md) |
 | `web` | `P2P-AI-Web/TypeScript/src/app/api/**/route.ts` (path and method) | [web.md](../api/web.md) |
 | `decentralized` | `decentralized/gateway/src`, `decentralized/directory/src` | [decentralized.md](../api/decentralized.md) |
 | `node-local` | node status ports, Node Manager, sandbox runner, web runner, egress proxy, each node's Ollama client | [node-local.md](../api/node-local.md) |

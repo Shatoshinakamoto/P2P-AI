@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 
 const PORT = 3111;
 const db = join(tmpdir(), `p2p-e2e-${process.pid}.sqlite`);
-// Live mode (E2E_GATEWAY_URL set by scripts/e2e-tiers.ps1 -Web): the app runs in gateway mode against a real
+// Live mode (E2E_GATEWAY_URL set by the live runner; scripts/e2e-tiers.ps1 was removed in ADR-030): the app runs in gateway mode against a real
 // gateway + nodes + Ollama, and only tests/live runs. Otherwise the simulated-engine suite runs.
 const live = !!process.env.E2E_GATEWAY_URL;
 

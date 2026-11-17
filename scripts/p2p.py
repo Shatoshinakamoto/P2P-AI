@@ -418,15 +418,14 @@ def setup(skip_toolchains: bool) -> int:
         venv.EnvBuilder(with_pip=True).create(VENV)
     py = str(venv_python())
     requirements = [
-        "P2P-AI-Gateways/Python/requirements.txt",
-        "P2P-AI-Gateways/NodeBridge/requirements.txt",
+        # The Python gateway and NodeBridge were removed (ADR-030); only the Python node needs packages here.
         "P2P-AI-Nodes/Python/requirements.txt",
     ]
     for req in requirements:
         code = run([py, "-m", "pip", "install", "-r", str(ROOT / req)])
         if code:
             return code
-    for folder in ["P2P-AI-Gateways/TypeScript", "P2P-AI-Nodes/TypeScript", "P2P-AI-Web/TypeScript"]:
+    for folder in ["P2P-AI-Nodes/TypeScript", "P2P-AI-Web/TypeScript"]:
         print(f"\n==> Installing npm dependencies: {folder}", flush=True)
         lock = ROOT / folder / "package-lock.json"
         npm_args = ["npm", "ci"] if lock.exists() else ["npm", "install", "--no-package-lock"]
@@ -1711,7 +1710,7 @@ def main() -> int:
         docker_cmd.add_argument("--logs", metavar="DIR",
                                 help="save all container logs of the run to DIR/<project>.log before cleanup")
     m = sub.add_parser("matrix", help="run live Go gateway x node-language matrix against host Ollama")
-    m.add_argument("--gateways", default="go", help="go,python,rust,ts or all")
+    m.add_argument("--gateways", default="go", choices=["go"], help="go (the only gateway since ADR-030)")
     m.add_argument("--nodes", default="all", help="python,ts,go,rust,cpp or all")
     m.add_argument("--model", default="granite4:3b")
     m.add_argument("--ollama-url", default=os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434"))

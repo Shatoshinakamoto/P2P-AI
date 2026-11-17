@@ -1,4 +1,4 @@
-// Live web <-> gateway <-> nodes <-> Ollama end-to-end (run via scripts/e2e-tiers.ps1 -Web). No mocks, no simulation.
+// Live web <-> gateway <-> nodes <-> Ollama end-to-end (was run by scripts/e2e-tiers.ps1 -Web, removed with NodeBridge in ADR-030; a Go node-port runner is a follow-up in docs/MASTER-TODO.md). No mocks, no simulation.
 import { test, expect, request as pwRequest } from "@playwright/test";
 
 const BASE = "http://127.0.0.1:3111";

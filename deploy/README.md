@@ -56,7 +56,7 @@ between folders. New files go in the group below that fits them.
 | File | Image |
 |---|---|
 | `Dockerfile.gateway` | The Go reference gateway |
-| `Dockerfile.gateway.<lang>` | A gateway picked by `GATEWAY_LANG`: `go`, `python`, `rust`, `typescript` |
+| `Dockerfile.gateway.go` | The same Go gateway, picked by `GATEWAY_LANG=go` (the only value since ADR-030) |
 | `Dockerfile.node.<lang>` | A node picked by `NODE_LANG`: `go`, `python`, `rust`, `typescript`, `cpp` |
 | `Dockerfile.node` | Test tools: the mock Ollama and the smoke tests (`p2p-ai/node:dev`) |
 | `Dockerfile.sandbox` | The sandbox runner, small base |
@@ -69,7 +69,6 @@ between folders. New files go in the group below that fits them.
 | `Dockerfile.ollama-guard` | The allow-listing proxy in front of a host Ollama |
 | `Dockerfile.ollama-dev` | The pinned Ollama with development models baked in |
 | `Dockerfile.stage` | A sharded runtime stage with real GGUF compute |
-| `Dockerfile.bridge` | NodeBridge, for the Python, TypeScript and Rust gateways; no Compose file starts it |
 
 **Scripts and data.**
 
@@ -83,7 +82,6 @@ between folders. New files go in the group below that fits them.
 | `mock_ollama.py` | Test only: a deterministic Ollama stand-in |
 | `rogue_gateway.py` | Test only: a gateway that sends forged jobs, for the negative test |
 | `fed_init.py` | Test only: a throw-away certificate authority for the federation test |
-| `bridge_keygen.py` | Makes the NodeBridge identity key |
 | `smoke.py`, `smoke_*.py` | Smoke tests for each stack: base, multi, negative, restart, federation, web, toolkits, autopilot |
 | `autopilot_evals.py` | Test only: the Autopilot eval tasks ([autopilot-evals](../docs/files/autopilot-evals.md)) |
 | `ollama-models.json` | Candidate models for `scripts/ollama_models.py` ([ollama-models](../docs/files/ollama-models.md)) |
@@ -158,12 +156,11 @@ On 2026-11-08 (commit `ca0e152`, same machine and method) the smoke, now with th
 
 ### CI
 `.github/workflows/ci-cd.yml` job `component-stack` asserts fail-closed behaviour, builds the stack, runs `smoke`, and tears down.
-The same workflow runs the per-language unit/integration suites (Go, Rust, C++, TypeScript, Python incl. NodeBridge, which is
-kept for the Python, TypeScript and Rust gateways). GitHub Actions minutes are used up since 2026-11-02, so these runs happen
+The same workflow runs the per-language unit/integration suites (Go, Rust, C++, TypeScript, Python). GitHub Actions minutes are used up since 2026-11-02, so these runs happen
 by hand on a maintainer's Docker host for now.
 
-`Dockerfile.bridge`, `bridge_keygen.py` and `requirements/bridge.*` stay for the NodeBridge image used with the other
-gateways; no Compose file in this repository starts them.
+NodeBridge (`Dockerfile.bridge`, `bridge_keygen.py`, `requirements/bridge.*`) and the Python, Rust and TypeScript gateway
+images were removed on 2026-11-17 (ADR-030); the Go gateway is the only gateway.
 
 ### Node overload threshold
 `P2P_NODE_MAX_CPU_UTIL_PCT` (default in this stack: `100`, allowed 1-100) sets the node's CPU overload threshold. The node measures load as 1-minute loadavg / CPU count, so on a host that just built the images (CI runners) the normal 95% default would refuse jobs. Use a lower value to exercise the overload policy. Production nodes should keep the default.

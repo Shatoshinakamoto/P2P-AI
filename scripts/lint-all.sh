@@ -16,7 +16,7 @@ while IFS= read -r -d '' manifest; do
 done < <(find . -type d \( -name .git -o -name node_modules -o -name target \) -prune -o -name Cargo.toml -type f -print0)
 
 if [[ -f P2P-AI-Distributed/CPP/Makefile ]]; then make -C P2P-AI-Distributed/CPP all; fi
-for project in P2P-AI-Nodes/Python P2P-AI-Gateways/Python; do
+for project in P2P-AI-Nodes/Python; do  # the Python gateway was removed (ADR-030)
   if [[ -d "$project" ]]; then python3 -m compileall -q "$project"; fi
 done
 web="P2P-AI-Web/TypeScript"

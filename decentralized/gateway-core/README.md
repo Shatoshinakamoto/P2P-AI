@@ -1,22 +1,26 @@
-# P2P Gateway — TypeScript (Node ≥ 20, zero runtime dependencies)
+# Gateway core (TypeScript library of the decentralized gateway)
 
-Same gateway spec as the other languages: [`../SPEC.md`](../SPEC.md). Built on `node:http(s)`, `fetch`, `node:crypto`, `node:zlib`.
+> Part of [P2P-AI](../../README.md). Used by [`decentralized/gateway`](../gateway/README.md). Decision:
+> [ADR-030](../../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge).
 
-## Build / run / test
-```powershell
-cd P2P-AI-Gateways\TypeScript
-npm install
-npm run build
-$env:GATEWAY_ADMIN_KEY   = "change-me-at-least-16-chars"
-$env:GATEWAY_ENROLL_TOKEN= "enroll-token-at-least-16"
-$env:GATEWAY_OLLAMA_URL  = "http://localhost:11434"
-npm start                                   # 127.0.0.1:8080
-npm test                                    # tsc + node:test, unit + e2e with mock node and TLS
+This was the standalone TypeScript gateway (`P2P-AI-Gateways/TypeScript`). Since ADR-030 (2026-11-17) the Go gateway is
+the only standalone gateway, and this code is kept only as the base library the decentralized gateway imports
+(package name `p2p-gateway`, exports `.`, `./core`, `./options`, `./config`). Change it only for the decentralized
+gateway; do not ship it on its own. It follows the gateway contract [`P2P-AI-Gateways/SPEC.md`](../../P2P-AI-Gateways/SPEC.md).
+Zero runtime dependencies: `node:http(s)`, `fetch`, `node:crypto`, `node:zlib`.
+
+## Build / test
+```bash
+cd decentralized/gateway-core
+npm ci
+npm test        # tsc + node:test: unit + e2e with a mock node and TLS (throw-away pair in tests/fixtures/)
 ```
+`src/main.ts` can still start it alone for debugging on loopback (`npm start`); deployments use the decentralized
+gateway or the Go gateway.
 
 ## Configuration, commands, curl examples
-Identical to the Python README (`GATEWAY_*` variables, same endpoints, headers and admin GUI at `/admin`); see
-[`../README.md`](../README.md) and [`../SPEC.md`](../SPEC.md). TLS via both `GATEWAY_TLS_CERT` and
+The same `GATEWAY_*` variables, endpoints, headers and admin GUI at `/admin` as the Go gateway's base API; see
+[`P2P-AI-Gateways/README.md`](../../P2P-AI-Gateways/README.md) and [`SPEC.md`](../../P2P-AI-Gateways/SPEC.md). TLS via both `GATEWAY_TLS_CERT` and
 `GATEWAY_TLS_KEY` (min TLS 1.2). Public non-loopback HTTP is rejected unless
 `GATEWAY_ALLOW_INSECURE_HTTP=true` is explicitly set for development; loopback HTTP remains available.
 Trust levels: nodes are `private` (the `GATEWAY_OLLAMA_URL` node), `trusted` or `public`, and a request only reaches

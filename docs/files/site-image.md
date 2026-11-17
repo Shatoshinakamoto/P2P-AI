@@ -13,7 +13,7 @@
 | Path | Contents |
 |---|---|
 | `/app/decentralized/gateway` | compiled gateway (`dist/`), `package.json`, and two relative links in `node_modules/` to the protocol library and the base TypeScript gateway |
-| `/app/decentralized/protocol`, `/app/P2P-AI-Gateways/TypeScript` | compiled JavaScript and `package.json` (its `exports` map) only |
+| `/app/decentralized/protocol`, `/app/decentralized/gateway-core` | compiled JavaScript and `package.json` (its `exports` map) only |
 | `/app/decentralized/web/dist` | the built web app (static files) |
 | `/data` | state: projects, accounts, peers, gateway state (mount a volume; owned by uid 10001, mode 700) |
 

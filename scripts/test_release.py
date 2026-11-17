@@ -435,10 +435,11 @@ class GatewayPresets(unittest.TestCase):
             l.split("=") for l in (root / "deploy/gateway/presets/exec.env").read_text().splitlines()
             if l and not l.startswith("#"))}, "the exec preset must default to admin-only")
 
-    def test_language_gateways_are_release_images(self):
-        for n in ("gateway", "gateway-python", "gateway-rust", "gateway-typescript"):
-            self.assertIn(n, R.IMAGES)
-            self.assertTrue((Path(__file__).resolve().parents[1] / R.IMAGES[n][1]).is_file())
+    def test_go_gateway_is_the_only_gateway_image(self):
+        # ADR-030: the Python, Rust and TypeScript gateway images were removed with their source.
+        self.assertIn("gateway", R.IMAGES)
+        self.assertTrue((Path(__file__).resolve().parents[1] / R.IMAGES["gateway"][1]).is_file())
+        self.assertEqual([], [n for n in R.IMAGES if n.startswith("gateway-")])
 
 
 class Binaries(unittest.TestCase):

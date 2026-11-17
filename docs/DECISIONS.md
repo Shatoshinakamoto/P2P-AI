@@ -200,6 +200,7 @@ routing whole requests to nodes that each run a full model comes first, sharded 
 ## ADR-017 — NodeBridge Lifecycle: Retire It From Deployments
 
 * **Status:** Accepted, option A (2026-11-08), by the project's default rule: the maintainer was asked and option A applies until they choose otherwise. Changing it means updating this ADR.
+* **Update 2026-11-17:** points 3 and 4 are superseded by [ADR-030](#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge): the Python, TypeScript and Rust gateways and NodeBridge were removed; the Go gateway is the only gateway.
 * **Deciders:** the maintainer
 * **Sources:** NEXT_TODO P1.4 ("versioned protocol ownership ADR") and 8.1, `docs/MASTER-TODO.md` section 1, `P2P-AI-Gateways/NodeBridge/README.md`
 
@@ -643,3 +644,38 @@ A third app to maintain, smaller than the desktop app. A Node runtime ships insi
 
 Rust core owns all file, network and key access (NIST AC-6, CWE-22, CWE-59); keys in the OS keychain (CWE-522); signed adverts verified client-side (CWE-345); edits only as reviewed patches; extensions only from Open VSX by user action, in a separate process with workspace trust (CWE-829, CWE-494, NIST SA-12); strict CSP in the web view (CWE-79).
 
+
+## ADR-030 — Ship the Go Gateway Only: Retire the Python, TypeScript and Rust Gateways and NodeBridge
+
+* **Status:** Accepted 2026-11-17 by the maintainer (decision card "bring all gateways to Go parity, or ship Go only?", option "Go only, retire the rest"). Supersedes point 3 and 4 of ADR-017.
+* **Deciders:** the maintainer; thread "Decide gateway language parity".
+* **Sources:** the resolved-threads audit of 2026-11-17 (capability records and `/v1/runs` only in Go), ADR-017, ADR-025 ("less is more").
+
+### Context
+
+Four gateways implemented one API (`P2P-AI-Gateways/SPEC.md`). On main at 56e497b the Go gateway had about 97,500 lines with tests; Python about 5,600, TypeScript about 4,100 and Rust about 10,900. Only Go had the node port (nodes attach over the network with enrollment, approval and TLS), `/v1/runs`, capability records, missions, federation, discovery and open enrollment. The other three reached nodes only through NodeBridge, which ADR-017 had already frozen as test-only. Every Compose file, the desktop app and `scripts/p2p.py` already defaulted to Go. Since 2026-11-10 the Go gateway had 8 commits and the other three plus NodeBridge had 1.
+
+### Options
+
+| | A. Go only, retire the rest | B. Port everything to Go parity | C. Freeze the three as API-only references |
+|---|---|---|---|
+| Work now | Delete about 21,000 lines, move tests to Go | Port about 90,000 lines of features three times | Delete NodeBridge only |
+| Later | One gateway to secure and extend | Every new feature four times, drift risk on a security boundary | Three frozen copies that drift from the spec |
+
+### Decision: A
+
+1. The **Go gateway (`P2P-AI-Gateways/Go`) is the only gateway.** `P2P-AI-Gateways/Python`, `P2P-AI-Gateways/Rust`, `P2P-AI-Gateways/NodeBridge`, their Dockerfiles (`deploy/Dockerfile.gateway.{python,rust,typescript}`, `deploy/Dockerfile.bridge`), `deploy/bridge_keygen.py` and their requirement locks are removed. The last commit that has them is 56e497b.
+2. **The TypeScript gateway's code is not lost:** the decentralized gateway (`decentralized/gateway`, ADR-021) is built on it as a library. It moves to `decentralized/gateway-core` (same package name `p2p-gateway`) and is maintained as part of the decentralized project only, not as a standalone gateway.
+3. **Nodes stay in all five languages** (ADR-025). They attach to the Go gateway's node port; `scripts/e2e-matrix.py` now attaches each node language straight to it, with no bridge.
+4. **The conformance suite stays** and runs against Go by default, and against the decentralized gateway with `--gateway dts`.
+5. `scripts/e2e-tiers.ps1` and `scripts/e2e_tiers.py` are removed: they needed NodeBridge's made-up hardware profiles and its request log. A Go node-port version is a follow-up in `docs/MASTER-TODO.md`.
+
+### Consequences
+
+* Security work on the gateway (authentication, node attach, approval, TLS, quotas) is done and reviewed once.
+* The `GATEWAY_LANG` Compose variable keeps working only with `go`; any other value fails the build because the Dockerfile no longer exists.
+* Bringing a language back means restoring it from 56e497b and making it pass the conformance suite and the node port tests first.
+
+### Security notes
+
+Less code facing the network (NIST SP 800-53 CM-7 least functionality, SA-8 secure design); one implementation of each authentication boundary (CWE-287, CWE-306) and no unmaintained copies left to rot with unpatched dependencies (NIST SI-2, SP 800-161). The removed images and Python locks also leave the CVE-scanning surface. This does not by itself make the gateway compliant with any standard.

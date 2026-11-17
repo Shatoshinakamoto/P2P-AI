@@ -173,9 +173,7 @@ curl -s -H "Authorization: Bearer $KEY" -H 'X-P2P-Trust: private' -H 'Content-Ty
 ### Tests
 
 ```bash
-cd P2P-AI-Gateways/TypeScript && npm ci && npm test        # tests named "trust: ..."
-cd P2P-AI-Gateways/Rust && cargo test --test e2e trust      # tests named trust_*
-cd P2P-AI-Gateways/Python && python -m pytest -q tests/test_trust.py
+cd decentralized/gateway-core && npm ci && npm test        # tests named "trust: ..." (the Python and Rust gateways were removed, ADR-030)
 cd P2P-AI-Gateways/Go && go test -race ./internal/gateway/ -run TestTrust   # tests named TestTrust*
 ```
 

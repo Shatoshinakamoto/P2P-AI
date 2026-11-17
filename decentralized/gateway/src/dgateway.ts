@@ -1,5 +1,5 @@
 // File: decentralized/gateway/src/dgateway.ts
-// Purpose: the maintainer's main gateway (ADR-021 phase 4a): the proven TypeScript gateway (P2P-AI-Gateways/TypeScript,
+// Purpose: the maintainer's main gateway (ADR-021 phase 4a): the proven TypeScript gateway (now decentralized/gateway-core, ADR-030,
 //   which passes the shared conformance suite) plus the decentralized layer. This class only ADDS routes; every route
 //   of the base gateway is handled by it unchanged, so conformance results carry over.
 // Added routes (all off with 404 unless discovery is on):

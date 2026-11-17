@@ -142,7 +142,8 @@ jobs:
       fail-fast: false
       matrix:
         project:
-          - P2P-AI-Gateways/TypeScript
+          # Base gateway library of the decentralized gateway (moved from P2P-AI-Gateways/TypeScript, ADR-030).
+          - decentralized/gateway-core
           - P2P-AI-Nodes/TypeScript
           # TypeScript client library (no runtime dependencies; typescript and @types/node pinned exactly).
           - P2P-AI-Clients/TypeScript
@@ -168,8 +169,6 @@ jobs:
       matrix:
         project:
           - P2P-AI-Nodes/Python
-          - P2P-AI-Gateways/Python
-          - P2P-AI-Gateways/NodeBridge
           # Python client library (standard library only).
           - P2P-AI-Clients/Python
     steps:
@@ -281,7 +280,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip pytest
-          for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip install -r "$d/requirements.txt"; done
+          for d in P2P-AI-Nodes/Python; do python -m pip install -r "$d/requirements.txt"; done
       - name: Install native build dependencies (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libssl-dev libsodium-dev libzstd-dev liblz4-dev
@@ -344,20 +343,20 @@ jobs:
         run: '"$RUNNER_TEMP/scanners/trivy" config --severity HIGH,CRITICAL --exit-code 1 .'
       - name: npm audit (production dependencies, high and above)
         run: |
-          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript P2P-AI-Clients/TypeScript P2P-AI-Web/TypeScript; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
+          for d in decentralized/gateway-core P2P-AI-Nodes/TypeScript P2P-AI-Clients/TypeScript P2P-AI-Web/TypeScript; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
       - name: govulncheck
         run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go P2P-AI-Clients/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit
         run: |
-          for d in P2P-AI-Gateways/Rust P2P-AI-Nodes/Rust P2P-AI-Desktop/core; do (cd "$d" && cargo audit); done
+          for d in P2P-AI-Nodes/Rust P2P-AI-Desktop/core; do (cd "$d" && cargo audit); done
           # Accepted risk (docs/SECURITY-LOG.md, 2026-11-15): Tauri's Linux GTK 3 stack pulls glib 0.18 (RUSTSEC-2024-0429,
           # an unsound iterator the app never calls) and proc-macro-error (RUSTSEC-2024-0370, unmaintained, build time only).
           (cd P2P-AI-Desktop/app/src-tauri && cargo audit --ignore RUSTSEC-2024-0429 --ignore RUSTSEC-2024-0370)
       - name: pip-audit
         run: |
-          for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
+          for d in P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
           # SECURITY: also audit the hash-pinned locks that are installed into the node and bridge images.
-          for f in deploy/requirements/node.txt deploy/requirements/bridge.txt deploy/requirements/sandbox-dev-core.txt deploy/requirements/sandbox-dev-data.txt; do python -m pip_audit --require-hashes -r "$f"; done
+          for f in deploy/requirements/node.txt deploy/requirements/sandbox-dev-core.txt deploy/requirements/sandbox-dev-data.txt; do python -m pip_audit --require-hashes -r "$f"; done
       - name: Generate SBOM (CycloneDX, filesystem)
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
@@ -421,7 +420,7 @@ jobs:
         # Each scanner exits non-zero when it finds anything; the gate below makes the decision.
         run: |
           mkdir -p sast-reports
-          bandit -r P2P-AI-Nodes/Python P2P-AI-Clients/Python P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Gateways/conformance scripts deploy             -x '*/tests/*,*/test_*.py,*/node_modules/*' -f json -o sast-reports/bandit.json -q || true
+          bandit -r P2P-AI-Nodes/Python P2P-AI-Clients/Python P2P-AI-Gateways/conformance scripts deploy             -x '*/tests/*,*/test_*.py,*/node_modules/*' -f json -o sast-reports/bandit.json -q || true
           for m in P2P-AI-Gateways/Go P2P-AI-Nodes/Go P2P-AI-Clients/Go; do
             n="${m%%/*}"
             (cd "$m" && "$(go env GOPATH)/bin/gosec" -quiet -fmt json -out "$GITHUB_WORKSPACE/sast-reports/gosec-$n.json" -exclude-generated ./...) || true

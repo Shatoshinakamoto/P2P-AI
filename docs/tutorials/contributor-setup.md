@@ -158,7 +158,7 @@ GitHub Actions minutes are used up, so CI does not run today. The maintainers ru
 
 ## 9. Limitations
 
-No CI at the moment; no Windows OpenSSL for the C++ node; the `bridge` image and NodeBridge are legacy.
+No CI at the moment; no Windows OpenSSL for the C++ node; NodeBridge and the Python, Rust and TypeScript gateways were removed (ADR-030).
 
 ## 10. Troubleshooting
 

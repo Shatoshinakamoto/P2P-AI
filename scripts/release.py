@@ -105,11 +105,8 @@ TOOL_IMAGES = {
 # The release images: name -> (build context, Dockerfile), both relative to the repo root.
 IMAGES: dict[str, tuple[str, str]] = {
     "gateway": (".", "deploy/Dockerfile.gateway.go"),
-    # Other implementations of the same gateway API (docs/language-roadmap.md). They have no node
-    # port of their own (only the Go gateway takes nodes), so the peer-gateway product stays Go.
-    "gateway-python": (".", "deploy/Dockerfile.gateway.python"),
-    "gateway-rust": (".", "deploy/Dockerfile.gateway.rust"),
-    "gateway-typescript": (".", "deploy/Dockerfile.gateway.typescript"),
+    # The Go gateway is the only gateway image (ADR-030, 2026-11-17); the Python, Rust and TypeScript
+    # gateway images were removed with their source.
     "node-python": (".", "deploy/Dockerfile.node.python"),
     "node-go": (".", "deploy/Dockerfile.node.go"),
     "node-rust": (".", "deploy/Dockerfile.node.rust"),

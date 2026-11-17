@@ -105,6 +105,8 @@ def main():
         msgs2 = msgs + [ch["message"], {"role": "tool", "tool_call_id": calls[0].get("id", "call_1"), "content": "{\"temp_c\": 21, \"sky\": \"sunny\"}"}]
         s, j, _ = call(g, "POST", "/v1/chat/completions", uk, {"model": m, "messages": msgs2, "tools": tools, "stream": False})
         fin = (((j.get("choices") or [{}])[0]).get("message") or {}).get("content", "") if isinstance(j, dict) else ""
+        # A model that answers with another tool call sends "content": null; count that as a failed check, not a crash.
+        fin = fin if isinstance(fin, str) else ""
         check("tool result round-trip yields final answer", s == 200 and bool(fin.strip()), fin or j)
 
     big = "lorem ipsum dolor sit amet " * 400

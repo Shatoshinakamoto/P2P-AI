@@ -149,7 +149,7 @@ which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) secti
 |-----------|-------|---------|
 | Reference gateway | `P2P-AI-Gateways/Go/internal/gateway/` (`server.go`, `core.go`, `config.go`) | Ollama-compatible and OpenAI-compatible API, API keys, rate limits, node registry, tier routing |
 | Gateway entry point | `P2P-AI-Gateways/Go/cmd/gateway/main.go` | Reads `GATEWAY_*` settings and starts the server |
-| Other gateway languages | `P2P-AI-Gateways/Python`, `TypeScript`, `Rust` | Same API and rules as Go ([SPEC.md](../P2P-AI-Gateways/SPEC.md)) |
+| Other gateway languages | removed (ADR-030) | Go is the only gateway; the TypeScript code is now `decentralized/gateway-core` |
 | Plan signing | `P2P-AI-Gateways/Go/internal/gateway/plan_sign.go` | Signed execution plans for the sharded runtime |
 | Metrics, logs, shared state | `metrics.go`, `logging.go`, `shared*.go` | `/metrics`, structured logs, Redis-backed limits and keys |
 | Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |

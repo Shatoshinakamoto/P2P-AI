@@ -118,9 +118,9 @@ None added in any language. Each gateway writes the exposition format with its o
 | Gateway | File | Library |
 |---|---|---|
 | Go | `P2P-AI-Gateways/Go/internal/gateway/metrics.go` | Go standard library |
-| Python | `P2P-AI-Gateways/Python/p2p_gateway/metrics.py` | Python standard library (`threading`) |
-| TypeScript | `P2P-AI-Gateways/TypeScript/src/metrics.ts` | none (Node.js built-ins) |
-| Rust | `P2P-AI-Gateways/Rust/src/metrics.rs` | Rust standard library; the body wrapper in `server.rs` uses `futures-util`, already a dependency |
+| TypeScript (decentralized gateway) | `decentralized/gateway-core/src/metrics.ts` | none (Node.js built-ins) |
+
+The Python and Rust gateways were removed on 2026-11-17 (ADR-030).
 
 How each one measures a streamed response until its end: Go wraps the response writer; Python and TypeScript record after the handler returns, which for a stream is after its last chunk; Rust counts a response with a known length at once and, for a streamed one, attaches a guard to the body that records when the body has produced its last chunk, or when the client goes away.
 

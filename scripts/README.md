@@ -141,7 +141,7 @@ python3 scripts/build_docs_bundle.py          # rebuild after a docs change; --c
 | `P2P-AI-Distributed/CPP` C++20 | Makefile build, runtime tests, smoke test |
 | `P2P-AI-Gateways/Go`, `P2P-AI-Nodes/Go` | Each discovered `go.mod`: build, vet, test |
 | `protocol/control` | `buf build` and `buf lint` of `control.proto` (lint only) |
-| `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
+| `P2P-AI-Nodes/Python` | Syntax check and pytest when test files exist |
 | `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |
 | Planned Rust/other language directories | Automatically included once manifests are added |
 
@@ -209,8 +209,8 @@ are isolated in the repository .venv/; generated environments and local credenti
    web chat requests through the node and tests node and Ollama outages. Every run uses fresh volumes,
    so the model downloads again unless `--keep` is used. GPU execution is not covered.
 3. **matrix** runs a real Ollama server on the host and tests the selected gateway/node language
-   combinations through NodeBridge (the matrix has not moved to the Go gateway's built-in node port yet). The default is the production Go gateway against Python,
-   TypeScript, Go, Rust and C++ nodes. --gateways all expands to all four gateway implementations.
+   combinations: the Go gateway (the only gateway since ADR-030) with Python, TypeScript, Go, Rust and C++ nodes, each
+   attached straight to the gateway's node port with an owner-only enrollment token file (no bridge).
    It uses an already-pulled model, warms it before testing, and exercises scripts/e2e_check.py:
    node registration, auth failures, OpenAI and Ollama APIs, non-streaming and streaming responses,
    usage, tool-call round trip and job status. Each language is a separate host process, not a container.
@@ -221,7 +221,7 @@ Equivalent native commands remain available:
 
 ```powershell
 .\scripts\test-all.ps1
-.\scripts\e2e-matrix.ps1 -Gateways go -Nodes python,ts,go,rust,cpp -Model granite4:3b
+.\scripts\e2e-matrix.ps1 -Nodes python,ts,go,rust,cpp -Model granite4:3b
 ```
 
 ```bash

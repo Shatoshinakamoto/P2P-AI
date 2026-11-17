@@ -115,7 +115,9 @@ test("config validation", () => {
 });
 
 test("native TLS negotiates HTTPS", async () => {
-  const root = path.resolve(process.cwd(), "..", "Rust", "tests", "fixtures");
+  // Throwaway self-signed loopback test pair (never a real key; allow-listed in .gitleaks.toml). It moved here from
+  // the retired Rust gateway's fixtures (ADR-030), which this test used to borrow.
+  const root = path.resolve(process.cwd(), "tests", "fixtures");
   const cfg: Config = { ...defaultConfig(), adminKey: ADMIN, listen: "127.0.0.1:0",
     tlsCert: path.join(root, "tls-test-cert.pem"), tlsKey: path.join(root, "tls-test-key.pem") };
   const gw = new Gateway(cfg);

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""run.py -- run the gateway API conformance suite against the Go, Python, TypeScript and Rust gateways.
+"""run.py -- run the gateway API conformance suite against the Go gateway (and, opt-in, the decentralized gateway).
 
-Purpose: the four gateways implement one contract (P2P-AI-Gateways/SPEC.md). Each has its own tests, but nothing
-checked that they answer the same request the same way. This runner starts each gateway on loopback with a
+Purpose: the gateway contract (P2P-AI-Gateways/SPEC.md) checked from outside the code, request by request. Since
+ADR-030 (2026-11-17) the Go gateway is the only gateway; the Python, TypeScript and Rust gateways were removed. The
+decentralized gateway (decentralized/gateway, built on decentralized/gateway-core) can be checked against the same
+cases with --gateway dts. This runner starts each selected gateway on loopback with a
 deterministic mock node (mock_node.py), sends the requests in cases.json, and checks status codes, error codes,
 JSON fields, streaming formats, headers and what reached the node. A gateway passes when every case passes.
 It is the "API fixtures" part of the shared conformance suite in docs/language-roadmap.md; the node golden frames
 are P2P-AI-Nodes/spec/vectors.json and the signed-plan vectors are in the plan-signing tests.
 
 Usage:
-    python3 P2P-AI-Gateways/conformance/run.py                       # all four gateways, build first
-    python3 P2P-AI-Gateways/conformance/run.py --gateway go,python   # some of them
+    python3 P2P-AI-Gateways/conformance/run.py                       # the Go gateway, build first
+    python3 P2P-AI-Gateways/conformance/run.py --gateway go,dts      # plus the decentralized gateway
     python3 P2P-AI-Gateways/conformance/run.py --only trust --report out.json
     python3 P2P-AI-Gateways/conformance/run.py --list
 Full reference: docs/commands/gateway-conformance.md.
@@ -32,7 +34,7 @@ Security controls:
       change the result.
 
 Dependencies: Python 3.9+ standard library only (http.client, json, subprocess, secrets). The gateways' own
-toolchains (Go, Node.js + npm, Rust + cargo, Python + aiohttp) are needed only for the gateways selected.
+toolchains (Go; Node.js + npm for dts) are needed only for the gateways selected.
 """
 from __future__ import annotations
 
@@ -55,9 +57,10 @@ ROOT = HERE.parent  # P2P-AI-Gateways
 sys.path.insert(0, str(HERE))
 import mock_node  # local module next to this file, found through sys.path above
 
-ALL_GATEWAYS = ("go", "python", "ts", "rust")
-# "dts" = decentralized/gateway (the TypeScript gateway plus the decentralized layer). Opt-in: it is not in the default
-# set, and it follows the same per-gateway case rules as "ts" because it adds routes without changing the base ones.
+ALL_GATEWAYS = ("go",)
+# "dts" = decentralized/gateway (the gateway-core TypeScript library plus the decentralized layer). Opt-in: it is not
+# in the default set. A case limited with "gateways" names "ts" for it, the name the TypeScript gateway had before
+# ADR-030 moved it into decentralized/gateway-core.
 OPT_IN_GATEWAYS = ("dts",)
 KNOWN_GATEWAYS = ALL_GATEWAYS + OPT_IN_GATEWAYS
 EXE = ".exe" if os.name == "nt" else ""
@@ -426,38 +429,17 @@ def build(lang: str, work: Path, do_build: bool) -> tuple[list[str], Path]:
         if do_build or not out.exists():
             subprocess.run(["go", "build", "-o", str(out), "./cmd/gateway"], cwd=ROOT / "Go", check=True)
         return [str(out)], ROOT / "Go"
-    if lang == "ts":
-        ts = ROOT / "TypeScript"
-        if do_build:
-            if not (ts / "node_modules").is_dir():
-                subprocess.run([NPM, "ci"], cwd=ts, check=True)
-            subprocess.run([NPM, "run", "build"], cwd=ts, check=True)
-        if not (ts / "dist" / "src" / "main.js").exists():
-            raise SuiteError("TypeScript gateway not built (run without --no-build)")
-        return ["node", "dist/src/main.js"], ts
     if lang == "dts":
         dts = ROOT.parent / "decentralized" / "gateway"
         if do_build:
-            # The decentralized gateway links the base TypeScript gateway and the protocol library from this repository.
-            for sub in (ROOT.parent / "decentralized" / "protocol", ROOT / "TypeScript", dts):
+            # The decentralized gateway links its base library (gateway-core) and the protocol library from this repository.
+            for sub in (ROOT.parent / "decentralized" / "protocol", ROOT.parent / "decentralized" / "gateway-core", dts):
                 if not (sub / "node_modules").is_dir():
                     subprocess.run([NPM, "ci"], cwd=sub, check=True)
                 subprocess.run([NPM, "run", "build"], cwd=sub, check=True)
         if not (dts / "dist" / "src" / "main.js").exists():
             raise SuiteError("decentralized gateway not built (run without --no-build)")
         return ["node", "dist/src/main.js"], dts
-    if lang == "rust":
-        binary = ROOT / "Rust" / "target" / "release" / ("p2p-gateway" + EXE)
-        if do_build:
-            subprocess.run(["cargo", "build", "--release", "--manifest-path", str(ROOT / "Rust" / "Cargo.toml")],
-                           check=True)
-        if not binary.exists():
-            raise SuiteError("Rust gateway not built (run without --no-build)")
-        return [str(binary)], ROOT
-    if lang == "python":
-        if subprocess.run([sys.executable, "-c", "import aiohttp"], capture_output=True, check=False).returncode != 0:
-            raise SuiteError("Python gateway needs aiohttp: pip install -r P2P-AI-Gateways/Python/requirements.txt")
-        return [sys.executable, "-m", "p2p_gateway"], ROOT / "Python"
     raise SuiteError(f"unknown gateway {lang}")
 
 
@@ -638,7 +620,7 @@ def print_result(r: dict, verbose: bool) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Gateway API conformance suite (docs/commands/gateway-conformance.md)")
     ap.add_argument("-g", "--gateway", default=",".join(ALL_GATEWAYS),
-                    help="comma-separated: go, python, ts, rust (default: all four)")
+                    help="comma-separated: go, dts (default: go)")
     ap.add_argument("--cases", type=Path, default=HERE / "cases.json", help="suite file (default: cases.json here)")
     ap.add_argument("--only", metavar="TEXT", help="run only cases whose id contains TEXT (plus setup cases and "
                     "cases that save values for later ones)")

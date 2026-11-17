@@ -64,9 +64,9 @@ Never treat aggregate VRAM as one memory pool. Every worker independently verifi
 | Component | Canonical source | Language / responsibility |
 |---|---|---|
 | Primary gateway | `P2P-AI-Gateways/Go/` | Go: reference control plane and first production candidate |
-| Gateway parity ports | `P2P-AI-Gateways/Python/`, `TypeScript/`, `Rust/` | Python, TypeScript, Rust: protocol-compatible alternatives; parity must be measured, not assumed |
+| Gateway parity ports | removed 2026-11-17 (ADR-030) | Go is the only gateway; the TypeScript code is now `decentralized/gateway-core` |
 | Compute nodes | `P2P-AI-Nodes/Python/`, `TypeScript/`, `Go/`, `Rust/`, `CPP/` | Five node implementations implementing NODE-SPEC; Ollama adapter and local policy |
-| Protocol translation | `P2P-AI-Gateways/NodeBridge/` | Python/aiohttp: transitional NODE-SPEC ↔ gateway SPEC adapter |
+| Protocol translation | removed 2026-11-17 (ADR-030) | NodeBridge is gone; nodes attach to the Go gateway's node port |
 | Web frontend | `P2P-AI-Web/TypeScript/` | TypeScript / Next.js: user/admin UX; must route inference through gateway mode |
 | Distributed runtime | `P2P-AI-Distributed/CPP/runtime/` | C++20: stage execution, GGUF/GGML, planning, framed transport, mTLS |
 | Shared protocol | `P2P-AI-Nodes/spec/`, `P2P-AI-Distributed/CPP/protocol/` | Versioned JSON conformance vectors + binary stage protocol |
@@ -552,7 +552,7 @@ Rules:
 - Network and control/data plane: [docs/universal-architecture.md](docs/universal-architecture.md)
 - Gateway contract: [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md)
 - Node contract and vectors: [P2P-AI-Nodes/spec/NODE-SPEC.md](P2P-AI-Nodes/spec/NODE-SPEC.md), [vectors.json](P2P-AI-Nodes/spec/vectors.json)
-- Bridge implementation: [P2P-AI-Gateways/NodeBridge/README.md](P2P-AI-Gateways/NodeBridge/README.md)
+- Node attachment: [docs/api/node-port.md](docs/api/node-port.md) (NodeBridge removed, ADR-030)
 - Docker topology: [docs/configuration/docker-compose.md](docs/configuration/docker-compose.md)
 - Real P2P smoke: [docs/commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)
 - C++ runtime TODO: [P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.md)
