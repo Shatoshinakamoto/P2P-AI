@@ -1,3 +1,12 @@
+## 2026-11-17 — Account service on Windows: secret files created with their DACL (fix of the DACL change)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-732, CWE-367, CWE-377, CWE-59.
+- **Severity:** not scored. It was an availability defect: every write failed closed with "Access is denied.", so no file was ever left with loose access.
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{perms_windows.go,perms_unix.go,store.go,perms_windows_test.go}` from the DACL change until this fix, on Windows only.
+- **What changed:** `writeFileAtomic` gets its temporary file from `createPrivateTemp`. On Windows that calls `CreateFileW(CREATE_NEW)` with a protected DACL granting only the current user and SYSTEM, and no sharing. On POSIX it calls `os.CreateTemp` plus `Chmod 0600`. The old code set the DACL afterwards through a handle without `WRITE_DAC`.
+- **Why it is secure now:** the file is never visible with the folder's inherited access. `CREATE_NEW` never reuses a planted file, and the name has 64 random bits (CWE-367, CWE-377, CWE-59). Least privilege is unchanged (NIST AC-3, AC-6).
+- **Verification:** [Linux race run](../HistoryTest/runs/2026-11-17_135504Z_accounts_a5688df/RUN.md); [Windows vet and test build](../HistoryTest/runs/2026-11-17_135512Z_accounts_a5688df/RUN.md). Windows test execution is pending the next local-ci run on the PC (no Windows host in the cloud session).
+
 ## 2026-11-17 — Sharded runtime: Qwen3 MoE stages, bounded expert metadata
 - **Type:** hardening (new compute path with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-125, CWE-129, CWE-190, CWE-617, CWE-770; NIST SI-10, SC-6.

@@ -1167,3 +1167,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_133116Z_docker-build_1ca136d,2026-11-17T13:31:16Z,docker-build,1ca136d,587,cloud container,pass,,,,Dependabot 587: docker build deploy/Dockerfile.node.go
 2026-11-17_133136Z_docker-build_1ca136d,2026-11-17T13:31:36Z,docker-build,1ca136d,587,cloud container,pass,,,,Dependabot 587: docker build deploy/Dockerfile.directory
 2026-11-17_133139Z_docker-build_1ca136d,2026-11-17T13:31:39Z,docker-build,1ca136d,587,cloud container,fail,,,,Dependabot 587: docker build P2P-AI-Web/TypeScript/Dockerfile (node 26 alpine)
+2026-11-17_135504Z_accounts_a5688df,2026-11-17T13:55:04Z,accounts,a5688df,claude/project-thread-xj1lbo,cloud container,pass,1,0,0,"Account service unit tests (Linux, race) after the Windows temp-file fix"
+2026-11-17_135512Z_accounts_a5688df,2026-11-17T13:55:12Z,accounts,a5688df,claude/project-thread-xj1lbo,cloud container,pass,,,,Windows cross-check: go vet and test build of internal/accounts and cmd/p2p-accounts
+2026-11-17_135513Z_gateway_a5688df,2026-11-17T13:55:13Z,gateway,a5688df,claude/project-thread-xj1lbo,cloud container,pass,5,0,2,Go module full suite after the Windows temp-file fix
