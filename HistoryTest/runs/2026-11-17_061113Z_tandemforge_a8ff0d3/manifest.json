@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a95b32340a44920aaecbe4add9f0948c0c5ad98e59ce8e39bb122140bb998d07",
+   "size": 1559
+  },
+  "command.txt": {
+   "sha256": "348420aa47790301aab3ffc187d11f8eb996369beff972b615d3cef9bdacaf93",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "d9434bca40bc91680563a662bcf01b83a8065ca256ef3e5b69f5cd37f5ffb4e9",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "3ebb215bce53e319b65d8e0d86d7f4c8edc9a479cf1650e59ae6b5a201992a2a",
+   "size": 5353
+  },
+  "results/summary.txt": {
+   "sha256": "5031ef3f22a92a8cab4063eb1e60d009df9a6a6ef8e37cf5349ab16e1f447d44",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30c2ad6585200f35e6e4eb9819a875688707e779e0a2ac857df743afad6037b6",
+  "run_id": "2026-11-17_061024Z_tandemforge_8415fcf"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "a8ff0d3",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:11:13Z",
+  "dirty": false,
+  "duration_s": 82.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_061113Z_tandemforge_a8ff0d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C3-usage",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge suite with saved gateway usage counters (after the in-memory fix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -952,3 +952,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_055719Z_tandemforge_3f41b98,2026-11-17T05:57:19Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on TandemForge C3 routing
 2026-11-17_055720Z_tandemforge_3f41b98,2026-11-17T05:57:20Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on TandemForge C3 routing
 2026-11-17_055726Z_tandemforge_3f41b98,2026-11-17T05:57:26Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (C3)"
+2026-11-17_060858Z_tandemforge_8415fcf,2026-11-17T06:08:58Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,TandemForge suite with saved gateway usage counters
+2026-11-17_061020Z_tandemforge_8415fcf,2026-11-17T06:10:20Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the saved usage counters change
+2026-11-17_061021Z_tandemforge_8415fcf,2026-11-17T06:10:21Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the saved usage counters change
+2026-11-17_061024Z_tandemforge_8415fcf,2026-11-17T06:10:24Z,tandemforge,8415fcf,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"Desktop type check, i18n and eslint for the usage counters UI"
+2026-11-17_061113Z_tandemforge_a8ff0d3,2026-11-17T06:11:13Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,TandemForge suite with saved gateway usage counters (after the in-memory fix)
+2026-11-17_061235Z_tandemforge_a8ff0d3,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Bandit on the saved usage counters change
+2026-11-17_061235Z_tandemforge_a8ff0d3-2,2026-11-17T06:12:35Z,tandemforge,a8ff0d3,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on the saved usage counters change

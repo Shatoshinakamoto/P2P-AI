@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9eb948c49ae3f3ac7217400ead7b41dbc5ad040794b008f2028ef5996bdf85b",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "ba18e78472dbe84dc086d40b91efea7ff165b04fa1372a0b14b130a765ee95b5",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "0e00f0dbafcc9edf9939ad5960326b42214315e7688e2b2302a641cfccb2d2c1",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "003205fa97370b1ff4834d2285bb8f963bdd06d7774736c35c00201f0be36e75",
+   "size": 623
+  },
+  "results/summary.txt": {
+   "sha256": "867038e5d7663db22162c8b07a6f6eb848ce86652296e19b2cbaf8ddc66c810c",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44dedf4e17e4cc8a1ecb17c8e58b585501c35ba3865b83ac6b9fc83ad50ae3a2",
+  "run_id": "2026-11-17_061113Z_tandemforge_a8ff0d3"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "a8ff0d3",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:12:35Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_061235Z_tandemforge_a8ff0d3",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C3-usage",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on the saved usage counters change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
