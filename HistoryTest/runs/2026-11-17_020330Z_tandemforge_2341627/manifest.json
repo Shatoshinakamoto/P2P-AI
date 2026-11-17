@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "767f99466c26c1106fed94206f660dbcff40a0e2deb881ebfd6aa84c4f1f6035",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "63d225ae07b314df575e1cc80861f011176df5159f19dddb70adb93c60774621",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "c0d41f0dc66e3bc72637a7a1305b6d28fd5572b49f7ce5aa208583a319c8813d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "cc51726b469070ff23db864c14c3c1a704d965a1754a95db6313495411c272b8",
+   "size": 263
+  },
+  "results/summary.txt": {
+   "sha256": "fe22ec39990899b6efa79d17f22ec12f469933c21f5897ba26ac65db6150802d",
+   "size": 223
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d421352f8915f6ddbc621fe95bc15e64276737847a32f237055a14b57df72fb6",
+  "run_id": "2026-11-17_020329Z_tandemforge_2341627"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "tandemforge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2341627",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T02:03:30Z",
+  "dirty": false,
+  "duration_s": 40.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020330Z_tandemforge_2341627",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI smoke test, all 16 pages incl. P2P-AI node",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

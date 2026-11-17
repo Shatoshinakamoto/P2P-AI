@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdfd11a81810665b615d3a073fc6af4bae4b38b79f995b5610163801e157ecef",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "eb2bc56e2f665416c3672f0c330748e0d36fbce9b5555eca4249afc0d968be64",
+   "size": 248
+  },
+  "environment.md": {
+   "sha256": "a70cfb39fc8c57458d3ce135b23862bbe595fb5d00c6dd57afc9503408fb8aeb",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "b7e79c8367bea47881b98bf2fc3364db4392c9a8cbabe472691c89bccdfbc776",
+   "size": 423
+  },
+  "results/summary.txt": {
+   "sha256": "063c93efed3cf7fe41363e461409b00f7c99800d1642c2a1c5e45d7149888f08",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6eea89ca1a8cca05a0e7459ad5e01d37815d8cfae3e1f1aa44708f38ee906c7",
+  "run_id": "2026-11-17_020145Z_tandemforge_2341627"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "tandemforge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2341627",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:03:09Z",
+  "dirty": false,
+  "duration_s": 19.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020309Z_tandemforge_2341627",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Host runner and escape tests as an unprivileged user (private /dev/shm)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+node scripts/smoke.mjs http://127.0.0.1:8000

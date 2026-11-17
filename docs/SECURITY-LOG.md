@@ -1,3 +1,12 @@
+## 2026-11-17 — TandemForge host runner: jobs no longer reach the user's shared /dev/shm
+- **Type:** patch (found by a Bandit review of the phase 4 code, B108)
+- **CVE / CWE / advisory:** none. CWE-668; NIST SC-4.
+- **Severity:** not scored. A job allowed to run on a `host-os` TandemForge host could read or change other programs' POSIX shared-memory files of the same user (for example a browser's). Code from gateways reaches such hosts only behind `GATEWAY_ACCEPT_HOST_RUNNERS`, off by default.
+- **Affected:** TandemForge `tandemforge.hostrun` (`confine.py`, `runner.py`) at commit `908285c` (separate repository).
+- **What changed:** the Landlock rules no longer grant the user's `/dev/shm`. With namespaces, each step also enters a new mount namespace and gets a private `nosuid,nodev,noexec` tmpfs (64 MiB, 4096 files) on `/dev/shm`; seccomp still refuses mounts afterwards. Without namespaces `/dev/shm` is not granted. The self-test gained a `host_shm` check (14 checks). Also: the TandemForge node page now shows the red INSECURE banner on every page while `policy-only` runs, closing the UI follow-up of the entry below.
+- **Why it is secure now:** no shared resource between a job and the user's other programs (NIST SC-4); the self-test proves it before `host-os` is reported (NIST SI-6).
+- **Verification:** [escape tests as an ordinary user](../HistoryTest/runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md), [full suite](../HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_020441Z_tandemforge_2341627/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_020441Z_tandemforge_2341627-2/RUN.md), [node page UI flow](../HistoryTest/runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md).
+
 ## 2026-11-17 — Gateways send code to host runners only when told to; TandemForge host runner built
 - **Type:** hardening (new fail-closed rules) and accepted risk (implemented with its safeguards)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-78, CWE-184, CWE-269, CWE-345, CWE-400, CWE-636; NIST AC-3, AC-4, AC-6, CM-7, SC-7, SI-6, AU-2.

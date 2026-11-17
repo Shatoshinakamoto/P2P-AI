@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e37be58dd692a3d713689f4fc77afff2431d4da492afc51957010ada5cef643",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "94ceca8e9d29841a5cbabe75a4024ccb4ce8b59f76f1543e2533f9e5c4736947",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "1c92c2ddcf426c08ddc507b0a252a69b9af56d1d0f78ebc20b794c4db836436f",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f4f338da0e10dd5e4cf0b8cffb430dcf7ba86f7a54514dd6471f904108e5d3ac",
+   "size": 922
+  },
+  "results/summary.txt": {
+   "sha256": "7c8cbf30994fedd1fd129822efc3874c06bd366a015ca0d36339d9f73fd55d27",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "603056dd2dbfc83e1d3ec105900d8c761724ecdd1f8b6e150cb7eadffc0d64c2",
+  "run_id": "2026-11-17_005803Z_tandemforge_908285c"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "tandemforge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "2341627",
+  "count_unit": "",
+  "date_utc": "2026-11-17T02:01:45Z",
+  "dirty": false,
+  "duration_s": 68.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_020145Z_tandemforge_2341627",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge full Python suite after the private /dev/shm fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
