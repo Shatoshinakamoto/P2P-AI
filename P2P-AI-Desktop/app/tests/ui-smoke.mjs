@@ -131,6 +131,13 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev" },
+          stun: ["relay.example.org:8443"], node: null, gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
+            rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
+            last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
+        case "nat_check": return { ipv4: { nat: "cone", mapped: "203.0.113.7:41000", meaning: "Hole punching works: connections can go direct without a forwarded port.",
+            servers: [{ server: "relay.example.org:8443", answered: true, rtt_ms: 21, error: "" }, { server: "<img src=x>", answered: false, rtt_ms: 0, error: "no answer" }] },
+          ipv6: { nat: "no_udp", mapped: "", meaning: "No STUN server answered over UDP.", servers: [] } };
         case "containers": return [
           { service: "gateway", state: "running", status: "Up 5 minutes (healthy)", health: "healthy", image: "p2p/gateway:1" },
           { service: "node-go", state: "exited", status: "Exited (1) 2 minutes ago", health: "", image: "p2p/node-go:1" },
@@ -696,6 +703,27 @@ for (const scheme of ["light", "dark"]) {
     await page.waitForFunction((n) => window.__calls.filter((x) => x.cmd === "stop_logs").length > n, before);
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
+  await check(`${scheme}: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)`, async () => {
+    await page.getByRole("button", { name: "Connectivity" }).click();
+    await page.getByText("connected to the relay").waitFor();
+    await page.getByText("2 worked, 1 did not").waitFor();
+    await page.getByText("3 direct, 1 through the relay").waitFor();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.getByText("Cone NAT: punching works").waitFor();
+    let nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    // SECURITY: the public STUN servers are asked only when ticked (decision Q2).
+    assert.deepEqual(nc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", public: false });
+    assert.equal(await page.getByText("203.0.113.7:41000").count(), 0, "the public address stays hidden until Show");
+    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByText("203.0.113.7:41000").waitFor();
+    assert.equal(await page.locator("main img").count(), 0, "a server name is text, not markup");
+    await page.getByRole("checkbox", { name: "Also ask public STUN servers" }).check();
+    await page.getByRole("button", { name: "Check now" }).click();
+    await page.waitForFunction(() => window.__calls.filter((x) => x.cmd === "nat_check").length >= 2);
+    nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
+    assert.equal(nc.args.public, true);
+  });
+  if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Home, planned pages and Settings render`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();

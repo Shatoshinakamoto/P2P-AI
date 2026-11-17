@@ -35,9 +35,9 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, control, current, experimental_control, federation, gwsettings, host, insight,
-    issue, keys, node_local, observe, setup_info, Admin, Attached, Catalog, Current, JoinFile,
-    KeyRow, Request,
+    build_args, connectivity, control, current, experimental_control, federation, gwsettings, host,
+    insight, issue, keys, node_local, observe, setup_info, Admin, Attached, Catalog, Current,
+    JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -762,6 +762,106 @@ async fn node_activity(dir: String) -> Result<node_local::NodeActivity, String> 
     .map_err(|_| "the activity check stopped unexpectedly".to_string())
 }
 
+/// The Connectivity page's state (ADR-026 phase 5): this setup's relays and rendezvous services from `.env`, and what
+/// the gateway's connectivity agent (`reach-agent`) and the node's gateway relay (`gateway-relay`) report in their
+/// newest log lines. A container this setup does not run gives `None`. Read-only.
+///
+/// Security: fixed service names and our Compose project only (NIST AC-6, CWE-88); `.env` is read with a size cap
+/// and through the core's allow-lists (CWE-20, CWE-400); log text is parsed in the core, which masks addresses
+/// (CWE-359, CWE-532).
+#[derive(Serialize)]
+struct ReachStatus {
+    setup: connectivity::ReachSetup,
+    stun: Vec<String>,
+    gateway: Option<connectivity::AgentStatus>,
+    node: Option<connectivity::AgentStatus>,
+}
+
+fn read_env(d: &Path) -> String {
+    // .env is the operator's own file; read at most 256 KiB of it (CWE-400).
+    std::fs::read_to_string(d.join(".env"))
+        .unwrap_or_default()
+        .chars()
+        .take(256 * 1024)
+        .collect()
+}
+
+#[tauri::command]
+async fn reach_status(dir: String) -> Result<ReachStatus, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let setup = connectivity::reach_setup(&read_env(&d));
+        let tail = connectivity::LOG_LINES.to_string();
+        let agent = |service: &str| {
+            let mut cmd = compose_cmd(&d);
+            cmd.args([
+                "logs",
+                "--no-color",
+                "--timestamps",
+                "--tail",
+                tail.as_str(),
+                service,
+            ]);
+            output_ok(cmd).ok().map(|o| connectivity::agent_status(&o))
+        };
+        ReachStatus {
+            stun: connectivity::stun_servers(&setup),
+            gateway: if setup.gateway_relay.is_empty() && setup.gateway_rendezvous.is_empty() {
+                None
+            } else {
+                agent("reach-agent")
+            },
+            node: if setup.node_relays.is_empty() {
+                None
+            } else {
+                agent("gateway-relay")
+            },
+            setup,
+        }
+    })
+    .await
+    .map_err(|_| "the connectivity check stopped unexpectedly".to_string())
+}
+
+/// "Can others reach me?": runs the reach image's NAT check (`p2preach natcheck --json`) against this setup's relays,
+/// and also against Google's and Cloudflare's STUN servers when `public` is true (the person ticked the box: those
+/// operators then see this computer's public address, decision Q2). It sees the same network path as the
+/// connectivity agent, which also runs in Docker.
+///
+/// Security: the arguments come from `connectivity::natcheck_args` (fixed options, our image, never pulled, non-root,
+/// read-only, no capabilities; CWE-78, CWE-88, CIS Docker 5.x); the answer is parsed and bounded in the core.
+#[tauri::command]
+async fn nat_check(dir: String, public: bool) -> Result<connectivity::NatReport, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let setup = connectivity::reach_setup(&read_env(&d));
+        let args = connectivity::natcheck_args(&connectivity::stun_servers(&setup), public, &setup.image)?;
+        let mut cmd = Command::new("docker");
+        cmd.args(&args);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let out = cmd
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+        // natcheck exits 1 when nothing answered but still prints its JSON; read stdout either way.
+        let text = String::from_utf8_lossy(&out.stdout[..out.stdout.len().min(MAX_OUTPUT)]).into_owned();
+        connectivity::parse_natcheck(&text).map_err(|e| {
+            let err = safe_output(&out.stderr);
+            if err.contains("No such image") || err.contains("pull access denied") {
+                "the reach image is not on this computer yet; Start the setup once with a relay, then try again".to_string()
+            } else {
+                e
+            }
+        })
+    })
+    .await
+    .map_err(|_| "the NAT check stopped unexpectedly".to_string())?
+}
+
 /// This setup's containers with state, health and image (Containers and logs page). Read-only.
 #[tauri::command]
 async fn containers(dir: String) -> Result<Vec<observe::ContainerRow>, String> {
@@ -1225,6 +1325,8 @@ fn main() {
             compose,
             containers,
             container_logs,
+            reach_status,
+            nat_check,
             follow_logs,
             stop_logs,
             gateway_overview,

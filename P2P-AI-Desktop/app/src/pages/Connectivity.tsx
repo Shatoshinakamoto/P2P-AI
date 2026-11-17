@@ -1,0 +1,171 @@
+/**
+ * pages/Connectivity.tsx -- the Connectivity page (ADR-026 phase 5, docs/features/nat-traversal-design.md 4.9):
+ * "Can others reach me?" (the NAT check), this setup's relays and rendezvous services, and what its connectivity
+ * agents report: the relay tunnel, rendezvous registrations, punches, direct and relayed connections, router mapping.
+ *
+ * Trust boundary: everything comes from Rust (ipc.ts): `.env` values passed allow-lists there, log lines and NAT
+ * answers are parsed, cut and address-masked there. All of it is rendered as React text only (CWE-79).
+ * Security: read-only; nothing here changes the setup (the settings live on the Setup page). The NAT check runs only
+ * on a click; the public STUN servers are asked only when the box is ticked, and the box says who then sees the
+ * address (decision Q2, CWE-359). The public address is hidden until "Show" is clicked. Automatic refresh is opt-in,
+ * every 10 seconds, and stops when the page closes (CWE-400).
+ * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
+ */
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import * as ipc from "../ipc.ts";
+import { useApp } from "../state.tsx";
+import { Badge, Button, Checkbox, Panel } from "../components/ui/index.tsx";
+
+type Tone = "ok" | "warn" | "err" | "info" | "muted";
+
+/** The badge tone and words for a NAT type. */
+export function natTone(nat: string): [Tone, string] {
+  switch (nat) {
+    case "open": return ["ok", "Open"];
+    case "cone": return ["ok", "Cone NAT: punching works"];
+    case "symmetric": return ["warn", "Symmetric NAT"];
+    case "no_udp": return ["err", "No UDP"];
+    default: return ["muted", "Unknown"];
+  }
+}
+
+function When({ at }: { at: string }) {
+  if (!at) return null;
+  const d = new Date(at);
+  return <span className="text-muted"> ({Number.isNaN(d.getTime()) ? at : d.toLocaleString()})</span>;
+}
+
+function EventLine({ label, ev, none }: { label: string; ev: ipc.ReachEvent | null; none: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <span className="w-40 shrink-0 text-muted">{label}</span>
+      {ev ? <><Badge round tone={ev.ok ? "ok" : "warn"}>{ev.ok ? "OK" : "Not now"}</Badge><span>{ev.detail}</span><When at={ev.at} /></>
+        : <span className="text-muted">{none}</span>}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="flex flex-wrap items-baseline gap-2 text-[13px]"><span className="w-40 shrink-0 text-muted">{label}</span><span>{children}</span></div>;
+}
+
+function List({ items, none }: { items: string[]; none: string }) {
+  return items.length === 0 ? <span className="text-muted">{none}</span> : <span className="font-mono text-xs">{items.join(", ")}</span>;
+}
+
+/** One agent's state: the gateway's reach-agent or the node's gateway relay. */
+function AgentPanel({ title, note, st, gateway }: { title: string; note: string; st: ipc.AgentStatus; gateway: boolean }) {
+  return (
+    <Panel title={title} note={note}>
+      {st.lines === 0 ? <p className="m-0 text-[13px] text-muted">No connectivity lines in this container's log yet. Start the setup, or wait for the first connection.</p> : (
+        <div className="flex flex-col gap-2">
+          {gateway && <EventLine label="Relay tunnel" ev={st.relay} none="No relay registration seen yet." />}
+          {st.rendezvous.map((r) => <EventLine key={r.n} label={`Rendezvous ${r.n}`} ev={r.last} none="" />)}
+          {!gateway && <Row label="Path now">{st.path === "quic" ? <Badge round tone="ok">Direct (punched QUIC)</Badge> : st.path === "relay" ? <Badge round tone="info">Through the relay</Badge> : <span className="text-muted">Not known yet</span>}</Row>}
+          <Row label={gateway ? "Punch answers" : "Punches"}>{st.punch_ok} worked, {st.punch_failed} did not</Row>
+          <EventLine label="Last punch" ev={st.last_punch} none="None yet." />
+          <Row label="Connections">{st.direct} direct, {st.relayed} through the relay</Row>
+          {st.portmap && <EventLine label="Router mapping" ev={st.portmap} none="" />}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function NatFamilyView({ name, f }: { name: string; f: ipc.NatFamily }) {
+  const [shown, setShown] = useState(false);
+  const [tone, words] = natTone(f.nat);
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-line pt-3 first:border-t-0 first:pt-0">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]"><span className="w-40 shrink-0 font-medium">{name}</span><Badge round tone={tone}>{words}</Badge></div>
+      <p className="m-0 text-[13px]">{f.meaning}</p>
+      {f.mapped && (
+        <Row label="Public address">
+          {shown ? <span className="font-mono text-xs">{f.mapped}</span> : <Button onClick={() => setShown(true)}>Show</Button>}
+        </Row>
+      )}
+      {f.servers.map((s) => (
+        <Row key={s.server} label={s.server}>{s.answered ? `answered in ${s.rtt_ms} ms` : s.error || "no answer"}</Row>
+      ))}
+    </div>
+  );
+}
+
+export function ConnectivityPage() {
+  const app = useApp();
+  const dir = app.dir.trim();
+  const [st, setSt] = useState<ipc.ReachStatus | null>(null);
+  const [nat, setNat] = useState<ipc.NatReport | null>(null);
+  const [usePublic, setUsePublic] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [auto, setAuto] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!dir) return;
+    const r = await ipc.reachStatus(dir);
+    if (!r.ok) { app.fail(r.error); return; }
+    setSt(r.value);
+  }, [dir]);
+
+  useEffect(() => { void load(); }, [load]);
+  // SECURITY: opt-in polling, 10 s apart, cleared when the page closes or the box is unticked (CWE-400).
+  useEffect(() => {
+    if (!auto) return;
+    const t = setInterval(() => { void load(); }, 10000);
+    return () => clearInterval(t);
+  }, [auto, load]);
+
+  const check = async () => {
+    setChecking(true);
+    const r = await ipc.natCheck(dir, usePublic);
+    setChecking(false);
+    if (!r.ok) { app.fail(r.error); return; }
+    setNat(r.value);
+  };
+
+  if (!dir) return <Panel title="No setup folder open" note="Open a setup folder on the Setup page first; this page shows its connectivity." />;
+  if (!st) return null;
+  const s = st.setup;
+  const any = s.gateway_relay !== "" || s.gateway_rendezvous.length > 0 || s.node_relays.length > 0;
+
+  return (
+    <>
+      <Panel
+        title="Can others reach me?"
+        note="Asks STUN servers which public address and port this computer's Docker network gets, the same path the connectivity agent uses. Nothing is changed."
+        actions={<div className="flex items-center gap-3">
+          <Checkbox label="Also ask public STUN servers" hint="Google and Cloudflare then see this computer's public address. Off unless you tick it." checked={usePublic} onChange={setUsePublic} />
+          <Button variant="primary" disabled={checking || (st.stun.length === 0 && !usePublic)} onClick={() => void check()}>{checking ? "Checking..." : "Check now"}</Button>
+        </div>}
+      >
+        {st.stun.length === 0 && !usePublic && <p className="m-0 text-[13px] text-muted">This setup has no relay, which is also its STUN server. Tick the box to ask the public servers instead.</p>}
+        {st.stun.length > 0 && <Row label="STUN servers"><List items={st.stun} none="" /></Row>}
+        {nat && <div className="mt-3 flex flex-col gap-3"><NatFamilyView name="IPv4" f={nat.ipv4} /><NatFamilyView name="IPv6" f={nat.ipv6} /></div>}
+      </Panel>
+
+      <Panel
+        title="This setup's connectivity"
+        note="Relays carry traffic when no direct path works; rendezvous services only help two sides find each other. Change them on the Setup page."
+        actions={<div className="flex items-center gap-3"><Checkbox label="Refresh every 10 s" hint="Reads the agents' logs again every 10 seconds while this page is open." checked={auto} onChange={setAuto} /><Button onClick={() => void load()}>Refresh</Button></div>}
+      >
+        {!any ? <p className="m-0 text-[13px] text-muted">No relay or rendezvous is set up: this computer connects with forwarded ports or on the LAN only. Pick a relay on the Setup page to need no port forwarding.</p> : (
+          <div className="flex flex-col gap-2">
+            {(s.gateway_relay || s.gateway_rendezvous.length > 0) && <>
+              <Row label="Gateway relay">{s.gateway_relay ? <span className="font-mono text-xs">{s.gateway_relay}</span> : <span className="text-muted">none</span>}</Row>
+              <Row label="Gateway rendezvous"><List items={s.gateway_rendezvous} none="none" /></Row>
+              {s.reach_name && <Row label="Name nodes dial"><span className="font-mono text-xs">{s.reach_name}</span></Row>}
+            </>}
+            {s.node_relays.length > 0 && <>
+              <Row label="Node's gateway relays"><List items={s.node_relays} none="none" /></Row>
+              <Row label="Node's rendezvous"><List items={s.node_rendezvous} none="none" /></Row>
+            </>}
+            <Row label="Router mapping">Not used: the agent runs behind Docker's own NAT. It comes with the app's built-in agent.</Row>
+          </div>
+        )}
+      </Panel>
+
+      {st.gateway && <AgentPanel title="Gateway's connectivity agent" note="The reach-agent container: it keeps this gateway reachable through the relay and answers punch requests." st={st.gateway} gateway />}
+      {st.node && <AgentPanel title="Node's way to its gateway" note="The gateway-relay container: it connects this node to a gateway behind NAT, directly when a punch works." st={st.node} gateway={false} />}
+    </>
+  );
+}
