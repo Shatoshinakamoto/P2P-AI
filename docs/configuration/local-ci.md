@@ -50,6 +50,7 @@
 | `os` | list | all | `windows`, `linux`, `darwin` | no | where this check runs | |
 | `env` | object | `{}` | `NAME: single-line value`, no secret-like names | no | extra environment | secrets refused |
 | `venv_on_path` | bool | false | needs a `venv` step | no | the venv's scripts folder goes first on PATH, so `python` is the venv | |
+| `shared_cargo_target` | bool | false | | no | sets `CARGO_TARGET_DIR` to `workdir/cache/<repo>/cargo-target`, kept between commits (faster rebuilds). Leave it off for checks whose scripts look for binaries in `./target` (P2P-AI gateway conformance) | none |
 | `comment` | string | | | no | note | |
 
 ## Step keys (exactly one of `run`, `ensure_file`, `venv`)
@@ -59,10 +60,11 @@
 | `run` | list of 1-64 strings | program and arguments. The program is a bare tool name found on PATH (`cargo`, `npm`) or `{python}` (the checker's interpreter) or `{venv_python}` (the check's venv). Arguments may use the same placeholders. | no shell (CWE-78); the program cannot be a file from the worktree (CWE-427) |
 | `cwd` | string | folder for this step, relative to the check's `cwd` | CWE-22 |
 | `if_tool` | string | skip (not fail) the step when this tool is not on PATH | |
+| `if_file` | string | skip (not fail) the step when this worktree file is not in the commit, e.g. a test file that older PR branches predate | CWE-22 (path checked) |
 | `ensure_file` | string | worktree-relative file created with `content` only if missing (e.g. the IDE shell's `app/dist/index.html`) | CWE-22 |
 | `content` | string, up to 4096 | text for `ensure_file` | |
 | `venv` | `true` | create (once) and refresh the check's venv in `workdir/cache` | |
-| `requirements` | list | worktree-relative requirement files for `pip install -r` | the repo's own pins apply |
+| `requirements` | list | worktree-relative requirement files for `pip install -r`; a file the commit does not have is skipped and logged | the repo's own pins apply |
 | `editable` | list | worktree-relative projects for `pip install -e` | runs the project's build backend |
 | `packages` | list | extra packages, **exact pins only** (`pytest==9.2.0`) | supply-chain pinning (CLAUDE.md section 2) |
 

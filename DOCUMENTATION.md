@@ -19119,8 +19119,9 @@ flowchart LR
    commit and run `git clean -ffdx`, so nothing from the previous commit is left behind. The fetched SHA
    must equal the SHA GitHub reported, so the status lands on exactly the commit tested.
 4. **Run.** Each check's steps run in order: a program with arguments, a placeholder file, or a Python
-   venv kept in `workdir/cache` between commits. Cargo builds share `workdir/cache/<repo>/cargo-target`,
-   which keeps repeat builds fast.
+   venv kept in `workdir/cache` between commits. Checks marked `shared_cargo_target` (the IDE's Rust
+   checks) build into `workdir/cache/<repo>/cargo-target`, which keeps repeat builds fast; P2P-AI's
+   `test-all` keeps `./target` because its conformance step runs the binary from there.
 5. **Report.** `pending` is posted when a commit starts; then `success`, `failure` (a step exited non-zero)
    or `error` (timeout, a missing tool, checkout failure) for each check, and the summary.
 
@@ -19211,6 +19212,7 @@ See every option in [commands/local-ci.md](docs/commands/local-ci.md) and every 
 - Unit and end-to-end tests (fake `gh`, local origin): [run](HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md).
 - Same tests after keeping trust-store/proxy variables and making dry runs record no state: [run](HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md).
 - Dry run on the real P2P-AI-IDE repository (main and PR #4, cloud, no statuses posted): core, webview, supply-chain pass; shell fails only because the cloud lacks WebKitGTK: [run](HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md).
+- First scheduled passes on the Windows PC (10 commits, all three repos): [run](HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md). Fixes after it: [run](HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md).
 
 
 <!-- source: docs/features/mfa.md -->
@@ -43561,6 +43563,7 @@ GATEWAY_MAX_CONCURRENT_PER_KEY=4
 | `os` | list | all | `windows`, `linux`, `darwin` | no | where this check runs | |
 | `env` | object | `{}` | `NAME: single-line value`, no secret-like names | no | extra environment | secrets refused |
 | `venv_on_path` | bool | false | needs a `venv` step | no | the venv's scripts folder goes first on PATH, so `python` is the venv | |
+| `shared_cargo_target` | bool | false | | no | sets `CARGO_TARGET_DIR` to `workdir/cache/<repo>/cargo-target`, kept between commits (faster rebuilds). Leave it off for checks whose scripts look for binaries in `./target` (P2P-AI gateway conformance) | none |
 | `comment` | string | | | no | note | |
 
 ### Step keys (exactly one of `run`, `ensure_file`, `venv`)
@@ -43570,10 +43573,11 @@ GATEWAY_MAX_CONCURRENT_PER_KEY=4
 | `run` | list of 1-64 strings | program and arguments. The program is a bare tool name found on PATH (`cargo`, `npm`) or `{python}` (the checker's interpreter) or `{venv_python}` (the check's venv). Arguments may use the same placeholders. | no shell (CWE-78); the program cannot be a file from the worktree (CWE-427) |
 | `cwd` | string | folder for this step, relative to the check's `cwd` | CWE-22 |
 | `if_tool` | string | skip (not fail) the step when this tool is not on PATH | |
+| `if_file` | string | skip (not fail) the step when this worktree file is not in the commit, e.g. a test file that older PR branches predate | CWE-22 (path checked) |
 | `ensure_file` | string | worktree-relative file created with `content` only if missing (e.g. the IDE shell's `app/dist/index.html`) | CWE-22 |
 | `content` | string, up to 4096 | text for `ensure_file` | |
 | `venv` | `true` | create (once) and refresh the check's venv in `workdir/cache` | |
-| `requirements` | list | worktree-relative requirement files for `pip install -r` | the repo's own pins apply |
+| `requirements` | list | worktree-relative requirement files for `pip install -r`; a file the commit does not have is skipped and logged | the repo's own pins apply |
 | `editable` | list | worktree-relative projects for `pip install -e` | runs the project's build backend |
 | `packages` | list | extra packages, **exact pins only** (`pytest==9.2.0`) | supply-chain pinning (CLAUDE.md section 2) |
 
