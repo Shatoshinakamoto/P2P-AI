@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7bbc9f5115a5eda5eaf09ab98c6de4119d6137d5e45c42f4638c6ba9b52ec525",
+   "size": 1574
+  },
+  "command.txt": {
+   "sha256": "bd60eacd1809829ceb6c5d436280866d927026b01db7e18a4fce9358634f7d11",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "f9e378699f55552d44ccc5ca3307a7d2ff4389ee359ec972814453e58ee26bda",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "39dd881f8ef9abf78dacebe91100fd7f8505de23be1cbf6044822c3399af8568",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "832147a7bf8fd26ea98660a080b89d355159ff07fdb98199bc1b4876b6b100bc",
+  "run_id": "2026-11-17_044309Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "686cee9984602ed3077f4133e83a78c15f12e26b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:43:13Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d16876d246e560841d121762bc7196bdbed6797b",
+  "id": "2026-11-17_044313Z_tandemforge_686cee9",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge-interop-phase-5b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop type check after the copies setting",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

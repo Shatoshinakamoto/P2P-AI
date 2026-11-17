@@ -1,3 +1,12 @@
+## 2026-11-17 — Project copies on TandemForge: opt-in, size cap, checked snapshots
+- **Type:** hardening (new capability with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-345, CWE-400, CWE-459, CWE-770; NIST CM-7, SC-4, SI-7, AU-10.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** TandemForge `tandemforge.hostrun` (`spec.py`, `server.py`, `runner.py`, `session.py`), `p2pai_node.py`, the node API and page, vendored `p2pnode` at `d16876d`; commit `686cee9` (separate repository).
+- **What changed:** the runner accepts `workspace_v1` snapshots: `supply_workspace` checks the count and each size before decoding, canonical paths, no repeat of an inline file or input, no file used as a folder, and records the recomputed manifest as `evidence.workspace`; a signed workspace without files, or files without one, is refused. The user setting "Keep copies of gateway projects on this computer" (off by default) turns copies on only while code execution is on, with a cap on all copies (default 2 GB, 1-1024). Copies are deleted, without following a link, when the node starts with the setting off. The runner's JSON parser refuses `NaN`/`Infinity`.
+- **Why it is secure now:** nothing is kept without the user's opt-in (NIST CM-7); disk use is bounded (CWE-400, CWE-770); every copied byte matches the gateway's signed digest (CWE-345, SI-7); a job runs on a snapshot in its own folder and never writes the copy (SC-4); what ran is on record (AU-10).
+- **Verification:** [end to end, 17 of 17](../HistoryTest/runs/2026-11-17_044132Z_tandemforge_686cee9/RUN.md); [suite, 838 passed, 6 skipped](../HistoryTest/runs/2026-11-17_044136Z_tandemforge_686cee9/RUN.md); [Bandit](../HistoryTest/runs/2026-11-17_044308Z_tandemforge_686cee9/RUN.md) and [Semgrep](../HistoryTest/runs/2026-11-17_044309Z_tandemforge_686cee9/RUN.md), findings only in unchanged lines, triaged in their notes; [desktop type check](../HistoryTest/runs/2026-11-17_044313Z_tandemforge_686cee9/RUN.md).
+
 ## 2026-11-17 — Project copies and snapshots on the Python node (opt-in)
 - **Type:** hardening (new capability with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-59, CWE-61, CWE-345, CWE-367, CWE-400, CWE-770, CWE-598, CWE-209; NIST CM-7, AC-3, SI-7.

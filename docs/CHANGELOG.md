@@ -1,3 +1,19 @@
+## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
+
+Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge's host runner offers `workspace_v1` (4096 files, 32 MiB per snapshot); its embedded Python node (vendored
+  at `d16876d`) keeps project copies when the user turns on "Keep copies of gateway projects on this computer" and code
+  execution is on, capped at 2 GB by default (1-1024 GB).
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on TandemForge).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_044132Z_tandemforge_686cee9` (end to end, 17/17), `..._044136Z_...` (suite, 838 passed,
+  6 skipped), `..._044308Z_...` and `..._044309Z_...` (Bandit, Semgrep, triaged), `..._044313Z_...` (desktop type check).
+
 ## 2026-11-17 - Python node keeps project copies (opt-in, ADR-028 phase 5b)
 
 ### Added
