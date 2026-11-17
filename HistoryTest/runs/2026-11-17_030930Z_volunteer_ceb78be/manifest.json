@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7106c5cb93402b249445ea5fb80b8386dd2436bdfe449959c276186b18bd7dc9",
+   "size": 1653
+  },
+  "command.txt": {
+   "sha256": "030a15c4e7c52c3ee8ad101c36a53810c97fe566244cb264af611fea8015e414",
+   "size": 50
+  },
+  "environment.md": {
+   "sha256": "8839d33c049e300d2ab2a1ac7aa258df86d2cf846371d5fdf27cd2f0a088d164",
+   "size": 130
+  },
+  "logs/dk17-toolkits.txt": {
+   "sha256": "16677ec25ad3ddd405a696dc62dd9f394a1a5662e2579bbbb1930fb73e59e773",
+   "size": 4835
+  },
+  "results/summary.txt": {
+   "sha256": "a59eb1992b71abcaaab551ffaac70ae27dbcc88af1d1a8c6e41b5679debb1910",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c05181bdcfc25f535423d9255f6cb77e0bc08dbbcb2b42117a1ca8fc6a8720c5",
+  "run_id": "2026-11-17_032216Z_desktop_5c6ee41"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-17T03:23:22Z",
+  "commit": "ceb78beb",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:09:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030930Z_volunteer_ceb78be",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC dk17: Windows toolkits stage build (found a bug)",
+  "verdict": "fail",
+  "verdict_reason": "Windows VM toolkits"
+ },
+ "schema": 1
+}

@@ -154,7 +154,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-17 03:22:16 | desktop | `5c6ee41` | pass | [Desktop core and view after top models](runs/2026-11-17_032216Z_desktop_5c6ee41/RUN.md) |
 | 2026-11-17 03:20:41 | gateway | `5c6ee41` | pass | [Go gateway suite with per-model usage history (top_models)](runs/2026-11-17_032041Z_gateway_5c6ee41/RUN.md) |
+| 2026-11-17 03:14:00 | volunteer | `e6f6814` | pass | [PC dk18: Windows toolkits stage build, all four downloaded and hash-checked](runs/2026-11-17_031400Z_volunteer_e6f6814/RUN.md) |
 | 2026-11-17 03:13:05 | desktop | `5273a22` | pass | [Rebalance and node states: core tests, clippy, view tests, UI smoke](runs/2026-11-17_031305Z_desktop_5273a22/RUN.md) |
+| 2026-11-17 03:10:00 | desktop | `ceb78be` | pass | [PC dk17: desktop app build (Linux list, toolkits, Select all, live logs, website option)](runs/2026-11-17_031000Z_desktop_ceb78be/RUN.md) |
+| 2026-11-17 03:09:30 | volunteer | `ceb78be` | fail | [PC dk17: Windows toolkits stage build (found a bug)](runs/2026-11-17_030930Z_volunteer_ceb78be/RUN.md) |
+| 2026-11-17 03:08:30 | volunteer | `ceb78be` | pass | [PC dk17: website overlay after the profile fix](runs/2026-11-17_030830Z_volunteer_ceb78be/RUN.md) |
 | 2026-11-17 03:06:00 | volunteer | `9a7ed61` | pass | [Website overlay keeps the Compose project valid under setup's probe profile](runs/2026-11-17_030600Z_volunteer_9a7ed61/RUN.md) |
 | 2026-11-17 03:04:24 | desktop | `16e1629` | pass | [Desktop view: model tests, type check, build, UI smoke with Select all](runs/2026-11-17_030424Z_desktop_16e1629/RUN.md) |
 | 2026-11-17 03:04:23 | volunteer | `16e1629` | pass | [fetch-toolkits.sh: real Node.js download matches its pin; a wrong pin is refused](runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md) |

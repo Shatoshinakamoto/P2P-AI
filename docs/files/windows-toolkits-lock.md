@@ -70,3 +70,9 @@ on python.org's Sigstore page).
 * The VM gets no updates in run mode, so these versions age: bump them here when the publisher ships a security fix.
 * The runner's capability record (`P2P_SANDBOX_PLATFORM=auto`) reports the OS and CPU only, not these toolkits yet
   (TODO: report them like the Linux probe does).
+
+## Test evidence
+
+* Cloud: list refusals, lock shape and a real Node.js download against its pin: [run](../../HistoryTest/runs/2026-11-17_030423Z_volunteer_16e1629/RUN.md).
+* PC dk17 found the build failing on a missing parent folder: [run](../../HistoryTest/runs/2026-11-17_030930Z_volunteer_ceb78be/RUN.md); after the fix dk18 downloaded all four and matched every pin: [run](../../HistoryTest/runs/2026-11-17_031400Z_volunteer_e6f6814/RUN.md).
+* Not yet: installing them in a real VM (the prepare step takes hours).
