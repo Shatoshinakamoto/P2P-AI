@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd48e9f6b440cf3226b5e4ef5eb9b4b4c6e241660bca976ce7cbf3144156ccc5",
+   "size": 2072
+  },
+  "command.txt": {
+   "sha256": "0405d3c630b11ff4e25de5da959dea0beaebe1dbe7f027e6535a9fe39e353f33",
+   "size": 794
+  },
+  "environment.md": {
+   "sha256": "a237532eb582497f4ab46357db1f4c6ec749d001bbebdb7b225882fada2db0c8",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "51f9de68ff5187e4827b684aaf555697aaf3d5579555e80ad3b48cb98bccd973",
+   "size": 2076
+  },
+  "results/summary.txt": {
+   "sha256": "3d605a76095ae4dbc7a8dc77978ac7a2df37f7634f44ea62b235052750d4716a",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d300cd15090e9ee85bbeb15323b9957fd4cdb43badc98f7f5f93e016ba7c172c",
+  "run_id": "2026-11-17_130756Z_reach_31c6d19"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-vldxj2",
+  "collected_utc": "",
+  "commit": "dc65c3cb995a5f0cf1eae2eb1960d93df3ea5012",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T13:08:17Z",
+  "dirty": false,
+  "duration_s": 227.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_130817Z_reach_dc65c3c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NAT traversal thread, phase 2b part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node direct QUIC path: Go interop test, Go reach package, Python suites with and without aioquic",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

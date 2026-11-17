@@ -1,0 +1,6 @@
+agent-b-1  | 2026-11-17 13:05:44,318 reach dial: gateway 0aa0c11bbe2f395f1902a29cd2473bf97ab4e272 port 8090 through 1 relay(s), in-process
+agent-b-1  | 2026-11-17 13:06:21,144 p2preach dial outcome=ok path=relay bytes_up=95 bytes_down=4194497 ms=111
+agent-b-1  | 2026-11-17 13:06:29,098 reach dial kind=punch gateway=0aa0c11bbe2f395f1902a29cd2473bf97ab4e272 outcome=failed err=TimeoutError
+agent-b-1  | 2026-11-17 13:06:29,699 Future exception was never retrieved
+agent-b-1  | future: <Future finished exception=ConnectionError()>
+agent-b-1  | ConnectionError

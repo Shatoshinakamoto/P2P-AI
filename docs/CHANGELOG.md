@@ -1,3 +1,21 @@
+## 2026-11-17 - Python node: direct QUIC path through both NATs (ADR-026 phase 2b, part 2)
+
+Pheonix: D8 "both" (2026-11-16); the coordinator: "Go ahead with part 2" (2026-11-17).
+
+### Added
+- Licence review now covers the Python punch lockfile (`deploy/requirements/node-punch.txt`, area `node-python-punch`): 9 packages, 8 allowed and certifi (MPL-2.0, unmodified) conditional.
+- Python node: `reach.punch` (default `true`), `reach.rendezvous` and `reach.stun`. After the first relayed connection the node punches a direct QUIC path to the gateway's agent with the Go agent's protocol and carries new connections over it; the relay stays the fallback. With no relay, rendezvous signaling and the direct path only ([feature](features/python-node-reach.md), NODE-SPEC section 10).
+- `p2pnode/reach_quic.py` (aioquic, optional: `requirements-punch.txt`, lock `deploy/requirements/node-punch.txt`).
+- Go test `TestPythonDialerInterop` (`P2P_PY_DIALER`): the Python dialer against the real Go relay and gateway agent.
+- `scripts/punch_nat_e2e.py`: scenarios `python-cone`, `python-symmetric` and `python`, with `deploy/compose.punch-python.yml` and `deploy/Dockerfile.punch-python` ([config page](configuration/compose-punch-python.md)).
+
+### Changed
+- `scripts/punch_nat_e2e.py`: waits for the dialer's listening line before the first download (every scenario).
+
+### Tests
+- Cloud: Go interop, Go reach package with `-race`, Python reach tests 37 of 37, whole Python suite without aioquic 978 passed ([run](../HistoryTest/runs/2026-11-17_130817Z_reach_dc65c3c/RUN.md)).
+- PC, two real NATs: all seven scenarios, 93 of 93 ([run](../HistoryTest/runs/2026-11-17_131246Z_reach_dc65c3c/RUN.md)); the first try failed on harness timing ([run](../HistoryTest/runs/2026-11-17_130756Z_reach_31c6d19/RUN.md)).
+
 ## 2026-11-17 - Account service runs on Windows; release test knows setup-only runners
 
 ## 2026-11-17 - Desktop app: Files and history page

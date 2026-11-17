@@ -601,7 +601,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
@@ -625,7 +625,12 @@ for the relays' certificates, default the system roots), `allow_private_relay` (
 `gateway_url` of the form `https://<gateway id>.reach.p2p-ai.invalid[:PORT]` and are refused together with
 `gateway_dial` or `discovery: "auto"`. The node then listens on 127.0.0.1 (a random port) and carries each gateway
 connection through the first relay that answers `DIAL`; TLS to the gateway stays end to end as with `gateway_dial`.
-Guide: `docs/features/python-node-reach.md`.
+`punch` (boolean, default `true`): after the first relayed connection, punch a direct QUIC path through both NATs with
+the Go agent's protocol (needs the optional `aioquic` package; without it the relay carries everything and the log says
+so). `rendezvous` (0 to 4 https URLs, the same rules as `relays`): HTTPS rendezvous services for the punch signaling,
+tried after the relays. `stun` (0 to 4 `host:port`, public hosts only): extra STUN servers; the relays are always STUN
+servers too. With no relay, `punch` and at least one `stun` server are required and every connection waits for the
+direct path. Guide: `docs/features/python-node-reach.md`.
 
 `max_ram_util_pct` (number 1-100, default 95; all five nodes): RAM use above this refuses `load_model` and
 `run_inference` with `overloaded` (section 4). 100 turns the RAM check off. Anything else is a config error.

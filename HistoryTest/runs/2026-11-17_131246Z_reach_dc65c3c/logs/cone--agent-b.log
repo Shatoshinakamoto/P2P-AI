@@ -1,0 +1,4 @@
+agent-b-1  | 2026/11/17 13:07:53 p2preach 0.3.0: 127.0.0.1:18090 reaches 71db88e1e91e579e9879cb51b14dc056a9d48626.reach.p2p-ai.invalid:8090 (connect with TLS server name 71db88e1e91e579e9879cb51b14dc056a9d48626.reach.p2p-ai.invalid)
+agent-b-1  | 2026/11/17 13:07:54 reach dial kind=punch gateway=71db88e1e91e579e9879cb51b14dc056a9d48626 outcome=ok ms=18
+agent-b-1  | 2026/11/17 13:07:54 p2preach dial outcome=ok path=relay bytes_up=95 bytes_down=4194497 ms=24
+agent-b-1  | 2026/11/17 13:07:54 p2preach dial outcome=ok path=quic bytes_up=95 bytes_down=4194497 ms=23
