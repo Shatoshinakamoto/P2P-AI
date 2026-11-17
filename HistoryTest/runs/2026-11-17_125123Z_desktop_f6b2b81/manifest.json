@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccdb138d13f80ec9f4d046db354cb5430fa9df67259b363f230fbbc8fc1f2234",
+   "size": 1898
+  },
+  "artifacts/network-map-dark.png": {
+   "sha256": "da632eea7c7ab9e46acf4661ba7eca74690ab281ed41115d1b50f04c8e51b6a5",
+   "size": 131582
+  },
+  "artifacts/network-node-light.png": {
+   "sha256": "4baf416e6956378f458e1dfb92f831251ae0ee9933f40b1a5e5f0487d855d0d0",
+   "size": 105878
+  },
+  "command.txt": {
+   "sha256": "8a50f20af90d3105024af89e4c9192ce2cf4b159d334ab72a09b995141661dec",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "1c7bddb460831f3028a5116aebf532a67ff5d2fb4a7991e184c0394df02e610d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c7dea7b7492aadb415121ac658428b26030c9c3c17eaa39c137031e60fc486ac",
+   "size": 20589
+  },
+  "projects/input/net-tests.sh": {
+   "sha256": "71f30e6b8c102891f5a0a19f928939640aa68bfab55b1edceeac81619b307a0b",
+   "size": 464
+  },
+  "results/summary.txt": {
+   "sha256": "302d9ab651180b564523fcfda1eb2873fc2c0b8fbb19840c53b9f6f7c14794e1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00947b3470f159f058bf37b8bbf4a0b8645cfe184e2c10633457f53ee3ef30bf",
+  "run_id": "2026-11-17_124146Z_docs_d9b3222"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-1y6zcp",
+  "collected_utc": "",
+  "commit": "f6b2b818a05e43da0396cb3ac1d6b642c8c11e18",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T12:51:23Z",
+  "dirty": false,
+  "duration_s": 72.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_125123Z_desktop_f6b2b81",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "desktop admin port thread: Network tab",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Network page: core network.rs, node_link command, page and UI smoke",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

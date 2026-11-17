@@ -1058,3 +1058,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_091714Z_accounts_babbfc1,2026-11-17T09:17:14Z,accounts,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test after the shared helper change
 2026-11-17_091716Z_gateway_babbfc1,2026-11-17T09:17:16Z,gateway,babbfc1,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck of the whole Go gateway module with the pinned toolchain
 2026-11-17_124146Z_docs_d9b3222,2026-11-17T12:41:46Z,docs,d9b3222,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the A2a docs
+2026-11-17_125123Z_desktop_f6b2b81,2026-11-17T12:51:23Z,desktop,f6b2b81,claude/project-thread-1y6zcp,cloud container,pass,17,0,0,"Network page: core network.rs, node_link command, page and UI smoke"
+2026-11-17_125247Z_desktop_f6b2b81,2026-11-17T12:52:47Z,desktop,f6b2b81,claude/project-thread-1y6zcp,user PC (Windows),pass,,,,Network page live: node link read from a .env setup.sh wrote on the PC

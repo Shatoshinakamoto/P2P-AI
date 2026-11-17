@@ -1,3 +1,12 @@
+## 2026-11-17 - Desktop app: Network page
+
+### Added
+- Network page (redesign R6). On a node: which gateway the node works for, the address it dials, local or through the relay, how the gateway's certificate is checked, and whether the node is joined. With a gateway: a map of the hub, this gateway, its member gateways and its nodes by cluster.
+- Core `network.rs` and the shell command `node_link` (51 commands in all; the count in `main.rs` was also behind by two since the Connectivity page).
+
+### Tests
+- Cloud: core and shell, node unit tests 17 of 17, UI smoke 62 of 62 ([run](../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link from a real setup's `.env` on the PC ([run](../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)).
+
 ## 2026-11-17 - Go gateway accepts universal account tokens (ADR-030 phase A2a); Go 1.27.4 pinned
 
 ### Added
