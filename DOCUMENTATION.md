@@ -26029,7 +26029,8 @@ will add `aioquic`, and its CVE check will be recorded then.
 
 * `tests/test_reach.py`, 27 of 27, including interop with `p2preach relay` and `p2preach serve` built from the same
   commit; the whole Python node suite, 952 passed, 7 skipped
-  ([run](HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)).
+  ([run](HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)); after merging main (workspace tools),
+  27 of 27 and 969 passed ([run](HistoryTest/runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md)).
 
 
 <!-- source: docs/features/quality-toolkit.md -->

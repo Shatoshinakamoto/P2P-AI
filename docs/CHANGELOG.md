@@ -7,7 +7,7 @@ Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial
 - `p2pnode/reach.py` and `tests/test_reach.py`, including an interop test with the real `p2preach relay` and `p2preach serve` (set `P2PREACH_BIN`).
 
 ### Tests
-- Cloud: 27 of 27 reach tests with the Go interop, whole Python node suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)).
+- Cloud: 27 of 27 reach tests with the Go interop, whole Python node suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)); 969 passed after merging main ([run](../HistoryTest/runs/2026-11-17_125153Z_node-python_ddcfc2b/RUN.md)).
 
 ## 2026-11-17 - Security to-do sweep, part 3: gateway `key_issuer` role for per-user keys
 
