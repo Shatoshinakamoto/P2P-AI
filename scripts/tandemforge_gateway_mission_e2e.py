@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real-stack check of TandemForge missions on a gateway (ADR-028 client side C4c).
+"""Real-stack check of TandemForge missions on a gateway (ADR-028 client side C4c, --ui added in the C4 follow-up).
 
 Purpose: TandemForge's gateway mission client (``tandemforge/p2pai_missions.py``) is unit-tested against a fake
 gateway. This script runs it against the real parts of this checkout, the way the mission view does
@@ -18,14 +18,21 @@ and runs it; TandemForge approves the write and run_tests and nothing else; the 
 the change set holds the fix and the user's project is unchanged; the caps counted the mission; a follow-up mission
 reuses the gateway project; clean-up deletes it after a day.
 
+With --ui, TandemForge's own backend serves its built UI (apps/desktop/dist) with a per-launch API token, and
+scripts/tandemforge_gateway_mission_ui.mjs clicks through the mission's gateway panel in Chromium: no gateway on
+"this computer only"; then preview, left-out list, Load models, Run, the review text, and Stop (the run is
+cancelled on the gateway too).
+
 Inputs: the checkout; --tandemforge (path of a TandemForge checkout), --python (a Python with TandemForge's
-dependencies, default this one), --image, --no-build, --keep. No environment variable is read.
+dependencies, default this one), --image, --no-build, --keep, --ui, --shots DIR. No environment variable is read,
+except that --ui passes NODE_PATH and PLAYWRIGHT_BROWSERS_PATH on to the browser script (where Playwright lives).
 Outputs: PASS/FAIL lines, a summary line and exit 0 (all passed), 1 (a check failed) or 2 (setup error).
 Trust boundaries: every listener is on 127.0.0.1 with an ephemeral port. The runner container has no network.
 
 Security notes:
   - SECURITY: keys and tokens are generated per run with a CSPRNG (secrets), live in a 0700 mkdtemp folder and are
-    never printed (CWE-532, CWE-798). The work folder and the container are removed unless --keep.
+    never printed (CWE-532, CWE-798). The work folder and the container are removed unless --keep. Children get
+    the gateway key and the TandemForge token through owner-only files, never argv (CWE-214).
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78); children get an environment built from
     scratch (CWE-526).
   - SECURITY: the runner uses the production hardening of deploy/peer-node/compose.yml (CIS Docker 5.x).
@@ -107,7 +114,7 @@ def mock_ollama(port: int) -> int:
 
 
 # ---------------------------------------------------------------------------
-# The TandemForge side (run as a child: --client WORK GATEWAY_URL KEY)
+# The TandemForge side (run as a child: --client WORK GATEWAY_URL KEY_FILE)
 # ---------------------------------------------------------------------------
 
 def client(work: Path, gateway: str, key: str) -> int:
@@ -253,7 +260,8 @@ def main() -> int:
     if len(sys.argv) >= 3 and sys.argv[1] == "--mock-ollama":
         return mock_ollama(int(sys.argv[2]))
     if len(sys.argv) >= 5 and sys.argv[1] == "--client":
-        return client(Path(sys.argv[2]), sys.argv[3], sys.argv[4])
+        # SECURITY: the key comes from an owner-only file named on the command line, never argv itself (CWE-214).
+        return client(Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]).read_text().strip())
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--tandemforge", required=True, help="path of a TandemForge checkout")
     ap.add_argument("--python", default=sys.executable, help="a Python with TandemForge's dependencies")
@@ -381,7 +389,9 @@ def main() -> int:
 
         # The TandemForge side runs in its own Python with TandemForge on the path and its own folders.
         tf_env = child_env(work, {"PYTHONPATH": str(tf_src), "TANDEMFORGE_P2PAI_CONNECTIONS_DIR": str(work / "tf-conns")})
-        out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G, key],
+        (work / "client.key").write_text(key)
+        (work / "client.key").chmod(0o600)
+        out = subprocess.run([args.python, str(Path(__file__).resolve()), "--client", str(work), G, str(work / "client.key")],
                              cwd=work, env=tf_env, capture_output=True, text=True, timeout=900)
         print(out.stdout, end="", flush=True)
         if out.returncode != 0 and out.stderr.strip():
