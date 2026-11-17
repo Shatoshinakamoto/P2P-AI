@@ -13120,6 +13120,20 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+#### Security page (`security`, added 2026-11-17)
+
+* `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
+  `probe-gateway`, `probe-web` and `probe-windows` when their `P2P_PROBE_*_PASS` is set, `probe-relay` when
+  `COMPOSE_FILE` has `compose.remote-gateway.yml`. Names come only from the fixed `PROBES` list.
+* `probe_args(name)` gives `--profile probe run --rm -T --no-deps <name>` (None for any other name; CWE-78, CWE-88).
+* `parse_probe(probe, out, exit_ok)` reads the probe's JSON lines (at most 128 checks). The verdict is `isolated` only
+  with the summary line, exit 0 and no failed check; no summary is `error` (fail closed, NIST SC-7).
+* `parse_egress(logs)` reads `egress kind=K host=H outcome=O bytes_up=N bytes_down=N ms=N` lines from
+  `docker compose logs --no-color --timestamps`, newest first, at most 2000; `refused:<code>` outcomes are marked.
+  `egress_enabled(env)` is true when `COMPOSE_PROFILES` has `web`.
+* Shell commands: `isolation_check` (runs each probe in turn; keeps stdout on a non-zero exit so the failed checks
+  show) and `egress_log`. Every string is cut and cleaned of control characters (CWE-117).
+
 #### Sign-ins and keys (`setup_info`, added 2026-11-17)
 
 `setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
@@ -13139,7 +13153,7 @@ of control characters and cut to 300 characters. `setup_info::read_secret(dir, i
 
 The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
 errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
-(46 commands in all).
+(46 commands then; 48 with the Security page).
 
 #### Reading an existing setup back (added 2026-11-16)
 
@@ -13244,6 +13258,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ### 8. Test evidence
+
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
@@ -13361,6 +13377,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
   A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
+* **Security** (every role, added 2026-11-17): **Run the isolation check** runs this setup's isolation probes again
+  (the same `probe-*` services setup runs after every start, chosen from `.env` as setup.sh chooses them) and shows,
+  per internal network, each address tried, what it must be and whether that held. A probe without its summary line
+  or with a non-zero exit is never shown as isolated. **Outgoing requests** lists every request a web tool sent
+  through the egress proxy (time, kind, host, outcome, sizes, time taken), refused ones marked, with **Show only
+  refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
+  refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
 
 ### 2. How it works
 
@@ -13533,7 +13556,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 6. Limitations and known risks
 
-* React redesign: Activity, Files and history, Models, Network and Security are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
+* React redesign: Files and history and Network are still placeholders (R3 and later); the volunteer's jobs, tokens and live load need the node to report them (plan section 4). R2 pages show one gateway replica's numbers when the gateway runs without shared state, and say so.
 * R2 slice 3: **Gateway settings** saves only to this setup's `gateway-settings.env` and only settings `compose.yml` does not set; it applies on the next Start, and it never shows the running gateway's current values. **Agent runs** needs the Go gateway from 2026-11-17 (older gateways answer 404, shown as off) and does not replay a run's event log yet. Federation shows the hub's members and this gateway's own link, not yet a map or each node's direct or relay path (ADR-026).
 * Container logs are read on demand (the newest lines), not streamed; the opt-in 5 s refresh reads them again.
 * Every result now appears in the message bar at the top of the page, and setup and Docker output in the live log on Setup (the first view used one output box for both).
@@ -13548,6 +13571,10 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 * **Activity: what "ok" means for a job.** For `run_inference` the node answers when it accepts the job, so "ok" and
   the time are for accepting it; how the job itself ended is on the gateway's Live jobs page. A job's model is not
   shown yet (the command carries a digest, not a name).
+* **Security: the isolation check takes a while.** Each probe is a new container that waits on addresses that must
+  not answer; with all five probes it can take a minute. The check needs the setup's probe image (setup builds it);
+  if it was removed the probe shows "could not run". The egress list is the proxy's newest 2000 log lines, so it
+  starts again when the egress container is recreated.
 
 ### 7. Troubleshooting
 
@@ -13561,6 +13588,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](docs/commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ### 8. Test evidence
+
+* Security page (2026-11-17): core `security.rs` tests, shell, UI smoke 56 of 56 with two new checks (mocked IPC) ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Not yet run against a live stack.
 
 * Real volunteer stack on the Windows PC (2026-11-17, main 4a3de497): Sign-ins and keys (masked, Show and Hide), the website and its e-mail read back on Open, Models and Activity against a live node, 5 of 5 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)); the build ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49/RUN.md)).
 
@@ -54938,7 +54967,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R0 | Decisions (section 6), a clickable mock of Home and Activity in both themes for Pheonix to look at | Pheonix approves the look. **Done 2026-11-16**: Pheonix asked for every original control to be in it, then approved ("this looks right") |
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
-| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Open: G3 readings, V5/V6 and the Security page, the other four nodes |
+| R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Security page (V10 isolation check on request, V7 outgoing and refused requests) built 2026-11-17, cloud only ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)). Open: G3 readings, V5/V6, the other four nodes |
 | R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | |

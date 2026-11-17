@@ -210,6 +210,20 @@ stripped of control characters and every list is capped at 256 rows (CWE-117, CW
 (status, tags, running, served models; each part fails on its own with a plain reason) and `node_activity` (when the
 list cannot be read, the status probe tells an older node, "update the node image", from a stopped one, "press Start").
 
+### Security page (`security`, added 2026-11-17)
+
+* `probes_for(env)` picks the isolation probes this setup has, as setup.sh does: `probe-backend` always,
+  `probe-gateway`, `probe-web` and `probe-windows` when their `P2P_PROBE_*_PASS` is set, `probe-relay` when
+  `COMPOSE_FILE` has `compose.remote-gateway.yml`. Names come only from the fixed `PROBES` list.
+* `probe_args(name)` gives `--profile probe run --rm -T --no-deps <name>` (None for any other name; CWE-78, CWE-88).
+* `parse_probe(probe, out, exit_ok)` reads the probe's JSON lines (at most 128 checks). The verdict is `isolated` only
+  with the summary line, exit 0 and no failed check; no summary is `error` (fail closed, NIST SC-7).
+* `parse_egress(logs)` reads `egress kind=K host=H outcome=O bytes_up=N bytes_down=N ms=N` lines from
+  `docker compose logs --no-color --timestamps`, newest first, at most 2000; `refused:<code>` outcomes are marked.
+  `egress_enabled(env)` is true when `COMPOSE_PROFILES` has `web`.
+* Shell commands: `isolation_check` (runs each probe in turn; keeps stdout on a non-zero exit so the failed checks
+  show) and `egress_log`. Every string is cut and cleaned of control characters (CWE-117).
+
 ### Sign-ins and keys (`setup_info`, added 2026-11-17)
 
 `setup_info::summary(env, secrets_dir, exists)` lists what setup made: plain items from `.env` (website address and
@@ -229,7 +243,7 @@ of control characters and cut to 300 characters. `setup_info::read_secret(dir, i
 
 The id must be in that list (never a path), the file a regular file (no link) of at most 4 KiB of printable ASCII;
 errors name the problem, never the value. Shell commands: `setup_details(dir)` and `reveal_secret(dir, name)`
-(46 commands in all).
+(46 commands then; 48 with the Security page).
 
 ### Reading an existing setup back (added 2026-11-16)
 
@@ -334,6 +348,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `security` (2026-11-17): unit tests for probe choice from `.env`, fixed arguments, fail-closed probe parsing and the cleaned, capped egress list ([run](../../HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)).
 
 * `setup_info` and the wider `.env` read-back (2026-11-17): unit tests for listed and hidden items, path and link refusal, damaged files; `tests/current_setup.rs` for the website, e-mail and Windows settings coming back ([run](../../HistoryTest/runs/2026-11-17_084109Z_desktop_63c480c/RUN.md)).
 
