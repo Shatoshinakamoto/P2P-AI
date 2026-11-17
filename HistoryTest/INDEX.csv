@@ -1209,3 +1209,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_201651Z_node-go_787ab81,2026-11-17T20:16:51Z,node-go,787ab81,claude/project-thread-1x3ij1,cloud container,pass,1,0,0,"Go node internal/node on Linux plus Windows vet, after the AppContainer launcher"
 2026-11-17_201658Z_node-go_787ab81,2026-11-17T20:16:58Z,node-go,787ab81,claude/project-thread-1x3ij1,user PC (Windows),pass,27,0,,"Windows PC round 4: AppContainer isolation, final"
 2026-11-17_210510Z_release_fa61298,2026-11-17T21:05:10Z,release,fa61298,PR #594 merged with main,cloud container,pass,,,,release.py tests after merging main into PR 594
+2026-11-17_224837Z_docs-shots_858ff7d,2026-11-17T22:48:37Z,docs-shots,858ff7d,claude/project-thread-fudnju,cloud container,pass,,,,Desktop app documentation screenshots (27) from the built view with the ui-smoke mock
+2026-11-17_224909Z_docs-shots_858ff7d,2026-11-17T22:49:09Z,docs-shots,858ff7d,claude/project-thread-fudnju,cloud container,pass,13,,,Website documentation screenshots (13) from the production build in simulation mode

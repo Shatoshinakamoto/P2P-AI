@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Web/TypeScript`, as an argument list (no shell)
+env CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/docs-shots.mjs

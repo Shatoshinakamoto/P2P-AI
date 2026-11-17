@@ -5,6 +5,9 @@ gives the steps you need, then links to the page with every detail. Docker setup
 [dockers.md](dockers.md). Unknown words are in the [glossary](docs/glossary.md). The full documentation index is
 [docs/README.md](docs/README.md).
 
+> **Want to see the screens first?** The [user guide](docs/user-guide.md) is a picture-by-picture tour of the desktop
+> app and the website.
+
 ## Contents
 
 1. [What P2P-AI is](#1-what-p2p-ai-is)

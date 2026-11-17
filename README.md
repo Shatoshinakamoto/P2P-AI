@@ -15,10 +15,30 @@ The project is being restructured around its final release shape: **one optimize
 and TypeScript) with a Node and a Gateway view that starts it, makes the keys and certificates, and shows what is
 running. Goals, steps and the decisions made on 2026-11-15: **[docs/restructure/README.md](docs/restructure/README.md)**.
 
+## See it
+
+**The desktop app** lends your computer to a network, or runs your own gateway, from one window: pick Node, Both or
+Gateway, choose your settings (each one has a hover hint), then press Start.
+
+| Gateway overview | Nodes and join files |
+|---|---|
+| [![Gateway overview](docs/images/desktop/gateway-gateway-overview.png)](docs/user-guide.md#gateway-overview) | [![Nodes and join files](docs/images/desktop/gateway-nodes-and-join-files.png)](docs/user-guide.md#nodes-and-join-files) |
+| **Activity**: everything the gateway asked of your computer | **Models**: what your node serves and what is in memory |
+| [![Activity](docs/images/desktop/node-activity.png)](docs/user-guide.md#activity) | [![Models](docs/images/desktop/node-models-dark.png)](docs/user-guide.md#models) |
+
+**The website** is where people chat with the network and where an admin manages it.
+
+| Chat | Peers and models (admin) |
+|---|---|
+| [![Chat](docs/images/web/chat.png)](docs/user-guide.md#22-chat) | [![Peers and models](docs/images/web/admin-peers.png)](docs/user-guide.md#26-admin-pages) |
+
+Every screen, with what it does and how to use it: **[the user guide, a screenshot tour](docs/user-guide.md)**.
+
 ## Start here
 
 | I want to... | Read |
 |---|---|
+| See every screen of the desktop app and the website, and what each does | **[docs/user-guide.md](docs/user-guide.md)** |
 | Set it up and use it, step by step | **[tutorial.md](tutorial.md)** |
 | Run it in Docker: lend my computer, host a network, develop, test | **[dockers.md](dockers.md)** |
 | Call its API from my own code | **[docs/api/](docs/api/README.md)**, every route of every service |

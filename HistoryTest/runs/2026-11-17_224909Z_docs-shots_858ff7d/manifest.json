@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd3170048e934a5d80c77daab8be79541e60ad97034a435bf9412c75b3c13ee4",
+   "size": 1985
+  },
+  "command.txt": {
+   "sha256": "78e43e3b8a0dd490f18bfb2fb53b68995a9c160e600a8b0b92ec011f9f157177",
+   "size": 155
+  },
+  "environment.md": {
+   "sha256": "53a7e297e4ab077997405e0f881979d5068e2123d798b98c630296101b3df05f",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "f42300ef3897659992ab4f39b3b1ed926e0f7fadb7fa0880e62027bef0846913",
+   "size": 247
+  },
+  "results/summary.txt": {
+   "sha256": "55b119983a080ee1dacb65142dffefd155cbfefc2cfe3550542ea4f5b709f572",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2410d1001804213d706aec52b3eafd99535d790690e2851eb03678e68bc0d7a4",
+  "run_id": "2026-11-17_224837Z_docs-shots_858ff7d"
+ },
+ "run": {
+  "area": "docs-shots",
+  "branch_or_pr": "claude/project-thread-fudnju",
+  "collected_utc": "",
+  "commit": "858ff7de94fc811fd36afa516d7701960411217e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T22:49:09Z",
+  "dirty": true,
+  "duration_s": 20.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_224909Z_docs-shots_858ff7d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Write docs and README with screenshots",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Website documentation screenshots (13) from the production build in simulation mode",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
