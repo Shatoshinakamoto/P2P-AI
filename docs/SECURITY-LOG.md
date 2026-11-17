@@ -8,6 +8,15 @@
 - **Dependency check:** no new dependency.
 - **Verification:** [run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md) (unit tests, shell clippy, UI smoke 42 of 42), [run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md) (live gateway over TLS, passes; the gateway's mission lines recorded).
 
+## 2026-11-17 — TandemForge: whole missions on a gateway (client side C4a)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** CWE-359, CWE-200, CWE-312, CWE-59, CWE-22, CWE-862, CWE-770, CWE-522 (none)
+- **Severity:** none known
+- **Affected:** TandemForge `p2pai_missions.py` (PR #157); no change in this repository
+- **What changed:** a mission sends the project's tracked files to a gateway (secret names, links, special and unsupported files left out), the gateway runs it on a node copy, and TandemForge approves only writes to that copy and `run_tests` on clean paths. Changed files come back digest-checked as a change set for review, never applied directly. Public gateways need the project's network setting and a separate switch, both off by default.
+- **Why it is secure now:** deny-by-default information flow (NIST AC-4), secrets never sent (CWE-200), path checks both ways (CWE-22), integrity of downloads (NIST SI-7), caps (CWE-770).
+- **Verification:** [suite](../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md), [Bandit](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md), [Semgrep](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
 ## 2026-11-17 — Desktop app: federation controls
 - **Type:** hardening (new admin write paths in the app; the gateway routes already existed)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-117, CWE-209, CWE-400, CWE-522, CWE-532, CWE-732; NIST AC-2(3), AC-3, AU-2, SC-8.

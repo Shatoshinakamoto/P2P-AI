@@ -13,6 +13,22 @@ Pheonix's go-ahead of 2026-11-17 ("Continue on with the next steps"). Guide: [fe
 ### Tests
 - Cloud: core and shell tests, UI smoke 42 of 42 ([run](../HistoryTest/runs/2026-11-17_063744Z_desktop_31077f5/RUN.md)); live against a real Go gateway over TLS ([run](../HistoryTest/runs/2026-11-17_063801Z_desktop_31077f5/RUN.md)). An earlier run that skipped the core tests after a format failure is marked invalid ([run](../HistoryTest/runs/2026-11-17_063632Z_desktop_c90ddbe/RUN.md)).
 
+## 2026-11-17 - TandemForge runs missions on a gateway: backend client (ADR-028 C4a)
+
+Pheonix's ask of 2026-11-17: the gateway orchestrates missions, volunteer nodes do the work; decisions D1-D5 in the
+TandemForge plan doc. TandemForge PR #157.
+
+### Added
+- TandemForge `p2pai_missions.py`: uses this repository's projects, workspace sync and delta, and agent runs
+  ([agent-runs.md](features/agent-runs.md), [node-workspace-sync.md](features/node-workspace-sync.md)) to run an
+  Auto Pilot mission on a gateway connection, with file tools and `run_tests`, and brings the changed files back for
+  review. No gateway change.
+
+### Test evidence
+- [Suite, 899 passed, 6 skipped](../HistoryTest/runs/2026-11-17_063308Z_tandemforge_7367a1f/RUN.md);
+  [Bandit, no issues](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f/RUN.md);
+  [Semgrep, 0 findings](../HistoryTest/runs/2026-11-17_063434Z_tandemforge_7367a1f-2/RUN.md).
+
 ## 2026-11-17 - Desktop app: federation controls (admin port step 3)
 
 Pheonix's go-ahead of 2026-11-17 ("Move forward with step 3"). Guide: [features/desktop-app.md](features/desktop-app.md), core: [features/desktop-app-core.md](features/desktop-app-core.md).
