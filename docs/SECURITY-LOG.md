@@ -9,6 +9,24 @@
 - **Why it is secure now:** a stopped step ends on both sides (fail closed, NIST AC-12 style). The cancel is time-bounded (CWE-400). Secrets stay out of argv (CWE-214) and out of output (CWE-532).
 - **Verification:** browser click-through on the real stack, 36 of 36, including "the run is cancelled on the gateway too" ([run](../HistoryTest/runs/2026-11-17_082444Z_tandemforge_2a94c32/RUN.md), [after the argv change](../HistoryTest/runs/2026-11-17_082847Z_tandemforge_2a94c32/RUN.md)). TandemForge unit tests cover Stop before the run, during the start, during the run and with a dead gateway; the suite passed with 911 tests ([run](../HistoryTest/runs/2026-11-17_082521Z_tandemforge_2a94c32/RUN.md)). Semgrep found the argv key ([run](../HistoryTest/runs/2026-11-17_082735Z_tandemforge_2a94c32/RUN.md)); after the fix, one accepted false positive remains ([run](../HistoryTest/runs/2026-11-17_082913Z_tandemforge_2a94c32/RUN.md)).
 
+## 2026-11-17 — Opt-in request tracing without prompts or secrets in spans
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-113, CWE-200, CWE-319, CWE-330, CWE-359, CWE-400, CWE-522, CWE-532, CWE-601, CWE-918; NIST AU-9, AU-11, SC-7, SC-8, CM-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{tracing.go,config.go,server.go,node_attach.go,api_embeddings.go,logging.go,metrics.go,admin_ui.go}`; `deploy/volunteer/{compose.tracing.yml,setup.sh,options.json}`; `docker-compose.yml`, `deploy/gateway/compose.yml`.
+- **What changed:**
+  - Tracing is off by default; `GATEWAY_TRACING=otlp` turns it on.
+  - Span attributes come only from a fixed allow-list of keys whose values the access log already writes (route class, status, error code, key id, model, job id, node name and tier). No bodies, headers, query strings, raw paths, client IPs or status messages.
+  - The client's `traceparent` is ignored unless `GATEWAY_TRACING_TRUST_PARENT=true`, and then parsed strictly. Nodes get only the gateway's own trace context.
+  - Node-reported durations are validated and clamped inside the window the gateway measured.
+  - The export buffer is bounded (4,096 spans, drops counted). Export runs in the background with a 10 s timeout, follows no redirect and reads at most 64 KiB back.
+  - The endpoint must be https, except loopback, private or link-local addresses and single-label names. User info, a query or a fragment are refused.
+  - The collector credential (`GATEWAY_TRACING_HEADERS`, `_FILE`) is a secret setting, never logged or echoed, and cannot override `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding` or `traceparent`.
+  - The volunteer viewer (Jaeger) is published on 127.0.0.1 only, its OTLP port is on an internal network shared with the gateway only, and it runs non-root with no capabilities, a read-only root and limits.
+- **Why it is secure now:** a trace backend, often run by a third party, receives operational metadata only (CWE-532, NIST AU-9), over TLS when it leaves the host (CWE-319, NIST SC-8). Clients cannot steer tracing (CWE-20), and a slow collector cannot exhaust the gateway (CWE-400).
+- **Dependency check (2026-11-17):** no new Go dependency; `govulncheck ./...` on the gateway module found no vulnerabilities. `jaegertracing/jaeger:2.23.0` (released 2026-11-05), pinned by index digest `sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e`. OSV has no advisory for `github.com/jaegertracing/jaeger` or `/v2` at 2.23.0. NVD keyword `jaegertracing` lists only CVE-2020-10750 and CVE-2023-36656, both fixed in 1.x releases. Not in the CISA KEV catalog (version 2026.11.13). No image scanner (trivy, grype) was available in this session: run `trivy image jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e` on the PC.
+- **Verification:** see [features/request-tracing.md](features/request-tracing.md) section 8 for the HistoryTest runs.
+
 ## 2026-11-17 — Rendezvous options in the volunteer setup and join files (ADR-026 phase 3b)
 - **Type:** hardening (new options with their controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-295, CWE-319, CWE-345, CWE-918.

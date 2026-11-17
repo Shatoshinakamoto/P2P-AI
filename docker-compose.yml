@@ -253,6 +253,12 @@ services:
       # on, it is the audit record of who called what (NIST AU-2, AU-12).
       GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-text}
       GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Opt-in request tracing (OpenTelemetry, OTLP/HTTP JSON; docs/features/request-tracing.md). Off by default.
+      # SECURITY: spans never hold prompts, answers, keys or tokens (CWE-532); plain http only to a local or
+      # private collector (CWE-319). A hosted collector's credential goes in GATEWAY_TRACING_HEADERS_FILE.
+      GATEWAY_TRACING: ${GATEWAY_TRACING:-off}
+      GATEWAY_TRACING_ENDPOINT: ${GATEWAY_TRACING_ENDPOINT:-}
+      GATEWAY_TRACING_SAMPLE: ${GATEWAY_TRACING_SAMPLE:-1}
       # Optional signing of execution plans for the distributed (layer-sharded) runtime. Empty = off.
       # Set it to a file on the gateway_data volume, for example /data/gateway-plan.key.
       # SECURITY: a separate Ed25519 seed from GATEWAY_NODE_KEY_FILE (key separation, NIST SP 800-57);

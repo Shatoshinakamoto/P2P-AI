@@ -118,6 +118,12 @@ services:
       # id (NIST AU-3, AU-12). Prompts, tokens and keys are never logged.
       GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-json}
       GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      # Opt-in request tracing (OpenTelemetry, OTLP/HTTP JSON; docs/features/request-tracing.md). Off by default.
+      # SECURITY: spans never hold prompts, answers, keys or tokens (CWE-532); plain http only to a local or
+      # private collector (CWE-319). A hosted collector's credential goes in GATEWAY_TRACING_HEADERS_FILE.
+      GATEWAY_TRACING: ${GATEWAY_TRACING:-off}
+      GATEWAY_TRACING_ENDPOINT: ${GATEWAY_TRACING_ENDPOINT:-}
+      GATEWAY_TRACING_SAMPLE: ${GATEWAY_TRACING_SAMPLE:-1}
       # Code jobs on peers that run a sandbox (POST /v1/runs, docs/features/sandbox-runner.md).
       # SECURITY: "off" (default) answers 404 (NIST CM-7); "admin" lets only the admin key run
       # jobs; "all" any API key. Jobs go only to approved peers whose runner has no network

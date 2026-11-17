@@ -307,6 +307,24 @@ desktop app's Gateway settings page writes it with settings that passed the gate
 gateway's `environment:` block wins over it, and the app refuses to save those keys or any secret. `setup.sh --force`
 keeps it. Every rule: [gateway-settings-env.md](gateway-settings-env.md).
 
+### Request tracing overlay (`compose.tracing.yml`, `setup.sh --tracing`, added 2026-11-17)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Request tracing** checkbox, off by default). Service
+`traces`: `jaegertracing/jaeger:2.23.0` pinned by digest, the trace viewer and OTLP receiver in one container
+([features/request-tracing.md](../features/request-tracing.md)).
+
+| Name | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `TRACES_PORT` | port | `16686` | 1-65535 | no | the viewer's port on 127.0.0.1 | never published on other addresses (CIS Docker 5.13) |
+| `GATEWAY_TRACING_SAMPLE` | number | `1` | `0`-`1` | no | share of requests traced | lower it on a busy gateway (the viewer keeps traces in memory) |
+
+The overlay sets `GATEWAY_TRACING=otlp` and `GATEWAY_TRACING_ENDPOINT=http://traces:4318` on the gateway (so the
+Gateway settings page cannot change them while the overlay is on) and adds both containers to `trace_internal`, an
+internal network with no host address. The OTLP port is not published. Jaeger runs as its own non-root user (10001)
+with no capabilities, no-new-privileges, a read-only root, a 64 MB noexec `/tmp`, 512 MB memory, 1 CPU and 256
+processes. Traces live in memory and are gone when the container restarts. Nodes need no change (they already report
+their model timings to the gateway).
+
 ### Website overlay (`compose.website.yml`, `setup.sh --website`, added 2026-11-17)
 
 Opt-in, for the roles `both` and `gateway` (the desktop app's **Website** checkbox, off by default). Service `website`,

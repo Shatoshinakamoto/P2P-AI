@@ -283,6 +283,7 @@ func (g *Gateway) embedOnce(ctx context.Context, n *Node, raw []byte, want int) 
 	if id := requestID(ctx); id != "" {
 		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}
+	injectTraceparent(ctx, req.Header) // the gateway's own trace context (tracing.go, CWE-113)
 	resp, err := g.client.Do(req)
 	if err != nil {
 		return nil, 0, 0, fmt.Errorf("node unreachable")

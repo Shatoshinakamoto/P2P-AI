@@ -127,7 +127,7 @@ How each one measures a streamed response until its end: Go wraps the response w
 ## 6. Limitations and known risks
 * Metrics are per replica. Scrape every replica, and aggregate in queries.
 * No per-model or per-key metrics, on purpose: those labels would come from request data. Per-key usage is available to admins at `GET /v1/admin/usage`.
-* No tracing and no structured (JSON) logs yet (NEXT_TODO P3).
+* Tracing: the Go gateway has opt-in OpenTelemetry tracing since 2026-11-17 ([request-tracing.md](request-tracing.md)); with it on, three more counters appear: `p2p_gateway_trace_spans_exported_total`, `p2p_gateway_trace_spans_dropped_total` (buffer full or batch refused) and `p2p_gateway_trace_export_failures_total`. The other three gateways do not trace yet.
 * `go_goroutines` exists only in the Go gateway; the other three have no process-runtime gauge yet.
 * The six latency histograms have the same names, buckets, bounds and meaning in all four gateways (Go since 2026-11-09, Python, TypeScript and Rust since 2026-11-09 in the same PR). Only the Go gateway also logs `ttft_ms`, because only it has a structured access log. Nodes publish no metrics of their own; the node-side numbers are what nodes report in their answers.
 * Time to first token is not measured for non-streamed requests: the client sees nothing until the whole answer is ready, so `p2p_gateway_http_request_duration_seconds{route="inference"}` is the number to watch there.
