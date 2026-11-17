@@ -42,7 +42,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/volunteer-options.md](files/volunteer-options.md) | `deploy/volunteer/options.json`: the one list of setup choices the desktop app shows; format, every entry and how to add one |
 | [commands/volunteer-options.md](commands/volunteer-options.md) | `scripts/volunteer_options.py check` and `render`: keep the options list in step with `setup.sh` and generate the reference page |
 | [features/branding.md](features/branding.md) | One logo for every app: the brain logo with a badge per app (desktop, IDE, website, node, tray with status light) and how the icons are built |
-| [commands/make-icons.md](commands/make-icons.md) | `branding/make_icons.py`: builds every app icon from the logo; `--check` finds stale icons |
+| [commands/make-icons.md](commands/make-icons.md) | `branding/make_icons.py` (builds every app icon from the logo; `--check` finds stale icons) and `branding/verify_icons.py` |
 | [files/branding-assets.md](files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |

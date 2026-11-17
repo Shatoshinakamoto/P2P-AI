@@ -952,3 +952,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_055719Z_tandemforge_3f41b98,2026-11-17T05:57:19Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,fail,,,,Bandit on TandemForge C3 routing
 2026-11-17_055720Z_tandemforge_3f41b98,2026-11-17T05:57:20Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,Semgrep on TandemForge C3 routing
 2026-11-17_055726Z_tandemforge_3f41b98,2026-11-17T05:57:26Z,tandemforge,3f41b98,TandemForge:claude/project-thread-c44h2m,cloud container,pass,,,,"TandemForge desktop type check, i18n check and lint (C3)"
+2026-11-17_061910Z_branding_2901128,2026-11-17T06:19:10Z,branding,2901128,claude/project-thread-de9owl,cloud container,pass,29,0,,Icon build check and icon verification (P2P-AI + IDE)
+2026-11-17_061922Z_node-manager_2901128,2026-11-17T06:19:22Z,node-manager,2901128,claude/project-thread-de9owl,cloud container,pass,,,,"Node Python suite with logo tray, app icon and dashboard logo"
+2026-11-17_062013Z_web_2901128,2026-11-17T06:20:13Z,web,2901128,claude/project-thread-de9owl,cloud container,pass,,,,Gateway website build picks up the logo icons

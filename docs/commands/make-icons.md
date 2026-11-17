@@ -24,3 +24,8 @@ python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE       # also the IDE
 python3 -I branding/make_icons.py --ide-root ../P2P-AI-IDE --check && echo "icons up to date"
 ```
 `-I` (isolated mode) keeps Python from importing anything from the current folder or user site (CWE-427).
+
+## `branding/verify_icons.py`
+`python3 -I branding/verify_icons.py P2P_AI_DIR [IDE_DIR]` checks the built icons: PNG sizes and transparency, the
+ICO and ICNS entries, each app's badge colour and the tray layout. No options; read only; exit `0` all pass, `1` any
+failure. Prints one `PASS`/`FAIL` line per check and `passed N failed M`.

@@ -1,3 +1,12 @@
+## 2026-11-17 — App icons built from the logo; Node Manager serves the logo
+- **Type:** hardening (new served file and build-time image handling, with their controls)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-427; NIST SSDF PS.3, PW.6.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `branding/make_icons.py`, `branding/verify_icons.py`, `P2P-AI-Nodes/Python/p2pmanager/{tray.py,server.py,static/}`, the node packaging scripts and spec, desktop and website icon files.
+- **What changed:** every icon is built from one committed logo by a script instead of hand-made binaries; `--check` catches drift. The tray and packaging load only the PNGs shipped in the package by fixed module paths, never a user file, and fall back to the drawn icon on any error. The Node Manager allow-list gains `logo-node.png` (image/png, behind the session check like the other static files); `logo-tray.png` is not served. The generator refuses outputs outside the repositories it was given.
+- **Why it is secure now:** reproducible, reviewable artifacts (NIST SSDF PS.3, SLSA); no untrusted image parsing (CWE-20); static serving stays allow-listed with no path joins from input (CWE-22, NIST AC-3); scripts run with `python3 -I` (CWE-427). No new dependency (Pillow is already pinned with hashes). Unrelated finding while testing: `npm audit` reports GHSA-mfr8-8qww-v76h (moderate) for the website's Next.js 16.4.3; it predates this change and is left for a Next.js bump.
+- **Verification:** [icons, 29 of 29](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md), [website build](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md), node suite ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+
 ## 2026-11-17 — Hole punching (ADR-026 phase 2): new QUIC path and dependency
 - **Type:** hardening (new feature with its controls) and a patch (relay deadline)
 - **CVE / CWE / advisory:** CWE-290, CWE-295, CWE-345, CWE-406, CWE-441, CWE-770, CWE-918 (none for the dependency: OSV.dev and govulncheck report no advisory for quic-go v0.65.0, x/crypto v0.59.0, x/net v0.62.0, x/sys v0.50.0; not in CISA KEV 2026.11.13)

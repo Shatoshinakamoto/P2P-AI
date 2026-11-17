@@ -1,3 +1,34 @@
+## 2026-11-17 - One logo for every app
+
+Pheonix's ask of 2026-11-17: "For our logo across all applications is this" (the brain with network nodes) and "add
+something to it to make it different for each one"; for the tray, the app badge goes in the upper-left because the
+status light takes the lower-right. Guides: [features/branding.md](features/branding.md),
+[commands/make-icons.md](commands/make-icons.md), [files/branding-assets.md](files/branding-assets.md).
+
+### Added
+- `branding/p2p-ai-logo.png` (the official logo), a transparent cut-out and per-app reference images.
+- `branding/make_icons.py`: builds every icon from the logo (`--check` finds stale icons, `--ide-root` also writes
+  the P2P-AI-IDE icons) and `branding/verify_icons.py` (sizes, formats, transparency, badge colours).
+- Website: `favicon.ico`, `icon.png` and `apple-icon.png` with the globe badge (Next.js app-router conventions).
+- Node Manager: the dashboard shows the logo with the Node badge in its tab and header (`/static/logo-node.png`,
+  allow-listed, needs a session).
+
+### Changed
+- Desktop app icons: the logo with the monitor badge, now the full Tauri set (PNG sizes, `icon.ico`, `icon.icns`).
+- Node tray: the logo with the Node badge upper-left and the status light (green, amber, red, grey) lower-right;
+  falls back to the old drawn dot if the logo file is missing.
+- Node installers and packages (Windows `.exe`, macOS app, Linux menu entry): the logo with the Node badge
+  (`tray.make_app_icon`); the PyInstaller spec bundles the two logo PNGs.
+
+### Removed
+- `P2P-AI-Desktop/app/tools/make_icon.py` (placeholder icon drawer), replaced by `branding/make_icons.py`.
+
+### Tests
+- Icons up to date and verified for P2P-AI and the IDE, 29 of 29
+  ([run](../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)).
+- Website build emits all three icons ([run](../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)).
+- Node Python suite with the new tray, app icon and dashboard logo tests ([run, 912 passed, 6 skipped](../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)).
+
 ## 2026-11-17 - Hole punching through both NATs (ADR-026 phase 2)
 
 Pheonix's ask of 2026-11-17: "Move on to phase two". Guides: [commands/p2preach.md](commands/p2preach.md),

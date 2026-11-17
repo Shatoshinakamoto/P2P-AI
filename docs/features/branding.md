@@ -99,4 +99,6 @@ outputs of both repositories together.
 | Browser still shows the old tab icon | Browsers cache favicons; hard-reload or open the icon URL once. |
 
 ## 8. Test evidence
-See the runs listed in [CHANGELOG.md](../CHANGELOG.md) under 2026-11-17 "One logo for every app".
+* [Icons up to date and verified, P2P-AI and IDE, 29 of 29](../../HistoryTest/runs/2026-11-17_061910Z_branding_2901128/RUN.md)
+* [Website build emits favicon.ico, icon.png, apple-icon.png](../../HistoryTest/runs/2026-11-17_062013Z_web_2901128/RUN.md)
+* Node Python suite (tray light over the logo, fallback, app icon, served logo): [912 passed, 6 skipped](../../HistoryTest/runs/2026-11-17_061922Z_node-manager_2901128/RUN.md)
