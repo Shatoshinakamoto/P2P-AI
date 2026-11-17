@@ -20,6 +20,45 @@ Pheonix chose Vulkan first, the project's own stage runtime (not llama.cpp RPC),
 - CPU build after the change: 19 of 19 ([run](../HistoryTest/runs/2026-11-17_090744Z_sharded_b2cf6ca/RUN.md); re-run [run](../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md)).
 - Vulkan build, both stages on Vulkan with Mesa's software driver: first run 18 of 19 because of the test expectation above ([run](../HistoryTest/runs/2026-11-17_090832Z_sharded_b2cf6ca/RUN.md)), re-run 19 of 19 plus the whole-model Vulkan smoke ([run](../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md)). The split's 12 tokens equal the CPU baseline.
 - Not yet run on a real GPU. The 7900 XT + RX 580 run on Pheonix's PC is next (single host).
+## 2026-11-17 - Desktop app: Security page checked on real stack output
+
+### Tests
+- Windows PC, setup from main 9891896a with web tools: the isolation probes run with the app's arguments (3 networks, 20 checks each, all isolated) and real egress proxy lines (3 refused) are read correctly by core `security.rs`; new `tests/security_live.rs`, ignored by default ([run](../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)).
+
+## 2026-11-17 - Go gateway accepts universal account tokens (ADR-030 phase A2a); Go 1.27.4 pinned
+
+### Added
+- Go gateway: `GATEWAY_ACCOUNTS_ACCEPT` (off by default), `GATEWAY_ACCOUNTS_HOMES` and `GATEWAY_ACCOUNTS_KEY` (or `_FILE`). A 5-minute token from a pinned account service becomes that account's own user key on the gateway, so caps, usage, projects and trust work as for any key. Scopes are checked per route, and admin, node and federation routes refuse these tokens ([feature](features/gateway-universal-accounts.md), [settings](configuration/gateway-compose.md)). The three settings are in the gateway's settings schema, so the desktop app's Gateway settings page shows them.
+- `scripts/gateway_accounts_e2e.py` ([command](commands/gateway-accounts-e2e.md)).
+
+### Changed
+- `P2P-AI-Gateways/Go/go.mod` has `toolchain go1.27.4`: Go 1.26.0 to 1.26.10 have standard library vulnerabilities that reach the gateway.
+
+### Tests
+- Full Go gateway module: the first run failed 2 settings-schema tests, which were fixed ([run](../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md)); after the fix all packages pass ([run](../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md)).
+- Real gateway with the real account service: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md)). Account service smoke test: 25 of 25 ([run](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md)).
+- `go vet` and `govulncheck` on the whole module with the pinned toolchain: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md)).
+
+## 2026-11-17 - Python node: workspace tools (tools_v1)
+
+The Python node, which TandemForge embeds, now runs the gateway's workspace file tools like the Go node (ADR-028 client
+side; Pheonix chose on 2026-11-17 to reuse the Node.js toolkit).
+
+### Added
+- `p2pnode/toolhost.py`: the fs-workspace toolkit under Node.js 22.13+ with the Go node's flags, environment,
+  handshake, manifest pin, limits and supervision, and the signed `workspace_tool` command with the Go node's checks.
+  `tools_v1` and the `tools` description are advertised only while the toolkit runs.
+- `p2pnode/toolkit.py` and `p2pnode/toolkits/fs_workspace/`: a byte-for-byte copy of the Go node's toolkit, every
+  file pinned by SHA-256; the manifest digest uses Go's JSON encoding, so one pin serves both nodes.
+- `mcp_host` in the Python node's `node.json` (same keys and ranges as the Go node; needs `workspace_root`).
+- `scripts/python_node_delta_e2e.py --tools [--node]`: the edits are made through the real Go gateway's tool routes.
+- The PyInstaller build of the Python node ships the toolkit files.
+
+### Tests
+- Cloud: Python node suite 940 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md)).
+- Cloud: real Go gateway with tools 19 of 19 ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)), without
+  tools 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md)).
+- Cloud: bandit (Low only, reviewed) and semgrep (clean) ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)).
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
