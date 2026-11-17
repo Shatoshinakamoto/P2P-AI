@@ -155,6 +155,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 07:11:31 | desktop | `b9edb73` | pass | [Desktop app: Models and Activity pages (core, shell, view tests, UI smoke)](runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md) |
 | 2026-11-17 07:10:21 | node-go | `b9edb73` | pass | [Go node: activity list (G1) and full suite (re-run)](runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md) |
 | 2026-11-17 07:10:02 | node-go | `b9edb73` | fail | [Go node: activity list (G1) and full suite](runs/2026-11-17_071002Z_node-go_b9edb73/RUN.md) |
+| 2026-11-17 06:58:31 | tandemforge | `cb5d6b7` | fail | [Bandit on the C4c real-stack script](runs/2026-11-17_065831Z_tandemforge_cb5d6b7/RUN.md) |
+| 2026-11-17 06:58:28 | tandemforge | `86330e2` | pass | [Semgrep on the gateway missions module (C4c)](runs/2026-11-17_065828Z_tandemforge_86330e2/RUN.md) |
+| 2026-11-17 06:58:27 | tandemforge | `86330e2` | pass | [Bandit on the gateway missions module (C4c)](runs/2026-11-17_065827Z_tandemforge_86330e2/RUN.md) |
+| 2026-11-17 06:56:25 | tandemforge | `86330e2` | pass | [TandemForge suite with offered tools and retries (C4c)](runs/2026-11-17_065625Z_tandemforge_86330e2/RUN.md) |
+| 2026-11-17 06:55:59 | tandemforge | `86330e2` | pass | [TandemForge missions on a real gateway, Go node and sandbox runner (C4c)](runs/2026-11-17_065559Z_tandemforge_86330e2/RUN.md) |
 | 2026-11-17 06:52:17 | desktop | `3a2d436` | pass | [Desktop view: build, unit tests and UI smoke with the header logo (after test fix)](runs/2026-11-17_065217Z_desktop_3a2d436/RUN.md) |
 | 2026-11-17 06:50:57 | desktop | `cec3362` | pass | [Desktop view: build, unit tests and UI smoke with the header logo](runs/2026-11-17_065057Z_desktop_cec3362/RUN.md) |
 | 2026-11-17 06:43:20 | tandemforge | `9cea02c` | pass | [TandemForge suite with the gateway mission view (after the settings test fix)](runs/2026-11-17_064320Z_tandemforge_9cea02c/RUN.md) |

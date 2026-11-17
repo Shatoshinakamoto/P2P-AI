@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d998ea4c915c9b4cff73ba9dde054ea14e4d8b014a05c0fd56506a56edb78fa",
+   "size": 1883
+  },
+  "command.txt": {
+   "sha256": "32d3524e9c0b38357a2af8c4773d06b7d4d9cefc88fe30bdf14ca484f8289be1",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "d3ff33f409e9560542f95533531697bfddf59dc440abf8408d685165bb169d06",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "894ea14264ad1ae892140601e626cb5b339579b77dd6ce77bbb024d09e616389",
+   "size": 891
+  },
+  "results/summary.txt": {
+   "sha256": "a7ed8a9439f1044eca60789fd1583ac8b109b23369ac79ad533366a1182552f6",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8ec90e1e456d4ddbfa74962a25153ad00989e1af7f4ea80729722b51847d972",
+  "run_id": "2026-11-17_065217Z_desktop_3a2d436"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "86330e2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:55:59Z",
+  "dirty": false,
+  "duration_s": 11.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "cb5d6b7f",
+  "id": "2026-11-17_065559Z_tandemforge_86330e2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4c",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge missions on a real gateway, Go node and sandbox runner (C4c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

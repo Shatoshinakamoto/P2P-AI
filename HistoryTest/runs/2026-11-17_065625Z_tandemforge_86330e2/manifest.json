@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed553d0a4c626ae7b9e8ad2a20e4da6d92c1eb558642d0011354f08749392ef4",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "348420aa47790301aab3ffc187d11f8eb996369beff972b615d3cef9bdacaf93",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "01eaebe4b4eb4a81a51bc48e583efa6ec57154dfdc29a50a0078c97a67060eeb",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "575f0150bcc14c4ba583c175341be37621e21840e5e266f7638c0a71cef8c606",
+   "size": 5354
+  },
+  "results/summary.txt": {
+   "sha256": "f6d1416ccb83981d1b139d573d8938833a57ab0273a9ea2144c20f5e3f41ec4a",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df6dcc768ad2db5da08d1abdf36d5b91c27cfc1fab0804cb95b8781e8557de1b",
+  "run_id": "2026-11-17_065559Z_tandemforge_86330e2"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge:claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "86330e2",
+  "count_unit": "",
+  "date_utc": "2026-11-17T06:56:25Z",
+  "dirty": false,
+  "duration_s": 122.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_065625Z_tandemforge_86330e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "client-discovery-C4c",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge suite with offered tools and retries (C4c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
