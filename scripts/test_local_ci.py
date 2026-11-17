@@ -106,6 +106,14 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(lc.ConfigError):
             self.load(base_config(self.tmp, allowed_authors=["bad login!"]))
 
+    def test_if_file_and_shared_target_are_validated(self):
+        with self.assertRaises(lc.ConfigError):
+            self.load(self.mutate_check(steps=[{"run": ["{python}"], "if_file": "../x"}]))
+        with self.assertRaises(lc.ConfigError):
+            self.load(self.mutate_check(shared_cargo_target="yes"))
+        cfg = self.load(self.mutate_check(shared_cargo_target=True))
+        self.assertTrue(cfg.repos[0].checks[0].shared_cargo_target)
+
     def test_bad_repo_and_check_names(self):
         cfg = base_config(self.tmp)
         cfg["repos"][0]["name"] = "no-slash"
@@ -269,7 +277,7 @@ class EndToEndTests(unittest.TestCase):
         self.addCleanup(os.environ.pop, "FAKE_GH_DIR", None)
         self.addCleanup(os.environ.pop, "GH_TOKEN", None)
         check_ok = "import os,sys; sys.exit(0 if open('ok.txt').read().strip()=='yes' else 1)"
-        check_env = "import os,sys; sys.exit(1 if 'GH_TOKEN' in os.environ else 0)"
+        check_env = "import os,sys; sys.exit(1 if 'GH_TOKEN' in os.environ or 'CARGO_TARGET_DIR' in os.environ else 0)"
         cfg = base_config(str(self.tmp / "work"), use_gh_credentials=False,
                           git_url_template="file://" + str(self.tmp / "remotes") + "/{repo}.git")
         cfg["repos"][0]["checks"] = [
@@ -277,7 +285,10 @@ class EndToEndTests(unittest.TestCase):
             {"name": "no-token", "steps": [
                 {"ensure_file": "made/by/ci.txt", "content": "x"},
                 {"run": ["{python}", "-c", check_env]},
-                {"run": ["definitely-not-installed-tool"], "if_tool": "definitely-not-installed-tool"}]},
+                {"run": ["definitely-not-installed-tool"], "if_tool": "definitely-not-installed-tool"},
+                # Older branches: a step whose file is not in the commit is skipped, not failed.
+                {"run": ["{python}", "-c", "import sys; sys.exit(1)"], "if_file": "not/in/this/commit.py"},
+                {"venv": True, "requirements": ["missing/requirements.txt"]}]},
         ]
         p = self.tmp / "c.json"
         p.write_text(json.dumps(cfg))

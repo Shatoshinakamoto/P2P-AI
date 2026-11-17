@@ -1,0 +1,11 @@
+id: 2026-11-17_091524Z_gateway_babbfc1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 2
+count_unit: packages
+exit_code: 0
+duration_s: 101.1
+commit: babbfc1340728b866685f65d899a701c1c1922f5
+machine: cloud

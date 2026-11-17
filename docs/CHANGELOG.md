@@ -9,6 +9,64 @@ Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial
 ### Tests
 - Cloud: 27 of 27 reach tests with the Go interop, whole Python node suite 952 passed ([run](../HistoryTest/runs/2026-11-17_124717Z_node-python_8703dd3/RUN.md)).
 
+## 2026-11-17 - Security to-do sweep, part 3: gateway `key_issuer` role for per-user keys
+
+### Added
+- Go gateway role `key_issuer`: it may `POST /v1/admin/keys` for role `user` only (the new key records the issuer as `issuer`) and `DELETE /v1/admin/keys/{id}` for keys it created (any other id answers 404). Every other route answers 403; 5 requests/s, burst 20, per issuer key. Only an admin can create one ([SPEC](../P2P-AI-Gateways/SPEC.md), [API](api/gateway.md)).
+- Web app `GATEWAY_KEY_ISSUER_KEY` (and `_FILE`): when set, per-user gateway keys are issued and revoked with it instead of `GATEWAY_ADMIN_KEY`, so the web server no longer needs the admin key for them ([config](configuration/web-env.md), [feature](features/per-user-gateway-keys.md)). Both compose files pass `WEB_GATEWAY_KEY_ISSUER_KEY`.
+
+### Tests
+- Go gateway `go vet` and `go test ./...`, 5 of 5 packages ok, with 4 new key_issuer tests ([run](../HistoryTest/runs/2026-11-17_091317Z_gateway_36a3944/RUN.md)).
+- Web unit tests 126 passed, with the new issuer-key test ([run](../HistoryTest/runs/2026-11-17_091321Z_web_36a3944/RUN.md)).
+
+## 2026-11-17 - local-ci: fixes from the first PC passes
+
+### Fixed
+- `CARGO_TARGET_DIR` is now opt-in per check (`shared_cargo_target`, on for the IDE's Rust checks). Set for every check, it made P2P-AI's gateway conformance step miss the Rust binary in `./target` (false failures on PRs #563 and #564).
+- New step key `if_file`: a step whose file the commit lacks is skipped (older PR branches without `scripts/test_local_ci.py`), and `venv` steps skip requirement files the commit lacks (PR #559).
+
+### Tests
+- PC, first scheduled passes over 10 commits: IDE 3 of 3 commits green; P2P-AI and TandemForge red on real findings, listed in the run ([run](../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md)).
+- Cloud: 24 of 24 ([run](../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md)).
+## 2026-11-17 - Desktop app: Security page checked on real stack output
+
+### Tests
+- Windows PC, setup from main 9891896a with web tools: the isolation probes run with the app's arguments (3 networks, 20 checks each, all isolated) and real egress proxy lines (3 refused) are read correctly by core `security.rs`; new `tests/security_live.rs`, ignored by default ([run](../HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)).
+
+## 2026-11-17 - Go gateway accepts universal account tokens (ADR-030 phase A2a); Go 1.27.4 pinned
+
+### Added
+- Go gateway: `GATEWAY_ACCOUNTS_ACCEPT` (off by default), `GATEWAY_ACCOUNTS_HOMES` and `GATEWAY_ACCOUNTS_KEY` (or `_FILE`). A 5-minute token from a pinned account service becomes that account's own user key on the gateway, so caps, usage, projects and trust work as for any key. Scopes are checked per route, and admin, node and federation routes refuse these tokens ([feature](features/gateway-universal-accounts.md), [settings](configuration/gateway-compose.md)). The three settings are in the gateway's settings schema, so the desktop app's Gateway settings page shows them.
+- `scripts/gateway_accounts_e2e.py` ([command](commands/gateway-accounts-e2e.md)).
+
+### Changed
+- `P2P-AI-Gateways/Go/go.mod` has `toolchain go1.27.4`: Go 1.26.0 to 1.26.10 have standard library vulnerabilities that reach the gateway.
+
+### Tests
+- Full Go gateway module: the first run failed 2 settings-schema tests, which were fixed ([run](../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md)); after the fix all packages pass ([run](../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md)).
+- Real gateway with the real account service: 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md)). Account service smoke test: 25 of 25 ([run](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md)).
+- `go vet` and `govulncheck` on the whole module with the pinned toolchain: no vulnerabilities ([run](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md)).
+
+## 2026-11-17 - Python node: workspace tools (tools_v1)
+
+The Python node, which TandemForge embeds, now runs the gateway's workspace file tools like the Go node (ADR-028 client
+side; Pheonix chose on 2026-11-17 to reuse the Node.js toolkit).
+
+### Added
+- `p2pnode/toolhost.py`: the fs-workspace toolkit under Node.js 22.13+ with the Go node's flags, environment,
+  handshake, manifest pin, limits and supervision, and the signed `workspace_tool` command with the Go node's checks.
+  `tools_v1` and the `tools` description are advertised only while the toolkit runs.
+- `p2pnode/toolkit.py` and `p2pnode/toolkits/fs_workspace/`: a byte-for-byte copy of the Go node's toolkit, every
+  file pinned by SHA-256; the manifest digest uses Go's JSON encoding, so one pin serves both nodes.
+- `mcp_host` in the Python node's `node.json` (same keys and ranges as the Go node; needs `workspace_root`).
+- `scripts/python_node_delta_e2e.py --tools [--node]`: the edits are made through the real Go gateway's tool routes.
+- The PyInstaller build of the Python node ships the toolkit files.
+
+### Tests
+- Cloud: Python node suite 940 passed, 9 skipped ([run](../HistoryTest/runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md)).
+- Cloud: real Go gateway with tools 19 of 19 ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)), without
+  tools 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md)).
+- Cloud: bandit (Low only, reviewed) and semgrep (clean) ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)).
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).

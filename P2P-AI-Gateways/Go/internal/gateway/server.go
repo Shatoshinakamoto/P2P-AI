@@ -75,6 +75,7 @@ func (j *job) pub() Map {
 // Gateway is the server.
 type Gateway struct {
 	Cfg             Config
+	acctHomes       []acctHome       // trusted account services (accounts_accept.go); empty unless GATEWAY_ACCOUNTS_ACCEPT=on
 	rv              *reachRendezvous // /v1/reach/* (reach_rendezvous.go); nil unless GATEWAY_REACH_RENDEZVOUS=on
 	audit           auditLog         // admin changes and refused admin requests (admin_observe.go)
 	adminLogAt      atomic.Int64     // last Redis admin-history log line (shared_admin.go)
@@ -148,6 +149,19 @@ type Gateway struct {
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
+	if cfg.AccountsAccept == "on" {
+		// Validate already parsed these; parse again so New never trusts an unchecked Config.
+		homes, err := parseAccountHomes(cfg.AccountsHomes)
+		if err != nil {
+			defer func() {
+				if g.initErr == nil {
+					g.initErr = err
+				}
+			}()
+		} else {
+			g.acctHomes = homes
+		}
+	}
 	if store, err := NewAttachmentStore(cfg.AttachmentDir, 100000); err != nil {
 		g.initErr = fmt.Errorf("attachment store: %w", err)
 	} else {
@@ -763,7 +777,21 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
-	k := g.Keys.Authenticate(bearer(r))
+	tok := bearer(r)
+	k := g.Keys.Authenticate(tok)
+	if k == nil {
+		// Universal account tokens (accounts_accept.go), only when GATEWAY_ACCOUNTS_ACCEPT=on.
+		// SECURITY: an account never passes an admin check: its key is role user (CWE-269).
+		ak, ae, handled := g.accountAuth(tok, r)
+		if handled && ae == nil {
+			k = ak
+		} else if handled && ae.status != 401 {
+			if ae.status == 403 {
+				g.fails.Success(ip) // a valid token on the wrong route is not a guess
+			}
+			return nil, ae
+		}
+	}
 	if k == nil {
 		g.fails.Failure(ip)
 		g.metrics.observeAuthFailure()
@@ -777,6 +805,14 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 	if k.Role == "monitor" {
 		if !monitorRoute(r.Method, r.URL.Path) {
 			return nil, newErr(403, "a monitor key may only read the hub status, members, clusters and placement", "forbidden")
+		}
+		return k, nil
+	}
+	// SECURITY: a key_issuer key may only create user keys and delete the ones it issued; every other
+	// route is refused here, before any handler (key_issuer.go; NIST AC-6, CWE-269).
+	if k.Role == roleKeyIssuer {
+		if !keyIssuerRoute(r.Method, r.URL.Path) {
+			return nil, newErr(403, "a key_issuer key may only create user keys and delete the keys it created", "forbidden")
 		}
 		return k, nil
 	}
@@ -1093,7 +1129,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, Map{"moved": g.Reg.Rebalance()})
 	case m == "POST" && p == "/v1/admin/keys":
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		b, e := g.readBody(w, r)
@@ -1137,7 +1174,23 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			}
 			minTrust = str
 		}
-		key, secret, err := g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		var key *APIKey
+		var secret string
+		var err error
+		if caller.Role == roleKeyIssuer {
+			// Applied here, once per request (auth also runs in adminGuard before routing).
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+			// SECURITY: an issuer may ask only for a user key; any other role is refused, not
+			// downgraded, so a mistake is visible (CWE-269).
+			if role != "" && role != "user" {
+				return newErr(403, "a key_issuer key may only create user keys", "forbidden")
+			}
+			key, secret, err = g.Keys.CreateIssued(caller.ID, name, cap, rps, minTrust, models...)
+		} else {
+			key, secret, err = g.Keys.CreateWithTrust(name, role, cap, rps, minTrust, models...)
+		}
 		if err != nil {
 			return newErr(400, err.Error(), "invalid_request")
 		}
@@ -1199,10 +1252,21 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, g.Keys.Public(key))
 	case m == "DELETE" && keyIDRe.MatchString(p):
-		if _, e := g.auth(ip, r, true); e != nil {
+		caller, e := g.auth(ip, r, true)
+		if e != nil {
 			return e
 		}
 		id := keyIDRe.FindStringSubmatch(p)[1]
+		if caller.Role == roleKeyIssuer {
+			if e := g.issuerLimit(caller); e != nil {
+				return e
+			}
+		}
+		if caller.Role == roleKeyIssuer && !g.issuedBy(caller, id) {
+			// SECURITY: 404, the same answer as an unknown id, so an issuer cannot probe for other
+			// keys (CWE-204); it may delete only user keys it created (CWE-639, NIST AC-3).
+			return newErr(404, "key not found", "not_found")
+		}
 		if !g.Keys.Delete(id) {
 			return newErr(404, "key not found", "not_found")
 		}
