@@ -1,4 +1,7 @@
-## 2026-11-17 - Go node tests run on Windows: no p2preach hang, no POSIX mode checks there
+## 2026-11-17 - Go node tests run on Windows: no p2preach hang, no POSIX mode checks there; npm audit gate in local CI
+
+### Changed
+- `scripts/local-ci.json`: P2P-AI-IDE `supply-chain` and TandemForge `frontend` run each repo's `scripts/npm_audit_gate.py` (and its unit tests) instead of `npm audit --audit-level=high`: shipped dependencies stay strict, and dev-only advisories with no fix are let through only when listed with an expiry (owner's choice for GHSA-fc5q-39xc-vjpf, picomatch). Branches without the script fail that step until they merge `main`.
 
 ### Fixed
 - `cmd/p2preach` `TestRelayCommandArguments` hung on the Windows PC until the 10-minute `go test` timeout: Windows has no POSIX modes, so the "mode 0644 key" case loaded its key and `serve` started for real. That case now runs on POSIX only, and every argument case is bounded to 15 s, so a case that starts a command fails with a message instead of hanging. `TestKeygen`'s mode checks are POSIX-only too.
