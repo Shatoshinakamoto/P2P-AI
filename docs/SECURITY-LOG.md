@@ -1,3 +1,12 @@
+## 2026-11-17 — Local checker that runs PR code on the owner's PC (local-ci)
+- **Type:** hardening (new component with its controls) and accepted risk
+- **CVE / CWE / advisory:** none. CWE-20, CWE-22, CWE-59, CWE-78, CWE-88, CWE-117, CWE-200, CWE-319, CWE-362, CWE-400, CWE-427, CWE-526, CWE-532; NIST AC-3, AC-6, AU-3, AU-8, SI-10.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `scripts/local_ci.py`, `scripts/local-ci.json` (new).
+- **What changed:** checks that used to run on GitHub-hosted runners can now run on the owner's PC. Only same-repository PRs from `allowed_authors` run; the config comes from the runner's own checkout, never from the commit under test; children get an allow-listed environment without `GH_TOKEN`/`GITHUB_TOKEN`; no shell; programs are resolved on PATH, never from the worktree; worktree paths cannot escape; a timeout kills the whole process tree; git runs with hooks disabled and https/file transports only; statuses carry no command output; audit lines are sanitized and UTC-stamped.
+- **Accepted risk:** checks run as the owner's Windows user, so code in a PR could use the user's `gh` sign-in or files. Accepted because all three repositories are private and only the owner's own sessions push to them. TODO(security): run checks in a container or a separate low-privilege account before adding any other author or a public repository.
+- **Why it is secure now:** deny-by-default selection of what runs (NIST AC-3), least privilege with no elevation or stored password for the scheduled task (AC-6), input validation at every boundary (SI-10).
+- **Verification:** unit and end-to-end tests 23 of 23 ([run](../HistoryTest/runs/2026-11-17_084148Z_local-ci_2a606ae/RUN.md)); dry run on the real P2P-AI-IDE repository, main and PR #4, 3 of 4 checks pass per commit, shell needs WebKitGTK which the cloud lacks ([run](../HistoryTest/runs/2026-11-17_084533Z_local-ci_c32d57f/RUN.md)); 23 of 23 after the CA/proxy fix ([run](../HistoryTest/runs/2026-11-17_084518Z_local-ci_c32d57f/RUN.md)).
 ## 2026-11-17 — Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
 - **Type:** hardening (new opt-in feature with its controls), plus one test race fix
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-345, CWE-362 (test race), CWE-400, CWE-441, CWE-532, CWE-918; NIST SC-7, CM-7, AC-6.
