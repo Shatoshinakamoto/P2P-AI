@@ -14,7 +14,9 @@ MAX_MODEL_DISK_GB = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "sandbox_socket": "", "gateway_dial": "", "ollama_url": "http://127.0.0.1:11434",
+    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "sandbox_socket": "", "gateway_dial": "",
+    # Project copies (workspace.py): off unless workspace_root is set; workspace_max_bytes caps all copies together.
+    "workspace_root": "", "workspace_max_bytes": 2 << 30, "ollama_url": "http://127.0.0.1:11434",
     "ollama_allow_remote": False, "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "serve_public_network": False, "max_context_tokens": 8192,
     "discovery": "off", "discovery_directories": [], "discovery_denylist": [], "discovery_allow_regions": [], "discovery_require_terms": False, "discovery_probes": 5,
@@ -134,6 +136,19 @@ def validate(cfg):
         raise ConfigError("sandbox_socket must be an absolute path of at most 100 bytes")
     if s:
         cfg["sandbox_socket"] = os.path.normpath(s)
+    wr, wmax = cfg["workspace_root"], cfg["workspace_max_bytes"]
+    # SECURITY: project copies hold gateway users' files on this computer, so they are off unless the operator names
+    # an absolute folder (NIST CM-7; a relative path could resolve somewhere unexpected, CWE-73), and all copies
+    # together stay under a whole-number byte cap from 1 MiB to 1 TiB (CWE-400, CWE-770; a string or bool must not
+    # silently change it, CWE-1287).
+    if not isinstance(wr, str) or "\x00" in wr or len(wr) > 4096 or (wr and not os.path.isabs(wr)):
+        raise ConfigError("workspace_root must be empty or an absolute path")
+    if isinstance(wmax, float) and wmax.is_integer():
+        wmax = cfg["workspace_max_bytes"] = int(wmax)
+    if isinstance(wmax, bool) or not isinstance(wmax, int) or not (1 << 20) <= wmax <= (1 << 40):
+        raise ConfigError("workspace_max_bytes must be a whole number from 1048576 to 1099511627776")
+    if wr:
+        cfg["workspace_root"] = os.path.normpath(wr)
     try:
         # SECURITY: the self_training block is checked whether or not it is enabled; a value outside its range is a
         # config error, never clamped, so a typo cannot lift a cap on idle work (CWE-1287, CWE-770).

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c80c869b28aa5cf1f6aca1d093c763e547c934d2f00fe58fc5bf539a194968ac",
+   "size": 2180
+  },
+  "artifacts/copies_e2e_as_nobody.sh": {
+   "sha256": "4379cf04025a824f5679a775b7fee3b9716d8226ecdd897a2b4fc5b47c77df35",
+   "size": 1060
+  },
+  "artifacts/tf_copies_e2e.py": {
+   "sha256": "1ff74d2b83b6cbc10f8714b103dae32389b5a82f1693ea1b9a1ca11b893a6402",
+   "size": 8021
+  },
+  "command.txt": {
+   "sha256": "2121e57e8136d4464591f63adf17296b2c96776040ad084701eeceb61383e4ed",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "bb86841b7757bde8f2c8b21cff2cda64c6896cd2d78fc22ccd109c4fb5ffc578",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "150ecd3d60f1b3a9b4d81f8514fffcc52cf86735bfba5f46f13c8230731a1ecd",
+   "size": 1204
+  },
+  "results/summary.txt": {
+   "sha256": "0b08f246cfeaedc585be01a90ed3d601a4c84ff8e9585a7effa51e68e7e35544",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89d56bd1640e298e4ecad493591080adc6cdc12c8ca83cc2af8a81a0eec32629",
+  "run_id": "2026-11-17_043345Z_node-python_9465a2d"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "686cee9984602ed3077f4133e83a78c15f12e26b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:41:32Z",
+  "dirty": false,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d16876d246e560841d121762bc7196bdbed6797b",
+  "id": "2026-11-17_044132Z_tandemforge_686cee9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_copies_e2e.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "TandemForge-interop-phase-5b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project copies end to end: mock gateway, embedded node, host runner (host-os)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

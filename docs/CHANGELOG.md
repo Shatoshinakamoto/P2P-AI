@@ -12,6 +12,36 @@ configurable local or gateway agent tools, key-per-gateway sign-in now and unive
 ### Test evidence
 - Link check of the new page: `HistoryTest/runs/2026-11-17_025908Z_docs_4e61a2b` (319 links, 0 missing); after the answers `HistoryTest/runs/2026-11-17_043350Z_docs_c64d52c` (356 links, 0 missing).
 
+## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
+
+Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge's host runner offers `workspace_v1` (4096 files, 32 MiB per snapshot); its embedded Python node (vendored
+  at `d16876d`) keeps project copies when the user turns on "Keep copies of gateway projects on this computer" and code
+  execution is on, capped at 2 GB by default (1-1024 GB).
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on TandemForge).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_044132Z_tandemforge_686cee9` (end to end, 17/17), `..._044136Z_...` (suite, 838 passed,
+  6 skipped), `..._044308Z_...` and `..._044309Z_...` (Bandit, Semgrep, triaged), `..._044313Z_...` (desktop type check).
+
+## 2026-11-17 - Python node keeps project copies (opt-in, ADR-028 phase 5b)
+
+### Added
+- The Python node answers `workspace_materialize`, `workspace_drop` and `workspace_prune` (`sync_v1`, `prune_v1`) and
+  sends a copy's files with `run_job` and `session_open` (`workspace_v1`). Off by default: new config keys
+  `workspace_root` (empty = off) and `workspace_max_bytes` (all copies together, default 2 GiB).
+- NODE-SPEC section 3.4 and section 10 describe the Python node's part.
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on the Python node).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d` (Python node suite, 907 passed, 7 skipped)), `..._043344Z_...` (Bandit), `..._043345Z_...` (Semgrep).
+
 ## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
 
 Changes are in the TandemForge repository (commit `c8e6cf2`); this repository gets the test evidence and docs.

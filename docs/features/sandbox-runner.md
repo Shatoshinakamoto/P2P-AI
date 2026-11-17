@@ -442,7 +442,7 @@ By hand, for any other set-up:
 - **Workspaces on the Go node only; inputs by reference on every node.** The Python node (`p2pnode/sandbox.py`), the
   TypeScript node (`src/sandbox.ts`), the Rust node (`src/sandbox.rs`) and the C++ node (`src/sandbox.cpp`) list
   `inputs_v1` since 2026-11-12: each downloads every input with its session token and the grant, checks the signed
-  size and SHA-256, and sends the content as `input_data`, as the Go node does. No node but Go lists `workspace_v1`, so they get no workspace tool runs. Each node refuses what it does not list with
+  size and SHA-256, and sends the content as `input_data`, as the Go node does. No node but Go and Python lists `workspace_v1`: the Python node does since 2026-11-17, only when its operator set `workspace_root` (project copies, [node-workspace-sync.md](node-workspace-sync.md#python-node)), and sends the copy's files as `workspace_files`. Each node refuses what it does not list with
   `failed_precondition` if it arrives anyway. The Rust and
   C++ nodes use a runner on Unix hosts only and refuse `sandbox_socket` on Windows. `setup.sh` / `setup.ps1 --sandbox` still
   install the Go node, which has every feature; a node of another language with a runner is set up by hand with

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a9a574cf1b32b3b7ff28a875aae7a1f38448cb4581369c5b23be063f69d3e05",
+   "size": 1584
+  },
+  "command.txt": {
+   "sha256": "f50ea8957de7e56e625dc1f4e7f1ac919efbb3882c61dfcafbd598b752e3ac0c",
+   "size": 332
+  },
+  "environment.md": {
+   "sha256": "f0cf6c3e0e3b07f77b7d211f36b85670eecb339be12238c0fa63eb3085943b3b",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "ad6740faea360d7b95a8c0fae5bc870ab8dd6b7dbfec7a9d72f8a6f942d4b878",
+   "size": 3224
+  },
+  "results/summary.txt": {
+   "sha256": "95a924dfee4badb8b269546b552d7a92bf908b3dddf4c81ed293d49f8c8249e3",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "67039b6cec2a58ea3bc72b5e1e8d5b5d7e9185d16a8d1854960dd5d3b36fcbb1",
+  "run_id": "2026-11-17_044308Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "686cee9984602ed3077f4133e83a78c15f12e26b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:43:09Z",
+  "dirty": false,
+  "duration_s": 3.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d16876d246e560841d121762bc7196bdbed6797b",
+  "id": "2026-11-17_044309Z_tandemforge_686cee9",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge-interop-phase-5b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Semgrep on the phase 5b TandemForge files",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
