@@ -7,7 +7,10 @@ unchanged files are reused only when their digest matches; the per-copy limits a
 together are enforced; the gateway's status codes map to the NODE-SPEC errors; one command per copy at a time; a
 malformed keep-list deletes nothing; prune removes only copy-shaped names; snapshots refuse links and special files,
 bounds are checked before content is read, and the result is in path order; config refuses a relative root and a bad
-cap.
+cap. Deltas (delta_v1): only the signed version and digest of a copy with a saved manifest; only new or changed files
+are sent and removed ones listed; links, special files, unportable and case-only names stop the collection; the
+command's limits (capped by the node's) bound what is sent; a file changed between walk and send is refused; the
+gateway's upload statuses map to the Go node's errors; a busy gateway is retried; one command per copy.
 """
 import base64
 import hashlib
@@ -173,7 +176,7 @@ def test_the_cap_on_all_copies_together(tmp_path):
     # Replacing the same copy counts only its new size.
     m.materialize(body_of([ref_of("a", half + b"y", "2" * 32)], version=2), Store({"2" * 32: half + b"y"}),
                   threading.Event())
-    assert m.caps() == {"features": ["sync_v1", "prune_v1"], "max_files": 5000, "max_bytes": 1 << 20,
+    assert m.caps() == {"features": ["sync_v1", "prune_v1", "delta_v1"], "max_files": 5000, "max_bytes": 1 << 20,
                         "max_file_bytes": 1 << 20}
 
 
@@ -271,3 +274,156 @@ def test_config(over, ok):
     else:
         with pytest.raises(config.ConfigError):
             config.parse(json.dumps(base))
+
+
+
+class Uploads:
+    """A stand-in for the gateway's POST /v1/node/files: records (path, data, sha256, grant), answers a file id."""
+
+    def __init__(self):
+        self.got, self.status = [], []
+
+    def __call__(self, path, data, sha, grant, timeout):
+        if self.status:
+            return self.status.pop(0), b"", "0"
+        assert hashlib.sha256(data).hexdigest() == sha
+        self.got.append((path, data, sha, grant))
+        return 200, json.dumps({"file_id": "%032x" % len(self.got)}).encode(), ""
+
+
+def _copy(mgr, files):
+    """Materialize ``files`` = {path: bytes} as version 1; return the delta command for it."""
+    refs = [ref_of(p, d, "%032x" % (i + 1)) for i, (p, d) in enumerate(sorted(files.items()))]
+    mgr.materialize(body_of(refs), Store({r["file_id"]: files[r["path"]] for r in refs}), threading.Event())
+    return {"workspace_id": WID, "project_id": "p1", "version": 1, "manifest_sha256": wsp.manifest_digest(refs),
+            "grant": GRANT, "max_changes": 100, "max_bytes": 1 << 20, "max_file_bytes": 1 << 20}
+
+
+def test_delta_sends_changed_and_new_files_and_lists_deleted(mgr):
+    cmd = _copy(mgr, {"src/a.py": b"print(1)\n", "keep.txt": b"same", "old.txt": b"gone"})
+    live = pathlib.Path(mgr.root) / WID
+    (live / "src" / "a.py").write_bytes(b"print(2)\n")
+    (live / "src" / "new.py").write_bytes(b"x = 1\n")
+    (live / "old.txt").unlink()
+    (live / "empty").mkdir()  # an empty folder is not sent
+    up = Uploads()
+    res = mgr.delta(cmd, up, threading.Event())
+    assert [g[0] for g in up.got] == ["src/a.py", "src/new.py"] and all(g[3] == GRANT for g in up.got)
+    assert res["changes"] == [{"path": "src/a.py", "file_id": "%032x" % 1}, {"path": "src/new.py", "file_id": "%032x" % 2}]
+    assert res["deleted"] == ["old.txt"] and res["base_manifest_sha256"] == cmd["manifest_sha256"]
+    tree = [{"path": p, "sha256": hashlib.sha256(d).hexdigest(), "bytes": len(d)}
+            for p, d in (("keep.txt", b"same"), ("src/a.py", b"print(2)\n"), ("src/new.py", b"x = 1\n"))]
+    assert res["manifest_sha256"] == wsp.manifest_digest(tree) and res["files"] == 3
+    assert "delta_v1" in mgr.caps()["features"]
+    # Nothing changed: nothing sent.
+    cmd2 = _copy(mgr, {"a": b"1"})
+    assert mgr.delta(cmd2, Uploads(), threading.Event())["changes"] == []
+
+
+def test_delta_needs_the_signed_version_of_a_copy_with_a_manifest(mgr):
+    cmd = _copy(mgr, {"a": b"1"})
+    for over, code in (({"version": 2}, "aborted"), ({"manifest_sha256": "0" * 64}, "aborted"),
+                       ({"grant": "x"}, "invalid_argument"), ({"workspace_id": "../x"}, "invalid_argument"),
+                       ({"max_changes": 0}, "invalid_argument"), ({"max_bytes": True}, "invalid_argument"),
+                       ({"workspace_id": "prj-" + "e" * 32}, "not_found")):
+        with pytest.raises(wsp.WorkspaceError) as e:
+            mgr.delta({**cmd, **over}, Uploads(), threading.Event())
+        assert e.value.code == code, over
+    # A copy made before manifests were saved (no "entries") is refused, not guessed.
+    meta_path = pathlib.Path(mgr.root) / (".meta-" + WID + ".json")
+    meta = json.loads(meta_path.read_text())
+    del meta["entries"]
+    meta_path.write_text(json.dumps(meta))
+    with pytest.raises(wsp.WorkspaceError) as e:
+        mgr.delta(cmd, Uploads(), threading.Event())
+    assert e.value.code == "not_found"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_delta_refuses_links_and_names_it_cannot_send(mgr):
+    cmd = _copy(mgr, {"a": b"1"})
+    live = pathlib.Path(mgr.root) / WID
+    os.symlink("/etc/hostname", live / "link")
+    with pytest.raises(wsp.WorkspaceError) as e:
+        mgr.delta(cmd, Uploads(), threading.Event())
+    assert e.value.code == "failed_precondition"
+    (live / "link").unlink()
+    for bad in ("con.txt", "trail."):
+        (live / bad).write_bytes(b"x")
+        with pytest.raises(wsp.WorkspaceError) as e:
+            mgr.delta(cmd, Uploads(), threading.Event())
+        assert e.value.code == "failed_precondition", bad
+        (live / bad).unlink()
+    (live / "A").write_bytes(b"x")  # "A" and "a" differ only in case
+    if not (live / "a").samefile(live / "A"):
+        with pytest.raises(wsp.WorkspaceError) as e:
+            mgr.delta(cmd, Uploads(), threading.Event())
+        assert e.value.code == "failed_precondition"
+
+
+def test_delta_limits(mgr):
+    cmd = _copy(mgr, {"a": b"1"})
+    live = pathlib.Path(mgr.root) / WID
+    for i in range(3):
+        (live / f"n{i}").write_bytes(b"x" * 10)
+    for over in ({"max_changes": 2}, {"max_bytes": 20}, {"max_file_bytes": 5}):
+        up = Uploads()
+        with pytest.raises(wsp.WorkspaceError) as e:
+            mgr.delta({**cmd, **over}, up, threading.Event())
+        assert e.value.code == "resource_exhausted" and up.got == [], over
+
+
+@pytest.mark.parametrize("status,code", [(401, "unavailable"), (403, "permission_denied"), (409, "aborted"),
+                                         (413, "resource_exhausted"), (415, "failed_precondition"),
+                                         (400, "invalid_argument"), (500, "unavailable")])
+def test_delta_upload_statuses(mgr, status, code):
+    cmd = _copy(mgr, {"a": b"1"})
+    (pathlib.Path(mgr.root) / WID / "a").write_bytes(b"2")
+    up = Uploads()
+    up.status = [status]
+    with pytest.raises(wsp.WorkspaceError) as e:
+        mgr.delta(cmd, up, threading.Event())
+    assert e.value.code == code
+
+
+def test_delta_retries_a_busy_gateway_and_refuses_a_bad_answer(mgr, monkeypatch):
+    monkeypatch.setattr(wsp, "MAX_RETRY_WAIT_S", 0.01)
+    monkeypatch.setattr(wsp, "_retry_after", lambda v: 0.0)
+    cmd = _copy(mgr, {"a": b"1"})
+    (pathlib.Path(mgr.root) / WID / "a").write_bytes(b"2")
+    up = Uploads()
+    up.status = [429, 503]
+    assert mgr.delta(cmd, up, threading.Event())["changes"][0]["path"] == "a"
+    with pytest.raises(wsp.WorkspaceError) as e:
+        mgr.delta(cmd, lambda *a: (200, b'{"file_id": "../x"}', ""), threading.Event())
+    assert e.value.code == "unavailable"
+
+
+def test_delta_refuses_a_file_changed_after_the_walk(mgr, monkeypatch):
+    cmd = _copy(mgr, {"a": b"1"})
+    path = pathlib.Path(mgr.root) / WID / "a"
+    path.write_bytes(b"2")
+    real = wsp._read_same
+    calls = {"n": 0}
+
+    def swap(p, listed):
+        calls["n"] += 1
+        if calls["n"] == 2:  # between the walk and the upload, same size, other bytes
+            path.write_bytes(b"3")
+        return real(p, os.lstat(p)) if calls["n"] == 2 else real(p, listed)
+
+    monkeypatch.setattr(wsp, "_read_same", swap)
+    with pytest.raises(wsp.WorkspaceError) as e:
+        mgr.delta(cmd, Uploads(), threading.Event())
+    assert e.value.code == "aborted"
+
+
+def test_delta_holds_the_copy_lock(mgr):
+    cmd = _copy(mgr, {"a": b"1"})
+    assert mgr._lock(WID)
+    try:
+        with pytest.raises(wsp.WorkspaceError) as e:
+            mgr.delta(cmd, Uploads(), threading.Event())
+        assert e.value.code == "aborted"
+    finally:
+        mgr._unlock(WID)

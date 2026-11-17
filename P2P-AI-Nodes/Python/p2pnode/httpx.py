@@ -209,6 +209,23 @@ class Http:
         finally:
             c.close()
 
+    def upload(self, path, headers, data, timeout):
+        """POST ``data`` (bytes) to ``path`` as ``application/octet-stream``; return ``(status, body, retry_after)``.
+
+        For a delta upload of one changed file: ``timeout`` (seconds) replaces the client's default for this request.
+        The answer is read up to 64 KiB (CWE-400). Security: the same TLS verification, pinning and address policy as
+        every other request (CWE-295); no redirects are followed.
+        """
+        c = self._open(timeout)
+        try:
+            h = {"Content-Type": "application/octet-stream", "Accept": "application/json"}
+            h.update(headers or {})
+            c.request("POST", self.prefix + path, body=data, headers=h)
+            r = c.getresponse()
+            return r.status, r.read(64 << 10), r.getheader("Retry-After") or ""
+        finally:
+            c.close()
+
     def stream_lines(self, method, path, obj=None, headers=None):
         """Yield decoded JSON objects from an NDJSON response."""
         c, r = self._send(method, path, obj, headers)
