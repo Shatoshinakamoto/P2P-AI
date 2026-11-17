@@ -1,7 +1,7 @@
 # Universal accounts on the gateway of gateways (design, ADR-030)
 
 * **Status:** **Accepted 2026-11-17.** The maintainer took the recommended answer to every choice U1 to U6
-  (section 9). Design only so far; phase A1 (the Go account service) is next.
+  (section 9). Phase A1, the Go account service, is built: [account-service.md](account-service.md).
 * **Requested by:** Pheonix (IDE plan thread, 2026-11-17): one sign-in for P2P-AI, the agentic IDE and TandemForge,
   kept on the gateway of gateways, with temporary copies on the gateways a user visits that sync back, and git-style
   history. First sketch: [restructure/agentic-ide-plan.md](../restructure/agentic-ide-plan.md) section 13.
@@ -202,7 +202,7 @@ Not applicable until built.
 | Phase | What |
 |---|---|
 | A0 | This design and ADR-030 |
-| A1 | Account service (Go): accounts with the `accounts.ts` rules, devices, sign-in page, token issue, audit log |
+| A1 | **Built 2026-11-17** ([account-service.md](account-service.md)): account service (Go): accounts with the `accounts.ts` rules, devices, sign-in page, token issue, audit log |
 | A2 | Go gateway accepts tokens (`GATEWAY_ACCOUNTS_ACCEPT`); hub announces the home key; revocation through heartbeats |
 | A3 | Apps sign in: IDE first, then TandemForge, the web app, the desktop app; desktop app shows the new settings |
 | A4 | Home project repositories, history view, quotas |

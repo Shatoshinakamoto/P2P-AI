@@ -1034,3 +1034,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_085440Z_node-typescript_dbacfaa,2026-11-17T08:54:40Z,node-typescript,dbacfaa,claude/project-thread-1x3ij1,cloud container,pass,327,0,0,TypeScript node suite with the updated protocol copy (endpoint.ts)
 2026-11-17_085719Z_desktop_4a3de49,2026-11-17T08:57:19Z,desktop,4a3de49,#554,user PC (Windows),pass,,,,Desktop app build and checks on the Windows PC at main 4a3de497 (dk21)
 2026-11-17_085719Z_desktop_4a3de49-2,2026-11-17T08:57:19Z,desktop,4a3de49,"#546, #554",user PC (Windows),pass,5,0,,"Real volunteer stack on the PC: Sign-ins and keys, Models and Activity in the app window (dk21)"
+2026-11-17_090141Z_accounts_b09f584,2026-11-17T09:01:41Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,12,0,0,Account service unit and attack tests (race detector)
+2026-11-17_090202Z_accounts_b09f584,2026-11-17T09:02:02Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Account service smoke test of the real binary
+2026-11-17_090215Z_accounts_b09f584,2026-11-17T09:02:15Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,govulncheck and go vet of the account service
+2026-11-17_090229Z_accounts_b09f584,2026-11-17T09:02:29Z,accounts,b09f584,claude/project-thread-xj1lbo,cloud container,fail,,,,govulncheck of the account service with the container's Go 1.26.0 (expected findings)
+2026-11-17_090303Z_docs_b09f584,2026-11-17T09:03:03Z,docs,b09f584,claude/project-thread-xj1lbo,cloud container,pass,,,,Link check of the account service docs
