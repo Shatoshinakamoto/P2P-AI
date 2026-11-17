@@ -250,8 +250,19 @@ func TestBuildSearchAndReuse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fx.reads["pkg/store.go"] != 1 || fx.reads["cmd/main.go"] != 0 || fx.reads["pkg/auth.go"] != 0 || fx.reads["pkg/copy.go"] != 0 {
+	if fx.reads["pkg/store.go"] != 1 || fx.reads["cmd/main.go"] != 0 || fx.reads["pkg/auth.go"] != 0 || fx.reads["pkg/copy.go"] != 0 ||
+		fx.reads["data/blob.txt"] != 0 { // unchanged and refused as not text: not read again
 		t.Fatalf("reads: %v", fx.reads)
+	}
+	if b := ix2.Files["data/blob.txt"]; b.State != StateSkipped || b.Reason != ReasonNotText {
+		t.Fatalf("blob verdict not kept: %+v", b)
+	}
+	// Changed content is read again even when the old version was refused.
+	fx.reads = map[string]int{}
+	fx.files["data/blob.txt"] = []byte("now it is text\n")
+	ix3, err := Build(context.Background(), st, pid, 9, fx.source(), fx.read, ix2, DefaultLimits, nil)
+	if err != nil || fx.reads["data/blob.txt"] != 1 || ix3.Files["data/blob.txt"].State != StateIndexed {
+		t.Fatalf("changed blob: %v reads %v state %+v", err, fx.reads, ix3.Files["data/blob.txt"])
 	}
 	if ix2.Files["pkg/copy.go"].State != StateIndexed || ix2.ProjectVersion != 8 {
 		t.Fatalf("copy: %+v", ix2.Files["pkg/copy.go"])

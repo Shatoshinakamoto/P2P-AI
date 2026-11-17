@@ -147,14 +147,16 @@ func TestLargeRepoBuild(t *testing.T) {
 		t.Fatalf("slowest search took %s", worst)
 	}
 
-	// A rebuild with nothing changed reads no file.
+	// A rebuild with nothing changed reads no file it already indexed or refused for its content.
 	reads = 0
 	t2 := time.Now()
 	if _, err := Build(context.Background(), st, pid, 2, src, read, loaded, z.Build, nil); err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
 	t.Logf("rebuild without changes: %s, %d files read", time.Since(t2).Round(time.Millisecond), reads)
-	if reads != 0 {
-		t.Fatalf("rebuild read %d unchanged files", reads)
+	// Only files refused for the pool's budget are read again (the budget can change between
+	// builds); every other unchanged file keeps its entry or its verdict without a read.
+	if reads > reasons[ReasonPoolFull] {
+		t.Fatalf("rebuild read %d unchanged files (at most %d pool_full files may be re-tried)", reads, reasons[ReasonPoolFull])
 	}
 }
