@@ -357,15 +357,17 @@ def main() -> int:
                 s.bind((lan_ip, 0))
                 relay_port = s.getsockname()[1]
             rt = work / "relaytls"
-            relay_url = f"https://{lan_ip}:{relay_port}/"
+            # The relay's name is relay.test, which only the stack resolves (extra_hosts); the agent on this host is
+            # told where to connect with --connect and still checks the certificate and registration for relay.test.
+            relay_url = f"https://{RELAY_HOST}:{relay_port}/"
             for name, argv in (
                     ("reach-relay", [str(reach_bin), "relay", "--listen", f"{lan_ip}:{relay_port}", "--name", RELAY_HOST,
                                      "--cert", str(rt / "server" / "tls.crt"), "--key", str(rt / "server" / "tls.key")]),
                     # SECURITY: the agent forwards one port, 8090, to the gateway's node port and nothing else; the
                     # relay is on a private address only because this is a LAN test (--allow-private-relay).
                     ("reach-agent", [str(reach_bin), "serve", "--relay", relay_url, "--key-file", str(reach_key),
-                                     "--forward", f"8090={lan_ip}:{node_port}", "--ca", str(rt / "ca" / "ca.pem"),
-                                     "--allow-private-relay"])):
+                                     "--connect", f"{lan_ip}:{relay_port}", "--forward", f"8090={lan_ip}:{node_port}",
+                                     "--ca", str(rt / "ca" / "ca.pem"), "--allow-private-relay"])):
                 log = open(work / f"{name}.log", "wb")
                 reach_procs.append((name, subprocess.Popen(argv, cwd=work, env=child_env(work, {}),
                                                            stdin=subprocess.DEVNULL, stdout=log,

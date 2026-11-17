@@ -179,6 +179,8 @@ func serveCmd(args []string, stderr io.Writer) int {
 	caFile := fs.String("ca", "", "PEM CA bundle for the relay; default the system roots")
 	maxConns := fs.Int("max-conns", 64, "forwarded connections at once, 1-1024")
 	allowPrivate := fs.Bool("allow-private-relay", false, "allow a relay on a private or loopback address (LAN, tests)")
+	connect := fs.String("connect", "", "HOST:PORT to connect to instead of the URL's own (split DNS, tests); "+
+		"TLS and the registration still use the URL's name")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
@@ -186,6 +188,17 @@ func serveCmd(args []string, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, "p2preach: --relay:", err)
 		return 2
+	}
+	if *connect != "" {
+		// SECURITY: only where to connect changes; the certificate is still checked for the URL's name and the
+		// signed registration still names it, so a wrong address fails closed (CWE-295). The address passes the
+		// same private-address rule as the URL (CWE-918).
+		cep, cerr := reach.ParseRelayURL("https://"+*connect+"/", *allowPrivate)
+		if cerr != nil || !strings.Contains(*connect, ":") {
+			fmt.Fprintln(stderr, "p2preach: --connect: want HOST:PORT", cerr)
+			return 2
+		}
+		ep.Addr = cep.Addr
 	}
 	fw, err := parseForward(*forward)
 	if err != nil {
