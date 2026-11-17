@@ -1,0 +1,11 @@
+id: 2026-11-17_033735Z_tandemforge_e2874b5
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 5
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 5.7
+commit: e2874b5
+machine: cloud

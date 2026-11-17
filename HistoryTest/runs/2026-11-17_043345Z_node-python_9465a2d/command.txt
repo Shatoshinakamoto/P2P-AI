@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Python`, as an argument list (no shell)
+semgrep scan --config p/python --error --metrics=off --quiet p2pnode/workspace.py p2pnode/node.py p2pnode/sandbox.py p2pnode/config.py

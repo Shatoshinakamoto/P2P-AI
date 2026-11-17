@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b244a2d29843a2539e8bdf5367115ae9b021b8f903e8391283f67256b678673e",
+   "size": 1854
+  },
+  "command.txt": {
+   "sha256": "94ceca8e9d29841a5cbabe75a4024ccb4ce8b59f76f1543e2533f9e5c4736947",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "31a6c082f845594b870e892043edc7477360ae28327f3b4182423cecbf165c77",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "1f0d30e5bb8fe21d42954d139246ba17f48f57e29fe1e4fbe04db4508fd06470",
+   "size": 922
+  },
+  "results/summary.txt": {
+   "sha256": "435e80f0a577576304471aa8f62af08dd1e1d90adf689a95f769b2f0259d6f64",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b9124dd2c5163a4c11734187db3a5be2bfbb4801c80577fa33011945aa295c5",
+  "run_id": "2026-11-17_020441Z_tandemforge_2341627-2"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "f940b5a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:09:11Z",
+  "dirty": false,
+  "duration_s": 66.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_030911Z_tandemforge_f940b5a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread: Windows sandbox adapter",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge full Python suite with the Windows sandbox adapter",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

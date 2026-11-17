@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b4651cc8fbdeba8046aeea6a1fa4b4dba787f02e9cfd84563e4d6e6c459d8a4f",
+   "size": 2260
+  },
+  "artifacts/session_e2e_as_nobody.sh": {
+   "sha256": "07c15b3db628ac1880f1dd0b650ad82a77d8ec5d7d8a21dd2dbf3348fe24f18e",
+   "size": 1035
+  },
+  "artifacts/tf_session_e2e.py": {
+   "sha256": "624c816e4d08fde66c863f644dcccb065767c87db864e113d7e7935d3bcd8134",
+   "size": 7568
+  },
+  "command.txt": {
+   "sha256": "c6c2f95ccc51ada7931f74854ef05f10147b51b096128aeca0a17540154ba079",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "ee4158fd661266f1423ae8f423f9b3d8265d37a54b2d9c861dfe7b63e311e452",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "4e6a4e73d75203e4c8da70f3e5cb1f28ba398b97e16939e6a1f69535e030369d",
+   "size": 918
+  },
+  "results/summary.txt": {
+   "sha256": "0ad2d0e01ace2d6eb7382336857db2a5c20a10a3d40bf2f1de06afeaea16fd4d",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c70a49f4df4f02cf820a73493899e8e2a83357b0138c0a08192836641d14902a",
+  "run_id": "2026-11-17_033218Z_node-python_7f7e526"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "e2874b5",
+  "count_unit": "packages",
+  "date_utc": "2026-11-17T03:37:35Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 1,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "e2874b5",
+  "id": "2026-11-17_033735Z_tandemforge_e2874b5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tf_session_e2e.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "TandemForge interop thread: phase 5a process sessions",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Process sessions end to end through the embedded P2P-AI node (host-os, as an ordinary user)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -22325,7 +22325,7 @@ environment).
 
 <!-- source: docs/features/node-workspace-sync.md -->
 
-## Node workspace sync (Go gateway and Go node)
+## Node workspace sync (Go gateway; Go and Python nodes)
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/node_workspace.go` (sync routes, fetch grants, the node file route),
 `node_workspace_prune.go` (the keep-list), `node_workspace_delta.go` (bringing changes back: the delta route, the
@@ -22594,6 +22594,27 @@ The read deadline grows with the file size like the write deadline above.
    times. It answers `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
    file_id}], deleted:[paths]}`; the copy itself is not changed.
 
+#### Python node
+
+Code: `P2P-AI-Nodes/Python/p2pnode/workspace.py` (`Manager`: materialize, drop, prune, snapshot), `node.py` (dispatch,
+the `WORKSPACE` policy gate, downloads with the session token and the grant, capabilities), `config.py`
+(`workspace_root`, `workspace_max_bytes`). Tests: `tests/test_workspace.py`, the two `test_workspace_*` tests in
+`tests/test_sandbox.py`. Added 2026-11-17 for TandemForge (ADR-028 phase 5b), whose embedded node keeps copies only
+when its user turns this on.
+
+- **Off by default.** Without `workspace_root` the node lists no `workspace` capability and no `workspace_v1`, answers
+  the commands `unknown_op`, and refuses a `run_job` or `session_open` with a `workspace` (`failed_precondition`).
+- **Same steps as the Go node** (1 to 7 above): the same path rules, totals, staging folder, swap, `.meta-<id>.json`,
+  per-copy lock, retries and status mapping, and the same built-in limits.
+- **Total cap.** A materialize that would bring all copies together over `workspace_max_bytes` answers
+  `resource_exhausted`; the copy being replaced counts at its new size only.
+- **Snapshots** (`workspace_v1`): for a `run_job` or `session_open` with a signed `workspace`, the node reads the copy
+  without following links, refuses anything but folders and regular files and any file that changed while read, checks
+  the signed `max_files` and `max_bytes` before reading content, and passes the files as `workspace_files` (base64, in
+  path order) next to the unchanged envelope. The copy itself is never written. A missing copy answers `not_found`
+  and nothing reaches the runner.
+- **Not implemented:** `workspace_delta`, `workspace_tool` and `archive_*`.
+
 ### 3. How it is secure
 
 Threat model (STRIDE) and controls:
@@ -22640,6 +22661,13 @@ The Go node needs nothing new. `workspace_root` in `node.json` (string, absolute
 `<temp dir>/p2pnode-workspaces`, created with mode 0700) is where copies go. In the Docker images the default is on
 the `/tmp` tmpfs, so copies disappear when the container restarts; the gateway then reports `stale` and copies again.
 Node limits are the built-in workspace limits: 5000 files, 512 MiB per workspace, 32 MiB per file.
+
+The Python node takes copies only when `workspace_root` is set (absolute path; empty, the default, keeps copies off).
+`workspace_max_bytes` (default 2147483648 = 2 GiB, 1 MiB to 1 TiB) caps all copies together:
+
+```json
+{ "workspace_root": "/var/lib/p2pnode/workspaces", "workspace_max_bytes": 2147483648 }
+```
 
 #### Copy a project to a node
 
@@ -22709,7 +22737,9 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 
 ### 6. Limitations and known risks
 
-- **Go node only.** The Python, Rust, TypeScript and C++ nodes do not advertise `sync_v1`, so they are never chosen.
+- **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies and sends snapshots, but
+  has no `delta_v1` (changes are not brought back from it) and no `tools_v1`. The Rust, TypeScript and C++ nodes do not
+  advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
   stays on Windows.
@@ -22765,6 +22795,10 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |
 
 ### 8. Test evidence
+
+- Python node copies and snapshots (2026-11-17), cloud:
+  [HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d](HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md), **pass**: the full Python node suite, 907 passed,
+  7 skipped (existing platform skips), including `tests/test_workspace.py` and the node tests in `tests/test_sandbox.py`.
 
 The copy and delta routes were built before the `HistoryTest/` archive began (2026-11-11); their evidence is in their pull
 requests. Runs since then:
@@ -26113,7 +26147,7 @@ By hand, for any other set-up:
 - **Workspaces on the Go node only; inputs by reference on every node.** The Python node (`p2pnode/sandbox.py`), the
   TypeScript node (`src/sandbox.ts`), the Rust node (`src/sandbox.rs`) and the C++ node (`src/sandbox.cpp`) list
   `inputs_v1` since 2026-11-12: each downloads every input with its session token and the grant, checks the signed
-  size and SHA-256, and sends the content as `input_data`, as the Go node does. No node but Go lists `workspace_v1`, so they get no workspace tool runs. Each node refuses what it does not list with
+  size and SHA-256, and sends the content as `input_data`, as the Go node does. No node but Go and Python lists `workspace_v1`: the Python node does since 2026-11-17, only when its operator set `workspace_root` (project copies, [node-workspace-sync.md](docs/features/node-workspace-sync.md#python-node)), and sends the copy's files as `workspace_files`. Each node refuses what it does not list with
   `failed_precondition` if it arrives anyway. The Rust and
   C++ nodes use a runner on Unix hosts only and refuse `sandbox_socket` on Windows. `setup.sh` / `setup.ps1 --sandbox` still
   install the Go node, which has every feature; a node of another language with a runner is set up by hand with
@@ -26367,8 +26401,8 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
   offsets stay exact byte counts.
 - **Zombies of escaped processes** (re-parented to the runner) are reaped only when the session closes; they count
   against `P2P_SANDBOX_MAX_PROCS` until then.
-- **Go node only.** The Python, TypeScript, Rust and C++ nodes do not forward sessions (they do not list
-  `sessions_v1`).
+- **Go and Python nodes.** The Python node forwards sessions since 2026-11-17 (`p2pnode/sandbox.py`, the same
+  rules as the Go node). The TypeScript, Rust and C++ nodes do not (they do not list `sessions_v1`).
 - **Linux runner only**, like every sandbox job; a Windows runner is a later step.
 
 ### 7. Troubleshooting
@@ -27005,8 +27039,8 @@ Phases 1 to 3 are usable; setup steps are in TandemForge's `docs/p2p-ai-interop.
 | 1 | TandemForge | **Built 2026-11-16.** A P2P-AI gateway as a model provider (OpenAI-compatible API), under TandemForge's egress consent (`TANDEMFORGE_P2PAI_EGRESS=allow`); TandemForge `docs/p2p-ai-interop.md` |
 | 2 | TandemForge | **Built 2026-11-16.** Inference-only node: `p2pnode` copied unchanged into `tandemforge/_vendor/p2pnode` (hash-checked against `UPSTREAM.json`), own key `node-identity.key`, `p2p-join/1` import, approval by peer id, no runner socket; TandemForge `docs/p2p-ai-interop.md` |
 | 3 | TandemForge | **Built 2026-11-16.** Relay join files through `p2preach dial` and the Python node's new `gateway_dial` (TLS end to end); discovery `suggest` and `auto` (open gateways without a relay only); the standalone desktop build ships `p2preach` from a pinned commit. Native Python dial side later |
-| 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. Windows and macOS adapters later |
-| 5 | TandemForge | Workspace tools and sessions under the runner |
+| 4 | both | **Built 2026-11-17 (Linux).** TandemForge `tandemforge.hostrun`: execution policy (allow list by canonical path with optional SHA-256 pins, deny list and deny floor, inline-code flags, folder scopes, protected list), a per-step trampoline with user, network, IPC and PID namespaces, Landlock (reads, writes, execute per file, TCP, signal and abstract-socket scoping), seccomp and rlimits, a start-up self-test, the `p2psandbox` socket API with its own envelope check, an audit log; a `p2psandbox` container is used when one answers. Gateway: section 2.2. **Windows and macOS adapters written 2026-11-17** (Windows: AppContainer, Job Object, no child processes; macOS: deny-by-default Seatbelt profile; each with a self-test). **Windows checked on Windows 11 the same day**: self-test 11 of 11 after two start fixes; macOS not yet run on a Mac |
+| 5 | TandemForge | Workspace tools and sessions under the runner. **5a process sessions built 2026-11-17** (TandemForge runner `sessions_v1`, Python node forwarding); **5b project copies built 2026-11-17** (opt-in with a size cap: TandemForge runner `workspace_v1`, Python node `sync_v1`/`prune_v1`); the node's workspace tools are not ported |
 | 6 | both | Rooms as federation members, native Rust node (D1, D6) |
 
 ### 5. Dependencies
@@ -27028,15 +27062,20 @@ Objects, `aioquic` for the native Python dial side.
   `PUBLIC` and `ADMIN_ONLY`; found while building phase 2.
 * Gateways behind NAT are joined only from a join file: a discovery advert carries no certificate pin, and a public CA
   cannot issue a certificate for a `.invalid` relay name.
-* The host runner's OS sandbox exists for Linux only (x86_64 and aarch64). On Windows and macOS, and on Linux without
-  Landlock, only `policy-only` (INSECURE) can be chosen until their adapters exist.
+* The host runner's OS sandbox is tested on Linux (x86_64 and aarch64) and its Windows adapter on Windows 11 (self-test
+  and unit tests; a full job through a gateway has not run on Windows yet). The macOS adapter is written but has not
+  run on a Mac; its self-test fails closed, so until it passes there only `policy-only` is offered. On Linux without Landlock, only `policy-only` (INSECURE) can be chosen. On macOS the memory limit is best
+  effort (no `RLIMIT_AS`). On Windows a job cannot start other programs
+  at all, and only `.exe` commands can be allowed.
 * Jobs on a host runner cannot read `/proc` and see only the system folders, their own folder and the user's scopes;
   an allowed interpreter that lives in the user's home (a virtual environment) needs a read scope for it.
 * Without user namespaces (some distributions block them for unprivileged users), the host runner uses Landlock and
   seccomp alone: `socket` is refused for every family, processes left behind are killed through a subreaper, and the
   self-test needs Landlock ABI 6 so a job cannot signal the user's other processes.
-* The host runner offers no workspace snapshots or process sessions yet (phase 5), so workspace tools and sessions do
-  not go to TandemForge peers.
+* Project copies (phase 5b) are off until the TandemForge user turns them on, and kept only while code execution is
+  on; the Go gateway's `shell-session` tools open sessions only on the node holding the project's copy, so sessions
+  reach a TandemForge peer only with copies on. Changes a job makes are not brought back from a Python node (no
+  `delta_v1`), and the node's workspace tools (`tools_v1`) are not ported.
 * The design's earlier note (nat-traversal-design.md section 9) that `p2preach dial` is a CONNECT proxy is not right:
   it is a plain forwarder, so the Python node got `gateway_dial` instead (NODE-SPEC section 10).
 
@@ -27075,6 +27114,10 @@ Answered by Pheonix on 2026-11-16 in the project thread "Plan TandemForge intero
   including a wrong pin that never registers ([run](HistoryTest/runs/2026-11-16_235607Z_tandemforge_d188007/RUN.md)).
 
 * Node page and private `/dev/shm` (TandemForge commit `2341627`): suite 719 passed, 5 skipped ([run](HistoryTest/runs/2026-11-17_020145Z_tandemforge_2341627/RUN.md)); hostrun tests as an ordinary user 168 passed, 1 skipped ([run](HistoryTest/runs/2026-11-17_020309Z_tandemforge_2341627/RUN.md)); node page UI flow 10 of 10 ([run](HistoryTest/runs/2026-11-17_020432Z_tandemforge_2341627/RUN.md)); Bandit and Semgrep with triage notes.
+* Process sessions (TandemForge commit `06bc376`, P2P-AI `e2874b5`): end to end, mock gateway, embedded node and runner in host-os as an ordinary user, 16 of 16 ([run](HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6/RUN.md)); suite 797 passed, 6 skipped ([run](HistoryTest/runs/2026-11-17_033932Z_tandemforge_06bc376/RUN.md)); as an ordinary user 247 passed, 1 skipped ([run](HistoryTest/runs/2026-11-17_034053Z_tandemforge_06bc376/RUN.md)); Python node suite 873 passed, 7 skipped ([run](HistoryTest/runs/2026-11-17_033218Z_node-python_7f7e526/RUN.md)).
+* Phase 5b (TandemForge commit `686cee9`, P2P-AI `d16876d`): suite 838 passed, 6 skipped ([run](HistoryTest/runs/2026-11-17_044136Z_tandemforge_686cee9/RUN.md)); end to end as an ordinary user, the mock gateway, the embedded node and the host runner in `host-os`, a copy made, a job and a session on its snapshot, a digest mismatch, the total cap, drop and a missing copy, 17 of 17 checks ([run](HistoryTest/runs/2026-11-17_044132Z_tandemforge_686cee9/RUN.md)); Bandit and Semgrep with triage notes ([run](HistoryTest/runs/2026-11-17_044308Z_tandemforge_686cee9/RUN.md), [run](HistoryTest/runs/2026-11-17_044309Z_tandemforge_686cee9/RUN.md)); desktop type check ([run](HistoryTest/runs/2026-11-17_044313Z_tandemforge_686cee9/RUN.md)). The Python node's part: [run](HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md).
+* macOS adapter (TandemForge commit `1378d00`): suite 788 passed, 5 skipped ([run](HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00/RUN.md)); hostrun tests including 22 macOS-profile tests as an ordinary user, 237 passed, 1 skipped ([run](HistoryTest/runs/2026-11-17_032001Z_tandemforge_1378d00/RUN.md)); Bandit and Semgrep with triage notes. Linux only; no Mac run yet.
+* Windows adapter (TandemForge commit `f940b5a`): suite 766 passed, 5 skipped ([run](HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a/RUN.md)); hostrun tests including 47 Windows-helper tests as an ordinary user, 215 passed, 1 skipped ([run](HistoryTest/runs/2026-11-17_031025Z_tandemforge_f940b5a/RUN.md)); Bandit and Semgrep with triage notes. On Windows 11 (TandemForge `cc3073a`, then `c8e6cf2`): the first run failed, the probe could not start ([run](HistoryTest/runs/2026-11-17_035729Z_tandemforge-windows_cc3073a/RUN.md)); after the fixes the self-test passed 11 of 11 and the Windows and policy tests passed, 182 passed, 5 skipped ([run](HistoryTest/runs/2026-11-17_041235Z_tandemforge-windows_c8e6cf2/RUN.md)).
 * Phase 4 (TandemForge commit `908285c`, P2P-AI `078432e`): the Go gateway suite, every package ok, with the new host
   runner tests ([run](HistoryTest/runs/2026-11-17_005428Z_gateway_078432e/RUN.md)); TandemForge's suite as root,
   719 passed and 5 skipped ([run](HistoryTest/runs/2026-11-17_005613Z_tandemforge_908285c/RUN.md)); the host runner
@@ -44618,7 +44661,7 @@ nodes; below).
 `model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
-(process sessions; Go node only so far; below).
+(process sessions; Go and Python nodes; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -44670,7 +44713,7 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
-`run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
+`run_job` (all five nodes; the Python node lists `inputs_v1` and `sessions_v1` in `node_features`, plus `workspace_v1` when `workspace_root` is set (since 2026-11-17; without it it refuses `workspace` with `failed_precondition`); the TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
 (`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
@@ -44743,7 +44786,7 @@ running; the runner then remembers the id for 2 minutes, so a `run_job` that arr
 with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
 carries `evidence.status: "cancelled"`.
 
-`session_open` / `session_op` (Go node only so far; `docs/features/sandbox-sessions.md`): process sessions in the
+`session_open` / `session_op` (Go and Python nodes; `docs/features/sandbox-sessions.md`): process sessions in the
 sandbox runner. Without `sandbox_socket` both answer `permission_denied` / `sandbox_disabled`. With it the node passes
 the **SignedEnvelope unchanged** to `POST /v1/sandbox/session/open` (adding `input_data` and `workspace_files` exactly
 as for a `run_job`) or `POST /v1/sandbox/session/op`, and answers `command_result{ok:true, result:{session}}` or
@@ -44813,11 +44856,14 @@ is left out, never clamped or guessed. A job that ends without a final chunk (th
 none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
 its generation-speed estimate; they are not passed on to clients (CWE-20).
 
-#### 3.4 Go node workspace extension (optional; Go node only)
+#### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
-implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
-path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
+implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, absolute
+path, default `<temp dir>/p2pnode-workspaces`). The Python node (since 2026-11-17, ADR-028 phase 5b) implements
+`workspace_materialize`, `workspace_drop` and `workspace_prune` only, lists `features:["sync_v1", "prune_v1"]`, and is
+off by default: it answers them `unknown_op` and lists no `workspace` until `workspace_root` is set; it also refuses a
+materialize with `resource_exhausted` when all copies together would exceed `workspace_max_bytes`. Capabilities add
 `workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`, plus `"tools_v1"` and a
 `tools` object while the workspace toolkit runs (`workspace_tool` below). Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
@@ -45039,9 +45085,14 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Python node only: gateway_dial. Go node only: web_socket, compose_socket, gateway_proxy, workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
+
+`workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
+phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting
+it is the operator's opt-in. `workspace_max_bytes` (whole number, default 2147483648 = 2 GiB, range 1 MiB to 1 TiB;
+**Python node only**) caps all copies together.
 
 `gateway_dial` (string, default empty; **Python node only**, added 2026-11-16 for ADR-026 and ADR-028 phase 3): a
 loopback `host:port` (`127.0.0.1:PORT`, `[::1]:PORT` or `localhost:PORT`, which means 127.0.0.1) that the gateway

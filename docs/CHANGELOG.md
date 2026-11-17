@@ -50,6 +50,105 @@ More R2 pages from [restructure/desktop-visibility-and-redesign.md](restructure/
 
 ### Tests
 - Cloud: core fmt, clippy, 47 Rust tests ([run](../HistoryTest/runs/2026-11-17_004444Z_desktop_32443b5/RUN.md)); view tests 15, build, audit 0, UI smoke 32 of 32 ([run](../HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). PC real window check of every R2 page, 18 of 21 with three findings fixed ([run](../HistoryTest/runs/2026-11-17_013300Z_desktop_32443b5/RUN.md)); UI smoke 32 of 32 after the fixes ([run](../HistoryTest/runs/2026-11-17_013706Z_desktop_02be839/RUN.md)). PC: full build, clippy, 51 Rust tests, release exe ([run](../HistoryTest/runs/2026-11-17_004554Z_desktop_32443b5/RUN.md)).
+## 2026-11-17 - TandemForge keeps project copies (opt-in, ADR-028 phase 5b)
+
+Changes are in the TandemForge repository (commit `686cee9`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge's host runner offers `workspace_v1` (4096 files, 32 MiB per snapshot); its embedded Python node (vendored
+  at `d16876d`) keeps project copies when the user turns on "Keep copies of gateway projects on this computer" and code
+  execution is on, capped at 2 GB by default (1-1024 GB).
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on TandemForge).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_044132Z_tandemforge_686cee9` (end to end, 17/17), `..._044136Z_...` (suite, 838 passed,
+  6 skipped), `..._044308Z_...` and `..._044309Z_...` (Bandit, Semgrep, triaged), `..._044313Z_...` (desktop type check).
+
+## 2026-11-17 - Python node keeps project copies (opt-in, ADR-028 phase 5b)
+
+### Added
+- The Python node answers `workspace_materialize`, `workspace_drop` and `workspace_prune` (`sync_v1`, `prune_v1`) and
+  sends a copy's files with `run_job` and `session_open` (`workspace_v1`). Off by default: new config keys
+  `workspace_root` (empty = off) and `workspace_max_bytes` (all copies together, default 2 GiB).
+- NODE-SPEC section 3.4 and section 10 describe the Python node's part.
+
+### Security
+- SECURITY-LOG 2026-11-17 (project copies on the Python node).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d` (Python node suite, 907 passed, 7 skipped)), `..._043344Z_...` (Bandit), `..._043345Z_...` (Semgrep).
+
+## 2026-11-17 - TandemForge Windows sandbox checked on Windows 11
+
+Changes are in the TandemForge repository (commit `c8e6cf2`); this repository gets the test evidence and docs.
+
+### Fixed
+- TandemForge's Windows host runner could not start any sandboxed program (missing `LOCALAPPDATA`, and a hidden
+  console the no-child-process policy refuses); jobs now start detached with `LOCALAPPDATA` set.
+- The AppContainer's own folder (a job's `TEMP` on Windows) is emptied after each job and session.
+
+### Security
+- SECURITY-LOG 2026-11-17 (TandemForge Windows sandbox start fixes and shared temp folder).
+
+## 2026-11-17 - TandemForge process sessions (ADR-028 phase 5a)
+
+Changes are in the TandemForge repository (commit `06bc376`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runners offer `sessions_v1` (policy setting `max_session_s`, default 600 s); its embedded Python
+  node forwards sessions (this repository, PR #528).
+
+### Security
+- SECURITY-LOG 2026-11-17 (process sessions).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_033807Z_tandemforge_58d14a6` (end to end, 16/16; `..._033735Z_..._e2874b5` is kept and
+  marked invalid), `..._033932Z_..._06bc376` (suite), `..._034053Z_...` (as an ordinary user), `..._034127Z_...` and
+  `..._034128Z_...` (Bandit, Semgrep), `..._033923Z_...` (desktop type check).
+
+## 2026-11-17 - Python node forwards process sessions (sessions_v1)
+
+### Added
+- The Python node (`P2P-AI-Nodes/Python/p2pnode`) forwards `session_open` and `session_op` to its sandbox runner
+  unchanged, as the Go node does, and lists `sessions_v1` in `sandbox.node_features`. A `session_open` gets
+  `input_data` for inputs by reference exactly as a `run_job`. `close` and `stop` are accepted in every mode; other
+  operations follow the mode and origin rule; a workspace snapshot is refused (`failed_precondition`).
+- The node passes through the runner codes `not_found`, `aborted` and `failed_precondition` too (as the Go node).
+- Used by TandemForge, which embeds this node (ADR-028 phase 5).
+
+## 2026-11-17 - TandemForge macOS sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `1378d00`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on macOS: a deny-by-default Seatbelt profile per step (no network or shared memory; reads,
+  writes and execute by path), a 12-check self-test before `host-os`. Written and unit-tested on Linux; not yet run on
+  a Mac.
+
+### Security
+- SECURITY-LOG 2026-11-17 (macOS sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_031855Z_tandemforge_1378d00` (suite), `..._032001Z_...` (as an ordinary user),
+  `..._032030Z_...` and `..._032031Z_...` (Bandit, Semgrep, with triage notes).
+
+## 2026-11-17 - TandemForge Windows sandbox adapter for host-runner jobs
+
+Changes are in the TandemForge repository (commit `f940b5a`); this repository gets the test evidence and docs.
+
+### Added
+- TandemForge host runner on Windows: AppContainer without capabilities, Job Object limits, no child processes,
+  recorded and revoked folder grants, an 11-check self-test before `host-os`. Written and unit-tested on Linux; not yet
+  run on Windows.
+
+### Security
+- SECURITY-LOG 2026-11-17 (Windows sandbox adapter).
+
+### Test evidence
+- `HistoryTest/runs/2026-11-17_030911Z_tandemforge_f940b5a` (suite), `..._031025Z_...` (as an ordinary user),
+  `..._031109Z_...` and `..._031111Z_...` (Bandit, Semgrep, with triage notes).
 
 ## 2026-11-17 - TandemForge node page, INSECURE banner and a private /dev/shm for host-runner jobs
 

@@ -1,0 +1,16 @@
+PASS OS sandbox self-test passes (host-os) (namespaces=True)
+PASS node capabilities list sessions_v1 on both sides (features=['inputs_v1', 'sessions_v1'] node_features=['inputs_v1', 'sessions_v1'])
+PASS runner reports host-os with network none
+PASS session_open forwarded and opened (null)
+PASS a run_job beside the session is refused (runner busy)
+FAIL process started in the session ({"code": "failed_precondition", "message": "command is not allowed on this computer"})
+PASS a shell start is refused by the policy
+FAIL output read back through the node
+FAIL the session process could not read the SSH key
+FAIL the session process could not reach the network
+FAIL list shows one process
+Traceback (most recent call last):
+  File "/tmp/tfn/tf_session_e2e.py", line 130, in <module>
+    and r["result"]["procs"][0]["state"] in ("stopped", "exited"))
+        ~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range

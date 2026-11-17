@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02b3bfa5db5d986a4fde7cafb0f6f821ff3992b21766c6aa2564c34d30495f4e",
+   "size": 1767
+  },
+  "command.txt": {
+   "sha256": "94ceca8e9d29841a5cbabe75a4024ccb4ce8b59f76f1543e2533f9e5c4736947",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "f38b1be03aa7c8dfc746fcc00415627701c77a8056022bf5f79a2d745e53ca00",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "eac3b7df69e4ab9eb4f2f98c90e80e8331c2c67c33319f947abf4e2e6d5b20d5",
+   "size": 1002
+  },
+  "results/summary.txt": {
+   "sha256": "2439918db30a281a9d4e1d1c5514738481842a17d99aee66df1124c86da65884",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7d507c7c9a1223d2b8b3402e59ef1067f8ff3973ab776597b278c4ca3b7ba2e",
+  "run_id": "2026-11-17_031111Z_tandemforge_f940b5a"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "1378d00",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:18:55Z",
+  "dirty": false,
+  "duration_s": 66.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031855Z_tandemforge_1378d00",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge interop thread: macOS sandbox adapter",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge full Python suite with the macOS sandbox adapter",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

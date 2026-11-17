@@ -1,4 +1,4 @@
-# Node workspace sync (Go gateway and Go node)
+# Node workspace sync (Go gateway; Go and Python nodes)
 
 Code: `P2P-AI-Gateways/Go/internal/gateway/node_workspace.go` (sync routes, fetch grants, the node file route),
 `node_workspace_prune.go` (the keep-list), `node_workspace_delta.go` (bringing changes back: the delta route, the
@@ -267,6 +267,27 @@ The read deadline grows with the file size like the write deadline above.
    times. It answers `{workspace_id, version, base_manifest_sha256, manifest_sha256, files, bytes, changes:[{path,
    file_id}], deleted:[paths]}`; the copy itself is not changed.
 
+### Python node
+
+Code: `P2P-AI-Nodes/Python/p2pnode/workspace.py` (`Manager`: materialize, drop, prune, snapshot), `node.py` (dispatch,
+the `WORKSPACE` policy gate, downloads with the session token and the grant, capabilities), `config.py`
+(`workspace_root`, `workspace_max_bytes`). Tests: `tests/test_workspace.py`, the two `test_workspace_*` tests in
+`tests/test_sandbox.py`. Added 2026-11-17 for TandemForge (ADR-028 phase 5b), whose embedded node keeps copies only
+when its user turns this on.
+
+- **Off by default.** Without `workspace_root` the node lists no `workspace` capability and no `workspace_v1`, answers
+  the commands `unknown_op`, and refuses a `run_job` or `session_open` with a `workspace` (`failed_precondition`).
+- **Same steps as the Go node** (1 to 7 above): the same path rules, totals, staging folder, swap, `.meta-<id>.json`,
+  per-copy lock, retries and status mapping, and the same built-in limits.
+- **Total cap.** A materialize that would bring all copies together over `workspace_max_bytes` answers
+  `resource_exhausted`; the copy being replaced counts at its new size only.
+- **Snapshots** (`workspace_v1`): for a `run_job` or `session_open` with a signed `workspace`, the node reads the copy
+  without following links, refuses anything but folders and regular files and any file that changed while read, checks
+  the signed `max_files` and `max_bytes` before reading content, and passes the files as `workspace_files` (base64, in
+  path order) next to the unchanged envelope. The copy itself is never written. A missing copy answers `not_found`
+  and nothing reaches the runner.
+- **Not implemented:** `workspace_delta`, `workspace_tool` and `archive_*`.
+
 ## 3. How it is secure
 
 Threat model (STRIDE) and controls:
@@ -313,6 +334,13 @@ The Go node needs nothing new. `workspace_root` in `node.json` (string, absolute
 `<temp dir>/p2pnode-workspaces`, created with mode 0700) is where copies go. In the Docker images the default is on
 the `/tmp` tmpfs, so copies disappear when the container restarts; the gateway then reports `stale` and copies again.
 Node limits are the built-in workspace limits: 5000 files, 512 MiB per workspace, 32 MiB per file.
+
+The Python node takes copies only when `workspace_root` is set (absolute path; empty, the default, keeps copies off).
+`workspace_max_bytes` (default 2147483648 = 2 GiB, 1 MiB to 1 TiB) caps all copies together:
+
+```json
+{ "workspace_root": "/var/lib/p2pnode/workspaces", "workspace_max_bytes": 2147483648 }
+```
 
 ### Copy a project to a node
 
@@ -382,7 +410,9 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 
 ## 6. Limitations and known risks
 
-- **Go node only.** The Python, Rust, TypeScript and C++ nodes do not advertise `sync_v1`, so they are never chosen.
+- **Go node, and the Python node in part.** The Python node (since 2026-11-17) takes copies and sends snapshots, but
+  has no `delta_v1` (changes are not brought back from it) and no `tools_v1`. The Rust, TypeScript and C++ nodes do not
+  advertise `sync_v1`, so they are never chosen.
 - **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
   process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
   stays on Windows.
@@ -438,6 +468,10 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |
 
 ## 8. Test evidence
+
+- Python node copies and snapshots (2026-11-17), cloud:
+  [HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d](../../HistoryTest/runs/2026-11-17_042949Z_node-python_9465a2d/RUN.md), **pass**: the full Python node suite, 907 passed,
+  7 skipped (existing platform skips), including `tests/test_workspace.py` and the node tests in `tests/test_sandbox.py`.
 
 The copy and delta routes were built before the `HistoryTest/` archive began (2026-11-11); their evidence is in their pull
 requests. Runs since then:

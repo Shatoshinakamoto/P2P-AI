@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d3aef265edb400e4bd24bc1e037f1666e5da7ea54861d6a90ef3f747041b67b0",
+   "size": 1565
+  },
+  "command.txt": {
+   "sha256": "1eba1c7df995a406005a6769bc6098c82563b25c6896217594fb24e5e8b0a392",
+   "size": 290
+  },
+  "environment.md": {
+   "sha256": "c3a377fc8e666671af53faffd125348170a06377d2597e69a63feb8675c955b7",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "589dd01d2d9c182c74133ba60ba5fcb460cf1de297eadfd640e9dc0f721efa73",
+   "size": 1790
+  },
+  "results/summary.txt": {
+   "sha256": "5ab75e34bab0b4db3cad4a9fd036b5f19e23e8bc73742e3044300b24552c97a4",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e82c565cff66680a3205f9bde48a5d137eb774c0fe1f23faedb5b9ccff7d570",
+  "run_id": "2026-11-17_044136Z_tandemforge_686cee9"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "686cee9984602ed3077f4133e83a78c15f12e26b",
+  "count_unit": "",
+  "date_utc": "2026-11-17T04:43:08Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "d16876d246e560841d121762bc7196bdbed6797b",
+  "id": "2026-11-17_044308Z_tandemforge_686cee9",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "TandemForge-interop-phase-5b",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Bandit on the phase 5b TandemForge files",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

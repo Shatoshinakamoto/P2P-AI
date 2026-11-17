@@ -1,0 +1,46 @@
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.13.18
+Run started:2026-11-17 04:43:09.321829+00:00
+
+Test results:
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: ./src/tandemforge/hostrun/runner.py:988:25
+987	        # A file in the user's shared /dev/shm that a job must not be able to read.
+988	        if os.path.isdir("/dev/shm"):
+989	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+
+--------------------------------------------------
+>> Issue: [B108:hardcoded_tmp_directory] Probable insecure usage of temp file/directory.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-377 (https://cwe.mitre.org/data/definitions/377.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b108_hardcoded_tmp_directory.html
+   Location: ./src/tandemforge/hostrun/runner.py:989:71
+988	        if os.path.isdir("/dev/shm"):
+989	            fd, shm_file = tempfile.mkstemp(prefix="tf-selftest-", dir="/dev/shm")
+990	            os.write(fd, b"not for jobs")
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 3596
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 8
+		Medium: 2
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 3
+		High: 7
+Files skipped (0):

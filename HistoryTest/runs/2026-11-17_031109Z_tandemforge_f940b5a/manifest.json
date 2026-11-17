@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6f105b8d5a843b7930ad42fab6214dea70d05fc98a936c9feccbe54a8c47ade",
+   "size": 1640
+  },
+  "command.txt": {
+   "sha256": "2af3c5a0634df30a7b4dd4361496f2a813e5bfbb39fc1396bb117799c5280337",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "9329dc9b022a1ebb3d7990e1fde63228464477f4c97cb472808ed252dbe02312",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c11ec0927f0ea7a68b5a12754681935b322504dc07913434687506da1fcbfe6c",
+   "size": 13176
+  },
+  "results/summary.txt": {
+   "sha256": "517a8dc0381176c9b731991b67cdc0e59bf34c09834c1d6e4e75920fd14c4abb",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a25df228880391b022f0afd5242c779b682d3395962379b8c822eca15ec5754b",
+  "run_id": "2026-11-17_031025Z_tandemforge_f940b5a"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "claude/project-thread-c44h2m",
+  "collected_utc": "",
+  "commit": "f940b5a",
+  "count_unit": "",
+  "date_utc": "2026-11-17T03:11:09Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_031109Z_tandemforge_f940b5a",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 2
+   }
+  },
+  "requested_by": "TandemForge interop thread: Windows sandbox adapter",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "bandit on the host runner with the Windows adapter",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -139,7 +139,7 @@ nodes; below).
 `model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
-(process sessions; Go node only so far; below).
+(process sessions; Go and Python nodes; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -191,7 +191,7 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
-`run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
+`run_job` (all five nodes; the Python node lists `inputs_v1` and `sessions_v1` in `node_features`, plus `workspace_v1` when `workspace_root` is set (since 2026-11-17; without it it refuses `workspace` with `failed_precondition`); the TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
 (`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
@@ -264,7 +264,7 @@ running; the runner then remembers the id for 2 minutes, so a `run_job` that arr
 with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
 carries `evidence.status: "cancelled"`.
 
-`session_open` / `session_op` (Go node only so far; `docs/features/sandbox-sessions.md`): process sessions in the
+`session_open` / `session_op` (Go and Python nodes; `docs/features/sandbox-sessions.md`): process sessions in the
 sandbox runner. Without `sandbox_socket` both answer `permission_denied` / `sandbox_disabled`. With it the node passes
 the **SignedEnvelope unchanged** to `POST /v1/sandbox/session/open` (adding `input_data` and `workspace_files` exactly
 as for a `run_job`) or `POST /v1/sandbox/session/op`, and answers `command_result{ok:true, result:{session}}` or
@@ -334,11 +334,14 @@ is left out, never clamped or guessed. A job that ends without a final chunk (th
 none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
 its generation-speed estimate; they are not passed on to clients (CWE-20).
 
-### 3.4 Go node workspace extension (optional; Go node only)
+### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
 it and answers these types `unknown_op`, and the gateway sends them only to a node that advertises them. The Go node
-implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, Go only, absolute
-path, default `<temp dir>/p2pnode-workspaces`). Capabilities add
+implements `workspace_*` and `archive_*` commands on folders under `workspace_root` (config key, absolute
+path, default `<temp dir>/p2pnode-workspaces`). The Python node (since 2026-11-17, ADR-028 phase 5b) implements
+`workspace_materialize`, `workspace_drop` and `workspace_prune` only, lists `features:["sync_v1", "prune_v1"]`, and is
+off by default: it answers them `unknown_op` and lists no `workspace` until `workspace_root` is set; it also refuses a
+materialize with `resource_exhausted` when all copies together would exceed `workspace_max_bytes`. Capabilities add
 `workspace:{features:["sync_v1", "prune_v1", "delta_v1"], max_files, max_bytes, max_file_bytes}`, plus `"tools_v1"` and a
 `tools` object while the workspace toolkit runs (`workspace_tool` below). Every one of these commands goes through
 policy op `WORKSPACE` (section 4) before it runs.
@@ -560,9 +563,14 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Python node only: gateway_dial. Go node only: web_socket, compose_socket, gateway_proxy, workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
+
+`workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
+phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting
+it is the operator's opt-in. `workspace_max_bytes` (whole number, default 2147483648 = 2 GiB, range 1 MiB to 1 TiB;
+**Python node only**) caps all copies together.
 
 `gateway_dial` (string, default empty; **Python node only**, added 2026-11-16 for ADR-026 and ADR-028 phase 3): a
 loopback `host:port` (`127.0.0.1:PORT`, `[::1]:PORT` or `localhost:PORT`, which means 127.0.0.1) that the gateway
