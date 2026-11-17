@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop`, as an argument list (no shell)
+bash -c set -e; (cd core && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test); (cd app/src-tauri && cargo fmt --check && cargo clippy -- -D warnings); cd app && npx tsc --noEmit -p . && npm test && npx vite build && npm run ui-smoke
