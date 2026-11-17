@@ -1,0 +1,17 @@
+PASS: [portmap] images build (reach from this checkout, helper)
+PASS: [portmap] keygen made the gateway key (id printed)
+PASS: [portmap] stack up (relay, two NATs, two agents)
+PASS: [portmap] the gateway agent behind NAT A registered at the relay
+PASS: [portmap] the gateway agent mapped its punch port on router A (PCP or NAT-PMP)
+FAIL: [portmap] router A holds exactly one mapping, UDP, to the agent (R9)
+PASS: [portmap] first download (4 MiB) through the relay (0.2 s)
+PASS: [portmap] the first connection used the relay
+FAIL: [portmap] the punch through both NATs succeeded (NAT B symmetric)
+PASS: [portmap] second download (4 MiB) after the punch (0.2 s)
+FAIL: [portmap] the second connection used QUIC
+FAIL: [portmap] the gateway agent served a QUIC stream to its forwarded port
+PASS: [portmap] the relay carried the signed offer and answer
+PASS: [portmap] the gateway agent deleted its mapping when it stopped
+PASS: [portmap] router A holds no mapping after the agent stopped (R9)
+PASS: [portmap] no address in the agents' or relay's logs
+punch-nat-e2e: 12 passed, 4 failed

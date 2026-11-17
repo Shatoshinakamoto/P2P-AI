@@ -1,0 +1,11 @@
+id: 2026-11-17_082900Z_reach_8691cfd
+verdict: fail
+verdict_reason: not recorded
+passed: 12
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8691cfd
+machine: pc

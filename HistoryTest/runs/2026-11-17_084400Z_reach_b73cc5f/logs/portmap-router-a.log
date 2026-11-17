@@ -1,0 +1,24 @@
+router-a-1  | miniupnpd[1]: IGNORED : option ext_ip contains reserved / private address 198.18.0.21, not public routable
+router-a-1  | miniupnpd[1]: system uptime is 179918 seconds
+router-a-1  | miniupnpd[1]: mnl_socket bound, port_id=1
+router-a-1  | miniupnpd[1]: Reloading rules from lease file
+router-a-1  | miniupnpd[1]: version 2.3.10 starting NAT-PMP/PCP ext if eth1 BOOTID=1794904940
+router-a-1  | miniupnpd[1]: Listening for NAT-PMP/PCP traffic on port 5351
+router-a-1  | miniupnpd[1]: PCPSendUnsolicitedAnnounce() IPv6 sendto(): Network unreachable
+router-a-1  | miniupnpd[1]: PCP request received from [REDACTED:private-ip]:34186 60bytes
+router-a-1  | miniupnpd[1]: UPnP permission rule 0 matched : port mapping accepted
+router-a-1  | miniupnpd[1]: timestamp entry added (36132, 17, 180519)
+router-a-1  | miniupnpd[1]: PCP MAP: added mapping UDP 36132->[REDACTED:private-ip]:36132 'PCP MAP 317d504265692ea8ef923a6e'
+router-a-1  | miniupnpd[1]: setting timeout to 600 sec
+router-a-1  | miniupnpd[1]: table_cb(0x7ffee0f55700, 0x7ffee0f56710) filter miniupnpd 2
+router-a-1  | miniupnpd[1]: rule with label 'PCP MAP 317d504265692ea8ef923a6e' is not a IGD pinhole
+router-a-1  | miniupnpd[1]: PCP request received from [REDACTED:private-ip]:50630 60bytes
+router-a-1  | miniupnpd[1]: is_fw=0 addr=[REDACTED:private-ip] iport=36132 proto=17
+router-a-1  | miniupnpd[1]: table_cb(0x7ffee0f55490, 0x7ffee0f564a0) filter prerouting_miniupnpd 1
+router-a-1  | miniupnpd[1]: parse_rule_nat: proto_min_reg 2 : 0000248d => -29404
+router-a-1  | miniupnpd[1]: timestamp entry found (36132, 17, 180519)
+router-a-1  | miniupnpd[1]: 0: [REDACTED:private-ip] 36132 17
+router-a-1  | miniupnpd[1]: delete_redirect_and_filter_rules: found redirect rule 36132 => 0a01510a:36132 proto 17
+router-a-1  | miniupnpd[1]: delete_redirect_and_filter_rules: found forward/filter rule 0a01510a:36132 proto 17
+router-a-1  | miniupnpd[1]: PCP: UDP port 36132 mapping removed
+router-a-1  | miniupnpd[1]: setting timeout to 598 sec
