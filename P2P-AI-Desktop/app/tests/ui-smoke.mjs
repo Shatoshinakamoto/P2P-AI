@@ -77,6 +77,15 @@ function mock(optionsText) {
           return { code: 0, output: "Setup finished. Press Start." };
         }
         case "status": return { code: 0, output: "" };
+        case "follow_logs": {
+          // Live stream: two lines now (one hostile), one more a moment later, like a container writing.
+          const cb = callbacks.get(args.onLine.id);
+          cb({ index: 0, message: `2026-11-17T02:40:00Z ${args.service} live line one` });
+          cb({ index: 1, message: "2026-11-17T02:40:01Z <i>live</i> two" });
+          setTimeout(() => cb({ index: 2, message: "2026-11-17T02:40:02Z live line three" }), 300);
+          return 7;
+        }
+        case "stop_logs": return null;
         case "compose": {
           const cb = callbacks.get(args.onLine.id);
           ["Pulling gateway", "Container p2p-volunteer-gateway-1 Healthy"].forEach((message, index) => cb({ index, message }));
@@ -377,6 +386,16 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("node-go listening on :8080").waitFor();
     const lc = (await calls()).filter((x) => x.cmd === "container_logs").at(-1);
     assert.deepEqual(lc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", service: "node-go", lines: 200 });
+    // Follow: the stream's lines appear live, hostile text stays text, turning it off stops the stream.
+    await page.getByRole("checkbox", { name: "Follow" }).check();
+    await page.getByText("live line three").waitFor();
+    await page.getByText("Following live.", { exact: false }).waitFor();
+    assert.equal(await page.locator("main i").count(), 0, "a streamed line is text, not markup");
+    const fl = (await calls()).filter((x) => x.cmd === "follow_logs").at(-1);
+    assert.deepEqual(fl.args, { dir: "D:\\P2P-AI\\deploy\\volunteer", service: "node-go", onLine: "channel" });
+    const before = (await calls()).filter((x) => x.cmd === "stop_logs").length;
+    await page.getByRole("checkbox", { name: "Follow" }).uncheck();
+    await page.waitForFunction((n) => window.__calls.filter((x) => x.cmd === "stop_logs").length > n, before);
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "containers-light.png"), fullPage: true });
   await check(`${scheme}: Home, planned pages and Settings render`, async () => {

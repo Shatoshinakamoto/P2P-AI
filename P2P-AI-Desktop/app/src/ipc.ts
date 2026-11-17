@@ -82,6 +82,17 @@ export const containers = (dir: string) => call<ContainerRow[]>("containers", { 
 /** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */
 export const containerLogs = (dir: string, service: string, lines: number) =>
   call<string>("container_logs", { dir, service, lines });
+/**
+ * Streams one service's log as it grows: the newest 200 lines, then each new line to `onLine` (masked and bounded in
+ * Rust). One stream at a time; it stops on `stopLogs`, a new `followLogs`, the container's end or after 30 minutes.
+ */
+export function followLogs(dir: string, service: string, onLine: (line: string) => void): Promise<Outcome<number>> {
+  const lines = new Channel<string>();
+  lines.onmessage = onLine;
+  return call<number>("follow_logs", { dir, service, onLine: lines });
+}
+/** Stops the running log stream, if any. */
+export const stopLogs = () => call<null>("stop_logs", {});
 
 export interface StatusNode { name: string; kind: string; trust: string; online: boolean; inflight: number; models: string[]; last_seen_s: number }
 export interface UsageHour { start: number; tokens: number; requests: number }

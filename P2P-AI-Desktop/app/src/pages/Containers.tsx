@@ -6,10 +6,12 @@
  * there, logs are masked and bounded there. Everything is rendered as React text only (CWE-79).
  * Security: read-only; nothing here starts, stops or removes a container. The filter is a plain substring test, never a
  * regex built from typed text (CWE-1333). Automatic refresh is opt-in, every 5 seconds, and stops when the page closes
- * (CWE-400). The service picked for logs is one Rust listed, and Rust checks it again (CWE-88).
+ * (CWE-400). The service picked for logs is one Rust listed, and Rust checks it again (CWE-88). Follow streams new
+ * lines live: one stream at a time, stopped when the switch is turned off, the container changes or the page closes
+ * (and by Rust after 30 minutes); the page keeps at most FOLLOW_KEEP lines (CWE-400, CWE-404).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts and view.ts.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
 import { containerTone, filterLines } from "../view.ts";
@@ -17,6 +19,8 @@ import { Badge, Button, Checkbox, Field, Panel, Select, TextInput } from "../com
 
 /** Most log lines shown after filtering, so a huge log cannot slow the window (CWE-400). */
 const SHOWN_LINES = 2000;
+/** Most streamed lines kept in memory while following; older ones drop off the top (CWE-400). */
+const FOLLOW_KEEP = 4000;
 
 /** The containers of this setup as a table; `onLogs` adds a "Logs" button per row. */
 export function ContainerTable({ rows, onLogs }: { rows: ipc.ContainerRow[]; onLogs?: (service: string) => void }) {
@@ -55,6 +59,9 @@ export function ContainersPage() {
   const [filter, setFilter] = useState("");
   const [text, setText] = useState("");
   const [auto, setAuto] = useState(false);
+  const [follow, setFollow] = useState(false);
+  const [streamed, setStreamed] = useState<string[]>([]);
+  const logBox = useRef<HTMLPreElement>(null);
 
   const list = useCallback(async () => {
     if (!dir) return;
@@ -73,19 +80,33 @@ export function ContainersPage() {
   }, [dir, lines]);
 
   useEffect(() => { void list(); }, [list]);
-  useEffect(() => { if (service) void logs(service); }, [service, logs]);
-  // SECURITY: opt-in polling, 5 s apart, cleared when the page closes or the switch is turned off (CWE-400).
+  useEffect(() => { if (service && !follow) void logs(service); }, [service, logs, follow]);
+  // SECURITY: opt-in polling, 5 s apart, cleared when the page closes or the switch is turned off (CWE-400). While
+  // following, only the container list is polled; the log arrives by the stream.
   useEffect(() => {
     if (!auto) return;
-    const t = setInterval(() => { void list(); if (service) void logs(service); }, 5000);
+    const t = setInterval(() => { void list(); if (service && !follow) void logs(service); }, 5000);
     return () => clearInterval(t);
-  }, [auto, list, logs, service]);
+  }, [auto, list, logs, service, follow]);
+  // Follow: start one stream for the picked container; stop it when the switch goes off, the container changes or the
+  // page closes. SECURITY: the cleanup always stops the stream, so none is left running in the background (CWE-404).
+  useEffect(() => {
+    if (!follow || !dir || !service) return;
+    let live = true;
+    setStreamed([]);
+    void ipc.followLogs(dir, service, (l) => {
+      if (live) setStreamed((cur) => { const next = cur.length >= FOLLOW_KEEP ? cur.slice(cur.length - FOLLOW_KEEP + 1) : cur.slice(); next.push(l); return next; });
+    }).then((r) => { if (!r.ok) { app.fail(r.error); setFollow(false); } });
+    return () => { live = false; void ipc.stopLogs(); };
+  }, [follow, dir, service]);
+  // Keep the newest streamed line in view.
+  useEffect(() => { if (follow && logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; }, [streamed, follow]);
 
   if (!dir) {
     return <Panel title="No setup folder open" note="Open a setup folder on the Setup page first; this page shows its containers." />;
   }
 
-  const shown = filterLines(text, filter, SHOWN_LINES);
+  const shown = filterLines(follow ? streamed.join("\n") : text, filter, SHOWN_LINES);
 
   return (
     <>
@@ -97,7 +118,7 @@ export function ContainersPage() {
         {rows && <ContainerTable rows={rows} onLogs={setService} />}
       </Panel>
 
-      <Panel title="Log" note="The newest lines of one container, with Docker's timestamps. Long hex and key-like words are masked.">
+      <Panel title="Log" note="The newest lines of one container, with Docker's timestamps, or every new line live with Follow. Long hex and key-like words are masked.">
         <div className="flex flex-wrap items-end gap-2">
           <Field label="Container" className="w-[200px]">
             <Select value={service} onChange={(e) => setService(e.target.value)}>
@@ -105,17 +126,18 @@ export function ContainersPage() {
             </Select>
           </Field>
           <Field label="Lines" className="w-[120px]">
-            <Select value={lines} onChange={(e) => setLines(e.target.value)}>
+            <Select value={lines} disabled={follow} onChange={(e) => setLines(e.target.value)}>
               <option value="100">100</option><option value="200">200</option><option value="500">500</option><option value="2000">2000</option>
             </Select>
           </Field>
           <Field label="Filter" hint="Shows only the lines that contain this text (not case-sensitive)." className="min-w-[200px] flex-1">
             <TextInput value={filter} maxLength={200} placeholder="for example error or 429" onChange={(e) => setFilter(e.target.value)} />
           </Field>
-          <Button onClick={() => void logs(service)} disabled={!service}>Reload</Button>
+          <Button onClick={() => void logs(service)} disabled={!service || follow}>Reload</Button>
+          <Checkbox label="Follow" hint="Shows new lines as the container writes them (the newest 200 first). Stops when you turn it off, pick another container or leave this page, and after 30 minutes." checked={follow} onChange={setFollow} />
         </div>
-        <span className="text-xs text-muted">{shown.length} line(s){filter.trim() ? " match" : ""}</span>
-        <pre aria-label="Container log" className="m-0 max-h-[420px] min-h-[160px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{shown.join("\n") || "No lines."}</pre>
+        <span className="text-xs text-muted">{follow ? "Following live. " : ""}{shown.length} line(s){filter.trim() ? " match" : ""}</span>
+        <pre ref={logBox} aria-label="Container log" className="m-0 max-h-[420px] min-h-[160px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{shown.join("\n") || "No lines."}</pre>
       </Panel>
     </>
   );

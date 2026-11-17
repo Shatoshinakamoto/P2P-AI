@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these thirty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these thirty-three commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -676,6 +676,98 @@ async fn container_logs(dir: String, service: String, lines: u32) -> Result<Stri
     .map_err(|_| "reading the log stopped unexpectedly".to_string())?
 }
 
+/// The one log stream that may run at a time: its id and the `docker compose logs --follow` process.
+/// SECURITY: one at a time, replaced or stopped by the view, and stopped after [`FOLLOW_MAX`] in any case, so a page
+/// left open cannot pile up Docker processes (CWE-400, CWE-404).
+static FOLLOW: std::sync::Mutex<Option<(u64, std::process::Child)>> = std::sync::Mutex::new(None);
+static FOLLOW_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+/// Longest a log stream runs before it stops by itself.
+const FOLLOW_MAX: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+/// Stops the log stream `id` (or any stream when `id` is None). Killing the Docker CLI ends `logs --follow`;
+/// the containers are not touched.
+fn stop_stream(id: Option<u64>) {
+    let mut slot = FOLLOW.lock().unwrap_or_else(|p| p.into_inner());
+    if slot
+        .as_ref()
+        .is_some_and(|(cur, _)| id.is_none_or(|i| i == *cur))
+    {
+        if let Some((_, mut child)) = slot.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Streams one service's log as it grows (Containers and logs page, Follow): the newest 200 lines first, then every
+/// new line, each masked, to `on_line`. Returns at once with the stream's id; the stream runs until `stop_logs`, a new
+/// `follow_logs`, the container's end, or 30 minutes.
+///
+/// Security: the same checks as `container_logs`: an allow-listed service name that cannot become an option (CWE-88),
+/// only our Compose project (NIST AC-6), every line masked and bounded in Rust (CWE-532, CWE-400); one stream at a
+/// time with a time limit (CWE-400); no console window on Windows.
+#[tauri::command]
+async fn follow_logs(
+    dir: String,
+    service: String,
+    on_line: Channel<String>,
+) -> Result<u64, String> {
+    let d = setup_dir(&dir)?;
+    if !observe::service_ok(&service) {
+        return Err("that is not one of this setup's containers".into());
+    }
+    stop_stream(None);
+    let mut cmd = compose_cmd(&d);
+    cmd.args([
+        "logs",
+        "--no-color",
+        "--timestamps",
+        "--follow",
+        "--tail",
+        "200",
+        service.as_str(),
+    ]);
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+    let (out, err) = match (child.stdout.take(), child.stderr.take()) {
+        (Some(o), Some(e)) => (o, e),
+        _ => {
+            let _ = child.kill();
+            return Err("the log stream could not be started".into());
+        }
+    };
+    let id = FOLLOW_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    *FOLLOW.lock().unwrap_or_else(|p| p.into_inner()) = Some((id, child));
+    let err_line = on_line.clone();
+    std::thread::spawn(move || {
+        pump(err, |l| {
+            let _ = err_line.send(l);
+        });
+    });
+    std::thread::spawn(move || {
+        pump(out, |l| {
+            let _ = on_line.send(l);
+        });
+        // The container stopped or the stream was stopped: free the slot if it is still ours.
+        stop_stream(Some(id));
+    });
+    std::thread::spawn(move || {
+        std::thread::sleep(FOLLOW_MAX);
+        stop_stream(Some(id));
+    });
+    Ok(id)
+}
+
+/// Stops the running log stream, if any. Changes nothing else.
+#[tauri::command]
+fn stop_logs() {
+    stop_stream(None);
+}
+
 /// Runs one read-only admin call on a blocking thread.
 async fn admin_read<T: Send + 'static>(
     dir: String,
@@ -835,6 +927,8 @@ fn main() {
             compose,
             containers,
             container_logs,
+            follow_logs,
+            stop_logs,
             gateway_overview,
             gateway_jobs,
             gateway_audit,
@@ -850,8 +944,14 @@ fn main() {
             gateway_explain,
             check_settings
         ])
-        .run(tauri::generate_context!())
-        .expect("the P2P-AI window could not start");
+        .build(tauri::generate_context!())
+        .expect("the P2P-AI window could not start")
+        // SECURITY: a log stream must not outlive the app as an orphan Docker process (CWE-404).
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop_stream(None);
+            }
+        });
 }
 
 #[cfg(test)]
