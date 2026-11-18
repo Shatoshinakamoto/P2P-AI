@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba8a716da227ab29e02995b863effa3bb0349c64e95f31bf5637d79b41bb6e4f",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "d20e0eed28c65fba6c81a49674c83eeab6c9c1a154f48d38539116fc7e153311",
+   "size": 224
+  },
+  "environment.md": {
+   "sha256": "48733d314200755d2705c92c14274627d5d07fbf1870bb320a1079de2483542a",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "1ec42560701bbd94fbff6f28baccf33cf04f6374ce087ea05dc238bddbbafa82",
+   "size": 218
+  },
+  "results/summary.txt": {
+   "sha256": "2d8e4e5ec4d781e48950dafa323594f44df11a19681f074f25111e48df07e43e",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1323b191fe181cc2d0c10a44a4914b6052a5c5faf357b65065c99f64fd34749",
+  "run_id": "2026-11-18_011030Z_docs_f1f17a8"
+ },
+ "run": {
+  "area": "tandemforge-security-scan",
+  "branch_or_pr": "TandemForge PR #166 before merge (dff7e87)",
+  "collected_utc": "",
+  "commit": "dff7e87",
+  "count_unit": "tests",
+  "date_utc": "2026-11-18T01:14:44Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-18_011444Z_tandemforge-security-scan_dff7e87",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge npm audit gate and its unit tests before merging PR 166",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
