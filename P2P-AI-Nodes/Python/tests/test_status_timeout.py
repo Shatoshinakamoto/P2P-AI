@@ -94,3 +94,20 @@ def test_after_a_timeout_the_cached_answer_is_used_without_waiting_again(slow_ba
     t0 = time.monotonic()
     assert [t["name"] for t in o.tags()] == ["m:1b"]
     assert time.monotonic() - t0 < 0.1, "a read right after a timeout waited for the slow backend again"
+
+
+def test_a_connect_timeout_is_an_outage_not_a_slow_read(slow_backend, monkeypatch):
+    """A connect that times out (what a stopped backend looks like on Windows, which retries a refused loopback
+    connect for about 2 s) trips the breaker and is raised; the cached answer must not hide it (fail closed)."""
+    o, _ = slow_backend
+    o.tags()  # a good answer is cached
+
+    def no_answer(*a, **k):
+        raise TimeoutError("connect timed out")
+
+    monkeypatch.setattr(ollama.netpolicy, "connect_checked", no_answer)
+    with pytest.raises(OSError):
+        o.tags()
+    assert o.down(), "a connect timeout did not open the breaker"
+    with pytest.raises(OSError):  # and the retry window does not serve the cache either
+        o.tags()

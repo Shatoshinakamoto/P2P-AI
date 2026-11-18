@@ -5,6 +5,13 @@
 
 ### Security
 - The release tags are annotated but not GPG/SSH-signed (no signing key on the PC yet); the Windows installers have no Authenticode signature (owner's choice). The Linux builder image scan (trivy) found 196 fixable HIGH Debian findings, mostly WebKitGTK; the image is build-only and not shipped. Follow-up: package-upgrade layer or a Debian 13 base.
+## 2026-11-18 - Python node on Windows: toolkit files keep their bytes, a stopped Ollama is not hidden by the status cache
+
+### Fixed
+- `scripts/local_ci.py`: a reused worktree is checked out again from scratch when a `.gitattributes` changes. Git leaves unchanged files alone when only the attributes change, so the PC's worktree kept the CRLF toolkit files after `-text` was added, and 5 `test_toolhost` tests still failed there while a fresh clone passed. The runner picks this up once it is on `main` (runner update: `git fetch --depth 1 origin main && git reset --hard origin/main` in the runner clone).
+- `.gitattributes`: the node toolkits (`P2P-AI-Nodes/Python/p2pnode/toolkits/`, `P2P-AI-Nodes/Go/internal/node/toolkits/`) are checked out byte for byte (`-text`). With `core.autocrlf=true`, Windows checkouts turned them into CRLF, their SHA-256 pins no longer matched, and the workspace tools stayed off (6 `test_toolhost` failures on the PC). An existing Windows clone needs one fresh checkout of those folders.
+- `p2pnode/ollama.py` `_status_read`: a connect that times out trips the breaker and is now raised instead of answered from the cache. On Windows a connect to a stopped local Ollama takes about 2 s (longer than `STATUS_TIMEOUT_S`), so the node kept advertising its last model list for up to `STATUS_STALE_S` (60 s). This was found by `test_backend_breaker` on the PC. A slow read on a live backend still uses the cache. New test `test_a_connect_timeout_is_an_outage_not_a_slow_read`.
+- Tests `test_toolhost::test_config_requires_workspace_root_for_tools` and `test_workspace::test_config` used `/usr/bin/node` and `/srv/ws`, which are not absolute on Windows; they now build an absolute path for the OS. Tests: [run](../HistoryTest/runs/2026-11-18_011600Z_node-python_14b630b/RUN.md) (Linux; the Windows run is on the PC's local CI).
 
 ## 2026-11-17 - User guide with screenshots of the desktop app and the website
 

@@ -98,7 +98,9 @@ def test_validate_defaults_and_ranges():
 
 def test_config_requires_workspace_root_for_tools(tmp_path):
     base = {"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "0" * 64}
-    on = {"enabled": True, "node_path": "/usr/bin/node"}
+    # An absolute path on this OS ("/usr/bin/node" is not absolute on Windows, where it would fail the node_path check
+    # first and the workspace_root error under test would never be reached).
+    on = {"enabled": True, "node_path": os.path.abspath(os.sep + os.path.join("usr", "bin", "node"))}
     with pytest.raises(config.ConfigError, match="workspace_root"):
         config.parse(json.dumps(dict(base, mcp_host=on)))
     cfg = config.parse(json.dumps(dict(base, mcp_host=on, workspace_root=str(tmp_path))))
