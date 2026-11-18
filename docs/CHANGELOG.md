@@ -1,3 +1,10 @@
+## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
+
+### Added
+- Draft GitHub releases `desktop-v0.1.0` (P2P-AI) and `v0.1.0` (P2P-AI-IDE): Windows NSIS and MSI, Linux deb and rpm, CycloneDX SBOM, notices and a cosign-signed `SHA256SUMS` made with the key in `docs/files/release-signing-key.pub`. Built from the tagged commits on the owner's PC; not published yet. Build and sign: [run](../HistoryTest/runs/2026-11-18_011537Z_installers_14b630b/RUN.md); upload: [run](../HistoryTest/runs/2026-11-18_041200Z_installers_14b630b/RUN.md).
+
+### Security
+- The release tags are annotated but not GPG/SSH-signed (no signing key on the PC yet); the Windows installers have no Authenticode signature (owner's choice). The Linux builder image scan (trivy) found 196 fixable HIGH Debian findings, mostly WebKitGTK; the image is build-only and not shipped. Follow-up: package-upgrade layer or a Debian 13 base.
 ## 2026-11-18 - Python node on Windows: toolkit files keep their bytes, a stopped Ollama is not hidden by the status cache
 
 ### Fixed

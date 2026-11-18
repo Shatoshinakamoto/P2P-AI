@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc43ed496d71e40116e3ee1a3d8e3b63bdcb704f6c21ee7f97765cacefd51059",
+   "size": 1596
+  },
+  "command.txt": {
+   "sha256": "bdd3e622d9f173fcc2014e7ebfa04f6eb46c3262c1fbe95340c3fb13d94f719b",
+   "size": 59
+  },
+  "environment.md": {
+   "sha256": "08b8ed9da56e344ff1779c819f2ac91707120fa5839f2a0316133c645218b8e2",
+   "size": 131
+  },
+  "results/rel010.txt": {
+   "sha256": "9b3315ddb79df7ad67c33010494adbc94c62e30a63827cdaed183817f971baa7",
+   "size": 1192
+  },
+  "results/summary.txt": {
+   "sha256": "32dc39e473f5969ab74ddc67b8554f91152e46f4495ca770519335900f6f03cb",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "758e15fa54bc3567633f7351620e17f1a7e306a9021fdcb1d149c9774dadaa4c",
+  "run_id": "2026-11-18_011444Z_tandemforge-security-scan_dff7e87"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-18T01:28:37Z",
+  "commit": "14b630bb",
+  "count_unit": "",
+  "date_utc": "2026-11-18T01:15:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-18_011537Z_installers_14b630b",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Ship signed installers and releases",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "v0.1.0 release build and sign of desktop app and IDE (upload pending tag push)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

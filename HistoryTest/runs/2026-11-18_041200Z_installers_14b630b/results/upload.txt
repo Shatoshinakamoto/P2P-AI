@@ -1,0 +1,6 @@
+release-pc.ps1 -Stage upload -FromEnv (PC). Tags on GitHub: desktop-v0.1.0 -> 14b630bb, IDE v0.1.0 -> 468ee3b (annotated, unsigned, pushed by the owner).
+Attempt 1: failed before any upload (Docker Desktop not running; verify needs the cosign container). Docker engine started headless, rerun.
+Attempt 2: exit 0. verify before upload: "release verified", 11 PASS lines per app. No --clobber.
+Desktop DRAFT: https://github.com/Shatoshinakamoto/P2P-AI/releases/tag/untagged-ec41b064675a8279315f (13 assets: setup.exe 3778929, msi 5607424, deb 6291444, rpm 6296072, cdx.json, notices, LICENSE, NOTICE, 2 BUILD-INFO, SHA256SUMS, SHA256SUMS.sigstore.json, cosign.pub)
+IDE DRAFT: https://github.com/Shatoshinakamoto/P2P-AI-IDE/releases/tag/untagged-0886cdd83822f2daf451 (13 assets: setup.exe 5952344, msi 7249920, deb 7840868, rpm 7845704, same supporting files)
+Not published: publishing is the owner's manual step.
