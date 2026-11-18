@@ -48,6 +48,9 @@ Third-party commands it calls (no flags from users reach them):
   Every call gets `-c core.hooksPath=<null device>` (hooks never run), `-c protocol.allow=never` plus
   https/file only, and with `use_gh_credentials` the credential helper `gh auth git-credential`.
   `clean -ffdx` deletes untracked and ignored files **in the checker's own worktree only**.
+  When a `.gitattributes` file differs from the commit checked before, the reused worktree also runs
+  `diff --quiet <prev> <sha> -- .gitattributes`, `rm -r -q --cached .` and `reset -q --hard <sha>`, so it gets the same
+  bytes as a fresh clone (Git does not rewrite unchanged files when only the attributes change).
 - `schtasks` (printed only, [docs](https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-create)):
   `/Create /TN /SC MINUTE /MO /RL LIMITED /IT /F /TR`, `/Delete /TN /F`. Do not add `/RL HIGHEST` or `/RU SYSTEM`.
 

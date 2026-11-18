@@ -702,9 +702,23 @@ class Runner:
             if r.returncode != 0:
                 raise RuntimeError(f"git worktree add failed: {safe_log_text(r.stderr, 200)}")
         else:
+            prev = self._git(["-C", str(wt), "rev-parse", "HEAD"]).stdout.strip()
             r = self._git(["-C", str(wt), "checkout", "-q", "--detach", "--force", target.sha])
             if r.returncode != 0:
                 raise RuntimeError(f"git checkout failed: {safe_log_text(r.stderr, 200)}")
+            # Git does not rewrite unchanged files when only .gitattributes changes, so a reused worktree kept
+            # the old line endings (2026-11-18: CRLF toolkit files after `-text` was added, so the pinned digests
+            # failed on the PC while a fresh clone passed). When any .gitattributes differs from the previous
+            # commit, drop the index and check every file out again, which gives the same bytes as a fresh clone.
+            # SECURITY: the tree under test matches the commit exactly (NIST SI-7); argument lists, no shell.
+            if prev and prev != target.sha:
+                d = self._git(["-C", str(wt), "diff", "--quiet", prev, target.sha, "--",
+                               ".gitattributes", ":(glob)**/.gitattributes"])
+                if d.returncode != 0:
+                    r1 = self._git(["-C", str(wt), "rm", "-r", "-q", "--cached", "."])
+                    r2 = self._git(["-C", str(wt), "reset", "-q", "--hard", target.sha])
+                    if r1.returncode != 0 or r2.returncode != 0:
+                        raise RuntimeError("could not re-check out the worktree after a .gitattributes change")
         # Remove every untracked/ignored file left by the previous commit (node_modules, build output)
         # so one commit's leftovers cannot make another commit's check pass.
         r = self._git(["-C", str(wt), "clean", "-ffdxq"])
