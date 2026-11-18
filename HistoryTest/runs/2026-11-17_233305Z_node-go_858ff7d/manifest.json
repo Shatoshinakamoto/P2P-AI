@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "346cb495d83098ed67e47ba6daab0763a76677cd88b814027b9b43244764be99",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "64f71d87e11351f7429c71fed87eade36ecdb0bf4bbea5272cb38e00a395145e",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "818920a7e517ad7f41f923b23c469a249036d1a1643f55245c4ddd6c36ebc871",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "711c888edb665f282c4b22e27b52f791b55bc67126d58cf549afa9d3a564e0c7",
+   "size": 36753
+  },
+  "results/summary.txt": {
+   "sha256": "8f872c0fcf282660a18cf32620dab0f78c84cbb52012da3fd7c5a4e1da9c4702",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d840da0c8c1b8f2c7e71209834f53d1898d3126dd5973fb7294febd8c78e2795",
+  "run_id": "2026-11-17_210510Z_release_fa61298"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-jm1j5r",
+  "collected_utc": "",
+  "commit": "858ff7de94fc811fd36afa516d7701960411217e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-17T23:33:05Z",
+  "dirty": true,
+  "duration_s": 33.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_233305Z_node-go_858ff7d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 250,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "picomatch/PC CI thread",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2preach and node tests after the Windows test fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -92,7 +92,7 @@
         {
           "name": "supply-chain",
           "steps": [
-            {"run": ["npm", "audit", "--audit-level=high"], "cwd": "app"},
+            {"run": ["{python}", "-I", "scripts/npm_audit_gate.py", "app"]},
             {"run": ["cargo", "audit", "--file", "core/Cargo.lock"], "if_tool": "cargo-audit"}
           ]
         }
