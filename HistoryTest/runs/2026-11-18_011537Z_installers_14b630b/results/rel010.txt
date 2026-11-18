@@ -1,0 +1,7 @@
+Real v0.1.0 build + sign on the PC (no -AllowDirty). Tags local, annotated, unsigned (no git signing key): desktop-v0.1.0 at 14b630bb4b72fa04fb42b3ad71befae86506221e, IDE v0.1.0 at 468ee3b43d46022051df1cff55b5fed2b1773d05. Tag push refused by the permission check; upload not run.
+build exit 0 01:15:37Z-01:27:51Z; sign exit 0 01:27:51Z-01:27:55Z; verify: PASS signature on SHA256SUMS, 10/10 files PASS, release verified (both apps)
+desktop (BUILD-INFO commit 14b630bb, tag desktop-v0.1.0, test_build false, authenticode false):
+  windows-x64-setup.exe 3778929, windows-x64.msi 5607424, linux-amd64.deb 6291444, linux-x86_64.rpm 6296072, cdx.json 692056, THIRD-PARTY-NOTICES 662060, SHA256SUMS 935
+ide (BUILD-INFO commit 468ee3b4, tag v0.1.0, test_build false, authenticode false):
+  windows-x64-setup.exe 5952344, windows-x64.msi 7249920, linux-amd64.deb 7840868, linux-x86_64.rpm 7845704, cdx.json 832399, THIRD-PARTY-NOTICES 809557, SHA256SUMS 915
+trivy 0.76.1 (pinned) of builder image sha256:86da61d4 (Debian 12.15): 166 CRITICAL (1 fixable), 1803 HIGH (196 fixable); mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr. Build-only image, not shipped.

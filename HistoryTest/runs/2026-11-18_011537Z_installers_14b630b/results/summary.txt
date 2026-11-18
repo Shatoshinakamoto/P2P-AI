@@ -1,0 +1,11 @@
+id: 2026-11-18_011537Z_installers_14b630b
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 14b630bb
+machine: pc
