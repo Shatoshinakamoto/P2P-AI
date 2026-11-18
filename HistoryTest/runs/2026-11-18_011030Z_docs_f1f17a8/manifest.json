@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03a63abb8cdd22343fcedb181aa67a2b70abc26941dc2cc07569821249ca7359",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "1293d2791aca81ee851837c78205200040f72e088e12a4e8fa2f629258928aad",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "f9e0da9344428397f61843cb7131975fa97213256e04a3f435c48cd413b681de",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3c336dbd4b866f09c6783dba2c954dad799429017e1b5909aad93d88f929d282",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "adebdcb5a5b3673bebb5689ff6bc155f7cba24a3b4d4906696e2c92ce1bdebc4",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60137aa477fc05fc3c266e814b0813ec2a08ac6e30db969c41b17a60bca9b7e7",
+  "run_id": "2026-11-17_233305Z_node-go_858ff7d"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "PR #597 merged with main",
+  "collected_utc": "",
+  "commit": "f1f17a8df5f28b51b1259e729f72f7a282070e9d",
+  "count_unit": "",
+  "date_utc": "2026-11-18T01:10:30Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-18_011030Z_docs_f1f17a8",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs bundle and link checks after merging main into PR 597",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
