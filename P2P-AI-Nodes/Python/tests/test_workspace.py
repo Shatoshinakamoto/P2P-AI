@@ -262,9 +262,13 @@ def test_snapshot_ref():
             wsp.parse_snapshot_ref(bad)
 
 
+# An absolute folder on this OS: "/srv/ws" is not absolute on Windows (no drive), where config.parse rightly refuses it.
+ABS_WS = os.path.abspath(os.sep + os.path.join("srv", "ws"))
+
+
 @pytest.mark.parametrize("over,ok", [({"workspace_root": "rel/dir"}, False), ({"workspace_max_bytes": "2"}, False),
                                      ({"workspace_max_bytes": 100}, False), ({"workspace_max_bytes": True}, False),
-                                     ({"workspace_root": "/srv/ws", "workspace_max_bytes": 2147483648.0}, True)])
+                                     ({"workspace_root": ABS_WS, "workspace_max_bytes": 2147483648.0}, True)])
 def test_config(over, ok):
     base = {"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "0" * 64}
     base.update(over)

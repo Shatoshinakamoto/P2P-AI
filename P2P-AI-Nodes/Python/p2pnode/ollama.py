@@ -84,9 +84,9 @@ class OllamaClient:
     def _status_read(self, path):
         """GET ``path`` (``/api/tags`` or ``/api/ps``) within STATUS_TIMEOUT_S and remember the answer.
 
-        On a timeout the last good answer is returned when it is at most STATUS_STALE_S old, and for STATUS_RETRY_S
+        On a read timeout the last good answer is returned when it is at most STATUS_STALE_S old, and for STATUS_RETRY_S
         after that timeout the same answer is returned without a new read; any other error (backend down, breaker
-        open) is raised at once, as before, so a dead backend still fails fast.
+        open, a connect that timed out) is raised at once, as before, so a dead backend still fails fast.
         Security: bounded wait (CWE-400); the cached answer is this node's own earlier reading, never older than
         STATUS_STALE_S, and the policy still checks every job against it (NIST AC-3).
         """
@@ -95,14 +95,19 @@ class OllamaClient:
             hit = self._status.get(path)
             timed_out = self._status_timeout_at.get(path)
         fresh_enough = hit is not None and now - hit[0] <= STATUS_STALE_S
-        if fresh_enough and timed_out is not None and now - timed_out < STATUS_RETRY_S:
+        if fresh_enough and timed_out is not None and now - timed_out < STATUS_RETRY_S and not self.breaker.is_open():
             return hit[1]  # the backend was too slow a moment ago: do not wait for it again yet
         try:
             r = self.qc.json("GET", path)
         except (TimeoutError, socket.timeout):  # the same class since Python 3.10
             with self._status_lock:
                 self._status_timeout_at[path] = time.monotonic()
-            if fresh_enough:
+            # A timeout while CONNECTING trips the breaker (httpx.Http._socket): the backend is unreachable, not just
+            # slow, so it is raised like any other outage instead of hiding behind the cached answer. Windows answers
+            # a connect to a closed loopback port only after about 2 s of retries, which is longer than
+            # STATUS_TIMEOUT_S, so without this check a stopped Ollama looked alive there for STATUS_STALE_S.
+            # SECURITY: the node never advertises models from a backend it cannot reach (fail closed, NIST SI-17).
+            if fresh_enough and not self.breaker.is_open():
                 return hit[1]
             raise
         with self._status_lock:

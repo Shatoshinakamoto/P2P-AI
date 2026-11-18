@@ -1,3 +1,12 @@
+## 2026-11-18 — Python node: an unreachable Ollama is no longer hidden by the status cache on Windows
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-636 (not failing securely); toolkit pins NIST SI-7, CWE-494
+- **Severity:** low, not scored. On Windows the node could advertise models from a stopped local backend for up to 60 s. The gateway's jobs then failed instead of going to another node. No data was exposed. KEV no.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/ollama.py` (`_status_read`), `.gitattributes`
+- **What changed:** a status read whose connect timed out (the breaker is open) is raised, not answered from the cache, and the retry window does not serve the cache while the breaker is open. Toolkit files are checked out without line-ending conversion, so the strict SHA-256 pins match on Windows. The pins themselves are unchanged.
+- **Why it is secure now:** the node reports only what a reachable backend said (fail closed, NIST SI-17). Toolkits still start only when every byte matches its pin (NIST SI-7).
+- **Verification:** [HistoryTest/runs/2026-11-18_011600Z_node-python_14b630b](../HistoryTest/runs/2026-11-18_011600Z_node-python_14b630b/RUN.md). The new regression test fails without the fix and passes with it.
+
 ## 2026-11-17 — Release signing key rotated
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-521: the 2026-11-09 key's passphrase was under the 16-character minimum and could not be used)

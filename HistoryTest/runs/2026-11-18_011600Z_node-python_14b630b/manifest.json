@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac9e5bdcfcc86e80e5145f60352a74a7bf1b69e59cce08ceebca38d6a4770938",
+   "size": 1769
+  },
+  "command.txt": {
+   "sha256": "8044043ee700041462a7ad6642039972e858788a2fc9b652d0df92bd63f10bda",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "9459deefbb7104c237648b810b58bc39866bb9f0b055e8d80d5639dc63ed51c8",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5db949c3d9749f0bd338fda2ddb70097f3bd9e344a19f7e083a366d12714113e",
+   "size": 2752
+  },
+  "results/summary.txt": {
+   "sha256": "12fae5e63224e38e5f52450f9e8a3e57c75b4900f966f091e7cb059d3a2a7987",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b1323b191fe181cc2d0c10a44a4914b6052a5c5faf357b65065c99f64fd34749",
+  "run_id": "2026-11-18_011030Z_docs_f1f17a8"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-jm1j5r",
+  "collected_utc": "",
+  "commit": "14b630bb4b72fa04fb42b3ad71befae86506221e",
+  "count_unit": "",
+  "date_utc": "2026-11-18T01:16:00Z",
+  "dirty": true,
+  "duration_s": 184.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-18_011600Z_node-python_14b630b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "PC CI green thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node Python tests after the Windows fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
