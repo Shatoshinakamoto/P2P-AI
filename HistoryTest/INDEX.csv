@@ -1216,3 +1216,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_011030Z_docs_f1f17a8,2026-11-18T01:10:30Z,docs,f1f17a8,PR #597 merged with main,cloud container,pass,,,,Docs bundle and link checks after merging main into PR 597
 2026-11-18_011444Z_tandemforge-security-scan_dff7e87,2026-11-18T01:14:44Z,tandemforge-security-scan,dff7e87,TandemForge PR #166 before merge (dff7e87),cloud container,pass,14,0,0,TandemForge npm audit gate and its unit tests before merging PR 166
 2026-11-18_011537Z_installers_14b630b,2026-11-18T01:15:37Z,installers,14b630b,,user PC (Windows),pass,2,,,v0.1.0 release build and sign of desktop app and IDE (upload pending tag push)
+2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e38c78023aca91995eb4e1ef6c02994ca0567547f2119650bfe69ab3ca6e677",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "30d00f0b5ef7f3087963780f8b6c11b137795ebf5ceb3e3a7738f338ba84250d",
+   "size": 38
+  },
+  "environment.md": {
+   "sha256": "eabbf4d4c999ec5ecd2f325eef70b6faf3551aba3236faf0e2878a920bc662cb",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "45d4b63d28011b340d8764a0952f9fb6aaa4f745c76d87564c0c74a58bbbe3b6",
+   "size": 230
+  },
+  "results/upload.txt": {
+   "sha256": "0ba53b1f2868bf4f9208548cec9af4d3d639402692b1637d7f70271c502c0d22",
+   "size": 911
+  }
+ },
+ "previous": {
+  "manifest_sha256": "361bdf8df6930c5c6bf58118af47eb964f0603787f1f0efd929a009ad58f3a74",
+  "run_id": "2026-11-18_011537Z_installers_14b630b"
+ },
+ "run": {
+  "area": "installers",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-18T04:12:23Z",
+  "commit": "14b630bb",
+  "count_unit": "",
+  "date_utc": "2026-11-18T04:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-18_041200Z_installers_14b630b",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Ship signed installers and releases",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "v0.1.0 draft upload of the desktop app and the IDE",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
