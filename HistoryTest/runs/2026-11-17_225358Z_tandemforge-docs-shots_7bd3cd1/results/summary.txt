@@ -1,0 +1,11 @@
+id: 2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 18
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 24.1
+commit: 7bd3cd15814d5ebca2982843c80cb24805133cc0
+machine: cloud

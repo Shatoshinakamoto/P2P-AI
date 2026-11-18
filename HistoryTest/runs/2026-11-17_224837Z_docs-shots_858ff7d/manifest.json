@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb5a239d9b3880d14f4415bb735516c024a786d6e784e968cae829140b238e91",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "94dffd9e674b307dcbbc1cf70665f16664d7be9fa4094117131a48bbdb9c68e8",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "84da6cc592dbc7483991eb58bf0723c4f73a41b374308b01f93d2e2585a6d81b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "856f491a58d000a44b38476aa5c44c7a1a68481e77c669c26cd6d6d2c78a062b",
+   "size": 681
+  },
+  "results/summary.txt": {
+   "sha256": "3bfcca9fdec10135f3e6c4cb36b6e2f5d81a0e57f1454186a03d436896b641fc",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d840da0c8c1b8f2c7e71209834f53d1898d3126dd5973fb7294febd8c78e2795",
+  "run_id": "2026-11-17_210510Z_release_fa61298"
+ },
+ "run": {
+  "area": "docs-shots",
+  "branch_or_pr": "claude/project-thread-fudnju",
+  "collected_utc": "",
+  "commit": "858ff7de94fc811fd36afa516d7701960411217e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T22:48:37Z",
+  "dirty": true,
+  "duration_s": 22.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_224837Z_docs-shots_858ff7d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Write docs and README with screenshots",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app documentation screenshots (27) from the built view with the ui-smoke mock",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-17_224909Z_docs-shots_858ff7d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 20.3
+commit: 858ff7de94fc811fd36afa516d7701960411217e
+machine: cloud

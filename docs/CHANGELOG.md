@@ -1,3 +1,16 @@
+## 2026-11-17 - User guide with screenshots of the desktop app and the website
+
+### Added
+- [docs/user-guide.md](user-guide.md): a friendly screenshot tour of every page of the desktop app (Node and Gateway views, light and dark) and the website (chat, projects, keys, usage, joining, account security, admin pages), with what each page shows and how to use it.
+- `docs/images/desktop/` (27 pictures) and `docs/images/web/` (13 pictures), taken from the real interfaces with sample data.
+- `P2P-AI-Desktop/app/tests/docs-shots.mjs` and `P2P-AI-Web/TypeScript/scripts/docs-shots.mjs`: retake the pictures from the current code ([commands/docs-screenshots.md](commands/docs-screenshots.md)).
+
+### Changed
+- README.md: a "See it" section with screenshots linking into the user guide; tutorial.md and docs/README.md link the guide.
+
+### Tests
+- Desktop screenshots: [run](../HistoryTest/runs/2026-11-17_224837Z_docs-shots_858ff7d/RUN.md), 27 pictures, exit 0. Website screenshots: [run](../HistoryTest/runs/2026-11-17_224909Z_docs-shots_858ff7d/RUN.md), 13 pictures, exit 0. TandemForge's 18 screenshots (its evidence lives here): [run](../HistoryTest/runs/2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1/RUN.md).
+
 ## 2026-11-17 - Go node tests run on Windows: no p2preach hang, no POSIX mode checks there; npm audit gate in local CI
 
 ### Changed

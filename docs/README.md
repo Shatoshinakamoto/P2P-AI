@@ -6,6 +6,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | Document | Description |
 |---|---|
+| [user-guide.md](user-guide.md) | **The user guide, a screenshot tour**: every page of the desktop app (Node and Gateway views) and the website, with what it shows and how to use it |
+| [commands/docs-screenshots.md](commands/docs-screenshots.md) | The two scripts that retake the screenshots in `docs/images/` |
 | [../tutorial.md](../tutorial.md) | **The setup and usage tutorial**: what P2P-AI is, a one-machine run, lending a computer, a gateway without Docker, the chat website, the API, the decentralized gateway, signed releases, developer setup and developer tutorials |
 | [../dockers.md](../dockers.md) | **Every Docker setup**: peer node, peer gateway, everything bundle, both dev stacks, GPUs and the host Ollama, sandboxes, web tools, test layouts, what each container can reach |
 | [api/README.md](api/README.md) | **Developer API reference**: every HTTP route of every service, with auth and a plain description, kept complete by `scripts/check_api_docs.py` |
