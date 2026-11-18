@@ -1,3 +1,12 @@
+## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags
+- **Severity:** per-CVE scores in the PC report (logs/trivy-builder.json); KEV not cross-checked in this pass
+- **Affected:** `deploy/Dockerfile.build.tauri-linux` (build-only, never shipped); tags `desktop-v0.1.0`, IDE `v0.1.0`
+- **What changed:** nothing yet. The tags are annotated but not GPG/SSH-signed because the release PC has no git signing key; integrity of the shipped files rests on the cosign-signed `SHA256SUMS`. The Linux .deb/.rpm link the target system's WebKitGTK, which the user's distribution patches, so the builder's copies are not shipped.
+- **Why it is acceptable for now:** build-only image with no network service, non-root, `--cap-drop ALL`; release files are verified before upload. Follow-ups: add an upgrade layer or move the builder to Debian 13, re-scan; set up a git signing key and sign future tags (SSDF PS.2, NIST CM-3).
+- **Verification:** [build and sign run](../HistoryTest/runs/2026-11-18_011537Z_installers_14b630b/RUN.md), [upload run](../HistoryTest/runs/2026-11-18_041200Z_installers_14b630b/RUN.md).
+
 ## 2026-11-17 — Release signing key rotated
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-521: the 2026-11-09 key's passphrase was under the 16-character minimum and could not be used)
