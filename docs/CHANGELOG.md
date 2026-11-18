@@ -11,6 +11,15 @@
 ### Tests
 - Desktop screenshots: [run](../HistoryTest/runs/2026-11-17_224837Z_docs-shots_858ff7d/RUN.md), 27 pictures, exit 0. Website screenshots: [run](../HistoryTest/runs/2026-11-17_224909Z_docs-shots_858ff7d/RUN.md), 13 pictures, exit 0. TandemForge's 18 screenshots (its evidence lives here): [run](../HistoryTest/runs/2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1/RUN.md).
 
+## 2026-11-17 - Go node tests run on Windows: no p2preach hang, no POSIX mode checks there; npm audit gate in local CI
+
+### Changed
+- `scripts/local-ci.json`: P2P-AI-IDE `supply-chain` and TandemForge `frontend` run each repo's `scripts/npm_audit_gate.py` (and its unit tests) instead of `npm audit --audit-level=high`: shipped dependencies stay strict, and dev-only advisories with no fix are let through only when listed with an expiry (owner's choice for GHSA-fc5q-39xc-vjpf, picomatch). Branches without the script fail that step until they merge `main`.
+
+### Fixed
+- `cmd/p2preach` `TestRelayCommandArguments` hung on the Windows PC until the 10-minute `go test` timeout: Windows has no POSIX modes, so the "mode 0644 key" case loaded its key and `serve` started for real. That case now runs on POSIX only, and every argument case is bounded to 15 s, so a case that starts a command fails with a message instead of hanging. `TestKeygen`'s mode checks are POSIX-only too.
+- `internal/node` `TestHistoryFileBoundsLinksAndDrop` expected mode 0600, which Windows never reports; the mode check is POSIX-only, and the link checks are skipped (logged) when Windows refuses to create a symbolic link without Developer Mode. The product's checks are unchanged. Tests: [run](../HistoryTest/runs/2026-11-17_233305Z_node-go_858ff7d/RUN.md) (Linux; Windows test binaries compile, the PC run is still to do).
+
 ## 2026-11-17 - Release script reads its secrets from the environment; test image clean-up
 
 ### Added

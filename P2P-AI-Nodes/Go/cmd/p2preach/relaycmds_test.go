@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -52,6 +53,22 @@ func writeCert(t *testing.T, dir string) (string, string) {
 	_ = os.WriteFile(cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644)
 	_ = os.WriteFile(key, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kd}), 0o600)
 	return cert, key
+}
+
+// runArgsBounded runs the command like runArgs but gives up after d, so an argument case that wrongly starts a
+// long-running command fails the test with a message instead of hanging the package until the go test timeout.
+// The abandoned command keeps running in its goroutine until the test binary exits.
+func runArgsBounded(t *testing.T, d time.Duration, args ...string) int {
+	t.Helper()
+	done := make(chan int, 1)
+	go func() { code, _, _ := runArgs(args...); done <- code }()
+	select {
+	case code := <-done:
+		return code
+	case <-time.After(d):
+		t.Errorf("%v: still running after %v (it should have been refused)", args, d)
+		return -1
+	}
 }
 
 func TestRelayServeDialEndToEnd(t *testing.T) {
@@ -108,15 +125,14 @@ func TestRelayCommandArguments(t *testing.T) {
 	loose := filepath.Join(dir, "loose-key")
 	_ = os.WriteFile(loose, []byte(strings.Repeat("ab", 32)), 0o644)
 	id := strings.Repeat("ab", 20)
-	for _, args := range [][]string{
+	cases := [][]string{
 		{"relay", "--cert", cert, "--key", key},                                   // no name
 		{"relay", "--name", "Bad_Name", "--cert", cert, "--key", key},             // not a host name
 		{"relay", "--name", id + reach.ReachSuffix, "--cert", cert, "--key", key}, // a relay name
 		{"relay", "--name", "r.example.org", "--cert", cert, "--key", cert},       // key is not a key
 		{"relay", "--name", "r.example.org", "--cert", cert, "--key", key, "--max-gateways", "0"},
 		{"serve", "--relay", "http://r.example.org/", "--key-file", loose, "--forward", "1=a:1"},
-		{"serve", "--relay", "https://127.0.0.1/", "--key-file", loose, "--forward", "1=a:1"},     // private without flag
-		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "1=a:1"}, // mode 0644 key
+		{"serve", "--relay", "https://127.0.0.1/", "--key-file", loose, "--forward", "1=a:1"}, // private without flag
 		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "0=a:1"},
 		{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "1=a"},
 		{"serve", "--relay", "https://r.example.org/", "--connect", "r2.example.org", "--key-file", loose, "--forward", "1=a:1"}, // no port
@@ -149,8 +165,14 @@ func TestRelayCommandArguments(t *testing.T) {
 		{"rendezvous", "--cert", cert, "--key", key, "--host", id + reach.ReachSuffix},
 		{"rendezvous", "--cert", cert, "--key", key, "--max-gateways", "0"},
 		{"rendezvous", "--cert", cert, "--key", key, "--connects-per-min", "601"},
-	} {
-		if code, _, _ := runArgs(args...); code != 2 {
+	}
+	// SECURITY: a group-readable key is refused where POSIX modes exist (CWE-732). Windows has no such modes (the
+	// key's ACL protects it there), so on Windows this key loads and serve would start for real; the case is POSIX-only.
+	if runtime.GOOS != "windows" {
+		cases = append(cases, []string{"serve", "--relay", "https://r.example.org/", "--key-file", loose, "--forward", "1=a:1"})
+	}
+	for _, args := range cases {
+		if code := runArgsBounded(t, 15*time.Second, args...); code != 2 {
 			t.Errorf("%v: exit %d, want 2", args, code)
 		}
 	}
@@ -171,8 +193,8 @@ func TestKeygen(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("keygen: %d", code)
 	}
-	st, _ := os.Stat(p)
-	if st.Mode().Perm() != 0o600 {
+	// Windows reports no POSIX modes (Go shows 0666 or 0444), so the owner-only mode is checked on POSIX only.
+	if st, _ := os.Stat(p); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Errorf("mode %v", st.Mode().Perm())
 	}
 	lines := strings.Fields(out1)
@@ -183,9 +205,11 @@ func TestKeygen(t *testing.T) {
 	if code, out2, _ := runArgs("keygen", "--out", p); code != 0 || out2 != out1 {
 		t.Errorf("second run: %d %q", code, out2)
 	}
-	_ = os.Chmod(p, 0o644)
-	if code, _, _ := runArgs("keygen", "--out", p); code != 1 {
-		t.Error("a group-readable key was accepted")
+	if runtime.GOOS != "windows" {
+		_ = os.Chmod(p, 0o644)
+		if code, _, _ := runArgs("keygen", "--out", p); code != 1 {
+			t.Error("a group-readable key was accepted")
+		}
 	}
 	if code, _, _ := runArgs("keygen"); code != 2 {
 		t.Error("keygen without --out accepted")

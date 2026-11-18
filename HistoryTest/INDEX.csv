@@ -1212,3 +1212,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_224837Z_docs-shots_858ff7d,2026-11-17T22:48:37Z,docs-shots,858ff7d,claude/project-thread-fudnju,cloud container,pass,,,,Desktop app documentation screenshots (27) from the built view with the ui-smoke mock
 2026-11-17_224909Z_docs-shots_858ff7d,2026-11-17T22:49:09Z,docs-shots,858ff7d,claude/project-thread-fudnju,cloud container,pass,13,,,Website documentation screenshots (13) from the production build in simulation mode
 2026-11-17_225358Z_tandemforge-docs-shots_7bd3cd1,2026-11-17T22:53:58Z,tandemforge-docs-shots,7bd3cd1,TandemForge claude/project-thread-fudnju,cloud container,pass,18,,,TandemForge documentation screenshots (18) from the demo backend
+2026-11-17_233305Z_node-go_858ff7d,2026-11-17T23:33:05Z,node-go,858ff7d,claude/project-thread-jm1j5r,cloud container,pass,250,0,1,p2preach and node tests after the Windows test fixes

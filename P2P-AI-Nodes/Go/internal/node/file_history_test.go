@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -117,7 +118,8 @@ func TestHistoryFileBoundsLinksAndDrop(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0].Path != "a[31m.go" || got[0].Time != now.Unix() {
 		t.Fatalf("list: %v %+v", err, got)
 	}
-	if st, _ := os.Stat(histFile(root, histTestWS)); st.Mode().Perm() != 0o600 {
+	// Windows has no POSIX modes (Go reports 0666), so the owner-only mode is checked on POSIX only.
+	if st, _ := os.Stat(histFile(root, histTestWS)); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Fatalf("history mode %v", st.Mode().Perm())
 	}
 	// Bounded: a history over 1 MiB is cut to its newest half; the newest entries survive.
@@ -152,14 +154,20 @@ func TestHistoryFileBoundsLinksAndDrop(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(target, histFile(root, other)); err != nil {
-		t.Fatal(err)
-	}
-	recordChanges(root, other, now, []FileChange{{Kind: "created", Path: "a"}})
-	if b, _ := os.ReadFile(target); string(b) != "keep" {
-		t.Fatal("the link was followed")
-	}
-	if _, err := histList(root, other, 10); err == nil {
-		t.Fatal("a linked history was read")
+		// Windows allows symbolic links only with Developer Mode or the create-symlink privilege; without it the
+		// link checks cannot be set up there (they always run on POSIX).
+		if runtime.GOOS != "windows" {
+			t.Fatal(err)
+		}
+		t.Logf("link checks skipped: %v", err)
+	} else {
+		recordChanges(root, other, now, []FileChange{{Kind: "created", Path: "a"}})
+		if b, _ := os.ReadFile(target); string(b) != "keep" {
+			t.Fatal("the link was followed")
+		}
+		if _, err := histList(root, other, 10); err == nil {
+			t.Fatal("a linked history was read")
+		}
 	}
 	// The summary lists regular histories only, newest first.
 	sum := histWorkspaces(root)
