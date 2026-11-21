@@ -180,6 +180,9 @@ def main() -> int:
     ap.add_argument("--ollama-url", default="http://127.0.0.1:11434", help="a real Ollama on this machine")
     ap.add_argument("--model", default="granite4:3b", help="a model already pulled into that Ollama")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config) and print its path")
+    ap.add_argument("--web", action="store_true",
+                    help="also run the web app's live Playwright suite (P2P-AI-Web/TypeScript tests/live) against this stack")
+    ap.add_argument("--chromium", default="", help="with --web: a Chromium binary for Playwright (PW_CHROMIUM_PATH)")
     args = ap.parse_args()
     ol_url = loopback_ollama_url(args.ollama_url)
     if ol_url is None:
@@ -369,6 +372,31 @@ def main() -> int:
         # ---- usage metering
         s, u = http(gw_url + "/v1/admin/usage", key=admin)
         c.check(s == 200 and json.dumps(u).count("prompt_tokens") >= 1, f"usage: the gateway metered the requests ({s})")
+
+        # ---- the web app's live suite against the same stack (the removed e2e-tiers.ps1 -Web)
+        if args.web:
+            web = ROOT / "P2P-AI-Web" / "TypeScript"
+            if not (web / ".next" / "BUILD_ID").is_file() or not (web / "node_modules" / "@playwright" / "test").is_dir():
+                c.check(False, "web: the app is built (npm ci && npx next build in P2P-AI-Web/TypeScript)")
+            else:
+                # The web app's own gateway key, named and capped as the suite expects (5 M tokens a month).
+                s, k = http(gw_url + "/v1/admin/keys", "POST", key=admin, body={"name": "web-service", "monthly_token_cap": 5000000})
+                web_key = (k or {}).get("key", "")
+                c.check(s in (200, 201) and bool(web_key), f"web: the gateway issued the web app's key ({s})")
+                # SECURITY: keys reach Playwright and the app through the environment only, never argv or output (CWE-214).
+                extra = {"E2E_GATEWAY_URL": gw_url, "E2E_GATEWAY_API_KEY": web_key, "E2E_GATEWAY_ADMIN_KEY": admin,
+                         "E2E_MODEL": args.model, "CI": "1", "PLAYWRIGHT_BROWSERS_PATH": str(work / "no-download")}
+                if args.chromium:
+                    extra["PW_CHROMIUM_PATH"] = args.chromium
+                with open(work / "web-live.log", "wb") as wl:
+                    r = subprocess.run(["npx", "playwright", "test", "--trace", "off"], cwd=web, env=child_env(work, extra),
+                                       stdin=subprocess.DEVNULL, stdout=wl, stderr=subprocess.STDOUT, timeout=1800)
+                out = (work / "web-live.log").read_text(errors="replace")
+                print("  web live suite (Playwright list reporter):")
+                for line in out.splitlines():
+                    if any(m in line for m in ("\u2713", "\u2718", "passed", "failed", "flaky", "skipped", "Error:")):
+                        print("    " + line.strip()[:200])
+                c.check(r.returncode == 0, f"web: the live Playwright suite passed (exit {r.returncode})")
         print(f"tier-routing-e2e ({args.model}): {c.passed} passed, {c.failed} failed, {c.skipped} skipped")
         return 0 if c.failed == 0 and c.passed > 0 else 1
     finally:

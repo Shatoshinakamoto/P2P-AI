@@ -1,4 +1,4 @@
-// Live web <-> gateway <-> nodes <-> Ollama end-to-end (was run by scripts/e2e-tiers.ps1 -Web, removed with NodeBridge in ADR-031; a Go node-port runner is a follow-up in docs/MASTER-TODO.md). No mocks, no simulation.
+// Live web <-> gateway <-> nodes <-> Ollama end-to-end (run by scripts/tier_routing_e2e.py --web on the Go node port since 2026-11-21; docs/commands/tier-routing-e2e.md). No mocks, no simulation.
 import { test, expect, request as pwRequest } from "@playwright/test";
 
 const BASE = "http://127.0.0.1:3111";
@@ -83,8 +83,16 @@ test("OpenAI + Ollama compatible APIs via the gateway, client-executed tool call
   expect((await a.ctx.patch(`/api/users/${id}`, { data: { monthlyTokenCap: 1 }, headers: a.h })).status()).toBe(200);
   const capped = await u.ctx.post("/api/ui/chat", { data: { model: MODEL, prompt: "hello", conversationId: null, projectId: null }, headers: u.h });
   expect(capped.status()).toBe(429);
+  // Real metering on the gateway. With per-user gateway keys (gateway-credentials.ts, the default when the app holds
+  // the gateway admin key and WEB_DATA_KEY) this user's calls go out on its own key "web-user-<id>"; only with
+  // GATEWAY_PER_USER_KEYS=false do they share the web-service key, capped at 5 M tokens a month.
   const gw = await (await a.ctx.get("/api/gateway/status")).json();
-  const svc = gw.usage.find((x: { name: string }) => x.name === "web-service");
-  expect(svc.total_tokens).toBeGreaterThan(0);
-  expect(svc.monthly_cap).toBe(5000000);
+  const own = gw.usage.find((x: { name: string }) => x.name === `web-user-${id}`);
+  if (own) {
+    expect(own.total_tokens).toBeGreaterThan(0);
+  } else {
+    const svc = gw.usage.find((x: { name: string }) => x.name === "web-service");
+    expect(svc.total_tokens).toBeGreaterThan(0);
+    expect(svc.monthly_cap).toBe(5000000);
+  }
 });
