@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b61f8cbb6fbd7c3be47481c57ac2694da1fef5080c27efd47885b32042bd9eb",
+   "size": 1777
+  },
+  "command.txt": {
+   "sha256": "b721d150a478aa9fa44d121078776f3fce2506ee7ddb91ac47b984b18cfd1394",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "e861c6924baff93cb093645392299654705efbc43eed3e71e915c1a880122242",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "bc31b3d529d6284e5e02088cbdc38fb9a86b8f452dcf99dffc3344c140c5f55b",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "c24d50f3e3d68fd8120426f72fa94b004e65fc248f4d54840c81f16b8185c610",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "release-app",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "",
+  "commit": "15441e7ce1a0f7433c19be678b0f6fbf4d7ffd49",
+  "count_unit": "",
+  "date_utc": "2026-11-21T12:11:35Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_121135Z_release-app_15441e7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Move Rust builds off Windows drives in WSL",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release_app.py unit tests: Linux build keeps cargo in Docker volumes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
