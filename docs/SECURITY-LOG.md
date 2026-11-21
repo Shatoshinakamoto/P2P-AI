@@ -1,3 +1,12 @@
+## 2026-11-21 — Go node shares status reads; auto-load does not act on a failed read; guard logs refusal reasons
+- **Type:** hardening (availability)
+- **CVE / CWE / advisory:** none. CWE-770 (requests multiplied against a shared, rate-limited backend), CWE-117 (the new log text is fixed strings only); NIST SC-5, AU-3.
+- **Severity:** no CVSS (not a vulnerability). On a shared host Ollama behind ollama-guard, two Go nodes used up the guard's limits and chat calls failed.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`, `node.go`; `deploy/ollama_guard.py`.
+- **What changed:** concurrent status reads share one backend request, and an answer is reused for 500 ms. Auto-load skips a round when `/api/ps` fails instead of loading. The guard's refusal log names its fixed reason.
+- **Why it is secure now:** the guard's limits are unchanged. The node simply sends fewer requests, and no error makes it send more (CWE-770). A reused answer is never older than 500 ms, and the node reads again after it changes a model itself. The policy still checks every job. The log reason is one of the guard's own constant messages, never client or backend text (CWE-117). Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-21 — Status reads with nothing cached get a 30 s bound (fix of the busy keep-alive bound)
 - **Type:** patch (availability)
 - **CVE / CWE / advisory:** none. CWE-400 (bounded waits stay), CWE-636 (the 2 s bound failed a healthy but slow backend closed for good); NIST SC-5, SI-17.

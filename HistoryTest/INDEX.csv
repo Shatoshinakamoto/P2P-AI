@@ -1226,3 +1226,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_152618Z_busy-heartbeat_9a1fd95,2026-11-21T15:26:18Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: go nodes
 2026-11-21_152828Z_load_9693314,2026-11-21T15:28:28Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),pass,,,,"PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered"
 2026-11-21_153401Z_load_9693314,2026-11-21T15:34:01Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),fail,,,,"PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit"
+2026-11-21_155554Z_node-go_e2a46c4,2026-11-21T15:55:54Z,node-go,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests with shared status reads (race)
+2026-11-21_155649Z_ollama-guard_e2a46c4,2026-11-21T15:56:49Z,ollama-guard,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,ollama-guard tests after logging the refusal reason
+2026-11-21_155656Z_mock-ollama_e2a46c4,2026-11-21T15:56:56Z,mock-ollama,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,0,Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL
+2026-11-21_155700Z_busy-heartbeat_e2a46c4,2026-11-21T15:57:00Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,PC-like mock through ollama-guard: go nodes
+2026-11-21_155825Z_busy-heartbeat_e2a46c4,2026-11-21T15:58:25Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,PC-like mock through ollama-guard: python nodes
+2026-11-21_160014Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:14Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): go nodes
+2026-11-21_160043Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:43Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): python nodes
+2026-11-21_160341Z_busy-heartbeat_e2a46c4,2026-11-21T16:03:41Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,"Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads"
