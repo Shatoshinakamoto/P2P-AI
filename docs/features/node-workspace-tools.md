@@ -244,7 +244,7 @@ newest half above 1 MiB, survives restarts and goes with the copy (`workspace_dr
 The Python node keeps the same file in the same format (`p2pnode/file_history.py`, hooked into `run_workspace_tool`,
 `materialize`, `drop` and `prune`), so a desktop app reads either node the same way. Both check the shared vectors
 `file_history` in `spec/vectors.json` (`file_history_vectors_test.go`, `tests/test_file_history.py`); the Python tests
-also drive the real toolkit and the `/changes` route end to end (PYRUN).
+also drive the real toolkit and the `/changes` route end to end ([Python run](../../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md), [Go run](../../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md)).
 
 ```text
 $ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'

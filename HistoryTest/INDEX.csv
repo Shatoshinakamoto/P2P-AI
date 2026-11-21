@@ -1223,3 +1223,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_164016Z_node-ts_bbc3b5c,2026-11-21T16:40:16Z,node-ts,bbc3b5c,,cloud container,pass,333,0,0,TypeScript node full suite with /activity
 2026-11-21_164031Z_node-rust_bbc3b5c,2026-11-21T16:40:31Z,node-rust,bbc3b5c,,cloud container,pass,,,,Rust node full suite with /activity
 2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity
+2026-11-21_164700Z_node-python_c9fdcb1,2026-11-21T16:47:00Z,node-python,c9fdcb1,,cloud container,pass,,,,Python node full suite with file history
+2026-11-21_165008Z_node-go_c9fdcb1,2026-11-21T16:50:08Z,node-go,c9fdcb1,,cloud container,pass,1,0,0,Go node package incl. file history vectors

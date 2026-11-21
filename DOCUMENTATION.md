@@ -7711,6 +7711,8 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
 | `GET` | `/activity?limit=N` | none (loopback only) | All five nodes (Go 2026-11-17; Python, TypeScript, Rust and C++ 2026-11-21): the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Older node builds answer 404. Writes answer 405. NODE-SPEC 9.1 |
+| `GET` | `/changes` | none (loopback only) | Go (2026-11-17) and Python (2026-11-21) nodes, the two that hold project copies: the copies with a file history, `[{workspace, last_time, bytes}]`, most recently changed first. The other nodes answer 404. NODE-SPEC 9.2 |
+| `GET` | `/changes?workspace=<prj id>&limit=N` | none (loopback only) | That copy's changes, newest first: kind (`created`, `changed`, `deleted`, `moved`, `mkdir`, `restored`, `synced`), path, sizes, lines added and removed, tool, time. Metadata only, never contents. N is 1 to 1000, default 200; an id that is not a copy id answers 400. Writes answer 405. NODE-SPEC 9.2 |
 
 **Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
 Loopback only (NIST SC-7).
@@ -13906,8 +13908,8 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),
   moved (old to new path) and deleted, new folders, snapshot restores and copies from the gateway (version and file
   count), with lines added and removed for text files up to 1 MiB and the tool that made each change. A path filter
-  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17; an older node says to
-  update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
+  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17, Python node from 2026-11-21; an older
+  node says to update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
   the page points to Toolkit calls.
 * **Network** (every role, added 2026-11-17): on a node, **The gateway your node works for**: joined or not (from
   the node's own status), the gateway's id, the address the node dials (scheme, host and port only), whether it is on
@@ -24977,7 +24979,7 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
-#### File history of project copies (Go node, added 2026-11-17)
+#### File history of project copies (Go node 2026-11-17, Python node 2026-11-21)
 
 After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
 `.hist-<copy id>.jsonl` beside the copy under `workspace_root`: `created` / `changed` (`write_file`; an identical
@@ -24988,6 +24990,11 @@ it: `GET /changes` lists the copies with a history, `GET /changes?workspace=<id>
 The desktop app's Files and history page reads it. The file is owner-only, never written through a link, cut to its
 newest half above 1 MiB, survives restarts and goes with the copy (`workspace_drop`, `workspace_prune`). Tests:
 `internal/node/file_history_test.go` ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+The Python node keeps the same file in the same format (`p2pnode/file_history.py`, hooked into `run_workspace_tool`,
+`materialize`, `drop` and `prune`), so a desktop app reads either node the same way. Both check the shared vectors
+`file_history` in `spec/vectors.json` (`file_history_vectors_test.go`, `tests/test_file_history.py`); the Python tests
+also drive the real toolkit and the `/changes` route end to end ([Python run](HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md), [Go run](HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md)).
 
 ```text
 $ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'
@@ -25234,7 +25241,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
   `unavailable` (503) until it is back.
 
-* File history (2026-11-17): Go node only, project copies only; changes made by a sandbox job or a process session
+* File history: Go and Python nodes only (the two with project copies), project copies only; changes made by a sandbox job or a process session
   are not in it, and line counts are multiset counts (a moved line is not counted as a change).
 
 ### 7. Troubleshooting
@@ -50598,7 +50605,9 @@ The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner
 link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
 `workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
 Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
-Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+Implemented: Go (2026-11-17) and Python (2026-11-21), the nodes with project copies. Changes made by other means (a
+sandbox job, a process session) are not in it. Conformance vectors (`vectors.json` key `file_history`): `line_counts`
+and `tool_changes` (path states before and after a write tool and the entries it records, minus `time`).
 
 ### 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,

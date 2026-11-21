@@ -1,3 +1,11 @@
+## 2026-11-21 — File history of project copies in the Python node
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/file_history.py`, `toolhost.py` (`run_workspace_tool`), `workspace.py` (materialize, drop, prune), `node.py` (status server)
+- **What changed:** the Python node records what write tools and copy refreshes changed in each project copy and serves it on `GET /changes`. Contents are read only to count lines (text files up to 1 MiB without NUL bytes) and never stored. Files are opened with `O_NOFOLLOW` after `lstat` and checked to be the same file; the history file is created 0600, never written through a link, cut to its newest half past 1 MiB, read back from at most 2 MiB, and removed with its copy. The `workspace` query value must match the copy id pattern before any file is opened. Paths are cleaned of control and format characters and cut to 512 characters.
+- **Why it is secure now:** least data (NIST SI-12, AC-6; CWE-200), path and link safety (CWE-22, CWE-59, CWE-367), log-injection safe output (CWE-117, ASVS V7.3), bounded storage and reads (CWE-400), owner-only file (CWE-732). The status server stays loopback only. Writing the history never fails the work it records (availability over completeness for an operator view).
+- **Verification:** [Python run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) (1056 passed, includes link, bound and id refusal tests and the real toolkit end to end), [Go run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) (shared vectors).
 ## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
