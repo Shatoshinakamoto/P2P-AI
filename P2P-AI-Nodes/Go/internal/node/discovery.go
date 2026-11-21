@@ -50,6 +50,17 @@ import (
 // OriginPublicNetwork is the command origin of a request that came from the public network.
 const OriginPublicNetwork = "public_network"
 
+// OriginMaster is the command origin of work sent by the P2P-AI master gateway (ADR-032); a node with
+// serve_master false refuses it.
+const OriginMaster = "master"
+
+// originRefused reports whether this node's own opt-ins refuse a command of this origin: public_network needs
+// serve_public_network, master needs serve_master. SECURITY: the node's own enforcement, independent of what the
+// gateway filtered (CWE-636, NIST AC-3).
+func (n *Node) originRefused(origin string) bool {
+	return (origin == OriginPublicNetwork && !n.Cfg.ServePublicNetwork) || (origin == OriginMaster && !n.Cfg.ServeMaster)
+}
+
 const (
 	adSigPrefix       = "P2PAD-V1\n"
 	adProbePrefix     = "P2PPROBE-V1\n"

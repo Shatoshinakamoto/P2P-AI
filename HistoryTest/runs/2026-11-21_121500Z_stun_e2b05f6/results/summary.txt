@@ -1,0 +1,11 @@
+id: 2026-11-21_121500Z_stun_e2b05f6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 29
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 48.3
+commit: e2b05f69a72ac8a03d1c67c899f624cd510c1e0e
+machine: cloud

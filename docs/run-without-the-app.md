@@ -93,6 +93,13 @@ cd deploy/volunteer
 | Node.js in the VM | `--windows-node` | off | on or off | **Experimental.** Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
 | PowerShell 7 in the VM | `--windows-pwsh` | off | on or off | **Experimental.** Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there. Roles: both, node. |
 
+## Connectivity (master gateway and STUN)
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Share with the P2P-AI master gateway | `--master` | `on` | `on`, `off` | On: this gateway registers with the P2P-AI master gateway, which can send work to it and its nodes (sandbox and limits still apply), and you are auto-discoverable. Off: nothing is sent to the master. **When `off`:** Opted out: this computer is not auto-discoverable through the master gateway and gets no P2P-AI-Stuns list. If public STUN servers do not work on your network, others can reach it only with port forwarding or a relay. |
+| STUN servers | `--stun-servers` | none | text | **Experimental.** 1 to 4 STUN servers as host:port, separated by commas. The connectivity agent and the NAT check ask them for this computer's public address, beside the relays. Their operators see that address. Use TandemForge template fills in the same public servers TandemForge uses. **Opens:** Outbound UDP requests from this computer to each STUN server; its operator sees this computer's public address. **Use TandemForge template:** `stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478`. |
+
 ## Advanced
 
 | Choice | Flag | Default | Values | What it does |

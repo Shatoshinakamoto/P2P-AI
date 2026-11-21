@@ -140,7 +140,7 @@ export class Node implements EvalHost {
       vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
-      devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
+      devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, serve_master: this.cfg.serve_master, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION,
       // NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
       limits: { max_concurrent_jobs: Math.trunc(this.cfg.max_concurrent_jobs), rate_limit_per_min: Math.trunc(this.cfg.rate_limit_per_min) },
@@ -292,7 +292,9 @@ export class Node implements EvalHost {
     // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
     const ctype = String(cmd?.type ?? "");
     const cbody = cmd?.[ctype] && typeof cmd[ctype] === "object" ? cmd[ctype] : {};
-    if (cbody.origin === "public_network" && !this.cfg.serve_public_network && ctype !== "health_check" && ctype !== "cancel_job" && ctype !== "cancel_run") {
+    // ADR-032: the same gate for the master gateway's origin "master" and serve_master (opt-out).
+    const refused = (cbody.origin === "public_network" && !this.cfg.serve_public_network) || (cbody.origin === "master" && !this.cfg.serve_master);
+    if (refused && ctype !== "health_check" && ctype !== "cancel_job" && ctype !== "cancel_run") {
       if (ctype === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(cbody.job_id ?? ""), { type: "error", error: { code: "permission_denied", message: "origin_denied" } }); }
       return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "origin_denied");
     }

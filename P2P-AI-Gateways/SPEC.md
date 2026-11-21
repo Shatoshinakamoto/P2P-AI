@@ -41,6 +41,8 @@ never calls them.
 | `MAX_BODY_BYTES` | `4194304` | request body cap |
 | `MAX_OUTPUT_TOKENS` | `4096` | All four gateways (TypeScript and Rust since 2026-11-08). 1 to 1000000. Default and maximum tokens one request may generate: absent, `-1`/`-2` ("no limit") or larger `max_tokens`/`num_predict` become this value. Generation options are also type- and range-checked (400). See docs/features/gateway-api-routes.md section 2.7 |
 | `IP_RATE_RPS` / `IP_RATE_BURST` | `20` / `40` | pre-auth per-IP token bucket |
+| `TRUSTED_PROXIES` | empty (never) | **Go gateway.** Up to 32 IPs or CIDR prefixes (not `/0`) of reverse proxies or tunnels, for example the cloudflared container in front of the master hub (ADR-032). Only when the TCP peer is one of them is its forwarded client address used for the per-IP limit, the member and node listeners' per-IP limits, and the access log. `X-Forwarded-For` is read right to left and the first address that is not a listed proxy is the client; a header over 1024 bytes, over 32 entries or with anything but a bare IP is ignored (CWE-348, CWE-20). `ADMIN_ALLOW_CIDRS` keeps checking the TCP peer |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | **Go gateway.** `x-forwarded-for`, `cf-connecting-ip` (Cloudflare Tunnel) or `x-real-ip`: where the trusted proxies put the client address. A single-value header must hold exactly one address |
 | `KEY_RATE_RPS` / `KEY_RATE_BURST` | `5` / `10` | default per-user-key bucket |
 | `MAX_CONCURRENT_PER_KEY` / `MAX_CONCURRENT_GLOBAL` | `4` / `256` | in-flight caps |
 | `AUTH_FAIL_LIMIT` | `10` | failed auths per IP per 60 s before 60 s lockout |
@@ -78,6 +80,9 @@ never calls them.
 | `FEDERATION_MONTHLY_TOKENS` | `1000000` | **Go gateway.** Monthly token cap of the `federation` key (1-10^15) |
 | `FEDERATION_MIN_NODE_TRUST` | `trusted` | **Go gateway.** `private`, `trusted` or `public`: the lowest node level that serves federated requests; a request's own `min_trust` can raise it, never lower it. Secure value: `trusted` |
 | `FEDERATION_MODELS` | empty (every model) | **Go gateway.** Comma-separated model allow-list for federated requests (same syntax as a key's `models`, at most 64) |
+| `MASTER` | `on` | **Go gateway.** `on` or `off` (ADR-032 M1, opt-out). `on` joins the P2P-AI master gateway as an open federation member when a master address is known, `FEDERATION_KEY_FILE` is set and `FEDERATION` is not already `on` (a gateway with its own hub gets master work through that hub). Then the federation settings are set for the master: `FEDERATION_URL`/`_HUB_KEYS` from the master settings, open join, and, unless the operator set them, `FEDERATION_MIN_NODE_TRUST=public` and `FEDERATION_MONTHLY_TOKENS=10^15` (M2: no gateway quota). `FEDERATION_MAX_CONCURRENT` still holds, so the owner's requests come first. Master work carries origin `master` and goes only to nodes that report `serve_master: true`. `off` sends nothing to the master (NIST CM-7) |
+| `MASTER_URL` | built in (empty until the master is live) | **Go gateway.** The master's member address; the same checks as `FEDERATION_URL` (https, host, no user info, query or fragment; CWE-319). Empty = sharing on but dormant, nothing is sent |
+| `MASTER_HUB_KEYS` | built in (empty until the master is live) | **Go gateway.** The master's command public key, 64 hex; two during a rotation (CWE-347) |
 | `DISCOVERY_ADVERTISE` | `off` | **Go gateway.** `on` publishes a signed advertisement to the directories and answers `GET /v1/probe` (docs/features/discovery-advertise.md) |
 | `DISCOVERY_DIRECTORIES` | | **Go gateway.** Directory URLs, https only, 1-8, comma-separated |
 | `DISCOVERY_KEY_FILE` | | **Go gateway.** Own Ed25519 seed, created 0600; must differ from the node, plan, federation and hub key files |

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+[REDACTED:hostname]/cppb2/p2pnode_tests

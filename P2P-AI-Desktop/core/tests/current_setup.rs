@@ -159,3 +159,23 @@ fn engine_comes_back_and_bad_values_are_dropped() {
         assert!(!c.values.contains_key("engine"), "{bad:?} must not come back");
     }
 }
+
+/// ADR-032: an opt-out of the master gateway and the chosen STUN servers come back from `.env`, so Set up again with
+/// Replace never quietly turns sharing back on or drops the STUN list; a damaged value keeps the default.
+#[test]
+fn master_opt_out_and_stun_servers_come_back() {
+    let cat = catalog();
+    let env =
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_MASTER=off\n\
+               P2P_REACH_STUN_SERVERS=stun.cloudflare.com:3478,stun.nextcloud.com:3478\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["master"], json!("off"));
+    assert_eq!(
+        c.values["stun-servers"],
+        json!("stun.cloudflare.com:3478,stun.nextcloud.com:3478")
+    );
+    let bad = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_MASTER=--force\n\
+               P2P_REACH_STUN_SERVERS=stun:x;id\n";
+    let c = from_env(&cat, bad).unwrap();
+    assert!(!c.values.contains_key("master") && !c.values.contains_key("stun-servers"));
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "040f026b7e99c47f71913bf527eb410017b84971c2e2cf33c29b229332849c54",
+   "size": 1662
+  },
+  "command.txt": {
+   "sha256": "a8b6c27c92db97627caa4dc7c0a9eb054a27fb8d054ca1ff33677e55f78e6a81",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "951210245c5d55e8fa744587d7450e1e422cc74928063fe95cfca12a0b933b12",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a1d1936fe0d982cce32bc01bbbb42e4e8519cb92c90cc05b5907a7b83c3a4f24",
+   "size": 9840
+  },
+  "results/summary.txt": {
+   "sha256": "0a0c499816be83bb1ef83b180adbc3b40e768dce1f937894a44d314088742afe",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0482e63099c01d537b54c87f0c179fe829f704982d4819f848e0d21180b77822",
+  "run_id": "2026-11-21_174859Z_desktop_7548d96"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "#609 merge of main",
+  "collected_utc": "",
+  "commit": "c945cf16d0b772ab05b1a31c2b01387441a25ba9",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:08:55Z",
+  "dirty": true,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180855Z_desktop_c945cf1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Housekeeper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests after merging main into #609 (engine + master/STUN keys)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

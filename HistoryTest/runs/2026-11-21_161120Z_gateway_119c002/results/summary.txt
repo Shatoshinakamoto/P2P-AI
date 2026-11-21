@@ -1,0 +1,11 @@
+id: 2026-11-21_161120Z_gateway_119c002
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 118.1
+commit: 119c002571a6404dbb0578cd6e8c461962704f77
+machine: cloud

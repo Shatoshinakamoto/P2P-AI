@@ -698,6 +698,14 @@ opt-out; the gateway filters too (docs/features/decentralized-network-design.md 
 The node reports the setting in its `capabilities` message as `serve_public_network` (strict boolean; **all five nodes**). The gateway
 sends public-network work only to a node that reported `true`; a node that reports nothing counts as `false`.
 
+`serve_master` (bool, default `true`; **built in all five nodes**, ADR-032 M5, added 2026-11-21): the same gate for
+`origin: "master"`, the work of the P2P-AI master gateway. Default on because sharing with the master is opt-out
+(M1); `false` refuses it with `permission_denied` / `origin_denied`. It is separate from `serve_public_network`, so a
+node can serve the master but not strangers' open hubs. A non-boolean value is a config error. Reported in
+`capabilities` as `serve_master`; the gateway sends master work only to a node that reported `true` (a node that
+reports nothing counts as `false`). Master code is a stranger's code for host runners, like public-network code.
+The volunteer node image sets it from `P2P_NODE_SERVE_MASTER` (`1` or `0`).
+
 `discovery` (`"off"` default, or `"suggest"`; **all five nodes**) with `discovery_directories` (1-8 https URLs),
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.

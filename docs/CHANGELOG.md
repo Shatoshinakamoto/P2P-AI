@@ -23,6 +23,60 @@
 - Desktop app: core 64 lib tests (4 new in `engine`) and `current_setup` (new engine read-back test), webview 17 tests, `cargo check` and `cargo clippy -D warnings` of the shell clean. Run: [desktop W3](../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md).
 - Not yet run: Windows or macOS `podman machine` (planned on the PC after the soak), the desktop app clicked through on Podman.
 
+## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
+
+### Added
+- `GATEWAY_TRUSTED_PROXIES` and `GATEWAY_CLIENT_IP_HEADER` (`internal/gateway/client_ip.go`): behind a reverse proxy or a Cloudflare Tunnel (the master hub, ADR-032), the per-IP limits and logs use the client address the listed proxies forward instead of the proxy's own. Off by default. Also in the admin config wizard. Tests: [run](../HistoryTest/runs/2026-11-21_161120Z_gateway_119c002/RUN.md) (cloud, 0 failed).
+
+## 2026-11-21 - Master gateway sharing switch for gateways and nodes (ADR-032 accepted, phase 2)
+
+### Added
+- ADR-032 is accepted with the maintainer's chosen answers M1-M7 ([features/master-gateway-design.md](features/master-gateway-design.md)).
+- Go gateway `GATEWAY_MASTER` (`on` default, `off`), `GATEWAY_MASTER_URL` and `GATEWAY_MASTER_HUB_KEYS` (`internal/gateway/master.go`). With sharing on, a known master address, a member key file and no other hub, the gateway joins the master as an open federation member with no gateway token quota and nodes at trust `public` and up; the concurrency limit stays, so the owner's requests come first. The master address and key are empty until the master is live, so sharing is dormant and nothing is sent. The start-up log says which mode runs. The admin config wizard lists the three settings.
+- New signed command origin `master`. All five nodes (Go, Python, TypeScript, Rust, C++) have `serve_master` (bool, default `true`), report it in `capabilities` and refuse master work when it is `false`; the gateway sends master work only to nodes that reported `true`. Master code counts as a stranger's code for host runners, like public-network code.
+- `setup.sh --master on|off` writes `P2P_MASTER` (gateway) and `P2P_MASTER_NODE` (node, `P2P_NODE_SERVE_MASTER`); `off` prints what opting out costs. The volunteer compose gives the gateway a member key file in its data volume.
+- `options.json`: option `master` in the Connectivity group and a new `warns` key; the desktop Setup page shows the opt-out warning while **Off (opt out)** is chosen, and reads the choice and the STUN list back from `.env`.
+
+### Changed
+- The gateway's node filter for open-hub work is now one per-origin check (`nodeServesOrigin`), which refuses unknown origins.
+
+- Tests: [run](../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) (all suites passed, 0 failed, cloud).
+
+### Follow-up
+- TandemForge's vendored Python node needs the `serve_master` sync.
+
+## 2026-11-21 - Master gateway design (ADR-032, proposed) and setup STUN servers with a TandemForge template
+
+### Added
+- [features/master-gateway-design.md](features/master-gateway-design.md) and ADR-032 (proposed): a private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns servers register with, signed STUN lists for the apps, and an opt-out for gateways and nodes. Waiting for the maintainer's answers M1-M7.
+- `setup.sh --stun-servers host:port[,...]` (1-4, any role), written as `P2P_REACH_STUN_SERVERS`; the gateway's `reach-agent` gets it as `--stun` and the node's `gateway-relay` as `P2P_EGRESS_REACH_STUN`.
+- `options.json`: new group "Connectivity (STUN servers)", option `stun-servers`, and a new `presets` key; the desktop app shows **Use TandemForge template** (TandemForge's four public STUN servers) and **Clear** buttons beside the field.
+- Desktop Connectivity page: the setup's own STUN servers are asked by the NAT check (which now also works with no relay) and listed in a new "STUN servers for this setup" panel, with a P2P-AI-Stuns row that says no list is published yet.
+- Tests: [run](../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) (187 passed, 0 failed, cloud).
+
+## 2026-11-21 - 24 h soak attempt recorded (stopped at 14 h 43 min)
+
+### Changed
+- `docs/commands/load-test.md`, `docs/MASTER-TODO.md`: the 24 h soak started on the PC 2026-11-17 13:19 UTC was stopped by a Windows Update restart after 14 h 43 min, before the load report was written, so it is recorded as **invalid** ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)). Memory until then: both nodes flat, gateway 15 to 35 MiB, each mock backend about 3.7 MiB/h. The page now says to pause Windows Update restarts before a long run.
+
+## 2026-11-21 - Status pages brought up to date; API route check passes again
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md): "Where we are" and "Who is working on what" rewritten for `main` 29eced74 (local CI on the PC, rotated dev secrets, release pause, Go-only gateway); new section 15 lists the open items of ADR-025 to ADR-032; the phase 2 and 3 follow-ups for the removed gateways are struck as moot (ADR-031).
+- [production-readiness.md](production-readiness.md): reviewed against 29eced74: local CI, universal accounts, tracing, GPU stages, the invalid 24 h soak, rotated secrets, the release pause.
+- `STATUS.md`: 2026-11-21 entry with the ranked plan that follows.
+
+### Fixed
+- `scripts/check_api_docs.py` reported 13 routes as missing. The four `/v1/reach/*` rendezvous routes the Go gateway, its hub port and the discovery directory serve are now listed in [api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md) and [api/decentralized.md](api/decentralized.md). `/v1/traces` (the OTLP collector), `/v1/hub/audiences` (the account service) and the Python node's `/v1/reach/connect` are calls to other services, now listed as `client_only`. Result: 372 routes, 0 missing; checker tests 26 passed ([run](../HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md)).
+
+## 2026-11-21 - C++ node: instant-pickup timing test tolerates a loaded PC
+
+### Changed
+- `P2P-AI-Nodes/CPP/tests/integration.cpp` `run_asks_for_a_hold_and_skips_the_sleep`: interval 1.0 s, holds of 600 ms (still at least half the interval) and a 5.0 s bound for six held heartbeats (about 3.6 s expected; the broken sleep-between-beats behaviour takes at least 6 s). The old 0.2 s / 150 ms / 1.15 s numbers failed on the Windows PC under the 24 h soak load while the code was correct. Test-only, no product or security change.
+
+### Tests
+- C++ node suite on main 46e91a7 plus this change: 164 passed, 0 failed ([run](../HistoryTest/runs/2026-11-21_170021Z_node-cpp_46e91a7/RUN.md)).
+
 ## 2026-11-21 - Linux installer builds keep cargo off Windows drives
 
 ### Changed

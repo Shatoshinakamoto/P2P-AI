@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "37530d37ff96170593bd39de01e7e5b0cf146e7aee12e56c23dc334779369b9b",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "89c875754d2dbdab97fb9068db9da57cde9502978a1959320d2a8b41ca2ac30d",
+   "size": 274
+  },
+  "environment.md": {
+   "sha256": "15b9d35a2725ccd86530e0506e4bc3ea0a602e1172464d6f4532728b70732942",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "5d7befd42d129bd8e9188642795d81efebb228ecaec4532782d66bdbb926fb7e",
+   "size": 539
+  },
+  "results/summary.txt": {
+   "sha256": "2569c8937a2b1982850a2474faca17f43fb4a138b84c0737bcb9659d114e8739",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "390e70725ff1ca53321437fd1c623bf6ff8b94a5",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:18:33Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_161833Z_docs_390e707",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the P2P-AI roadmap thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "API route coverage, its unit tests and the docs bundle check after the status refresh",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1060,6 +1060,9 @@ type Node struct {
 	// serve_public_network, strict boolean, default false). It only ever restricts: a node cannot
 	// widen its level by claiming it (ADR-021, design 4.1).
 	ServesPublic bool
+	// ServesMaster is the node's own opt-in to work from the P2P-AI master gateway (capabilities field serve_master,
+	// strict boolean; a node that does not report it does not get master work). ADR-032 M5.
+	ServesMaster bool
 	// Embeds marks an attached node whose capabilities list the feature "embed_v1": it answers the
 	// signed `embed` command (node_embed.go). Strict list of strings; anything else means false (CWE-20).
 	Embeds bool

@@ -18,7 +18,12 @@ export interface OptionDef {
   id: string; flag: string; type: Kind; group: string; default: Value; label: string; hint: string;
   choices?: Choice[]; range?: { min: number; max: number }; pattern?: string | null; roles: string[];
   experimental: boolean; opens: string | null; requires?: Require[]; needs: string[];
+  /** Fixed values offered as buttons beside a text field (ADR-032 phase 1), e.g. "Use TandemForge template". */
+  presets?: Preset[];
+  /** Warnings shown while the option has the value `is` (ADR-032), e.g. what opting out of the master costs. */
+  warns?: { is: Value; text: string }[];
 }
+export interface Preset { label: string; value: string; hint?: string }
 export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[] }
 
 /** What the webview sends to the Rust commands `preview_command` and `run_setup`. */
@@ -102,6 +107,21 @@ export function toRequest(list: OptionsList, role: string, values: Record<string
     out[o.id] = v;
   }
   return { role, values: out, confirmed: [...confirmed].filter((id) => id in out), force };
+}
+
+/** The warnings that apply to an option's current value (plain text; the Rust core checked them). */
+export function warningsFor(o: OptionDef, current: Value): string[] {
+  return (o.warns ?? []).filter((w) => w.is === current && typeof w.text === "string").map((w) => w.text);
+}
+
+/**
+ * The preset buttons of an option: only on a text option with a pattern, and only presets whose value passes that
+ * pattern (the Rust core refused the whole list otherwise, and checks the value again before setup.sh; CWE-20).
+ */
+export function presetsOf(list: OptionsList, o: OptionDef): Preset[] {
+  if (o.type !== "text" || !o.pattern || !list.patterns[o.pattern]) return [];
+  const re = new RegExp(list.patterns[o.pattern]);
+  return (o.presets ?? []).slice(0, 4).filter((p) => typeof p.value === "string" && re.test(p.value) && !p.value.startsWith("-"));
 }
 
 /** Reads a form field's text as the option's type; numbers must be whole numbers, the rest stays text. */

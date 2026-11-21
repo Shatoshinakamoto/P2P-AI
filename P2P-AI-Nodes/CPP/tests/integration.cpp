@@ -453,6 +453,7 @@ TEST(register_and_capabilities) {
   CHECK_EQ(st(g.caps[0], "peer_id"), n.ident->peer_id);
   CHECK(g.caps[0]["max_loaded_models"] == 2);
   CHECK(g.caps[0]["serve_public_network"] == false);
+  CHECK(g.caps[0]["serve_master"] == true);  // ADR-032: master work is opt-out
   CHECK(g.caps[0]["recommended_models"] == json::array({"llama3.1:8b", "llama3.2:3b"}));
   CHECK_EQ(g.heartbeats.load(), 1);
 }
@@ -722,6 +723,23 @@ TEST(public_network_origin_served_when_opted_in) {
   n.cycle();
   n.wait_jobs();
   CHECK(wait_until([&] { return has_type(g.job_events("jpn2"), "completed"); }));
+}
+
+// ADR-032 phase 2: serve_master (default true) gates origin "master"; a public opt-in is not a master opt-in.
+TEST(master_origin_refused_when_opted_out) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.serve_master = false;
+  c.serve_public_network = true;
+  Node n(c);
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("m1", "jm1", D1, {{"prompt", "a b"}, {"origin", "master"}}));
+  n.cycle();
+  n.wait_jobs();
+  json r = g.result("m1");
+  CHECK(!is_ok(r));
+  CHECK_EQ(st(r["error"], "message"), "origin_denied");
 }
 
 TEST(inference_policy_and_bomb) {
@@ -2221,16 +2239,20 @@ double run_until_beats(MockGateway& g, Node& n, int enough) {
 TEST(run_asks_for_a_hold_and_skips_the_sleep) {
   MockGateway g; MockOllama o;
   Config c = make_cfg(g, o);
-  c.heartbeat_interval_s = 0.2;
-  g.hold = true; g.hold_ms = 150;  // at least half the interval: a real hold
+  // Interval 1 s, holds of 600 ms (still at least half the interval: a real hold). Six held beats take about 3.6 s;
+  // the broken behaviour (sleeping between beats) takes at least 6 s. The 5 s bound leaves about 1.4 s of slack, so a
+  // loaded Windows PC no longer trips it (local-ci 2026-11-21: 0.2 s / 150 ms with a 1.15 s bound failed under the
+  // 24 h soak while the code was correct).
+  c.heartbeat_interval_s = 1.0;
+  g.hold = true; g.hold_ms = 600;
   Node n(c);
   double took = run_until_beats(g, n, 6);
   {
     std::lock_guard<std::mutex> l(g.mu);
-    for (auto& b : g.heartbeat_bodies) CHECK(b.contains("wait_ms") && b["wait_ms"] == 200);
+    for (auto& b : g.heartbeat_bodies) CHECK(b.contains("wait_ms") && b["wait_ms"] == 1000);
   }
-  if (took >= 1.15) std::fprintf(stderr, "held run took %.3f s for %d heartbeats\n", took, g.heartbeats.load());
-  CHECK(took < 1.15);  // six held heartbeats of 150 ms with no sleep between them
+  if (took >= 5.0) std::fprintf(stderr, "held run took %.3f s for %d heartbeats\n", took, g.heartbeats.load());
+  CHECK(took < 5.0);  // six held heartbeats of 600 ms with no sleep between them
 }
 
 TEST(run_sleeps_when_the_gateway_does_not_hold) {

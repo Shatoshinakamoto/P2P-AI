@@ -162,7 +162,7 @@ func (g *Gateway) logAccess(r *http.Request, ri *reqInfo, route string, status i
 		slog.String("path", path),
 		slog.Int("status", status),
 		slog.Int64("duration_ms", d.Milliseconds()),
-		slog.String("client_ip", clientIP(r)),
+		slog.String("client_ip", g.clientIP(r)),
 	}
 	add := func(k, v string) {
 		if v != "" {

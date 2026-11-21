@@ -214,6 +214,10 @@ services:
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # ADR-032: share with the P2P-AI master gateway (setup.sh --master, default on; off = nothing is sent to it).
+      # Dormant until a master address ships. The member link's own Ed25519 key, created owner-only on first start.
+      GATEWAY_MASTER: ${P2P_MASTER:-on}
+      GATEWAY_FEDERATION_KEY_FILE: /data/gateway-federation.key
       GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
       GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
       GATEWAY_SHELL_SESSIONS: ${GATEWAY_SHELL_SESSIONS:-false}
@@ -297,6 +301,8 @@ services:
       P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
       # SECURITY: refuse a plain http:// gateway URL (CWE-319), also for the gateway on this machine.
       P2P_NODE_REQUIRE_HTTPS: "1"
+      # ADR-032: run work from the P2P-AI master gateway (serve_master); 0 when setup.sh --master off.
+      P2P_NODE_SERVE_MASTER: ${P2P_MASTER_NODE:-1}
       # Own gateway: /gateway/ca.pem (the local CA's public certificate). Remote: the operator's CA, if any.
       P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
       P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
