@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52f86de2bec9bf444a77c37a640cf631398f9cd93a4d1b81cd15470d0e2c7cb4",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "8751fce65a573c71b77854f8ea4f11e77583431e06227735851d0cdf4a8c9241",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "78e7b121e9c9c0d4095e46c114c023fc466a8075824b68fd95f0f5dfc05c03d8",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d364a14473ea6e0b7fd81fa162abfcd5a43c57c9b7e16eff42683a1e0684783c",
+   "size": 595
+  },
+  "results/summary.txt": {
+   "sha256": "d40e85b8cbeada721e5be12b7cc0d11ddaa2852a82f16cae4aeb2ed0c9c9b377",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0322c68261ace338e7a08f4fa3d73ef3147679f8f824771f9ab4d53d9f410e7e",
+  "run_id": "2026-11-21_182414Z_dockerfile-pins_fdd0b28"
+ },
+ "run": {
+  "area": "dockerfile-pins",
+  "branch_or_pr": "claude/project-thread-0kt5oi",
+  "collected_utc": "",
+  "commit": "fdd0b28bbe1984506ab24615eb498bb40543d483",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:24:28Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_182428Z_dockerfile-pins_fdd0b28",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Housekeeper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC build of the pinned netem and punch-test images",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
