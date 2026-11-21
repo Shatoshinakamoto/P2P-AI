@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "301c05cb9c3341c1a53f6b98b10db31b88fc8823a81aa34cb6102a923b815ff2",
+   "size": 2102
+  },
+  "artifacts/dryrun-ui.mjs": {
+   "sha256": "1457f3a479e36fc3faa4766c5881e318bf5bdbf8f7cda6474e5428f766cb0318",
+   "size": 3573
+  },
+  "command.txt": {
+   "sha256": "dd53b46a57a7544c4d95c7e1dc6754e7575d82f23801f15f4c6032606a3e3cd7",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "0f6b391b40d366c5b35aaa3515d0c54226330e97c972bc4e3c7c9a5e57bdd24e",
+   "size": 219
+  },
+  "logs/output.log": {
+   "sha256": "e1f0ae6230a8397789c3773238e520c4cdfc45aba22e9018d4364600121a54db",
+   "size": 497
+  },
+  "projects/output/dry-run.png": {
+   "sha256": "42e5af67956a96b3a8b8030a0af9b6c209d62c5f4170f686aadeb34f30a1f433",
+   "size": 227597
+  },
+  "results/summary.txt": {
+   "sha256": "1935a3cfa94cc7a5870e1bd99e3437f77ff50ba03433da799cd9b571966e511b",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2171d7de1d512e4b80a14cd1775b6e33e8c4bc84d25b190c1104af2248fd0237",
+  "run_id": "2026-11-21_202646Z_tandemforge-static_3baa65f"
+ },
+ "run": {
+  "area": "tandemforge-cluster-dry-run-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "3baa65f",
+  "count_unit": "",
+  "date_utc": "2026-11-21T20:27:00Z",
+  "dirty": false,
+  "duration_s": 12.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_202700Z_tandemforge-cluster-dry-run-ui_3baa65f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge R1b dry run click-through and WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
