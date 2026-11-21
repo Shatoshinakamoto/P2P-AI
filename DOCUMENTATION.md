@@ -56531,7 +56531,7 @@ check against Compose).
 
 | Task | Classification | Host | Command | Result |
 |---|---|---|---|---|
-| Every served route named in the API pages | STATIC | cloud runner | `python3 scripts/check_api_docs.py` | PASS after the fix: 372 routes, 0 missing (13 missing before; see [docs/CHANGELOG.md](docs/CHANGELOG.md)) |
+| Every served route named in the API pages | STATIC | cloud runner | `python3 scripts/check_api_docs.py` | PASS after the fix: 372 routes, 0 missing (13 missing before); checker tests 26 passed. [Run](HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
 
 ### 2026-11-17 Go is the only gateway (ADR-031)
 

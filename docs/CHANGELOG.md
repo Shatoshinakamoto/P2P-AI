@@ -6,7 +6,7 @@
 - `STATUS.md`: 2026-11-21 entry with the ranked plan that follows.
 
 ### Fixed
-- `scripts/check_api_docs.py` reported 13 routes as missing. The four `/v1/reach/*` rendezvous routes the Go gateway, its hub port and the discovery directory serve are now listed in [api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md) and [api/decentralized.md](api/decentralized.md). `/v1/traces` (the OTLP collector), `/v1/hub/audiences` (the account service) and the Python node's `/v1/reach/connect` are calls to other services, now listed as `client_only`. Result: 372 routes, 0 missing.
+- `scripts/check_api_docs.py` reported 13 routes as missing. The four `/v1/reach/*` rendezvous routes the Go gateway, its hub port and the discovery directory serve are now listed in [api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md) and [api/decentralized.md](api/decentralized.md). `/v1/traces` (the OTLP collector), `/v1/hub/audiences` (the account service) and the Python node's `/v1/reach/connect` are calls to other services, now listed as `client_only`. Result: 372 routes, 0 missing; checker tests 26 passed ([run](../HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md)).
 
 ## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
 
