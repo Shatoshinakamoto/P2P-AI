@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40e69a97aa4e43538d9c18439d8ca570d7a2c9f1cef82879bd59d15747219781",
+   "size": 1474
+  },
+  "command.txt": {
+   "sha256": "88ee6ade5539f4008b51b935d993d6fc408393769caa394221bce65219b046fd",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "60bb018a351e6cbfa0f11521838d879155937d0cda6da4646c7b3422537b1e0c",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "f8d11ad32d5f3883f4d99d55e719c51965dca8b1d1048bcc2bd4cc804af2d767",
+   "size": 1257
+  },
+  "results/summary.txt": {
+   "sha256": "dd3622796a2b0d36feb613a05643af2d8da58754febaf05bfae7b21fe7043f69",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec3047fb31262d9b65e5010899f54c76bae79105b46ba0d71a4757b641d337fa",
+  "run_id": "2026-11-21_152043Z_node-go_9a1fd95"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "9a1fd955dcfa51d395fbc7deb9c657984941a445",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:22:03Z",
+  "dirty": false,
+  "duration_s": 189.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_152203Z_node-python_9a1fd95",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node unit tests after the cold-read bound",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

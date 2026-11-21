@@ -32,6 +32,9 @@ func TestMain(m *testing.M) {
 		os.Exit(containedChildHook())
 	}
 	os.Setenv("P2P_NODE_GPU_PROBE", "0")
+	// Most tests change the fake backend (setLoaded, a closed server) and read it again at once, so the StatusFresh
+	// reuse is off here; ollama_status_test.go turns it on for the tests of that reuse.
+	StatusFresh = 0
 	os.Exit(m.Run())
 }
 
@@ -82,6 +85,8 @@ type MockOllama struct {
 	// template, a modelfile and tokenizer data the node must drop), or ShowStatus.
 	ShowReply  map[string]any
 	ShowStatus int
+	// PsStatus, when set, is the status of every /api/ps answer (a rate-limited ollama-guard: 429).
+	PsStatus int
 }
 
 // finalChunk is the done chunk of an /api/generate answer with n tokens. Caller holds m.mu.
@@ -109,6 +114,9 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 				l = append(l, map[string]any{"name": n, "digest": d, "size": size})
 			}
 			writeJSON(w, map[string]any{"models": l})
+		case r.URL.Path == "/api/ps" && m.PsStatus != 0:
+			w.WriteHeader(m.PsStatus)
+			writeJSON(w, map[string]any{"error": "rate limit"})
 		case r.URL.Path == "/api/ps":
 			l := []any{}
 			for n := range m.Loaded {

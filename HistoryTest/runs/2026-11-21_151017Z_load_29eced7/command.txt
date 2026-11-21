@@ -1,0 +1,1 @@
+bash scripts/load-soak.sh --lang go --real-model qwen2.5-coder:7b --duration 300 --concurrency 2 --rate 0.5 --window 60 --sample 30 -- --allow-status 429,503 --max-error-rate 0.02

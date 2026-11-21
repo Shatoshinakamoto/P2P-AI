@@ -15,8 +15,12 @@ EMBED_IDLE_S = 120  # NODE-SPEC 3.2 "Embeddings": longest an embed request may g
 #: STATUS_STALE_S old, and for STATUS_RETRY_S after a timeout that answer is used without asking the backend again (so
 #: one job's policy check, which reads both, never waits more than one timeout). The first real-model load runs of
 #: 2026-11-17 saw heartbeats come about 20 s late while a model was busy, and the gateway then failed the node's jobs
-#: (busy keep-alive). Module values so tests can shorten them.
+#: (busy keep-alive). STATUS_COLD_TIMEOUT_S bounds a read when no usable cached answer exists (first read, or the
+#: cache is older than STATUS_STALE_S): cutting that read short would leave the node with nothing. The PC re-run of
+#: 2026-11-21 showed it: Ollama with 54 installed models took about 2.3 s for every /api/tags, no read ever finished,
+#: and the node never loaded or advertised a model. Module values so tests can shorten them.
 STATUS_TIMEOUT_S = 2
+STATUS_COLD_TIMEOUT_S = 30
 STATUS_STALE_S = 60
 STATUS_RETRY_S = 2
 
@@ -73,6 +77,9 @@ class OllamaClient:
         # SECURITY: status reads (tags, ps) get STATUS_TIMEOUT_S, so a slow backend cannot hold up the heartbeat or a
         # job acknowledgement (CWE-400). Same address policy and breaker.
         self.qc = Http(base_url, timeout=STATUS_TIMEOUT_S, addr_policy=allow_remote, breaker=b)
+        # SECURITY: a status read with no cached answer to fall back on gets STATUS_COLD_TIMEOUT_S, still bounded
+        # (CWE-400); it only applies while the node has no reading at all.
+        self.qcold = Http(base_url, timeout=STATUS_COLD_TIMEOUT_S, addr_policy=allow_remote, breaker=b)
         self._status_lock = threading.Lock()
         self._status = {}  # path -> (monotonic time, decoded answer) of the last good read
         self._status_timeout_at = {}  # path -> monotonic time of the last read that timed out
@@ -83,6 +90,9 @@ class OllamaClient:
 
     def _status_read(self, path):
         """GET ``path`` (``/api/tags`` or ``/api/ps``) within STATUS_TIMEOUT_S and remember the answer.
+
+        While no usable answer is cached the read gets STATUS_COLD_TIMEOUT_S instead, since there is nothing to fall
+        back on.
 
         On a read timeout the last good answer is returned when it is at most STATUS_STALE_S old, and for STATUS_RETRY_S
         after that timeout the same answer is returned without a new read; any other error (backend down, breaker
@@ -98,7 +108,7 @@ class OllamaClient:
         if fresh_enough and timed_out is not None and now - timed_out < STATUS_RETRY_S and not self.breaker.is_open():
             return hit[1]  # the backend was too slow a moment ago: do not wait for it again yet
         try:
-            r = self.qc.json("GET", path)
+            r = (self.qc if fresh_enough else self.qcold).json("GET", path)
         except (TimeoutError, socket.timeout):  # the same class since Python 3.10
             with self._status_lock:
                 self._status_timeout_at[path] = time.monotonic()
