@@ -1,3 +1,12 @@
+## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494
+- **Severity:** not scored; test-only images, never shipped, KEV no
+- **Affected:** `deploy/Dockerfile.punch-test`, `deploy/Dockerfile.netem`, `scripts/check-dockerfile-pins.py`
+- **What changed:** both test images install exact Alpine 3.24 package versions from a digest-pinned base; netem moved from an unpinned Ubuntu `apt-get` to Alpine `iproute2-tc=7.0.0-r0`. The pin check no longer reads `HistoryTest/`, which holds archived inputs that are never built.
+- **Why it is secure now:** every Dockerfile the repository builds is pinned again (SLSA, NIST SP 800-218 PS.3, NIST CM-2, CIS Docker 4.2/4.7); a replaced Alpine package makes the build fail instead of silently floating. Package versions were read from the Alpine v3.24 APKINDEX on 2026-11-21; the miniupnpd advisory check from 2026-11-17 (`docs/features/reach-portmap.md`) still applies to 2.3.10-r0.
+- **Verification:** pin check 0 violations and 12 unit tests passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)); both images built on the PC ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
 ## 2026-11-21 — Notices script: the app's own stand-in packages are project code
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-22 kept closed)

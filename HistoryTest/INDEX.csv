@@ -1271,6 +1271,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_180949Z_tandemforge-bench_762056e,2026-11-21T18:09:49Z,tandemforge-bench,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge engine benchmarks (R5), cloud container"
 2026-11-21_181137Z_tandemforge-static_762056e,2026-11-21T18:11:37Z,tandemforge-static,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,3,0,0,TandemForge static checks for R3 and R5
 2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_182414Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:14Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,cloud container,pass,,,,Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images
+2026-11-21_182428Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:28Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,user PC (Windows),pass,3,0,,PC build of the pinned netem and punch-test images
 2026-11-21_184631Z_tandemforge-python_d8bfb69,2026-11-21T18:46:31Z,tandemforge-python,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R4 missions-at-once limit
 2026-11-21_184855Z_tandemforge-smoke_d8bfb69,2026-11-21T18:48:55Z,tandemforge-smoke,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke after R4
 2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69,2026-11-21T18:49:36Z,tandemforge-slots-ui,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,6,0,0,R4 missions-at-once control click-through and WCAG scan

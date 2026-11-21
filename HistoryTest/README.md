@@ -159,6 +159,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 18:49:36 | tandemforge-slots-ui | `d8bfb69` | pass | [R4 missions-at-once control click-through and WCAG scan](runs/2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69/RUN.md) |
 | 2026-11-21 18:48:55 | tandemforge-smoke | `d8bfb69` | pass | [TandemForge browser smoke after R4](runs/2026-11-21_184855Z_tandemforge-smoke_d8bfb69/RUN.md) |
 | 2026-11-21 18:46:31 | tandemforge-python | `d8bfb69` | pass | [TandemForge Python suite with R4 missions-at-once limit](runs/2026-11-21_184631Z_tandemforge-python_d8bfb69/RUN.md) |
+| 2026-11-21 18:24:28 | dockerfile-pins | `fdd0b28` | pass | [PC build of the pinned netem and punch-test images](runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md) |
+| 2026-11-21 18:24:14 | dockerfile-pins | `fdd0b28` | pass | [Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images](runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md) |
 | 2026-11-21 18:16:38 | nodes | `0793bb1` | pass | [Node suites after merging main into #610 (activity list + master gate)](runs/2026-11-21_181638Z_nodes_0793bb1/RUN.md) |
 | 2026-11-21 18:11:37 | tandemforge-static | `762056e` | pass | [TandemForge static checks for R3 and R5](runs/2026-11-21_181137Z_tandemforge-static_762056e/RUN.md) |
 | 2026-11-21 18:09:49 | tandemforge-bench | `762056e` | pass | [TandemForge engine benchmarks (R5), cloud container](runs/2026-11-21_180949Z_tandemforge-bench_762056e/RUN.md) |

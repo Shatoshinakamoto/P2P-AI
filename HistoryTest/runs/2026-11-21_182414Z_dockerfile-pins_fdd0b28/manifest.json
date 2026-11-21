@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bec1285eb764e53a9566f92195ed4781d60b8df74d26251841d939857b55f670",
+   "size": 1727
+  },
+  "command.txt": {
+   "sha256": "de9e60a10ca7ba044d6957e448ba6de8f6df1ffdc1a65120cde436d011d6abcd",
+   "size": 222
+  },
+  "environment.md": {
+   "sha256": "c5a75f1d5090a14227eb0af3d690583d816f3a0b7d5de2b54be9461fb8233980",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "966c72786265a4c208bb4bd7e9887675a714dea39539bc337f7e732ac6ce2767",
+   "size": 110
+  },
+  "results/summary.txt": {
+   "sha256": "7bc5db6ee6ecba56035f691dfac00e50bb0c25715c313398b0fce44738e51090",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "381bb1a74ffe4c92beec8a7c6f0dcedf088e693e9463f07cbd458f1d07631393",
+  "run_id": "2026-11-21_170021Z_node-cpp_46e91a7"
+ },
+ "run": {
+  "area": "dockerfile-pins",
+  "branch_or_pr": "claude/project-thread-0kt5oi",
+  "collected_utc": "",
+  "commit": "fdd0b28bbe1984506ab24615eb498bb40543d483",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:24:14Z",
+  "dirty": true,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_182414Z_dockerfile-pins_fdd0b28",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Housekeeper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

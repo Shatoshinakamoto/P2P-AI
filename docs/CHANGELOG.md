@@ -1,3 +1,17 @@
+## 2026-11-21 - Dockerfile pin check green on main again
+
+### Fixed
+- `scripts/check-dockerfile-pins.py` skips `HistoryTest/`: its archived test inputs (old stand-in Dockerfiles) are a development record that is never built, and append-only, so the check failed on main on files nobody may change.
+- `deploy/Dockerfile.punch-test` (TEST ONLY): the seven Alpine packages are installed at exact versions (D3).
+- `deploy/Dockerfile.netem` (TEST ONLY, `scripts/load-soak.sh --chaos delay`): now Alpine 3.24 (pinned by digest) with `iproute2-tc=7.0.0-r0`, instead of an unpinned `apt-get install iproute2` on Ubuntu (D2). load-soak.sh builds it from stdin with no context, so the bind-mounted APT snapshot installer can't be used there.
+
+### Docs
+- `docs/files/os-package-pinning.md`: table of the pinned Alpine packages and how to update them; `docs/commands/check-dockerfile-pins.md`: HistoryTest is skipped.
+
+### Tests
+- Pin check 38 Dockerfiles, 0 violations; its unit tests 12 passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)).
+- Both images build on the PC and `tc -V` reports iproute2 7.0.0 ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
 ## 2026-11-21 - Notices script treats the app's own stand-in packages as project code
 
 ### Changed
