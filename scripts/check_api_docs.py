@@ -120,8 +120,10 @@ SERVICES: list[Service] = [
             SubRule("P2P-AI-Gateways/Go/internal/gateway/missions_api.go", r'sub == "(/[a-z/]+)"', "/v1/missions/{}"),
             SubRule("P2P-AI-Gateways/Go/internal/gateway/missions_api.go", r'case "(/[a-z]+)":', "/v1/missions/{}"),
         ],
-        # The gateway calls these on other services: Ollama (pull/delete in direct mode) and discovery directories.
-        client_only=["/api/delete", "/v1/adverts"],
+        # The gateway calls these on other services: Ollama (pull/delete in direct mode), discovery directories, an
+        # OTLP collector when tracing is on (tracing.go builds <endpoint>/v1/traces) and the account service when a
+        # hub carries accounts (federation_hub_accounts.go PUTs /v1/hub/audiences). It serves none of them.
+        client_only=["/api/delete", "/v1/adverts", "/v1/traces", "/v1/hub/audiences"],
         not_served=["/v1/projects/{}/experimental/{}/accept", "/v1/projects/{}/experimental/{}/dismiss",
                     "/v1/projects/{}/experimental/{}/snooze"],
     ),
@@ -169,8 +171,9 @@ SERVICES: list[Service] = [
             "P2P-AI-Nodes/CPP/src/*.cpp",
         ],
         exclude=["*_test.go", "test_*", "*.test.ts"],
-        # Nodes in discovery mode read adverts from directories (a client call; the directory serves it).
-        client_only=["/v1/adverts"],
+        # Nodes in discovery mode read adverts from directories, and the Python node's punch dialer asks a rendezvous
+        # service for an answer (reach_quic.py POSTs /v1/reach/connect). Both are client calls; nodes serve neither.
+        client_only=["/v1/adverts", "/v1/reach/connect"],
     ),
     Service(
         name="deploy-services",

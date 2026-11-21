@@ -5208,36 +5208,39 @@ at the end ([Scan record](docs/MASTER-TODO.md#scan-record)).
 Legend: `[x]` done, with the evidence named · `[~]` partly done · `[ ]` open. An item is `[x]` only when code exists, a
 test covers it and the test was run on a named machine (the NEXT_TODO truth rule).
 
-### Where we are (2026-11-12)
+### Where we are (2026-11-21)
 
-- `main` is at 1e01729e (PR #353). It is not release ready: see [production-readiness.md](docs/production-readiness.md) for the checklist and the known blockers.
-- GitHub Actions has been off since 2026-11-02 (minutes used up). Every test runs by hand, in a cloud container or on the maintainer's Windows PC, following [manual-test-procedure.md](docs/manual-test-procedure.md). Every run is archived in [HistoryTest](HistoryTest/README.md): 199 runs up to 2026-11-12 06:07 UTC, 43 of them on the PC.
-- Built since 2026-11-08 and tested mostly in the cloud container: the sandbox runner and dev-core, dev-systems, dev-data and dev-web images for Debian 12, UBI 9 and Ubuntu 26.04; workspaces, agent runs and the toolkits; experimental Autopilot and Auto Improve; idle-time self-training in all five nodes; federation and the experience store; web fetch through a volunteer's egress proxy; signed release archives; the Windows installer and a Linux package for the node.
-- Enterprise-release work on 2026-11-12 (merged the same day as PRs #362, #363 and #364):
-  - a load test and a one-hour soak on the PC ([commands/load-test.md](docs/commands/load-test.md)). The first load run found that the Go gateway quarantined full nodes, so a loaded model answered 503 for 30 s at a time; it is fixed and the re-run passes;
-  - SAST in CI (Bandit, gosec, Semgrep) with a reviewed baseline ([commands/sast-gate.md](docs/commands/sast-gate.md)), with two fixes it found;
-  - the `setup.ps1` start on Windows against a TLS gateway on the same PC ([testing/setup-ps1-pc-check-plan.md](docs/testing/setup-ps1-pc-check-plan.md)).
-- Still open and needing the maintainer: rotating the dev secrets from the root `.env` (commit 3a6d2fd), CI minutes or a self-hosted runner, a Linux host with a GPU, two or more public machines (two-host TLS stages 2 and 3, live discovery), a Mac for the macOS installer, the first signed release to GHCR.
+- `main` is at 29eced74 (PR #601). It is **not release ready**: see [production-readiness.md](docs/production-readiness.md). Releases are
+  paused by the maintainer (2026-11-21) until every feature is finished and tested; the v0.1.0 desktop app and IDE drafts
+  (2026-11-18) stay as they are.
+- GitHub Actions is still off (minutes used up since 2026-11-02). Checks run by hand in a cloud container or on the
+  maintainer's Windows PC, and since 2026-11-18 automatically on the PC through `scripts/local_ci.py`
+  ([features/local-ci.md](docs/features/local-ci.md)); all three repositories were green there on 2026-11-18. Every run is in
+  [HistoryTest](HistoryTest/README.md): 1,219 runs up to 2026-11-18 (995 pass, 64 partial, 125 fail, 35 invalid), 373 of
+  them on the PC.
+- Built between 2026-11-12 and 2026-11-21, each with its own design record in [DECISIONS.md](docs/DECISIONS.md): one volunteer
+  Docker setup and one Tauri desktop app (ADR-025, ADR-027), NAT traversal without port forwarding (ADR-026), TandemForge
+  as a node and as a client (ADR-028), the agentic IDE in its own repository (ADR-029), universal accounts A1 to A2b
+  (ADR-030), the Go gateway as the only gateway (ADR-031), opt-in request tracing, GPU backends for sharded inference, and
+  the master gateway (ADR-032, in progress on PR #604). Their open items are in [section 15](docs/MASTER-TODO.md#15-work-from-adr-025-to-adr-032).
+- The dev secrets from commit 3a6d2fd were rotated on the maintainer's PC on 2026-11-17.
+- Still open and needing the maintainer: a 24 h soak that is not cut short (the 2026-11-17 attempt stopped at 14 h 43 min on
+  a Windows Update restart and is recorded `invalid`), a Linux host and a second machine (two-host TLS, two-machine
+  sharded inference), a Mac, real AMD/Intel/Apple GPU runs, and later the first signed release to GHCR.
+- The ranked plan for finishing the roadmap (2026-11-21) starts with this refresh, then node parity across the five node
+  languages (section 5), then the missing end-to-end tests (sections 2 and 13).
 
-### Who is working on what (2026-11-08)
+### Who is working on what (2026-11-21)
 
-The open items are split into parallel work streams, one per section, so two streams never change the same thing. Each
-stream opens its own small pull requests and ticks its items here when they merge.
+Work runs in parallel project threads, one per topic, so two threads never change the same thing. Each opens its own
+small pull requests and ticks its items here when they merge.
 
-| Sections | Work stream |
+| Topic | Work stream |
 |---|---|
-| 1 | Peer-node setup for compute suppliers (public gateway node port over TLS, two-host test, replicas) |
-| 2 and 10 | Production readiness: test gates, the Docker test runs on the maintainer's PC, sharded inference |
-| 3 (API routes, model catalog) | Gateway API routes |
-| 3 (Prometheus metrics in the Python, TypeScript and Rust gateways), 3 and 5 (GUIs), 11, 12, 13, 14 | This to-do list: the items no other stream covers |
-| 4 | File uploads, workspaces and MCP |
-| 5 | Node hardening |
-| 6 | Model scheduling and provisioning |
-| 7 | Web app security |
-| 8 and 9 | Signed production releases, operations |
-
-Big items that need their own stream once they start: the gateway admin GUI (section 3), the node GUI and tray app
-(section 5), and platform phases 2 to 7 (section 11).
+| Sections 2, 5 and 13 (status refresh, node parity, end-to-end tests) | Roadmap thread ("Finish the P2P-AI roadmap") |
+| Master gateway and P2P-AI-Stuns (ADR-032, PR #604, P2P-AI-Private) | Master gateway thread |
+| Busy-node heartbeat with real models (PR #605) | Heartbeat thread |
+| Release builds (PR #603), 24 h soak (PR #602) | Release and soak threads (releases paused) |
 
 ### 1. Gateway ↔ node connection and the container layout (maintainer goal, 2026-11-07)
 
@@ -5412,9 +5415,9 @@ Phases are in [platform-roadmap.md](docs/platform-roadmap.md) section 8:
 
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
 - [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](docs/features/peer-capabilities.md)).
-- [ ] Phase 2 follow-ups: ~~probe jobs~~ (done for sandbox runners 2026-11-08, [features/probe-jobs.md](docs/features/probe-jobs.md)); ~~signed image manifests that raise a record above `probed`~~ (gateway side built 2026-11-10, level `manifest`, [features/toolchain-manifests.md](docs/features/toolchain-manifests.md); `release.py manifest` built 2026-11-10; the digest from the setup scripts and the PC check with a real cosign are open); ~~a `/v1/models` filter by requirements~~ (done in the Go gateway, `GET /v1/models?requirements=`); records in the Python, TypeScript and Rust gateways.
+- [ ] Phase 2 follow-ups: ~~probe jobs~~ (done for sandbox runners 2026-11-08, [features/probe-jobs.md](docs/features/probe-jobs.md)); ~~signed image manifests that raise a record above `probed`~~ (gateway side built 2026-11-10, level `manifest`, [features/toolchain-manifests.md](docs/features/toolchain-manifests.md); `release.py manifest` built 2026-11-10; the digest from the setup scripts and the PC check with a real cosign are open); ~~a `/v1/models` filter by requirements~~ (done in the Go gateway, `GET /v1/models?requirements=`); ~~records in the Python, TypeScript and Rust gateways~~ (moot: those gateways were removed, ADR-031).
 - [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](docs/features/sandbox-runner.md)).
-- [ ] Phase 3 follow-ups: ~~a download button in the web app~~ (done 2026-11-10, [features/web-results.md](docs/features/web-results.md)); ~~`run_job` in the Python, TypeScript, Rust and C++ nodes~~ (done 2026-11-11, with inputs by reference in every node 2026-11-12) and `/v1/runs` in their gateways; ~~cancelling a run~~ (done 2026-11-08: `cancel_run`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#cancel)); ~~the sandbox service in `deploy/peer-node/compose.yml`~~ (done 2026-11-08: profile `sandbox`, `setup.sh --sandbox`) and ~~the root `docker-compose.yml`~~ (done 2026-11-12: profile `sandbox`, [configuration/docker-compose.md](docs/configuration/docker-compose.md)); ~~run inputs by reference~~ (done 2026-11-08: the caller's own records, [features/sandbox-runner.md](docs/features/sandbox-runner.md#inputs-by-reference)), ~~project files as inputs~~ (done 2026-11-10: `{project_id, path}`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#files-of-a-project)); ~~a separate UID per job (or gVisor) so a job cannot touch the runner~~ (done 2026-11-12 another way: Landlock job confinement, writes only inside the job's workspace with no capability needed, `P2P_SANDBOX_CONFINE`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#job-confinement); `/dev/shm` emptied after each job since 2026-11-12; open: a PC check that Docker Desktop's kernel has Landlock).
+- [ ] Phase 3 follow-ups: ~~a download button in the web app~~ (done 2026-11-10, [features/web-results.md](docs/features/web-results.md)); ~~`run_job` in the Python, TypeScript, Rust and C++ nodes~~ (done 2026-11-11, with inputs by reference in every node 2026-11-12) and ~~`/v1/runs` in their gateways~~ (moot: removed, ADR-031); ~~cancelling a run~~ (done 2026-11-08: `cancel_run`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#cancel)); ~~the sandbox service in `deploy/peer-node/compose.yml`~~ (done 2026-11-08: profile `sandbox`, `setup.sh --sandbox`) and ~~the root `docker-compose.yml`~~ (done 2026-11-12: profile `sandbox`, [configuration/docker-compose.md](docs/configuration/docker-compose.md)); ~~run inputs by reference~~ (done 2026-11-08: the caller's own records, [features/sandbox-runner.md](docs/features/sandbox-runner.md#inputs-by-reference)), ~~project files as inputs~~ (done 2026-11-10: `{project_id, path}`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#files-of-a-project)); ~~a separate UID per job (or gVisor) so a job cannot touch the runner~~ (done 2026-11-12 another way: Landlock job confinement, writes only inside the job's workspace with no capability needed, `P2P_SANDBOX_CONFINE`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#job-confinement); `/dev/shm` emptied after each job since 2026-11-12; open: a PC check that Docker Desktop's kernel has Landlock).
 - [~] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures. `dev-core` images for Debian 12 and UBI 9 written 2026-11-08 and added to the release images ([features/dev-images.md](docs/features/dev-images.md)); toolchain probe jobs built 2026-11-08 ([features/probe-jobs.md](docs/features/probe-jobs.md)); both built unmodified and tested on the maintainer's PC 2026-11-09 (sandbox smoke 48/48 each, docker-p2p python and go 233/0); signed toolchain manifests: built 2026-11-10 with the `release.py manifest` step ([features/toolchain-manifests.md](docs/features/toolchain-manifests.md)), the PC check with a real cosign is open; still to do: the `dev-web`, `dev-systems` and `dev-data` presets.
 - [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](docs/files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](docs/features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](docs/features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Models call sandbox-kind tools in agent runs (2026-11-10) and, since 2026-11-17, in MCP exec sessions (`GATEWAY_MCP_EXEC`, `?access=exec`, per-call approvals through `/v1/projects/{id}/mcp/approvals`; [features/remote-mcp-endpoint.md](docs/features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)). `run_tests` already gives the structured test report and `diagnostics` the lint/type checks. Still to do: `rerun_failures`, `format_check`, and `git_commit` (needs a design: sandbox jobs run on a snapshot that is thrown away, so a commit made there never reaches the copy; the project version made by the delta is today's commit).
 - [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](docs/features/release-products.md)). Done since: `setup.sh`/`setup.ps1` read `RELEASE-IMAGES.env` and the peer-node archive lists the sandbox runner images (#336), the peer-gateway archive lists the web app images (#337), the Linux node package (2026-11-12). Open: the first macOS build and install on a real Mac (scripts written 2026-11-12).
@@ -5455,6 +5458,22 @@ Found in the scan. Each one states something the code no longer matches:
 - [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `P2P-AI-Web/TypeScript/package.json`, 2026-11-08).
 - [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.
 - [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
+- [x] "Where we are", "Who is working on what", [production-readiness.md](docs/production-readiness.md), `STATUS.md` and the API pages: brought up to 2026-11-21 (main 29eced74); the 13 routes `scripts/check_api_docs.py` reported as missing are documented (the four `/v1/reach/*` rendezvous routes) or marked as client calls (`/v1/traces`, `/v1/hub/audiences`, the Python dialer's `/v1/reach/connect`).
+- [ ] `NEXT_TODO.md` gates G0-G9 and `docs/REQUIREMENTS_TRACEABILITY.md`: still describe the four gateways and NodeBridge in places; rewrite their status lines for the Go-only gateway (ADR-031).
+
+### 15. Work from ADR-025 to ADR-032
+
+Open items of the design records written after this list was first made. Each design page holds the detail.
+
+- [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](docs/restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other four nodes' activity and file history (NODE-SPEC 9.1, 9.2), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
+- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1 and the Python dialer. Open: IPv6 direct path, 4b TCP mapping of the node port, 5b per-link Connectivity stats and reach settings, portmap in the Python dialer, TURN and mDNS, the native agent.
+- [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
+- [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
+- [~] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). Open: A3 apps sign in (IDE first), one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub.
+- [x] Go gateway only (ADR-031, PR #559).
+- [~] Master gateway (ADR-032, design page on PR #604): phases 1 and 2 on PR #604, phase 3 in P2P-AI-Private; owned by the master gateway thread.
+- [~] Request tracing ([features/request-tracing.md](docs/features/request-tracing.md), PR #563). Open: the website sending `traceparent`, federation members, the viewer's `max_traces`.
+- [~] Sharded inference on GPUs (PR #569, #589). Open: the two-machine run (S2) with a real Qwen3 30B MoE.
 
 ### Verification protocol (manual while Actions minutes are unavailable)
 
@@ -5965,7 +5984,7 @@ Tracks that run beside the phases (details and sources in [MASTER-TODO.md](docs/
 
 Passing tests is not the same as a deployable public service. Current state: **not production ready**. The gaps that block a public launch are listed under [Known blockers](docs/production-readiness.md#known-blockers).
 
-Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the load test, SAST and the PC setup check named below. Since 2026-11-02 **GitHub Actions has been off** (minutes used up): every test listed here ran by hand in a cloud container or on the maintainer's Windows PC, and each run is archived in [HistoryTest](HistoryTest/README.md).
+Last reviewed 2026-11-21, against `main` at 29eced74. Releases are paused by the maintainer (2026-11-21) until every feature is finished and tested. Since 2026-11-02 **GitHub Actions has been off** (minutes used up): every test listed here ran by hand in a cloud container or on the maintainer's Windows PC, and each run is archived in [HistoryTest](HistoryTest/README.md).
 
 ### Evidence
 
@@ -5978,7 +5997,8 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
   - `build-images` (publishes to GHCR from `main`).
 
   While it is off, [manual-test-procedure.md](docs/manual-test-procedure.md) maps every job to the command that replaces it.
-- **Test history:** 199 runs archived up to 2026-11-12 06:07 UTC (175 pass, 17 partial, 6 fail, 1 invalid); 156 in a cloud Linux container, 43 on the maintainer's Windows PC. The runs added later on 2026-11-12 are linked below.
+- **Test history:** 1,219 runs archived up to 2026-11-18 (995 pass, 64 partial, 125 fail, 35 invalid); 373 of them on the maintainer's Windows PC, the rest in cloud Linux containers.
+- **Local CI on the PC** (since 2026-11-18, [features/local-ci.md](docs/features/local-ci.md)): `scripts/local_ci.py` runs the old CI checks for all three repositories on the maintainer's PC and posts commit statuses; all three were green on 2026-11-18.
 - **Unit and integration tests:** all 4 gateways, all 5 nodes, the C++ runtime, the web app. Reproduce with `scripts/test-all.sh` or `scripts\test-all.ps1`.
 - **Load test** (2026-11-12, Windows PC, Docker Desktop, [commands/load-test.md](docs/commands/load-test.md)): the first run found that full nodes were quarantined under load (90 % errors). After the fix the same load passes with 0 errors and clean 503 load shedding. A one-hour soak at 1.5 requests a second answered 5,400 of 5,400 with p95 under 1 s in every 5-minute window and no memory growth.
 - **Windows node setup** (2026-11-12, [commands/setup-ps1-pc-check.md](docs/commands/setup-ps1-pc-check.md)): `setup.ps1` in PowerShell 5.1 and 7 against a TLS gateway on the same PC, 65 of 65, single node and three OSes with the host Ollama. It found and fixed two faults (a node advertising the owner's own host models; multi-OS with the host Ollama refused by Compose).
@@ -5990,26 +6010,26 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 | Area | Required before public launch | State |
 |---|---|---|
 | Build | All components compile in CI on clean machines | 🟡 they did on 2026-11-02, the last CI run. Since then builds are checked by hand (cloud container and Windows PC). |
-| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12); chaos runs (node crash, backend crash, gateway restart) with Go nodes, each recovered (2026-11-14); backend-crash runs with every node language after the backend breaker, worst request 3.4 to 4.4 s, and 1.4 to 2.4 s with the integration stack's DNS bound; a network partition of a node, given up on in about 6 s, and a slow, lossy link to a node (2026-11-15). Missing: a 24 h soak, any test across two machines or a WAN. |
-| AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles, MFA | 🟡 **Web:** Argon2id (PBKDF2 for FIPS, scrypt fallback), opaque HttpOnly sessions, CSRF, roles in the database, TOTP two-factor with recovery codes and `MFA_REQUIRE_ADMIN`, per-user gateway keys (2026-11-08). **Gateways:** hash-only API keys, owner-only atomic key store. Missing: the web app still holds the gateway admin key to issue user keys (a role limited to user keys is a `TODO(security)`). |
+| Tests | Unit, integration, e2e, load, soak, 2-machine distributed test | 🟡 unit and integration tests for every component; Docker stack suites; a load test and a one-hour soak on one PC (2026-11-12); chaos runs (node crash, backend crash, gateway restart) with Go nodes, each recovered (2026-11-14); backend-crash runs with every node language after the backend breaker, worst request 3.4 to 4.4 s, and 1.4 to 2.4 s with the integration stack's DNS bound; a network partition of a node, given up on in about 6 s, and a slow, lossy link to a node (2026-11-15). Real-model load runs found busy nodes taken for gone (fixed by PR #592; the follow-up for slow model lists is PR #605). The 24 h soak of 2026-11-17 stopped at 14 h 43 min on a Windows Update restart and is recorded `invalid` (PR #602). Missing: a full 24 h soak, any test across two machines or a WAN. |
+| AuthN/Z | Strong password hashing, server-side sessions, API keys, real roles, MFA | 🟡 **Web:** Argon2id (PBKDF2 for FIPS, scrypt fallback), opaque HttpOnly sessions, CSRF, roles in the database, TOTP two-factor with recovery codes and `MFA_REQUIRE_ADMIN`, per-user gateway keys (2026-11-08). **Gateways:** hash-only API keys, owner-only atomic key store. **Universal accounts** (ADR-030): account service with PBKDF2, TOTP, passkeys, PKCE and 5-minute per-gateway tokens; gateways and hubs accept them when opted in (PRs #565, #570, #582, #595). Missing: the apps signing in through it (A3). |
 | Limits | Fail-closed rate limits, caps, per-IP flood control, graceful overload | 🟡 per-key and per-IP rate limits, lockout, monthly and concurrency caps in every gateway; the Go gateway shares them across replicas through Redis. Since 2026-11-12 a full node is failed over, not quarantined, and an overloaded model answers 503 with `Retry-After`. The gateway does not yet know a node's own job and rate limits. |
 | Transport | TLS on gateway, mTLS control plane, TLS pin | 🟡 native TLS (1.2 minimum) in all 4 gateways; CA files and pins in the nodes, and mTLS and a pin in the Rust node (2026-11-08). The C++ node uses plain HTTP on Windows (use a TLS sidecar). No run with real certificates over a WAN. |
-| Enrolment | Signed registration + version negotiation | 🟡 enrollment token, Ed25519 identity proof and signed commands; admin approval with approved limits (Go gateway). The Python, TypeScript and Rust gateways still rely on NodeBridge. No protocol version negotiation; hardware claims are not attested. |
-| Inference | Real backend, sharded 4th cluster | 🟡 inference is delegated to Ollama (on Windows the AMD GPU through the host Ollama and `ollama-guard`). Sharded inference: signed plans and head/tail binaries exist, not routed, no GPU backend, never run on two machines. |
+| Enrolment | Signed registration + version negotiation | 🟡 enrollment token, Ed25519 identity proof and signed commands; admin approval with approved limits (Go gateway). The Go gateway is the only gateway since 2026-11-17 (ADR-031; NodeBridge removed). No protocol version negotiation; hardware claims are not attested. |
+| Inference | Real backend, sharded 4th cluster | 🟡 inference is delegated to Ollama (on Windows the AMD GPU through the host Ollama and `ollama-guard`). Sharded inference: signed plans and head/tail binaries exist with one GPU device per stage through ggml (PR #569; Vulkan run only on a software driver, real GPUs, ROCm and CUDA pending) and Qwen3 MoE stages (PR #589); not routed, never run on two machines. |
 | API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented in all 4 gateways. The Go gateway also serves `/v1/embeddings`, `/api/show`, `/api/ps`, `/api/embed*` and an admin `/api/pull` (2026-11-08); attached nodes of all five languages answer embeddings since 2026-11-12 (`embed`, NODE-SPEC 3.2); and `/api/show` on attached nodes, not yet. |
-| Ops | Metrics, tracing, structured logs, health, backups | 🟡 health everywhere; Prometheus metrics in all 4 gateways; structured logs with request ids in all 4 gateways (Go 2026-11-08, Python 2026-11-10, TypeScript and Rust 2026-11-11); scripted, checksummed backups. Missing: tracing, structured logs in the nodes and the web app, encryption of stored backups, tested runbooks. |
-| Supply chain | SBOM, pinned deps, vulnerability scans, SAST, LICENSE | 🟡 Apache-2.0; lockfiles; CycloneDX SBOM; dependency audits; gitleaks; trivy; Actions pinned by SHA; images pinned by digest; hash-locked Python in images; cosign signing built (no release published yet); SAST job with a reviewed baseline (2026-11-12). Missing: a signed release in a registry, SLSA provenance, cosign verification of scanner downloads. Per-dependency licence review done 2026-11-17 ([files/dependency-licences.md](docs/files/dependency-licences.md)). |
+| Ops | Metrics, tracing, structured logs, health, backups | 🟡 health everywhere; Prometheus metrics in all 4 gateways; structured logs with request ids in all 4 gateways (Go 2026-11-08, Python 2026-11-10, TypeScript and Rust 2026-11-11); scripted, checksummed backups. Opt-in OpenTelemetry tracing in the Go gateway with a Jaeger viewer (PR #563). Missing: tracing from the website and federation members, structured logs in the nodes and the web app, encryption of stored backups, tested runbooks. |
+| Supply chain | SBOM, pinned deps, vulnerability scans, SAST, LICENSE | 🟡 Apache-2.0; lockfiles; CycloneDX SBOM; dependency audits; gitleaks; trivy; Actions pinned by SHA; images pinned by digest; hash-locked Python in images; cosign signing built and used for the v0.1.0 desktop app and IDE drafts (2026-11-18, not published); SAST job with a reviewed baseline (2026-11-12). Missing: a signed release in a registry, SLSA provenance, cosign verification of scanner downloads. Per-dependency licence review done 2026-11-17 ([files/dependency-licences.md](docs/files/dependency-licences.md)). |
 | Containers | Compose stack verified | 🟡 Windows 11 / Docker Desktop: every node image, the negative, restart and load suites. Cloud container (Linux Docker Engine inside a sandbox): the stacks and stage 1 of the two-host TLS test. Not yet on a dedicated Linux host. Containers run non-root with no capabilities; the gateway has a read-only root filesystem. |
-| Docs | Tutorials, API, build, security | ✅ the docs set, maintained per change, with CHANGELOG, SECURITY-LOG and HistoryTest. A developer API reference for every route ([docs/api/](docs/api/README.md)) is checked against the source by `scripts/check_api_docs.py` (2026-11-12). Weak spot: the root files `STATUS.md` and `NEXT_TODO.md` are out of date (the stale `FINAL_SUMMARY.md` was removed on 2026-11-12). |
+| Docs | Tutorials, API, build, security | ✅ the docs set, maintained per change, with CHANGELOG, SECURITY-LOG and HistoryTest. A developer API reference for every route ([docs/api/](docs/api/README.md)) is checked against the source by `scripts/check_api_docs.py` (2026-11-12). Weak spot: `NEXT_TODO.md` and `REQUIREMENTS_TRACEABILITY.md` still name the removed gateways in places. |
 
 ### Known blockers
 
-- **CI is off** (no Actions minutes since 2026-11-02). Every result is a manual run; buy minutes or add a self-hosted runner.
-- **Secrets in git history:** dev secrets committed in the root `.env` (commit 3a6d2fd) must be rotated; the file is untracked since 2026-11-07 but stays in history.
+- **CI on GitHub is off** (no Actions minutes since 2026-11-02). Local CI on the maintainer's PC replaces it for now; it is not a clean, independent machine.
+- **Secrets in git history:** the dev secrets committed in the root `.env` (commit 3a6d2fd) were rotated on 2026-11-17; the old values stay in git history and must never be used again.
 - **No multi-machine evidence:** no two-host run over a LAN or WAN (stages 2 and 3 of [testing/two-host-tls-test-plan.md](docs/testing/two-host-tls-test-plan.md)), no live discovery with public gateways, no two-machine sharded inference.
 - **No Linux host run:** the stacks have not run on a dedicated Linux Docker Engine host, nor with GPU passthrough (AMD ROCm or NVIDIA) on Linux.
-- **Scale:** a 24 h soak, network-fault tests and gateway replicas with attached nodes (replicas phases 1 and 2) are open; tracing is missing.
-- Sharded inference is not in the live request path, and the runtime has no GPU backend. AMD, Intel and Apple GPU detection in the runtime is tested with mocks only.
+- **Scale:** a full 24 h soak and gateway replicas with attached nodes (replicas phases 1 and 2) are open.
+- Sharded inference is not in the live request path. AMD, Intel and Apple GPU detection in the runtime is tested with mocks only.
 - The C++ node uses plain HTTP on Windows.
 - A node's hardware is a claim; there is no hardware attestation.
 - No signed release has been published to a registry, and the signing keys are files on disk, not in a KMS or HSM.
@@ -6018,6 +6038,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 Full prioritized plan: [MASTER-TODO.md](docs/MASTER-TODO.md) and [../NEXT_TODO.md](NEXT_TODO.md) (release gates G0 to G9).
 
 ### History
+- **2026-11-21:** page refreshed for `main` 29eced74: local CI on the PC, secrets rotated, Go-only gateway, universal accounts, tracing, GPU backends, the invalid 24 h soak and the release pause.
 - **2026-11-12:** page refreshed: CI marked off since 2026-11-02; blockers fixed since then removed (MFA, Argon2id, per-user web keys, metrics and structured logs in all gateways, Rust node TLS options). Load test, one-hour soak and SAST added; the load test found and fixed node quarantine under load.
 - **2026-11-07:** `main` repaired (PR #37, merged 2026-11-08 01:58 UTC). First passing real-Ollama Docker run on Windows (201/0). The Go gateway gained built-in node attachment. All open goals collected in [MASTER-TODO.md](docs/MASTER-TODO.md).
 - **2026-11-02:**
@@ -7369,6 +7390,10 @@ themselves and never trust the list. Guide: [decentralized-directory.md](docs/fe
 | `GET` | `/healthz` | none | `{ok: true}` |
 | `GET` | `/v1/adverts` | none | Every live advert as signed strings, with `ETag` (304 on `If-None-Match`) |
 | `POST` | `/v1/adverts` | the advert's own signature | Publish or refresh an advert. 409 for a replayed sequence number, 413 too large, 429 too many from one source, 507 full |
+| `POST` | `/v1/reach/register` | the gateway key's signature in the body | Rendezvous registration for a gateway behind NAT (needs `DIRECTORY_REACH_RENDEZVOUS=on` and TLS) |
+| `GET` | `/v1/reach/inbox` | Bearer poll token | Long poll for dial offers to that gateway |
+| `POST` | `/v1/reach/answer` | Bearer poll token | The gateway's signed punch answer to one of its own offers |
+| `POST` | `/v1/reach/connect` | none (answer signed by the gateway key) | A dialer asks for a gateway's punch answer. Same protocol as the Go gateway: [reach-rendezvous.md](docs/features/reach-rendezvous.md) |
 
 The advert and probe formats are shared by every language: [decentralized-protocol.md](docs/features/decentralized-protocol.md).
 
@@ -7588,6 +7613,18 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 |---|---|---|---|---|
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](docs/features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
+
+### Reach rendezvous (hole-punch signaling)
+
+HTTPS fallback beside the relays for gateways behind NAT (ADR-026 phase 3b). The same four routes are served on the
+federation hub's member port when the hub runs with the setting on, so members and nodes need one public address.
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/reach/register` | the gateway key's signature in the body | A gateway behind NAT registers for this host name; answers a 256-bit poll token | `REACH_RENDEZVOUS=on` (needs TLS); [reach-rendezvous.md](docs/features/reach-rendezvous.md) section 2.1 |
+| `GET` | `/v1/reach/inbox` | Bearer poll token | Long poll (up to 25 s) for dial offers to that gateway; 204 when none | `REACH_RENDEZVOUS=on` |
+| `POST` | `/v1/reach/answer` | Bearer poll token | The gateway's signed punch answer to one of its own offers | `REACH_RENDEZVOUS=on` |
+| `POST` | `/v1/reach/connect` | none (the answer is signed by the gateway key, the dialer checks it) | A dialer asks for a gateway's punch answer; waits up to 6 s; 30 per minute per address | `REACH_RENDEZVOUS=on` |
 
 ### Administration
 
@@ -7973,6 +8010,9 @@ The member calls the hub, the same way a node calls a gateway.
   Go gateway (`GATEWAY_FEDERATION_HUB=on`) or alone (`P2P-AI-Gateways/Go/cmd/federation-hub`).
 * **Served by:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub.go`. **Called by:** the Go gateway's member side
   (`federation_member.go`) and the decentralized gateway (`decentralized/gateway/src/federation.ts`).
+* **Reach rendezvous on this port:** with `GATEWAY_REACH_RENDEZVOUS=on` the hub port also serves the four
+  `/v1/reach/*` routes listed in [gateway.md](docs/api/gateway.md#reach-rendezvous-hole-punch-signaling), so members and nodes need one
+  public address.
 * Guides: [federation-hub.md](docs/features/federation-hub.md), [federation-member.md](docs/features/federation-member.md),
   [federation-design.md](docs/features/federation-design.md).
 
@@ -36736,6 +36776,9 @@ Third-party commands it calls (no flags from users reach them):
   Every call gets `-c core.hooksPath=<null device>` (hooks never run), `-c protocol.allow=never` plus
   https/file only, and with `use_gh_credentials` the credential helper `gh auth git-credential`.
   `clean -ffdx` deletes untracked and ignored files **in the checker's own worktree only**.
+  When a `.gitattributes` file differs from the commit checked before, the reused worktree also runs
+  `diff --quiet <prev> <sha> -- .gitattributes`, `rm -r -q --cached .` and `reset -q --hard <sha>`, so it gets the same
+  bytes as a fresh clone (Git does not rewrite unchanged files when only the attributes change).
 - `schtasks` (printed only, [docs](https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-create)):
   `/Create /TN /SC MINUTE /MO /RL LIMITED /IT /F /TR`, `/Delete /TN /F`. Do not add `/RL HIGHEST` or `/RU SYSTEM`.
 
@@ -56476,6 +56519,19 @@ Rules:
 ## P2P-AI — Project Status & Handoff Log
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
+
+### 2026-11-21 Status refresh before finishing the roadmap
+
+The maintainer asked to finish the P2P-AI roadmap in full before TandemForge and the IDE, with releases paused. The status
+pages were out of date (last reviewed 2026-11-12), so [docs/MASTER-TODO.md](docs/MASTER-TODO.md) ("Where we are", the
+work-stream table and a new section 15 for ADR-025 to ADR-032) and [docs/production-readiness.md](docs/production-readiness.md)
+now describe `main` at 29eced74. The ranked plan that follows is: node parity across the five node languages, then the
+missing end-to-end tests (tier routing live run on the Go node port, a real-browser test through the P2P route, a stack
+check against Compose).
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Every served route named in the API pages | STATIC | cloud runner | `python3 scripts/check_api_docs.py` | PASS after the fix: 372 routes, 0 missing (13 missing before; see [docs/CHANGELOG.md](docs/CHANGELOG.md)) |
 
 ### 2026-11-17 Go is the only gateway (ADR-031)
 
