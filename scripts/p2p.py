@@ -29,6 +29,8 @@ import platform
 import re
 import secrets
 import shutil
+import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1102,6 +1104,177 @@ def docker_restart(keep: bool, node_lang: str = "python", logs_dir: Path | None 
 
 
 # Most requests of each kind --latency-baseline may send (docs/commands/latency-baseline.md).
+# --- docker-p2p options: models without a download, the e2e_check stage and the browser stage ----
+
+# SECURITY: one path part of an Ollama model name (registry host, namespace, model, tag). It cannot start
+# with "." so ".." and hidden names are refused before a name becomes a path (CWE-22).
+MODEL_PART_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
+BLOB_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})")
+MAX_MANIFEST_BYTES = 1 << 20
+
+
+def default_models_dir() -> Path:
+    """Return the local Ollama models folder: ``OLLAMA_MODELS`` if set, else ``~/.ollama/models``."""
+    configured = os.environ.get("OLLAMA_MODELS", "").strip()
+    return Path(configured) if configured else Path.home() / ".ollama" / "models"
+
+
+def model_manifest_files(models_dir: Path, model: str) -> tuple[str, str, list[str]]:
+    """Find ``model`` in an Ollama models folder and list what has to be copied.
+
+    ``model`` is ``name[:tag]`` as Ollama takes it (``granite4:3b``, ``user/model:tag``,
+    ``host/ns/model:tag``). Returns ``(manifest_dir, tag, blob_files)``: the manifest's folder relative to
+    ``manifests/``, its tag (file name), and the ``sha256-<hex>`` blob files the manifest names.
+    Raises ValueError with a plain message when the model is missing or the folder looks wrong.
+
+    Security: every name part is allow-listed (no "..", no separators; CWE-22); the manifest is read with
+    a size cap (CWE-400) and must be a regular file, not a symbolic link (CWE-59); every digest must be
+    ``sha256:<64 hex>``. The blobs' contents are checked against those digests inside the copy container,
+    after the copy, so a file changed between this check and the copy is still caught (CWE-367, NIST SI-7).
+    """
+    name, _, tag = model.partition(":")
+    tag = tag or "latest"
+    parts = name.split("/")
+    if len(parts) == 1:
+        parts = ["registry.ollama.ai", "library"] + parts
+    elif len(parts) == 2:
+        parts = ["registry.ollama.ai"] + parts
+    if len(parts) != 3 or not all(MODEL_PART_RE.fullmatch(x) for x in parts + [tag]):
+        raise ValueError(f"model name {model!r} is not an Ollama name this runner can copy")
+    manifest = models_dir / "manifests" / Path(*parts) / tag
+    try:
+        info = manifest.lstat()
+    except OSError:
+        raise ValueError(f"{model} is not in {models_dir} (no manifests/{'/'.join(parts)}/{tag}); "
+                         "pull it there first or drop --no-pull") from None
+    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_MANIFEST_BYTES:
+        raise ValueError(f"the manifest of {model} is not a regular file of at most 1 MiB")
+    try:
+        data = json.loads(manifest.read_bytes())
+        digests = [data["config"]["digest"]] + [layer["digest"] for layer in data["layers"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ValueError(f"the manifest of {model} is not an Ollama manifest") from None
+    blobs = []
+    for digest in digests:
+        found = BLOB_DIGEST_RE.fullmatch(str(digest))
+        if not found:
+            raise ValueError(f"the manifest of {model} names a digest that is not sha256")
+        blob = "sha256-" + found.group(1)
+        try:
+            blob_info = (models_dir / "blobs" / blob).lstat()
+        except OSError:
+            raise ValueError(f"{model}: blob {blob} is missing from {models_dir / 'blobs'}") from None
+        if not stat.S_ISREG(blob_info.st_mode):
+            raise ValueError(f"{model}: blob {blob} is not a regular file")
+        if blob not in blobs:
+            blobs.append(blob)
+    return "/".join(parts), tag, blobs
+
+
+# The copy script run inside the throw-away copy container. Fixed text; the paths arrive as separate
+# arguments ($1, $2, then the blob names), never through a shell string built here (CWE-78).
+SEED_SCRIPT = (
+    'set -eu; dir="$1"; tag="$2"; shift 2; '
+    'mkdir -p "/dst/models/blobs" "/dst/models/manifests/$dir"; '
+    'for b in "$@"; do cp "/seed/blobs/$b" "/dst/models/blobs/$b.part"; '
+    'printf "%s  %s\\n" "${b#sha256-}" "/dst/models/blobs/$b.part" | sha256sum -c --quiet -; '
+    'mv "/dst/models/blobs/$b.part" "/dst/models/blobs/$b"; done; '
+    'cp "/seed/manifests/$dir/$tag" "/dst/models/manifests/$dir/$tag"'
+)
+
+
+def seed_model(base: list[str], env: dict, project: str, models_dir: Path, model: str) -> int:
+    """Copy ``model`` from a local Ollama models folder into this run's ``p2p-ollama`` volume (``--no-pull``).
+
+    The copy runs in a throw-away container of the very image ``p2p-ollama`` runs (no pull), with no
+    network, no capabilities, no new privileges and a read-only root; the models folder is mounted
+    read-only. Each blob is checked against its SHA-256 name before it is put in place, so a damaged or
+    changed file never reaches Ollama (NIST SI-7, CWE-494). Returns 0 on success.
+    """
+    try:
+        manifest_dir, tag, blobs = model_manifest_files(models_dir, model)
+    except ValueError as exc:
+        print("--no-pull: " + str(exc), file=sys.stderr, flush=True)
+        return 2
+    container = tool_output(base + ["ps", "-q", "p2p-ollama"], env=env, timeout=60) or ""
+    image = tool_output(["docker", "inspect", "-f", "{{.Image}}", container.strip()], env=env,
+                        timeout=60) if container.strip() else ""
+    volume = tool_output(["docker", "volume", "ls", "-q",
+                          "--filter", "label=com.docker.compose.project=" + project,
+                          "--filter", "label=com.docker.compose.volume=p2p_ollama_data"], env=env, timeout=60)
+    image, volume = (image or "").strip(), (volume or "").strip()
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", image) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", volume):
+        print("--no-pull: cannot find the run's p2p-ollama image or volume", file=sys.stderr, flush=True)
+        return 2
+    print(f"Copying {model} ({len(blobs)} files) from the local models folder instead of downloading it", flush=True)
+    code = run(["docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges:true", "--read-only",
+                "--mount", f"type=bind,src={models_dir},dst=/seed,readonly",
+                "--mount", f"type=volume,src={volume},dst=/dst",
+                "--entrypoint", "sh", image, "-c", SEED_SCRIPT, "sh", manifest_dir, tag, *blobs], env=env)
+    if code:
+        return code
+    # Load it once, as p2p-model-init does after a pull, so the first test request does not wait for it.
+    return run(base + ["exec", "-T", "p2p-ollama", "ollama", "run", model, "Reply with exactly: ready"], env=env)
+
+
+def port_open(host: str, port_number: int) -> bool:
+    """Return True when something accepts TCP connections on ``host:port_number`` (a 1 s probe)."""
+    try:
+        with socket.create_connection((host, port_number), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def browser_stage(env: dict, web_port: str, model: str, web_admin_email: str, web_admin_password: str,
+                  chromium: Path | None) -> int:
+    """Run the web app's Compose Playwright test (P2P-AI-Web/TypeScript/tests/compose) against this stack.
+
+    A real Chromium signs in through the ingress, chats through the P2P route and checks that it cannot
+    reach Ollama (docs/commands/p2p-docker-smoke.md, "Browser stage"). Needs ``npm ci`` in
+    P2P-AI-Web/TypeScript first. Returns Playwright's exit code, or 2 when it cannot start.
+
+    Security: the web admin's password reaches Playwright through its environment only, never argv
+    (CWE-214); the environment is the runner's minus the run's other secrets. A host Ollama on 11434 is
+    outside this stack, so when one answers there the host-port probes are left out and that is said.
+    """
+    web_dir = ROOT / "P2P-AI-Web" / "TypeScript"
+    npx = shutil.which("npx")
+    if not npx or not (web_dir / "node_modules" / "@playwright" / "test").is_dir():
+        print("--browser needs Node.js and `npm ci` in P2P-AI-Web/TypeScript", file=sys.stderr, flush=True)
+        return 2
+    probes = ["http://p2p-ollama:11434/api/tags", "http://ollama:11434/api/tags"]
+    if port_open("127.0.0.1", 11434):
+        print("INFO: something on this host answers on 127.0.0.1:11434 (a host Ollama, not this stack); "
+              "the browser stage does not probe that port", flush=True)
+    else:
+        probes += ["http://127.0.0.1:11434/api/tags", "http://localhost:11434/api/tags"]
+    pw_env = {k: v for k, v in env.items() if not k.startswith(("GATEWAY_", "WEB_"))}
+    pw_env.update({
+        "E2E_COMPOSE_WEB_URL": "http://127.0.0.1:" + web_port,
+        "E2E_MODEL": model,
+        "E2E_WEB_ADMIN_EMAIL": web_admin_email,
+        "E2E_WEB_ADMIN_PASSWORD": web_admin_password,
+        "E2E_OLLAMA_PROBES": ",".join(probes),
+    })
+    if chromium is not None:
+        pw_env["PW_CHROMIUM_PATH"] = str(chromium)
+    return run([npx, "playwright", "test"], env=pw_env, cwd=web_dir)
+
+
+def e2e_check_stage(py: str, env: dict, admin_key: str, model: str) -> int:
+    """Run scripts/e2e_check.py (the native matrix's API check) through the ingress of this stack.
+
+    Security: the admin key goes through ``E2E_ADMIN_KEY`` in the child's environment, never argv (CWE-214).
+    """
+    check_env = env.copy()
+    check_env["E2E_ADMIN_KEY"] = admin_key
+    return run([py, str(ROOT / "scripts/e2e_check.py"),
+                "--gateway", "http://127.0.0.1:" + env["P2P_GATEWAY_HOST_PORT"],
+                "--model", model, "--min-nodes", "1"], env=check_env)
+
+
 MAX_BASELINE_REQUESTS = 200
 
 
@@ -1140,7 +1313,8 @@ def latency_baseline(py: str, env: dict, admin_key: str, metrics_token: str, mod
 
 
 def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path | None = None,
-               baseline: int = 0) -> int:
+               baseline: int = 0, *, build: bool = True, models_dir: Path | None = None,
+               e2e_check: bool = False, browser: bool = False, chromium: Path | None = None) -> int:
     """Run an isolated real-Ollama P2P path with per-run credentials, volumes and ports.
 
     Path under test: web/API -> gateway (built-in node attachment on :8090) -> p2p-node -> its own
@@ -1149,6 +1323,11 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     (--latency-baseline, 0 = off, at most MAX_BASELINE_REQUESTS) turns on the gateway's metrics
     with a per-run token and runs the latency baseline after the smoke checks. Returns the first
     failing step's exit code, 0 when every stage passes.
+
+    ``build`` False (--no-build) uses the p2p-ai/* images already on this host. ``models_dir``
+    (--no-pull) copies the model from that local Ollama models folder instead of downloading it
+    (seed_model). ``e2e_check`` (--e2e-check) also runs scripts/e2e_check.py through the ingress, and
+    ``browser`` (--browser, optional ``chromium`` binary) the web app's real-browser Compose test.
     """
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", model):
         print("Invalid model name. Use an Ollama model tag without shell characters.", file=sys.stderr)
@@ -1228,18 +1407,26 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
         code = run(base + ["--profile", "p2p-node", "config", "--quiet"], env=env)
         if code:
             return code
+        # --no-build: the images already on this host (built from the same Dockerfiles); Compose must not
+        # try to pull them either, because the p2p-ai/* names exist only locally.
+        build_flags = ["--build"] if build else ["--pull", "never"]
         code = run(base + ["--profile", "p2p-node", "--profile", "direct-ollama",
-                           "up", "--no-deps", "--build", "--wait", "--wait-timeout", "120", "-d",
+                           "up", "--no-deps", *build_flags, "--wait", "--wait-timeout", "120", "-d",
                            "gateway", "web", "ollama", "p2p-ollama"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
-        code = run(base + ["--profile", "p2p-node", "run", "--rm", "p2p-model-init"], env=env)
+        if models_dir is not None:
+            # --no-pull: no download; the model comes from a local Ollama models folder, checked by digest.
+            code = seed_model(base, env, project, models_dir, model)
+        else:
+            code = run(base + ["--profile", "p2p-node", "run", "--rm", "p2p-model-init"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "p2p-ollama"], env=env)
             return code
         if REPORT is not None:
             REPORT.fact("model", ollama_model_facts(base, env, "p2p-ollama", model))
+            REPORT.fact("model_source", "local folder (--no-pull)" if models_dir is not None else "pulled")
         code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--wait",
                            "--wait-timeout", "90", "-d", "gateway", "web"], env=env)
         if code:
@@ -1247,7 +1434,7 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
             return code
         # The gateway has written its public node key (it is healthy); start the node, which
         # attaches to the gateway's node port, and the host-facing ingress.
-        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", "--build", "--wait",
+        code = run(base + ["--profile", "p2p-node", "up", "--no-deps", *build_flags, "--wait",
                            "--wait-timeout", "180", "-d", "p2p-node", "ingress"], env=env)
         if code:
             run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
@@ -1257,7 +1444,8 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
         # The smoke image (deploy/Dockerfile.node: Python, smoke.py) also runs the network
         # checker's probes inside the node's network namespace, because the go, rust and cpp node
         # images have no Python. Build it now so a stale local image is never used.
-        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test", "build", "p2p-smoke"], env=env)
+        code = run(base + ["--profile", "p2p-node", "--profile", "p2p-test", "build", "p2p-smoke"],
+                   env=env) if build else 0
         if code:
             return code
 
@@ -1318,6 +1506,20 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
             run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
+
+        # Opt-in stages on the healthy stack, before anything is stopped:
+        # --e2e-check: the native matrix's API check (scripts/e2e_check.py) through the ingress;
+        # --browser: a real Chromium through the ingress and the P2P route, which must not reach Ollama.
+        if e2e_check:
+            code = e2e_check_stage(py, env, admin_key, model)
+            if code:
+                run(base + ["logs", "--tail=100", "gateway", "p2p-node", "p2p-ollama"], env=env)
+                return code
+        if browser:
+            code = browser_stage(env, env["P2P_WEB_HOST_PORT"], model, web_admin_email, web_admin_password, chromium)
+            if code:
+                run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node", "ingress"], env=env)
+                return code
 
         # Latency stage 0 baseline (opt-in): fixed requests through the ingress, then the
         # gateway's latency histograms, before the negative checks stop anything.
@@ -1594,7 +1796,8 @@ def docker_command(a: argparse.Namespace) -> int:
     if report_path is not None:
         options: dict = {"keep": a.keep}
         if a.command == "docker-p2p":
-            options.update(model=a.model, node_lang=a.node_lang, latency_baseline=a.latency_baseline)
+            options.update(model=a.model, node_lang=a.node_lang, latency_baseline=a.latency_baseline,
+                           build=not a.no_build, no_pull=a.no_pull, e2e_check=a.e2e_check, browser=a.browser)
         elif a.command in ("docker-multi", "docker-negative", "docker-restart", "docker-federation", "docker-hub-site",
                            "docker-selftrain"):
             options.update(node_lang=a.node_lang, build=not a.no_build)
@@ -1607,7 +1810,22 @@ def docker_command(a: argparse.Namespace) -> int:
         if a.command == "docker-node":
             code = docker_node(a.keep, logs_dir)
         elif a.command == "docker-p2p":
-            code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir, a.latency_baseline)
+            models_dir = None
+            if a.no_pull:
+                # SECURITY: an existing folder, resolved once, mounted read-only into the copy container.
+                models_dir = (a.models_dir or default_models_dir()).expanduser().resolve()
+                if not models_dir.is_dir():
+                    print(f"--no-pull: models folder {models_dir} does not exist", file=sys.stderr)
+                    return 2
+            elif a.models_dir is not None:
+                print("--models-dir needs --no-pull", file=sys.stderr)
+                return 2
+            if a.chromium is not None and (not a.browser or not a.chromium.is_file()):
+                print("--chromium needs --browser and an existing file", file=sys.stderr)
+                return 2
+            code = docker_p2p(a.model, a.keep, a.node_lang, logs_dir, a.latency_baseline,
+                              build=not a.no_build, models_dir=models_dir, e2e_check=a.e2e_check,
+                              browser=a.browser, chromium=a.chromium)
         elif a.command == "docker-multi":
             code = docker_multi(a.keep, a.node_lang, logs_dir, build=not a.no_build)
         elif a.command == "docker-negative":
@@ -1655,6 +1873,19 @@ def main() -> int:
     dp.add_argument("--latency-baseline", type=int, default=0, metavar="N",
                     help="after the smoke checks, send N streamed and N non-streamed fixed requests and "
                          f"record the gateway's latency histograms (0 = off, default; at most {MAX_BASELINE_REQUESTS})")
+    dp.add_argument("--no-build", action="store_true",
+                    help="use the p2p-ai/* images already on this host instead of building them")
+    dp.add_argument("--no-pull", action="store_true",
+                    help="do not download the model: copy it from a local Ollama models folder (--models-dir)")
+    dp.add_argument("--models-dir", type=Path, default=None, metavar="DIR",
+                    help="with --no-pull: the Ollama models folder to copy from "
+                         "(default: OLLAMA_MODELS, else ~/.ollama/models)")
+    dp.add_argument("--e2e-check", action="store_true",
+                    help="also run scripts/e2e_check.py (the native matrix's API check) through the stack's ingress")
+    dp.add_argument("--browser", action="store_true",
+                    help="also run the web app's real-browser Compose test (needs `npm ci` in P2P-AI-Web/TypeScript)")
+    dp.add_argument("--chromium", type=Path, default=None, metavar="FILE",
+                    help="with --browser: a Chromium binary for Playwright instead of its own download")
     dm = sub.add_parser("docker-multi",
                         help="run the two-node Docker test (mock Ollama): routing per model, failover, restart")
     dm.add_argument("--keep", action="store_true", help="leave the containers and volumes running after the test")

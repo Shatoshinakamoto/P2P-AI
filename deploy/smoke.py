@@ -564,13 +564,23 @@ def api_route_checks(uk):
     check("/api/ps lists the routed model", s == 200 and MODEL in [m.get("name") for m in js(raw).get("models", [])], (s, raw))
     s, raw = call("POST", "/api/show", uk, {"model": MODEL})
     check("/api/show answers without the modelfile", s == 200 and "modelfile" not in js(raw), (s, raw))
+    # Ollama 0.40 and later list what a model can do; a chat-only model there cannot embed at all.
+    caps = js(raw).get("capabilities") if s == 200 else None
+    chat_only = isinstance(caps, list) and "embedding" not in caps
     s, raw = call("POST", "/v1/completions", uk, {"model": MODEL, "prompt": "Say hello.", "max_tokens": 16})
     txt = ((js(raw).get("choices") or [{}])[0]).get("text", "")
     check("/v1/completions returns text through the node", s == 200 and bool(txt.strip()), (s, raw))
     s, raw = call("POST", "/v1/embeddings", uk, {"model": MODEL, "input": "hello"})
-    # Attached nodes have no embedding command yet: a clear 503, or vectors if an HTTP node serves it.
-    check("/v1/embeddings answers vectors or a clear 503 for attached-only models",
-          (s == 200 and js(raw).get("data")) or (s == 503 and b"offers embeddings" in raw), (s, raw))
+    # Vectors when the node embeds with this model; a clear 503 when no node offers embeddings. Since Ollama 0.40
+    # a model whose /api/show capabilities lack "embedding" is refused by Ollama itself ("does not support
+    # embeddings"), which the gateway reports as an error answer (502 upstream_error, 2026-11-21): accepted for such a
+    # model only, and the check says which case it was. It must still be an error, never made-up vectors (CWE-345).
+    if chat_only:
+        check("/v1/embeddings refuses a model without the embedding capability (an error, no vectors)",
+              s >= 400 and "data" not in js(raw) and "error" in js(raw), (s, raw))
+    else:
+        check("/v1/embeddings answers vectors or a clear 503 when no node embeds",
+              (s == 200 and js(raw).get("data")) or (s == 503 and b"offers embeddings" in raw), (s, raw))
     s, _ = call("POST", "/api/pull", uk, {"model": MODEL, "local": True})
     check("user key cannot pull (403)", s == 403, s)
     s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke-scoped", "models": ["not-" + MODEL]})
