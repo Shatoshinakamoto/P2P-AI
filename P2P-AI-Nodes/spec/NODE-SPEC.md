@@ -61,14 +61,17 @@ never held. Both keep the old behaviour.
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
-a job is acknowledged are bounded (the Go and Python nodes: 2 s), and after a timeout the node uses its last good
+a job is acknowledged are bounded (all five nodes: 2 s), and after a timeout the node uses its last good
 reading (at most 60 s old) instead of waiting. While it has no usable reading (first read, or the last one is older
 than 60 s) the read gets a longer bound (30 s), since there is nothing to fall back on: a backend with many installed
 models can take over 2 s to list them (seen on the PC, 2026-11-21). A node SHOULD also share status reads: callers
 that ask while a read of the same path runs wait for it, and an answer younger than 500 ms is reused (the Go node),
 because a shared backend may be rate-limited (ollama-guard: 20 requests a second for every node behind it). After the
 node itself loads, unloads, pulls or deletes a model it reads again at once. A failed `/api/ps` read means "unknown",
-not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A gateway SHOULD
+not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A status read
+that times out after the backend took the connection means "busy", not "gone": a node that fails fast on a backend it
+cannot reach (a refused connect or a failed lookup) MUST NOT treat such a time-out as unreachable, and MUST NOT answer
+from its last reading while it holds the backend for unreachable. A gateway SHOULD
 count every authenticated request of a node (job events, command results, heartbeats) as proof that it is connected, and
 give a node that is running a job it acknowledged at least its heartbeat timeout before taking it for gone; the Go
 gateway does both.

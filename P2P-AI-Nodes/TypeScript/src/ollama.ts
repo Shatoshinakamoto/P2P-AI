@@ -27,7 +27,7 @@ export interface OllamaLike {
 export const PULL_IDLE_MS = 1800000;
 
 /**
- * Bounded status reads (NODE-SPEC 2 "Heartbeats while busy", the same values as the Go and Python nodes). /api/tags and
+ * Bounded status reads (NODE-SPEC 3 "Heartbeats while busy", the same values as the Go and Python nodes). /api/tags and
  * /api/ps run on the heartbeat loop and before a job is acknowledged, so one read may wait at most `timeoutMs`; when it
  * times out, the last good answer is used when it is at most `staleMs` old, and for `retryMs` after that time-out it is
  * used without asking the backend again. While no usable answer exists (first read, or older than `staleMs`) a read

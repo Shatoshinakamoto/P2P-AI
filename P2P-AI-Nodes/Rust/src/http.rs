@@ -55,7 +55,7 @@ impl Client {
     }
 
     /// The same client, but a read that times out (the backend accepted the connection and did not answer in time)
-    /// neither opens nor closes the breaker and fails with `READ_TIMEOUT` (NODE-SPEC 2 "Heartbeats while busy").
+    /// neither opens nor closes the breaker and fails with `READ_TIMEOUT` (NODE-SPEC 3 "Heartbeats while busy").
     /// SECURITY: a busy backend is not a dead one; a lookup or connect failure still opens the breaker (CWE-400).
     pub fn keep_breaker_on_read_timeout(mut self) -> Self {
         self.read_timeout_keeps_breaker = true;

@@ -1267,3 +1267,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_182844Z_docker-p2p_d372a09,2026-11-21T18:28:44Z,docker-p2p,d372a09,,cloud container,pass,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)
 2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
 2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix
+2026-11-21_194750Z_node-rust_ee0c5fd,2026-11-21T19:47:50Z,node-rust,ee0c5fd,,cloud container,pass,,,,Rust node full suite with the bounded status reads
+2026-11-21_194750Z_node-ts_ee0c5fd,2026-11-21T19:47:50Z,node-ts,ee0c5fd,,cloud container,pass,342,0,0,TypeScript node full suite with the bounded status reads
+2026-11-21_194827Z_node-cpp_ee0c5fd,2026-11-21T19:48:27Z,node-cpp,ee0c5fd,,cloud container,pass,,,,C++ node full suite with the bounded status reads

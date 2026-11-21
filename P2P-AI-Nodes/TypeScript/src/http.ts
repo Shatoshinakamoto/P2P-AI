@@ -19,7 +19,7 @@ class StoppedByNode extends Error { constructor() { super("aborted"); } }
 /**
  * The backend accepted the connection but sent no answer within the client's time limit. Raised instead of the plain
  * "timeout" error only by a client made with `readTimeoutKeepsBreaker` (the bounded status reads of ollama.ts): a
- * connected backend that is busy is slow, not gone, so it does not trip the breaker (NODE-SPEC 2 "Heartbeats while busy").
+ * connected backend that is busy is slow, not gone, so it does not trip the breaker (NODE-SPEC 3 "Heartbeats while busy").
  */
 export class ReadTimeout extends Error { constructor() { super("timeout"); } }
 

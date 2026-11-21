@@ -288,7 +288,7 @@ struct HttpErr : std::runtime_error {
 // live backend never opens it; one prober thread at most (CWE-770). Thread-safe.
 constexpr const char* BACKEND_DOWN = "backend unreachable";
 // The error text of a read that timed out on a status-read client (HttpClient::set_status_read): the backend took the
-// connection and did not answer in time, which is not a reason to open the breaker (NODE-SPEC 2 "Heartbeats while busy").
+// connection and did not answer in time, which is not a reason to open the breaker (NODE-SPEC 3 "Heartbeats while busy").
 constexpr const char* READ_TIMEOUT = "status read timeout";
 // The error text of a lookup whose every address the NODE-SPEC 10.1 policy refused (src/netpolicy.cpp). Such a
 // refusal is a configuration or DNS rebinding problem, reported as itself; it never opens the breaker.
@@ -410,7 +410,7 @@ bool model_info_valid_id(const json& body);
 // SECURITY: untrusted backend output (CWE-20, CWE-116).
 json reduce_model_info(const json& answer);
 
-// Bounded status reads (NODE-SPEC 2 "Heartbeats while busy", the same values as the Go, Python, TypeScript and Rust
+// Bounded status reads (NODE-SPEC 3 "Heartbeats while busy", the same values as the Go, Python, TypeScript and Rust
 // nodes). /api/tags and /api/ps run on the heartbeat loop and before a job is acknowledged, so one read may wait at
 // most timeout_ms; when it times out, the last good answer is used when it is at most stale_ms old, and for retry_ms
 // after that time-out it is used without asking the backend again. While no usable answer exists (first read, or

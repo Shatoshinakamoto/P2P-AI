@@ -1,3 +1,12 @@
+## 2026-11-21 — Bounded backend status reads in the TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 addressed
+- **Severity:** n/a (availability hardening, no known exploit)
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/{http,ollama}.ts`, `P2P-AI-Nodes/Rust/src/{http,ollama}.rs`, `P2P-AI-Nodes/CPP/src/{http,ollama}.cpp`, `src/p2p.hpp`
+- **What changed:** status reads of the node's own Ollama wait at most 2 s (30 s with nothing cached), then fall back to the node's last good reading, at most 60 s old; a read time-out no longer opens the backend breaker.
+- **Why it is secure now:** a busy or slow backend can no longer hold up the heartbeat or a job acknowledgement (CWE-400, NIST SC-5). The fallback is only the node's own earlier reading and expires, the policy still checks every job against it (NIST AC-3), and a backend that cannot be reached still fails fast: lookup and connect failures still open the breaker, and an open breaker is never answered from the cache (fail closed, NIST SI-17). Rust limitation: ureq checks its deadline before the connect, so a name lookup that alone outlasts the bound is reported as a read time-out; the read still fails and the cached reading still expires.
+- **Verification:** new `status_timeout` tests in each node; full suites [TypeScript](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md), [Rust](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md), [C++](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md), all pass.
+
 ## 2026-11-21 — Browser cannot reach Ollama: tested; model copy without a download
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-214, CWE-367, CWE-494, CWE-532 addressed by design

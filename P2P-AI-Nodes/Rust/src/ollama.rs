@@ -23,7 +23,7 @@ pub struct Running {
 /// How long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
 pub const PULL_IDLE: Duration = Duration::from_secs(1800);
 
-/// Bounded status reads (NODE-SPEC 2 "Heartbeats while busy", the same values as the Go, Python and TypeScript nodes).
+/// Bounded status reads (NODE-SPEC 3 "Heartbeats while busy", the same values as the Go, Python and TypeScript nodes).
 /// /api/tags and /api/ps run on the heartbeat loop and before a job is acknowledged, so one read may wait at most
 /// `timeout`; when it times out, the last good answer is used when it is at most `stale` old, and for `retry` after that
 /// time-out it is used without asking the backend again. While no usable answer exists (first read, or older than

@@ -5373,6 +5373,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](docs/features/node-resource-admission.md).
 - [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](docs/features/node-output-token-cap.md).
 - [x] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 10.1, [features/node-ollama-url-policy.md](docs/features/node-ollama-url-policy.md).
+- [x] Bounded Ollama status reads while busy in every node (NODE-SPEC 3 "Heartbeats while busy"): Go and Python in PR #605, TypeScript, Rust and C++ done 2026-11-21 (the same 2 s / 30 s / 60 s / 2 s bounds and tests; a read time-out does not open the backend breaker). Runs: [TS](HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md), [Rust](HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md), [C++](HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
 - [x] Retire-or-keep calls of ADR-025 (2026-11-17, Pheonix): the Python Node Manager is retired (deprecated now, desktop app only, removed in a later release); `deploy/peer-node`, `deploy/everything` and `deploy/gateway` are deprecated now and removed after the next release ([DECISIONS.md](docs/DECISIONS.md) ADR-025 follow-up).
 - [ ] Remove the Node Manager and the three deprecated Compose stacks in the release after 2026-11-17 (about 150 references: release products, tests, the website support page, docs).
@@ -50554,14 +50555,17 @@ never held. Both keep the old behaviour.
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
-a job is acknowledged are bounded (the Go and Python nodes: 2 s), and after a timeout the node uses its last good
+a job is acknowledged are bounded (all five nodes: 2 s), and after a timeout the node uses its last good
 reading (at most 60 s old) instead of waiting. While it has no usable reading (first read, or the last one is older
 than 60 s) the read gets a longer bound (30 s), since there is nothing to fall back on: a backend with many installed
 models can take over 2 s to list them (seen on the PC, 2026-11-21). A node SHOULD also share status reads: callers
 that ask while a read of the same path runs wait for it, and an answer younger than 500 ms is reused (the Go node),
 because a shared backend may be rate-limited (ollama-guard: 20 requests a second for every node behind it). After the
 node itself loads, unloads, pulls or deletes a model it reads again at once. A failed `/api/ps` read means "unknown",
-not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A gateway SHOULD
+not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A status read
+that times out after the backend took the connection means "busy", not "gone": a node that fails fast on a backend it
+cannot reach (a refused connect or a failed lookup) MUST NOT treat such a time-out as unreachable, and MUST NOT answer
+from its last reading while it holds the backend for unreachable. A gateway SHOULD
 count every authenticated request of a node (job events, command results, heartbeats) as proof that it is connected, and
 give a node that is running a job it acknowledged at least its heartbeat timeout before taking it for gone; the Go
 gateway does both.

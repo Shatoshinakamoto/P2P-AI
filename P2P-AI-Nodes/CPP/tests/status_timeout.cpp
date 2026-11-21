@@ -1,4 +1,4 @@
-// Tests of the bounded Ollama status reads (src/ollama.cpp Ollama::status_read, NODE-SPEC 2 "Heartbeats while busy"):
+// Tests of the bounded Ollama status reads (src/ollama.cpp Ollama::status_read, NODE-SPEC 3 "Heartbeats while busy"):
 // /api/tags and /api/ps run on the heartbeat loop and before a job is acknowledged, so a busy backend may hold them up
 // for at most StatusBounds::timeout_ms, after which the last good answer (at most stale_ms old) is used; with nothing
 // usable cached a read gets cold_ms. Same cases as the Python node's tests/test_status_timeout.py, the TypeScript

@@ -1,3 +1,12 @@
+## 2026-11-21 - TypeScript, Rust and C++ nodes: bounded status reads while busy
+
+### Changed
+- TypeScript, Rust and C++ nodes: Ollama `/api/tags` and `/api/ps` reads (the heartbeat loop and the policy check before a job is acknowledged) are bounded to 2 s; after a timeout the last good reading (at most 60 s old) is used and the backend is not asked again for 2 s; with no usable reading a read gets 30 s. The same bounds as the Go and Python nodes, so all five nodes now follow NODE-SPEC section 3 "Heartbeats while busy" (`STATUS` in `src/ollama.ts`, `StatusBounds` in `src/ollama.rs` and `src/p2p.hpp`).
+- A read that times out after the connect no longer opens the backend breaker in these nodes (the backend is busy, not gone); a refused connect or failed lookup still does, and an open breaker is never hidden behind the cached reading. NODE-SPEC section 3 now says so.
+
+### Tests
+- New `status_timeout` tests in each node (5 cases each, the same as the Python node's). Full suites in the cloud: TypeScript 342 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md); Rust 202 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md); C++ 176 passed [run](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
+
 ## 2026-11-21 - C++ node tests: crash on Windows fixed
 
 ### Fixed
