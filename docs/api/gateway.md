@@ -191,6 +191,18 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
 
+## Reach rendezvous (hole-punch signaling)
+
+HTTPS fallback beside the relays for gateways behind NAT (ADR-026 phase 3b). The same four routes are served on the
+federation hub's member port when the hub runs with the setting on, so members and nodes need one public address.
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `POST` | `/v1/reach/register` | the gateway key's signature in the body | A gateway behind NAT registers for this host name; answers a 256-bit poll token | `REACH_RENDEZVOUS=on` (needs TLS); [reach-rendezvous.md](../features/reach-rendezvous.md) section 2.1 |
+| `GET` | `/v1/reach/inbox` | Bearer poll token | Long poll (up to 25 s) for dial offers to that gateway; 204 when none | `REACH_RENDEZVOUS=on` |
+| `POST` | `/v1/reach/answer` | Bearer poll token | The gateway's signed punch answer to one of its own offers | `REACH_RENDEZVOUS=on` |
+| `POST` | `/v1/reach/connect` | none (the answer is signed by the gateway key, the dialer checks it) | A dialer asks for a gateway's punch answer; waits up to 6 s; 30 per minute per address | `REACH_RENDEZVOUS=on` |
+
 ## Administration
 
 All `/v1/admin/*` routes need the admin key and are refused before routing otherwise. `GATEWAY_ADMIN_ALLOW_CIDRS` can

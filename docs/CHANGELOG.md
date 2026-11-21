@@ -1,3 +1,13 @@
+## 2026-11-21 - Status pages brought up to date; API route check passes again
+
+### Changed
+- [MASTER-TODO.md](MASTER-TODO.md): "Where we are" and "Who is working on what" rewritten for `main` 29eced74 (local CI on the PC, rotated dev secrets, release pause, Go-only gateway); new section 15 lists the open items of ADR-025 to ADR-032; the phase 2 and 3 follow-ups for the removed gateways are struck as moot (ADR-031).
+- [production-readiness.md](production-readiness.md): reviewed against 29eced74: local CI, universal accounts, tracing, GPU stages, the invalid 24 h soak, rotated secrets, the release pause.
+- `STATUS.md`: 2026-11-21 entry with the ranked plan that follows.
+
+### Fixed
+- `scripts/check_api_docs.py` reported 13 routes as missing. The four `/v1/reach/*` rendezvous routes the Go gateway, its hub port and the discovery directory serve are now listed in [api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md) and [api/decentralized.md](api/decentralized.md). `/v1/traces` (the OTLP collector), `/v1/hub/audiences` (the account service) and the Python node's `/v1/reach/connect` are calls to other services, now listed as `client_only`. Result: 372 routes, 0 missing; checker tests 26 passed ([run](../HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md)).
+
 ## 2026-11-21 - C++ node: instant-pickup timing test tolerates a loaded PC
 
 ### Changed
