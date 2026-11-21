@@ -177,4 +177,4 @@ Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and teste
 
 ## 10. Test evidence
 
-Phase 1: see the HistoryTest run linked from [CHANGELOG](../CHANGELOG.md) for 2026-11-21.
+Phase 1: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md): 187 passed, 0 failed (setup refusals, preset checks in Python, Rust and the view, Connectivity and Setup pages in headless Chromium, Compose render, Go agents).
