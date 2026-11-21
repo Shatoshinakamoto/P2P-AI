@@ -8,6 +8,49 @@
 - **Evidence for the rootless rule (2026-11-21, Podman 5.6):** rootful: a container on an `--internal` network reached a listener on the host through the bridge gateway. Rootless (pasta): from an internal network the gateway, the host's address, `169.254.1.2` and `host.containers.internal` were unreachable, while the same listener was reachable with host loopback mapped on purpose (positive control). Not yet tested on `podman machine` (Windows, macOS); its default is rootless.
 - **Verification:** [HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed](../HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md) (Podman 5.6 rootful and rootless, network test), [HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed](../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md) (unit tests), [HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96](../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md) (desktop app).
 
+## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494
+- **Severity:** not scored; test-only images, never shipped, KEV no
+- **Affected:** `deploy/Dockerfile.punch-test`, `deploy/Dockerfile.netem`, `scripts/check-dockerfile-pins.py`
+- **What changed:** both test images install exact Alpine 3.24 package versions from a digest-pinned base; netem moved from an unpinned Ubuntu `apt-get` to Alpine `iproute2-tc=7.0.0-r0`. The pin check no longer reads `HistoryTest/`, which holds archived inputs that are never built.
+- **Why it is secure now:** every Dockerfile the repository builds is pinned again (SLSA, NIST SP 800-218 PS.3, NIST CM-2, CIS Docker 4.2/4.7); a replaced Alpine package makes the build fail instead of silently floating. Package versions were read from the Alpine v3.24 APKINDEX on 2026-11-21; the miniupnpd advisory check from 2026-11-17 (`docs/features/reach-portmap.md`) still applies to 2.3.10-r0.
+- **Verification:** pin check 0 violations and 12 unit tests passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)); both images built on the PC ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
+## 2026-11-21 — Notices script: the app's own stand-in packages are project code
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22 kept closed)
+- **Severity:** none; tooling only
+- **Affected:** `scripts/third_party_notices.py`
+- **What changed:** lockfile keys outside `node_modules/` that are plain relative folders inside the app (the IDE's `app/stubs/jschardet`) are skipped as project code. This lets the IDE replace the LGPL-2.1+ `jschardet` with a stand-in instead of shipping it or widening the licence allow-list.
+- **Why it is secure now:** only keys without `..`, a leading `/` or a `node_modules` segment, whose resolved path stays inside the app folder, are skipped; every other key still meets the package-name allow-list and fails with exit 2 (CWE-22). The allow-list itself is unchanged.
+- **Verification:** `python3 -m pytest -q scripts/test_third_party_notices.py` (5 passed), `scripts/test_release_app.py` (15 passed); `HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7`.
+
+## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design
+- **Severity:** n/a (new audit lines)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`; the five nodes' `joblog` files and their event and `run_inference` paths
+- **What changed:** the gateway sends its own request id inside the signed `run_inference` command; every node logs one line when it accepts a job and one per terminal event, so a request can be followed from the client through the gateway's access log to the node (NIST AU-3, AU-12; MASTER-TODO "request attribution").
+- **Why it is secure now:** the gateway sends only its own generated id, never the client's header (CWE-113). Nodes keep the id only when it matches `^[A-Za-z0-9._:-](1, 64)$` (checked without a regex engine in Rust and C++), and clean and cut the job id and error code, so a forged newline cannot start a fake log line (CWE-117). Lines hold ids and codes only, never prompts, answers, files, arguments, keys or tokens (CWE-532). C++ prints the line with `"%s"`, never as a format string (CWE-134). The same vectors drive all five nodes.
+- **Verification:** gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md), Python [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+## 2026-11-21 — File history of project copies in the Python node
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/file_history.py`, `toolhost.py` (`run_workspace_tool`), `workspace.py` (materialize, drop, prune), `node.py` (status server)
+- **What changed:** the Python node records what write tools and copy refreshes changed in each project copy and serves it on `GET /changes`. Contents are read only to count lines (text files up to 1 MiB without NUL bytes) and never stored. Files are opened with `O_NOFOLLOW` after `lstat` and checked to be the same file; the history file is created 0600, never written through a link, cut to its newest half past 1 MiB, read back from at most 2 MiB, and removed with its copy. The `workspace` query value must match the copy id pattern before any file is opened. Paths are cleaned of control and format characters and cut to 512 characters.
+- **Why it is secure now:** least data (NIST SI-12, AC-6; CWE-200), path and link safety (CWE-22, CWE-59, CWE-367), log-injection safe output (CWE-117, ASVS V7.3), bounded storage and reads (CWE-400), owner-only file (CWE-732). The status server stays loopback only. Writing the history never fails the work it records (availability over completeness for an operator view).
+- **Verification:** [Python run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) (1056 passed, includes link, bound and id refusal tests and the real toolkit end to end), [Go run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) (shared vectors).
+## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/activity.py`, `TypeScript/src/activity.ts`, `Rust/src/activity.rs`, `CPP/src/activity.cpp` and each node's status server
+- **What changed:** each node records the commands it gets in a bounded ring and serves them on `GET /activity` on the loopback status server. Entries keep an allow-listed set of metadata (command type, workspace id, tool name and its `path` argument, model name, outcome, error code, time, ms) and never prompts, file contents, keys or other arguments. Every string has control and format characters removed and is cut by code points. Envelopes that fail verification are recorded only as `unverified` with the wire code, and never take a waiting slot. Writes to the status server answer 405.
+- **Why it is secure now:** least data (NIST AC-6, SI-12; CWE-200, CWE-532), log-injection safe output (CWE-117, ASVS V7.3), bounded memory (CWE-400, CWE-770), untrusted fields from unverified envelopes not stored (CWE-345). The status server stays loopback only (start refuses a non-loopback address). The same shared vectors drive all five languages, so no node keeps more than the others.
+- **Verification:** Python [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
+
 ## 2026-11-21 — Go node shares status reads; auto-load does not act on a failed read; guard logs refusal reasons
 - **Type:** hardening (availability)
 - **CVE / CWE / advisory:** none. CWE-770 (requests multiplied against a shared, rate-limited backend), CWE-117 (the new log text is fixed strings only); NIST SC-5, AU-3.

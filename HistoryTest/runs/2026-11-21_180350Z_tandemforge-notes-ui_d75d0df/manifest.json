@@ -1,0 +1,112 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa2691a875fd0cafa4a641adff4713bda06ffbd4aae698e2e6d0a5b369edab9c",
+   "size": 2441
+  },
+  "command.txt": {
+   "sha256": "efcf685e69c9bb66714f9c25077554e85c4a332c57f4df7494b26af5bed54b6a",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "dcbf1c62fd4e179dbf68653731f6c14024b7260f0da46c4fd9da63791284d928",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "d35088ab8e976e2249f206c27db9d1194174841bbec2f51c04a32d66343e9779",
+   "size": 281
+  },
+  "projects/input/backend.log": {
+   "sha256": "6b6ff21d87c74e8dc0c6828c2ec093332a65da19ef3d0c4cb6686a1efe2338b3",
+   "size": 34908
+  },
+  "projects/input/eslint.log": {
+   "sha256": "7aedc0b986e64192901489f4e5ba01c654d4ffd1355c0286a9f305d0b11a8519",
+   "size": 47546
+  },
+  "projects/input/notes-panel.png": {
+   "sha256": "e1465c0f5534ea4e93dc7d952e471750f30cd7e96beeb8cf70ce7036b1724d43",
+   "size": 42700
+  },
+  "projects/input/notes-ui.mjs": {
+   "sha256": "95b6fd9eca0354e82e53686ba9dcaf686fc41a4f9f6052b703b966e2025f979c",
+   "size": 3942
+  },
+  "projects/input/peek.mjs": {
+   "sha256": "08186f774747e1ab338d66c848b2fddf8b72de21abd001a28e926ebf1d7d674c",
+   "size": 594
+  },
+  "projects/input/peek.png": {
+   "sha256": "ed9507b1d7704e96f5df647b6c82c884503a3f6f1be8907d9356257cba1d0c58",
+   "size": 314278
+  },
+  "projects/input/pytest.log": {
+   "sha256": "e1062366ccc7734bb453ea99c006b4d725d88961211119b09a907ea5c1f7e1f6",
+   "size": 4884
+  },
+  "projects/input/restart.sh": {
+   "sha256": "0dbe1b064f21b41a9396d824c9fc438d82d6b4dc2d2f732d5ca9fb323a5eec7a",
+   "size": 514
+  },
+  "projects/input/run.txt": {
+   "sha256": "d35088ab8e976e2249f206c27db9d1194174841bbec2f51c04a32d66343e9779",
+   "size": 281
+  },
+  "projects/input/smoke.log": {
+   "sha256": "cc51726b469070ff23db864c14c3c1a704d965a1754a95db6313495411c272b8",
+   "size": 263
+  },
+  "projects/input/ui.log": {
+   "sha256": "d35088ab8e976e2249f206c27db9d1194174841bbec2f51c04a32d66343e9779",
+   "size": 281
+  },
+  "results/summary.txt": {
+   "sha256": "b53d57cc8b448261c7d54d8d7091b6f39c0b5bdcf2943fc69e095d1188d7c7b3",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0aa6d4521c9a70f376b7237d5c062c9920c260c0d6f6fd9d592741777e995abc",
+  "run_id": "2026-11-21_180309Z_tandemforge-smoke_d75d0df"
+ },
+ "run": {
+  "area": "tandemforge-notes-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "d75d0df",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:03:50Z",
+  "dirty": false,
+  "duration_s": 4.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180350Z_tandemforge-notes-ui_d75d0df",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/backend.log": {
+    "hostname": 8
+   },
+   "projects/input/pytest.log": {
+    "hostname": 9
+   },
+   "projects/input/restart.sh": {
+    "hostname": 4
+   }
+  },
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project notes click-through after R5 UI changes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

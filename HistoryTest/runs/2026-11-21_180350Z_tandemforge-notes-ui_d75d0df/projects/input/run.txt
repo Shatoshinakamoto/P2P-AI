@@ -1,0 +1,11 @@
+PASS empty state shown
+draft after add: ""
+PASS note added and listed
+PASS markup in a note is shown as text (XSS)
+PASS note edited
+PASS prompt switch saved
+PASS markdown export
+PASS delete-all asks first
+PASS delete one and delete all
+PASS no console errors ()
+9 passed, 0 failed

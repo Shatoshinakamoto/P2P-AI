@@ -13,4 +13,8 @@ FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e0847866021
 # conntrack-tools and tcpdump: the routers' NAT table and UDP packets in the test's diagnostics (--capture);
 # miniupnpd-nftables and nftables: the PCP/NAT-PMP router of the phase 4 scenario (deploy/compose.punch-portmap.yml,
 # started only there, UPnP IGD off). Nothing else is added.
-RUN apk add --no-cache iptables openssl busybox-extras conntrack-tools tcpdump miniupnpd-nftables nftables
+# SECURITY: exact versions (Alpine 3.24 index, 2026-11-21) so a rebuild installs the same packages (D3, SLSA,
+# CWE-1357). When Alpine replaces one, the build fails instead of floating: look up the new version in the v3.24
+# APKINDEX and update it here and in docs/files/os-package-pinning.md.
+RUN apk add --no-cache iptables=1.8.13-r0 openssl=3.5.9-r1 busybox-extras=1.37.0-r31 conntrack-tools=1.4.9-r0 \
+    tcpdump=4.99.6-r1 miniupnpd-nftables=2.3.10-r0 nftables=1.1.6-r1

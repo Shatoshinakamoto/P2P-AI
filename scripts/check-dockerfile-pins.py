@@ -53,8 +53,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # docs/files/os-package-pinning.md with its date. Empty: every Dockerfile in the repository passes.
 EXCEPTIONS: dict[str, str] = {}
 
-# HistoryTest/ is the append-only test archive (copies of Dockerfiles as they were at the time); it is never built
-# and cannot be edited, so it is not checked.
+# Directories never built from. HistoryTest/ (added 2026-11-21) holds archived copies of test inputs, some of them
+# throw-away stand-in Dockerfiles; it is an append-only development record (CLAUDE.md section 9), so its files can't
+# be changed to pass and are never built into a shipped image.
 SKIP_DIRS = {"node_modules", ".git", "target", "build", "dist", ".venv", "HistoryTest"}
 DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$")
 SNAPSHOT_RE = re.compile(r"20[0-9]{6}T[0-9]{6}Z")

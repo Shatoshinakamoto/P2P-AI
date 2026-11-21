@@ -16,7 +16,7 @@ python3 -I scripts/check-dockerfile-pins.py --bump-snapshot YYYYmmddTHHMMSSZ [FI
 ```
 
 Without files it checks every `Dockerfile`, `Dockerfile.*` and `*.Dockerfile` in the repository
-(skipping `node_modules`, `.git`, `target`, `build`, `dist` and `.venv`). Run it from anywhere; it
+(skipping `node_modules`, `.git`, `target`, `build`, `dist`, `.venv` and, since 2026-11-21, `HistoryTest`, whose archived test inputs are a development record and never built). Run it from anywhere; it
 finds the repository from its own path. On Windows use `python`.
 
 ## Privileges

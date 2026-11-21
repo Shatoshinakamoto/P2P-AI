@@ -1,0 +1,11 @@
+id: 2026-11-21_170501Z_node-go_ed416b1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 35.0
+commit: ed416b1cecab6d82d4437562d321da5de9a5b84a
+machine: cloud

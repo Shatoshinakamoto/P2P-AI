@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9fb8b273e7e571495f2f5abe2ef6581eea286d236f3de01b1af0a4dfe17645d0",
+   "size": 1484
+  },
+  "command.txt": {
+   "sha256": "5d933abbdebeb292a875b490f5afab583b8d06feb1fd42ae3d4bd9589d1eebc9",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "0f90c68e9f5885cf32106ebae299a02b102aa04b80a1e778285afa65edc4f421",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "d7116278fc2273a065e25a1eeb7b1f39cdfddbd45c4f11a1a7e7ed546d79513d",
+   "size": 324
+  },
+  "results/summary.txt": {
+   "sha256": "27e2edcd9b6db583f4f9726e240af5920abc7de0c9bd55a5a72e15cfb92324ac",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f9afef05bf4c1a056fb1779800bf069b3667d16e9dee851ee38f2ad5e4ad9837",
+  "run_id": "2026-11-21_180149Z_tandemforge-a11y_d75d0df"
+ },
+ "run": {
+  "area": "tandemforge-smoke",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "d75d0df",
+  "count_unit": "packages",
+  "date_utc": "2026-11-21T18:03:09Z",
+  "dirty": false,
+  "duration_s": 40.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180309Z_tandemforge-smoke_d75d0df",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge browser smoke test after R5 UI changes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

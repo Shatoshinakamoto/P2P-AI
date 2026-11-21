@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e3ea4b6b0fa7f2a5a6c6e023e3e8f96bb2098c16ee74d392e35df6e2475b6560",
+   "size": 1471
+  },
+  "command.txt": {
+   "sha256": "259fc17d392923f3ca9a34c051f2c5e0dfad3d2e23dd655abbb2584ddb88b647",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "e2fb906feaf4363dfc211724c890ebfaba56e80bd0020aff8a68c8bb222318ee",
+   "size": 417
+  },
+  "logs/output.log": {
+   "sha256": "1d29708ac6a4f9ad56570849285fe2efc887f399267982fe775ae01cb1195c1b",
+   "size": 1500
+  },
+  "results/summary.txt": {
+   "sha256": "bf8b89f23ebc716b84dbcc93c47c8f1ed2c625877acb6f96d9e61c837312f885",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "117e7891494b033de9e08e8d47610f3b99cdd0466bcf07c6fc82a6c16e97c444",
+  "run_id": "2026-11-21_170501Z_node-go_ed416b1"
+ },
+ "run": {
+  "area": "e2e-tiers",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "14344f096b6b2cf8e8e699599503be086408fee3",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:37:41Z",
+  "dirty": false,
+  "duration_s": 271.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_173741Z_e2e-tiers_14344f0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tier routing e2e on the Go node port, real Ollama",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

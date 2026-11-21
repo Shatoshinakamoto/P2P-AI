@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09495c27db685f6ff3a960f711d09ab7e4c262b8307443064be920abfcee472c",
+   "size": 1828
+  },
+  "artifacts/notes-ui-out/notes-panel.png": {
+   "sha256": "e1465c0f5534ea4e93dc7d952e471750f30cd7e96beeb8cf70ce7036b1724d43",
+   "size": 42700
+  },
+  "command.txt": {
+   "sha256": "77354c864f48539d8985f076e97d3479551e6f40d9adf2e4c9f532ceaff66eb3",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "df383a444d578f737225a823dc6f18e46ecc789e4549e768aa0695e4dcf7ebae",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "d35088ab8e976e2249f206c27db9d1194174841bbec2f51c04a32d66343e9779",
+   "size": 281
+  },
+  "projects/input/notes-ui.mjs": {
+   "sha256": "95b6fd9eca0354e82e53686ba9dcaf686fc41a4f9f6052b703b966e2025f979c",
+   "size": 3942
+  },
+  "results/summary.txt": {
+   "sha256": "b26a9b9d48ffa37341c7b573a77622392ac6dae21bed93de0d2ef0cabba07693",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "843e6a5522523ba986a728dcc2d8416d8859bce2dff1320d083ad468e7647e18",
+  "run_id": "2026-11-21_180350Z_tandemforge-notes-ui_d75d0df"
+ },
+ "run": {
+  "area": "tandemforge-notes-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "d75d0df",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:04:12Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180412Z_tandemforge-notes-ui_d75d0df",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project notes click-through after R5 UI changes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 264, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 253, in main
+    r = {"machine": machine(), "backend": bench_backend(a.runs, a.requests), "repo": bench_repo(repo, a.runs), "patch": bench_patch(a.runs * 20)}
+                                          ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 142, in bench_backend
+    api = bench_api(port, requests)
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 165, in bench_api
+    times = [fn() for _ in range(n)]
+             ~~^^
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 159, in <lambda>
+    "GET /api/projects/{id}/notes": lambda: request(f"{base}/projects/proj-1/notes"),
+                                            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/TandemForge/packages/python/scripts/bench.py", line 99, in request
+    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 - loopback URL built here
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 429: Too Many Requests
