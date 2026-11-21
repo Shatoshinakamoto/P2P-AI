@@ -1,0 +1,11 @@
+id: 2026-11-21_182844Z_docker-p2p_d372a09
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 176.9
+commit: d372a0954828e3dca1700952e22029fea915ce4a
+machine: cloud

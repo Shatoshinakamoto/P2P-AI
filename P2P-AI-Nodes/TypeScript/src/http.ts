@@ -16,6 +16,13 @@ export class HttpError extends Error { constructor(public status: number, public
 /** A request the node stopped itself (abortableLines): says nothing about the backend, so it never trips a breaker. */
 class StoppedByNode extends Error { constructor() { super("aborted"); } }
 
+/**
+ * The backend accepted the connection but sent no answer within the client's time limit. Raised instead of the plain
+ * "timeout" error only by a client made with `readTimeoutKeepsBreaker` (the bounded status reads of ollama.ts): a
+ * connected backend that is busy is slow, not gone, so it does not trip the breaker (NODE-SPEC 3 "Heartbeats while busy").
+ */
+export class ReadTimeout extends Error { constructor() { super("timeout"); } }
+
 export class Http {
   private u: URL;
   private agentOpts: https.RequestOptions = {};
@@ -24,8 +31,11 @@ export class Http {
    * @param lookup optional `net` lookup function (see netpolicy.policyLookup); undefined = system resolver.
    * @param breaker optional backend circuit breaker (breaker.ts), set on the provider-Ollama clients only: while it
    *   is open every request fails at once with BackendDown.
+   * @param readTimeoutKeepsBreaker when true, a time-out after the connection was made rejects with ReadTimeout and
+   *   leaves the breaker closed; a lookup or connect that times out still trips it (fail fast for a dead backend).
    */
-  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any, private breaker?: Breaker) {
+  constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any, private breaker?: Breaker,
+    private readTimeoutKeepsBreaker = false) {
     this.u = new URL(base);
     if (this.u.protocol !== "http:" && this.u.protocol !== "https:") throw new Error("invalid url");
     this.pins = parsePins(tls?.pin_sha256); // SECURITY: validated once, before any connection (CWE-295)
@@ -48,6 +58,7 @@ export class Http {
       // lookup or a connect that cannot succeed (breaker.ts; NIST SC-5, CWE-400).
       if (br?.isOpen()) { reject(new BackendDown()); return; }
       let answered = false;
+      let connected = false;
       const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
       const mod = this.u.protocol === "https:" ? https : http;
       const req = mod.request({
@@ -62,7 +73,8 @@ export class Http {
       const unwatch = br?.watch((e) => req.destroy(e));
       req.on("socket", (s: any) => {
         // Connected: the request reached the backend, so the breaker no longer cuts it short.
-        if (unwatch) { if (s.connecting) s.once("connect", unwatch); else unwatch(); }
+        const onConnect = () => { connected = true; unwatch?.(); };
+        if (s.connecting) s.once("connect", onConnect); else onConnect();
         // SECURITY: after Node verified chain and host name, the leaf must match one of the pins (current or backup),
         // on EVERY request (CWE-295). A keep-alive socket from the shared agent is already connected and never emits
         // secureConnect again, so its certificate is checked at once; a new socket is checked when its handshake ends.
@@ -76,14 +88,17 @@ export class Http {
           else s.once("secureConnect", check);
         }
       });
-      req.on("timeout", () => req.destroy(new Error("timeout")));
+      // SECURITY: every request is bounded (CWE-400). A status client's read time-out (connected, no answer yet) is a
+      // busy backend, so it keeps the breaker closed and the caller may use its last good reading.
+      req.on("timeout", () => req.destroy(this.readTimeoutKeepsBreaker && connected ? new ReadTimeout() : new Error("timeout")));
       req.on("error", (e) => {
         unwatch?.();
         // No answer at all (lookup, connect or header wait failed) opens the breaker. A request the node stopped
         // itself, an address the NODE-SPEC 10.1 policy refused (a configuration or rebinding problem, reported as
         // itself), a request the open breaker failed, and an error after the answer began say nothing new about
         // whether the backend is reachable.
-        if (br && !answered && !(e instanceof StoppedByNode) && !(e instanceof PolicyError) && !(e instanceof BackendDown)) br.trip();
+        if (br && !answered && !(e instanceof StoppedByNode) && !(e instanceof PolicyError) && !(e instanceof BackendDown) &&
+          !(e instanceof ReadTimeout)) br.trip();
         reject(e);
       });
       onReq?.(req);

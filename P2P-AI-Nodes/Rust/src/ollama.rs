@@ -1,7 +1,9 @@
 //! Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
 use crate::http::{Client, HttpErr};
 use serde_json::{json, Value};
-use std::time::Duration;
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug)]
 pub struct Tag {
@@ -21,6 +23,38 @@ pub struct Running {
 /// How long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
 pub const PULL_IDLE: Duration = Duration::from_secs(1800);
 
+/// Bounded status reads (NODE-SPEC 3 "Heartbeats while busy", the same values as the Go, Python and TypeScript nodes).
+/// /api/tags and /api/ps run on the heartbeat loop and before a job is acknowledged, so one read may wait at most
+/// `timeout`; when it times out, the last good answer is used when it is at most `stale` old, and for `retry` after that
+/// time-out it is used without asking the backend again. While no usable answer exists (first read, or older than
+/// `stale`) a read gets `cold`, since there is nothing to fall back on (the PC, 2026-11-21: 2.3 s to list 54 models).
+/// The first real-model load runs of 2026-11-17 saw busy nodes heartbeat about 20 s late and the gateway fail their jobs.
+#[derive(Clone, Copy, Debug)]
+pub struct StatusBounds {
+    pub timeout: Duration,
+    pub cold: Duration,
+    pub stale: Duration,
+    pub retry: Duration,
+}
+
+impl Default for StatusBounds {
+    fn default() -> Self {
+        StatusBounds {
+            timeout: Duration::from_secs(2),
+            cold: Duration::from_secs(30),
+            stale: Duration::from_secs(60),
+            retry: Duration::from_secs(2),
+        }
+    }
+}
+
+/// Per path: the last good answer and when it arrived, and when the last read of it timed out.
+#[derive(Default)]
+struct StatusCache {
+    good: HashMap<&'static str, (Instant, Value)>,
+    timed_out: HashMap<&'static str, Instant>,
+}
+
 /// Provider-Ollama client. `c` has a 10 minute whole-request timeout; `pc` (pulls only) has none and fails after
 /// `PULL_IDLE` without data instead, because a large model download can take hours.
 pub struct Ollama {
@@ -33,8 +67,13 @@ pub struct Ollama {
     // The checked config URL and address policy, for the stoppable eval request (`generate_stream`).
     base: String,
     allow_remote: bool,
-    // One breaker for c, pc, ec and sc (`crate::breaker`): a backend that stops answering makes every call fail at once.
+    // One breaker for every client here (`crate::breaker`): a backend that stops answering makes every call fail at once.
     br: std::sync::Arc<crate::breaker::Breaker>,
+    // Status reads (`status_read`): `qc` with a cached answer to fall back on, `qcold` with nothing usable cached.
+    qc: Client,
+    qcold: Client,
+    bounds: StatusBounds,
+    status: Mutex<StatusCache>,
 }
 
 fn name_of(m: &Value) -> String {
@@ -65,6 +104,11 @@ impl Ollama {
 
     /// Same as `with_policy` with another pull idle limit (tests use a short one).
     pub fn with_pull_idle(base: &str, allow_remote: bool, idle: Duration) -> Self {
+        Self::with_limits(base, allow_remote, idle, StatusBounds::default())
+    }
+
+    /// Same as `with_pull_idle` with other status-read bounds (tests use short ones).
+    pub fn with_limits(base: &str, allow_remote: bool, idle: Duration, bounds: StatusBounds) -> Self {
         // The probe goes through its own client without the breaker, with the same address policy (CWE-918) and a
         // 10 s limit, so one probe of a silent backend cannot hang (CWE-400).
         let probe = Client::new_with_policy(base, Duration::from_secs(10), allow_remote);
@@ -80,9 +124,70 @@ impl Ollama {
                 .with_breaker(br.clone()),
             sc: Client::new_with_policy(base, crate::model_info::TIMEOUT, allow_remote)
                 .with_breaker(br.clone()),
+            // SECURITY: status reads are bounded so a busy backend cannot hold up the heartbeat or a job
+            // acknowledgement (CWE-400); same address policy and breaker, and a read time-out leaves the breaker
+            // closed (`http::Client::keep_breaker_on_read_timeout`).
+            qc: Client::new_with_policy(base, bounds.timeout, allow_remote)
+                .with_breaker(br.clone())
+                .keep_breaker_on_read_timeout(),
+            qcold: Client::new_with_policy(base, bounds.cold, allow_remote)
+                .with_breaker(br.clone())
+                .keep_breaker_on_read_timeout(),
+            bounds,
+            status: Mutex::new(StatusCache::default()),
             base: base.to_string(),
             allow_remote,
             br,
+        }
+    }
+
+    /// GETs `path` (/api/tags or /api/ps) within the status bound and remembers the answer (see `StatusBounds`).
+    ///
+    /// A read time-out returns the last good answer when it is at most `stale` old; any other error (backend down,
+    /// breaker open, a lookup or connect that failed) is returned at once, so a dead backend still fails fast.
+    /// SECURITY: bounded wait (CWE-400); the cached answer is this node's own earlier reading, never older than
+    /// `stale`, and the policy still checks every job against it (NIST AC-3). The node never advertises models from a
+    /// backend it cannot reach: an open breaker is never hidden behind the cache (fail closed, NIST SI-17). The lock
+    /// is not held during the request, so two loops reading at once never wait on each other.
+    fn status_read(&self, path: &'static str) -> Result<Value, HttpErr> {
+        let b = self.bounds;
+        let (hit, fresh) = {
+            let st = self.status.lock().unwrap_or_else(|p| p.into_inner());
+            let now = Instant::now();
+            let hit = st
+                .good
+                .get(path)
+                .filter(|(at, _)| now.duration_since(*at) <= b.stale)
+                .map(|(_, r)| r.clone());
+            let recent_timeout = st
+                .timed_out
+                .get(path)
+                .is_some_and(|t| now.duration_since(*t) < b.retry);
+            // The backend was too slow a moment ago: do not wait for it again yet.
+            if let Some(r) = &hit {
+                if recent_timeout && !self.br.is_open() {
+                    return Ok(r.clone());
+                }
+            }
+            let fresh = hit.is_some();
+            (hit, fresh)
+        };
+        let res = if fresh { &self.qc } else { &self.qcold }.json("GET", path, None, None);
+        let mut st = self.status.lock().unwrap_or_else(|p| p.into_inner());
+        match res {
+            Ok(r) => {
+                st.good.insert(path, (Instant::now(), r.clone()));
+                st.timed_out.remove(path);
+                Ok(r)
+            }
+            Err(HttpErr::Other(m)) if m == crate::http::READ_TIMEOUT => {
+                st.timed_out.insert(path, Instant::now());
+                match hit {
+                    Some(r) if !self.br.is_open() => Ok(r),
+                    _ => Err(HttpErr::Other(m)),
+                }
+            }
+            Err(e) => Err(e),
         }
     }
 
@@ -91,7 +196,7 @@ impl Ollama {
         self.br.is_open()
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
-        let r = self.c.json("GET", "/api/tags", None, None)?;
+        let r = self.status_read("/api/tags")?;
         Ok(r["models"]
             .as_array()
             .map(|a| {
@@ -107,7 +212,7 @@ impl Ollama {
             .unwrap_or_default())
     }
     pub fn ps(&self) -> Result<Vec<Running>, HttpErr> {
-        let r = self.c.json("GET", "/api/ps", None, None)?;
+        let r = self.status_read("/api/ps")?;
         Ok(r["models"]
             .as_array()
             .map(|a| {

@@ -1,3 +1,13 @@
+## 2026-11-21 - TypeScript, Rust and C++ nodes: bounded status reads while busy
+
+### Changed
+- TypeScript, Rust and C++ nodes: Ollama `/api/tags` and `/api/ps` reads (the heartbeat loop and the policy check before a job is acknowledged) are bounded to 2 s; after a timeout the last good reading (at most 60 s old) is used and the backend is not asked again for 2 s; with no usable reading a read gets 30 s. The same bounds as the Go and Python nodes, so all five nodes now follow NODE-SPEC section 3 "Heartbeats while busy" (`STATUS` in `src/ollama.ts`, `StatusBounds` in `src/ollama.rs` and `src/p2p.hpp`).
+- A read that times out after the connect no longer opens the backend breaker in these nodes (the backend is busy, not gone); a refused connect or failed lookup still does, and an open breaker is never hidden behind the cached reading. NODE-SPEC section 3 now says so.
+
+### Tests
+- The first PC run failed 4 Rust `status_timeout` tests: on Windows a read time-out is WSAETIMEDOUT with the OS text, so the Rust node now checks the error kind, not ureq's Linux text [PC run](../HistoryTest/runs/2026-11-21_210307Z_node-rust_706ac5b/RUN.md); cloud re-run [run](../HistoryTest/runs/2026-11-21_210220Z_node-rust_20652bb/RUN.md).
+- New `status_timeout` tests in each node (5 cases each, the same as the Python node's). Full suites in the cloud: TypeScript 342 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md); Rust 202 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md); C++ 176 passed [run](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
+
 ## 2026-11-21 - Dockerfile pin check green on main again
 
 ### Fixed
@@ -27,6 +37,18 @@
 
 ### Tests
 - Windows PC, 146 passed [run](../HistoryTest/runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md); cloud, 171 passed [run](../HistoryTest/runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md).
+## 2026-11-21 - Compose stack: e2e_check, a real browser through the P2P route, no-download model
+
+### Added
+- `scripts/p2p.py docker-p2p` options ([commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md)): `--e2e-check` runs `scripts/e2e_check.py` (the native matrix's API check) through the stack's ingress; `--browser` (and `--chromium FILE`) runs the new Playwright test `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts`: a real Chromium signs in through the ingress, chats through the P2P route, contacts only the web origin, and cannot reach any Ollama address; `--no-pull` (and `--models-dir DIR`) copies the model from a local Ollama models folder instead of downloading it, checked by SHA-256; `--no-build` uses images already on the host.
+- `playwright.config.ts`: Compose mode (`E2E_COMPOSE_WEB_URL`, loopback only): runs `tests/compose` and starts no web server.
+
+### Changed
+- `docker-p2p` gives the web a per-run `WEB_DATA_KEY`, as the production Compose files do, so the web issues per-user gateway keys.
+- `deploy/smoke.py`: for a model whose `/api/show` capabilities lack `embedding` (Ollama 0.40 and later refuse those), the embeddings check expects an error answer instead of vectors or a 503.
+
+### Tests
+- Cloud, Go node, llama3.2:1b: pass, e2e_check 18/18, browser 1/1, smoke 31/31, web smoke 21/21 [run](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md). Runner unit tests 55/55 [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
 
 ## 2026-11-21 - Tier routing end-to-end check on the Go node port
 

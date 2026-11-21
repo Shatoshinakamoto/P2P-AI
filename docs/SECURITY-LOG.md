@@ -1,3 +1,21 @@
+## 2026-11-21 — Bounded backend status reads in the TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 addressed
+- **Severity:** n/a (availability hardening, no known exploit)
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/{http,ollama}.ts`, `P2P-AI-Nodes/Rust/src/{http,ollama}.rs`, `P2P-AI-Nodes/CPP/src/{http,ollama}.cpp`, `src/p2p.hpp`
+- **What changed:** status reads of the node's own Ollama wait at most 2 s (30 s with nothing cached), then fall back to the node's last good reading, at most 60 s old; a read time-out no longer opens the backend breaker.
+- **Why it is secure now:** a busy or slow backend can no longer hold up the heartbeat or a job acknowledgement (CWE-400, NIST SC-5). The fallback is only the node's own earlier reading and expires, the policy still checks every job against it (NIST AC-3), and a backend that cannot be reached still fails fast: lookup and connect failures still open the breaker, and an open breaker is never answered from the cache (fail closed, NIST SI-17). Rust limitation: ureq checks its deadline before the connect, so a name lookup that alone outlasts the bound is reported as a read time-out; the read still fails and the cached reading still expires.
+- **Verification:** new `status_timeout` tests in each node; full suites [TypeScript](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md), [Rust](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md), [C++](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md), all pass.
+
+## 2026-11-21 — Browser cannot reach Ollama: tested; model copy without a download
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-214, CWE-367, CWE-494, CWE-532 addressed by design
+- **Severity:** n/a (test tooling)
+- **Affected:** `scripts/p2p.py` (`docker-p2p` `--no-pull`, `--e2e-check`, `--browser`), `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts`, `playwright.config.ts`, `deploy/smoke.py`
+- **What changed:** a real-browser test proves on the Compose stack that the browser talks only to the web origin, the app's CSP has `connect-src 'self'`, and every Ollama address (service names and host port 11434) is unreachable from the browser, with a control that loads (NIST SC-7, AC-4; MASTER-TODO "Real browser test ... cannot reach Ollama"). `--no-pull` copies a model from a local folder into the run's volume.
+- **Why it is secure now:** the copy runs in a container with no network, no capabilities, no new privileges, a read-only root and the source mounted read-only; model name parts are allow-listed (CWE-22), symbolic links refused (CWE-59), paths passed as arguments to a fixed script (CWE-78), and every blob checked with `sha256sum` after the copy and before use (CWE-367, CWE-494, NIST SI-7). Secrets reach e2e_check and Playwright through the environment only (CWE-214), the run's other secrets are removed from Playwright's environment, and the probes print only net:: error names (CWE-532). The web URL for Playwright must be loopback (CWE-918).
+- **Verification:** cloud run [pass](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md); runner unit tests [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
+
 ## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494

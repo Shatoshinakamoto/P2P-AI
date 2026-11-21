@@ -1270,9 +1270,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_180713Z_tandemforge-bench_200dc7c,2026-11-21T18:07:13Z,tandemforge-bench,200dc7c,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th
 2026-11-21_180949Z_tandemforge-bench_762056e,2026-11-21T18:09:49Z,tandemforge-bench,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge engine benchmarks (R5), cloud container"
 2026-11-21_181137Z_tandemforge-static_762056e,2026-11-21T18:11:37Z,tandemforge-static,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,3,0,0,TandemForge static checks for R3 and R5
+2026-11-21_181540Z_p2p-runner_ecf8cbd,2026-11-21T18:15:40Z,p2p-runner,ecf8cbd,,cloud container,pass,55,0,0,"p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers"
+2026-11-21_181550Z_docker-p2p_ecf8cbd,2026-11-21T18:15:50Z,docker-p2p,ecf8cbd,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route
 2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_181930Z_docker-p2p_feadb7c,2026-11-21T18:19:30Z,docker-p2p,feadb7c,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)
 2026-11-21_182414Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:14Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,cloud container,pass,,,,Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images
 2026-11-21_182428Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:28Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,user PC (Windows),pass,3,0,,PC build of the pinned netem and punch-test images
+2026-11-21_182524Z_docker-p2p_8c52841,2026-11-21T18:25:24Z,docker-p2p,8c52841,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)
+2026-11-21_182844Z_docker-p2p_d372a09,2026-11-21T18:28:44Z,docker-p2p,d372a09,,cloud container,pass,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)
 2026-11-21_184631Z_tandemforge-python_d8bfb69,2026-11-21T18:46:31Z,tandemforge-python,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R4 missions-at-once limit
 2026-11-21_184855Z_tandemforge-smoke_d8bfb69,2026-11-21T18:48:55Z,tandemforge-smoke,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke after R4
 2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69,2026-11-21T18:49:36Z,tandemforge-slots-ui,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,6,0,0,R4 missions-at-once control click-through and WCAG scan
@@ -1280,6 +1285,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_185113Z_tandemforge-static_d8bfb69,2026-11-21T18:51:13Z,tandemforge-static,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,Static checks after R4
 2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
 2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix
+2026-11-21_194750Z_node-rust_ee0c5fd,2026-11-21T19:47:50Z,node-rust,ee0c5fd,,cloud container,pass,,,,Rust node full suite with the bounded status reads
+2026-11-21_194750Z_node-ts_ee0c5fd,2026-11-21T19:47:50Z,node-ts,ee0c5fd,,cloud container,pass,342,0,0,TypeScript node full suite with the bounded status reads
+2026-11-21_194827Z_node-cpp_ee0c5fd,2026-11-21T19:48:27Z,node-cpp,ee0c5fd,,cloud container,pass,,,,C++ node full suite with the bounded status reads
 2026-11-21_195316Z_tandemforge-python_7b74f03,2026-11-21T19:53:16Z,tandemforge-python,7b74f03,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R2 mission-check sandbox (as root: process limits path)
 2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03,2026-11-21T19:55:30Z,tandemforge-check-sandbox,7b74f03,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"R2: mission checks confined in the OS sandbox (ordinary user, Linux)"
 2026-11-21_195758Z_tandemforge-sandbox-ui_61646df,2026-11-21T19:57:58Z,tandemforge-sandbox-ui,61646df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,7,0,0,"R2 mission-check sandbox line and switch, with WCAG scan"
@@ -1309,6 +1317,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_205944Z_tandemforge-smoke_0a89a60,2026-11-21T20:59:44Z,tandemforge-smoke,0a89a60,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge UI smoke after I7
 2026-11-21_210025Z_tandemforge-a11y_0a89a60,2026-11-21T21:00:25Z,tandemforge-a11y,0a89a60,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,TandemForge accessibility scan after I7
 2026-11-21_210144Z_tandemforge-python_0a89a60,2026-11-21T21:01:44Z,tandemforge-python,0a89a60,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with I7 connected apps and engine API
+2026-11-21_210220Z_node-rust_20652bb,2026-11-21T21:02:20Z,node-rust,20652bb,,cloud container,pass,,,,Rust node full suite after the Windows read time-out fix
+2026-11-21_210307Z_node-rust_706ac5b,2026-11-21T21:03:07Z,node-rust,706ac5b,PR 614,user PC (Windows),fail,1,4,,PC local-ci test-all on PR 614: Rust status_timeout fails on Windows
 2026-11-21_210401Z_tandemforge-static_0a89a60,2026-11-21T21:04:01Z,tandemforge-static,0a89a60,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge I7 static checks (re-run): ruff, tsc, eslint, i18n, npm audit"
 2026-11-21_211939Z_tandemforge-static_833c85f,2026-11-21T21:19:39Z,tandemforge-static,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge R1 policies static checks: ruff, tsc, eslint, i18n, npm audit"
 2026-11-21_211957Z_tandemforge-policies-ui_833c85f,2026-11-21T21:19:57Z,tandemforge-policies-ui,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,12,0,0,TandemForge R1 policies click-through and WCAG scan

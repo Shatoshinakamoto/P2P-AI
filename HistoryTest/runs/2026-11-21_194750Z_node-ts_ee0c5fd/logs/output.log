@@ -1,0 +1,2144 @@
+
+> p2pnode@0.1.0 test
+> tsc -p . && node --test dist/test/unit.test.js dist/test/keyfile.test.js dist/test/integration.test.js dist/test/discovery.test.js dist/test/sandbox.test.js dist/test/selftrain.test.js dist/test/model_worker.test.js dist/test/embed.test.js dist/test/model_info.test.js dist/test/pins.test.js dist/test/instant_pickup.test.js dist/test/backend_breaker.test.js dist/test/activity.test.js dist/test/joblog.test.js dist/test/status_timeout.test.js
+
+TAP version 13
+# Subtest: activity vectors: text
+ok 1 - activity vectors: text
+  ---
+  duration_ms: 0.856176
+  type: 'test'
+  ...
+# Subtest: activity vectors: outcome
+ok 2 - activity vectors: outcome
+  ---
+  duration_ms: 0.553212
+  type: 'test'
+  ...
+# Subtest: activity vectors: begin keeps metadata only
+ok 3 - activity vectors: begin keeps metadata only
+  ---
+  duration_ms: 197.451506
+  type: 'test'
+  ...
+# Subtest: activity vectors: limit
+ok 4 - activity vectors: limit
+  ---
+  duration_ms: 3.894767
+  type: 'test'
+  ...
+# Subtest: activity ring: order, outcomes and bounds
+ok 5 - activity ring: order, outcomes and bounds
+  ---
+  duration_ms: 151.295468
+  type: 'test'
+  ...
+# job j1 ended: error permission_denied
+# Subtest: node records commands and serves GET /activity on loopback
+ok 6 - node records commands and serves GET /activity on loopback
+  ---
+  duration_ms: 648.919088
+  type: 'test'
+  ...
+# Subtest: an unreachable backend fails at once and the breaker closes when it comes back
+ok 7 - an unreachable backend fails at once and the breaker closes when it comes back
+  ---
+  duration_ms: 75.848077
+  type: 'test'
+  ...
+# Subtest: an HTTP error from a live backend does not open the breaker
+ok 8 - an HTTP error from a live backend does not open the breaker
+  ---
+  duration_ms: 2.274287
+  type: 'test'
+  ...
+# Subtest: a free port that never answered opens the breaker
+ok 9 - a free port that never answered opens the breaker
+  ---
+  duration_ms: 1.485958
+  type: 'test'
+  ...
+# Subtest: an address the policy refused does not open the breaker
+ok 10 - an address the policy refused does not open the breaker
+  ---
+  duration_ms: 0.931117
+  type: 'test'
+  ...
+# Subtest: requests still resolving the name fail at once when the breaker opens
+ok 11 - requests still resolving the name fail at once when the breaker opens
+  ---
+  duration_ms: 50.977734
+  type: 'test'
+  ...
+# Subtest: a connected request is not cut short when the breaker opens
+ok 12 - a connected request is not cut short when the breaker opens
+  ---
+  duration_ms: 302.121992
+  type: 'test'
+  ...
+# Subtest: a stream the node stops itself does not open the breaker
+ok 13 - a stream the node stops itself does not open the breaker
+  ---
+  duration_ms: 51.891757
+  type: 'test'
+  ...
+# job j1 ended: error unavailable
+# Subtest: run_inference is refused as unavailable while the backend is down
+ok 14 - run_inference is refused as unavailable while the backend is down
+  ---
+  duration_ms: 423.488506
+  type: 'test'
+  ...
+# Subtest: shared vector verifies and canonical form reproduces its bytes
+ok 15 - shared vector verifies and canonical form reproduces its bytes
+  ---
+  duration_ms: 226.402906
+  type: 'test'
+  ...
+# Subtest: reach vectors verify and refuse like the reference
+ok 16 - reach vectors verify and refuse like the reference
+  ---
+  duration_ms: 4.155822
+  type: 'test'
+  ...
+# Subtest: client_access vectors verify and refuse like the reference
+ok 17 - client_access vectors verify and refuse like the reference
+  ---
+  duration_ms: 2.094719
+  type: 'test'
+  ...
+# Subtest: discovery config rules
+ok 18 - discovery config rules
+  ---
+  duration_ms: 1.042612
+  type: 'test'
+  ...
+# Subtest: private addresses are refused
+ok 19 - private addresses are refused
+  ---
+  duration_ms: 0.452364
+  type: 'test'
+  ...
+# Subtest: hysteresis
+ok 20 - hysteresis
+  ---
+  duration_ms: 0.352766
+  type: 'test'
+  ...
+# Subtest: discover ranks, filters and probes
+ok 21 - discover ranks, filters and probes
+  ---
+  duration_ms: 725.697173
+  type: 'test'
+  ...
+# Subtest: auto config rules and resolution
+ok 22 - auto config rules and resolution
+  ---
+  duration_ms: 2.611064
+  type: 'test'
+  ...
+# Subtest: reselectAuto switches only when worth it
+ok 23 - reselectAuto switches only when worth it
+  ---
+  duration_ms: 1.566921
+  type: 'test'
+  ...
+# Subtest: embed returns packed vectors and sends only the allowed fields
+ok 24 - embed returns packed vectors and sends only the allowed fields
+  ---
+  duration_ms: 70.097043
+  type: 'test'
+  ...
+# Subtest: embed refusal: bad-id
+ok 25 - embed refusal: bad-id
+  ---
+  duration_ms: 158.302012
+  type: 'test'
+  ...
+# Subtest: embed refusal: no-input
+ok 26 - embed refusal: no-input
+  ---
+  duration_ms: 19.569138
+  type: 'test'
+  ...
+# Subtest: embed refusal: string-input
+ok 27 - embed refusal: string-input
+  ---
+  duration_ms: 278.220438
+  type: 'test'
+  ...
+# Subtest: embed refusal: empty-item
+ok 28 - embed refusal: empty-item
+  ---
+  duration_ms: 150.797359
+  type: 'test'
+  ...
+# Subtest: embed refusal: token-ids
+ok 29 - embed refusal: token-ids
+  ---
+  duration_ms: 80.350734
+  type: 'test'
+  ...
+# Subtest: embed refusal: too-many
+ok 30 - embed refusal: too-many
+  ---
+  duration_ms: 17.782801
+  type: 'test'
+  ...
+# Subtest: embed refusal: too-large
+ok 31 - embed refusal: too-large
+  ---
+  duration_ms: 528.370805
+  type: 'test'
+  ...
+# Subtest: embed refusal: dims
+ok 32 - embed refusal: dims
+  ---
+  duration_ms: 20.133164
+  type: 'test'
+  ...
+# Subtest: embed refusal: dims-bool
+ok 33 - embed refusal: dims-bool
+  ---
+  duration_ms: 21.186261
+  type: 'test'
+  ...
+# Subtest: embed refusal: dims-fraction
+ok 34 - embed refusal: dims-fraction
+  ---
+  duration_ms: 13.965703
+  type: 'test'
+  ...
+# Subtest: embed refusal: truncate
+ok 35 - embed refusal: truncate
+  ---
+  duration_ms: 14.923577
+  type: 'test'
+  ...
+# Subtest: embed refusal: not-loaded
+ok 36 - embed refusal: not-loaded
+  ---
+  duration_ms: 11.50478
+  type: 'test'
+  ...
+# Subtest: embed refusal: not-allowed
+ok 37 - embed refusal: not-allowed
+  ---
+  duration_ms: 19.185353
+  type: 'test'
+  ...
+# Subtest: embed refusal: public-net
+ok 38 - embed refusal: public-net
+  ---
+  duration_ms: 8.827952
+  type: 'test'
+  ...
+# Subtest: embed refusal: ctx
+ok 39 - embed refusal: ctx
+  ---
+  duration_ms: 7.384074
+  type: 'test'
+  ...
+# Subtest: embed backend answer: one vector for two inputs
+ok 40 - embed backend answer: one vector for two inputs
+  ---
+  duration_ms: 195.52732
+  type: 'test'
+  ...
+# Subtest: embed backend answer: unequal lengths
+ok 41 - embed backend answer: unequal lengths
+  ---
+  duration_ms: 217.917494
+  type: 'test'
+  ...
+# Subtest: embed backend answer: does not fit a float32
+ok 42 - embed backend answer: does not fit a float32
+  ---
+  duration_ms: 273.137594
+  type: 'test'
+  ...
+# Subtest: embed backend answer: empty vectors
+ok 43 - embed backend answer: empty vectors
+  ---
+  duration_ms: 202.309352
+  type: 'test'
+  ...
+# Subtest: embed backend answer: not a number
+ok 44 - embed backend answer: not a number
+  ---
+  duration_ms: 36.359944
+  type: 'test'
+  ...
+# Subtest: embed backend answer: not a list
+ok 45 - embed backend answer: not a list
+  ---
+  duration_ms: 93.684492
+  type: 'test'
+  ...
+# Subtest: embed backend answer: backend error
+ok 46 - embed backend answer: backend error
+  ---
+  duration_ms: 36.580003
+  type: 'test'
+  ...
+# Subtest: embed backend answer: fine
+ok 47 - embed backend answer: fine
+  ---
+  duration_ms: 39.880339
+  type: 'test'
+  ...
+# Subtest: an embed takes a job slot, so max_concurrent_jobs refuses it when none is free
+ok 48 - an embed takes a job slot, so max_concurrent_jobs refuses it when none is free
+  ---
+  duration_ms: 133.786712
+  type: 'test'
+  ...
+# Subtest: no embed starts once shutdown has begun
+ok 49 - no embed starts once shutdown has begun
+  ---
+  duration_ms: 14.831166
+  type: 'test'
+  ...
+# Subtest: run asks for a hold and skips the sleep when the gateway holds
+ok 50 - run asks for a hold and skips the sleep when the gateway holds
+  ---
+  duration_ms: 659.286844
+  type: 'test'
+  ...
+# Subtest: run sleeps when the gateway does not hold
+ok 51 - run sleeps when the gateway does not hold
+  ---
+  duration_ms: 458.58301
+  type: 'test'
+  ...
+# Subtest: run does not spin on an early held answer
+ok 52 - run does not spin on an early held answer
+  ---
+  duration_ms: 518.949537
+  type: 'test'
+  ...
+# Subtest: shutdown cuts a held heartbeat short
+ok 53 - shutdown cuts a held heartbeat short
+  ---
+  duration_ms: 338.070672
+  type: 'test'
+  ...
+# Subtest: cycle and --once never ask for a hold
+ok 54 - cycle and --once never ask for a hold
+  ---
+  duration_ms: 78.550654
+  type: 'test'
+  ...
+# Subtest: waitMs
+ok 55 - waitMs
+  ---
+  duration_ms: 0.115867
+  type: 'test'
+  ...
+# Subtest: capabilities report the job limits (NODE-SPEC 7)
+ok 56 - capabilities report the job limits (NODE-SPEC 7)
+  ---
+  duration_ms: 18.09623
+  type: 'test'
+  ...
+# Subtest: models this node does not serve are not reported (shared Ollama, CWE-200)
+ok 57 - models this node does not serve are not reported (shared Ollama, CWE-200)
+  ---
+  duration_ms: 52.79744
+  type: 'test'
+  ...
+# Subtest: register and capabilities
+ok 58 - register and capabilities
+  ---
+  duration_ms: 59.926289
+  type: 'test'
+  ...
+# auto-loaded llama3.2:3b
+# auto-loaded llama3.2:3b
+# Subtest: auto_load recovers after the provider Ollama restarts
+ok 59 - auto_load recovers after the provider Ollama restarts
+  ---
+  duration_ms: 16.442529
+  type: 'test'
+  ...
+# Subtest: auto_load is off by default, never pulls, and needs a model slot
+ok 60 - auto_load is off by default, never pulls, and needs a model slot
+  ---
+  duration_ms: 341.550184
+  type: 'test'
+  ...
+# Subtest: gateway identity mismatch refused
+ok 61 - gateway identity mismatch refused
+  ---
+  duration_ms: 146.622967
+  type: 'test'
+  ...
+# Subtest: load cap and unload
+ok 62 - load cap and unload
+  ---
+  duration_ms: 69.551393
+  type: 'test'
+  ...
+# Subtest: model not in allowlist denied
+ok 63 - model not in allowlist denied
+  ---
+  duration_ms: 26.910794
+  type: 'test'
+  ...
+# Subtest: bad envelopes rejected, replay detected
+ok 64 - bad envelopes rejected, replay detected
+  ---
+  duration_ms: 44.713396
+  type: 'test'
+  ...
+# Subtest: unknown command type rejected
+ok 65 - unknown command type rejected
+  ---
+  duration_ms: 20.42242
+  type: 'test'
+  ...
+# job j1 accepted (gateway request -)
+# job j1 ended: completed
+# Subtest: inference streaming with compressed prompt and files
+ok 66 - inference streaming with compressed prompt and files
+  ---
+  duration_ms: 403.276733
+  type: 'test'
+  ...
+# job jcap accepted (gateway request -)
+# job jcap ended: completed
+# job jdef accepted (gateway request -)
+# job jdef ended: completed
+# job jbad accepted (gateway request -)
+# job jbad ended: error invalid_argument
+# Subtest: output-token cap: num_predict always sent, stream cut at the cap
+ok 67 - output-token cap: num_predict always sent, stream cut at the cap
+  ---
+  duration_ms: 316.231619
+  type: 'test'
+  ...
+# job jtime accepted (gateway request -)
+# job jtime ended: completed
+# job jbad accepted (gateway request -)
+# job jbad ended: completed
+# job jcap accepted (gateway request -)
+# job jcap ended: completed
+# Subtest: completed event carries Ollama's backend timings, checked (NODE-SPEC 3.3)
+ok 68 - completed event carries Ollama's backend timings, checked (NODE-SPEC 3.3)
+  ---
+  duration_ms: 233.737771
+  type: 'test'
+  ...
+# job jram ended: error resource_exhausted
+# Subtest: resource admission refuses gateway overcommit (NODE-SPEC 4)
+ok 69 - resource admission refuses gateway overcommit (NODE-SPEC 4)
+  ---
+  duration_ms: 93.806913
+  type: 'test'
+  ...
+# job jt accepted (gateway request -)
+# job jt ended: completed
+# job jc accepted (gateway request -)
+# job jc ended: completed
+# Subtest: tool calls and chat messages
+ok 70 - tool calls and chat messages
+  ---
+  duration_ms: 49.82745
+  type: 'test'
+  ...
+# job jpn1 ended: error permission_denied
+# job jpn2 accepted (gateway request -)
+# job jpn2 ended: completed
+# job jpn3 accepted (gateway request -)
+# job jpn3 ended: completed
+# Subtest: public-network origin is refused unless the node opted in
+ok 71 - public-network origin is refused unless the node opted in
+  ---
+  duration_ms: 155.656724
+  type: 'test'
+  ...
+# job jm1 accepted (gateway request -)
+# job jm1 ended: completed
+# job jm2 ended: error permission_denied
+# Subtest: master origin is refused when the node opted out (ADR-032)
+ok 72 - master origin is refused when the node opted out (ADR-032)
+  ---
+  duration_ms: 37.155746
+  type: 'test'
+  ...
+# job jn ended: error permission_denied
+# job jctx ended: error invalid_argument
+# job jbomb accepted (gateway request -)
+# job jbomb ended: error invalid_argument
+# Subtest: inference policy and decompression bomb
+ok 73 - inference policy and decompression bomb
+  ---
+  duration_ms: 106.163773
+  type: 'test'
+  ...
+# Subtest: concurrency limit and cancel
+ok 74 - concurrency limit and cancel
+  ---
+  duration_ms: 5.642077
+  type: 'test'
+  ...
+# Subtest: reconcile enforces hard cap
+ok 75 - reconcile enforces hard cap
+  ---
+  duration_ms: 18.760439
+  type: 'test'
+  ...
+# Subtest: re-register after 401
+ok 76 - re-register after 401
+  ---
+  duration_ms: 19.101853
+  type: 'test'
+  ...
+# Subtest: run once exit codes
+ok 77 - run once exit codes
+  ---
+  duration_ms: 5.619356
+  type: 'test'
+  ...
+# job jc accepted (gateway request -)
+# job jc ended: error cancelled
+# Subtest: cancel_job ends a running job with cancelled
+ok 78 - cancel_job ends a running job with cancelled
+  ---
+  duration_ms: 268.656812
+  type: 'test'
+  ...
+# job js accepted (gateway request -)
+# job js ended: error unavailable
+# job jl ended: error unavailable
+# Subtest: shutdown ends running jobs with unavailable, stops heartbeats, closes the status server
+ok 79 - shutdown ends running jobs with unavailable, stops heartbeats, closes the status server
+  ---
+  duration_ms: 555.738303
+  type: 'test'
+  ...
+# job jh accepted (gateway request -)
+# shutdown: 1 job(s) still waiting for Ollama, abandoning them
+# Subtest: shutdown abandons a job still waiting for Ollama after the grace period
+ok 80 - shutdown abandons a job still waiting for Ollama after the grace period
+  ---
+  duration_ms: 335.631937
+  type: 'test'
+  ...
+# job jh ended: error internal
+# job j1 accepted (gateway request -)
+# job j1 ended: completed
+# job j2 accepted (gateway request -)
+# job j2 ended: completed
+# job j3 accepted (gateway request -)
+# job j3 ended: completed
+# Subtest: terminal events and command results are retried (bounded; 4xx final)
+ok 81 - terminal events and command results are retried (bounded; 4xx final)
+  ---
+  duration_ms: 491.676171
+  type: 'test'
+  ...
+# Subtest: reconnect backoff is jittered and doubles
+ok 82 - reconnect backoff is jittered and doubles
+  ---
+  duration_ms: 3.532322
+  type: 'test'
+  ...
+# Subtest: real ollama (opt-in)
+ok 83 - real ollama (opt-in) # SKIP
+  ---
+  duration_ms: 0.175553
+  type: 'test'
+  ...
+# Subtest: platform_file is sent as platform in capabilities
+# warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+ok 84 - platform_file is sent as platform in capabilities
+  ---
+  duration_ms: 12.6462
+  type: 'test'
+  ...
+# Subtest: pull disk quota: no quota
+ok 85 - pull disk quota: no quota
+  ---
+  duration_ms: 28.24195
+  type: 'test'
+  ...
+# Subtest: pull disk quota: installed models fill the quota
+ok 86 - pull disk quota: installed models fill the quota
+  ---
+  duration_ms: 28.529998
+  type: 'test'
+  ...
+# Subtest: pull disk quota: layer crosses the quota
+ok 87 - pull disk quota: layer crosses the quota
+  ---
+  duration_ms: 51.513872
+  type: 'test'
+  ...
+# Subtest: pull disk quota: ollama error
+ok 88 - pull disk quota: ollama error
+  ---
+  duration_ms: 51.202547
+  type: 'test'
+  ...
+# Subtest: pull disk quota: result above the quota is deleted
+ok 89 - pull disk quota: result above the quota is deleted
+  ---
+  duration_ms: 68.480992
+  type: 'test'
+  ...
+# model pull failed
+# Subtest: pull disk quota: broken line after success
+ok 90 - pull disk quota: broken line after success
+  ---
+  duration_ms: 46.57172
+  type: 'test'
+  ...
+# Subtest: pull disk quota: fits
+ok 91 - pull disk quota: fits
+  ---
+  duration_ms: 66.218761
+  type: 'test'
+  ...
+# Subtest: allow_pull without max_model_disk_gb warns at start
+ok 92 - allow_pull without max_model_disk_gb warns at start
+  ---
+  duration_ms: 1.671196
+  type: 'test'
+  ...
+# Subtest: job_log vectors: gateway request id
+ok 93 - job_log vectors: gateway request id
+  ---
+  duration_ms: 0.545127
+  type: 'test'
+  ...
+# Subtest: job log lines hold ids and outcomes only
+ok 94 - job log lines hold ids and outcomes only
+  ---
+  duration_ms: 0.820977
+  type: 'test'
+  ...
+# Subtest: a run through the node writes both lines
+ok 95 - a run through the node writes both lines
+  ---
+  duration_ms: 163.033685
+  type: 'test'
+  ...
+# warning: identity key file /tmp/p2pnode-ts-key-4qT9tB/node.key was accessible by group or others; permissions set to 0600. If other users could read it, rotate the key (this changes the node's peer id).
+# Subtest: parseSeed is strict
+ok 96 - parseSeed is strict
+  ---
+  duration_ms: 1.177437
+  type: 'test'
+  ...
+# Subtest: ACL rule: only this user, SYSTEM and Administrators may be allowed
+ok 97 - ACL rule: only this user, SYSTEM and Administrators may be allowed
+  ---
+  duration_ms: 0.483184
+  type: 'test'
+  ...
+# Subtest: POSIX: created 0600 and reloaded
+ok 98 - POSIX: created 0600 and reloaded
+  ---
+  duration_ms: 24.403009
+  type: 'test'
+  ...
+# Subtest: POSIX: tightened when group-readable
+ok 99 - POSIX: tightened when group-readable
+  ---
+  duration_ms: 1.009282
+  type: 'test'
+  ...
+# Subtest: POSIX: refused when unsafe and owned by another user
+ok 100 - POSIX: refused when unsafe and owned by another user
+  ---
+  duration_ms: 0.456158
+  type: 'test'
+  ...
+# Subtest: POSIX: rejects bad files
+ok 101 - POSIX: rejects bad files
+  ---
+  duration_ms: 15.107131
+  type: 'test'
+  ...
+# Subtest: Identity.loadOrCreate uses the key file rules
+ok 102 - Identity.loadOrCreate uses the key file rules
+  ---
+  duration_ms: 2.500666
+  type: 'test'
+  ...
+# Subtest: Windows: created with an owner-only ACL and reloaded
+ok 103 - Windows: created with an owner-only ACL and reloaded # SKIP
+  ---
+  duration_ms: 0.059753
+  type: 'test'
+  ...
+# Subtest: Windows: tightened when the ACL is inherited or open
+ok 104 - Windows: tightened when the ACL is inherited or open # SKIP
+  ---
+  duration_ms: 0.135521
+  type: 'test'
+  ...
+# Subtest: Windows: rejects bad files
+ok 105 - Windows: rejects bad files # SKIP
+  ---
+  duration_ms: 0.206713
+  type: 'test'
+  ...
+# Subtest: model_info returns only the allow-listed record
+ok 106 - model_info returns only the allow-listed record
+  ---
+  duration_ms: 170.982082
+  type: 'test'
+  ...
+# Subtest: model_info refused: bad-id
+ok 107 - model_info refused: bad-id
+  ---
+  duration_ms: 32.238763
+  type: 'test'
+  ...
+# Subtest: model_info refused: not-loaded
+ok 108 - model_info refused: not-loaded
+  ---
+  duration_ms: 17.17708
+  type: 'test'
+  ...
+# Subtest: model_info refused: not-allowed
+ok 109 - model_info refused: not-allowed
+  ---
+  duration_ms: 16.458866
+  type: 'test'
+  ...
+# Subtest: model_info refused: public-net
+ok 110 - model_info refused: public-net
+  ---
+  duration_ms: 22.133395
+  type: 'test'
+  ...
+# Subtest: a backend error is unavailable, without its text
+ok 111 - a backend error is unavailable, without its text
+  ---
+  duration_ms: 39.152455
+  type: 'test'
+  ...
+# Subtest: reduceModelInfo drops hostile values
+ok 112 - reduceModelInfo drops hostile values
+  ---
+  duration_ms: 0.400047
+  type: 'test'
+  ...
+# Subtest: heartbeats continue during a long pull
+ok 113 - heartbeats continue during a long pull
+  ---
+  duration_ms: 1697.694935
+  type: 'test'
+  ...
+# Subtest: the model queue is bounded
+ok 114 - the model queue is bounded
+  ---
+  duration_ms: 1157.967317
+  type: 'test'
+  ...
+# Subtest: shutdown stops a running pull
+ok 115 - shutdown stops a running pull
+  ---
+  duration_ms: 215.711067
+  type: 'test'
+  ...
+# Subtest: a model command after shutdown is refused
+ok 116 - a model command after shutdown is refused
+  ---
+  duration_ms: 10.530278
+  type: 'test'
+  ...
+# Subtest: reconcile does not wait for a running model command
+ok 117 - reconcile does not wait for a running model command
+  ---
+  duration_ms: 1630.268534
+  type: 'test'
+  ...
+# Subtest: parsePins forms
+ok 118 - parsePins forms
+  ---
+  duration_ms: 1.28409
+  type: 'test'
+  ...
+# Subtest: config refuses a bad backup pin
+ok 119 - config refuses a bad backup pin
+  ---
+  duration_ms: 1.529933
+  type: 'test'
+  ...
+# Subtest: backup pins against a TLS server
+ok 120 - backup pins against a TLS server
+  ---
+  duration_ms: 70.878262
+  type: 'test'
+  ...
+# Subtest: capabilities carry the runner record and node_features inputs_v1
+ok 121 - capabilities carry the runner record and node_features inputs_v1
+  ---
+  duration_ms: 158.591827
+  type: 'test'
+  ...
+# Subtest: run_job forwards the signed envelope unchanged; cancel_run too
+ok 122 - run_job forwards the signed envelope unchanged; cancel_run too
+  ---
+  duration_ms: 124.868086
+  type: 'test'
+  ...
+# Subtest: refusals: no socket, mode, origin, public network, workspace
+ok 123 - refusals: no socket, mode, origin, public network, workspace
+  ---
+  duration_ms: 34.427605
+  type: 'test'
+  ...
+# Subtest: one job at a time
+ok 124 - one job at a time
+  ---
+  duration_ms: 43.032963
+  type: 'test'
+  ...
+# Subtest: runner answers are bounded and error codes allow-listed
+ok 125 - runner answers are bounded and error codes allow-listed
+  ---
+  duration_ms: 31.792886
+  type: 'test'
+  ...
+# Subtest: an unreachable runner is unavailable and not advertised
+ok 126 - an unreachable runner is unavailable and not advertised
+  ---
+  duration_ms: 10.812423
+  type: 'test'
+  ...
+# Subtest: bad sandbox_socket values are config errors
+ok 127 - bad sandbox_socket values are config errors
+  ---
+  duration_ms: 0.565287
+  type: 'test'
+  ...
+# Subtest: inputs are downloaded, checked and passed to the runner
+ok 128 - inputs are downloaded, checked and passed to the runner
+  ---
+  duration_ms: 28.421707
+  type: 'test'
+  ...
+# Subtest: a changed or revoked input never reaches the runner
+ok 129 - a changed or revoked input never reaches the runner
+  ---
+  duration_ms: 21.707227
+  type: 'test'
+  ...
+# Subtest: a busy gateway is retried, then given up
+ok 130 - a busy gateway is retried, then given up
+  ---
+  duration_ms: 205.138377
+  type: 'test'
+  ...
+# Subtest: bad input lists are refused before any download
+ok 131 - bad input lists are refused before any download
+  ---
+  duration_ms: 85.83206
+  type: 'test'
+  ...
+# Subtest: no or empty inputs need no grant and send no input_data
+ok 132 - no or empty inputs need no grant and send no input_data
+  ---
+  duration_ms: 9.732239
+  type: 'test'
+  ...
+# Subtest: an expired session makes the node register again
+ok 133 - an expired session makes the node register again
+  ---
+  duration_ms: 14.197606
+  type: 'test'
+  ...
+# Subtest: self_training: defaults match the vectors and stay opted out
+ok 134 - self_training: defaults match the vectors and stay opted out
+  ---
+  duration_ms: 2.117697
+  type: 'test'
+  ...
+# Subtest: self_training: spec/node.example.json shows exactly the defaults
+ok 135 - self_training: spec/node.example.json shows exactly the defaults
+  ---
+  duration_ms: 3.931426
+  type: 'test'
+  ...
+# Subtest: self_training: config vectors
+ok 136 - self_training: config vectors
+  ---
+  duration_ms: 2.100492
+  type: 'test'
+  ...
+# Subtest: self_training: config details of this node
+ok 137 - self_training: config details of this node
+  ---
+  duration_ms: 0.352107
+  type: 'test'
+  ...
+# Subtest: self_training: window vectors
+ok 138 - self_training: window vectors
+  ---
+  duration_ms: 0.178356
+  type: 'test'
+  ...
+# Subtest: self_training: blocker vectors (every condition, in the fixed order)
+ok 139 - self_training: blocker vectors (every condition, in the fixed order)
+  ---
+  duration_ms: 0.409084
+  type: 'test'
+  ...
+# Subtest: self_training: tracker vectors (settling, reset by work, daily budget)
+ok 140 - self_training: tracker vectors (settling, reset by work, daily budget)
+  ---
+  duration_ms: 2.065009
+  type: 'test'
+  ...
+# Subtest: self_training: the settling period uses the monotonic clock
+ok 141 - self_training: the settling period uses the monotonic clock
+  ---
+  duration_ms: 0.126865
+  type: 'test'
+  ...
+# Subtest: self_training: eval_job vectors
+ok 142 - self_training: eval_job vectors
+  ---
+  duration_ms: 0.504983
+  type: 'test'
+  ...
+# Subtest: self_training: eval_job bodies that are not objects, and odd text
+ok 143 - self_training: eval_job bodies that are not objects, and odd text
+  ---
+  duration_ms: 0.264254
+  type: 'test'
+  ...
+# Subtest: self_training: eval limits match the vectors
+ok 144 - self_training: eval limits match the vectors
+  ---
+  duration_ms: 0.107138
+  type: 'test'
+  ...
+# Subtest: self_training: eval answer vectors (trim, 400-byte cap, no split character)
+ok 145 - self_training: eval answer vectors (trim, 400-byte cap, no split character)
+  ---
+  duration_ms: 0.144178
+  type: 'test'
+  ...
+# Subtest: self_training: eval stop and probe vectors
+ok 146 - self_training: eval stop and probe vectors
+  ---
+  duration_ms: 0.113699
+  type: 'test'
+  ...
+# Subtest: self_training: Linux power-supply vectors
+ok 147 - self_training: Linux power-supply vectors
+  ---
+  duration_ms: 2.512762
+  type: 'test'
+  ...
+# Subtest: self_training: host readings fail closed where the host cannot be read
+ok 148 - self_training: host readings fail closed where the host cannot be read
+  ---
+  duration_ms: 0.186751
+  type: 'test'
+  ...
+# Subtest: self_training: the gate and the capabilities summary are pure
+ok 149 - self_training: the gate and the capabilities summary are pure
+  ---
+  duration_ms: 0.186452
+  type: 'test'
+  ...
+# Subtest: self_training: a node that did not opt in reports nothing and refuses idle work
+ok 150 - self_training: a node that did not opt in reports nothing and refuses idle work
+  ---
+  duration_ms: 42.804023
+  type: 'test'
+  ...
+# Subtest: self_training: an opted-in node reports its caps, heartbeat fields and status
+ok 151 - self_training: an opted-in node reports its caps, heartbeat fields and status
+  ---
+  duration_ms: 23.87012
+  type: 'test'
+  ...
+# Subtest: self_training: the public-network gate comes before the idle gate
+ok 152 - self_training: the public-network gate comes before the idle gate
+  ---
+  duration_ms: 17.922679
+  type: 'test'
+  ...
+# Subtest: self_training: an invalid eval_job body never reaches the backend
+ok 153 - self_training: an invalid eval_job body never reaches the backend
+  ---
+  duration_ms: 33.83346
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (16 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.031 s: completed
+# Subtest: self_training: an eval_job at the limits runs
+ok 154 - self_training: an eval_job at the limits runs
+  ---
+  duration_ms: 145.617288
+  type: 'test'
+  ...
+# Subtest: self_training: eval_job preconditions, in their order
+ok 155 - self_training: eval_job preconditions, in their order
+  ---
+  duration_ms: 79.822403
+  type: 'test'
+  ...
+# Subtest: self_training: a backend that is down is reported as unavailable
+ok 156 - self_training: a backend that is down is reported as unavailable
+  ---
+  duration_ms: 58.977869
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (2 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.005 s: completed
+# Subtest: self_training: an eval_job runs and returns the answers
+ok 157 - self_training: an eval_job runs and returns the answers
+  ---
+  duration_ms: 81.566954
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.003 s: completed
+# Subtest: self_training: the answer is capped at 400 bytes without splitting a character
+ok 158 - self_training: the answer is capped at 400 bytes without splitting a character
+  ---
+  duration_ms: 55.028317
+  type: 'test'
+  ...
+# Subtest: self_training: the log names the model and the outcome, never a prompt or an answer
+ok 159 - self_training: the log names the model and the outcome, never a prompt or an answer
+  ---
+  duration_ms: 30.052934
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# job jr accepted (gateway request -)
+# self-training: eval of "llama3.2:1b" ended after 0.102 s: aborted / preempted
+# job jr ended: completed
+# Subtest: self_training: one eval at a time, and real work preempts it
+ok 160 - self_training: one eval at a time, and real work preempts it
+  ---
+  duration_ms: 1555.4691
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.504 s: aborted / idle_lost
+# Subtest: self_training: an eval stops when an idle condition is lost
+ok 161 - self_training: an eval stops when an idle condition is lost
+  ---
+  duration_ms: 541.614685
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 1.509 s: completed
+# Subtest: self_training: an eval does not stop for its own load
+ok 162 - self_training: an eval does not stop for its own load
+  ---
+  duration_ms: 1533.518388
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (2 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.304 s: aborted / model_unloaded
+# Subtest: self_training: an eval stops when its model is unloaded
+ok 163 - self_training: an eval stops when its model is unloaded
+  ---
+  duration_ms: 350.862282
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.302 s: unavailable / backend unavailable
+# Subtest: self_training: the per-task deadline ends a stalled backend
+ok 164 - self_training: the per-task deadline ends a stalled backend
+  ---
+  duration_ms: 336.442428
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.001 s: unavailable / backend unavailable
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.002 s: unavailable / backend unavailable
+# Subtest: self_training: a backend error is reported as unavailable
+ok 165 - self_training: a backend error is reported as unavailable
+  ---
+  duration_ms: 54.947467
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.001 s: completed
+# Subtest: self_training: the node stops reading a backend that ignores the token cap
+ok 166 - self_training: the node stops reading a backend that ignores the token cap
+  ---
+  duration_ms: 27.499899
+  type: 'test'
+  ...
+# self-training: eval of "llama3.2:1b" started (1 tasks)
+# self-training: eval of "llama3.2:1b" ended after 0.102 s: aborted / shutdown
+# Subtest: self_training: a running eval ends on shutdown and does not hold it
+ok 167 - self_training: a running eval ends on shutdown and does not hold it
+  ---
+  duration_ms: 110.45603
+  type: 'test'
+  ...
+# Subtest: abortable stream: reads every line
+ok 168 - abortable stream: reads every line
+  ---
+  duration_ms: 3.375981
+  type: 'test'
+  ...
+# Subtest: abortable stream: abort before the start sends nothing; abort after the end is harmless
+ok 169 - abortable stream: abort before the start sends nothing; abort after the end is harmless
+  ---
+  duration_ms: 2.293627
+  type: 'test'
+  ...
+# Subtest: abortable stream: abort while the backend is silent does not wait for it
+ok 170 - abortable stream: abort while the backend is silent does not wait for it
+  ---
+  duration_ms: 42.799862
+  type: 'test'
+  ...
+# Subtest: abortable stream: abort between lines ends the stream early
+ok 171 - abortable stream: abort between lines ends the stream early
+  ---
+  duration_ms: 3.070633
+  type: 'test'
+  ...
+# Subtest: abortable stream: an HTTP error status is an HttpError
+ok 172 - abortable stream: an HTTP error status is an HttpError
+  ---
+  duration_ms: 2.916673
+  type: 'test'
+  ...
+# Subtest: a slow status read returns the last good answer fast
+ok 173 - a slow status read returns the last good answer fast
+  ---
+  duration_ms: 616.237522
+  type: 'test'
+  ...
+# Subtest: within the retry window the cached answer is used without a new wait
+ok 174 - within the retry window the cached answer is used without a new wait
+  ---
+  duration_ms: 307.768817
+  type: 'test'
+  ...
+# Subtest: a stale answer expires
+ok 175 - a stale answer expires
+  ---
+  duration_ms: 2607.849908
+  type: 'test'
+  ...
+# Subtest: with nothing cached a read gets the longer cold bound
+ok 176 - with nothing cached a read gets the longer cold bound
+  ---
+  duration_ms: 1606.366266
+  type: 'test'
+  ...
+# Subtest: a backend that is gone still fails fast and is never hidden behind the cache
+ok 177 - a backend that is gone still fails fast and is never hidden behind the cache
+  ---
+  duration_ms: 4.228553
+  type: 'test'
+  ...
+# Subtest: peer id vector
+ok 178 - peer id vector
+  ---
+  duration_ms: 4.039682
+  type: 'test'
+  ...
+# Subtest: auth signature vector
+ok 179 - auth signature vector
+  ---
+  duration_ms: 0.727158
+  type: 'test'
+  ...
+# Subtest: envelope case: valid
+ok 180 - envelope case: valid
+  ---
+  duration_ms: 0.892295
+  type: 'test'
+  ...
+# Subtest: envelope case: missing payload_b64
+ok 181 - envelope case: missing payload_b64
+  ---
+  duration_ms: 0.114149
+  type: 'test'
+  ...
+# Subtest: envelope case: missing signature_hex
+ok 182 - envelope case: missing signature_hex
+  ---
+  duration_ms: 0.075554
+  type: 'test'
+  ...
+# Subtest: envelope case: missing gateway_id
+ok 183 - envelope case: missing gateway_id
+  ---
+  duration_ms: 0.071275
+  type: 'test'
+  ...
+# Subtest: envelope case: missing issued_at_unix
+ok 184 - envelope case: missing issued_at_unix
+  ---
+  duration_ms: 0.054732
+  type: 'test'
+  ...
+# Subtest: envelope case: missing expires_at_unix
+ok 185 - envelope case: missing expires_at_unix
+  ---
+  duration_ms: 0.055994
+  type: 'test'
+  ...
+# Subtest: envelope case: missing nonce_hex
+ok 186 - envelope case: missing nonce_hex
+  ---
+  duration_ms: 0.159713
+  type: 'test'
+  ...
+# Subtest: envelope case: null payload_b64
+ok 187 - envelope case: null payload_b64
+  ---
+  duration_ms: 0.24384
+  type: 'test'
+  ...
+# Subtest: envelope case: null signature_hex
+ok 188 - envelope case: null signature_hex
+  ---
+  duration_ms: 0.16732
+  type: 'test'
+  ...
+# Subtest: envelope case: null gateway_id
+ok 189 - envelope case: null gateway_id
+  ---
+  duration_ms: 0.067027
+  type: 'test'
+  ...
+# Subtest: envelope case: null issued_at_unix
+ok 190 - envelope case: null issued_at_unix
+  ---
+  duration_ms: 0.049177
+  type: 'test'
+  ...
+# Subtest: envelope case: null expires_at_unix
+ok 191 - envelope case: null expires_at_unix
+  ---
+  duration_ms: 0.045889
+  type: 'test'
+  ...
+# Subtest: envelope case: null nonce_hex
+ok 192 - envelope case: null nonce_hex
+  ---
+  duration_ms: 0.063215
+  type: 'test'
+  ...
+# Subtest: envelope case: key in another case
+ok 193 - envelope case: key in another case
+  ---
+  duration_ms: 0.057477
+  type: 'test'
+  ...
+# Subtest: envelope case: issued_at_unix as a string
+ok 194 - envelope case: issued_at_unix as a string
+  ---
+  duration_ms: 0.039996
+  type: 'test'
+  ...
+# Subtest: envelope case: issued_at_unix with a fraction
+ok 195 - envelope case: issued_at_unix with a fraction
+  ---
+  duration_ms: 0.03672
+  type: 'test'
+  ...
+# Subtest: envelope case: issued_at_unix as a boolean
+ok 196 - envelope case: issued_at_unix as a boolean
+  ---
+  duration_ms: 0.035643
+  type: 'test'
+  ...
+# Subtest: envelope case: expires_at_unix as a string
+ok 197 - envelope case: expires_at_unix as a string
+  ---
+  duration_ms: 0.040364
+  type: 'test'
+  ...
+# Subtest: envelope case: expires_at_unix above the signed 64-bit range
+ok 198 - envelope case: expires_at_unix above the signed 64-bit range
+  ---
+  duration_ms: 0.042191
+  type: 'test'
+  ...
+# Subtest: envelope case: gateway_id as a number
+ok 199 - envelope case: gateway_id as a number
+  ---
+  duration_ms: 0.036349
+  type: 'test'
+  ...
+# Subtest: envelope case: signature_hex as a number
+ok 200 - envelope case: signature_hex as a number
+  ---
+  duration_ms: 0.0355
+  type: 'test'
+  ...
+# Subtest: envelope case: payload_b64 as a number
+ok 201 - envelope case: payload_b64 as a number
+  ---
+  duration_ms: 0.036555
+  type: 'test'
+  ...
+# Subtest: envelope case: nonce_hex of odd length
+ok 202 - envelope case: nonce_hex of odd length
+  ---
+  duration_ms: 0.045831
+  type: 'test'
+  ...
+# Subtest: envelope case: nonce_hex not hex
+ok 203 - envelope case: nonce_hex not hex
+  ---
+  duration_ms: 0.036438
+  type: 'test'
+  ...
+# Subtest: envelope case: nonce_hex with a space
+ok 204 - envelope case: nonce_hex with a space
+  ---
+  duration_ms: 0.064522
+  type: 'test'
+  ...
+# Subtest: envelope case: signature_hex with a space
+ok 205 - envelope case: signature_hex with a space
+  ---
+  duration_ms: 0.050034
+  type: 'test'
+  ...
+# Subtest: envelope case: payload_b64 without padding
+ok 206 - envelope case: payload_b64 without padding
+  ---
+  duration_ms: 0.042153
+  type: 'test'
+  ...
+# Subtest: envelope case: payload_b64 with a newline
+ok 207 - envelope case: payload_b64 with a newline
+  ---
+  duration_ms: 0.038578
+  type: 'test'
+  ...
+# Subtest: envelope case: payload_b64 with a space
+ok 208 - envelope case: payload_b64 with a space
+  ---
+  duration_ms: 0.041613
+  type: 'test'
+  ...
+# Subtest: envelope case: payload_b64 with non-zero padding bits
+ok 209 - envelope case: payload_b64 with non-zero padding bits
+  ---
+  duration_ms: 0.108331
+  type: 'test'
+  ...
+# Subtest: envelope case: other gateway
+ok 210 - envelope case: other gateway
+  ---
+  duration_ms: 0.048176
+  type: 'test'
+  ...
+# Subtest: envelope case: expires equals issued
+ok 211 - envelope case: expires equals issued
+  ---
+  duration_ms: 0.045092
+  type: 'test'
+  ...
+# Subtest: envelope case: ttl difference overflows (issued at the 64-bit minimum)
+ok 212 - envelope case: ttl difference overflows (issued at the 64-bit minimum)
+  ---
+  duration_ms: 0.112817
+  type: 'test'
+  ...
+# Subtest: envelope case: ttl difference overflows (expires at the 64-bit maximum)
+ok 213 - envelope case: ttl difference overflows (expires at the 64-bit maximum)
+  ---
+  duration_ms: 0.051806
+  type: 'test'
+  ...
+# Subtest: envelope case: from the future
+ok 214 - envelope case: from the future
+  ---
+  duration_ms: 0.040878
+  type: 'test'
+  ...
+# Subtest: envelope case: expired
+ok 215 - envelope case: expired
+  ---
+  duration_ms: 0.045867
+  type: 'test'
+  ...
+# Subtest: envelope case: empty signature_hex
+ok 216 - envelope case: empty signature_hex
+  ---
+  duration_ms: 0.077857
+  type: 'test'
+  ...
+# Subtest: envelope case: nonce shorter than 8 bytes
+ok 217 - envelope case: nonce shorter than 8 bytes
+  ---
+  duration_ms: 0.064183
+  type: 'test'
+  ...
+# Subtest: envelope case: upper-case hex is the same envelope
+ok 218 - envelope case: upper-case hex is the same envelope
+  ---
+  duration_ms: 0.573884
+  type: 'test'
+  ...
+# Subtest: envelope case: replay
+ok 219 - envelope case: replay
+  ---
+  duration_ms: 0.677796
+  type: 'test'
+  ...
+# Subtest: envelope case: replay with the nonce hex in upper case
+ok 220 - envelope case: replay with the nonce hex in upper case
+  ---
+  duration_ms: 0.600827
+  type: 'test'
+  ...
+# Subtest: envelope case: replay with the nonce hex in lower case
+ok 221 - envelope case: replay with the nonce hex in lower case
+  ---
+  duration_ms: 0.44868
+  type: 'test'
+  ...
+# Subtest: envelope vector and failures
+ok 222 - envelope vector and failures
+  ---
+  duration_ms: 1.484807
+  type: 'test'
+  ...
+# Subtest: policy: health ok
+ok 223 - policy: health ok
+  ---
+  duration_ms: 0.199599
+  type: 'test'
+  ...
+# Subtest: policy: disabled flag
+ok 224 - policy: disabled flag
+  ---
+  duration_ms: 0.144331
+  type: 'test'
+  ...
+# Subtest: policy: mode disabled
+ok 225 - policy: mode disabled
+  ---
+  duration_ms: 0.032525
+  type: 'test'
+  ...
+# Subtest: policy: untrusted gateway
+ok 226 - policy: untrusted gateway
+  ---
+  duration_ms: 0.032683
+  type: 'test'
+  ...
+# Subtest: policy: unknown op
+ok 227 - policy: unknown op
+  ---
+  duration_ms: 0.029075
+  type: 'test'
+  ...
+# Subtest: policy: empty op
+ok 228 - policy: empty op
+  ---
+  duration_ms: 0.024866
+  type: 'test'
+  ...
+# Subtest: policy: cancel ok
+ok 229 - policy: cancel ok
+  ---
+  duration_ms: 0.024985
+  type: 'test'
+  ...
+# Subtest: policy: load ok
+ok 230 - policy: load ok
+  ---
+  duration_ms: 0.123808
+  type: 'test'
+  ...
+# Subtest: policy: load bad digest short
+ok 231 - policy: load bad digest short
+  ---
+  duration_ms: 0.104271
+  type: 'test'
+  ...
+# Subtest: policy: load bad digest upper
+ok 232 - policy: load bad digest upper
+  ---
+  duration_ms: 0.039638
+  type: 'test'
+  ...
+# Subtest: policy: load not allowed
+ok 233 - policy: load not allowed
+  ---
+  duration_ms: 0.03322
+  type: 'test'
+  ...
+# Subtest: policy: load cap reached
+ok 234 - policy: load cap reached
+  ---
+  duration_ms: 0.031613
+  type: 'test'
+  ...
+# Subtest: policy: load already loaded at cap ok
+ok 235 - policy: load already loaded at cap ok
+  ---
+  duration_ms: 0.031695
+  type: 'test'
+  ...
+# Subtest: policy: hard cap 2 despite policy 5
+ok 236 - policy: hard cap 2 despite policy 5
+  ---
+  duration_ms: 0.030115
+  type: 'test'
+  ...
+# Subtest: policy: policy max 1
+ok 237 - policy: policy max 1
+  ---
+  duration_ms: 0.061515
+  type: 'test'
+  ...
+# Subtest: policy: policy max 0
+ok 238 - policy: policy max 0
+  ---
+  duration_ms: 0.030824
+  type: 'test'
+  ...
+# Subtest: policy: unload loaded ok
+ok 239 - policy: unload loaded ok
+  ---
+  duration_ms: 0.028725
+  type: 'test'
+  ...
+# Subtest: policy: unload not loaded
+ok 240 - policy: unload not loaded
+  ---
+  duration_ms: 0.027237
+  type: 'test'
+  ...
+# Subtest: policy: infer ok
+ok 241 - policy: infer ok
+  ---
+  duration_ms: 0.03869
+  type: 'test'
+  ...
+# Subtest: policy: infer not loaded
+ok 242 - policy: infer not loaded
+  ---
+  duration_ms: 0.02787
+  type: 'test'
+  ...
+# Subtest: policy: infer ctx too large
+ok 243 - policy: infer ctx too large
+  ---
+  duration_ms: 0.025943
+  type: 'test'
+  ...
+# Subtest: policy: infer ctx negative
+ok 244 - policy: infer ctx negative
+  ---
+  duration_ms: 0.025079
+  type: 'test'
+  ...
+# Subtest: policy: infer gpu overloaded
+ok 245 - policy: infer gpu overloaded
+  ---
+  duration_ms: 0.023886
+  type: 'test'
+  ...
+# Subtest: policy: infer cpu overloaded
+ok 246 - policy: infer cpu overloaded
+  ---
+  duration_ms: 0.025356
+  type: 'test'
+  ...
+# Subtest: policy: infer hot
+ok 247 - policy: infer hot
+  ---
+  duration_ms: 0.032378
+  type: 'test'
+  ...
+# Subtest: policy: private denies public
+ok 248 - policy: private denies public
+  ---
+  duration_ms: 0.028694
+  type: 'test'
+  ...
+# Subtest: policy: private allows owner
+ok 249 - policy: private allows owner
+  ---
+  duration_ms: 0.02646
+  type: 'test'
+  ...
+# Subtest: policy: trusted allows trusted
+ok 250 - policy: trusted allows trusted
+  ---
+  duration_ms: 0.026125
+  type: 'test'
+  ...
+# Subtest: policy: trusted denies admin
+ok 251 - policy: trusted denies admin
+  ---
+  duration_ms: 0.059954
+  type: 'test'
+  ...
+# Subtest: policy: admin_only allows admin
+ok 252 - policy: admin_only allows admin
+  ---
+  duration_ms: 0.0283
+  type: 'test'
+  ...
+# Subtest: policy: admin_only denies owner
+ok 253 - policy: admin_only denies owner
+  ---
+  duration_ms: 0.024927
+  type: 'test'
+  ...
+# Subtest: policy: load cpu overloaded
+ok 254 - policy: load cpu overloaded
+  ---
+  duration_ms: 0.033206
+  type: 'test'
+  ...
+# Subtest: policy: load gpu overloaded
+ok 255 - policy: load gpu overloaded
+  ---
+  duration_ms: 0.025781
+  type: 'test'
+  ...
+# Subtest: policy: load hot
+ok 256 - policy: load hot
+  ---
+  duration_ms: 0.025248
+  type: 'test'
+  ...
+# Subtest: policy: load ram overloaded
+ok 257 - policy: load ram overloaded
+  ---
+  duration_ms: 0.023871
+  type: 'test'
+  ...
+# Subtest: policy: load ram at limit ok
+ok 258 - policy: load ram at limit ok
+  ---
+  duration_ms: 0.024559
+  type: 'test'
+  ...
+# Subtest: policy: load already loaded skips overload
+ok 259 - policy: load already loaded skips overload
+  ---
+  duration_ms: 0.024177
+  type: 'test'
+  ...
+# Subtest: policy: load cap before overload
+ok 260 - policy: load cap before overload
+  ---
+  duration_ms: 0.023211
+  type: 'test'
+  ...
+# Subtest: policy: load not allowed before overload
+ok 261 - policy: load not allowed before overload
+  ---
+  duration_ms: 0.022355
+  type: 'test'
+  ...
+# Subtest: policy: load insufficient memory
+ok 262 - policy: load insufficient memory
+  ---
+  duration_ms: 0.023351
+  type: 'test'
+  ...
+# Subtest: policy: load exact fit ok
+ok 263 - policy: load exact fit ok
+  ---
+  duration_ms: 0.029457
+  type: 'test'
+  ...
+# Subtest: policy: load one byte over
+ok 264 - policy: load one byte over
+  ---
+  duration_ms: 0.048912
+  type: 'test'
+  ...
+# Subtest: policy: load no free memory
+ok 265 - policy: load no free memory
+  ---
+  duration_ms: 0.029462
+  type: 'test'
+  ...
+# Subtest: policy: load memory unknown ok
+ok 266 - policy: load memory unknown ok
+  ---
+  duration_ms: 0.026257
+  type: 'test'
+  ...
+# Subtest: policy: load size unknown ok
+ok 267 - policy: load size unknown ok
+  ---
+  duration_ms: 0.026871
+  type: 'test'
+  ...
+# Subtest: policy: load overload before memory
+ok 268 - policy: load overload before memory
+  ---
+  duration_ms: 0.026349
+  type: 'test'
+  ...
+# Subtest: policy: load already loaded skips memory
+ok 269 - policy: load already loaded skips memory
+  ---
+  duration_ms: 0.022673
+  type: 'test'
+  ...
+# Subtest: policy: infer ram overloaded
+ok 270 - policy: infer ram overloaded
+  ---
+  duration_ms: 0.089783
+  type: 'test'
+  ...
+# Subtest: policy: infer ram at limit ok
+ok 271 - policy: infer ram at limit ok
+  ---
+  duration_ms: 0.034644
+  type: 'test'
+  ...
+# Subtest: policy: infer ignores memory
+ok 272 - policy: infer ignores memory
+  ---
+  duration_ms: 0.024923
+  type: 'test'
+  ...
+# Subtest: policy: ram limit 100 never overloads
+ok 273 - policy: ram limit 100 never overloads
+  ---
+  duration_ms: 0.022562
+  type: 'test'
+  ...
+# Subtest: default catalog matches vectors
+ok 274 - default catalog matches vectors
+  ---
+  duration_ms: 0.534196
+  type: 'test'
+  ...
+# Subtest: select: 24GB gpu
+ok 275 - select: 24GB gpu
+  ---
+  duration_ms: 0.293681
+  type: 'test'
+  ...
+# Subtest: select: 8GB gpu
+ok 276 - select: 8GB gpu
+  ---
+  duration_ms: 0.067528
+  type: 'test'
+  ...
+# Subtest: select: 80GB gpu
+ok 277 - select: 80GB gpu
+  ---
+  duration_ms: 0.032436
+  type: 'test'
+  ...
+# Subtest: select: 16GB cpu
+ok 278 - select: 16GB cpu
+  ---
+  duration_ms: 0.025552
+  type: 'test'
+  ...
+# Subtest: select: 4GB cpu
+ok 279 - select: 4GB cpu
+  ---
+  duration_ms: 0.022502
+  type: 'test'
+  ...
+# Subtest: select: 2GB cpu
+ok 280 - select: 2GB cpu
+  ---
+  duration_ms: 0.025286
+  type: 'test'
+  ...
+# Subtest: select: 1GB gpu
+ok 281 - select: 1GB gpu
+  ---
+  duration_ms: 0.022351
+  type: 'test'
+  ...
+# Subtest: select: cap 1
+ok 282 - select: cap 1
+  ---
+  duration_ms: 0.021757
+  type: 'test'
+  ...
+# Subtest: select: cap above 2 clamps
+ok 283 - select: cap above 2 clamps
+  ---
+  duration_ms: 0.175214
+  type: 'test'
+  ...
+# Subtest: select: cap 0
+ok 284 - select: cap 0
+  ---
+  duration_ms: 0.039305
+  type: 'test'
+  ...
+# Subtest: select: multi gpu uses single max
+ok 285 - select: multi gpu uses single max
+  ---
+  duration_ms: 0.050763
+  type: 'test'
+  ...
+# Subtest: compression vectors
+ok 286 - compression vectors
+  ---
+  duration_ms: 2.897473
+  type: 'test'
+  ...
+# Subtest: preparePrompt files and limits
+ok 287 - preparePrompt files and limits
+  ---
+  duration_ms: 0.638241
+  type: 'test'
+  ...
+# Subtest: rate limiter
+ok 288 - rate limiter
+  ---
+  duration_ms: 0.097019
+  type: 'test'
+  ...
+# Subtest: config validation
+ok 289 - config validation
+  ---
+  duration_ms: 1.510355
+  type: 'test'
+  ...
+# Subtest: nvidia-smi parse
+ok 290 - nvidia-smi parse
+  ---
+  duration_ms: 0.195418
+  type: 'test'
+  ...
+# Subtest: rocm-smi parse (mocked)
+ok 291 - rocm-smi parse (mocked)
+  ---
+  duration_ms: 0.196653
+  type: 'test'
+  ...
+# Subtest: WMI parse (mocked AMD on Windows) + vendor-neutral helpers
+ok 292 - WMI parse (mocked AMD on Windows) + vendor-neutral helpers
+  ---
+  duration_ms: 0.348736
+  type: 'test'
+  ...
+# Subtest: enroll_token_file is read from its own file and fails closed
+ok 293 - enroll_token_file is read from its own file and fails closed
+  ---
+  duration_ms: 3.227458
+  type: 'test'
+  ...
+# Subtest: ollama_url vectors
+ok 294 - ollama_url vectors
+  ---
+  duration_ms: 2.87447
+  type: 'test'
+  ...
+# Subtest: ollama address vectors
+ok 295 - ollama address vectors
+  ---
+  duration_ms: 0.346625
+  type: 'test'
+  ...
+# Subtest: config rejects metadata ollama_url and non-boolean ollama_allow_remote
+ok 296 - config rejects metadata ollama_url and non-boolean ollama_allow_remote
+  ---
+  duration_ms: 0.436871
+  type: 'test'
+  ...
+# Subtest: policy lookup refuses a name that resolves to metadata (DNS rebinding)
+ok 297 - policy lookup refuses a name that resolves to metadata (DNS rebinding)
+  ---
+  duration_ms: 0.549896
+  type: 'test'
+  ...
+# Subtest: cpu_util_windows vectors
+ok 298 - cpu_util_windows vectors
+  ---
+  duration_ms: 0.102741
+  type: 'test'
+  ...
+# Subtest: cpu sampler keeps last value and throttles
+ok 299 - cpu sampler keeps last value and throttles
+  ---
+  duration_ms: 0.08475
+  type: 'test'
+  ...
+# Subtest: max_tokens vectors
+ok 300 - max_tokens vectors
+  ---
+  duration_ms: 0.170648
+  type: 'test'
+  ...
+# Subtest: meminfo linux: normal
+ok 301 - meminfo linux: normal
+  ---
+  duration_ms: 0.244635
+  type: 'test'
+  ...
+# Subtest: meminfo linux: missing MemAvailable
+ok 302 - meminfo linux: missing MemAvailable
+  ---
+  duration_ms: 0.044029
+  type: 'test'
+  ...
+# Subtest: meminfo linux: empty
+ok 303 - meminfo linux: empty
+  ---
+  duration_ms: 0.083529
+  type: 'test'
+  ...
+# Subtest: meminfo linux: not a number
+ok 304 - meminfo linux: not a number
+  ---
+  duration_ms: 0.04465
+  type: 'test'
+  ...
+# Subtest: meminfo linux: negative
+ok 305 - meminfo linux: negative
+  ---
+  duration_ms: 0.026101
+  type: 'test'
+  ...
+# Subtest: meminfo linux: no unit
+ok 306 - meminfo linux: no unit
+  ---
+  duration_ms: 0.02548
+  type: 'test'
+  ...
+# Subtest: meminfo linux: wrong unit
+ok 307 - meminfo linux: wrong unit
+  ---
+  duration_ms: 0.023608
+  type: 'test'
+  ...
+# Subtest: meminfo linux: extra field
+ok 308 - meminfo linux: extra field
+  ---
+  duration_ms: 0.025888
+  type: 'test'
+  ...
+# Subtest: meminfo linux: 16 digits refused
+ok 309 - meminfo linux: 16 digits refused
+  ---
+  duration_ms: 0.023471
+  type: 'test'
+  ...
+# Subtest: meminfo linux: 2^53 or more refused
+ok 310 - meminfo linux: 2^53 or more refused
+  ---
+  duration_ms: 0.03361
+  type: 'test'
+  ...
+# Subtest: meminfo linux: first duplicate wins
+ok 311 - meminfo linux: first duplicate wins
+  ---
+  duration_ms: 0.024569
+  type: 'test'
+  ...
+# Subtest: meminfo linux: prefix name not matched
+ok 312 - meminfo linux: prefix name not matched
+  ---
+  duration_ms: 0.020935
+  type: 'test'
+  ...
+# Subtest: meminfo linux: crlf and tabs
+ok 313 - meminfo linux: crlf and tabs
+  ---
+  duration_ms: 0.022744
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: normal 16k pages
+ok 314 - meminfo vm_stat: normal 16k pages
+  ---
+  duration_ms: 0.140388
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: 4k pages
+ok 315 - meminfo vm_stat: 4k pages
+  ---
+  duration_ms: 0.049074
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: missing speculative
+ok 316 - meminfo vm_stat: missing speculative
+  ---
+  duration_ms: 0.074823
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: missing header
+ok 317 - meminfo vm_stat: missing header
+  ---
+  duration_ms: 0.023135
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: page size zero
+ok 318 - meminfo vm_stat: page size zero
+  ---
+  duration_ms: 0.027478
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: page size too big
+ok 319 - meminfo vm_stat: page size too big
+  ---
+  duration_ms: 0.018586
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: not a number
+ok 320 - meminfo vm_stat: not a number
+  ---
+  duration_ms: 0.023926
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: no trailing dot ok
+ok 321 - meminfo vm_stat: no trailing dot ok
+  ---
+  duration_ms: 0.02188
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: 2^53 or more refused
+ok 322 - meminfo vm_stat: 2^53 or more refused
+  ---
+  duration_ms: 0.023247
+  type: 'test'
+  ...
+# Subtest: meminfo vm_stat: empty
+ok 323 - meminfo vm_stat: empty
+  ---
+  duration_ms: 0.063362
+  type: 'test'
+  ...
+# Subtest: meminfo reading: half used
+ok 324 - meminfo reading: half used
+  ---
+  duration_ms: 0.096085
+  type: 'test'
+  ...
+# Subtest: meminfo reading: all free
+ok 325 - meminfo reading: all free
+  ---
+  duration_ms: 0.022921
+  type: 'test'
+  ...
+# Subtest: meminfo reading: none free
+ok 326 - meminfo reading: none free
+  ---
+  duration_ms: 0.018692
+  type: 'test'
+  ...
+# Subtest: meminfo reading: available above total clamped
+ok 327 - meminfo reading: available above total clamped
+  ---
+  duration_ms: 0.016782
+  type: 'test'
+  ...
+# Subtest: meminfo reading: total unknown
+ok 328 - meminfo reading: total unknown
+  ---
+  duration_ms: 0.018787
+  type: 'test'
+  ...
+# Subtest: meminfo reading: total zero
+ok 329 - meminfo reading: total zero
+  ---
+  duration_ms: 0.016498
+  type: 'test'
+  ...
+# Subtest: meminfo reading: available unknown
+ok 330 - meminfo reading: available unknown
+  ---
+  duration_ms: 0.015353
+  type: 'test'
+  ...
+# Subtest: meminfo reading: real numbers
+ok 331 - meminfo reading: real numbers
+  ---
+  duration_ms: 0.019567
+  type: 'test'
+  ...
+# Subtest: meminfo reading: third used
+ok 332 - meminfo reading: third used
+  ---
+  duration_ms: 0.017197
+  type: 'test'
+  ...
+# Subtest: live RAM reading and mem_free_bytes
+ok 333 - live RAM reading and mem_free_bytes
+  ---
+  duration_ms: 0.271011
+  type: 'test'
+  ...
+# Subtest: config max_ram_util_pct
+ok 334 - config max_ram_util_pct
+  ---
+  duration_ms: 0.456229
+  type: 'test'
+  ...
+# Subtest: config max_output_tokens
+ok 335 - config max_output_tokens
+  ---
+  duration_ms: 0.287532
+  type: 'test'
+  ...
+# Subtest: backoff vectors: delay, next, retryable, constants
+ok 336 - backoff vectors: delay, next, retryable, constants
+  ---
+  duration_ms: 0.300691
+  type: 'test'
+  ...
+# Subtest: sendWithRetry: bounded, 4xx final, never during shutdown
+ok 337 - sendWithRetry: bounded, 4xx final, never during shutdown
+  ---
+  duration_ms: 0.495968
+  type: 'test'
+  ...
+# Subtest: platform_file vectors
+ok 338 - platform_file vectors
+  ---
+  duration_ms: 1.658889
+  type: 'test'
+  ...
+# Subtest: pull_quota vectors
+ok 339 - pull_quota vectors
+  ---
+  duration_ms: 0.784583
+  type: 'test'
+  ...
+# Subtest: pull_quota sizes and config
+ok 340 - pull_quota sizes and config
+  ---
+  duration_ms: 1.130732
+  type: 'test'
+  ...
+# Subtest: backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPEC 3.3, CWE-20)
+ok 341 - backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPEC 3.3, CWE-20)
+  ---
+  duration_ms: 0.380352
+  type: 'test'
+  ...
+# Subtest: last tokens are sent when the backend stream ends without a done chunk
+ok 342 - last tokens are sent when the backend stream ends without a done chunk
+  ---
+  duration_ms: 1.517465
+  type: 'test'
+  ...
+1..342
+# tests 342
+# suites 0
+# pass 338
+# fail 0
+# cancelled 0
+# skipped 4
+# todo 0
+# duration_ms 15155.353607

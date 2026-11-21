@@ -81,7 +81,7 @@ target_link_libraries(p2pnode PRIVATE p2pnode_lib)
 
 enable_testing()
 add_executable(p2pnode_tests tests/unit.cpp tests/integration.cpp tests/tls.cpp tests/netpolicy.cpp tests/discovery.cpp tests/selftrain.cpp
-  tests/tool.cpp tests/test_main.cpp)
+  tests/tool.cpp tests/status_timeout.cpp tests/test_main.cpp)
 target_link_libraries(p2pnode_tests PRIVATE p2pnode_lib)
 target_compile_definitions(p2pnode_tests PRIVATE VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../spec/vectors.json" PROTOCOL_VECTORS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../decentralized/protocol/vectors/vectors.json")
 add_test(NAME p2pnode_tests COMMAND p2pnode_tests)

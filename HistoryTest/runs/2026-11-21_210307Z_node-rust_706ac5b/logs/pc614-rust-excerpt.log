@@ -1,0 +1,19 @@
+Excerpt of the PC local-ci test-all log for PR 614 head 706ac5b47348 (lines 1164-1207; the full log stays on the PC).
+     Running tests\status_timeout.rs (target\debug\deps\status_timeout-07a948c949641e54.exe)
+running 5 tests
+test within_retry_window_cached_answer_is_used_without_new_wait ... FAILED
+test slow_status_read_returns_last_good_answer_fast ... FAILED
+test with_nothing_cached_a_read_gets_the_longer_cold_bound ... FAILED
+test stale_answer_expires ... FAILED
+test backend_that_is_gone_fails_fast_and_is_never_hidden_behind_the_cache ... ok
+---- within_retry_window_cached_answer_is_used_without_new_wait stdout ----
+panicked at tests\status_timeout.rs:103:12: called `Result::unwrap()` on an `Err` value: Other("http://127.0.0.1:58678/api/ps: Network Error: Network Error: Error encountered in the status line: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond. (os error 10060)")
+---- slow_status_read_returns_last_good_answer_fast stdout ----
+panicked at tests\status_timeout.rs:89:25: (same error, /api/tags)
+---- with_nothing_cached_a_read_gets_the_longer_cold_bound stdout ----
+panicked at tests\status_timeout.rs:132:5: (same error, /api/ps)
+---- stale_answer_expires stdout ----
+panicked at tests\status_timeout.rs:118:5: (same error, /api/ps)
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.15s
+FAILED: Node Rust
+Earlier steps of the same run: Go 129 passed 0 failed; the other Rust test binaries passed.

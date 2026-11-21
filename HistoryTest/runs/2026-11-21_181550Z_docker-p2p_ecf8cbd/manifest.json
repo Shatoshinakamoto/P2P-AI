@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da3db602fc8c36f3074125708abc94bd18c288ec87c8763d3c0f6b57174da8ff",
+   "size": 2277
+  },
+  "command.txt": {
+   "sha256": "c4f1f7b12113b1af42dc43604694edebf34033861907aaff63e99bfa53d8216b",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "4b95d65be301e3c275934a0d3400962da69e6b7ef1c16f2e0b06b52aea1add94",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ed25ef232a93050b64103bde9db571de7d0886d3e0fed25ced6ad2305258ac8b",
+   "size": 52334
+  },
+  "results/summary.txt": {
+   "sha256": "c17554074c576ccb0e3b362b1333cb722ca57c8488593abb95cc105a4257ef19",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ab081f6f0b71dc5b48be2eb99d18f3f0b82c7d99b3930392392b058768301f23",
+  "run_id": "2026-11-21_181540Z_p2p-runner_ecf8cbd"
+ },
+ "run": {
+  "area": "docker-p2p",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ecf8cbda683958031cc7b20e7796360d7851890b",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:15:50Z",
+  "dirty": true,
+  "duration_s": 144.6,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_181550Z_docker-p2p_ecf8cbd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1,
+    "private-ip": 96
+   }
+  },
+  "requested_by": "Check roadmap status for all three projects",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

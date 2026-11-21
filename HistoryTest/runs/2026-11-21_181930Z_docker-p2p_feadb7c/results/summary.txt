@@ -1,0 +1,11 @@
+id: 2026-11-21_181930Z_docker-p2p_feadb7c
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 288.4
+commit: feadb7cb2b03999b6b4720047ed91690c6486da1
+machine: cloud

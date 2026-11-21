@@ -1,0 +1,11 @@
+id: 2026-11-21_210307Z_node-rust_706ac5b
+verdict: fail
+verdict_reason: not recorded
+passed: 1
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 706ac5b
+machine: pc
