@@ -28,7 +28,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import activity, crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
+from . import activity, crypto, embed, file_history, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -1123,6 +1123,28 @@ class Node:
                     # limit is a bounded integer (CWE-20, CWE-400).
                     data, total = node.act.list(activity.parse_limit(query))
                     body = json.dumps({"object": "list", "data": data, "total": total}).encode()
+                elif route == "/changes":
+                    # GET /changes[?workspace=<copy id>&limit=N] (NODE-SPEC 9.2, file_history.py). SECURITY: loopback
+                    # only, read-only, metadata only; the id must match the copy pattern before any file is opened
+                    # (CWE-22) and limit is a bounded integer (CWE-20, CWE-400).
+                    wm = node.workspaces
+                    ws = (urllib.parse.parse_qs(query, keep_blank_values=True).get("workspace") or [""])[0]
+                    if wm is None:
+                        body = json.dumps({"object": "list", "data": []}).encode()
+                    elif ws == "":
+                        body = json.dumps({"object": "list", "data": file_history.workspaces(wm.root)}).encode()
+                    else:
+                        try:
+                            data = file_history.changes(wm.root, ws, activity.parse_limit(query, file_history.LIST_DEFAULT))
+                        except (ValueError, OSError):
+                            err = b'{"error":"invalid workspace id or unreadable history"}'
+                            self.send_response(400)
+                            self.send_header("Content-Type", "application/json")
+                            self.send_header("Content-Length", str(len(err)))
+                            self.end_headers()
+                            self.wfile.write(err)
+                            return
+                        body = json.dumps({"object": "list", "workspace": ws, "data": data}).encode()
                 else:
                     self.send_response(404)
                     self.end_headers()

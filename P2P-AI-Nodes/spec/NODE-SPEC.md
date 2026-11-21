@@ -610,7 +610,9 @@ The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner
 link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
 `workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
 Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
-Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+Implemented: Go (2026-11-17) and Python (2026-11-21), the nodes with project copies. Changes made by other means (a
+sandbox job, a process session) are not in it. Conformance vectors (`vectors.json` key `file_history`): `line_counts`
+and `tool_changes` (path states before and after a write tool and the entries it records, minus `time`).
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,

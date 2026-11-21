@@ -100,8 +100,8 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),
   moved (old to new path) and deleted, new folders, snapshot restores and copies from the gateway (version and file
   count), with lines added and removed for text files up to 1 MiB and the tool that made each change. A path filter
-  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17; an older node says to
-  update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
+  narrows it. Read from the node's file history (NODE-SPEC 9.2, Go node from 2026-11-17, Python node from 2026-11-21; an older
+  node says to update its image). No contents or diffs: the node keeps only what changed and how much. On a gateway-only computer
   the page points to Toolkit calls.
 * **Network** (every role, added 2026-11-17): on a node, **The gateway your node works for**: joined or not (from
   the node's own status), the gateway's id, the address the node dials (scheme, host and port only), whether it is on

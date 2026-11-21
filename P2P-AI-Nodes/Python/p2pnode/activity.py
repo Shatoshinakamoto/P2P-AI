@@ -204,13 +204,14 @@ class Activity:
             return out, self._total
 
 
-def parse_limit(query):
+def parse_limit(query, default=None):
     """The ``limit`` of a ``GET /activity`` query string (``"limit=10"``), parsed like the Go node's ``strconv.Atoi``:
-    an optional sign and ASCII digits, nothing else (no spaces); anything unusable means the default.
+    an optional sign and ASCII digits, nothing else (no spaces); anything unusable means ``default`` (``DEFAULT_LIMIT``
+    when None). ``GET /changes`` uses the same rule with its own default; the caller still checks the range.
 
     Security: parsed as base 10, never evaluated; at most 18 digits, which is out of range anyway (CWE-20, CWE-400).
     """
     vals = parse_qs(query or "", keep_blank_values=True).get("limit")
     if not vals or not _LIMIT_RE.fullmatch(vals[0]):
-        return DEFAULT_LIMIT
+        return DEFAULT_LIMIT if default is None else default
     return int(vals[0])

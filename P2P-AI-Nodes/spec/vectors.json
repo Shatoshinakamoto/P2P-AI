@@ -8839,5 +8839,581 @@
     "count": 100
    }
   ]
+ },
+ "file_history": {
+  "_doc": "NODE-SPEC 9.2: line_counts = [a, b, added, removed] (multiset line counts, CRLF = LF); tool_changes: path states before and after a write tool (text = the file's bytes as UTF-8 when its lines are countable; a regular file without text is over 1 MiB or binary) and the entries it records, as written to the history minus time (paths cleaned like activity.text, cut to 512; empty optional fields left out).",
+  "line_counts": [
+   [
+    "",
+    "x\ny\n",
+    2,
+    0
+   ],
+   [
+    "x\ny\n",
+    "",
+    0,
+    2
+   ],
+   [
+    "a\nb\nc\n",
+    "a\nB\nc\nd\n",
+    2,
+    1
+   ],
+   [
+    "a\r\nb\r\n",
+    "a\nb\n",
+    0,
+    0
+   ],
+   [
+    "a\na\n",
+    "a\n",
+    0,
+    1
+   ],
+   [
+    "no newline",
+    "no newline\nmore",
+    1,
+    0
+   ]
+  ],
+  "tool_changes": [
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": false
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 4,
+      "text": "x\ny\n"
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "created",
+      "path": "a.go",
+      "bytes_before": 0,
+      "bytes_after": 4,
+      "added": 2,
+      "removed": 0,
+      "lines": true,
+      "source": "tool",
+      "tool": "write_file"
+     }
+    ]
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "x\n"
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "y\n"
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "changed",
+      "path": "a.go",
+      "bytes_before": 2,
+      "bytes_after": 2,
+      "added": 1,
+      "removed": 1,
+      "lines": true,
+      "source": "tool",
+      "tool": "write_file"
+     }
+    ]
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "x\n"
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "x\n"
+     }
+    },
+    "structured": null,
+    "changes": []
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "b.bin"
+    },
+    "before": {
+     "b.bin": {
+      "exists": true,
+      "regular": true,
+      "size": 1048577
+     }
+    },
+    "after": {
+     "b.bin": {
+      "exists": true,
+      "regular": true,
+      "size": 1048577
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "changed",
+      "path": "b.bin",
+      "bytes_before": 1048577,
+      "bytes_after": 1048577,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "write_file"
+     }
+    ]
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "b.bin"
+    },
+    "before": {
+     "b.bin": {
+      "exists": true,
+      "regular": true,
+      "size": 3
+     }
+    },
+    "after": {
+     "b.bin": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "t\n"
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "changed",
+      "path": "b.bin",
+      "bytes_before": 3,
+      "bytes_after": 2,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "write_file"
+     }
+    ]
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "gone"
+    },
+    "before": {
+     "gone": {
+      "exists": false
+     }
+    },
+    "after": {
+     "gone": {
+      "exists": false
+     }
+    },
+    "structured": null,
+    "changes": []
+   },
+   {
+    "tool": "write_file",
+    "arguments": {
+     "path": "src/\u001bx\u200b.py"
+    },
+    "before": {
+     "src/\u001bx\u200b.py": {
+      "exists": false
+     }
+    },
+    "after": {
+     "src/\u001bx\u200b.py": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "1\n"
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "created",
+      "path": "src/x.py",
+      "bytes_before": 0,
+      "bytes_after": 2,
+      "added": 1,
+      "removed": 0,
+      "lines": true,
+      "source": "tool",
+      "tool": "write_file"
+     }
+    ]
+   },
+   {
+    "tool": "make_directory",
+    "arguments": {
+     "path": "src"
+    },
+    "before": {
+     "src": {
+      "exists": false
+     }
+    },
+    "after": {
+     "src": {
+      "exists": true,
+      "dir": true
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "mkdir",
+      "path": "src",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "make_directory",
+      "dir": true
+     }
+    ]
+   },
+   {
+    "tool": "make_directory",
+    "arguments": {
+     "path": "src"
+    },
+    "before": {
+     "src": {
+      "exists": true,
+      "dir": true
+     }
+    },
+    "after": {
+     "src": {
+      "exists": true,
+      "dir": true
+     }
+    },
+    "structured": null,
+    "changes": []
+   },
+   {
+    "tool": "delete_path",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 6,
+      "text": "1\n2\n3\n"
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": false
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "deleted",
+      "path": "a.go",
+      "bytes_before": 6,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 3,
+      "lines": true,
+      "source": "tool",
+      "tool": "delete_path"
+     }
+    ]
+   },
+   {
+    "tool": "delete_path",
+    "arguments": {
+     "path": "d"
+    },
+    "before": {
+     "d": {
+      "exists": true,
+      "dir": true
+     }
+    },
+    "after": {
+     "d": {
+      "exists": false
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "deleted",
+      "path": "d",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "delete_path",
+      "dir": true
+     }
+    ]
+   },
+   {
+    "tool": "delete_path",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": false
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": false
+     }
+    },
+    "structured": null,
+    "changes": []
+   },
+   {
+    "tool": "move_path",
+    "arguments": {
+     "from": "a.go",
+     "to": "b.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "x\n"
+     },
+     "b.go": {
+      "exists": false
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": false
+     },
+     "b.go": {
+      "exists": true,
+      "regular": true,
+      "size": 2,
+      "text": "x\n"
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "moved",
+      "path": "b.go",
+      "bytes_before": 2,
+      "bytes_after": 2,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "move_path",
+      "from": "a.go"
+     }
+    ]
+   },
+   {
+    "tool": "move_path",
+    "arguments": {
+     "from": "d",
+     "to": "e"
+    },
+    "before": {
+     "d": {
+      "exists": true,
+      "dir": true
+     },
+     "e": {
+      "exists": false
+     }
+    },
+    "after": {
+     "d": {
+      "exists": false
+     },
+     "e": {
+      "exists": true,
+      "dir": true
+     }
+    },
+    "structured": null,
+    "changes": [
+     {
+      "kind": "moved",
+      "path": "e",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "move_path",
+      "from": "d",
+      "dir": true
+     }
+    ]
+   },
+   {
+    "tool": "move_path",
+    "arguments": {
+     "from": "a.go",
+     "to": "b.go"
+    },
+    "before": {
+     "a.go": {
+      "exists": false
+     },
+     "b.go": {
+      "exists": false
+     }
+    },
+    "after": {
+     "a.go": {
+      "exists": false
+     },
+     "b.go": {
+      "exists": false
+     }
+    },
+    "structured": null,
+    "changes": []
+   },
+   {
+    "tool": "workspace_restore",
+    "arguments": {},
+    "before": {},
+    "after": {},
+    "structured": {
+     "restored": 3,
+     "removed": 2,
+     "unchanged": 9
+    },
+    "changes": [
+     {
+      "kind": "restored",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "workspace_restore",
+      "files": 5
+     }
+    ]
+   },
+   {
+    "tool": "workspace_restore",
+    "arguments": {},
+    "before": {},
+    "after": {},
+    "structured": {
+     "restored": -1,
+     "removed": 2
+    },
+    "changes": [
+     {
+      "kind": "restored",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "workspace_restore"
+     }
+    ]
+   },
+   {
+    "tool": "workspace_restore",
+    "arguments": {},
+    "before": {},
+    "after": {},
+    "structured": null,
+    "changes": [
+     {
+      "kind": "restored",
+      "bytes_before": 0,
+      "bytes_after": 0,
+      "added": 0,
+      "removed": 0,
+      "lines": false,
+      "source": "tool",
+      "tool": "workspace_restore"
+     }
+    ]
+   },
+   {
+    "tool": "read_file",
+    "arguments": {
+     "path": "a.go"
+    },
+    "before": {},
+    "after": {},
+    "structured": null,
+    "changes": []
+   }
+  ]
  }
 }
