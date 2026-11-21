@@ -162,7 +162,7 @@ hosting service, not a library.
 |---|---|---|---|
 | 1 | Setup STUN list (`--stun-servers`, `P2P_REACH_STUN_SERVERS`), options `presets` with **Use TandemForge template**, agent + natcheck use the list, Connectivity page shows it and a "P2P-AI-Stuns: none published yet" panel | P2P-AI | built (this PR) |
 | 2 | Origin `master`, node `serve_master` (5 nodes), gateway `GATEWAY_MASTER` on/off + pinned key, desktop checkbox with the warning | P2P-AI | built (this PR); the master URL and key stay empty until phase 6 |
-| 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | next |
+| 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | registry and a local test run of the whole layout built 2026-11-21 (tested locally first, per the maintainer); Compose + tunnel next |
 | 4 | P2P-AI-Stuns image and binaries, `stuns-register` heartbeat | P2P-AI | after 3 |
 | 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | after 3, 4 |
 | 6 | Cloudflare domain, first live master + 2 Stuns servers | P2P-AI-Private, Pheonix | needs Pheonix's domain and server |
