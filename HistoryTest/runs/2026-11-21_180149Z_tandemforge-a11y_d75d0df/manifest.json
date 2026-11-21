@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1055adc615dd263221d03d42dbdbc07e4fbabc05419fc9563bb5fd8b640dcea",
+   "size": 1711
+  },
+  "command.txt": {
+   "sha256": "a8377587a57a501d429c8ad2f2cbbba0528091406fd1039f9b3013ed4f023a9c",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "6202344e7929c4776b0859628b921abbfa0d1b3886ed9d89797b0382aef7add7",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "468772e3aa2d29c045785f3489371db60e60aa89a2e41a60c6a1187d70be85f6",
+   "size": 2181
+  },
+  "results/r5-final.json": {
+   "sha256": "4625dffb9c681551a20ad8277e911600c91dbd0c6d8efd31f05e8e4dd9e61ec4",
+   "size": 5294
+  },
+  "results/summary.txt": {
+   "sha256": "08aa6ec69b835c5377db50adce2863da2e6eddf316fa4125d34040ef555eaf19",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e75f4738d503b32349918b99ef37087c58cfdd15bed465a5ef6b658e4f61e455",
+  "run_id": "2026-11-21_173859Z_tandemforge-a11y_381bdc5"
+ },
+ "run": {
+  "area": "tandemforge-a11y",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "d75d0df",
+  "count_unit": "packages",
+  "date_utc": "2026-11-21T18:01:49Z",
+  "dirty": false,
+  "duration_s": 79.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180149Z_tandemforge-a11y_d75d0df",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge accessibility audit after fixes (R5)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

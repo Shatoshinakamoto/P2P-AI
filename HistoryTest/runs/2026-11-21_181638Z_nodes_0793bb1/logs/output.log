@@ -1,0 +1,105 @@
+----------------------------------------
+...                                                                      [100%]
+1072 passed, 11 skipped in 189.45s (0:03:09)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.37s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.58s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+# pass 333
+# fail 0
+warning: identity key file /tmp/p2pnode-idkey-perm-19183/node.key was accessible by group or others; permissions set to 0600. If other users could read it, rotate the key (this changes the node's peer id).
+job job1 accepted (gateway request -)
+job job1 ended: completed
+job jtime accepted (gateway request -)
+job jtime ended: completed
+job jbad accepted (gateway request -)
+job jbad ended: completed
+job jcap accepted (gateway request -)
+job jcap ended: completed
+job jcap accepted (gateway request -)
+job jdef accepted (gateway request -)
+job jcap ended: completed
+job jdef ended: completed
+job jbad accepted (gateway request -)
+job jbad ended: error invalid_argument
+job jram ended: error resource_exhausted
+job jt accepted (gateway request -)
+job jc accepted (gateway request -)
+job jt ended: completed
+job jc ended: completed
+job jpn1 ended: error permission_denied
+job jpn3 accepted (gateway request -)
+job jpn3 ended: completed
+job jpn2 accepted (gateway request -)
+job jpn2 ended: completed
+job jm1 ended: error permission_denied
+job j0 ended: error permission_denied
+job j1 ended: error invalid_argument
+job j2 accepted (gateway request -)
+job j2 ended: error invalid_argument
+job a accepted (gateway request -)
+job b ended: error resource_exhausted
+job a ended: completed
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+job jc accepted (gateway request -)
+job jc ended: error cancelled
+job js accepted (gateway request -)
+job js ended: error unavailable
+stopped
+job jl ended: error unavailable
+job jh accepted (gateway request -)
+shutdown: 1 job(s), a model load or an idle eval still waiting, abandoning them
+stopped
+job jh ended: error unavailable
+job j1 accepted (gateway request -)
+job j1 ended: completed
+job j2 accepted (gateway request -)
+job j2 ended: completed
+job j3 accepted (gateway request -)
+job j3 ended: completed
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.204 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+job job1 accepted (gateway request -)
+self-training: eval of "llama3.2:1b" ended after 0.202 s: aborted / preempted
+job job1 ended: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 2.104 s: aborted / idle_lost
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 2.605 s: completed
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.203 s: aborted / model_unloaded
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.602 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.202 s: aborted / shutdown
+stopped
+self-training: eval of "llama3.2:1b" started (1 tasks)
+shutdown: 0 job(s), a model load or an idle eval still waiting, abandoning them
+stopped
+self-training: eval of "llama3.2:1b" ended after 2.001 s: aborted / shutdown
+stopped
+stopped
+stopped
+stopped
+job j1 ended: error unavailable
+tests: 171 pass: 171 fail: 0

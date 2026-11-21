@@ -1242,6 +1242,41 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_161120Z_gateway_119c002,2026-11-21T16:11:20Z,gateway,119c002,604,cloud container,pass,5,0,0,Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)
 2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
 2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
+2026-11-21_163623Z_node-python_bbc3b5c,2026-11-21T16:36:23Z,node-python,bbc3b5c,,cloud container,pass,,,,Python node full suite with /activity
+2026-11-21_163931Z_node-go_bbc3b5c,2026-11-21T16:39:31Z,node-go,bbc3b5c,,cloud container,pass,1,0,0,Go node package incl. activity vectors
+2026-11-21_164016Z_node-ts_bbc3b5c,2026-11-21T16:40:16Z,node-ts,bbc3b5c,,cloud container,pass,333,0,0,TypeScript node full suite with /activity
+2026-11-21_164031Z_node-rust_bbc3b5c,2026-11-21T16:40:31Z,node-rust,bbc3b5c,,cloud container,pass,,,,Rust node full suite with /activity
+2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity
+2026-11-21_164700Z_node-python_c9fdcb1,2026-11-21T16:47:00Z,node-python,c9fdcb1,,cloud container,pass,,,,Python node full suite with file history
+2026-11-21_165008Z_node-go_c9fdcb1,2026-11-21T16:50:08Z,node-go,c9fdcb1,,cloud container,pass,1,0,0,Go node package incl. file history vectors
+2026-11-21_170017Z_gateway_ed416b1,2026-11-21T17:00:17Z,gateway,ed416b1,,cloud container,pass,1,0,0,Go gateway package with gateway_request_id
+2026-11-21_170017Z_node-python_ed416b1,2026-11-21T17:00:17Z,node-python,ed416b1,,cloud container,pass,,,,Python node full suite with job log lines
 2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test
+2026-11-21_170327Z_node-go_ed416b1,2026-11-21T17:03:27Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines
+2026-11-21_170327Z_node-ts_ed416b1,2026-11-21T17:03:27Z,node-ts,ed416b1,,cloud container,pass,336,0,0,TypeScript node full suite with job log lines
+2026-11-21_170343Z_node-rust_ed416b1,2026-11-21T17:03:43Z,node-rust,ed416b1,,cloud container,pass,,,,Rust node full suite with job log lines
+2026-11-21_170402Z_node-cpp_ed416b1,2026-11-21T17:04:02Z,node-cpp,ed416b1,,cloud container,pass,,,,C++ node full suite with job log lines
+2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)
+2026-11-21_172952Z_licence-notices_46e91a7,2026-11-21T17:29:52Z,licence-notices,46e91a7,claude/project-thread-8u4b8a,cloud container,pass,,,,"third_party_notices: app stand-in packages skipped, unsafe keys still refused"
+2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"
+2026-11-21_173859Z_tandemforge-a11y_381bdc5,2026-11-21T17:38:59Z,tandemforge-a11y,381bdc5,TandemForge claude/project-thread-8u4b8a,cloud container,fail,0,34,0,"TandemForge accessibility audit, baseline before fixes (R5)"
+2026-11-21_175543Z_e2e-tiers_b40fcbf,2026-11-21T17:55:43Z,e2e-tiers,b40fcbf,,cloud container,pass,,,,"Tier routing e2e + web live Playwright suite, Go node port, real Ollama"
+2026-11-21_180149Z_tandemforge-a11y_d75d0df,2026-11-21T18:01:49Z,tandemforge-a11y,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,TandemForge accessibility audit after fixes (R5)
+2026-11-21_180309Z_tandemforge-smoke_d75d0df,2026-11-21T18:03:09Z,tandemforge-smoke,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke test after R5 UI changes
+2026-11-21_180350Z_tandemforge-notes-ui_d75d0df,2026-11-21T18:03:50Z,tandemforge-notes-ui,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,"INVALID (Recorded with the whole scratch folder as projects/input, which pulled in unrelated logs from the earlier R3 work (pytest, smoke, eslint, backend). The test result itself (9 passed) is correc"
+2026-11-21_180412Z_tandemforge-notes-ui_d75d0df,2026-11-21T18:04:12Z,tandemforge-notes-ui,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,Project notes click-through after R5 UI changes
+2026-11-21_180428Z_tandemforge-python_d75d0df,2026-11-21T18:04:28Z,tandemforge-python,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with project notes (R3) and R5
+2026-11-21_180628Z_tandemforge-bench_d75d0df,2026-11-21T18:06:28Z,tandemforge-bench,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,"INVALID (The benchmark stopped with HTTP 429: it sent more than the backend's 600 requests per minute (server.py rate limiter), so no results were produced; the verdict 'pass' was given before the run"
+2026-11-21_180713Z_tandemforge-bench_200dc7c,2026-11-21T18:07:13Z,tandemforge-bench,200dc7c,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th
+2026-11-21_180949Z_tandemforge-bench_762056e,2026-11-21T18:09:49Z,tandemforge-bench,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge engine benchmarks (R5), cloud container"
+2026-11-21_181137Z_tandemforge-static_762056e,2026-11-21T18:11:37Z,tandemforge-static,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,3,0,0,TandemForge static checks for R3 and R5
+2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
 2026-11-21_182414Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:14Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,cloud container,pass,,,,Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images
 2026-11-21_182428Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:28Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,user PC (Windows),pass,3,0,,PC build of the pinned netem and punch-test images
+2026-11-21_184631Z_tandemforge-python_d8bfb69,2026-11-21T18:46:31Z,tandemforge-python,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R4 missions-at-once limit
+2026-11-21_184855Z_tandemforge-smoke_d8bfb69,2026-11-21T18:48:55Z,tandemforge-smoke,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke after R4
+2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69,2026-11-21T18:49:36Z,tandemforge-slots-ui,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,6,0,0,R4 missions-at-once control click-through and WCAG scan
+2026-11-21_184947Z_tandemforge-a11y_d8bfb69,2026-11-21T18:49:47Z,tandemforge-a11y,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,Accessibility audit of every page after R4
+2026-11-21_185113Z_tandemforge-static_d8bfb69,2026-11-21T18:51:13Z,tandemforge-static,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,Static checks after R4
+2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
+2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix

@@ -229,7 +229,7 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
-### File history of project copies (Go node, added 2026-11-17)
+### File history of project copies (Go node 2026-11-17, Python node 2026-11-21)
 
 After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
 `.hist-<copy id>.jsonl` beside the copy under `workspace_root`: `created` / `changed` (`write_file`; an identical
@@ -240,6 +240,11 @@ it: `GET /changes` lists the copies with a history, `GET /changes?workspace=<id>
 The desktop app's Files and history page reads it. The file is owner-only, never written through a link, cut to its
 newest half above 1 MiB, survives restarts and goes with the copy (`workspace_drop`, `workspace_prune`). Tests:
 `internal/node/file_history_test.go` ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)).
+
+The Python node keeps the same file in the same format (`p2pnode/file_history.py`, hooked into `run_workspace_tool`,
+`materialize`, `drop` and `prune`), so a desktop app reads either node the same way. Both check the shared vectors
+`file_history` in `spec/vectors.json` (`file_history_vectors_test.go`, `tests/test_file_history.py`); the Python tests
+also drive the real toolkit and the `/changes` route end to end ([Python run](../../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md), [Go run](../../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md)).
 
 ```text
 $ docker compose exec -T p2p-node wget -q -O - 'http://127.0.0.1:8081/changes?workspace=prj-0123...&limit=2'
@@ -486,7 +491,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
 - Gateway: which tools a node offers is read from its registration; a toolkit that stops later answers
   `unavailable` (503) until it is back.
 
-* File history (2026-11-17): Go node only, project copies only; changes made by a sandbox job or a process session
+* File history: Go and Python nodes only (the two with project copies), project copies only; changes made by a sandbox job or a process session
   are not in it, and line counts are multiset counts (a moved line is not counted as a change).
 
 ## 7. Troubleshooting

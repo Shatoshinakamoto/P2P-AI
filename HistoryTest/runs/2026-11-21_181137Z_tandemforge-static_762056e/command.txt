@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+[REDACTED:hostname]/tf-static-in/tf-static.sh

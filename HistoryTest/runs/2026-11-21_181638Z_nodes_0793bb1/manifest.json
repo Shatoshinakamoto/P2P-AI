@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "822d776eda32499aef5670ac9c594449589baf8a40487e2043af7296d5228c07",
+   "size": 1772
+  },
+  "command.txt": {
+   "sha256": "db356b7c9d0aff648f5118bf7c550f99b0cc54a2419ea9628a85edc6cd804f56",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "ddef960ed8d48497f6ccc22537473ee3aa6e353c2e0d999aaca15b1d3460d3b0",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "06319a44cf4c1b5bdc33ef819b5a73f7a5f93702b122b7f9d9273d21edc3c7f2",
+   "size": 5268
+  },
+  "results/summary.txt": {
+   "sha256": "d3c91e9e35017aa51de508a2bae348202cd3d44f40de24ddde494a2af569c821",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eefa6795ef13a9fc6e20b96064febfa14d10beaf2d4f7f851bd3572007564654",
+  "run_id": "2026-11-21_175543Z_e2e-tiers_b40fcbf"
+ },
+ "run": {
+  "area": "nodes",
+  "branch_or_pr": "#610 merge of main",
+  "collected_utc": "",
+  "commit": "0793bb127c66d4d7db3c64076ce48578b8aba250",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:16:38Z",
+  "dirty": true,
+  "duration_s": 269.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_181638Z_nodes_0793bb1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Housekeeper",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node suites after merging main into #610 (activity list + master gate)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

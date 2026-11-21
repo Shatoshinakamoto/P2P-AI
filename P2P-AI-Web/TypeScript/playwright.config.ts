@@ -15,7 +15,11 @@ export default defineConfig({
   timeout: live ? 240_000 : 60_000,
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure" },
+  // PW_CHROMIUM_PATH (optional): a Chromium binary to use instead of the one this @playwright/test version would
+  // download, for machines that ship their own (a cloud test container). Read from the runner's environment only;
+  // never set by the app. SECURITY: it names a local binary the operator chose; no download, no TLS change.
+  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure",
+    ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}) },
   webServer: {
     command: `npx next start -p ${PORT} -H 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}/api/health`,

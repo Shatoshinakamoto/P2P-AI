@@ -89,6 +89,8 @@ json Node::authed(const std::string& path, const json& body) {
 }
 void Node::post_event(const std::string& job, const json& ev) {
   json body = {{"job_id", job}, {"event", ev}};
+  // NODE-SPEC 12: one line per terminal event, ids and the outcome only (src/joblog.cpp).
+  if (is_terminal(ev)) std::fprintf(stderr, "%s\n", job_ended_line(job, ev).c_str());
   auto send = [&] { authed("/v1/node/events", body); };
   try {
     // NODE-SPEC 11: a terminal event is retried (bounded, never during shutdown), because a lost "completed" would
@@ -318,6 +320,8 @@ void Node::result(const std::string& id, bool ok, const std::string& code, const
   json b = {{"command_id", id}, {"ok", ok}};
   if (extra_key) b[extra_key] = extra;
   if (!ok) b["error"] = {{"code", code}, {"message", msg}};
+  // NODE-SPEC 9.1: the local activity list records the outcome (metadata only, never the message text).
+  act.end(id, ok, code);
   // NODE-SPEC 11: command results are retried like terminal events (bounded, never during shutdown).
   try { send_with_retry([&] { authed("/v1/node/command_result", b); }, [this] { return stop_.load(); }); } catch (...) {}
 }
@@ -395,6 +399,9 @@ void Node::handle_envelope(const json& env) {
     // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data; cancel_run only stops a job.
     std::string typ = st(cmd, "type");
     json body = cmd.contains(typ) && cmd[typ].is_object() ? cmd[typ] : json::object();
+    // NODE-SPEC 9.1: record the verified command before any gate, so refusals show in the activity list too.
+    // SECURITY: Activity keeps an allow-listed set of metadata fields only, cleaned and cut (CWE-532, CWE-117).
+    act.begin(st(cmd, "command_id"), typ, body);
     // ADR-032: the same gate for the master gateway's origin "master" and serve_master (opt-out).
     const std::string origin = st(body, "origin");
     const bool refused = (origin == "public_network" && !cfg.serve_public_network) || (origin == "master" && !cfg.serve_master);
@@ -418,6 +425,9 @@ void Node::handle_envelope(const json& env) {
     return handle_command(cmd);
   }
   std::string wire = code == "untrusted_gateway" ? "permission_denied" : code == "expired" ? "expired" : code == "replay" ? "replay" : "unauthenticated";
+  // SECURITY: an unverified envelope's type and ids are untrusted, so the list records only "unverified" and the
+  // wire code (NODE-SPEC 9.1; CWE-345). It is never begun, so no pending slot is taken by forged commands.
+  act.refused("unverified", wire);
   result(id, false, wire, code);
 }
 
@@ -500,6 +510,8 @@ void Node::handle_command(const json& cmd) {
       post_event(job, {{"type", "error"}, {"error", {{"code", code}, {"message", "busy"}}}});
       return result(cid, false, code, "busy");
     }
+    // NODE-SPEC 12: ties this job to the gateway's request id (src/joblog.cpp).
+    std::fprintf(stderr, "%s\n", job_accepted_line(job, body).c_str());
     post_event(job, {{"type", "queued"}});
     auto ex = exec;
     std::string name = it->name;
@@ -859,6 +871,28 @@ void Node::start_status() {
   status_.reset(new StatusSrv);
   status_->srv.Get("/healthz", [](const httplib::Request&, httplib::Response& r) { r.set_content("{\"ok\":true}", "application/json"); });
   status_->srv.Get("/status", [this](const httplib::Request&, httplib::Response& r) { r.set_content(dumps(status()), "application/json"); });
+  // NODE-SPEC 9.1: recent commands, newest first. The raw query string is parsed by activity_parse_limit (the same
+  // rules as the other nodes and spec/vectors.json "activity.limit"), not by httplib's params, so all nodes agree.
+  // SECURITY: loopback only (checked above), read-only, bounded to ACTIVITY_CAP entries (CWE-400).
+  status_->srv.Get("/activity", [this](const httplib::Request& req, httplib::Response& r) {
+    std::string target = req.target;
+    size_t q = target.find('?');
+    std::string query = q == std::string::npos ? "" : target.substr(q + 1);
+    uint64_t total = 0;
+    json data = act.list(activity_parse_limit(query), total);
+    r.set_content(dumps(json{{"object", "list"}, {"data", data}, {"total", total}}), "application/json");
+  });
+  // SECURITY: the status server is read-only; other methods answer 405 rather than 404 (NODE-SPEC 9.1).
+  auto not_allowed = [](const httplib::Request&, httplib::Response& r) {
+    r.status = 405;
+    r.set_header("Allow", "GET");
+  };
+  for (const char* path : {"/healthz", "/status", "/activity"}) {
+    status_->srv.Post(path, not_allowed);
+    status_->srv.Put(path, not_allowed);
+    status_->srv.Patch(path, not_allowed);
+    status_->srv.Delete(path, not_allowed);
+  }
   if (!status_->srv.bind_to_port(host, port)) throw std::runtime_error("cannot bind status port");
   status_->th = std::thread([this] { status_->srv.listen_after_bind(); });
 }

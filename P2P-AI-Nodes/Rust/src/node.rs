@@ -7,10 +7,12 @@
 //! `unload_model` run on one background model worker, in the order received, so a long download never stops the
 //! heartbeat loop. At most `MAX_MODEL_QUEUE` wait (CWE-770); the policy check runs when a command's turn comes. A
 //! `Node` used without the worker (library callers, older tests) handles them inline as before.
+use crate::activity::{self, Activity};
 use crate::config::{read_enroll_token, read_platform, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
+use crate::joblog;
 use crate::lifecycle;
 use crate::models::{
     cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG,
@@ -119,6 +121,9 @@ pub struct Node {
     // Last status() snapshot, refreshed every cycle and served by the loopback status server. A snapshot (rather
     // than a live call) means a local client cannot make the node query Ollama on every request.
     status_snap: Arc<Mutex<Value>>,
+    // Activity list for the desktop app (activity.rs, NODE-SPEC 9.1): metadata of the last commands, served on
+    // loopback by the status server.
+    pub act: Arc<Activity>,
     // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
     drained: AtomicBool,
     // How long shutdown waits for jobs (lifecycle::SHUTDOWN_GRACE_S; tests shorten it).
@@ -149,16 +154,22 @@ pub struct Node {
 }
 
 /// Posts a command result, retried per NODE-SPEC 11 (best effort; nothing is retried once `stop` is set).
-/// `extra` adds one key (e.g. "capabilities" or "result"); `code`/`msg` are used only when `ok` is false.
+/// `extra` adds one key (e.g. "capabilities" or "result"); `code`/`msg` are used only when `ok` is false. Every result
+/// also ends the command's entry in `act` (NODE-SPEC 9.1). Called from worker threads that hold clones of the three
+/// shared handles, which is why they are separate parameters rather than `&self`.
+#[allow(clippy::too_many_arguments)]
 fn post_result(
     gw: &Gateway,
     stop: &AtomicBool,
+    act: &Activity,
     id: &str,
     ok: bool,
     code: &str,
     msg: &str,
     extra: Option<(&str, Value)>,
 ) {
+    // SECURITY: the activity list keeps only ok and the code, never msg or the result body (CWE-200).
+    act.end(id, ok, code);
     let mut b = json!({"command_id": id, "ok": ok});
     if let Some((k, v)) = extra {
         b[k] = v;
@@ -185,6 +196,7 @@ impl Drop for BusyGuard {
 fn send_event(gw: &Gateway, stop: &AtomicBool, job: &str, ev: Value) {
     let body = json!({"job_id": job, "event": ev});
     if lifecycle::is_terminal(&ev) {
+        joblog::log_ended(job, &ev); // NODE-SPEC 12: ids and the outcome only
         let _ = lifecycle::send_with_retry(
             || gw.authed("/v1/node/events", &body),
             || stop.load(Ordering::SeqCst),
@@ -262,6 +274,7 @@ impl Node {
             stop,
             jobs: Mutex::new(vec![]),
             status_snap: Arc::new(Mutex::new(json!({}))),
+            act: Arc::new(Activity::new()),
             drained: AtomicBool::new(true),
             grace: Mutex::new(Duration::from_secs_f64(lifecycle::SHUTDOWN_GRACE_S)),
             last_housekeeping: Mutex::new(None),
@@ -448,6 +461,7 @@ impl Node {
         );
         let timeout = sandbox::wall_timeout(body);
         let max_wait = self.input_retry_wait;
+        let act = self.act.clone();
         let h = std::thread::spawn(move || {
             let _guard = guard;
             // SECURITY: the inputs come only from this node's own gateway, with the session token and the grant.
@@ -459,8 +473,8 @@ impl Node {
                 })
             };
             match data.and_then(|d| sb.run(&env, timeout, &d)) {
-                Ok(out) => post_result(&gw, &stop, &cid, true, "", "", Some(("result", out))),
-                Err(e) => post_result(&gw, &stop, &cid, false, e.code, &e.message, None),
+                Ok(out) => post_result(&gw, &stop, &act, &cid, true, "", "", Some(("result", out))),
+                Err(e) => post_result(&gw, &stop, &act, &cid, false, e.code, &e.message, None),
             }
         });
         self.sandbox_jobs.lock().unwrap().push(h);
@@ -480,17 +494,19 @@ impl Node {
             env.clone(),
             cid.to_string(),
         );
+        let act = self.act.clone();
         let h = std::thread::spawn(move || match sb.cancel(&env) {
             Ok(c) => post_result(
                 &gw,
                 &stop,
+                &act,
                 &cid,
                 true,
                 "",
                 "",
                 Some(("result", json!({"cancelled": c}))),
             ),
-            Err(e) => post_result(&gw, &stop, &cid, false, e.code, &e.message, None),
+            Err(e) => post_result(&gw, &stop, &act, &cid, false, e.code, &e.message, None),
         });
         self.sandbox_jobs.lock().unwrap().push(h);
     }
@@ -567,10 +583,10 @@ impl Node {
     /// Validates an eval_job that passed the idle-work gate and starts it on a background thread
     /// (`selftrain_eval::start_eval`); its result reaches the gateway as a command result with an `eval` object.
     fn handle_eval(&self, cid: &str, body: &Value) {
-        let (gw, stop) = (self.gw.clone(), self.stop.clone());
+        let (gw, stop, act) = (self.gw.clone(), self.stop.clone(), self.act.clone());
         let sink: ResultSink = Arc::new(move |cid: &str, r| match r {
-            Ok(v) => post_result(&gw, &stop, cid, true, "", "", Some(("eval", v))),
-            Err((code, msg)) => post_result(&gw, &stop, cid, false, code, msg, None),
+            Ok(v) => post_result(&gw, &stop, &act, cid, true, "", "", Some(("eval", v))),
+            Err((code, msg)) => post_result(&gw, &stop, &act, cid, false, code, msg, None),
         });
         let ctx = EvalCtx {
             cfg: self.cfg.clone(),
@@ -622,7 +638,7 @@ impl Node {
     }
 
     fn result(&self, id: &str, ok: bool, code: &str, msg: &str, extra: Option<(&str, Value)>) {
-        post_result(&self.gw, &self.stop, id, ok, code, msg, extra);
+        post_result(&self.gw, &self.stop, &self.act, id, ok, code, msg, extra);
     }
 
     pub fn handle_envelope(&self, env: &Value) {
@@ -635,6 +651,8 @@ impl Node {
                 // carry no user data; cancel_run only stops a job.
                 let typ = st(&cmd, "type");
                 let body = cmd.get(typ).cloned().unwrap_or(Value::Null);
+                // Every verified command is recorded once; post_result ends it (metadata only, CWE-200).
+                self.act.begin(st(&cmd, "command_id"), typ, &body);
                 // ADR-032: the same gate for the master gateway's origin "master" and serve_master (opt-out).
                 let origin = st(&body, "origin");
                 let refused = (origin == "public_network" && !self.cfg.serve_public_network)
@@ -695,6 +713,8 @@ impl Node {
                     "replay" => "replay",
                     _ => "unauthenticated",
                 };
+                // SECURITY: an unverified envelope's payload is not trusted: only "unverified" and the code are kept.
+                self.act.refused("unverified", wire);
                 self.result(&id, false, wire, code, None);
             }
         }
@@ -915,6 +935,7 @@ impl Node {
                     );
                     return self.result(cid, false, code, "busy", None);
                 }
+                joblog::log_accepted(&job, &body); // NODE-SPEC 12: ties this job to the gateway's request id
                 self.post_event(&job, json!({"type": "queued"}));
                 let (exec, name) = (self.exec.clone(), m.name.clone());
                 let h = std::thread::spawn(move || exec.run(&job, &name, body));
@@ -968,6 +989,7 @@ impl Node {
             self.stop.clone(),
             cid.to_string(),
         );
+        let act = self.act.clone();
         let h = std::thread::spawn(move || {
             let want = req["input"].as_array().map_or(0, |a| a.len());
             // SECURITY: the backend's error text is never passed on (CWE-209).
@@ -977,8 +999,8 @@ impl Node {
             };
             exec.release(&job);
             match out {
-                Ok(v) => post_result(&gw, &stop, &cid, true, "", "", Some(("embed", v))),
-                Err((code, msg)) => post_result(&gw, &stop, &cid, false, code, msg, None),
+                Ok(v) => post_result(&gw, &stop, &act, &cid, true, "", "", Some(("embed", v))),
+                Err((code, msg)) => post_result(&gw, &stop, &act, &cid, false, code, msg, None),
             }
         });
         self.jobs.lock().unwrap().push(h);
@@ -1014,15 +1036,26 @@ impl Node {
             self.stop.clone(),
             cid.to_string(),
         );
+        let act = self.act.clone();
         let h = std::thread::spawn(move || {
             // SECURITY: the backend's error text is never passed on (CWE-209).
             let out = ollama.show(&name).map(|a| crate::model_info::reduce(&a));
             running.fetch_sub(1, Ordering::SeqCst);
             match out {
-                Ok(v) => post_result(&gw, &stop, &cid, true, "", "", Some(("model_info", v))),
+                Ok(v) => post_result(
+                    &gw,
+                    &stop,
+                    &act,
+                    &cid,
+                    true,
+                    "",
+                    "",
+                    Some(("model_info", v)),
+                ),
                 Err(_) => post_result(
                     &gw,
                     &stop,
+                    &act,
                     &cid,
                     false,
                     "unavailable",
@@ -1447,7 +1480,8 @@ impl Node {
         *self.status_snap.lock().unwrap() = v;
     }
 
-    /// Loopback-only status endpoint (GET /healthz, GET /status). /status serves the snapshot from the last cycle.
+    /// Loopback-only status endpoint (GET /healthz, GET /status, GET /activity). /status serves the snapshot from the
+    /// last cycle; /activity the activity list (NODE-SPEC 9.1). Other methods on these paths answer 405.
     fn start_status(&self) -> Result<(), String> {
         let (host, _) = self
             .cfg
@@ -1460,6 +1494,7 @@ impl Node {
         let ln = TcpListener::bind(&self.cfg.status_listen).map_err(|e| e.to_string())?;
         let stop = self.stop.clone();
         let snap = self.status_snap.clone();
+        let act = self.act.clone();
         ln.set_nonblocking(true).ok();
         std::thread::spawn(move || {
             while !stop.load(Ordering::SeqCst) {
@@ -1482,12 +1517,28 @@ impl Node {
                             .next()
                             .unwrap_or("")
                             .to_string();
-                        let (code, body) = if line.starts_with("GET /healthz") {
-                            ("200 OK", json!({"ok": true}))
-                        } else if line.starts_with("GET /status ") || line == "GET /status" {
-                            ("200 OK", snap.lock().unwrap().clone())
-                        } else {
-                            ("404 Not Found", json!({}))
+                        // Request line: METHOD SP target SP version; the target splits into path and query.
+                        let mut parts = line.split(' ');
+                        let method = parts.next().unwrap_or("");
+                        let target = parts.next().unwrap_or("");
+                        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+                        let (code, body) = match (method, path) {
+                            ("GET", "/healthz") => ("200 OK", json!({"ok": true})),
+                            ("GET", "/status") => ("200 OK", snap.lock().unwrap().clone()),
+                            // GET /activity?limit=N (NODE-SPEC 9.1). SECURITY: loopback only, read-only, metadata
+                            // only; the limit is a bounded integer (CWE-20, CWE-400).
+                            ("GET", "/activity") => {
+                                let (data, total) = act.list(activity::parse_limit(query));
+                                (
+                                    "200 OK",
+                                    json!({"object": "list", "data": data, "total": total}),
+                                )
+                            }
+                            // NODE-SPEC 9: no mutation endpoints.
+                            (_, "/healthz" | "/status" | "/activity") => {
+                                ("405 Method Not Allowed", json!({}))
+                            }
+                            _ => ("404 Not Found", json!({})),
                         };
                         let b = body.to_string();
                         let _ = write!(s, "HTTP/1.1 {code}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}", b.len());
