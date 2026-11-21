@@ -22,6 +22,10 @@ p2preach dial [--relay URL[,...]] [--rendezvous URL[,...]] [--stun HOST:PORT[,..
               [--allow-private-relay] [--punch=true|false]
 p2preach rendezvous --cert FILE --key FILE [--listen :8444] [--host NAME[:PORT]] [--max-gateways 1024]
                     [--connects-per-min 30]
+p2preach stuns [--listen :3478] [--public-host NAME] [--public-port 3478] [--key-file FILE] [--create-key]
+               [--registry URL] [--interval 300] [--ca FILE] [--allow-http] [--per-source 10] [--global 2000]
+p2preach stuns-register --public-host NAME [--public-port 3478] --key-file FILE --registry URL [--ca FILE]
+               [--create-key] [--allow-http]
 p2preach keygen --out FILE
 p2preach version
 ```
@@ -251,6 +255,31 @@ Log lines (never addresses or tokens; TLS handshake errors are discarded because
 `reach rendezvous kind=inbox gateway=<id> offers=<n>`,
 `reach rendezvous kind=connect gateway=<id> outcome=ok|refused:candidates|refused:no_gateway_or_busy|failed:timeout`.
 
+## `stuns` and `stuns-register`: P2P-AI-Stuns (0.4.0)
+
+`stuns` is the P2P-AI-Stuns server of ADR-032 phase 4 ([features/p2p-ai-stuns.md](../features/p2p-ai-stuns.md)). It
+runs the `stun-serve` responder and, every `--interval` seconds, signs this server's registration and posts it to
+the master registry's `/v1/stuns/register`. `stuns-register` posts one registration, prints `status <code> <error>`
+and exits 0 only when the registry listed the server (HTTP 200). Each flag falls back to the environment variable
+named in the table; the container image is set up through those variables.
+
+| Flag | Variable | Default | Allowed | Effect and security |
+|---|---|---|---|---|
+| `--listen` (`stuns`) | `STUNS_LISTEN` | `:3478` | UDP `host:port` | Where to answer STUN |
+| `--public-host` | `STUNS_PUBLIC_HOST` | empty | lower-case host name or IPv4 | The name that is registered and probed. It must be a DNS-only record. IPv6 literals are refused, as the registry refuses them |
+| `--public-port` | `STUNS_PUBLIC_PORT` | `3478` | 1-65535 | The public UDP port |
+| `--key-file` | `STUNS_KEY_FILE` | empty | a 64-hex seed file, mode 0600 | The server's Ed25519 key. It is never printed; only its public key is logged. Group or world-readable files are refused (CWE-732) |
+| `--create-key` | `STUNS_CREATE_KEY=1` | off | | Creates the key file (0600, CSPRNG) when it does not exist |
+| `--registry` | `STUNS_REGISTRY_URL` | empty until a release ships the master address | `https://` URL without credentials, query or fragment | Empty: `stuns` answers STUN only and logs that it is dormant; `stuns-register` needs it. Redirects are never followed (CWE-601) |
+| `--ca` | `STUNS_CA_FILE` | system roots | PEM file | Trusts only these CAs for the registry (a private or test CA). TLS 1.2+ and verification always stay on |
+| `--allow-http` | `STUNS_ALLOW_HTTP=1` | off | | **INSECURE, DEV ONLY**: allows a plain-http registry, for one on the same private Compose network. Logged when used (CWE-319) |
+| `--interval` (`stuns`) | `STUNS_INTERVAL_S` | `300` | 60-600 | Seconds between sign-ups (each is valid 900 s). After a refusal the loop retries after 5, 10, 20 and 40 s |
+| `--per-source`, `--global` (`stuns`) | | `10`, `2000` | as `stun-serve` | Responder rate limits |
+
+Output: one line per sign-up on stderr (`listed`, `refused, status 422 probe_failed`, `registry not reachable`). Only
+the status and an `[a-z_]` code from the registry's answer are printed (CWE-117). Exit codes are as for the other
+commands: 2 for a bad setting, 1 when `stuns-register` was refused or the responder failed.
+
 ### `keygen`: the agent's own key (0.2.1)
 
 `p2preach keygen --out FILE` creates a new key (32-byte seed as 64 hex, `O_EXCL`, mode 0600) when FILE does not
@@ -264,6 +293,7 @@ made or read (for example a group-readable key), `2` without `--out`.
 | Variable | Used by | Meaning |
 |---|---|---|
 | `P2P_REACH_STUN_SERVERS` | `natcheck` | Server list when `--stun` is not given |
+| `STUNS_*` | `stuns`, `stuns-register` | Defaults for their flags (table above) |
 | `P2P_REACH_TEST_ALLOW_ROOT` | tests only | `1` lets the test binary run as root in a CI container. Never set it in a deployment |
 
 Exit codes: `0` success (for `natcheck`, the check ran, whatever the NAT type; for the servers, a clean stop on
@@ -300,7 +330,14 @@ p2preach serve --relay https://relay.example.org/ --rendezvous https://hub.examp
 # No relay at all: rendezvous signaling and STUN only (no fallback path).
 p2preach dial --rendezvous https://hub.example.org:8443/ --stun stun.example.org:3478 --to <gateway id>.reach.p2p-ai.invalid:8090
 
+# P2P-AI-Stuns on a public host: answer STUN and register with the master (key created on first start).
+p2preach stuns --public-host stun1.example.org --key-file ~/.p2p-stuns.seed --create-key --registry https://registry.example.org
+
+# Check one sign-up by hand (exit 0 when listed).
+p2preach stuns-register --public-host stun1.example.org --key-file ~/.p2p-stuns.seed --registry https://registry.example.org
+
 # Container image (non-root, UID 10008): docker build -f deploy/Dockerfile.egress --target reach -t p2p-ai/reach:dev .
+# P2P-AI-Stuns image: docker build -f deploy/Dockerfile.stuns -t p2p-ai/stuns:dev .  (deploy/stuns/compose.yml)
 ```
 
 ## Build

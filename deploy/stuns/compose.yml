@@ -1,0 +1,52 @@
+# File: deploy/stuns/compose.yml
+# Purpose: one P2P-AI-Stuns server (ADR-032 M6, phase 4; docs/features/p2p-ai-stuns.md): a public STUN responder
+#   that registers itself with the master registry, so the apps list it beside the TandemForge preset. The project
+#   runs the first ones; a volunteer with a public IP may opt in and run one (it only answers STUN).
+#
+# Usage:
+#   cp deploy/stuns/.env.example deploy/stuns/.env      # then set STUNS_PUBLIC_HOST (and STUNS_REGISTRY_URL)
+#   docker compose -f deploy/stuns/compose.yml up -d --build
+#   docker compose -f deploy/stuns/compose.yml logs stuns   # "listed", or why the registry refused it
+#
+# Trust boundaries: the internet sends STUN Binding requests to UDP 3478 (untrusted, rate limited by the responder);
+#   the server dials the registry over verified https (it never accepts a connection). Cloudflare's proxy does not
+#   carry UDP, so the host's DNS record must be DNS-only (grey cloud).
+# Security (CIS Docker, NIST CM-7, SC-5): read-only root filesystem, every capability dropped, no-new-privileges,
+#   non-root UID 10008, memory and process limits, only 3478/udp published; the server's key lives in its own named
+#   volume (created 0600 on first start, CWE-732) and is never in the image or an environment value (CWE-798).
+# Dependencies: Docker Compose v2.24+, deploy/Dockerfile.stuns (or a released image in STUNS_IMAGE).
+
+name: p2p-ai-stuns
+
+services:
+  stuns:
+    image: ${STUNS_IMAGE:-p2p-ai/stuns:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.stuns
+    environment:
+      STUNS_LISTEN: 0.0.0.0:3478
+      # The DNS-only name (or IPv4) the registry probes and the apps use. Required to register.
+      STUNS_PUBLIC_HOST: ${STUNS_PUBLIC_HOST:-}
+      STUNS_PUBLIC_PORT: ${STUNS_PUBLIC_PORT:-3478}
+      # The master registry (https). Empty: the server answers STUN but registers nowhere (dormant until a release
+      # ships the master address, ADR-032 M7).
+      STUNS_REGISTRY_URL: ${STUNS_REGISTRY_URL:-}
+      STUNS_INTERVAL_S: ${STUNS_INTERVAL_S:-300}
+      # The key is created once in the stuns_key volume and kept across restarts and upgrades.
+      STUNS_KEY_FILE: /key/stuns.seed
+      STUNS_CREATE_KEY: "1"
+    # SECURITY: STUN is UDP only; nothing else is published (NIST SC-7).
+    ports: ["${STUNS_BIND:-0.0.0.0}:${STUNS_PUBLIC_PORT:-3478}:3478/udp"]
+    volumes: ["stuns_key:/key"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    user: "10008:10008"
+    mem_limit: 64m
+    pids_limit: 64
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+volumes:
+  stuns_key: {}

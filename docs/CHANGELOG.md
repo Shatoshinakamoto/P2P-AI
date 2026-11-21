@@ -1,3 +1,12 @@
+## 2026-11-21 - P2P-AI-Stuns packaging (ADR-032 phase 4, p2preach 0.4.0)
+
+### Added
+- `p2preach stuns`: the P2P-AI-Stuns server. It runs the STUN responder and every 300 s signs its registration (Ed25519, the master registry's `P2PSTUNS-REG-V1` format) and posts it to the master registry. With no registry address (the default until the master is live) it only answers STUN. `p2preach stuns-register` posts one registration. Every flag also reads a `STUNS_*` variable.
+- `deploy/Dockerfile.stuns` (static binary on `scratch`, UID 10008) and `deploy/stuns/` (`compose.yml`, `.env.example`, `README.md`): one hardened server that publishes only 3478/udp and keeps its key in its own volume.
+- `scripts/release.py`: image `stuns`, and `p2preach` in the `binaries` archives (Linux, Windows, macOS on amd64 and arm64). Nothing is released (release pause).
+- Docs: [features/p2p-ai-stuns.md](features/p2p-ai-stuns.md), [configuration/stuns-compose.md](configuration/stuns-compose.md), and `stuns` / `stuns-register` in [commands/p2preach.md](commands/p2preach.md).
+- Tests: [run](../HistoryTest/runs/RUNDIR/RUN.md) (cloud, 0 failed).
+
 ## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
 
 ### Added
