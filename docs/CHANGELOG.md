@@ -7,6 +7,37 @@
 - Docs: [features/p2p-ai-stuns.md](features/p2p-ai-stuns.md), [configuration/stuns-compose.md](configuration/stuns-compose.md), and `stuns` / `stuns-register` in [commands/p2preach.md](commands/p2preach.md).
 - Tests: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md) (cloud, 0 failed).
 
+## 2026-11-21 - Go nodes no longer flood a shared ollama-guard with status reads
+
+Found by the PC run with two Go nodes behind ollama-guard ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)): the nodes sent `/api/ps` in bursts above the guard's 20 requests a second, the guard refused 499 status reads and 47 chat calls with `429`, and the gateway answered `502` 26 times. Every refused `/api/ps` read looked like "nothing loaded", so auto-load also sent 40 loads of a model that was already loaded.
+
+### Fixed
+- Go node (`ollama.go`): callers of `Tags` and `Ps` that arrive while a read of the same path runs wait for it, and an answer younger than `StatusFresh` (500 ms) is reused. A load, unload, pull or delete by the node drops that reuse, so it never acts on its own old reading.
+- Go node (`node.go`): `AutoLoad` skips the round when `/api/ps` fails, and "auto-load failed" now names the reason (status code, timeout or network error).
+- `deploy/ollama_guard.py`: a refusal log line names its reason, for example `refused GET 429 (rate limit)` or `(too many requests in flight)`.
+
+### Added
+- `busy_heartbeat_e2e.py --guard` (the real guard between nodes and Ollama, plus a check that it refused nothing), `--mock-tags-ms` and `--mock-no-stall`; mock settings `MOCK_OLLAMA_TAGS_MS` and `MOCK_OLLAMA_BUSY_STALL`.
+
+### Tests
+- Same load through the guard, two Go nodes: 186 `/api/ps` reads before, 58 after ([run](../HistoryTest/runs/2026-11-21_160341Z_busy-heartbeat_e2a46c4/RUN.md)).
+- Go node suite with `-race` passes ([run](../HistoryTest/runs/2026-11-21_155554Z_node-go_e2a46c4/RUN.md)); guard tests 10 of 10 ([run](../HistoryTest/runs/2026-11-21_155649Z_ollama-guard_e2a46c4/RUN.md)); mock drift check ([run](../HistoryTest/runs/2026-11-21_155656Z_mock-ollama_e2a46c4/RUN.md)).
+- PC-like mock through the guard (2.3 s `/api/tags`, 8 clients, 80 requests), 0 refusals: Go nodes ([run](../HistoryTest/runs/2026-11-21_155700Z_busy-heartbeat_e2a46c4/RUN.md)), Python nodes ([run](../HistoryTest/runs/2026-11-21_155825Z_busy-heartbeat_e2a46c4/RUN.md)). The busy-model mock still passes: Go ([run](../HistoryTest/runs/2026-11-21_160014Z_busy-heartbeat_e2a46c4/RUN.md)), Python ([run](../HistoryTest/runs/2026-11-21_160043Z_busy-heartbeat_e2a46c4/RUN.md)).
+- The cloud runs did not reach the PC's bursts above 20 a second. The PC re-run with Go nodes is still to do, after the 24 h soak that holds PC Docker until about 15:45 UTC on 2026-11-22.
+
+## 2026-11-21 - Nodes load models again when Ollama is slow to list them
+
+Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qwen2.5-coder:7b`, main 29eced7). On the PC, Ollama with 54 installed models takes about 2.3 s for every `/api/tags`. The 2 s bound added on 2026-11-17 cut every read short, so a node never had a reading to fall back on, never loaded or advertised the model, and all of the about 2,970 requests in each run (Python and Go nodes) were refused with `503` "no capacity". The run still printed `VERDICT pass`, because `503` was an allowed status.
+
+### Fixed
+- Go and Python nodes: while a node has no usable cached reading (the first read, or one older than 60 s), a status read gets a 30 s bound (`StatusColdTimeout`, `STATUS_COLD_TIMEOUT_S`) instead of 2 s. With a reading to fall back on, the 2 s bound stays. NODE-SPEC section 4 "Heartbeats while busy".
+- `load-soak.sh --real-model` passes `--min-ok-rps 0.01` to `load_test.py`, so a real-model run in which nothing is answered fails. A `--min-ok-rps` after `--` still wins.
+
+### Tests
+- PC before this fix (main 29eced7): Python nodes 0 of 2,966 answered ([run](../HistoryTest/runs/2026-11-21_150252Z_load_29eced7/RUN.md)), Go nodes 0 of 2,968 ([run](../HistoryTest/runs/2026-11-21_151017Z_load_29eced7/RUN.md)); both printed `VERDICT pass`, recorded as fail.
+- PC with this fix (96933140): Python nodes 110 of 110 answered, 0 errors, p95 4.8 s ([run](../HistoryTest/runs/2026-11-21_152828Z_load_9693314/RUN.md)). Go nodes 105 of 131, with 26 `502`s and an error rate of 0.031, so the run failed ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)). Both runs had no "did not heartbeat again" and no "closed its held heartbeat" line, so busy nodes stayed routed (on 2026-11-17: 9 of 103 and 2 of 50). The Go `502`s came from ollama-guard's rate limit, which refused chat calls with `429` while the Go nodes polled `/api/ps` heavily; Go auto-load failed for the same reason. That is an open follow-up, not fixed here.
+- Cloud: Go node suite passes ([run](../HistoryTest/runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md)); Python node suite 981 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md)); busy-model mock e2e 4 of 4 for Python ([run](../HistoryTest/runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md)) and for Go nodes ([run](../HistoryTest/runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md)).
+
 ## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
 
 ### Added

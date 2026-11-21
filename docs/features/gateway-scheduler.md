@@ -105,7 +105,7 @@ are unchanged: their `busy` answers still count toward quarantine ([federation-h
 - every authenticated request of a node counts as contact (`lastContact`: heartbeats, token events, command results), and the silence rules count from the latest one, so a node that streams tokens is never silent;
 - a node that is running a job it acknowledged gets `GATEWAY_HEARTBEAT_TIMEOUT_SEC` (default 30 s) of silence instead of the acknowledgement timeout plus its hold; an idle node keeps the short rule, and only the gateway's own record of acknowledged jobs counts (never a node's `active_jobs` claim);
 - a job a heartbeat carried counts as unacknowledged only when the node sent nothing at all for `GATEWAY_NODE_ACK_TIMEOUT_SEC` after it;
-- the nodes bound their Ollama status reads on the heartbeat loop (NODE-SPEC section 4, "Heartbeats while busy").
+- the nodes bound their Ollama status reads on the heartbeat loop (NODE-SPEC section 4, "Heartbeats while busy"): 2 s while they have a reading to fall back on, 30 s while they have none. The 30 s bound was added on 2026-11-21: on the PC, Ollama with 54 installed models took about 2.3 s for every `/api/tags`, so with only the 2 s bound no read ever finished and the nodes never advertised a model.
 
 A node that is really gone still leaves routing: an idle one after about 6 s as before, a busy one after the heartbeat timeout (its running job then fails over with a node error). [commands/busy-heartbeat-e2e.md](../commands/busy-heartbeat-e2e.md) checks it end to end.
 

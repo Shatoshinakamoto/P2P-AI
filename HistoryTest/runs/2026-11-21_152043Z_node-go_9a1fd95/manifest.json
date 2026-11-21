@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa15a6ef03fa06c2b0ed29c80080abaa3b87fa68e73837f35b6c4b5f1825a76c",
+   "size": 1436
+  },
+  "command.txt": {
+   "sha256": "e339fc298656b8bb2ae6d41d1f2540118fbfea2297d63b5282e96f4330c3ccf6",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "e4103fed43f4c0c9811a74bf19fb15dba3ae07ca247a16f484b143c20e05ca8f",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e93fde152eac3870e0e6832f5fce6303fedb6440320087d7ea3971d430a1a862",
+   "size": 1053
+  },
+  "results/summary.txt": {
+   "sha256": "4379fa1ce0e57a3c87dd27c9f245a6e3cc2432c93d8f115d8f69fbff89c20888",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "9a1fd955dcfa51d395fbc7deb9c657984941a445",
+  "count_unit": "packages",
+  "date_utc": "2026-11-21T15:20:43Z",
+  "dirty": false,
+  "duration_s": 78.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_152043Z_node-go_9a1fd95",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests after the cold-read bound",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

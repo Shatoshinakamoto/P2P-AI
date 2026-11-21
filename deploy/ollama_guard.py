@@ -268,7 +268,9 @@ def make_handler(cfg):
                 self.wfile.write(data)
 
         def _refuse(self, e):
-            sys.stderr.write("ollama-guard: refused %s %d\n" % (self.command, e.status))
+            # The reason is one of the guard's own fixed messages (never client text, CWE-117); added 2026-11-21 so a
+            # 429 says whether the rate limit or the in-flight limit refused it.
+            sys.stderr.write("ollama-guard: refused %s %d (%s)\n" % (self.command, e.status, e.message))
             sys.stderr.flush()
             self._send(e.status, json.dumps({"error": e.message}).encode())
 

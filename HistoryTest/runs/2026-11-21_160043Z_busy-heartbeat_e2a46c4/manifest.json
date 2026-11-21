@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd3c750ca653df6932465029cfd7b03c67d40eadd0461b8aadb037055d6d851a",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "8e2316de8445bc7631df54f4a8706ef61470776b8804837c59a8e501308a88c4",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "ac68c69dec440aeca14e1ed9f701df8d6364f10a9c7899aa67e773fcc7220e52",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "0184a8ae66cce759085bd5d7b06cdfcc67f35bc8cdfe22bdfe4b161c10d30bc9",
+   "size": 440
+  },
+  "results/summary.txt": {
+   "sha256": "ba3bde1ab87e541b5c155d0326ce4b2dc17ba0662fa0943676ec914e0e52e0c7",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66f6240fe83839630b3825a3fe8eaaf76bf57fec881aab8e7ece35632610ffa7",
+  "run_id": "2026-11-21_160014Z_busy-heartbeat_e2a46c4"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "e2a46c404c9a3c4d587aa759e6ba01362b9ef670",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:00:43Z",
+  "dirty": false,
+  "duration_s": 39.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_160043Z_busy-heartbeat_e2a46c4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Busy-model mock (stalling status reads): python nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
