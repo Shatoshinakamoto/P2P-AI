@@ -1,0 +1,11 @@
+id: 2026-11-21_180628Z_tandemforge-bench_d75d0df
+verdict: pass
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 14.9
+commit: d75d0df
+machine: cloud

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61b95381caece46bf7aa582175737ef37e410361388d1201ae7cf68ec6408a74",
+   "size": 1831
+  },
+  "command.txt": {
+   "sha256": "855251ae7f77e18448318dfac2c80ca02e2ce793570386ead4c8b53edc452553",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "b462a5f5f92b22613e40aa4df66312105bcebf929ba7f78008beea52fb200567",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "ba5872ce6fa4cf9aff1bb669f4cc57edca9d9e1d60de9f9ac937b5c535b84d19",
+   "size": 206
+  },
+  "projects/input/tf-static.sh": {
+   "sha256": "df858f82a5a94a6701961254236122d0d6fbad0392fb1347fbb6d829d2954ca8",
+   "size": 418
+  },
+  "results/summary.txt": {
+   "sha256": "670eda16c3f7f4879647a81e29deb1b9b97a9b19860b7d76ac0bfe1e46132e42",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a26d7520f82a6f9e768c8a7b684b7871346e8e331e61cf295a6098a7b0aa73d5",
+  "run_id": "2026-11-21_180949Z_tandemforge-bench_762056e"
+ },
+ "run": {
+  "area": "tandemforge-static",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "762056e",
+  "count_unit": "packages",
+  "date_utc": "2026-11-21T18:11:37Z",
+  "dirty": false,
+  "duration_s": 15.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_181137Z_tandemforge-static_762056e",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge static checks for R3 and R5",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

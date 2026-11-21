@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a455ecc757cf0061bd36b06b4cf63789c9f831454cf60757de092bde7e78517",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "e99a07fecd395864594db200cf2f02fd4556ae07c46f90ba4eb62c1c95b119aa",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "08de8a1365fb55a94e25650dc3d8e6ed5075bc1882c778cc0fc0935fb2863b65",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "398910a4530d817f19c2addcd1db47ffd8867f99e320b658c19983cffc247c98",
+   "size": 658
+  },
+  "results/summary.txt": {
+   "sha256": "ad2c8864df6432ce7fa806056b3051f3b797c39eaafcf1bfd9b4bd17c3082998",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9e66bdccb959ce02e66faf4cf1916d4aeca6a4f85dcfda1ebd85ec40b0c5660b",
+  "run_id": "2026-11-21_180713Z_tandemforge-bench_200dc7c"
+ },
+ "run": {
+  "area": "tandemforge-bench",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "762056e",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:09:49Z",
+  "dirty": false,
+  "duration_s": 76.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_180949Z_tandemforge-bench_762056e",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge engine benchmarks (R5), cloud container",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

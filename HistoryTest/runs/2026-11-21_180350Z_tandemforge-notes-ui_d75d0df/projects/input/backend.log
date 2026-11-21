@@ -1,0 +1,500 @@
+/home/user/TandemForge/packages/python/server.py:1926: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+/home/user/TandemForge/packages/python/server.py:1933: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+/home/user/TandemForge/packages/python/server.py:1941: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+/home/user/TandemForge/packages/python/server.py:1948: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+/home/user/TandemForge/packages/python/server.py:1954: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+INFO:     Started server process [6541]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8799 (Press CTRL+C to quit)
+INFO:     127.0.0.1:40002 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40016 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /assets/index-BGwB1J5C.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40024 - "GET /assets/index-BHhhCsZ8.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40024 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/audit/log?limit=8&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40024 - "GET /api/mcp/calls/recent?limit=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40024 - "GET /api/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/models/scorecards?days=90 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/tasks?project_id=proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/tasks?project_id=proj-2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/tasks/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects/proj-1/edits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/actions/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects/proj-1/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/repository/map?root=%2Fhome%2Fuser%2FTandemForge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/projects/proj-1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects/proj-1/trusted-checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "GET /api/projects/proj-1/goals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects/proj-1/mcp-permissions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40036 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40056 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects/proj-1/git/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects/proj-1/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47482 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47482 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47482 - "GET /api/models/scorecards?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40020 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47482 - "GET /api/providers/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/models/presets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/models/memory HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40066 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47482 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/p2pai/node/execution HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/auto-improve/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/auto-train/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/auto-train/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/auto-train/projects/proj-3/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/mcp/servers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/mcp/catalogue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/mcp/toolkits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/mcp/bundles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34418 - "GET /api/projects HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a0634980>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a06ff610>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:34418 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34418 - "GET /api/projects/proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34418 - "GET /api/system/resources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/debug/logs?limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/backups/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/maintenance/unused-tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34418 - "GET /api/backups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34406 - "GET /api/maintenance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40040 - "GET /api/circuit-breakers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34418 - "GET /api/cache/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40098 - "GET /api/audit/log?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/debug/logs?after=4&limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47486 - "GET /api/i18n/en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58798 - "GET /assets/index-BHhhCsZ8.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /assets/index-BGwB1J5C.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58798 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/mcp/calls/recent?limit=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58798 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/audit/log?limit=8&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58798 - "GET /api/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/models/scorecards?days=90 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/tasks?project_id=proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/tasks?project_id=proj-2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/projects HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a34aed70>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a34ae3f0>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:58820 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/tasks/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/projects/proj-1/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/projects/proj-1/edits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/actions/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects/proj-1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/repository/map?root=%2Fhome%2Fuser%2FTandemForge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58816 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/projects/proj-1/mcp-permissions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects/proj-1/trusted-checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/projects/proj-1/goals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/projects/proj-1/git/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/projects/proj-1/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/models/scorecards?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58836 - "GET /api/providers/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/models/memory HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/models/presets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a060ce90>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:58810 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58796 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58820 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/p2pai/node/execution HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/auto-improve/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/auto-train/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/auto-train/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/auto-train/projects/proj-3/schedule HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a34ae060>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:48432 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/mcp/servers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/mcp/catalogue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/mcp/toolkits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55588 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/mcp/bundles HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55588 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/projects/proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/system/resources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55588 - "GET /api/debug/logs?limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/maintenance/unused-tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/backups/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/backups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/circuit-breakers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55588 - "GET /api/maintenance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46162 - "GET /api/audit/log?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48428 - "GET /api/cache/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/debug/logs?after=4&limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48432 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58810 - "GET /api/i18n/en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45248 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET /assets/index-BGwB1J5C.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /assets/index-BHhhCsZ8.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/audit/log?limit=8&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET /api/mcp/calls/recent?limit=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45266 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45252 - "GET /api/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45266 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45266 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/tasks?project_id=proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45266 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45254 - "GET /api/tasks?project_id=proj-2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/models/scorecards?days=90 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/projects HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a34af5c0>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:45288 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58426 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/models/scorecards?days=30 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45288 - "GET /api/providers/capabilities HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/models/presets HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58426 - "GET /api/models/memory HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/providers/ollama/pulls HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/models/recommendations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58426 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58426 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45294 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58426 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/p2pai/node/execution HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/auto-improve/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/auto-train/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/auto-train/jobs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/auto-train/projects/proj-3/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45304 - "GET /api/mcp/servers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47846 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/mcp/toolkits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/mcp/catalogue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/mcp/bundles HTTP/1.1" 200 OK
+Exception in callback <bound method Connection.connection_lost of <websockets.asyncio.client.ClientConnection object at 0x7f31a34ae520>>
+handle: <Handle Connection.connection_lost>
+Traceback (most recent call last):
+  File "uvloop/cbhandles.pyx", line 66, in uvloop.loop.Handle._run
+  File "[REDACTED:hostname]/tfvenv/lib/python3.13/site-packages/websockets/asyncio/connection.py", line 1031, in connection_lost
+    self.recv_messages.close()
+    ^^^^^^^^^^^^^^^^^^
+AttributeError: 'ClientConnection' object has no attribute 'recv_messages'
+INFO:     127.0.0.1:47846 - "GET /api/users HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/projects/proj-3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/system/resources HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47846 - "GET /api/debug/logs?limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/backups/schedule HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47860 - "GET /api/maintenance/unused-tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/maintenance HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47860 - "GET /api/cache/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47846 - "GET /api/circuit-breakers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37136 - "GET /api/audit/log?limit=50&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45280 - "GET /api/backups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47860 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47860 - "GET /api/debug/logs?after=4&limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47860 - "GET /api/i18n/en HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37124 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /assets/index-BHhhCsZ8.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /assets/index-BGwB1J5C.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45678 - "GET /api/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /api/transitions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/tasks/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45702 - "GET /api/tasks?project_id=proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/repository/map?root=%2Fhome%2Fuser%2FTandemForge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/projects/proj-1/edits HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /api/projects/proj-1/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/actions/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45702 - "GET /api/projects/proj-1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45654 - "GET /api/projects/proj-1/trusted-checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/projects/proj-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "GET /api/projects/proj-1/mcp-permissions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45702 - "GET /api/projects/proj-1/goals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45702 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45648 - "POST /api/projects/proj-1/watch HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45690 - "GET /api/projects/proj-1/git/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/tree HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "POST /api/projects/proj-1/notes HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "POST /api/projects/proj-1/notes HTTP/1.1" 201 Created
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "PATCH /api/projects/proj-1/notes/912adf88-7614-4668-99d6-ace33b366a8a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "PATCH /api/projects/proj-1/notes/912adf88-7614-4668-99d6-ace33b366a8a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45714 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45714 - "GET /api/projects/proj-1/notes/export?format=markdown HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "DELETE /api/projects/proj-1/notes/912adf88-7614-4668-99d6-ace33b366a8a HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/tasks/732fd1f3-6023-4be7-8bd8-6833c29032ac/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "DELETE /api/projects/proj-1/notes?confirm=all HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45668 - "GET /api/projects/proj-1/notes HTTP/1.1" 200 OK
