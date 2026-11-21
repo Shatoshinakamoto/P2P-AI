@@ -158,13 +158,16 @@ export class LiveLog {
 
 /**
  * The one-line report of what this computer has, shown above the settings.
- * @param docker Docker's engine version, or null when Docker is missing or not running
+ * @param docker the container engine's version, or null when no engine is installed and running
  * @param ollama a local Ollama's version, or null when none answers on 127.0.0.1:11434
+ * @param engine the engine that answered, "Docker" or "Podman" (docs/features/container-engines.md); anything else
+ *   is shown as Docker, so text from the shell never reaches the page unchecked
  */
-export function hostText(docker: string | null, ollama: string | null): string {
+export function hostText(docker: string | null, ollama: string | null, engine?: string | null): string {
+  const name = engine === "Podman" ? "Podman" : "Docker";
   const d = docker
-    ? `Docker ${docker} is running.`
-    : "Docker is not running: install Docker Desktop (or start it), then press Open again.";
+    ? `${name} ${docker} is running.`
+    : "No container engine is running: install Docker Desktop or Podman Desktop (or start it), then press Open again.";
   const o = ollama
     ? ` Ollama ${ollama} is on this computer; a node uses it first.`
     : " No Ollama answers on this computer; a node gets its own (bundled) Ollama, or install Ollama first.";

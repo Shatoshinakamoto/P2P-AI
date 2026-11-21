@@ -1000,6 +1000,9 @@ COMPOSE_PROFILES=$profiles
 P2P_NODE_SCALE=$node_scale
 P2P_NODE_NAME=$node_name
 P2P_GATEWAY_ID=$gateway_id
+# The container engine setup used (--engine; docs/features/container-engines.md). Not read by any container: the
+# desktop app reads it so Start, Stop and Status run the same engine. Always docker or podman (allow-listed above).
+P2P_CONTAINER_ENGINE=$ctr_cmd
 # The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
 # container: the desktop app reads it to write join files (https://<this>:8090).
 P2P_PUBLIC_HOST=$public_host

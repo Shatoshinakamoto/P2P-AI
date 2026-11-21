@@ -20,14 +20,14 @@ import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "..
 import { useConfirm } from "../components/ui/confirm.tsx";
 import { SetupDetails } from "../components/SetupDetails.tsx";
 
-/** The Docker and Ollama line, checked when the window opens and on every Open. */
+/** The container engine (Docker or Podman) and Ollama line, checked when the window opens and on every Open. */
 export function HostLine() {
   const { host } = useApp();
-  if (!host) return <p className="m-0 text-[13px] text-muted" aria-live="polite">Checking this computer for Docker and Ollama...</p>;
+  if (!host) return <p className="m-0 text-[13px] text-muted" aria-live="polite">Checking this computer for Docker or Podman, and Ollama...</p>;
   return (
     <p className="m-0 flex items-start gap-2 text-[13px]" aria-live="polite">
       <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", host.docker ? "bg-ok" : "bg-err")} aria-hidden="true" />
-      <span>{hostText(host.docker, host.ollama)}</span>
+      <span>{hostText(host.docker, host.ollama, host.engine)}</span>
     </p>
   );
 }

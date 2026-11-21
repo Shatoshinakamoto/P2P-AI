@@ -85,7 +85,10 @@ test("live setup log keeps only the newest lines", () => {
 
 test("host line says what is missing", () => {
   assert.match(hostText("29.1.0", "0.12.3"), /^Docker 29\.1\.0 is running\. Ollama 0\.12\.3 is on this computer/);
-  assert.match(hostText(null, null), /^Docker is not running.*No Ollama answers/);
+  assert.match(hostText(null, null), /^No container engine is running.*Podman Desktop.*No Ollama answers/);
+  assert.match(hostText("5.6.2", null, "Podman"), /^Podman 5\.6\.2 is running\./);
+  // Only the two known names are shown; other text from the shell falls back to Docker.
+  assert.match(hostText("29.1.0", null, "<img src=x>"), /^Docker 29\.1\.0 is running\./);
 });
 
 test("Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark", () => {

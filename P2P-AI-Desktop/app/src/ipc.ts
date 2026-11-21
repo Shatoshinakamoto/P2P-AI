@@ -25,7 +25,8 @@ async function call<T>(cmd: string, args: Record<string, unknown>): Promise<Outc
   }
 }
 
-export interface HostReport { docker: string | null; ollama: string | null }
+/** `docker`: the container engine's version; `engine`: "Docker" or "Podman", the one that answered (null when none). */
+export interface HostReport { docker: string | null; engine?: string | null; ollama: string | null }
 export interface CurrentSetup { role: string; values: Record<string, Value> }
 export interface IssuedJoin { gateway_id: string; gateway_url: string; expires: string; path: string }
 export interface AttachedNode {

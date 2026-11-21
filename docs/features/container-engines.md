@@ -2,8 +2,8 @@
 
 Added 2026-11-21 (owner's request: "include docker/podman alternative instead of using wsl ourselves").
 Plan and decisions E1-E4: [plan doc](https://claude.ai/artifact/5FbLL4pMEML7jmanzduUnj).
-Status: W1 (engine setting) and W2 (volunteer stack on Podman) built; W3 (desktop app picker), W4 (Windows
-Hyper-V backends) and W5 (all e2e scripts, local CI job) to follow.
+Status: W1 (engine setting), W2 (volunteer stack on Podman) and W3 (desktop app) built; W4 (Windows Hyper-V
+backends) and W5 (all e2e scripts, local CI job) to follow.
 
 ## 1. Overview
 
@@ -46,6 +46,7 @@ flowchart LR
 | `deploy/volunteer/options.json` | New `engine` option (advanced group; Podman marked experimental), so the desktop app and the run-without-the-app page show it |
 | `scripts/p2p.py` | Compose calls, volumes and `doctor` follow the setting; `doctor` names the backend (`podman`, `podman-machine-wsl2`, `podman-machine-hyperv`) |
 | `scripts/release.py`, `scripts/release_app.py` | Image builds, tool containers, saves and the Linux installer build follow the setting; rootless Podman gets `--userns=keep-id` so output files stay the caller's. `publish` still needs Docker (buildx) |
+| Desktop app (`P2P-AI-Desktop`) | `core/src/engine.rs` reads `P2P_CONTAINER_ENGINE` from the setup's `.env` (setup.sh writes the engine it used) or the app's environment, else Docker then Podman. Status, Start/Stop, logs, probes and the NAT check run that engine; the host line names it; Open reads the `engine` option back |
 | `scripts/check-dockerfile-pins.py` | New rule D9: every pinned image names its registry (Podman refuses short names without an alias) |
 
 Podman differences handled:
@@ -115,7 +116,8 @@ No new third-party packages were added.
 
 * Rootful Podman is refused by the internal-network check (by design). Use rootless Podman or Docker.
 * `--docker-tests` and `release.py publish` are Docker-only.
-* The desktop app still calls `docker` (W3). TandemForge and the IDE already support Podman.
+* TandemForge and the IDE already had Podman support; the desktop app follows the engine since W3 (2026-11-21),
+  checked by unit tests and a compile check only, not yet clicked through on Podman.
 * Health checks need systemd timers on Linux Podman (normal on a desktop; containers without systemd have none).
 * Not yet run on Windows or macOS `podman machine`; planned on the PC after the soak (E3).
 * Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces (W5).
