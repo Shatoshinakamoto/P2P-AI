@@ -731,3 +731,25 @@ TEST(activity_ring_pending_and_refused) {
   for (size_t i = 0; i < ACTIVITY_CAP + 20; i++) r.refused("x", "");
   CHECK(r.list(500, total).size() == ACTIVITY_CAP && total == ACTIVITY_CAP + 20);
 }
+
+// NODE-SPEC 12 job log lines: the shared "job_log" vectors (which gateway request ids are kept, CWE-117/CWE-113),
+// ids and outcomes only (CWE-532), and a forged newline cannot start a fake line.
+TEST(job_log_vectors_and_lines) {
+  for (auto& c : vectors()["job_log"]["gateway_request_id"]) CHECK_EQ(gateway_request_id(c[0]), c[1].get<std::string>());
+  std::vector<std::string> lines = {
+      job_accepted_line("j1", {{"gateway_request_id", "req-0123456789abcdef"}, {"messages", "SECRET PROMPT"}}),
+      job_accepted_line("j2\nFAKE", {{"gateway_request_id", "bad id\n"}}),
+      job_ended_line("j1", {{"type", "completed"}, {"tokens", 3}}),
+      job_ended_line("j2", {{"type", "error"}, {"error", {{"code", "resource_exhausted\nX"}, {"message", "SECRET"}}}}),
+      job_ended_line("j3", {{"type", "error"}}),
+  };
+  std::vector<std::string> want = {
+      "job j1 accepted (gateway request req-0123456789abcdef)",
+      "job j2FAKE accepted (gateway request -)",
+      "job j1 ended: completed",
+      "job j2 ended: error resource_exhaustedX",
+      "job j3 ended: error unknown",
+  };
+  CHECK(lines == want);
+  for (auto& l : lines) CHECK(l.find("SECRET") == std::string::npos);
+}

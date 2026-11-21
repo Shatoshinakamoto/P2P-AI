@@ -738,6 +738,12 @@ std::string activity_text(const std::string& s, size_t n);
 std::pair<std::string, std::string> activity_outcome(bool ok, const std::string& code);
 // The limit of a GET /activity query string, parsed like Go's strconv.Atoi; anything unusable means the default.
 int64_t activity_parse_limit(const std::string& query);
+
+// NODE-SPEC 12 job log lines (src/joblog.cpp): the gateway_request_id when it matches ^[A-Za-z0-9._:-]{1,64}$, else
+// "" (CWE-117, CWE-113); the lines hold ids and outcome codes only (CWE-532).
+std::string gateway_request_id(const json& v);
+std::string job_accepted_line(const std::string& job, const json& body);
+std::string job_ended_line(const std::string& job, const json& ev);
 class Activity {
  public:
   void begin(const std::string& cid, const std::string& type, const json& body);

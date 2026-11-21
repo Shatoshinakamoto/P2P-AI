@@ -216,6 +216,7 @@ func (n *Node) authedCtx(ctx context.Context, path string, body any) (map[string
 func (n *Node) postEvent(jobID string, ev map[string]any) {
 	body := map[string]any{"job_id": jobID, "event": ev}
 	if isTerminal(ev) {
+		logJobEnded(jobID, ev) // NODE-SPEC 12: ids and the outcome only (joblog.go)
 		_ = n.send("/v1/node/events", body, true)
 		return
 	}
@@ -637,6 +638,7 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			n.result(cid, false, code, "busy", nil)
 			return
 		}
+		logJobAccepted(jobID, body) // NODE-SPEC 12: ties this job to the gateway's request id (joblog.go)
 		n.postEvent(jobID, map[string]any{"type": "queued"})
 		n.wg.Add(1)
 		go func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) }()

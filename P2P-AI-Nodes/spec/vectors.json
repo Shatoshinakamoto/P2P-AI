@@ -9415,5 +9415,72 @@
     "changes": []
    }
   ]
+ },
+ "job_log": {
+  "_doc": "NODE-SPEC 12: gateway_request_id = [value in run_inference, value logged]; \"\" = left out (not a string, empty, over 64 characters, or a character outside A-Z a-z 0-9 . _ : -).",
+  "gateway_request_id": [
+   [
+    "req-0123456789abcdef",
+    "req-0123456789abcdef"
+   ],
+   [
+    "client.id:7_x-y",
+    "client.id:7_x-y"
+   ],
+   [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    ""
+   ],
+   [
+    "",
+    ""
+   ],
+   [
+    "a b",
+    ""
+   ],
+   [
+    "req-1\nFAKE log line",
+    ""
+   ],
+   [
+    "req-1\r",
+    ""
+   ],
+   [
+    "\u00e9t\u00e9",
+    ""
+   ],
+   [
+    "req\u200b1",
+    ""
+   ],
+   [
+    "req/1",
+    ""
+   ],
+   [
+    null,
+    ""
+   ],
+   [
+    123,
+    ""
+   ],
+   [
+    true,
+    ""
+   ],
+   [
+    [
+     "req-1"
+    ],
+    ""
+   ]
+  ]
  }
 }

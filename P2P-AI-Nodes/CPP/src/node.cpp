@@ -89,6 +89,8 @@ json Node::authed(const std::string& path, const json& body) {
 }
 void Node::post_event(const std::string& job, const json& ev) {
   json body = {{"job_id", job}, {"event", ev}};
+  // NODE-SPEC 12: one line per terminal event, ids and the outcome only (src/joblog.cpp).
+  if (is_terminal(ev)) std::fprintf(stderr, "%s\n", job_ended_line(job, ev).c_str());
   auto send = [&] { authed("/v1/node/events", body); };
   try {
     // NODE-SPEC 11: a terminal event is retried (bounded, never during shutdown), because a lost "completed" would
@@ -506,6 +508,8 @@ void Node::handle_command(const json& cmd) {
       post_event(job, {{"type", "error"}, {"error", {{"code", code}, {"message", "busy"}}}});
       return result(cid, false, code, "busy");
     }
+    // NODE-SPEC 12: ties this job to the gateway's request id (src/joblog.cpp).
+    std::fprintf(stderr, "%s\n", job_accepted_line(job, body).c_str());
     post_event(job, {{"type", "queued"}});
     auto ex = exec;
     std::string name = it->name;

@@ -28,7 +28,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import activity, crypto, embed, file_history, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
+from . import activity, crypto, embed, file_history, joblog, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -169,6 +169,8 @@ class Node:
     def post_event(self, job_id, event):
         # Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
         terminal = isinstance(event, dict) and event.get("type") in lifecycle.TERMINAL_EVENTS
+        if terminal:
+            joblog.ended(job_id, event)  # NODE-SPEC 12: ids and the outcome only
         try:
             self._send("/v1/node/events", {"job_id": job_id, "event": event}, terminal)
         except Exception as e:  # event delivery is best effort; terminal state is also visible via heartbeat
@@ -750,6 +752,7 @@ class Node:
                     self.post_event(job_id, {"type": "error", "error": {"code": err, "message": "busy"}})
                     self._result(cid, False, err, "busy")
                     return
+                joblog.accepted(job_id, body)  # NODE-SPEC 12: ties this job to the gateway's request id
                 self.post_event(job_id, {"type": "queued"})
                 self.pool.submit(self.executor.run, job_id, name, body)
                 self._result(cid, True)

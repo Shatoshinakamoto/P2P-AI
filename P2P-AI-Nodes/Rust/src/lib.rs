@@ -9,6 +9,7 @@ pub mod discovery;
 pub mod embed;
 pub mod executor;
 pub mod http;
+pub mod joblog;
 pub mod keyfile;
 pub mod lifecycle;
 pub mod mem;

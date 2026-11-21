@@ -12,6 +12,7 @@ use crate::config::{read_enroll_token, read_platform, Config, HARD_MAX_MODELS, V
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
 use crate::http::{Client, HttpErr};
+use crate::joblog;
 use crate::lifecycle;
 use crate::models::{
     cpu_util_pct, default_backend, detect, query_gpus, select_models, Hardware, DEFAULT_CATALOG,
@@ -195,6 +196,7 @@ impl Drop for BusyGuard {
 fn send_event(gw: &Gateway, stop: &AtomicBool, job: &str, ev: Value) {
     let body = json!({"job_id": job, "event": ev});
     if lifecycle::is_terminal(&ev) {
+        joblog::log_ended(job, &ev); // NODE-SPEC 12: ids and the outcome only
         let _ = lifecycle::send_with_retry(
             || gw.authed("/v1/node/events", &body),
             || stop.load(Ordering::SeqCst),
@@ -934,6 +936,7 @@ impl Node {
                     );
                     return self.result(cid, false, code, "busy", None);
                 }
+                joblog::log_accepted(&job, &body); // NODE-SPEC 12: ties this job to the gateway's request id
                 self.post_event(&job, json!({"type": "queued"}));
                 let (exec, name) = (self.exec.clone(), m.name.clone());
                 let h = std::thread::spawn(move || exec.run(&job, &name, body));

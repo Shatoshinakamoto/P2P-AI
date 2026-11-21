@@ -5,6 +5,7 @@
 // block, the heartbeat reports whether the node is idle by its own readings, and `eval_job` commands run through
 // `EvalWorker` (selftrain_eval.ts). `eval_job` and `train_job` are refused before any handler otherwise.
 import { randomBytes } from "node:crypto";
+import { logJobAccepted, logJobEnded } from "./joblog.js";
 import { Activity, parseLimit } from "./activity.js";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
@@ -115,7 +116,11 @@ export class Node implements EvalHost {
   }
 
   // Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
-  async postEvent(jobId: string, event: any) { try { await this.send("/v1/node/events", { job_id: jobId, event }, TERMINAL_EVENTS.has(event?.type)); } catch { /* best effort */ } }
+  async postEvent(jobId: string, event: any) {
+    const terminal = TERMINAL_EVENTS.has(event?.type);
+    if (terminal) logJobEnded(jobId, event); // NODE-SPEC 12: ids and the outcome only (joblog.ts)
+    try { await this.send("/v1/node/events", { job_id: jobId, event }, terminal); } catch { /* best effort */ }
+  }
 
   /**
    * The loaded models of the local Ollama that this node serves (see `reported`), for every caller.
@@ -395,6 +400,7 @@ export class Node implements EvalHost {
         // NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
         const err = this.stopped ? "unavailable" : this.executor.admit(jobId);
         if (err) { await this.postEvent(jobId, { type: "error", error: { code: err, message: "busy" } }); return this.result(cid, false, err, "busy"); }
+        logJobAccepted(jobId, body); // NODE-SPEC 12: ties this job to the gateway's request id
         await this.postEvent(jobId, { type: "queued" });
         void this.executor.run(jobId, m.name, body);
         await this.result(cid, true);
