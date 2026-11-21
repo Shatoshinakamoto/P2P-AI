@@ -1,0 +1,11 @@
+id: 2026-11-21_201605Z_tandemforge-cluster-designer-ui_2f93914
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 21.9
+commit: 2f93914
+machine: cloud

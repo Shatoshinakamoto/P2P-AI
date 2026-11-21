@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd6bf060f49f77782039fc004aa809ddf2f8b3281f557c0f902b657739ac306a",
+   "size": 2286
+  },
+  "artifacts/check-sandbox-off.png": {
+   "sha256": "394243761945b39853e82811b1439ef36f1c7a9b3a1c25d970a52781feb89792",
+   "size": 221095
+  },
+  "artifacts/check-sandbox-on.png": {
+   "sha256": "3381b23cf5c2dabb774ff024940536397e7752d3a9035a585320057858eaedb2",
+   "size": 231882
+  },
+  "artifacts/sandbox-ui.mjs": {
+   "sha256": "de7cb0e37bf21e864e73f5ed1d6b172276c3e857945de76ee7b4dbbf6820ebba",
+   "size": 2809
+  },
+  "command.txt": {
+   "sha256": "f6d4dd694ee7c4b9ba6dabe1d24db3a202844bb2f018cbfa19a0151f39a94071",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "20f32a92dff41e6ae047d99d03de2829cb4369dda26e76cf2eae52ab30910902",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "6a4f2bd7e97b2c56589073f6589adf0508ee12217bb6bf72352083fb8fa7c018",
+   "size": 292
+  },
+  "results/summary.txt": {
+   "sha256": "9e4b880092969da7165aaa3631f05134eea62599e27e24e708f70e872dff7886",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9bce83cf67f8ae5d088f7e55e54f4f790ca4774d0db9ad2a7cfa8e8fe4091723",
+  "run_id": "2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03"
+ },
+ "run": {
+  "area": "tandemforge-sandbox-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "61646df",
+  "count_unit": "packages",
+  "date_utc": "2026-11-21T19:57:58Z",
+  "dirty": false,
+  "duration_s": 8.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_195758Z_tandemforge-sandbox-ui_61646df",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "R2 mission-check sandbox line and switch, with WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-21_205939Z_tandemforge-connected-apps-ui_0a89a60
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.9
+commit: 0a89a60
+machine: cloud

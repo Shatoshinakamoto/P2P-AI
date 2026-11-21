@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e3e9be97a6246f860e36dd91588d0f79b75b293abeb10834d837e96cc592d6c",
+   "size": 1881
+  },
+  "artifacts/capps-ui.mjs": {
+   "sha256": "375f1b5db9d1094fde2abf48f86db1f5f6bfe2daa185cca4820fc82c6090a5b6",
+   "size": 3993
+  },
+  "command.txt": {
+   "sha256": "0df40008303cd48b5ae60c7ddf1050ff9ffbdc211670fbe02676355212c86625",
+   "size": 137
+  },
+  "environment.md": {
+   "sha256": "372bec9622f0534f09a126b2dd1e3668dd5b42776fe1c4a637f0f045fc68e1fe",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "4211c33bbc5cf006c4d9c0fe47fdb7f76d9442c439d4270beb8e6ee0dde0d2fc",
+   "size": 457
+  },
+  "projects/output/connected-apps.png": {
+   "sha256": "8e38268da8bf4c8c84d42967ced7051271c0b2bc574b39108458fbaa7b90690b",
+   "size": 187135
+  },
+  "results/summary.txt": {
+   "sha256": "6e8971ae946c0f14cfc8007ac3939ede2a7cc0b93bf1a2749c990a4128cb8c30",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8aabc58c996f729829607145da0fca0de5f1685c8e17a936d842d98e4d9baa06",
+  "run_id": "2026-11-21_205927Z_tandemforge-static_0a89a60"
+ },
+ "run": {
+  "area": "tandemforge-connected-apps-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "0a89a60",
+  "count_unit": "",
+  "date_utc": "2026-11-21T20:59:39Z",
+  "dirty": false,
+  "duration_s": 4.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_205939Z_tandemforge-connected-apps-ui_0a89a60",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge I7 Connected apps click-through and WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

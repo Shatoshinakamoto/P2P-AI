@@ -153,6 +153,43 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-21 21:25:15 | stuns | `309f4de` | partial | [p2preach stuns tests after the Windows key-mode fix](runs/2026-11-21_212515Z_stuns_309f4de/RUN.md) |
+| 2026-11-21 21:24:51 | tandemforge-cluster-designer-ui | `833c85f` | pass | [TandemForge cluster designer click-through after R1 policies (re-run on a fresh backend)](runs/2026-11-21_212451Z_tandemforge-cluster-designer-ui_833c85f/RUN.md) |
+| 2026-11-21 21:22:29 | tandemforge-python | `833c85f` | pass | [TandemForge Python suite with R1 owner-written policies](runs/2026-11-21_212229Z_tandemforge-python_833c85f/RUN.md) |
+| 2026-11-21 21:21:09 | tandemforge-a11y | `833c85f` | pass | [TandemForge accessibility scan after R1 policies](runs/2026-11-21_212109Z_tandemforge-a11y_833c85f/RUN.md) |
+| 2026-11-21 21:20:28 | tandemforge-smoke | `833c85f` | pass | [TandemForge UI smoke after R1 policies](runs/2026-11-21_212028Z_tandemforge-smoke_833c85f/RUN.md) |
+| 2026-11-21 21:20:06 | tandemforge-cluster-designer-ui | `833c85f` | fail | [TandemForge cluster designer click-through after R1 policies (regression)](runs/2026-11-21_212006Z_tandemforge-cluster-designer-ui_833c85f/RUN.md) |
+| 2026-11-21 21:19:57 | tandemforge-policies-ui | `833c85f` | pass | [TandemForge R1 policies click-through and WCAG scan](runs/2026-11-21_211957Z_tandemforge-policies-ui_833c85f/RUN.md) |
+| 2026-11-21 21:19:39 | tandemforge-static | `833c85f` | pass | [TandemForge R1 policies static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_211939Z_tandemforge-static_833c85f/RUN.md) |
+| 2026-11-21 21:04:01 | tandemforge-static | `0a89a60` | pass | [TandemForge I7 static checks (re-run): ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_210401Z_tandemforge-static_0a89a60/RUN.md) |
+| 2026-11-21 21:01:44 | tandemforge-python | `0a89a60` | pass | [TandemForge Python suite with I7 connected apps and engine API](runs/2026-11-21_210144Z_tandemforge-python_0a89a60/RUN.md) |
+| 2026-11-21 21:00:25 | tandemforge-a11y | `0a89a60` | pass | [TandemForge accessibility scan after I7](runs/2026-11-21_210025Z_tandemforge-a11y_0a89a60/RUN.md) |
+| 2026-11-21 20:59:44 | tandemforge-smoke | `0a89a60` | pass | [TandemForge UI smoke after I7](runs/2026-11-21_205944Z_tandemforge-smoke_0a89a60/RUN.md) |
+| 2026-11-21 20:59:39 | tandemforge-connected-apps-ui | `0a89a60` | pass | [TandemForge I7 Connected apps click-through and WCAG scan](runs/2026-11-21_205939Z_tandemforge-connected-apps-ui_0a89a60/RUN.md) |
+| 2026-11-21 20:59:27 | tandemforge-static | `0a89a60` | fail | [TandemForge I7 static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_205927Z_tandemforge-static_0a89a60/RUN.md) |
+| 2026-11-21 20:37:46 | tandemforge-python | `94f7574` | pass | [TandemForge Python suite with R1c templates and versions](runs/2026-11-21_203746Z_tandemforge-python_94f7574/RUN.md) |
+| 2026-11-21 20:36:27 | tandemforge-a11y | `94f7574` | pass | [TandemForge accessibility scan after R1c](runs/2026-11-21_203627Z_tandemforge-a11y_94f7574/RUN.md) |
+| 2026-11-21 20:35:46 | tandemforge-smoke | `94f7574` | pass | [TandemForge UI smoke after R1c](runs/2026-11-21_203546Z_tandemforge-smoke_94f7574/RUN.md) |
+| 2026-11-21 20:35:31 | tandemforge-cluster-templates-ui | `94f7574` | pass | [TandemForge R1c templates and saved versions click-through and WCAG scan](runs/2026-11-21_203531Z_tandemforge-cluster-templates-ui_94f7574/RUN.md) |
+| 2026-11-21 20:35:09 | tandemforge-cluster-designer-ui | `94f7574` | pass | [TandemForge cluster designer click-through after R1c (regression)](runs/2026-11-21_203509Z_tandemforge-cluster-designer-ui_94f7574/RUN.md) |
+| 2026-11-21 20:34:57 | tandemforge-cluster-dry-run-ui | `94f7574` | pass | [TandemForge dry run click-through after R1c (regression)](runs/2026-11-21_203457Z_tandemforge-cluster-dry-run-ui_94f7574/RUN.md) |
+| 2026-11-21 20:34:45 | tandemforge-static | `94f7574` | pass | [TandemForge R1c static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_203445Z_tandemforge-static_94f7574/RUN.md) |
+| 2026-11-21 20:29:35 | tandemforge-python | `3baa65f` | pass | [TandemForge Python suite with R1b dry run](runs/2026-11-21_202935Z_tandemforge-python_3baa65f/RUN.md) |
+| 2026-11-21 20:28:15 | tandemforge-a11y | `3baa65f` | pass | [TandemForge accessibility scan after R1b](runs/2026-11-21_202815Z_tandemforge-a11y_3baa65f/RUN.md) |
+| 2026-11-21 20:27:34 | tandemforge-smoke | `3baa65f` | pass | [TandemForge UI smoke after R1b](runs/2026-11-21_202734Z_tandemforge-smoke_3baa65f/RUN.md) |
+| 2026-11-21 20:27:12 | tandemforge-cluster-designer-ui | `3baa65f` | pass | [TandemForge cluster designer click-through after R1b (regression)](runs/2026-11-21_202712Z_tandemforge-cluster-designer-ui_3baa65f/RUN.md) |
+| 2026-11-21 20:27:00 | tandemforge-cluster-dry-run-ui | `3baa65f` | pass | [TandemForge R1b dry run click-through and WCAG scan](runs/2026-11-21_202700Z_tandemforge-cluster-dry-run-ui_3baa65f/RUN.md) |
+| 2026-11-21 20:26:46 | tandemforge-static | `3baa65f` | pass | [TandemForge R1b static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_202646Z_tandemforge-static_3baa65f/RUN.md) |
+| 2026-11-21 20:18:28 | tandemforge-python | `2f93914` | pass | [TandemForge Python suite with R1a cluster graph](runs/2026-11-21_201828Z_tandemforge-python_2f93914/RUN.md) |
+| 2026-11-21 20:17:08 | tandemforge-a11y | `2f93914` | pass | [TandemForge accessibility scan after R1a](runs/2026-11-21_201708Z_tandemforge-a11y_2f93914/RUN.md) |
+| 2026-11-21 20:16:27 | tandemforge-smoke | `2f93914` | pass | [TandemForge UI smoke after R1a](runs/2026-11-21_201627Z_tandemforge-smoke_2f93914/RUN.md) |
+| 2026-11-21 20:16:05 | tandemforge-cluster-designer-ui | `2f93914` | pass | [TandemForge R1a cluster designer click-through and WCAG scan](runs/2026-11-21_201605Z_tandemforge-cluster-designer-ui_2f93914/RUN.md) |
+| 2026-11-21 20:15:51 | tandemforge-static | `2f93914` | pass | [TandemForge R1a static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_201551Z_tandemforge-static_2f93914/RUN.md) |
+| 2026-11-21 20:00:08 | tandemforge-static | `61646df` | pass | [Static checks after R2](runs/2026-11-21_200008Z_tandemforge-static_61646df/RUN.md) |
+| 2026-11-21 19:58:48 | tandemforge-a11y | `61646df` | pass | [Accessibility audit of every page after R2](runs/2026-11-21_195848Z_tandemforge-a11y_61646df/RUN.md) |
+| 2026-11-21 19:58:07 | tandemforge-smoke | `61646df` | pass | [TandemForge browser smoke after R2](runs/2026-11-21_195807Z_tandemforge-smoke_61646df/RUN.md) |
+| 2026-11-21 19:57:58 | tandemforge-sandbox-ui | `61646df` | pass | [R2 mission-check sandbox line and switch, with WCAG scan](runs/2026-11-21_195758Z_tandemforge-sandbox-ui_61646df/RUN.md) |
+| 2026-11-21 19:55:30 | tandemforge-check-sandbox | `7b74f03` | pass | [R2: mission checks confined in the OS sandbox (ordinary user, Linux)](runs/2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03/RUN.md) |
+| 2026-11-21 19:53:16 | tandemforge-python | `7b74f03` | pass | [TandemForge Python suite with R2 mission-check sandbox (as root: process limits path)](runs/2026-11-21_195316Z_tandemforge-python_7b74f03/RUN.md) |
 | 2026-11-21 19:14:56 | node-cpp | `f87fc76` | pass | [C++ node tests after the vectors() lifetime fix](runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 19:12:00 | node-cpp | `f87fc76` | pass | [C++ node tests on Windows (MinGW) after the vectors() lifetime fix](runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 18:51:13 | tandemforge-static | `d8bfb69` | pass | [Static checks after R4](runs/2026-11-21_185113Z_tandemforge-static_d8bfb69/RUN.md) |

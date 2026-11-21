@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9733f4f3e26c8c043418959b736652a6fbc4539939112b285003267fa9266f12",
+   "size": 2110
+  },
+  "command.txt": {
+   "sha256": "2d64ff9c0b025548b411c8c4930a845a1a0cf4ae5d677422b2ee971e629ecd49",
+   "size": 473
+  },
+  "environment.md": {
+   "sha256": "546bbec04d1b528ff5dbd8bc17deb193c0edff26fcfe1ae6ed4cbb68617a51dd",
+   "size": 244
+  },
+  "logs/output.log": {
+   "sha256": "76046cbb9e8f83167e24b567421da9036a433e938d788f430bb09a3595402cc6",
+   "size": 22683
+  },
+  "results/summary.txt": {
+   "sha256": "734b38bb2a4467d229eb2607e2d34d9a7d4ff86d31848f7ce2abb27beeac0358",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2734174cf0fcd944cf97e546de719e1b2a4d1e0b2b77df379e21ffc249da2215",
+  "run_id": "2026-11-21_195316Z_tandemforge-python_7b74f03"
+ },
+ "run": {
+  "area": "tandemforge-check-sandbox",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "7b74f03",
+  "count_unit": "",
+  "date_utc": "2026-11-21T19:55:30Z",
+  "dirty": false,
+  "duration_s": 39.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "R2: mission checks confined in the OS sandbox (ordinary user, Linux)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

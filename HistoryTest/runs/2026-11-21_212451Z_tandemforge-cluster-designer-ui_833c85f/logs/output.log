@@ -1,0 +1,19 @@
+ok   canvas shows 5 steps + project boundary (6 nodes)
+ok   boundary names the project
+ok   default design has no errors (seed cluster warns about 4 coders)
+ok   save disabled before a change
+ok   checks step removed in form view
+ok   validation reports a missing checks step
+ok   save disabled while errors exist
+link options: — | planner | coder | reviewer | gate | checks
+ok   re-linked design has no errors (none)
+ok   save enabled once the design is valid
+ok   saved design is stored (planner label, checks->gate link)
+ok   save disabled again after saving
+after re-add findings snippet: Warning:
+ok   page had no script errors
+ok   WCAG A/AA scan of the designer Canvas, dark: 0 problems
+ok   WCAG A/AA scan of the designer Form, dark: 0 problems
+ok   WCAG A/AA scan of the designer Canvas, light: 0 problems
+ok   WCAG A/AA scan of the designer Form, light: 0 problems
+16/16 passed
