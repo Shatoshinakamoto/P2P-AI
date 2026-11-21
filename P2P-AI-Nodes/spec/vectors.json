@@ -8577,5 +8577,267 @@
     "expect": "yes"
    }
   ]
+ },
+ "activity": {
+  "_doc": "NODE-SPEC 9.1 activity list. text: activityText(in, n) keeps at most n code points without control (Cc) or format (Cf) characters; removed ones do not count. outcome: a result's (ok, code) sorted into the outcome and kept code. begin: the metadata kept from a command's body (fields not listed must be absent). limit: GET /activity?limit=<q> with 600 commands recorded returns this many entries (null = no limit parameter).",
+  "text": [
+   {
+    "in": "abc",
+    "n": 5,
+    "out": "abc"
+   },
+   {
+    "in": "a\u0000b\nc\u007f\r\t",
+    "n": 10,
+    "out": "abc"
+   },
+   {
+    "in": "x\u200by\u202ez\ufeff",
+    "n": 10,
+    "out": "xyz"
+   },
+   {
+    "in": "\u0085a\u009bb",
+    "n": 10,
+    "out": "ab"
+   },
+   {
+    "in": "h\u00e9llo",
+    "n": 3,
+    "out": "h\u00e9l"
+   },
+   {
+    "in": "\u0001\u0001abc",
+    "n": 2,
+    "out": "ab"
+   },
+   {
+    "in": "\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+    "n": 2,
+    "out": "\ud83d\ude00\ud83d\ude00"
+   },
+   {
+    "in": "",
+    "n": 5,
+    "out": ""
+   }
+  ],
+  "outcome": [
+   {
+    "ok": true,
+    "code": "",
+    "outcome": "ok",
+    "code_out": ""
+   },
+   {
+    "ok": true,
+    "code": "internal",
+    "outcome": "ok",
+    "code_out": ""
+   },
+   {
+    "ok": false,
+    "code": "internal",
+    "outcome": "failed",
+    "code_out": "internal"
+   },
+   {
+    "ok": false,
+    "code": "unavailable",
+    "outcome": "failed",
+    "code_out": "unavailable"
+   },
+   {
+    "ok": false,
+    "code": "deadline_exceeded",
+    "outcome": "failed",
+    "code_out": "deadline_exceeded"
+   },
+   {
+    "ok": false,
+    "code": "permission_denied",
+    "outcome": "refused",
+    "code_out": "permission_denied"
+   },
+   {
+    "ok": false,
+    "code": "resource_exhausted",
+    "outcome": "refused",
+    "code_out": "resource_exhausted"
+   },
+   {
+    "ok": false,
+    "code": "",
+    "outcome": "refused",
+    "code_out": ""
+   },
+   {
+    "ok": false,
+    "code": "x\nforged_lineyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "outcome": "refused",
+    "code_out": "xforged_lineyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+   }
+  ],
+  "begin": [
+   {
+    "type": "workspace_tool",
+    "body": {
+     "workspace_id": "prj-0123456789abcdef0123456789abcdef",
+     "tool": "write_file",
+     "arguments": {
+      "path": "src/a.py",
+      "content": "SECRET-CONTENT"
+     }
+    },
+    "entry": {
+     "command": "workspace_tool",
+     "workspace": "prj-0123456789abcdef0123456789abcdef",
+     "tool": "write_file",
+     "path": "src/a.py"
+    }
+   },
+   {
+    "type": "workspace_tool",
+    "body": {
+     "workspace_id": "prj-0123456789abcdef0123456789abcdef",
+     "tool": "read_file\u202e",
+     "arguments": {
+      "path": "d/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     }
+    },
+    "entry": {
+     "command": "workspace_tool",
+     "workspace": "prj-0123456789abcdef0123456789abcdef",
+     "tool": "read_file",
+     "path": "d/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   },
+   {
+    "type": "load_model",
+    "body": {
+     "model": {
+      "name": "llama3.2:1b",
+      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+     }
+    },
+    "entry": {
+     "command": "load_model",
+     "model": "llama3.2:1b"
+    }
+   },
+   {
+    "type": "archive_extract",
+    "body": {
+     "workspace_id": "w1",
+     "path": "secret.zip"
+    },
+    "entry": {
+     "command": "archive_extract",
+     "workspace": "w1"
+    }
+   },
+   {
+    "type": "run_inference",
+    "body": {
+     "prompt": "SECRET-PROMPT",
+     "model_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "entry": {
+     "command": "run_inference"
+    }
+   },
+   {
+    "type": "workspace_materialize",
+    "body": {
+     "workspace_id": "prj-0123456789abcdef0123456789abcdef",
+     "files": [
+      {
+       "path": "a",
+       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     ]
+    },
+    "entry": {
+     "command": "workspace_materialize",
+     "workspace": "prj-0123456789abcdef0123456789abcdef"
+    }
+   },
+   {
+    "type": "health_check",
+    "body": null,
+    "entry": {
+     "command": "health_check"
+    }
+   },
+   {
+    "type": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "body": {},
+    "entry": {
+     "command": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+   }
+  ],
+  "limit": [
+   {
+    "q": null,
+    "count": 100
+   },
+   {
+    "q": "0",
+    "count": 100
+   },
+   {
+    "q": "1",
+    "count": 1
+   },
+   {
+    "q": "10",
+    "count": 10
+   },
+   {
+    "q": "500",
+    "count": 500
+   },
+   {
+    "q": "501",
+    "count": 100
+   },
+   {
+    "q": "-3",
+    "count": 100
+   },
+   {
+    "q": "abc",
+    "count": 100
+   },
+   {
+    "q": "",
+    "count": 100
+   },
+   {
+    "q": "+5",
+    "count": 5
+   },
+   {
+    "q": " 7 ",
+    "count": 100
+   },
+   {
+    "q": "007",
+    "count": 7
+   },
+   {
+    "q": "1e3",
+    "count": 100
+   },
+   {
+    "q": "\u00b2",
+    "count": 100
+   },
+   {
+    "q": "99999999999999999999999",
+    "count": 100
+   }
+  ]
  }
 }

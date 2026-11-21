@@ -579,8 +579,15 @@ left out. **Metadata only:** never a prompt, an answer, file contents, a key, a 
 (CWE-200, CWE-532). Every string is cut (command 40, tool 64, workspace 80, model 120, path 256 characters) and has
 control and format characters removed (CWE-117). The list is a ring of at most 500 entries, and at most 256 commands
 wait for a result; when more arrive the oldest waiting one is recorded as `forwarded` (CWE-400). Methods other than
-GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
-TypeScript and C++ follow with conformance vectors.
+GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go (2026-11-17),
+Python, TypeScript, Rust and C++ (2026-11-21).
+
+Conformance vectors (`vectors.json` key `activity`): `text` (cleaning and cutting by code points), `outcome` (ok and
+code to outcome and kept code), `begin` (which fields an entry keeps per command type; never contents or other
+arguments) and `limit`. The limit is read from the first `limit` query parameter after URL decoding and must be an
+optional `+` or `-` sign followed by 1 to 18 ASCII digits and nothing else (no spaces, no other digits such as `²`);
+anything else, or a value outside 1 to 500, means 100. The vector `q` values are decoded values, so a test encodes
+them before putting them in a query string.
 
 ### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
 For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in

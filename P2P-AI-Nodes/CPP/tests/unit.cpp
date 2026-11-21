@@ -1,4 +1,6 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <atomic>
 #include <cstdint>
@@ -640,4 +642,92 @@ TEST(pull_quota_sizes_and_config) {
     try { parse_config(good + ",\"max_model_disk_gb\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
     if (!threw) throw std::runtime_error(std::string("accepted max_model_disk_gb ") + bad);
   }
+}
+
+// NODE-SPEC 9.1 activity list, driven by the shared vectors ("activity"): the same cleaning, outcome mapping, kept
+// fields and limit parsing as the Go, Python, TypeScript and Rust nodes.
+// Percent-encodes a decoded query value ("+" in a raw query string would mean a space).
+static std::string enc(const std::string& s) {
+  static const char* hex = "0123456789ABCDEF";
+  std::string o;
+  for (unsigned char c : s) {
+    if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') o += static_cast<char>(c);
+    else { o += '%'; o += hex[c >> 4]; o += hex[c & 15]; }
+  }
+  return o;
+}
+
+TEST(activity_text_and_outcome_vectors) {
+  json a = vectors()["activity"];
+  for (auto& c : a["text"]) CHECK_EQ(activity_text(st(c, "in"), static_cast<size_t>(num(c, "n"))), st(c, "out"));
+  for (auto& c : a["outcome"]) {
+    auto got = activity_outcome(c["ok"].get<bool>(), st(c, "code"));
+    CHECK_EQ(got.first, st(c, "outcome"));
+    CHECK_EQ(got.second, st(c, "code_out"));
+  }
+}
+
+TEST(activity_begin_vectors) {
+  for (auto& c : vectors()["activity"]["begin"]) {
+    Activity a;
+    a.begin("c", st(c, "type"), c["body"]);
+    a.end("c", true, "");
+    uint64_t total = 0;
+    json l = a.list(1, total);
+    CHECK(total == 1 && l.size() == 1);
+    json e = l[0];
+    CHECK(st(e, "outcome") == "ok" && e["time"].is_number_integer() && e["ms"].is_number_integer());
+    json kept = json::object();
+    for (const char* k : {"command", "tool", "path", "workspace", "model"})
+      if (e.contains(k)) kept[k] = e[k];
+    CHECK_EQ(kept, c["entry"]);
+    // SECURITY: nothing beyond the listed metadata (CWE-200).
+    for (auto it = e.begin(); it != e.end(); ++it) {
+      static const std::vector<std::string> ok = {"time", "command", "tool", "path", "workspace", "model", "outcome", "code", "ms"};
+      CHECK(std::find(ok.begin(), ok.end(), it.key()) != ok.end());
+    }
+  }
+}
+
+TEST(activity_limit_vectors) {
+  Activity a;
+  for (int i = 0; i < 600; i++) {
+    a.begin(std::to_string(i), "health_check", json());
+    a.end(std::to_string(i), true, "");
+  }
+  for (auto& c : vectors()["activity"]["limit"]) {
+    std::string q = c["q"].is_null() ? "" : "limit=" + enc(c["q"].get<std::string>());
+    uint64_t total = 0;
+    json got = a.list(activity_parse_limit(q), total);
+    CHECK_EQ(static_cast<int64_t>(got.size()), static_cast<int64_t>(num(c, "count")));
+    CHECK(total == 600);
+  }
+  for (const char* q : {"limit=%C2%B2", "limit=1e3", "limit=0x10", "limit=--3", "limit=%207%20", "x=1", "limit=%", "limit=%4"})
+    CHECK_EQ(activity_parse_limit(q), ACTIVITY_DEFAULT_LIMIT);
+  CHECK_EQ(activity_parse_limit("limit=" + std::string(5000, '9')), ACTIVITY_DEFAULT_LIMIT);
+  CHECK_EQ(activity_parse_limit("limit=7&limit=9"), 7);
+  CHECK_EQ(activity_parse_limit("a=1&limit=%2B5"), 5);
+}
+
+TEST(activity_ring_pending_and_refused) {
+  Activity a;
+  // SECURITY: the waiting map is bounded (CWE-770); the oldest waiting command is recorded as forwarded.
+  for (size_t i = 0; i <= ACTIVITY_WAIT; i++) a.begin("w" + std::to_string(i), "run_inference", json::object());
+  uint64_t total = 0;
+  json l = a.list(10, total);
+  CHECK(total == 1 && st(l[0], "outcome") == "forwarded");
+  a.end("w0", true, "");  // already evicted: ignored
+  a.settle("w1");
+  a.end("w2", false, "deadline_exceeded");
+  a.refused("unverified", "unauthenticated\nforged");
+  l = a.list(10, total);
+  CHECK(total == 4);
+  CHECK(st(l[0], "command") == "unverified" && st(l[0], "outcome") == "refused");
+  CHECK(st(l[0], "code").find('\n') == std::string::npos);
+  CHECK(st(l[1], "outcome") == "failed" && st(l[1], "code") == "deadline_exceeded");
+  CHECK(st(l[2], "outcome") == "forwarded");
+  // The ring keeps the last ACTIVITY_CAP entries.
+  Activity r;
+  for (size_t i = 0; i < ACTIVITY_CAP + 20; i++) r.refused("x", "");
+  CHECK(r.list(500, total).size() == ACTIVITY_CAP && total == ACTIVITY_CAP + 20);
 }

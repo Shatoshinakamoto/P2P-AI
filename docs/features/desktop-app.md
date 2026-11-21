@@ -94,7 +94,7 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
 * **Activity**: every command the gateway sent the node, newest first: when, the command, the workspace file or model
   it touched, how it ended (ok, refused, failed, handed to a runner, with the error code) and how long it took.
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
-  A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
+  A node build without the list (Go before 2026-11-17, the other four languages before 2026-11-21) answers 404: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
 * **Files and history** (Node and Both, added 2026-11-17): the project copies this computer's node holds, newest
   change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),

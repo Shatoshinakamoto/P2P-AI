@@ -28,7 +28,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
+from . import activity, crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -98,6 +98,8 @@ class Node:
         self._sandbox_up = False
         self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
+        # Activity list for the desktop app (activity.py, NODE-SPEC 9.1): metadata of the last commands, loopback only.
+        self.act = activity.Activity()
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
         # SECURITY: bounds concurrent model_info commands (NODE-SPEC 3.2 "Model metadata", CWE-770).
         self.model_info_slots = threading.BoundedSemaphore(model_info.MAX_RUNNING)
@@ -352,6 +354,8 @@ class Node:
         except crypto.EnvelopeError as e:
             log.warning("rejected envelope: %s", e.code)
             code = {"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}.get(e.code, "unauthenticated")
+            # SECURITY: an unverified envelope's payload is not trusted, so only "unverified" and the code are kept.
+            self.act.refused("unverified", code)
             self._result(str((env or {}).get("command_id", "")) if isinstance(env, dict) else "", False, code, e.code)
             return
         # SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default
@@ -359,6 +363,8 @@ class Node:
         # node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
+        # Every verified command is recorded once; _result ends it with its outcome (metadata only, CWE-200).
+        self.act.begin(str(cmd.get("command_id", "")), ctype, body)
         if body.get("origin") == "public_network" and not self.cfg["serve_public_network"] and \
                 ctype not in ("health_check", "cancel_job", "cancel_run"):
             if ctype == "run_inference":
@@ -666,6 +672,8 @@ class Node:
         threading.Thread(target=work, name="cancel-run", daemon=True).start()
 
     def _result(self, command_id, ok, code=None, msg="", **extra):
+        # SECURITY: the activity list keeps only ok and the code, never msg or the result body (CWE-200).
+        self.act.end(command_id, ok, code)
         body = {"command_id": command_id, "ok": ok}
         if not ok:
             body["error"] = {"code": code, "message": msg}
@@ -1105,10 +1113,16 @@ class Node:
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
-                if self.path == "/healthz":
+                route, _, query = self.path.partition("?")
+                if route == "/healthz":
                     body = b'{"ok":true}'
-                elif self.path == "/status":
+                elif route == "/status":
                     body = json.dumps(node.status()).encode()
+                elif route == "/activity":
+                    # GET /activity?limit=N (NODE-SPEC 9.1). SECURITY: loopback only, read-only, metadata only; the
+                    # limit is a bounded integer (CWE-20, CWE-400).
+                    data, total = node.act.list(activity.parse_limit(query))
+                    body = json.dumps({"object": "list", "data": data, "total": total}).encode()
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -1118,6 +1132,14 @@ class Node:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def _not_allowed(self):
+                # NODE-SPEC 9: the status server has no mutation endpoints; any other method answers 405.
+                self.send_response(405)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_POST = do_PUT = do_PATCH = do_DELETE = _not_allowed
 
             def log_message(self, *a):
                 pass

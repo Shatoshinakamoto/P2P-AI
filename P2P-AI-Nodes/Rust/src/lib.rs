@@ -1,5 +1,6 @@
 //! P2P-AI node (Rust): implements spec/NODE-SPEC.md. TLS pin / mTLS are not supported in this build (see README).
 pub mod abortable;
+pub mod activity;
 pub mod breaker;
 pub mod compression;
 pub mod config;

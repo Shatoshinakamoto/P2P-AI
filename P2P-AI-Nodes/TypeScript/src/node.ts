@@ -5,6 +5,7 @@
 // block, the heartbeat reports whether the node is idle by its own readings, and `eval_job` commands run through
 // `EvalWorker` (selftrain_eval.ts). `eval_job` and `train_job` are refused before any handler otherwise.
 import { randomBytes } from "node:crypto";
+import { Activity, parseLimit } from "./activity.js";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
@@ -41,6 +42,8 @@ export class Node implements EvalHost {
   private modelInfoRunning = 0;
   /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
   drained = true;
+  /** Activity list for the desktop app (activity.ts, NODE-SPEC 9.1): metadata of the last commands, loopback only. */
+  act = new Activity();
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
   /** The heartbeat the gateway is holding (instant pickup); shutdown destroys it. */
   private heldReq?: http.ClientRequest;
@@ -274,6 +277,8 @@ export class Node implements EvalHost {
   }
 
   async result(commandId: string, ok: boolean, code?: string, msg = "", extra: any = {}) {
+    // SECURITY: the activity list keeps only ok and the code, never msg or the result body (CWE-200).
+    this.act.end(commandId, ok, code);
     const body: any = { command_id: commandId, ok, ...extra };
     if (!ok) body.error = { code, message: msg };
     try { await this.send("/v1/node/command_result", body, true); } catch { /* best effort */ }
@@ -285,6 +290,8 @@ export class Node implements EvalHost {
     catch (e) {
       const code = e instanceof EnvelopeError ? e.code : "invalid_argument";
       const wire = ({ untrusted_gateway: "permission_denied", expired: "expired", replay: "replay" } as any)[code] ?? "unauthenticated";
+      // SECURITY: an unverified envelope's payload is not trusted, so only "unverified" and the code are kept.
+      this.act.refused("unverified", wire);
       return this.result(String(env?.command_id ?? ""), false, wire, code);
     }
     // SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default false).
@@ -292,6 +299,8 @@ export class Node implements EvalHost {
     // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
     const ctype = String(cmd?.type ?? "");
     const cbody = cmd?.[ctype] && typeof cmd[ctype] === "object" ? cmd[ctype] : {};
+    // Every verified command is recorded once; result() ends it with its outcome (metadata only, CWE-200).
+    this.act.begin(String(cmd?.command_id ?? ""), ctype, cbody);
     if (cbody.origin === "public_network" && !this.cfg.serve_public_network && ctype !== "health_check" && ctype !== "cancel_job" && ctype !== "cancel_run") {
       if (ctype === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(cbody.job_id ?? ""), { type: "error", error: { code: "permission_denied", message: "origin_denied" } }); }
       return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "origin_denied");
@@ -648,8 +657,18 @@ export class Node implements EvalHost {
     if (!["127.0.0.1", "localhost", "::1"].includes(host)) throw new Error("status_listen must be loopback"); // SECURITY: CWE-668
     this.httpd = http.createServer(async (req, res) => {
       const send = (code: number, b: any) => { const s = JSON.stringify(b); res.writeHead(code, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(s) }); res.end(s); };
-      if (req.method === "GET" && req.url === "/healthz") send(200, { ok: true });
-      else if (req.method === "GET" && req.url === "/status") send(200, await this.status());
+      const [route, query = ""] = (req.url ?? "").split("?", 2);
+      const known = route === "/healthz" || route === "/status" || route === "/activity";
+      // NODE-SPEC 9: no mutation endpoints; a known route with another method answers 405.
+      if (known && req.method !== "GET") { res.writeHead(405, { "Content-Length": 0 }); res.end(); }
+      else if (route === "/healthz") send(200, { ok: true });
+      else if (route === "/status") send(200, await this.status());
+      else if (route === "/activity") {
+        // GET /activity?limit=N (NODE-SPEC 9.1). SECURITY: loopback only, read-only, metadata only; the limit is a
+        // bounded integer (CWE-20, CWE-400).
+        const [data, total] = this.act.list(parseLimit(query));
+        send(200, { object: "list", data, total });
+      }
       else send(404, {});
     }).listen(port, host);
     this.httpd.unref();

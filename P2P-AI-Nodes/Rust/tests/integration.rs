@@ -3855,3 +3855,76 @@ fn run_inference_is_unavailable_while_the_backend_is_down() {
         t0.elapsed()
     );
 }
+
+/// NODE-SPEC 9.1: every command is recorded with its outcome, an unverified envelope only as "unverified", no prompt
+/// or argument other than a tool path is kept (CWE-200), and GET /activity is served on loopback (other methods 405).
+#[test]
+fn activity_list_records_commands_and_is_served() {
+    use std::io::{Read, Write};
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[("llama3.2:1b", d('1'))]);
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let mut c = cfg_json(&gw, &ol);
+    c["status_listen"] = json!(format!("127.0.0.1:{port}"));
+    let n = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    assert_eq!(n.run(true), 0);
+    let other = SigningKey::from_bytes(&rand_bytes(32).try_into().unwrap());
+    gw.send(cmd("ok1", "health_check", json!({})), EnvOpts::default());
+    gw.send(
+        cmd("bad", "health_check", json!({})),
+        EnvOpts {
+            key: Some(other),
+            ..Default::default()
+        },
+    );
+    gw.send(
+        cmd("sh", "exec_shell", json!({"cmd": "SECRET-ARG"})),
+        EnvOpts::default(),
+    );
+    gw.send(
+        cmd(
+            "inf",
+            "run_inference",
+            json!({"job_id": "j1", "model_digest": d('9'), "prompt": "SECRET-PROMPT"}),
+        ),
+        EnvOpts::default(),
+    );
+    n.cycle().unwrap();
+    let req = |line: &str| -> String {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        s.write_all(format!("{line} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").as_bytes())
+            .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    };
+    let resp = req("GET /activity?limit=10");
+    let one = req("GET /activity?limit=1");
+    let post = req("POST /activity");
+    n.stop_handle()
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(resp.starts_with("HTTP/1.1 200"), "{resp}");
+    assert!(post.starts_with("HTTP/1.1 405"), "{post}");
+    let raw = resp.split("\r\n\r\n").nth(1).unwrap();
+    // SECURITY: no prompt or other argument reaches the list (CWE-200).
+    assert!(!raw.contains("SECRET"), "{raw}");
+    let doc: Value = serde_json::from_str(raw).unwrap();
+    assert_eq!(doc["object"], "list");
+    let by: HashMap<String, Value> = doc["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| (e["command"].as_str().unwrap().to_string(), e.clone()))
+        .collect();
+    assert_eq!(by["health_check"]["outcome"], "ok", "{doc}");
+    assert_eq!(by["unverified"]["outcome"], "refused");
+    assert_eq!(by["unverified"]["code"], "unauthenticated");
+    assert_eq!(by["exec_shell"]["outcome"], "refused");
+    assert_eq!(by["run_inference"]["outcome"], "refused");
+    let one: Value = serde_json::from_str(one.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    assert_eq!(one["data"].as_array().unwrap().len(), 1);
+}
