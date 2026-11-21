@@ -23,7 +23,7 @@ Purpose
                    (deploy/probe-platform.sh run in the built image, no network), signed with cosign
                    (toolchain-manifest.sigstore.json). A gateway that pins cosign.pub uses it to
                    label runners of these images (docs/features/toolchain-manifests.md).
-      3d. binaries cross-compiles the Go gateway, federation hub, node and sandbox runner (static,
+      3d. binaries cross-compiles the Go gateway, federation hub, node, sandbox runner and p2preach (static,
                    reproducible) for Linux/Windows/macOS on amd64/arm64 into
                    dist/<version>/binaries/, one archive per target.
       4. sign      writes SHA256SUMS over every file in dist/<version>/ and signs it with
@@ -135,6 +135,8 @@ IMAGES: dict[str, tuple[str, str]] = {
     # p2pegress: the peer node's gateway relay (deploy/peer-node/compose.yml gateway-relay, 2026-11-12) and the
     # web runner's egress proxy. Every peer node runs it, so the peer-node archive lists it.
     "egress": (".", "deploy/Dockerfile.egress"),
+    # P2P-AI-Stuns (ADR-032 phase 4): the public STUN server that registers with the master (deploy/stuns).
+    "stuns": (".", "deploy/Dockerfile.stuns"),
     # Sandbox runner images (docs/features/sandbox-runner.md, docs/features/dev-images.md).
     "sandbox": (".", "deploy/Dockerfile.sandbox"),
     "sandbox-dev-core-debian12": (".", "deploy/Dockerfile.sandbox.dev-core-debian12"),
@@ -246,7 +248,8 @@ BINARY_TARGETS = ["linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64"
 # Go module and build cache for `binaries`: a host folder on POSIX hosts, a Docker volume on Windows.
 DEFAULT_GO_CACHE_DIR = "~/.cache/p2p-ai-gocache"
 GO_CACHE_VOLUME = "p2p-ai-gocache"
-BINARY_COMMANDS = ["gw:gateway", "gw:federation-hub", "node:p2pnode", "node:p2psandbox"]
+# p2preach is the connectivity agent and, as `p2preach stuns`, the P2P-AI-Stuns server (ADR-032 phase 4).
+BINARY_COMMANDS = ["gw:gateway", "gw:federation-hub", "node:p2pnode", "node:p2psandbox", "node:p2preach"]
 LINUX_ONLY_COMMANDS = {"node:p2psandbox"}
 # Runs inside the pinned golang container. Only constants from this file reach it. -trimpath,
 # -buildvcs=false and an empty build id keep the bytes independent of the build path, so the same

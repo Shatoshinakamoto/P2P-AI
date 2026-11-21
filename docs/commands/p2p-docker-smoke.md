@@ -10,9 +10,12 @@ Prove both real provider inference paths:
 The node can be any of the five implementations (`--node-lang`). It attaches to the gateway's own node
 port with the enrollment token; there is no bridge container (2026-11-07).
 
-The web path now exercises the actual web server's authenticated HTTP session, CSRF and /api/chat
-flow through the fixed-upstream ingress. A real browser/Playwright interaction and shared request
-correlation ID across every service remain separate acceptance gates in NEXT_TODO.md.
+The web path exercises the actual web server's authenticated HTTP session, CSRF and /api/chat
+flow through the fixed-upstream ingress. With `--browser` (2026-11-21) a real Chromium also uses the app
+through the ingress and proves it cannot reach Ollama ([Browser stage](#browser-stage---browser)); with
+`--e2e-check` the native matrix's API check `scripts/e2e_check.py` runs through the same ingress
+([e2e_check stage](#e2e_check-stage---e2e-check)). Request ids across every service are logged since
+NODE-SPEC section 12 (2026-11-21).
 
 This test uses a real Ollama container and downloaded model, not the mock Ollama from deploy/compose.yml.
 It deliberately starts two separate Ollama services:
@@ -42,6 +45,12 @@ From the repository root:
 | `--model` | Ollama tag | `llama3.2:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Model downloaded into the provider Ollama and served by the node. Anything else exits 2 before Docker runs. |
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node image to build (`deploy/Dockerfile.node.<lang>`). Allow-listed because it becomes part of a Dockerfile path. |
 | `--latency-baseline` | integer N | `0` (off) | 0-200 | After the smoke checks and the web smoke, send N streamed and N non-streamed fixed requests and record the gateway's latency histograms ([latency-baseline.md](latency-baseline.md)). Turns on the run's `/metrics` with a new random token that reaches only the gateway and the baseline script, through the environment, and is redacted from reports and logs. A value outside 0-200 exits 2 before Docker runs. |
+| `--no-build` | flag | off | | Use the `p2p-ai/*` images already on this host (built from the same Dockerfiles) instead of building them; Compose is told `--pull never`, so a missing image stops the run instead of being fetched. |
+| `--no-pull` | flag | off | | Do not download the model: copy it from a local Ollama models folder into this run's provider Ollama volume ([No-download model](#no-download-model---no-pull)). Saves the download on every run. |
+| `--models-dir` | folder | `OLLAMA_MODELS`, else `~/.ollama/models` | an existing folder | With `--no-pull`: the Ollama models folder (with `manifests/` and `blobs/`) to copy the model from. Mounted read-only. Without `--no-pull` it exits 2. |
+| `--e2e-check` | flag | off | | After the API smoke and before the web smoke, run `scripts/e2e_check.py` through the ingress (18 checks: keys, OpenAI and Ollama APIs, streams, a client tool call, caps, rate limit). The admin key reaches it through `E2E_ADMIN_KEY` only. |
+| `--browser` | flag | off | | After the API smoke and before the web smoke (which revokes the web's temporary gateway key at its end), run the web app's Compose Playwright test `P2P-AI-Web/TypeScript/tests/compose` in a real Chromium against the ingress. Needs Node.js and `npm ci` in `P2P-AI-Web/TypeScript` (exit 2 otherwise). |
+| `--chromium` | file | none | an existing file | With `--browser`: a Chromium binary for Playwright (`PW_CHROMIUM_PATH`), for machines whose browser revision differs from the project's Playwright. Give it a browser you trust. |
 | `--keep` | flag | off | | Leave the stack, its volumes and the private env file in place for inspection. |
 | `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report (commit, host, Docker, model digest, every step), secrets redacted. See [p2p-test-report.md](p2p-test-report.md). |
 | `--logs` | directory path | none | a directory, not a symbolic link | Save every container log of the run to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. See [p2p-test-report.md](p2p-test-report.md). |
@@ -102,7 +111,7 @@ for the temporary secret file still requires a runtime verification.
 14. Stop the only P2P node; the gateway must return 5xx rather than falling back to either Ollama or a simulated response. Restore the node and verify peer/network recovery.
 15. Keep the node online but stop provider Ollama; inference must again fail with 5xx. Restore Ollama and the node, recheck isolation and require a successful recovery inference.
 
-The web smoke uses the actual web server's authenticated HTTP/session/CSRF API. Negative outage checks currently accept the 5xx class; stable error-code assertions and a real browser UI test remain open. Cancellation reaching the provider's Ollama is proved only on the mock stack (`deploy/compose.yml`, below); per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
+The web smoke uses the actual web server's authenticated HTTP/session/CSRF API; `--browser` adds the real browser UI test. Negative outage checks currently accept the 5xx class; stable error-code assertions remain open. Embeddings: since Ollama 0.40 a model without the `embedding` capability (llama3.2:1b, granite4:3b) is refused by Ollama, and the gateway answers 502 `upstream_error` "node error"; the smoke accepts that refusal for such a model only (2026-11-21). A clearer error code for it is a follow-up. Cancellation reaching the provider's Ollama is proved only on the mock stack (`deploy/compose.yml`, below); per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
 
 ### Cancellation on the mock stack
 
@@ -125,6 +134,58 @@ either one reads, then serves the mock on a loopback port and calls every route 
 `/mock/stats`, and an unknown route that must answer 404). It was added on 2026-11-09 after `/api/tags`
 and `/api/generate` raised `AttributeError` on main while this smoke still passed (chat does not read
 those attributes).
+
+### No-download model (`--no-pull`)
+
+Instead of `p2p-model-init` (which downloads the model through `model_egress`), the runner reads the model's
+manifest in the local models folder (`manifests/<registry>/<namespace>/<model>/<tag>`), lists the blobs it
+names, and copies only those into the run's `p2p_ollama_data` volume. Then it loads the model once, as
+model-init does after a pull.
+
+* The copy runs in a throw-away container of the image `p2p-ollama` already runs (no pull), with
+  `--network none --cap-drop ALL --security-opt no-new-privileges:true --read-only`, the models folder
+  mounted read-only and the run's volume as the only writable place.
+* Every name part is allow-listed (no `..`, nothing hidden; CWE-22). The manifest must be a regular file
+  of at most 1 MiB and every digest `sha256:<64 hex>`. Symbolic links are refused (CWE-59).
+* Each blob is checked with `sha256sum` against its name after the copy and before it is put in place,
+  inside the container, so a file changed between the runner's check and the copy is still caught
+  (CWE-367, NIST SI-7). The paths reach the fixed copy script as separate arguments, never through a
+  shell string (CWE-78).
+* The report records `model_source` (`pulled` or `local folder (--no-pull)`) next to the model's digest.
+
+Example on the PC with the host Ollama's models: `python scripts/p2p.py docker-p2p --no-pull` (the default
+folder is `OLLAMA_MODELS` or `%USERPROFILE%\.ollama\models`).
+
+### e2e_check stage (`--e2e-check`)
+
+`scripts/e2e_check.py` is the check the native matrix (`p2p.py matrix`) runs. With `--e2e-check` it runs
+against the Compose stack's ingress (`--min-nodes 1`), so the API checks the maintainer ran against
+NodeBridge and the host matrix also cover the container stack: no key and a wrong key are refused, a user
+key cannot read admin status, OpenAI chat with usage and the job record, SSE, Ollama `/api/chat`,
+`/api/generate` NDJSON, `/api/tags` and `/v1/models`, a client-executed tool call and its round trip, a
+large prompt with byte counters, metering, the monthly cap (429) and the per-key rate limit (429).
+The tool call needs a model that calls tools (granite4:3b and llama3.2:1b do).
+
+### Browser stage (`--browser`)
+
+`P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts` (Playwright, one test). `playwright.config.ts`
+runs only `tests/compose`, starts no web server and uses `E2E_COMPOSE_WEB_URL` (must be
+`http://127.0.0.1:<port>`) when the runner sets it.
+
+1. The login page carries the app's CSP with `connect-src 'self'`.
+2. The run's web admin (random per run) signs in, sends a chat message, and a model answer arrives whose
+   details say it was served by the gateway.
+3. Every request the browser made while doing that went to the web origin (the ingress), nothing else.
+4. Top-level navigations (each in a fresh page) to the web origin succeed (the control), and to every Ollama
+   address a browser could try fail with a network error: `http://p2p-ollama:11434`, `http://ollama:11434`,
+   and `http://127.0.0.1:11434` and `http://localhost:11434`. Navigation is used because Chromium refuses a
+   page's `fetch` to another local address outright, so a fetch probe cannot tell "no route" from "blocked"
+   (found while building the test, 2026-11-21). When something on the host already answers on
+   127.0.0.1:11434 (a host Ollama, which is not part of this stack), the runner prints an INFO line and
+   leaves those two out.
+
+The admin password reaches Playwright through its environment only (CWE-214); the run's gateway secrets
+are removed from that environment.
 
 ## Related tests
 
@@ -168,3 +229,19 @@ temporary env-file path printed by the runner:
     docker compose -p <printed-project> -f docker-compose.yml --env-file <printed-env-file> --profile p2p-node --profile direct-ollama --profile p2p-test down --volumes --remove-orphans
 
 Never substitute another project's env file or use a broad docker volume prune for test cleanup.
+
+## Test evidence
+
+* 2026-11-21, cloud, Go node, llama3.2:1b, Ollama 0.40.13, `--no-build --no-pull --e2e-check --browser`: pass.
+  Network checks 17/17 (three times), smoke 31/31 (twice), e2e_check 18/18, browser test 1/1 (chat through
+  the P2P route; the only origin contacted was the web; every Ollama address unreachable by name or by
+  refused connection), web smoke 21/21, outage smokes 8/8 and web outage smokes 19/19 (twice)
+  ([run](../../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md)). Images were built in the cloud
+  from these Dockerfiles with the proxy CA as a BuildKit secret; the model was copied with `--no-pull`.
+  Three earlier runs that day failed and are kept with notes: the browser stage after the web smoke
+  ([run](../../HistoryTest/runs/2026-11-21_181550Z_docker-p2p_ecf8cbd/RUN.md)), no web data key
+  ([run](../../HistoryTest/runs/2026-11-21_181930Z_docker-p2p_feadb7c/RUN.md)) and a fetch probe that
+  Chromium blocks ([run](../../HistoryTest/runs/2026-11-21_182524Z_docker-p2p_8c52841/RUN.md)).
+* Runner unit tests 55/55 ([run](../../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md)).
+* Not yet on the PC: the same flags with the PC's host Ollama models (`--no-pull`) and the other four
+  node images.

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ede995b9821add064ab34ebdc833734a28636ad9cabaa08b0bd0f4e1bc00f46a",
+   "size": 2178
+  },
+  "artifacts/policies-ui.mjs": {
+   "sha256": "c3cda2fb5b5946560ca0e826a3fd3f71deefb2113518ea4aba70c4810093a10d",
+   "size": 6355
+  },
+  "command.txt": {
+   "sha256": "b2f4fdc4b1889860aabfbd1033bfd8f24a8cf9888229b09f6d84d905743907f5",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "930aa54d91a0352a0254d5ec275b7ecf9a9052d9bdacdaf8003ac60a9ee57427",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "cff185a747a08186f7a1a71993e9ff50c21f65598344f8a6fb7d46032e4655de",
+   "size": 801
+  },
+  "projects/output/policies-panel.png": {
+   "sha256": "1b53aa3387ebefca56796393943cc8391599b78dfc289dc3bf06f48274642328",
+   "size": 232199
+  },
+  "projects/output/rules-in-effect.png": {
+   "sha256": "005d9cf1a8fcb0e93e5be6dcadcd28af6e67518ce85c61b4acc9827bafd84a3b",
+   "size": 32826
+  },
+  "results/summary.txt": {
+   "sha256": "d5f9aff43f727eac377c1996c7821dd7b0fb1b91862140fdafe7162a29e2a1aa",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8a14dc6abaa3b3bffbebf6df25f089bf2e72cab655406cbd08ae67f1e6b18112",
+  "run_id": "2026-11-21_211939Z_tandemforge-static_833c85f"
+ },
+ "run": {
+  "area": "tandemforge-policies-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "833c85f",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:19:57Z",
+  "dirty": false,
+  "duration_s": 8.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_211957Z_tandemforge-policies-ui_833c85f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge R1 policies click-through and WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

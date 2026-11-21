@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ccaa0ac545d53ac0c48bf6573fa083424a9313f7c9a51e4a52ac933380e51f30",
+   "size": 1549
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "927627a46e42e27addb739efda07c6f44c5d4f392a33e0081a617f9ec17a2c16",
+   "size": 130
+  },
+  "logs/pc614-rust-excerpt.log": {
+   "sha256": "b2f40a9a4a8ebb1ec261c5ee2a91a297547b9ca45ee4f58823615de2f4bdd648",
+   "size": 1605
+  },
+  "results/summary.txt": {
+   "sha256": "5a85c5fbee63eadcae344c359ea04ba43b5af46e3c9c5183b083084584ad1692",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3b842c35c8ffb5a64f849a6665670ef41fbfcd8c2e9d62b1f720be22ea82e39c",
+  "run_id": "2026-11-21_210220Z_node-rust_20652bb"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "PR 614",
+  "collected_utc": "2026-11-21T21:03:07Z",
+  "commit": "706ac5b",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:03:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_210307Z_node-rust_706ac5b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci test-all on PR 614: Rust status_timeout fails on Windows",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

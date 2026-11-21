@@ -1,0 +1,34 @@
+# P2P-AI-Stuns image (ADR-032 M6, phase 4; docs/features/p2p-ai-stuns.md): `p2preach stuns`, a public STUN
+# responder that signs and posts its own registration to the master registry, so the apps find it in the master's
+# signed list. Started by deploy/stuns/compose.yml.
+#
+# Build:  docker build -f deploy/Dockerfile.stuns -t p2p-ai/stuns:dev .
+#
+# SECURITY: `scratch` final image: one static binary, the CA bundle for verified TLS to the registry and an empty
+# owner-only /key folder; no shell, no package manager, no libc (CIS Docker 4.3, NIST CM-7). Non-root UID 10008, the
+# same as the reach image (it is the same program); STUN uses port 3478, above 1024, so no capability is needed.
+# The key is never in the image: it is created in (or mounted at) /key at run time (CWE-798).
+
+# Build stage: the same pinned Go toolchain image as the other Go images (SLSA, NIST SP 800-161; update the digest
+# only together with its tag and a CVE check, docs/SECURITY-LOG.md).
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with Go's own DNS resolver. Its one third-party module (quic-go and golang.org/x, used by
+# other p2preach commands) is downloaded by go build and checked against go.sum (SLSA). An optional `build_ca`
+# secret is the CA of a TLS-inspecting proxy, used only for this download and never copied into the image (CWE-522).
+RUN --mount=type=secret,id=build_ca,required=false \
+    sh -c 'if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+      CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" -o /out/p2preach ./cmd/p2preach' \
+ && mkdir -p /out/keydir && chmod 700 /out/keydir
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /out/p2preach /p2preach
+# An empty owner-only /key: a new named volume mounted there takes this owner and mode, so STUNS_CREATE_KEY=1 can
+# create the server's key as UID 10008 on first start (CWE-732).
+COPY --from=build --chown=10008:10008 /out/keydir/ /key/
+# SECURITY: numeric non-root user; the binary also refuses root (CIS Docker 4.1, CWE-250).
+USER 10008:10008
+EXPOSE 3478/udp
+ENTRYPOINT ["/p2preach", "stuns"]

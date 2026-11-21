@@ -1,0 +1,3 @@
+stuns-1  | p2preach 0.4.0: P2P-AI-Stuns responder on 0.0.0.0:3478
+stuns-1  | p2preach: no registry set: answering STUN only, not listed by the master (dormant until a release ships the master address)
+answered servers: 1

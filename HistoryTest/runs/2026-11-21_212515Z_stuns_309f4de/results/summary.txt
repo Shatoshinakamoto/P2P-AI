@@ -1,0 +1,11 @@
+id: 2026-11-21_212515Z_stuns_309f4de
+verdict: partial
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 309f4de620c37b75940a275b32d24d754586ed61
+machine: cloud

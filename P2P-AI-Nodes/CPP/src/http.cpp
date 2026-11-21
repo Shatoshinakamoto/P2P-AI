@@ -137,6 +137,7 @@ struct HttpClient::Impl {
   OllamaUrl url;                     // parsed base, only when policy.enabled
   std::unique_ptr<httplib::Client> c;  // shared client when no address policy applies
   std::shared_ptr<BackendBreaker> breaker;  // provider-Ollama clients only (src/breaker.cpp); set before first use
+  int status_ms = 0;  // > 0: a status-read client (set_status_read), every limit in milliseconds; set before first use
   // SECURITY: while the backend is known to be unreachable, fail at once instead of waiting seconds for a name lookup
   // or a connect that cannot succeed (NIST SC-5, CWE-400).
   void fail_if_down() const {
@@ -153,9 +154,17 @@ struct HttpClient::Impl {
   }
   std::unique_ptr<httplib::Client> configured() const {
     auto x = make_client(base, tls);
-    x->set_connection_timeout(connect_timeout, 0);
-    x->set_read_timeout(timeout, 0);
-    x->set_write_timeout(timeout, 0);
+    if (status_ms > 0) {
+      // SECURITY: connect, each read and write, and the whole request all end within status_ms (CWE-400).
+      x->set_connection_timeout(status_ms / 1000, (status_ms % 1000) * 1000);
+      x->set_read_timeout(status_ms / 1000, (status_ms % 1000) * 1000);
+      x->set_write_timeout(status_ms / 1000, (status_ms % 1000) * 1000);
+      x->set_max_timeout((time_t)status_ms);
+    } else {
+      x->set_connection_timeout(connect_timeout, 0);
+      x->set_read_timeout(timeout, 0);
+      x->set_write_timeout(timeout, 0);
+    }
     x->set_keep_alive(false);
     // SECURITY: never follow redirects; a redirect could move signed traffic to another host (CWE-601).
     x->set_follow_location(false);
@@ -230,6 +239,10 @@ HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, Add
     : impl_(new Impl(base, t, tls, policy, connect_timeout_s)) {}
 HttpClient::~HttpClient() = default;
 void HttpClient::set_breaker(std::shared_ptr<BackendBreaker> b) { impl_->breaker = std::move(b); }
+void HttpClient::set_status_read(int ms) {
+  impl_->status_ms = ms > 0 ? ms : 1;
+  if (!impl_->policy.enabled) impl_->c = impl_->configured();  // the shared client takes the new limits too
+}
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
 
@@ -247,10 +260,21 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
     impl_->lookup_failed(e);
     throw;
   }
+  const auto t0 = std::chrono::steady_clock::now();
   if (method == "GET") r = cl->Get(path, h);
   else if (method == "DELETE") r = cl->Delete(path, h, body ? dumps(*body) : "{}", "application/json");
   else r = cl->Post(path, h, body ? dumps(*body) : "{}", "application/json");
   if (!r) {
+    // A status read that timed out after the connect: the backend is busy, not gone, so the breaker stays as it is.
+    // httplib reports a read past its limit as Timeout (or Read on some paths); Read alone also means "the peer
+    // closed early", so it only counts when the full bound had passed. Connect failures are Connection or
+    // ConnectionTimeout and still open the breaker (fail closed, NIST SI-17).
+    if (impl_->status_ms > 0) {
+      auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+      bool timed_out = r.error() == httplib::Error::Timeout ||
+                       (r.error() == httplib::Error::Read && waited >= impl_->status_ms * 9 / 10);
+      if (timed_out) throw HttpErr(0, READ_TIMEOUT);
+    }
     impl_->no_answer();
     throw HttpErr(0, err_text(r.error()));
   }

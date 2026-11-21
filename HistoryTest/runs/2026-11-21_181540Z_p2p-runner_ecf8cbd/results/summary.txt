@@ -1,0 +1,11 @@
+id: 2026-11-21_181540Z_p2p-runner_ecf8cbd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 55
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.2
+commit: ecf8cbda683958031cc7b20e7796360d7851890b
+machine: cloud

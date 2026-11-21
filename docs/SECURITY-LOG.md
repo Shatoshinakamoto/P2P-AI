@@ -8,6 +8,33 @@
 - **Evidence for the rootless rule (2026-11-21, Podman 5.6):** rootful: a container on an `--internal` network reached a listener on the host through the bridge gateway. Rootless (pasta): from an internal network the gateway, the host's address, `169.254.1.2` and `host.containers.internal` were unreachable, while the same listener was reachable with host loopback mapped on purpose (positive control). Not yet tested on `podman machine` (Windows, macOS); its default is rootless.
 - **Verification:** [HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed](../HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md) (Podman 5.6 rootful and rootless, network test), [HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed](../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md) (unit tests), [HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96](../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md) (desktop app).
 
+## 2026-11-21 — P2P-AI-Stuns sign-up (ADR-032 phase 4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345, CWE-294, CWE-319, CWE-601, CWE-117, CWE-732, CWE-798, CWE-20, CWE-406
+- **Severity:** not scored; new opt-in server, dormant until a registry address is set, KEV no
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2preach/stunscmds.go`, `main.go`; `deploy/Dockerfile.stuns`; `deploy/stuns/compose.yml`; `scripts/release.py`
+- **What changed:** a STUN server can now sign its own registration and send it to the master registry. The seed stays in a 0600 file (created with a CSPRNG and never logged). The registry URL must be https with verified TLS 1.2+, and redirects are not followed. Plain http is allowed only with `--allow-http` (INSECURE, DEV ONLY), which is logged. Only the status and a `[a-z_]` code from the registry's answer are printed. Every setting is allow-list checked, and the register loop stops when the responder stops. The container runs from `scratch` as UID 10008 with a read-only root, no capabilities, no-new-privileges and limits, and publishes only 3478/udp.
+- **Why it is secure now:** signed, short-lived, replay-checked sign-ups (NIST SC-8, SC-12); encrypted, verified transport (NIST SC-8, SP 800-52r2); least functionality (NIST CM-7, CIS Docker 4.1, 4.3, 5.3, 5.12, 5.25); fail closed on bad input (NIST CM-6, SI-10).
+- **Verification:** `stunscmds_test.go` (format and signature, refusals, unverified TLS refused, redirect not followed, injected answer reduced to `unknown`, retry loop), the Compose hardening check (14/14), and the P2P-AI-Private master runs against the real registry: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md).
+
+## 2026-11-21 — Bounded backend status reads in the TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400 addressed
+- **Severity:** n/a (availability hardening, no known exploit)
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/{http,ollama}.ts`, `P2P-AI-Nodes/Rust/src/{http,ollama}.rs`, `P2P-AI-Nodes/CPP/src/{http,ollama}.cpp`, `src/p2p.hpp`
+- **What changed:** status reads of the node's own Ollama wait at most 2 s (30 s with nothing cached), then fall back to the node's last good reading, at most 60 s old; a read time-out no longer opens the backend breaker.
+- **Why it is secure now:** a busy or slow backend can no longer hold up the heartbeat or a job acknowledgement (CWE-400, NIST SC-5). The fallback is only the node's own earlier reading and expires, the policy still checks every job against it (NIST AC-3), and a backend that cannot be reached still fails fast: lookup and connect failures still open the breaker, and an open breaker is never answered from the cache (fail closed, NIST SI-17). Rust limitation: ureq checks its deadline before the connect, so a name lookup that alone outlasts the bound is reported as a read time-out; the read still fails and the cached reading still expires.
+- **Verification:** new `status_timeout` tests in each node; full suites [TypeScript](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md), [Rust](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md), [C++](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md), all pass.
+
+## 2026-11-21 — Browser cannot reach Ollama: tested; model copy without a download
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-214, CWE-367, CWE-494, CWE-532 addressed by design
+- **Severity:** n/a (test tooling)
+- **Affected:** `scripts/p2p.py` (`docker-p2p` `--no-pull`, `--e2e-check`, `--browser`), `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts`, `playwright.config.ts`, `deploy/smoke.py`
+- **What changed:** a real-browser test proves on the Compose stack that the browser talks only to the web origin, the app's CSP has `connect-src 'self'`, and every Ollama address (service names and host port 11434) is unreachable from the browser, with a control that loads (NIST SC-7, AC-4; MASTER-TODO "Real browser test ... cannot reach Ollama"). `--no-pull` copies a model from a local folder into the run's volume.
+- **Why it is secure now:** the copy runs in a container with no network, no capabilities, no new privileges, a read-only root and the source mounted read-only; model name parts are allow-listed (CWE-22), symbolic links refused (CWE-59), paths passed as arguments to a fixed script (CWE-78), and every blob checked with `sha256sum` after the copy and before use (CWE-367, CWE-494, NIST SI-7). Secrets reach e2e_check and Playwright through the environment only (CWE-214), the run's other secrets are removed from Playwright's environment, and the probes print only net:: error names (CWE-532). The web URL for Playwright must be loopback (CWE-918).
+- **Verification:** cloud run [pass](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md); runner unit tests [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
+
 ## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494
@@ -34,6 +61,7 @@
 - **What changed:** the gateway sends its own request id inside the signed `run_inference` command; every node logs one line when it accepts a job and one per terminal event, so a request can be followed from the client through the gateway's access log to the node (NIST AU-3, AU-12; MASTER-TODO "request attribution").
 - **Why it is secure now:** the gateway sends only its own generated id, never the client's header (CWE-113). Nodes keep the id only when it matches `^[A-Za-z0-9._:-](1, 64)$` (checked without a regex engine in Rust and C++), and clean and cut the job id and error code, so a forged newline cannot start a fake log line (CWE-117). Lines hold ids and codes only, never prompts, answers, files, arguments, keys or tokens (CWE-532). C++ prints the line with `"%s"`, never as a format string (CWE-134). The same vectors drive all five nodes.
 - **Verification:** gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md), Python [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+
 ## 2026-11-21 — File history of project copies in the Python node
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design
@@ -42,6 +70,7 @@
 - **What changed:** the Python node records what write tools and copy refreshes changed in each project copy and serves it on `GET /changes`. Contents are read only to count lines (text files up to 1 MiB without NUL bytes) and never stored. Files are opened with `O_NOFOLLOW` after `lstat` and checked to be the same file; the history file is created 0600, never written through a link, cut to its newest half past 1 MiB, read back from at most 2 MiB, and removed with its copy. The `workspace` query value must match the copy id pattern before any file is opened. Paths are cleaned of control and format characters and cut to 512 characters.
 - **Why it is secure now:** least data (NIST SI-12, AC-6; CWE-200), path and link safety (CWE-22, CWE-59, CWE-367), log-injection safe output (CWE-117, ASVS V7.3), bounded storage and reads (CWE-400), owner-only file (CWE-732). The status server stays loopback only. Writing the history never fails the work it records (availability over completeness for an operator view).
 - **Verification:** [Python run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) (1056 passed, includes link, bound and id refusal tests and the real toolkit end to end), [Go run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) (shared vectors).
+
 ## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
@@ -104,6 +133,7 @@
 - **What changed:** the source copy and Cargo's `target/` live in a fresh, randomly named Docker volume (CSPRNG name, removed in a `finally` block); downloaded crates live in the named volume `p2p-ai-tauri-cargo`. The only host bind mount is a temporary folder with the source tarball and the output packages. The container hardening is unchanged: UID 10001, `--cap-drop ALL`, `no-new-privileges`, pids and memory limits.
 - **Why it is secure now:** no build tree or `target/` survives between builds (NIST SC-4, SLSA build isolation); the container still cannot write anywhere on the host except the per-build output folder (CIS Docker 5.3, 5.25). Crates from the cache are checked against `Cargo.lock` checksums on every build (CWE-494).
 - **Verification:** [HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7](../HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7/RUN.md): 15 unit tests passed (docker and git mocked); [HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1](../HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1/RUN.md): 60 passed with the Go cache change. A real Linux build on the PC is still to run. gitleaks is not installed in the cloud machine, so the run folder was not scanned there.
+
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags
@@ -112,6 +142,7 @@
 - **What changed:** nothing yet. The tags are annotated but not GPG/SSH-signed because the release PC has no git signing key; integrity of the shipped files rests on the cosign-signed `SHA256SUMS`. The Linux .deb/.rpm link the target system's WebKitGTK, which the user's distribution patches, so the builder's copies are not shipped.
 - **Why it is acceptable for now:** build-only image with no network service, non-root, `--cap-drop ALL`; release files are verified before upload. Follow-ups: add an upgrade layer or move the builder to Debian 13, re-scan; set up a git signing key and sign future tags (SSDF PS.2, NIST CM-3).
 - **Verification:** [build and sign run](../HistoryTest/runs/2026-11-18_011537Z_installers_14b630b/RUN.md), [upload run](../HistoryTest/runs/2026-11-18_041200Z_installers_14b630b/RUN.md).
+
 ## 2026-11-18 — Python node: an unreachable Ollama is no longer hidden by the status cache on Windows
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely); toolkit pins NIST SI-7, CWE-494
@@ -265,6 +296,7 @@
   - A hub you join can sign people in at your gateway through the home it announces, as any trusted home can, so join only hubs you trust.
 - **Why it is secure now:** deny by default (NIST CM-7, AC-3), signed distribution of trust anchors (SC-13, CWE-345), least privilege for the new key (AC-6), and timely account disablement (AC-2(3)). These are implemented controls, not a compliance assessment.
 - **Verification:** [full module pass](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md), [hub e2e 13 of 13](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md), [A2a e2e 14 of 14](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md), [vet and govulncheck clean](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+
 ## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
 - **Type:** hardening (new compute path with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.
@@ -366,6 +398,7 @@
 - **Accepted risk:** until A2b there is no push revocation: a disabled account keeps working at gateways for at most the 5-minute token life. The operator can delete the `acct u_…` key at once.
 - **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7); signed, audience-bound, short-lived tokens (RFC 9068, NIST IA-5, SC-13); a patched toolchain (NIST SI-2). Implemented controls, not a compliance assessment.
 - **Verification:** [full module, first run failed 2 schema tests](../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md), [full module pass](../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md), [e2e 14 of 14](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md), [govulncheck clean](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md).
+
 ## 2026-11-17 — Python node workspace tools: pinned toolkit under Node's permission model (tools_v1)
 - **Type:** hardening (new capability, off by default, with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-41, CWE-59, CWE-94, CWE-117, CWE-209, CWE-362, CWE-400, CWE-426, CWE-494, CWE-526, CWE-532, CWE-732; NIST AC-3, AC-6, CM-7, SC-7, SI-7; OWASP LLM01.
@@ -374,6 +407,7 @@
 - **What changed:** with `mcp_host.enabled` and `workspace_root`, the node runs the Go node's fs-workspace toolkit as a Node.js 22.13+ child and answers signed `workspace_tool` commands.
 - **Why it is secure now:** off by default (CM-7); absolute `node_path`, never a PATH lookup (CWE-426); every toolkit file checked against a pinned SHA-256 and the checked bytes written into a fresh 0700 folder as 0400 files, plus the pinned manifest digest (SI-7, CWE-494, CWE-732); Node's permission model limits reads to the toolkit and the copies folder and writes to the copies folder, with no child processes, workers, add-ons, code from strings or `__proto__` (AC-6, CWE-94); an empty network namespace on Linux (SC-7); a fixed minimal environment (CWE-526); the node checks tools, read-only rule, snapshot scope, paths, sizes, deadline and the copy's lock before a call (CWE-22, CWE-59, CWE-362, CWE-400); bounded messages, refused child requests, sanitized and rate-limited stderr (CWE-117, CWE-400); results marked untrusted (LLM01). Accepted risk, as on the Go node: the toolkit runs as the node's user, and without a namespace (non-Linux, or containers that forbid it) only the toolkit's own code keeps it off the network.
 - **Verification:** `tests/test_toolhost.py` and the whole suite ([run](../HistoryTest/runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md)); real Go gateway with tools ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)); bandit and semgrep ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+
 ## 2026-11-17 — Desktop Connectivity page (ADR-026 phase 5)
 - **Type:** hardening (new read-only feature with its controls)
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-79, CWE-88, CWE-117, CWE-250, CWE-359, CWE-400, CWE-532; NIST AC-6, AC-21, CM-7.

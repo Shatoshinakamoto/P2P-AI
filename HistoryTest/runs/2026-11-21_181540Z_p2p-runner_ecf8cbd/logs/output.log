@@ -1,0 +1,60 @@
+..Test report written: /tmp/tmpau4iupcg/r.json
+.ERROR: could not write the test report: disk full
+.
+$ /usr/local/bin/python3 -I -c pass
+Test report written: /tmp/tmpc3rre_sy/r.json
+.Isolated federation Docker project: p2p-ai-fed-6689d188b169 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-fb5d37911c8c (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-4ff5952c36a7 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-07976f7d052c (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-94728815472e (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+.Isolated federation Docker project: p2p-ai-fed-75188756dc21 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated Federation Hub site Docker project: p2p-ai-hubsite-20a6e8857eb6 (node language: python)
+.Isolated Federation Hub site Docker project: p2p-ai-hubsite-ea147371394d (node language: python)
+.Isolated federation Docker project: p2p-ai-fed-a2bdbe6df305 (node language: python)
+.Isolated federation Docker project: p2p-ai-fed-03620bb59b5e (node language: python)
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-5a0d6ebed073 (node language: python)
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-3d9d4877ecce (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-7c755b9121aa (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-4830f951b150 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-ed572f19e0e4 (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+Isolated federation (through a relay) Docker project: p2p-ai-fed-e86c57e152bf (node language: python)
+ERROR: reach-keygen did not print exactly one reach id
+.Isolated federation (through a relay) Docker project: p2p-ai-fed-82e7501244f5 (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-6632133f3d4d (node language: python)
+ERROR: the first phase did not print node B's PEER_B line
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated multi-node Docker project: p2p-ai-multi-f3735cf49c75 (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-3a3f5af192ae (node language: python)
+.Isolated negative-test Docker project: p2p-ai-neg-d0f2fde329f8 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated negative-test Docker project: p2p-ai-neg-b093a1a553ac (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-0f8f9cdb3ffe (node language: python)
+ERROR: the first phase did not print the node's PEER line
+.Isolated restart-test Docker project: p2p-ai-restart-b349cddf6dfb (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated restart-test Docker project: p2p-ai-restart-52a3917e22d0 (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-95176556cf2e (node language: rust)
+.INFO: something on this host answers on 127.0.0.1:11434 (a host Ollama, not this stack); the browser stage does not probe that port
+...--latency-baseline must be 0-200.
+--latency-baseline must be 0-200.
+......Copying granite4:3b (2 files) from the local models folder instead of downloading it
+.--no-pull: cannot find the run's p2p-ollama image or volume
+...............Test report written: /tmp/tmpvrlrjj7k/r.json
+.Container logs saved: /tmp/tmplrca7g25/logs/proj-1.log
+Container logs saved: /tmp/tmplrca7g25/logs/proj-2.log
+..
+----------------------------------------------------------------------
+Ran 55 tests in 0.079s
+
+OK

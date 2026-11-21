@@ -1,0 +1,11 @@
+id: 2026-11-21_205927Z_tandemforge-static_0a89a60
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 11.5
+commit: 0a89a60
+machine: cloud

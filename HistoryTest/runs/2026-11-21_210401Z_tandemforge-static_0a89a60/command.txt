@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+sh -c cd packages/python && /tmp/claude-0/tfvenv/bin/ruff check server.py src/ tests/ && /tmp/claude-0/tfvenv/bin/ruff format --check server.py src/ tests/ && cd ../../apps/desktop && npx tsc --noEmit -p . && npx eslint --max-warnings 0 src/components/ConnectedAppsPanel.tsx src/lib/locales/connectedApps.ts && npm run lint && node scripts/check-i18n.mjs && npm audit

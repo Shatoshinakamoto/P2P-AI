@@ -1,0 +1,11 @@
+id: 2026-11-21_211957Z_tandemforge-policies-ui_833c85f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.7
+commit: 833c85f
+machine: cloud

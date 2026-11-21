@@ -1,0 +1,8 @@
+ok   says checks run in the OS sandbox
+ok   switch is on
+ok   switching off is saved
+ok   says process limits only, switched off
+ok   switching on again is saved
+ok   WCAG A/AA scan of the Missions list, dark: 0 problems
+ok   WCAG A/AA scan of the Missions list, light: 0 problems
+7/7 passed

@@ -132,7 +132,7 @@ images.txt                  name, tag, image id per image
 published.txt               (publish only) name and registry digest per image
 products/p2p-ai-peer-node-<version>.tar.gz     (products) deploy/peer-node, LICENSE, NOTICE, RELEASE-IMAGES.env, README-RELEASE.txt
 products/p2p-ai-peer-gateway-<version>.tar.gz  (products) deploy/gateway, deploy/generate_env.py, LICENSE, NOTICE, the same two files
-binaries/p2p-ai-<version>-<os>-<arch>.tar.gz   (binaries) bin/gateway, federation-hub, p2pnode (+ p2psandbox on linux), LICENSE, NOTICE, README-BINARIES.txt; .zip with .exe files for windows
+binaries/p2p-ai-<version>-<os>-<arch>.tar.gz   (binaries) bin/gateway, federation-hub, p2pnode, p2preach (+ p2psandbox on linux), LICENSE, NOTICE, README-BINARIES.txt; .zip with .exe files for windows
 SHA256SUMS                  sha256sum format, every file above
 SHA256SUMS.sigstore.json    cosign bundle: signature over SHA256SUMS
 cosign.pub                  copy of the public key (convenience only)

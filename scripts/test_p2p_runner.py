@@ -677,5 +677,155 @@ class LatencyBaselineTests(unittest.TestCase):
         self.assertFalse(Path(seen["args"][seen["args"].index("--out") + 1]).exists(), "temporary file left behind")
 
 
+class NoPullSeedTests(unittest.TestCase):
+    """docker-p2p --no-pull (copy the model from a local Ollama models folder; docs/commands/p2p-docker-smoke.md)."""
+
+    def make_models(self, root: Path, name=("registry.ollama.ai", "library", "granite4"), tag="3b",
+                    digests=None) -> Path:
+        digests = digests or ["sha256:" + "a" * 64, "sha256:" + "b" * 64]
+        manifest = root / "manifests" / Path(*name) / tag
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"config": {"digest": digests[0]},
+                                        "layers": [{"digest": d} for d in digests[1:]]}), encoding="utf-8")
+        (root / "blobs").mkdir()
+        for d in digests:
+            if P2P.BLOB_DIGEST_RE.fullmatch(d):
+                (root / "blobs" / ("sha256-" + d[7:])).write_bytes(b"x")
+        return root
+
+    def test_library_model_lists_its_manifest_and_blobs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp))
+            self.assertEqual(P2P.model_manifest_files(root, "granite4:3b"),
+                             ("registry.ollama.ai/library/granite4", "3b", ["sha256-" + "a" * 64, "sha256-" + "b" * 64]))
+
+    def test_namespaced_and_default_tag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp), name=("registry.ollama.ai", "user", "m"), tag="latest")
+            self.assertEqual(P2P.model_manifest_files(root, "user/m")[:2], ("registry.ollama.ai/user/m", "latest"))
+
+    def test_traversal_and_odd_names_are_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp))
+            for bad in ("../granite4:3b", "granite4:../3b", "a/b/c/d:1", ".hidden:1", "granite4:", "x/../y:1"):
+                with self.assertRaises(ValueError, msg=bad):
+                    P2P.model_manifest_files(root, bad)
+
+    def test_missing_model_and_missing_blob_are_plain_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp))
+            with self.assertRaisesRegex(ValueError, "pull it there first"):
+                P2P.model_manifest_files(root, "other:1b")
+            (root / "blobs" / ("sha256-" + "b" * 64)).unlink()
+            with self.assertRaisesRegex(ValueError, "missing"):
+                P2P.model_manifest_files(root, "granite4:3b")
+
+    def test_a_digest_that_is_not_sha256_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp), digests=["sha256:" + "a" * 64, "sha256:../../etc/passwd"])
+            with self.assertRaisesRegex(ValueError, "not sha256"):
+                P2P.model_manifest_files(root, "granite4:3b")
+
+    @unittest.skipUnless(POSIX, "symbolic links need privileges on Windows")
+    def test_symlinked_manifest_or_blob_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp) / "m")
+            blob = root / "blobs" / ("sha256-" + "b" * 64)
+            blob.unlink()
+            blob.symlink_to(Path(tmp) / "elsewhere")
+            (Path(tmp) / "elsewhere").write_bytes(b"x")
+            with self.assertRaisesRegex(ValueError, "not a regular file"):
+                P2P.model_manifest_files(root, "granite4:3b")
+
+    def test_seed_runs_a_locked_down_copy_container_with_argv_only(self):
+        calls = []
+
+        def fake_tool(args, **_kwargs):
+            if args[-1] == "p2p-ollama":
+                return "c0ffee"
+            if args[:2] == ["docker", "inspect"]:
+                return "sha256:" + "c" * 64
+            return "proj_p2p_ollama_data"
+
+        def fake_run(args, *, env=None, cwd=None):
+            calls.append(list(map(str, args)))
+            return 0
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp))
+            with mock.patch.object(P2P, "tool_output", fake_tool), mock.patch.object(P2P, "run", fake_run):
+                self.assertEqual(P2P.seed_model(["docker", "compose"], {}, "proj", root, "granite4:3b"), 0)
+        copy = calls[0]
+        for flag in ("--network", "none", "--cap-drop", "ALL", "--read-only", "no-new-privileges:true"):
+            self.assertIn(flag, copy)
+        self.assertIn(f"type=bind,src={root},dst=/seed,readonly", copy)
+        self.assertIn("type=volume,src=proj_p2p_ollama_data,dst=/dst", copy)
+        # The script is the fixed text; the paths come after it as separate arguments.
+        i = copy.index(P2P.SEED_SCRIPT)
+        self.assertEqual(copy[i + 1:], ["sh", "registry.ollama.ai/library/granite4", "3b",
+                                        "sha256-" + "a" * 64, "sha256-" + "b" * 64])
+        self.assertIn("sha256sum -c", P2P.SEED_SCRIPT)
+        self.assertEqual(calls[1][-4:], ["ollama", "run", "granite4:3b", "Reply with exactly: ready"])
+
+    def test_seed_stops_when_the_volume_is_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.make_models(Path(tmp))
+            with mock.patch.object(P2P, "tool_output", no_tools), mock.patch.object(P2P, "run") as run:
+                self.assertEqual(P2P.seed_model(["docker", "compose"], {}, "proj", root, "granite4:3b"), 2)
+                run.assert_not_called()
+
+
+class E2EAndBrowserStageTests(unittest.TestCase):
+    """docker-p2p --e2e-check and --browser: secrets only in child environments (CWE-214)."""
+
+    def test_e2e_check_gets_the_admin_key_through_the_environment(self):
+        seen = {}
+
+        def fake_run(args, *, env=None, cwd=None):
+            seen["args"], seen["env"] = list(map(str, args)), env
+            return 0
+
+        with mock.patch.object(P2P, "run", fake_run):
+            self.assertEqual(P2P.e2e_check_stage(sys.executable, {"P2P_GATEWAY_HOST_PORT": "18080"}, SECRET, "m:1"), 0)
+        self.assertNotIn(SECRET, " ".join(seen["args"]))
+        self.assertIn("http://127.0.0.1:18080", seen["args"])
+        self.assertEqual(seen["env"]["E2E_ADMIN_KEY"], SECRET)
+
+    def test_browser_stage_passes_the_password_by_environment_and_drops_other_secrets(self):
+        seen = {}
+
+        def fake_run(args, *, env=None, cwd=None):
+            seen["args"], seen["env"], seen["cwd"] = list(map(str, args)), env, cwd
+            return 0
+
+        env = {"GATEWAY_ADMIN_KEY": "other-secret", "WEB_ADMIN_PASSWORD": "x", "PATH": os.environ.get("PATH", "")}
+        with mock.patch.object(P2P, "run", fake_run), mock.patch.object(P2P, "port_open", lambda *_: False), \
+                mock.patch.object(P2P.shutil, "which", lambda _n: "/usr/bin/npx"), \
+                mock.patch.object(P2P.Path, "is_dir", lambda _p: True):
+            self.assertEqual(P2P.browser_stage(env, "13000", "m:1", "a@example.test", SECRET, None), 0)
+        self.assertNotIn(SECRET, " ".join(seen["args"]))
+        self.assertEqual(seen["env"]["E2E_WEB_ADMIN_PASSWORD"], SECRET)
+        self.assertEqual(seen["env"]["E2E_COMPOSE_WEB_URL"], "http://127.0.0.1:13000")
+        self.assertNotIn("GATEWAY_ADMIN_KEY", seen["env"])
+        self.assertNotIn("WEB_ADMIN_PASSWORD", seen["env"])
+        self.assertIn("http://127.0.0.1:11434/api/tags", seen["env"]["E2E_OLLAMA_PROBES"])
+        self.assertTrue(str(seen["cwd"]).endswith(os.path.join("P2P-AI-Web", "TypeScript")))
+
+    def test_browser_stage_leaves_out_a_host_ollama_port(self):
+        seen = {}
+
+        def fake_run(args, *, env=None, cwd=None):
+            seen["env"] = env
+            return 0
+
+        with mock.patch.object(P2P, "run", fake_run), mock.patch.object(P2P, "port_open", lambda *_: True), \
+                mock.patch.object(P2P.shutil, "which", lambda _n: "/usr/bin/npx"), \
+                mock.patch.object(P2P.Path, "is_dir", lambda _p: True):
+            P2P.browser_stage({}, "13000", "m:1", "a@example.test", SECRET, None)
+        self.assertNotIn("11434/api/tags,http://localhost", seen["env"]["E2E_OLLAMA_PROBES"])
+        self.assertNotIn("127.0.0.1:11434", seen["env"]["E2E_OLLAMA_PROBES"])
+        self.assertIn("http://p2p-ollama:11434/api/tags", seen["env"]["E2E_OLLAMA_PROBES"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

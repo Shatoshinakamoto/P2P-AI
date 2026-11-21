@@ -23,6 +23,25 @@
 - Desktop app: core 64 lib tests (4 new in `engine`) and `current_setup` (new engine read-back test), webview 17 tests, `cargo check` and `cargo clippy -D warnings` of the shell clean. Run: [desktop W3](../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md).
 - Not yet run: Windows or macOS `podman machine` (planned on the PC after the soak), the desktop app clicked through on Podman.
 
+## 2026-11-21 - P2P-AI-Stuns packaging (ADR-032 phase 4, p2preach 0.4.0)
+
+### Added
+- `p2preach stuns`: the P2P-AI-Stuns server. It runs the STUN responder and every 300 s signs its registration (Ed25519, the master registry's `P2PSTUNS-REG-V1` format) and posts it to the master registry. With no registry address (the default until the master is live) it only answers STUN. `p2preach stuns-register` posts one registration. Every flag also reads a `STUNS_*` variable.
+- `deploy/Dockerfile.stuns` (static binary on `scratch`, UID 10008) and `deploy/stuns/` (`compose.yml`, `.env.example`, `README.md`): one hardened server that publishes only 3478/udp and keeps its key in its own volume.
+- `scripts/release.py`: image `stuns`, and `p2preach` in the `binaries` archives (Linux, Windows, macOS on amd64 and arm64). Nothing is released (release pause).
+- Docs: [features/p2p-ai-stuns.md](features/p2p-ai-stuns.md), [configuration/stuns-compose.md](configuration/stuns-compose.md), and `stuns` / `stuns-register` in [commands/p2preach.md](commands/p2preach.md).
+- Tests: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md) (cloud, 0 failed).
+
+## 2026-11-21 - TypeScript, Rust and C++ nodes: bounded status reads while busy
+
+### Changed
+- TypeScript, Rust and C++ nodes: Ollama `/api/tags` and `/api/ps` reads (the heartbeat loop and the policy check before a job is acknowledged) are bounded to 2 s; after a timeout the last good reading (at most 60 s old) is used and the backend is not asked again for 2 s; with no usable reading a read gets 30 s. The same bounds as the Go and Python nodes, so all five nodes now follow NODE-SPEC section 3 "Heartbeats while busy" (`STATUS` in `src/ollama.ts`, `StatusBounds` in `src/ollama.rs` and `src/p2p.hpp`).
+- A read that times out after the connect no longer opens the backend breaker in these nodes (the backend is busy, not gone); a refused connect or failed lookup still does, and an open breaker is never hidden behind the cached reading. NODE-SPEC section 3 now says so.
+
+### Tests
+- The first PC run failed 4 Rust `status_timeout` tests: on Windows a read time-out is WSAETIMEDOUT with the OS text, so the Rust node now checks the error kind, not ureq's Linux text [PC run](../HistoryTest/runs/2026-11-21_210307Z_node-rust_706ac5b/RUN.md); cloud re-run [run](../HistoryTest/runs/2026-11-21_210220Z_node-rust_20652bb/RUN.md).
+- New `status_timeout` tests in each node (5 cases each, the same as the Python node's). Full suites in the cloud: TypeScript 342 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md); Rust 202 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md); C++ 176 passed [run](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
+
 ## 2026-11-21 - Dockerfile pin check green on main again
 
 ### Fixed
@@ -52,6 +71,18 @@
 
 ### Tests
 - Windows PC, 146 passed [run](../HistoryTest/runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md); cloud, 171 passed [run](../HistoryTest/runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md).
+## 2026-11-21 - Compose stack: e2e_check, a real browser through the P2P route, no-download model
+
+### Added
+- `scripts/p2p.py docker-p2p` options ([commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md)): `--e2e-check` runs `scripts/e2e_check.py` (the native matrix's API check) through the stack's ingress; `--browser` (and `--chromium FILE`) runs the new Playwright test `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts`: a real Chromium signs in through the ingress, chats through the P2P route, contacts only the web origin, and cannot reach any Ollama address; `--no-pull` (and `--models-dir DIR`) copies the model from a local Ollama models folder instead of downloading it, checked by SHA-256; `--no-build` uses images already on the host.
+- `playwright.config.ts`: Compose mode (`E2E_COMPOSE_WEB_URL`, loopback only): runs `tests/compose` and starts no web server.
+
+### Changed
+- `docker-p2p` gives the web a per-run `WEB_DATA_KEY`, as the production Compose files do, so the web issues per-user gateway keys.
+- `deploy/smoke.py`: for a model whose `/api/show` capabilities lack `embedding` (Ollama 0.40 and later refuse those), the embeddings check expects an error answer instead of vectors or a 503.
+
+### Tests
+- Cloud, Go node, llama3.2:1b: pass, e2e_check 18/18, browser 1/1, smoke 31/31, web smoke 21/21 [run](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md). Runner unit tests 55/55 [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
 
 ## 2026-11-21 - Tier routing end-to-end check on the Go node port
 
@@ -194,6 +225,7 @@ Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qw
 
 ### Security
 - The release tags are annotated but not GPG/SSH-signed (no signing key on the PC yet); the Windows installers have no Authenticode signature (owner's choice). The Linux builder image scan (trivy) found 196 fixable HIGH Debian findings, mostly WebKitGTK; the image is build-only and not shipped. Follow-up: package-upgrade layer or a Debian 13 base.
+
 ## 2026-11-18 - Python node on Windows: toolkit files keep their bytes, a stopped Ollama is not hidden by the status cache
 
 ### Fixed
@@ -503,6 +535,7 @@ Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial
 ### Tests
 - PC, first scheduled passes over 10 commits: IDE 3 of 3 commits green; P2P-AI and TandemForge red on real findings, listed in the run ([run](../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md)).
 - Cloud: 24 of 24 ([run](../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Security page checked on real stack output
 
 ### Tests
@@ -552,6 +585,7 @@ side; Pheonix chose on 2026-11-17 to reuse the Node.js toolkit).
 - Cloud: real Go gateway with tools 19 of 19 ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)), without
   tools 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md)).
 - Cloud: bandit (Low only, reviewed) and semgrep (clean) ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)).
+
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).
