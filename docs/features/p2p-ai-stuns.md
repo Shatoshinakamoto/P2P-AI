@@ -108,7 +108,7 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 
 ## 8. Test evidence
 
-* 2026-11-21, cloud: [HistoryTest/runs/2026-11-21_183500Z_stuns_fdd0b28](../../HistoryTest/runs/2026-11-21_183500Z_stuns_fdd0b28/RUN.md):
+* 2026-11-21, cloud: [HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82](../../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md):
   Go node module tests (the new `stunscmds_test.go`: format, refusals, verified TLS, no redirect, safe answer
   codes, retry loop), cross builds for Windows, macOS and Linux arm64, `release.py` tests, Dockerfile pin and
   Compose hardening checks, a dormant container answering STUN, and the P2P-AI-Private master runs (native 18/18

@@ -5,7 +5,7 @@
 - `deploy/Dockerfile.stuns` (static binary on `scratch`, UID 10008) and `deploy/stuns/` (`compose.yml`, `.env.example`, `README.md`): one hardened server that publishes only 3478/udp and keeps its key in its own volume.
 - `scripts/release.py`: image `stuns`, and `p2preach` in the `binaries` archives (Linux, Windows, macOS on amd64 and arm64). Nothing is released (release pause).
 - Docs: [features/p2p-ai-stuns.md](features/p2p-ai-stuns.md), [configuration/stuns-compose.md](configuration/stuns-compose.md), and `stuns` / `stuns-register` in [commands/p2preach.md](commands/p2preach.md).
-- Tests: [run](../HistoryTest/runs/RUNDIR/RUN.md) (cloud, 0 failed).
+- Tests: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md) (cloud, 0 failed).
 
 ## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
 

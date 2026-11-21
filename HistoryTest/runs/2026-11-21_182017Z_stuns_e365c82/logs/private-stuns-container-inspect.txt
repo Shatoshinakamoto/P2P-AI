@@ -1,0 +1,1 @@
+user=10008:10008 ro=true capdrop=[ALL] nnp=[no-new-privileges:true] ports={"3478/udp":[{"HostIp":"127.0.0.1","HostPort":"3478"}]}

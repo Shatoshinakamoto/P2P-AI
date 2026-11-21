@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d0d8155221d32affa3ab8b39bb6d4cbab885de30f339025f0fa452b9e6b1fd1",
+   "size": 3861
+  },
+  "command.txt": {
+   "sha256": "bb78b99a5796b59ef68579a82e4aade747a18e4df80c9897fe0e7b5ff1ae387a",
+   "size": 8
+  },
+  "environment.md": {
+   "sha256": "030f1f279d1d5d2db9b40fe53c358c93ce52d91abd823a4c92f242b45bea77fb",
+   "size": 124
+  },
+  "logs/compose-hardening.log": {
+   "sha256": "a6aff125bd5af3b82dd49c2eacd04d9ee48e6e3a3398309bde83f094921bcb6f",
+   "size": 505
+  },
+  "logs/cross-builds.log": {
+   "sha256": "78d86c3be10ea5f43a732cf3c413498a23d802a00524ce4f0d3edac8176b0ae3",
+   "size": 66
+  },
+  "logs/dockerfile-pins.log": {
+   "sha256": "1d4940dc1f443d1bc376b693c0ddf5680a90ec6efbad165e177ca7687b0284c5",
+   "size": 9187
+  },
+  "logs/dormant-container.log": {
+   "sha256": "b00c6fb9b6f0ae104545c9e73400a57bb543855d3eae733efbe6bbdd551cd376",
+   "size": 221
+  },
+  "logs/go-nodes-all.log": {
+   "sha256": "a9fbab761b250e4509208aeaf661dad4e400da5b207fe119e16f64170aab6b66",
+   "size": 1054
+  },
+  "logs/p2preach-stuns-tests.log": {
+   "sha256": "a029c9ae035b6b2689f1e2ae5ada749b7b444f6c0264cffe0e663f62e89092d6",
+   "size": 851
+  },
+  "logs/private-master-compose.log": {
+   "sha256": "24141f56c35dadedefb3befe99a74be141847c30e6bab9d661175c3558c1b376",
+   "size": 1341
+  },
+  "logs/private-master-native.log": {
+   "sha256": "f1713bdb1aaa94351f99b25fae9c4a912d2a3e79a8c21adcf610e8e121c6fcdd",
+   "size": 1443
+  },
+  "logs/private-stuns-container-inspect.txt": {
+   "sha256": "0196c6e0aa38c6a89beda27039a87ce3212f1a5fd9c79f89487afb8e84352726",
+   "size": 130
+  },
+  "logs/release-tests.log": {
+   "sha256": "4d79387caf79a4d13c6e458b85066bba0984092e0015446817d45cd679a073af",
+   "size": 1807
+  },
+  "results/summary.txt": {
+   "sha256": "686651bc035dfbf8091233baab5a66447b26df45319c3a3882a872c93d229296",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "381bb1a74ffe4c92beec8a7c6f0dcedf088e693e9463f07cbd458f1d07631393",
+  "run_id": "2026-11-21_170021Z_node-cpp_46e91a7"
+ },
+ "run": {
+  "area": "stuns",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "2026-11-21T18:20:17Z",
+  "commit": "e365c8299f962b3d38f377ce0554ab9d101c9820",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:20:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_182017Z_stuns_e365c82",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 54,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-AI-Stuns packaging (ADR-032 phase 4): p2preach stuns, image, Compose, master registry interop",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
