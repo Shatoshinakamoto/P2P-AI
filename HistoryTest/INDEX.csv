@@ -1259,6 +1259,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)
 2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"
 2026-11-21_175543Z_e2e-tiers_b40fcbf,2026-11-21T17:55:43Z,e2e-tiers,b40fcbf,,cloud container,pass,,,,"Tier routing e2e + web live Playwright suite, Go node port, real Ollama"
+2026-11-21_181540Z_p2p-runner_ecf8cbd,2026-11-21T18:15:40Z,p2p-runner,ecf8cbd,,cloud container,pass,55,0,0,"p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers"
+2026-11-21_181550Z_docker-p2p_ecf8cbd,2026-11-21T18:15:50Z,docker-p2p,ecf8cbd,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route
 2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_181930Z_docker-p2p_feadb7c,2026-11-21T18:19:30Z,docker-p2p,feadb7c,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)
+2026-11-21_182524Z_docker-p2p_8c52841,2026-11-21T18:25:24Z,docker-p2p,8c52841,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)
+2026-11-21_182844Z_docker-p2p_d372a09,2026-11-21T18:28:44Z,docker-p2p,d372a09,,cloud container,pass,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)
 2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
 2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix

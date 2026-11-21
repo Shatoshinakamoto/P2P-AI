@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e2ba57efd6757a74e52ab3d0348fa2b653e92f8f64b98e2068aa6f0da3655585",
+   "size": 1616
+  },
+  "command.txt": {
+   "sha256": "2666b74f8697d83770c26de4d3bb89c8cf8e7cb38827c6a6666aef1eab15cb11",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "cb700ad2aae3753a2748ecae79b6f85d5c3de7d196b230c2b1260934ca1d7252",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "4e78e0492c7dc522911b757df8e6abfabfe8597d24de341a5c75e28c0d4316a1",
+   "size": 4168
+  },
+  "results/summary.txt": {
+   "sha256": "609acc8b0a003ed4327b1504a46606ce3683ec89284c287bd79231e7028708de",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eefa6795ef13a9fc6e20b96064febfa14d10beaf2d4f7f851bd3572007564654",
+  "run_id": "2026-11-21_175543Z_e2e-tiers_b40fcbf"
+ },
+ "run": {
+  "area": "p2p-runner",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ecf8cbda683958031cc7b20e7796360d7851890b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-21T18:15:40Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_181540Z_p2p-runner_ecf8cbd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 55,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Check roadmap status for all three projects",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

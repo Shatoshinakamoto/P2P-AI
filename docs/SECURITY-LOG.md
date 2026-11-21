@@ -1,3 +1,11 @@
+## 2026-11-21 — Browser cannot reach Ollama: tested; model copy without a download
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-78, CWE-214, CWE-367, CWE-494, CWE-532 addressed by design
+- **Severity:** n/a (test tooling)
+- **Affected:** `scripts/p2p.py` (`docker-p2p` `--no-pull`, `--e2e-check`, `--browser`), `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts`, `playwright.config.ts`, `deploy/smoke.py`
+- **What changed:** a real-browser test proves on the Compose stack that the browser talks only to the web origin, the app's CSP has `connect-src 'self'`, and every Ollama address (service names and host port 11434) is unreachable from the browser, with a control that loads (NIST SC-7, AC-4; MASTER-TODO "Real browser test ... cannot reach Ollama"). `--no-pull` copies a model from a local folder into the run's volume.
+- **Why it is secure now:** the copy runs in a container with no network, no capabilities, no new privileges, a read-only root and the source mounted read-only; model name parts are allow-listed (CWE-22), symbolic links refused (CWE-59), paths passed as arguments to a fixed script (CWE-78), and every blob checked with `sha256sum` after the copy and before use (CWE-367, CWE-494, NIST SI-7). Secrets reach e2e_check and Playwright through the environment only (CWE-214), the run's other secrets are removed from Playwright's environment, and the probes print only net:: error names (CWE-532). The web URL for Playwright must be loopback (CWE-918).
+- **Verification:** cloud run [pass](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md); runner unit tests [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
 ## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design

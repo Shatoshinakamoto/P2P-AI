@@ -1,0 +1,11 @@
+id: 2026-11-21_182524Z_docker-p2p_8c52841
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 84.7
+commit: 8c52841f6d919e753c85cbea1d37ebcfcb720e3d
+machine: cloud

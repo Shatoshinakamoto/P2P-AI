@@ -163,7 +163,7 @@ sharing them. They hold model output and internal container addresses.
 ## Limitations
 
 - JSON only, no JUnit XML. Nothing consumes JUnit while CI is off. A converter can be added when CI returns.
-- `--backend gpu` and `--no-pull` are not implemented yet ([MASTER-TODO.md](../MASTER-TODO.md) section 2).
+- `--backend gpu` is not implemented yet (`--no-pull` was added 2026-11-21, [p2p-docker-smoke.md](p2p-docker-smoke.md)) ([MASTER-TODO.md](../MASTER-TODO.md) section 2).
 - `model.weights_sha256` for docker-p2p is what Ollama reports for the blob it loaded. The runner does not hash
   the file itself. Ollama checks blob digests when it downloads them.
 - `matrix`, `test` and `stack-up` do not take `--report`.

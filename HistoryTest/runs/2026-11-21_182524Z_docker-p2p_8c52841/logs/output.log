@@ -1,0 +1,427 @@
+Isolated P2P Docker project: p2p-ai-p2p-931bfedff328 (node language: go)
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node config --quiet
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node --profile direct-ollama up --no-deps --pull never --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
+ Network p2p-ai-p2p-931bfedff328_direct_ollama Creating 
+ Volume p2p-ai-p2p-931bfedff328_gateway_pub Creating 
+ Volume p2p-ai-p2p-931bfedff328_web_data Creating 
+ Network p2p-ai-p2p-931bfedff328_provider_control Creating 
+ Volume p2p-ai-p2p-931bfedff328_ollama_data Creating 
+ Volume p2p-ai-p2p-931bfedff328_p2p_ollama_data Creating 
+ Network p2p-ai-p2p-931bfedff328_web_control Creating 
+ Volume p2p-ai-p2p-931bfedff328_gateway_data Creating 
+ Network p2p-ai-p2p-931bfedff328_provider_backend Creating 
+ Network p2p-ai-p2p-931bfedff328_gateway_bridge Creating 
+ Volume p2p-ai-p2p-931bfedff328_ollama_data Created 
+ Volume p2p-ai-p2p-931bfedff328_gateway_pub Created 
+ Volume p2p-ai-p2p-931bfedff328_web_data Created 
+ Volume p2p-ai-p2p-931bfedff328_gateway_data Created 
+ Volume p2p-ai-p2p-931bfedff328_p2p_ollama_data Created 
+ Network p2p-ai-p2p-931bfedff328_provider_backend Created 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Creating 
+ Network p2p-ai-p2p-931bfedff328_provider_control Created 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Created 
+ Network p2p-ai-p2p-931bfedff328_gateway_bridge Created 
+ Network p2p-ai-p2p-931bfedff328_web_control Created 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Creating 
+ Network p2p-ai-p2p-931bfedff328_direct_ollama Created 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Creating 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Created 
+ Container p2p-ai-p2p-931bfedff328-web-1 Creating 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Created 
+ Container p2p-ai-p2p-931bfedff328-web-1 Created 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Started 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Started 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Started 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-web-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-web-1 Started 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-web-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-web-1 Healthy 
+Copying llama3.2:1b (5 files) from the local models folder instead of downloading it
+
+$ docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true --read-only --mount type=bind,src=[REDACTED:hostname]/ollama-models,dst=/seed,readonly --mount type=volume,src=p2p-ai-p2p-931bfedff328_p2p_ollama_data,dst=/dst --entrypoint sh sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 -c set -eu; dir="$1"; tag="$2"; shift 2; mkdir -p "/dst/models/blobs" "/dst/models/manifests/$dir"; for b in "$@"; do cp "/seed/blobs/$b" "/dst/models/blobs/$b.part"; printf "%s  %s\n" "${b#sha256-}" "/dst/models/blobs/$b.part" | sha256sum -c --quiet -; mv "/dst/models/blobs/$b.part" "/dst/models/blobs/$b"; done; cp "/seed/manifests/$dir/$tag" "/dst/models/manifests/$dir/$tag" sh registry.ollama.ai/library/llama3.2 1b sha256-4f659a1e86d7f5a33c389f7991e7224b7ee6ad0358b53437d54c02d2e1b1118d sha256-74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45 sha256-966de95ca8a62200913e3f8bfbf84c8494536f1b94b49166851e76644e966396 sha256-fcc5a6bec9daf9b561a68827b67ab6088e1dba9d1fa2a50d7bbcc8384e0a265d sha256-a70ff7e570d97baaf4e62ac6e6ad9975e04caa6d900d3742d37698494479e0cd
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env exec -T p2p-ollama ollama run llama3.2:1b Reply with exactly: ready
+[?2026h[?25l[1G⠙ [K[?25h[?2026l[?2026h[?25l[1G⠙ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠸ [K[?25h[?2026l[?2026h[?25l[1G⠴ [K[?25h[?2026l[?2026h[?25l[1G⠴ [K[?25h[?2026l[?2026h[?25l[1G⠧ [K[?25h[?2026l[?2026h[?25l[1G⠇ [K[?25h[?2026l[?2026h[?25l[1G⠇ [K[?25h[?2026l[?2026h[?25l[1G⠏ [K[?25h[?2026l[?2026h[?25l[1G⠋ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠸ [K[?25h[?2026l[?2026h[?25l[1G⠼ [K[?25h[?2026l[?2026h[?25l[1G⠦ [K[?25h[?2026l[?2026h[?25l[1G⠦ [K[?25h[?2026l[?2026h[?25l[1G⠧ [K[?25h[?2026l[?2026h[?25l[1G[K[?25h[?2026l[?25l[2K[1G[?25hReady[?25l[?25h.[?25l[?25h[?25l[?25h
+
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node up --no-deps --wait --wait-timeout 90 -d gateway web
+ Container p2p-ai-p2p-931bfedff328-web-1 Running 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Running 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-web-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-web-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node up --no-deps --pull never --wait --wait-timeout 180 -d p2p-node ingress
+ Network p2p-ai-p2p-931bfedff328_host_access Creating 
+ Volume p2p-ai-p2p-931bfedff328_p2p_node_data Creating 
+ Volume p2p-ai-p2p-931bfedff328_sandbox_sock Creating 
+ Volume p2p-ai-p2p-931bfedff328_sandbox_sock Created 
+ Volume p2p-ai-p2p-931bfedff328_p2p_node_data Created 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Creating 
+ Network p2p-ai-p2p-931bfedff328_host_access Created 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Creating 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Created 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Created 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Starting 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Started 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Started 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Waiting 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Healthy 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Healthy 
+Gateway: http://127.0.0.1:32777
+Web:     http://127.0.0.1:32776
+
+$ /usr/local/bin/python3 /home/user/P2P-AI/scripts/p2p-network-check.py --project p2p-ai-p2p-931bfedff328 --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env
+PASS network membership: gateway expected=['gateway_bridge', 'provider_control', 'web_control'] actual=['gateway_bridge', 'provider_control', 'web_control']
+PASS network membership: web expected=['web_control'] actual=['web_control']
+PASS network membership: ingress expected=['host_access', 'web_control'] actual=['host_access', 'web_control']
+PASS network membership: p2p-node expected=['provider_backend', 'provider_control'] actual=['provider_backend', 'provider_control']
+PASS network membership: ollama expected=['direct_ollama'] actual=['direct_ollama']
+PASS network membership: p2p-ollama expected=['provider_backend'] actual=['provider_backend']
+PASS network readiness: a node is attached to the gateway's node port
+PASS network isolation: gateway cannot reach provider Ollama
+PASS network isolation: gateway cannot reach legacy direct Ollama
+PASS network isolation: p2p-node cannot bypass provider Ollama to reach legacy Ollama canary
+PASS network isolation: web cannot resolve legacy Ollama canary
+PASS network isolation: ingress cannot reach legacy Ollama canary
+PASS network isolation: web cannot resolve provider Ollama
+PASS network isolation: ingress cannot reach provider Ollama
+PASS network isolation: p2p-node can reach provider Ollama
+PASS network isolation: web can reach gateway
+PASS network isolation: p2p-node can reach the gateway's node port
+PASS network isolation: p2p-node cannot reach web
+PASS network isolation: p2p-node cannot resolve ingress
+PASS network isolation: web cannot resolve the provider node
+PASS network isolation: ingress cannot reach the provider node
+14/14 network isolation checks passed
+PASS host port: gateway ingress (200)
+PASS host port: web ingress (200)
+PASS host port: node protocol not served through ingress (404)
+17/17 total P2P network/ingress checks passed
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
+ Container p2p-ai-p2p-931bfedff328-p2p-smoke-run-2eac34d96635 Creating 
+ Container p2p-ai-p2p-931bfedff328-p2p-smoke-run-2eac34d96635 Created 
+PASS gateway health
+PASS attached node reports its CPU cores and RAM
+PASS approval is off unless configured
+PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+PASS provider node advertises selected model
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS non-empty completion routed gateway->node->ollama
+PASS peer capability listing shows the node's platform record
+PASS request with met requirements is routed (200)
+PASS request with unmet requirements is refused (503)
+PASS request with an unknown requirements key is refused (400)
+PASS live /v1/models lists the routed model
+PASS /api/ps lists the routed model
+PASS /api/show answers without the modelfile
+PASS /v1/completions returns text through the node
+PASS /v1/embeddings refuses a model without the embedding capability (an error, no vectors)
+PASS user key cannot pull (403)
+PASS key limited to another model neither lists nor calls it (404)
+PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+PASS /v1/completions streams SSE text, then [DONE]
+PASS /api/chat streams NDJSON text ending in done: true
+PASS /api/generate answers without streaming
+PASS /api/generate streams NDJSON text ending in done: true
+PASS status reports the per-key concurrency limit
+PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+PASS node in-flight count is back to 0 after the clients went away
+PASS a normal request completes right after the abandoned streams
+INFO cancellation: 6 streams abandoned in 2.4 s; no mock Ollama to ask whether the node stopped each generation (real provider)
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+31/31 checks passed
+
+$ /usr/local/bin/python3 /home/user/P2P-AI/scripts/e2e_check.py --gateway http://127.0.0.1:32777 --model llama3.2:1b --min-nodes 1
+PASS health :: {'nodes_online': 1, 'status': 'ok'}
+PASS nodes online >= 1 :: [('docker-live-node-a7ac13', 'edge')]
+PASS no key -> 401 :: 401
+PASS bad key -> 401 :: 401
+PASS create user key :: ['id', 'key', 'min_trust', 'models', 'monthly_cap', 'name', 'role', 'rps']
+PASS user key cannot read admin status :: 403
+PASS OpenAI chat (non-stream) via node->Ollama :: pong
+PASS OpenAI usage reported :: {'completion_tokens': 2, 'prompt_tokens': 8, 'total_tokens': 10}
+PASS OpenAI chat SSE stream :: : p2p {"eta_s":2,"job":"job-6e9908080b6b851a","progress":0,"stage":"final"}
+
+data: {"choices":[{"delta":{"content":"","r
+PASS Ollama /api/chat :: {'created_at': '2026-11-21T18:26:20.016132124Z', 'done': True, 'done_reason': 'stop', 'eval_count': 10, 'message': {'content': 'Hi. How can I assist you today?', 'role': 'assistant'}, 'model': 'llama3
+PASS Ollama /api/generate NDJSON stream :: [{'created_at': '2026-11-21T18:26:20.160389051Z', 'done': True, 'done_reason': 'stop', 'eval_count': 3, 'model': 'llama3.2:1b', 'prompt_eval_count': 2, 'response': ''}]
+PASS Ollama /api/tags lists model :: {'models': [{'details': {}, 'digest': 'baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878', 'model': 'llama3.2:1b', 'name': 'llama3.2:1b', 'p2p': {'digests': ['baf6a787fdffd633537aa2eb51
+PASS OpenAI /v1/models lists model :: {'data': [{'created': 1795285524, 'id': 'llama3.2:1b', 'object': 'model', 'owned_by': 'p2p-network', 'p2p': {'clusters': ['edge'], 'digests': ['baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63d
+PASS client-executed tool call returned to client :: {'finish_reason': 'tool_calls', 'index': 0, 'message': {'content': None, 'role': 'assistant', 'tool_calls': [{'function': {'arguments': '{"city":"Paris"}', 'name': 'get_weather'}, 'id': 'call_9aa3dfe9
+PASS tool result round-trip yields final answer :: The current weather in Paris is mostly sunny.
+PASS usage metered per key :: {'completion_tokens': 70, 'key_id': 'k41ea364c07', 'monthly_cap': 100000, 'name': 'e2e-user', 'period': '2026-11', 'prompt_tokens': 2765, 'remaining': 97165, 'requests': 7, 'role': 'user', 'total_toke
+PASS monthly token cap enforced -> 429 :: (429, {'error': {'code': 'quota_exceeded', 'message': 'monthly token quota exceeded', 'type': 'quota_exceeded'}})
+PASS per-key rate limit -> 429 with Retry-After :: [429, 503]
+
+18/18 checks passed
+
+$ /opt/node22/bin/npx playwright test
+
+Running 1 test using 1 worker
+
+probe results: {"http://127.0.0.1:32776/api/health":"unreachable","http://p2p-ollama:11434/api/tags":"unreachable","http://ollama:11434/api/tags":"unreachable","http://127.0.0.1:11434/api/tags":"unreachable","http://localhost:11434/api/tags":"unreachable"}
+  ✘  1 [chromium] › tests/compose/p2p-route.spec.ts:30:5 › browser chat goes web -> gateway -> node -> Ollama, and the browser cannot reach Ollama (2.5s)
+
+
+  1) [chromium] › tests/compose/p2p-route.spec.ts:30:5 › browser chat goes web -> gateway -> node -> Ollama, and the browser cannot reach Ollama 
+
+    Error: control http://127.0.0.1:32776/api/health
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "reachable"
+    Received: "unreachable"
+
+      82 |   })), targets);
+      83 |   console.log("probe results:", JSON.stringify(Object.fromEntries(targets.map((t, i) => [t, results[i]]))));
+    > 84 |   expect(results[0], `control ${targets[0]}`).toBe("reachable");
+         |                                               ^
+      85 |   for (let i = 1; i < targets.length; i++) expect(results[i], `browser reached ${targets[i]}`).toBe("unreachable");
+      86 |   await probe.close();
+      87 | });
+        at /home/user/P2P-AI/P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts:84:47
+
+    Error Context: test-results/p2p-route-browser-chat-goe-d7596-browser-cannot-reach-Ollama-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/p2p-route-browser-chat-goe-d7596-browser-cannot-reach-Ollama-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/p2p-route-browser-chat-goe-d7596-browser-cannot-reach-Ollama-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/compose/p2p-route.spec.ts:30:5 › browser chat goes web -> gateway -> node -> Ollama, and the browser cannot reach Ollama 
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env logs --tail=100 gateway web p2p-node ingress
+p2p-node-1  | node-native-entrypoint: starting go node docker-live-node
+p2p-node-1  | 2026/11/21 18:25:44 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+p2p-node-1  | 2026/11/21 18:26:13 job e4852d2a1e1d3b44 accepted (gateway request req-cf471084f7505c40)
+p2p-node-1  | 2026/11/21 18:26:13 job e4852d2a1e1d3b44 ended: completed
+p2p-node-1  | 2026/11/21 18:26:13 job fb2b9b8d563c790a accepted (gateway request req-ffc78b09cef1d48d)
+p2p-node-1  | 2026/11/21 18:26:14 job fb2b9b8d563c790a ended: completed
+p2p-node-1  | 2026/11/21 18:26:14 job c72c06e4b4d8a02e accepted (gateway request req-30d5ff9c884e0643)
+p2p-node-1  | 2026/11/21 18:26:14 job c72c06e4b4d8a02e ended: completed
+p2p-node-1  | 2026/11/21 18:26:14 job 9f9d0f29cc41d0f1 accepted (gateway request req-3244999b19dccec9)
+p2p-node-1  | 2026/11/21 18:26:14 job 9f9d0f29cc41d0f1 ended: completed
+p2p-node-1  | 2026/11/21 18:26:14 job 095a085988515f6a accepted (gateway request req-d184da6b9d1c9d2b)
+p2p-node-1  | 2026/11/21 18:26:14 job 095a085988515f6a ended: completed
+p2p-node-1  | 2026/11/21 18:26:14 job 568515d5c6edf7b1 accepted (gateway request req-34f6c5cf1528cfe6)
+p2p-node-1  | 2026/11/21 18:26:15 job 568515d5c6edf7b1 ended: completed
+p2p-node-1  | 2026/11/21 18:26:15 job b793bbb1b2349098 accepted (gateway request req-7f0c82a99c378a7c)
+p2p-node-1  | 2026/11/21 18:26:15 job b793bbb1b2349098 ended: completed
+p2p-node-1  | 2026/11/21 18:26:15 job 5a4ed1bfa80e5db2 accepted (gateway request req-6ba7b9e98563677f)
+p2p-node-1  | 2026/11/21 18:26:15 job 5a4ed1bfa80e5db2 ended: completed
+p2p-node-1  | 2026/11/21 18:26:15 job 3bc1257819edea41 accepted (gateway request req-e1efd654cb6d074d)
+p2p-node-1  | 2026/11/21 18:26:16 job ac66f925606595ff accepted (gateway request req-ad020a1fcd64eceb)
+p2p-node-1  | 2026/11/21 18:26:16 job 3bc1257819edea41 ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:16 job a6789df8287e5b68 accepted (gateway request req-b1ab18626c8c640e)
+p2p-node-1  | 2026/11/21 18:26:16 job ac66f925606595ff ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:16 job 50ee48917ea930c7 accepted (gateway request req-1e3332ec7e0a248d)
+p2p-node-1  | 2026/11/21 18:26:16 job a6789df8287e5b68 ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:17 job efa7c8aefa463d2d accepted (gateway request req-a007449b42623ba6)
+p2p-node-1  | 2026/11/21 18:26:17 job 50ee48917ea930c7 ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:17 job e500cdf020828308 accepted (gateway request req-8f4f2ead2149f246)
+p2p-node-1  | 2026/11/21 18:26:17 job efa7c8aefa463d2d ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:17 job 192469c6f28b70da accepted (gateway request req-682e89fb79c40c20)
+p2p-node-1  | 2026/11/21 18:26:17 job e500cdf020828308 ended: error cancelled
+p2p-node-1  | 2026/11/21 18:26:18 job 192469c6f28b70da ended: completed
+p2p-node-1  | 2026/11/21 18:26:18 job 4d924d540ab47c4d accepted (gateway request req-6bbe6e9b1cd0ec4b)
+p2p-node-1  | 2026/11/21 18:26:18 job 4d924d540ab47c4d ended: completed
+p2p-node-1  | 2026/11/21 18:26:18 job 799357c67f57fe43 accepted (gateway request req-0c6b4d4a80425b9a)
+p2p-node-1  | 2026/11/21 18:26:19 job 799357c67f57fe43 ended: completed
+p2p-node-1  | 2026/11/21 18:26:19 job cb2914a28eb20d97 accepted (gateway request req-9b979318284a23b0)
+p2p-node-1  | 2026/11/21 18:26:20 job cb2914a28eb20d97 ended: completed
+p2p-node-1  | 2026/11/21 18:26:20 job dbf6b7adee9a0bef accepted (gateway request req-698deb305692773f)
+p2p-node-1  | 2026/11/21 18:26:20 job dbf6b7adee9a0bef ended: completed
+p2p-node-1  | 2026/11/21 18:26:20 job 703195ddd391b839 accepted (gateway request req-3444605ad1a52d27)
+p2p-node-1  | 2026/11/21 18:26:22 job 703195ddd391b839 ended: completed
+p2p-node-1  | 2026/11/21 18:26:22 job e5a0e3f2fef03e8a accepted (gateway request req-fc2414b9629caa77)
+p2p-node-1  | 2026/11/21 18:26:23 job e5a0e3f2fef03e8a ended: completed
+p2p-node-1  | 2026/11/21 18:26:23 job 92361d3274b411a0 accepted (gateway request req-80cfa222364b828b)
+p2p-node-1  | 2026/11/21 18:26:38 job 92361d3274b411a0 ended: completed
+p2p-node-1  | 2026/11/21 18:26:38 job e834c58f8317b58e accepted (gateway request req-1c7ab09f0f8d54ba)
+p2p-node-1  | 2026/11/21 18:26:42 job e834c58f8317b58e ended: completed
+p2p-node-1  | 2026/11/21 18:26:44 job 5e492b8ebf6fe682 accepted (gateway request req-886b999586e6a134)
+p2p-node-1  | 2026/11/21 18:26:45 job 5e492b8ebf6fe682 ended: completed
+gateway-1   | 2026/11/21 18:26:12 WARN request request_id=req-3b4f0666d265441d method=GET route=other path=/v1/node/identity status=404 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=not_found
+gateway-1   | 2026/11/21 18:26:13 INFO request request_id=req-cf3b20e5437a2f55 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:13 INFO request request_id=req-6ba0f7b1cc829544 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:13 WARN request request_id=req-0d9fe172be1ef22d method=POST route=inference path=/v1/chat/completions status=401 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+gateway-1   | 2026/11/21 18:26:13 WARN request request_id=req-6a97c5712cbda9c7 method=GET route=account path=/v1/status status=401 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+gateway-1   | 2026/11/21 18:26:13 INFO request request_id=req-04e5fdef8f32934e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:13 INFO request request_id=req-cf471084f7505c40 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=439 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-1872ad0fb8e6563f model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:13 INFO request request_id=req-55870b26af04432b method=GET route=other path=/v1/peers/capabilities status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-ffc78b09cef1d48d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=409 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-1d8a6991f1ac31bc model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:14 ERROR request request_id=req-ad4e69d648d38498 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc error_code=no_capacity model=llama3.2:1b
+gateway-1   | 2026/11/21 18:26:14 WARN request request_id=req-2b16058c69a185c9 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc error_code=invalid_request
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-d5f522c0b95cfe18 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-9f7b7ccbc36d5a46 method=GET route=models path=/api/ps status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-59102e9e33faddb2 method=POST route=models path=/api/show status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-30d5ff9c884e0643 method=POST route=inference path=/v1/completions status=200 duration_ms=229 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-b0ed65e5ef043c35 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:14 ERROR request request_id=req-05957f2abc639844 method=POST route=inference path=/v1/embeddings status=502 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc error_code=upstream_error model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:14 WARN request request_id=req-dc319f495151e656 method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc error_code=forbidden
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-77b8ac08f7346738 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-ef8bc45f381d7a5d method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k12982e81b8
+gateway-1   | 2026/11/21 18:26:14 WARN request request_id=req-c152b1d37d16bb05 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k12982e81b8 error_code=model_not_found model=llama3.2:1b
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-d867d92833ee1212 method=DELETE route=admin path=/v1/admin/keys/k12982e81b8 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-3244999b19dccec9 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=148 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-38228df67ea8d03b model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=147
+gateway-1   | 2026/11/21 18:26:14 INFO request request_id=req-d184da6b9d1c9d2b method=POST route=inference path=/v1/completions status=200 duration_ms=165 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-1845f70f4db846c2 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=163
+gateway-1   | 2026/11/21 18:26:15 INFO request request_id=req-34f6c5cf1528cfe6 method=POST route=inference path=/api/chat status=200 duration_ms=217 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-0cba5322768cc743 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=217
+gateway-1   | 2026/11/21 18:26:15 INFO request request_id=req-7f0c82a99c378a7c method=POST route=inference path=/api/generate status=200 duration_ms=172 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-500367af4e49b8a2 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:15 INFO request request_id=req-6ba7b9e98563677f method=POST route=inference path=/api/generate status=200 duration_ms=153 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-ff2dd3bd126ddefc model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=152
+gateway-1   | 2026/11/21 18:26:15 INFO request request_id=req-4725aec62f21f0e3 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:16 INFO request request_id=req-e1efd654cb6d074d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=213 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-f047b5f62968bb45 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=212
+gateway-1   | 2026/11/21 18:26:16 INFO request request_id=req-ad020a1fcd64eceb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=256 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-96b8e7a4dca17920 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=255
+gateway-1   | 2026/11/21 18:26:16 INFO request request_id=req-b1ab18626c8c640e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=271 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-d425a6dff43dfcd0 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=270
+gateway-1   | 2026/11/21 18:26:17 INFO request request_id=req-1e3332ec7e0a248d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=366 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-83e8ea09902cd7d7 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=365
+gateway-1   | 2026/11/21 18:26:17 INFO request request_id=req-a007449b42623ba6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=246 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-551beb1ac82f2761 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=246
+gateway-1   | 2026/11/21 18:26:17 INFO request request_id=req-8f4f2ead2149f246 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=213 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-b146eb1577f8aff2 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=211
+gateway-1   | 2026/11/21 18:26:17 INFO request request_id=req-14141922b531b2e3 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:18 INFO request request_id=req-682e89fb79c40c20 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=486 client_ip=[REDACTED:private-ip] key_id=k80e0594ddc job_id=job-745d8c1229802d66 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:18 INFO request request_id=req-4da6ce0cad93cd59 method=DELETE route=admin path=/v1/admin/keys/k80e0594ddc status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:18 WARN request request_id=req-72d5a93a765bf8a3 method=GET route=account path=/v1/usage status=401 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+gateway-1   | 2026/11/21 18:26:18 INFO request request_id=req-aa524859fd1083b5 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:18 WARN request request_id=req-c386f6892a80bc71 method=POST route=inference path=/v1/chat/completions status=401 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+gateway-1   | 2026/11/21 18:26:18 WARN request request_id=req-546d52695238b45d method=POST route=inference path=/v1/chat/completions status=401 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+gateway-1   | 2026/11/21 18:26:18 INFO request request_id=req-173a58adff674c5b method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:18 WARN request request_id=req-3bd3ecc1a0e0591f method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 error_code=forbidden
+gateway-1   | 2026/11/21 18:26:18 INFO request request_id=req-6bbe6e9b1cd0ec4b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=165 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-c115903b3ee8fc94 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:19 INFO request request_id=req-0c6b4d4a80425b9a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=974 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-6e9908080b6b851a model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=230
+gateway-1   | 2026/11/21 18:26:20 INFO request request_id=req-9b979318284a23b0 method=POST route=inference path=/api/chat status=200 duration_ms=559 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-9d90f3a690fb5056 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:20 INFO request request_id=req-698deb305692773f method=POST route=inference path=/api/generate status=200 duration_ms=142 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-2f9a8825a7135196 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=142
+gateway-1   | 2026/11/21 18:26:20 INFO request request_id=req-af3a563ce086f6ad method=GET route=models path=/api/tags status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k41ea364c07
+gateway-1   | 2026/11/21 18:26:20 INFO request request_id=req-3889b1a54796f5d3 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k41ea364c07
+gateway-1   | 2026/11/21 18:26:22 INFO request request_id=req-3444605ad1a52d27 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1933 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-a0239aee0566630e model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:23 INFO request request_id=req-fc2414b9629caa77 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=948 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-6cb5f48d85e77e3d model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:38 INFO request request_id=req-80cfa222364b828b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=15575 client_ip=[REDACTED:private-ip] key_id=k41ea364c07 job_id=job-51ba627ab20041e5 model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:38 INFO request request_id=req-74afe1e8718b73b8 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k41ea364c07
+gateway-1   | 2026/11/21 18:26:38 INFO request request_id=req-4016768e7356da1c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:42 INFO request request_id=req-1c7ab09f0f8d54ba method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3579 client_ip=[REDACTED:private-ip] key_id=kb4d7247756 job_id=job-a371452c0168a4bd model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-5cda0f124b6833e7 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kb4d7247756 error_code=quota_exceeded
+gateway-1   | 2026/11/21 18:26:42 INFO request request_id=req-7c44c7c4853a0440 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:42 ERROR request request_id=req-89a35e5fbec3bb7c method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=no_capacity model=no-such-model:1b
+gateway-1   | 2026/11/21 18:26:42 ERROR request request_id=req-ed7df8567a48a1b4 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=no_capacity model=no-such-model:1b
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-999c4f75d0956de6 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-2fa6740fe993faef method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-0e8c0670c55d2457 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-844bef13ca9c2a1b method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-a8e200b451c99672 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-55faf0c435316cd4 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-8c189e536e86fdfc method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-d4326a1c09c50433 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-61cb598ccfe34ce9 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-13521501e76b43a5 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-8c5f0ec50038a2a3 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-e0cc81739f6c347d method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-41492e703afee77c method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-e7d3b6d7a3eac9c6 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-9c17d58eab87f55e method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-96d93a470dca0634 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-da6e4c8f3d73d898 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-55a1d7d56622d4a7 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-acb2189d0641c9fd method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-69707626bd60b1f6 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-6ad16656b8f9d54e method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-5887faa2a4c0a3ba method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-dac3855d5bf5e75c method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-7ad90f35dfbb1556 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-53d47644c4abbee0 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-9220b1977db464e8 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-8cca53a96843defa method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-5f059d56baa71417 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-c420949863de24f7 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-69caa6758696ec50 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-a5f7fd86dd107ebd method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-ad063b854262b5cf method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-d9963d8be4d8a7fa method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-a4c8dd5b01fa3ad6 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-ecb714e559e7618d method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-0f096e680e3b31a5 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-70323dbb4abbc90e method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k623df2edb7 error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:42 WARN request request_id=req-18e4febc45886e37 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=[REDACTED:private-ip] error_code=rate_limit_exceeded
+gateway-1   | 2026/11/21 18:26:44 INFO request request_id=req-b64c9a4434fd0b94 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:44 INFO request request_id=req-a074bfdcd9c74957 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1   | 2026/11/21 18:26:45 INFO request request_id=req-886b999586e6a134 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1149 client_ip=[REDACTED:private-ip] key_id=k94f52f080a job_id=job-19d769959c89e2fc model=llama3.2:1b node=docker-live-node-a7ac13 tier=edge node_attempts=1 ttft_ms=307
+gateway-1   | 2026/11/21 18:26:45 INFO request request_id=req-1faaf26a763eee2a method=GET route=jobs path=/v1/jobs/job-19d769959c89e2fc status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k94f52f080a
+web-1       | ▲ Next.js 16.4.6
+web-1       | - Local:         http://localhost:3000
+web-1       | - Network:       http://0.0.0.0:3000
+web-1       | ✓ Ready in 0ms
+web-1       | ✓ Running next.config took 3ms
+
+$ docker compose -p p2p-ai-p2p-931bfedff328 -f /home/user/P2P-AI/docker-compose.yml --env-file /tmp/p2p-ai-p2p-931bfedff328-srdgcdw9.env --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-ollama-1 Removed 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-p2p-node-1 Removed 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-ingress-1 Removed 
+ Container p2p-ai-p2p-931bfedff328-web-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-p2p-ollama-1 Removed 
+ Container p2p-ai-p2p-931bfedff328-web-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-web-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-web-1 Removed 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Stopping 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Stopped 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Removing 
+ Container p2p-ai-p2p-931bfedff328-gateway-1 Removed 
+ Network p2p-ai-p2p-931bfedff328_web_control Removing 
+ Volume p2p-ai-p2p-931bfedff328_gateway_data Removing 
+ Network p2p-ai-p2p-931bfedff328_provider_control Removing 
+ Volume p2p-ai-p2p-931bfedff328_p2p_ollama_data Removing 
+ Network p2p-ai-p2p-931bfedff328_gateway_bridge Removing 
+ Network p2p-ai-p2p-931bfedff328_host_access Removing 
+ Volume p2p-ai-p2p-931bfedff328_ollama_data Removing 
+ Network p2p-ai-p2p-931bfedff328_direct_ollama Removing 
+ Volume p2p-ai-p2p-931bfedff328_sandbox_sock Removing 
+ Network p2p-ai-p2p-931bfedff328_provider_backend Removing 
+ Volume p2p-ai-p2p-931bfedff328_gateway_pub Removing 
+ Volume p2p-ai-p2p-931bfedff328_gateway_data Removed 
+ Volume p2p-ai-p2p-931bfedff328_p2p_node_data Removing 
+ Volume p2p-ai-p2p-931bfedff328_web_data Removing 
+ Network p2p-ai-p2p-931bfedff328_host_access Removed 
+ Network p2p-ai-p2p-931bfedff328_provider_control Removed 
+ Volume p2p-ai-p2p-931bfedff328_p2p_ollama_data Removed 
+ Volume p2p-ai-p2p-931bfedff328_ollama_data Removed 
+ Volume p2p-ai-p2p-931bfedff328_sandbox_sock Removed 
+ Volume p2p-ai-p2p-931bfedff328_web_data Removed 
+ Volume p2p-ai-p2p-931bfedff328_gateway_pub Removed 
+ Volume p2p-ai-p2p-931bfedff328_p2p_node_data Removed 
+ Network p2p-ai-p2p-931bfedff328_gateway_bridge Removed 
+ Network p2p-ai-p2p-931bfedff328_direct_ollama Removed 
+ Network p2p-ai-p2p-931bfedff328_provider_backend Removed 
+ Network p2p-ai-p2p-931bfedff328_web_control Removed 

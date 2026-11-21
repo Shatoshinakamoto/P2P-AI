@@ -154,7 +154,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-21 19:14:56 | node-cpp | `f87fc76` | pass | [C++ node tests after the vectors() lifetime fix](runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 19:12:00 | node-cpp | `f87fc76` | pass | [C++ node tests on Windows (MinGW) after the vectors() lifetime fix](runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md) |
+| 2026-11-21 18:28:44 | docker-p2p | `d372a09` | pass | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)](runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md) |
+| 2026-11-21 18:25:24 | docker-p2p | `8c52841` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)](runs/2026-11-21_182524Z_docker-p2p_8c52841/RUN.md) |
+| 2026-11-21 18:19:30 | docker-p2p | `feadb7c` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)](runs/2026-11-21_181930Z_docker-p2p_feadb7c/RUN.md) |
 | 2026-11-21 18:16:38 | nodes | `0793bb1` | pass | [Node suites after merging main into #610 (activity list + master gate)](runs/2026-11-21_181638Z_nodes_0793bb1/RUN.md) |
+| 2026-11-21 18:15:50 | docker-p2p | `ecf8cbd` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route](runs/2026-11-21_181550Z_docker-p2p_ecf8cbd/RUN.md) |
+| 2026-11-21 18:15:40 | p2p-runner | `ecf8cbd` | pass | [p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers](runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md) |
 | 2026-11-21 17:55:43 | e2e-tiers | `b40fcbf` | pass | [Tier routing e2e + web live Playwright suite, Go node port, real Ollama](runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md) |
 | 2026-11-21 17:37:41 | e2e-tiers | `14344f0` | pass | [Tier routing e2e on the Go node port, real Ollama](runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md) |
 | 2026-11-21 17:05:01 | node-go | `ed416b1` | pass | [Go node package with job log lines (no test cache)](runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md) |
