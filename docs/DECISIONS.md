@@ -720,3 +720,32 @@ Four gateways implemented one API (`P2P-AI-Gateways/SPEC.md`). On main at 56e497
 ### Security notes
 
 Less code facing the network (NIST SP 800-53 CM-7 least functionality, SA-8 secure design); one implementation of each authentication boundary (CWE-287, CWE-306) and no unmaintained copies left to rot with unpatched dependencies (NIST SI-2, SP 800-161). The removed images and Python locks also leave the CVE-scanning surface. This does not by itself make the gateway compliant with any standard.
+
+## ADR-032 — A Private Master Gateway Registers Public Gateways and P2P-AI-Stuns; Gateways and Nodes Can Opt Out
+
+* **Status:** Proposed 2026-11-21. Waiting for the maintainer's answers to M1-M7 in [features/master-gateway-design.md](features/master-gateway-design.md) section 8. Phase 1 (setup STUN list with the TandemForge preset) is built because it does not depend on them.
+* **Deciders:** the maintainer; thread "Plan master gateway and STUN opt-out".
+* **Sources:** maintainer request 2026-11-18; ADR-021 (discovery), ADR-024 (federation hub, O4), ADR-026 (NAT traversal, Q2), ADR-028 (isolation), ADR-031 (Go gateway only).
+
+### Context
+
+Every public-network link is operator-chosen and off by default, so a new volunteer has nothing to connect to until someone hands them a directory, hub, relay or STUN server. The maintainer wants one project-run, private master gateway on a Cloudflare domain that gateways and the project's own STUN servers (P2P-AI-Stuns) register with, that the apps read STUN servers from, and that can send work to registered gateways and their nodes. Gateways and nodes must be able to opt out, knowing that they then lose auto-discovery and may need port forwarding when public STUN fails.
+
+### Decision (proposed; recommended answers)
+
+1. The master gateway is the **Go gateway as an open root federation hub plus a small registry service**, deployed from `P2P-AI-Private`. Registration reuses the signed advert of `decentralized/protocol`.
+2. Gateways have **`GATEWAY_MASTER=on|off`**, **on by default** (opt-out), shown on the first setup page with what opting out costs. Off means no registration, no member link, no master work.
+3. Master work arrives with a **new origin `master`**; nodes refuse it when **`serve_master`** is false. It is separate from `public_network`, which stays off by default.
+4. "Unrestricted" means **no gateway-side quota for master work**; the owner's own requests go first and the node's sandbox, isolation level and offered work types are never bypassed.
+5. **P2P-AI-Stuns** is `p2preach stun-serve` packaged on its own; the master lists a server only after it answers a STUN probe, in a list signed by the master key. The master URL and public key ship in releases (changes ADR-024 O4 for the master only).
+6. The setup gets a **STUN server list** (`--stun-servers`, `P2P_REACH_STUN_SERVERS`) used by the connectivity agent and the NAT check, with a **"Use TandemForge template"** preset (TandemForge's four public servers).
+7. `decentralized/` is **copied**, not moved, to `P2P-AI-Private`: the protocol is used by all five nodes and the Go gateway.
+
+### Consequences
+
+* New volunteers connect with no addresses to paste; the master becomes a central service the project must run and keep up. The decentralized design keeps working without it.
+* Cloudflare's proxy carries the master's HTTPS but not STUN (UDP): P2P-AI-Stuns servers need their own public IPs with DNS-only records.
+
+### Security notes
+
+Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); a separate trust origin with a node-side switch (NIST AC-3, AC-6, CWE-862); rate limits, caps and expiry on the registry (CWE-400, NIST SC-5); public STUN only by the person's choice (CWE-359). Opt-out by default is a privacy trade-off the maintainer decides (M1). This record does not by itself make anything compliant with these standards.

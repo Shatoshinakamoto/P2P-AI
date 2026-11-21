@@ -31,7 +31,8 @@ PAGE = ROOT / "docs" / "run-without-the-app.md"
 
 TOP_KEYS = {"schema", "about", "groups", "patterns", "options", "internal_flags"}
 OPTION_KEYS = {"id", "flag", "type", "group", "default", "label", "hint", "choices", "roles", "experimental",
-               "opens", "profiles", "overlays", "needs", "requires", "pattern", "range", "alt_flags", "cost"}
+               "opens", "profiles", "overlays", "needs", "requires", "pattern", "range", "alt_flags", "cost",
+               "presets"}
 REQUIRED = {"id", "flag", "type", "group", "default", "label", "hint", "roles", "experimental", "opens",
             "profiles", "needs"}
 TYPES = {"bool", "choice", "text", "list", "number", "file", "secret"}
@@ -159,6 +160,23 @@ def check(doc: dict, src: str) -> list:
                 errs.append(f"{where}: default outside the range")
         if t == "secret" and o["default"] != "":
             errs.append(f"{where}: a secret never has a default")
+        # Presets (ADR-032 phase 1): buttons that fill a text option with a fixed value, e.g. "Use TandemForge
+        # template". SECURITY: each value must pass the option's own pattern, the same allow-list setup.sh enforces,
+        # so a preset can never put a value into .env the script would refuse (CWE-20); labels are plain text (CWE-79).
+        presets = o.get("presets", [])
+        if presets and (t != "text" or "pattern" not in o or not isinstance(presets, list) or len(presets) > 4):
+            errs.append(f"{where}: presets need a text option with a pattern, at most 4")
+            presets = []
+        pat = doc.get("patterns", {}).get(o.get("pattern", ""), "")
+        for pr in presets:
+            if not isinstance(pr, dict) or set(pr) - {"label", "value", "hint"} or not {"label", "value"} <= set(pr):
+                errs.append(f"{where}: a preset has label, value and an optional hint"); continue
+            for key, limit in (("label", 60), ("hint", 300)):
+                v = pr.get(key, "x")
+                if not isinstance(v, str) or not v or len(v) > limit or not TEXT_RE.match(v):
+                    errs.append(f"{where}: preset {key} must be 1-{limit} characters of plain text")
+            if not isinstance(pr["value"], str) or not pat or not re.fullmatch(pat, pr["value"]):
+                errs.append(f"{where}: preset {pr.get('label')} value does not match pattern {o.get('pattern')}")
         for req in o.get("requires", []):
             if req.get("option") not in by_id or not ({"is", "not"} & set(req)):
                 errs.append(f"{where}: requires must name another option with is or not")
@@ -224,6 +242,8 @@ def render(doc: dict) -> str:
                 notes.insert(0, "**Experimental.**")
             if o["opens"]:
                 notes.append(f"**Opens:** {o['opens']}")
+            for pr in o.get("presets", []):
+                notes.append(f"**{pr['label']}:** `{pr['value']}`.")
             if o.get("cost"):
                 notes.append(f"**Cost:** {o['cost']}.")
             if o["needs"]:

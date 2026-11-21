@@ -82,11 +82,13 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
 readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
+# STUN servers (ADR-032 phase 1): 1-4 host:port entries, comma separated; a host is a DNS name or IPv4 address.
+readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous=""
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
@@ -174,6 +176,11 @@ Remote gateway (role node, instead of the own gateway):
   --gateway-relays LIST  the relays of a gateway behind NAT, 1-4 https URLs separated by commas; needed when
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
   --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
+Connectivity (any role):
+  --stun-servers LIST  1-4 STUN servers host:port, comma separated, that the connectivity agent and the NAT check
+                       ask for this computer's public address, beside the relays (ADR-032). Their operators see
+                       that address. The desktop app's "Use TandemForge template" fills in TandemForge's servers:
+                       stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478
 Other:
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
@@ -224,6 +231,7 @@ while [ $# -gt 0 ]; do
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
         --rendezvous) need "$@"; rendezvous="$2"; shift 2 ;;
         --gateway-rendezvous) need "$@"; gateway_rendezvous="$2"; shift 2 ;;
+        --stun-servers) need "$@"; stun_servers="$2"; shift 2 ;;
         --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
         --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
@@ -330,6 +338,16 @@ fi
 if [ -n "$gateway_rendezvous" ]; then
     [ -n "$gateway_relays" ] || die 1 "--gateway-rendezvous needs --gateway-relays"
     check_https_list --gateway-rendezvous "$gateway_rendezvous"
+fi
+# SECURITY: STUN servers are host:port only (allow-list, CWE-20, CWE-88): no scheme, user info or path; at most 4,
+# the agents' own limit. A STUN answer only ever becomes this computer's own address candidate. Asking a server
+# shows it this computer's public address, so the list is empty unless the person fills it (CWE-359, ADR-026 Q2).
+if [ -n "$stun_servers" ]; then
+    match "$stun_servers" "$stun_list_re" || die 2 "--stun-servers: 1 to 4 host:port entries separated by commas"
+    for stun_e in ${stun_servers//,/ }; do
+        stun_p="${stun_e##*:}"
+        [ "$stun_p" -ge 1 ] && [ "$stun_p" -le 65535 ] || die 2 "--stun-servers: port of $stun_e must be 1-65535"
+    done
 fi
 if [ -n "$relay" ]; then
     [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
@@ -972,6 +990,9 @@ WEBSITE_ADMIN_EMAIL=$website_email
 $gw_tools
 $relay_lines
 $reach_lines
+# STUN servers (setup.sh --stun-servers, ADR-032 phase 1): asked by the connectivity agent and the desktop app's NAT
+# check beside the relays; their operators see this computer's public address. Empty = relays only.
+P2P_REACH_STUN_SERVERS=$stun_servers
 $broker_lines
 $windows_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.

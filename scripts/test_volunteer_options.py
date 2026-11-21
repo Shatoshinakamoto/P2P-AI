@@ -86,6 +86,27 @@ class VolunteerOptions(unittest.TestCase):
         self.opt(d, "gpu")["default"] = "intel"
         self.assert_caught(d, "default is not one of the choices")
 
+    def test_preset_value_must_pass_pattern(self) -> None:
+        # SECURITY (ADR-032 phase 1): a preset button may only fill in a value setup.sh would accept (CWE-20).
+        d = copy.deepcopy(self.doc)
+        self.opt(d, "stun-servers")["presets"][0]["value"] = "stun:stun.l.google.com:19302;rm -rf /"
+        self.assert_caught(d, "value does not match pattern stun_list")
+
+    def test_preset_markup_in_label(self) -> None:
+        d = copy.deepcopy(self.doc)
+        self.opt(d, "stun-servers")["presets"][0]["label"] = "<img src=x onerror=alert(1)>"
+        self.assert_caught(d, "preset label must be")
+
+    def test_preset_only_on_text_with_pattern(self) -> None:
+        d = copy.deepcopy(self.doc)
+        self.opt(d, "browser")["presets"] = [{"label": "On", "value": "1"}]
+        self.assert_caught(d, "presets need a text option with a pattern")
+
+    def test_tandemforge_template_is_four_servers(self) -> None:
+        pr = self.opt(self.doc, "stun-servers")["presets"][0]
+        self.assertEqual(pr["label"], "Use TandemForge template")
+        self.assertEqual(len(pr["value"].split(",")), 4)
+
     def test_render_check_detects_stale_page(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             old = vo.PAGE

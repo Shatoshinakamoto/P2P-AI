@@ -8,7 +8,7 @@
 //!
 //! | Call | Source |
 //! |---|---|
-//! | [`reach_setup`] | `.env` of the setup folder (`P2P_REACH_*`, `P2P_RELAY_REACH_*`) |
+//! | [`reach_setup`] | `.env` of the setup folder (`P2P_REACH_*`, `P2P_RELAY_REACH_*`, `P2P_REACH_STUN_SERVERS`) |
 //! | [`natcheck_args`] | builds `docker run ... p2p-ai/reach natcheck --json` (run by the Tauri shell) |
 //! | [`parse_natcheck`] | that command's JSON |
 //! | [`agent_status`] | `docker compose logs --timestamps` of `reach-agent` (gateway) or `gateway-relay` (node) |
@@ -31,8 +31,17 @@ use std::sync::OnceLock;
 
 /// The image used when `.env` names none (the same default as `compose.reach-gateway.yml`).
 pub const DEFAULT_REACH_IMAGE: &str = "p2p-ai/reach:dev";
-/// Most STUN servers passed to the NAT check (`p2preach natcheck` takes at most 8).
-const MAX_STUN: usize = 4;
+/// Most STUN servers passed to the NAT check (`p2preach natcheck` takes at most 8): up to 4 relays plus up to 4 named
+/// STUN servers (`P2P_REACH_STUN_SERVERS`, ADR-032 phase 1).
+const MAX_STUN: usize = 8;
+/// The STUN servers TandemForge asks (`tandemforge/rooms/stun.py` DEFAULT_STUN_SERVERS), shown on the Connectivity
+/// page beside the setup's own list; the same value as the "Use TandemForge template" preset in options.json.
+pub const TANDEMFORGE_STUN: [&str; 4] = [
+    "stun.l.google.com:19302",
+    "stun.cloudflare.com:3478",
+    "stun1.l.google.com:19302",
+    "stun.nextcloud.com:3478",
+];
 /// Most log lines read for the status (the shell asks for this many). SECURITY: bounded work (CWE-400).
 pub const LOG_LINES: u32 = 2000;
 
@@ -51,6 +60,9 @@ pub struct ReachSetup {
     pub node_rendezvous: Vec<String>,
     /// The reach image (`P2P_REACH_IMAGE`, else [`DEFAULT_REACH_IMAGE`]); only a plain image reference is kept.
     pub image: String,
+    /// The setup's own STUN servers (`P2P_REACH_STUN_SERVERS`, setup.sh --stun-servers, ADR-032 phase 1): host:port,
+    /// at most 4, asked by both agents and the NAT check beside the relays.
+    pub stun: Vec<String>,
 }
 
 /// The last value of `key=` in `env` (later lines win, as in Compose), without quotes.
@@ -74,6 +86,26 @@ fn url_list(v: Option<&str>) -> Vec<String> {
         .split([',', ' '])
         .map(str::trim)
         .filter(|u| !u.is_empty() && u.len() <= 260 && url_re().is_match(u))
+        .take(4)
+        .map(str::to_string)
+        .collect()
+}
+
+/// A list of STUN servers `host:port` (comma or space separated), at most 4; anything else is dropped.
+/// SECURITY: allow-list, the same rule as setup.sh's stun_list_re; never starts with '-' (CWE-20, CWE-88).
+fn stun_list(v: Option<&str>) -> Vec<String> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:([0-9]{1,5})$").unwrap()
+    });
+    v.unwrap_or("")
+        .split([',', ' '])
+        .map(str::trim)
+        .filter(|e| {
+            re.captures(e)
+                .and_then(|c| c[2].parse::<u32>().ok())
+                .is_some_and(|p| (1..=65535).contains(&p))
+        })
         .take(4)
         .map(str::to_string)
         .collect()
@@ -115,11 +147,13 @@ pub fn reach_setup(env: &str) -> ReachSetup {
         node_relays: url_list(env_value(env, "P2P_RELAY_REACH_RELAYS")),
         node_rendezvous: url_list(env_value(env, "P2P_RELAY_REACH_RENDEZVOUS")),
         image,
+        stun: stun_list(env_value(env, "P2P_REACH_STUN_SERVERS")),
     }
 }
 
 /// The STUN servers of a setup: every relay also answers STUN on its own port over UDP (`p2preach relay --stun`), so
-/// each relay URL becomes `host:port` (443 when the URL gives none). At most [`MAX_STUN`], no duplicates.
+/// each relay URL becomes `host:port` (443 when the URL gives none), followed by the setup's own STUN servers. At
+/// most [`MAX_STUN`], no duplicates.
 pub fn stun_servers(s: &ReachSetup) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for u in std::iter::once(&s.gateway_relay).chain(s.node_relays.iter()) {
@@ -129,6 +163,11 @@ pub fn stun_servers(s: &ReachSetup) -> Vec<String> {
             if !out.contains(&hp) && out.len() < MAX_STUN {
                 out.push(hp);
             }
+        }
+    }
+    for hp in &s.stun {
+        if !out.contains(hp) && out.len() < MAX_STUN {
+            out.push(hp.clone());
         }
     }
     out
@@ -144,7 +183,7 @@ pub fn natcheck_args(servers: &[String], public: bool, image: &str) -> Result<Ve
         return Err("the reach image name in .env is not a plain image reference".into());
     }
     if servers.is_empty() && !public {
-        return Err("this setup has no relay to ask; tick \"Also ask public STUN servers\" or set up a relay".into());
+        return Err("this setup has no relay or STUN server to ask; tick \"Also ask public STUN servers\", or add STUN servers on the Setup page".into());
     }
     let mut a: Vec<String> = [
         "run",
@@ -496,7 +535,8 @@ mod tests {
     #[test]
     fn setup_reads_only_allowed_values() {
         let env = "P2P_REACH_RELAY=https://relay.example.org:8443/\nP2P_REACH_RENDEZVOUS=https://rv.example.org/,http://bad.example.org/\n\
-                   P2P_RELAY_REACH_RELAYS=https://a.example.org/ https://-bad/\nP2P_REACH_IMAGE=--privileged\nP2P_REACH_NAME=abc.reach.p2p-ai.invalid\n";
+                   P2P_RELAY_REACH_RELAYS=https://a.example.org/ https://-bad/\nP2P_REACH_IMAGE=--privileged\nP2P_REACH_NAME=abc.reach.p2p-ai.invalid\n\
+                   P2P_REACH_STUN_SERVERS=stun.cloudflare.com:3478,-x:1,a.example.org:443,bad:0,b.example.org:99999,c.example.org:1;id,203.0.113.7:3478\n";
         let s = reach_setup(env);
         assert_eq!(s.gateway_relay, "https://relay.example.org:8443/");
         assert_eq!(s.gateway_rendezvous, vec!["https://rv.example.org/"]);
@@ -504,10 +544,50 @@ mod tests {
         // SECURITY: an image value that reads as an option is replaced by the default (CWE-88).
         assert_eq!(s.image, DEFAULT_REACH_IMAGE);
         assert_eq!(s.reach_name, "abc.reach.p2p-ai.invalid");
+        // ADR-032: only well-formed host:port entries are kept (CWE-20, CWE-88).
+        assert_eq!(
+            s.stun,
+            vec![
+                "stun.cloudflare.com:3478",
+                "a.example.org:443",
+                "203.0.113.7:3478"
+            ]
+        );
+        // Relays first, then the named STUN servers, without duplicates.
         assert_eq!(
             stun_servers(&s),
-            vec!["relay.example.org:8443", "a.example.org:443"]
+            vec![
+                "relay.example.org:8443",
+                "a.example.org:443",
+                "stun.cloudflare.com:3478",
+                "203.0.113.7:3478"
+            ]
         );
+    }
+
+    #[test]
+    fn named_stun_servers_alone_allow_the_check() {
+        let s = reach_setup(&format!(
+            "P2P_REACH_STUN_SERVERS={}\n",
+            TANDEMFORGE_STUN.join(",")
+        ));
+        assert_eq!(stun_servers(&s), TANDEMFORGE_STUN.to_vec());
+        let a = natcheck_args(&stun_servers(&s), false, DEFAULT_REACH_IMAGE).unwrap();
+        assert_eq!(
+            a[a.iter().position(|x| x == "--stun").unwrap() + 1],
+            TANDEMFORGE_STUN.join(",")
+        );
+        assert!(!a.iter().any(|x| x == "--use-public-stun"));
+        // The constant and the options.json preset must not drift.
+        let list: serde_json::Value =
+            serde_json::from_str(include_str!("../../../deploy/volunteer/options.json")).unwrap();
+        let o = list["options"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|o| o["id"] == "stun-servers")
+            .unwrap();
+        assert_eq!(o["presets"][0]["value"], TANDEMFORGE_STUN.join(","));
     }
 
     #[test]

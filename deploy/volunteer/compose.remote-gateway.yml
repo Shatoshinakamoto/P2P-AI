@@ -60,6 +60,9 @@ services:
       P2P_EGRESS_REACH_RELAYS: ${P2P_RELAY_REACH_RELAYS:-}
       # Phase 3b (setup.sh --gateway-rendezvous): the gateway's rendezvous services, a fallback for the punch signaling.
       P2P_EGRESS_REACH_RENDEZVOUS: ${P2P_RELAY_REACH_RENDEZVOUS:-}
+      # ADR-032 phase 1 (setup.sh --stun-servers): 0-4 extra STUN servers host:port beside the relays; only used with
+      # P2P_EGRESS_REACH_RELAYS. Their operators see this computer's public address. Empty (default) = relays only.
+      P2P_EGRESS_REACH_STUN: ${P2P_REACH_STUN_SERVERS:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true

@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
-import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, selectAllIds, toRequest, type OptionDef } from "../model.ts";
+import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, type OptionDef } from "../model.ts";
 import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
@@ -76,6 +76,16 @@ function OptionControl({ o }: { o: OptionDef }) {
           <OptionText o={o} value={String(current)} disabled={off} onCommit={set} />
         )}
       </Field>
+      {/* ADR-032 phase 1: preset buttons (e.g. "Use TandemForge template") fill the field with a checked value; the
+          value goes through the same confirmation and Rust checks as a typed one (CWE-20). */}
+      {presetsOf(list, o).length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {presetsOf(list, o).map((p) => (
+            <Button key={p.label} className="min-h-7 px-2" disabled={off} title={p.hint} onClick={() => set(p.value)}>{p.label}</Button>
+          ))}
+          {current !== o.default && <Button className="min-h-7 px-2" disabled={off} onClick={() => set(String(o.default))}>Clear</Button>}
+        </div>
+      )}
       {opens}
     </div>
   );

@@ -8,7 +8,9 @@
  * Security: read-only; nothing here changes the setup (the settings live on the Setup page). The NAT check runs only
  * on a click; the public STUN servers are asked only when the box is ticked, and the box says who then sees the
  * address (decision Q2, CWE-359). The public address is hidden until "Show" is clicked. Automatic refresh is opt-in,
- * every 10 seconds, and stops when the page closes (CWE-400).
+ * every 10 seconds, and stops when the page closes (CWE-400). ADR-032 phase 1: the setup's own STUN servers (Setup page,
+ * "Use TandemForge template") are listed and asked by the NAT check; the P2P-AI-Stuns panel says plainly that no list
+ * is published yet: nothing is fetched from any master gateway until phase 5 verifies a signed list.
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -138,7 +140,7 @@ export function ConnectivityPage() {
           <Button variant="primary" disabled={checking || (st.stun.length === 0 && !usePublic)} onClick={() => void check()}>{checking ? "Checking..." : "Check now"}</Button>
         </div>}
       >
-        {st.stun.length === 0 && !usePublic && <p className="m-0 text-[13px] text-muted">This setup has no relay, which is also its STUN server. Tick the box to ask the public servers instead.</p>}
+        {st.stun.length === 0 && !usePublic && <p className="m-0 text-[13px] text-muted">This setup has no relay (a relay is also a STUN server) and no STUN servers of its own. Add STUN servers on the Setup page (Use TandemForge template fills in four public ones), or tick the box to ask the public servers this once.</p>}
         {st.stun.length > 0 && <Row label="STUN servers"><List items={st.stun} none="" /></Row>}
         {nat && <div className="mt-3 flex flex-col gap-3"><NatFamilyView name="IPv4" f={nat.ipv4} /><NatFamilyView name="IPv6" f={nat.ipv6} /></div>}
       </Panel>
@@ -162,6 +164,18 @@ export function ConnectivityPage() {
             <Row label="Router mapping">Not used: the agent runs behind Docker's own NAT. It comes with the app's built-in agent.</Row>
           </div>
         )}
+      </Panel>
+
+      <Panel
+        title="STUN servers for this setup"
+        note="The connectivity agent asks these for this computer's public address, beside the relays. Change them on the Setup page, Connectivity group."
+      >
+        <div className="flex flex-col gap-2">
+          <Row label="This setup's own"><List items={s.stun} none="none: relays only" /></Row>
+          <Row label="P2P-AI-Stuns">
+            <span className="text-muted">None published yet. When the P2P-AI master gateway is live, the P2P-AI-Stuns servers it lists (signed, checked to answer) appear here to pick from (ADR-032).</span>
+          </Row>
+        </div>
       </Panel>
 
       {st.gateway && <AgentPanel title="Gateway's connectivity agent" note="The reach-agent container: it keeps this gateway reachable through the relay and answers punch requests." st={st.gateway} gateway />}
