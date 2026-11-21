@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, usageText } from "../src/model.ts";
+import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, usageText, warningsFor } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -117,4 +117,14 @@ test("ADR-032: the STUN servers option offers the TandemForge template, and only
   const bad = { ...o, presets: [{ label: "x", value: "--force" }, { label: "y", value: "stun:a.example.org:1" }] };
   assert.deepEqual(presetsOf(list, bad), []);
   assert.deepEqual(presetsOf(list, { ...opt("browser"), presets: [{ label: "On", value: "1" }] }), []);
+});
+
+test("ADR-032: the master switch is on by default and warns only when off", () => {
+  const o = opt("master");
+  assert.equal(o.default, "on");
+  assert.deepEqual(warningsFor(o, "on"), []);
+  const w = warningsFor(o, "off");
+  assert.equal(w.length, 1);
+  assert.match(w[0], /port forwarding/);
+  assert.deepEqual(toRequest(list, "node", { master: "off" }, new Set(), false).values, { master: "off" });
 });

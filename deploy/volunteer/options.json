@@ -37,7 +37,7 @@
     },
     {
       "id": "connectivity",
-      "label": "Connectivity (STUN servers)"
+      "label": "Connectivity (master gateway and STUN)"
     },
     {
       "id": "advanced",
@@ -620,6 +620,41 @@
         {
           "option": "gateway-relays",
           "not": ""
+        }
+      ]
+    },
+    {
+      "id": "master",
+      "flag": "--master",
+      "type": "choice",
+      "group": "connectivity",
+      "default": "on",
+      "label": "Share with the P2P-AI master gateway",
+      "hint": "On: this gateway registers with the P2P-AI master gateway, which can send work to it and its nodes (sandbox and limits still apply), and you are auto-discoverable. Off: nothing is sent to the master.",
+      "choices": [
+        {
+          "value": "on",
+          "label": "On (recommended)"
+        },
+        {
+          "value": "off",
+          "label": "Off (opt out)",
+          "hint": "Not auto-discoverable and no P2P-AI-Stuns list; if public STUN servers fail on your network you need port forwarding or a relay."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "off",
+          "text": "Opted out: this computer is not auto-discoverable through the master gateway and gets no P2P-AI-Stuns list. If public STUN servers do not work on your network, others can reach it only with port forwarding or a relay."
         }
       ]
     },

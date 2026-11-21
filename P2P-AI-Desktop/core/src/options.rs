@@ -49,6 +49,14 @@ pub struct Preset {
     pub hint: Option<String>,
 }
 
+/// A warning the app shows while an option has the value `is` (ADR-032 phase 2), e.g. what opting out of the master
+/// gateway costs. Plain text, rendered as React text.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Warn {
+    pub is: Value,
+    pub text: String,
+}
+
 /// The inclusive bounds of a `number` option.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Range {
@@ -115,6 +123,9 @@ pub struct OptionDef {
     /// Fixed values the app offers as buttons beside a text field (at most 4).
     #[serde(default)]
     pub presets: Vec<Preset>,
+    /// Warnings shown while the option has a given value.
+    #[serde(default)]
+    pub warns: Vec<Warn>,
 }
 
 impl OptionDef {
@@ -279,6 +290,15 @@ impl Catalog {
                 && (o.kind != Kind::Text || o.pattern.is_none() || o.presets.len() > 4)
             {
                 return bad(format!("presets of option {}", o.id));
+            }
+            // SECURITY: a warning names a value the option can really take and is short plain text (CWE-20, CWE-79).
+            for w in &o.warns {
+                let plain = !w.text.is_empty()
+                    && w.text.len() <= 300
+                    && !w.text.contains(['<', '>', '&', '`']);
+                if !plain || !cat.value_ok(o, &w.is, false) {
+                    return bad(format!("a warning of option {}", o.id));
+                }
             }
             for p in &o.presets {
                 let plain = |t: &str, max: usize| {

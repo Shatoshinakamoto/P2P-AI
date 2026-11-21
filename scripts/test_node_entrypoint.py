@@ -272,5 +272,23 @@ class RustNodeTakesTheTlsBlock(unittest.TestCase):
             self.assertNotEqual(r.returncode, 0)
 
 
+class ServeMasterSwitch(unittest.TestCase):
+    """ADR-032 phase 2: P2P_NODE_SERVE_MASTER (0/1, default 1) becomes serve_master in node.json, strictly."""
+
+    def test_default_and_values(self):
+        for extra, want in (({}, True), ({"P2P_NODE_SERVE_MASTER": ""}, True), ({"P2P_NODE_SERVE_MASTER": "1"}, True),
+                            ({"P2P_NODE_SERVE_MASTER": "0"}, False)):
+            code, err, cfg = run_entrypoint(extra)
+            self.assertEqual(code, 0, err)
+            self.assertIs(cfg["serve_master"], want, extra)
+
+    def test_bad_value_refused(self):
+        # SECURITY: no "false"/"yes" guessing; anything but 0 or 1 stops the node (CWE-20).
+        for bad in ("false", "yes", "2", "1 "):
+            code, err, cfg = run_entrypoint({"P2P_NODE_SERVE_MASTER": bad})
+            self.assertNotEqual(code, 0, bad)
+            self.assertIsNone(cfg)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

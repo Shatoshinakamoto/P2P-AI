@@ -489,3 +489,39 @@ fn broken_presets_fail_closed() {
         assert!(matches!(mutate(f), Err(CatalogError::Invalid(_))));
     }
 }
+
+/// ADR-032 phase 2: the master switch is on by default (opt-out), "off" becomes `--master off`, and its warning is
+/// checked like everything else in the list.
+#[test]
+fn master_switch_and_its_warning() {
+    let c = catalog();
+    let o = c.get("master").expect("master option");
+    assert_eq!(o.default, json!("on"));
+    assert_eq!(o.warns.len(), 1);
+    assert_eq!(o.warns[0].is, json!("off"));
+    for role in ["both", "node", "gateway"] {
+        assert_eq!(
+            build_args(&c, &req(role, &[("master", json!("off"))])).unwrap(),
+            vec!["--role", role, "--master", "off"]
+        );
+    }
+    assert!(build_args(&c, &req("both", &[("master", json!("maybe"))])).is_err());
+    let v: Value = serde_json::from_str(&list_text()).unwrap();
+    let i = v["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|o| o["id"] == "master")
+        .unwrap();
+    for bad in [
+        json!({"is": "maybe", "text": "x"}),
+        json!({"is": "off", "text": "<b>x</b>"}),
+    ] {
+        let mut w = v.clone();
+        w["options"][i]["warns"][0] = bad;
+        assert!(matches!(
+            Catalog::from_json(&w.to_string()),
+            Err(CatalogError::Invalid(_))
+        ));
+    }
+}

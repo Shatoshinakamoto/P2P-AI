@@ -496,6 +496,11 @@ var configSchema = []configSetting{
 	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
 	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
 	{"FEDERATION_OPEN", "federation", "bool", "false", nil, nil, nil, "Join an open hub without a token (public network offer). Work runs only on nodes that opted in (serve_public_network). No token file."},
+	// ADR-032 phase 2: sharing with the P2P-AI master gateway (opt-out, M1). The wizard only checks the value; the
+	// gateway validates it again at start (CWE-20).
+	{"MASTER", "federation", "enum", "on", nil, nil, []string{"on", "off"}, "Share with the P2P-AI master gateway. off: nothing is sent to the master, this gateway is not auto-discoverable and may need port forwarding or a relay when public STUN fails."},
+	{"MASTER_URL", "federation", "string", "", nil, nil, nil, "The master's https member address; empty uses the one built into the release (none yet: sharing stays dormant)."},
+	{"MASTER_HUB_KEYS", "federation", "list", "", nil, nil, nil, "The master's command public key (64 hex; two during a rotation); empty uses the built-in key."},
 	{"PUBLIC_OFFER", "federation", "bool", "false", nil, nil, nil, "Pick the open hub from discovery by latency and join it (needs FEDERATION=on, FEDERATION_OPEN=true, PUBLIC_OFFER_DIRECTORIES; no fixed hub URL or keys)."},
 	{"PUBLIC_OFFER_DIRECTORIES", "federation", "list", "", nil, nil, nil, "Directory URLs (https only, 1-8) searched for open hubs, comma-separated."},
 	{"PUBLIC_OFFER_DENYLIST", "federation", "list", "", nil, nil, nil, "Gateway ids never joined, comma-separated."},

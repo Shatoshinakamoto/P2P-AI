@@ -723,7 +723,7 @@ Less code facing the network (NIST SP 800-53 CM-7 least functionality, SA-8 secu
 
 ## ADR-032 — A Private Master Gateway Registers Public Gateways and P2P-AI-Stuns; Gateways and Nodes Can Opt Out
 
-* **Status:** Proposed 2026-11-21. Waiting for the maintainer's answers to M1-M7 in [features/master-gateway-design.md](features/master-gateway-design.md) section 8. Phase 1 (setup STUN list with the TandemForge preset) is built because it does not depend on them.
+* **Status:** Accepted 2026-11-21. The maintainer chose "Go with recommendations" for M1-M7 ([features/master-gateway-design.md](features/master-gateway-design.md) section 8). Phase 1 (setup STUN list with the TandemForge preset) and phase 2 (the master switches on gateways and nodes) are built; phases 3-6 follow.
 * **Deciders:** the maintainer; thread "Plan master gateway and STUN opt-out".
 * **Sources:** maintainer request 2026-11-18; ADR-021 (discovery), ADR-024 (federation hub, O4), ADR-026 (NAT traversal, Q2), ADR-028 (isolation), ADR-031 (Go gateway only).
 
@@ -731,7 +731,7 @@ Less code facing the network (NIST SP 800-53 CM-7 least functionality, SA-8 secu
 
 Every public-network link is operator-chosen and off by default, so a new volunteer has nothing to connect to until someone hands them a directory, hub, relay or STUN server. The maintainer wants one project-run, private master gateway on a Cloudflare domain that gateways and the project's own STUN servers (P2P-AI-Stuns) register with, that the apps read STUN servers from, and that can send work to registered gateways and their nodes. Gateways and nodes must be able to opt out, knowing that they then lose auto-discovery and may need port forwarding when public STUN fails.
 
-### Decision (proposed; recommended answers)
+### Decision
 
 1. The master gateway is the **Go gateway as an open root federation hub plus a small registry service**, deployed from `P2P-AI-Private`. Registration reuses the signed advert of `decentralized/protocol`.
 2. Gateways have **`GATEWAY_MASTER=on|off`**, **on by default** (opt-out), shown on the first setup page with what opting out costs. Off means no registration, no member link, no master work.

@@ -347,6 +347,21 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await field.inputValue(), "");
   });
 
+  await check(`${scheme}: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)`, async () => {
+    const master = page.getByLabel(/^Share with the P2P-AI master gateway/);
+    // M1: sharing is on by default, and the default is shown, not hidden.
+    assert.equal(await master.inputValue(), "on");
+    const warning = page.getByRole("note").filter({ hasText: "Opted out: this computer is not auto-discoverable" });
+    assert.equal(await warning.count(), 0, "no warning while sharing is on");
+    await master.selectOption("off");
+    // SECURITY/usability: the person sees what opting out costs before they set up (ASVS V1 informed choice).
+    await warning.waitFor();
+    assert.match(await warning.innerText(), /port forwarding or a relay/);
+    if (scheme === "light") await page.screenshot({ path: join(shots, "setup-master-opt-out-light.png"), fullPage: true });
+    await master.selectOption("on");
+    await page.waitForFunction(() => ![...document.querySelectorAll("[role=note]")].some((e) => e.textContent?.startsWith("Opted out")));
+  });
+
   await check(`${scheme}: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again`, async () => {
     await page.getByRole("button", { name: "Select all: Windows VM" }).click();
     for (const name of ["Windows 11 VM (with Windows release)", "Git in the VM", "Python in the VM", "Node.js in the VM", "PowerShell 7 in the VM"]) {

@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
-import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, type OptionDef } from "../model.ts";
+import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, selectAllIds, warningsFor, toRequest, type OptionDef } from "../model.ts";
 import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
@@ -61,9 +61,14 @@ function OptionControl({ o }: { o: OptionDef }) {
   const opens = o.opens && !off && current !== o.default
     ? <span className="text-xs leading-snug text-warn">Opens: {o.opens} You will be asked to confirm.</span>
     : null;
+  // ADR-032: e.g. the cost of opting out of the master gateway, shown as text while that value is chosen.
+  const warns = off ? [] : warningsFor(o, current);
+  const warnLines = warns.length > 0
+    ? <>{warns.map((w) => <span key={w} role="note" className="text-xs leading-snug text-warn">{w}</span>)}</>
+    : null;
 
   if (o.type === "bool") {
-    return <div className="flex flex-col gap-1"><Checkbox label={o.label} hint={o.hint} checked={current === true} disabled={off} onChange={set} extra={tag} />{opens}</div>;
+    return <div className="flex flex-col gap-1"><Checkbox label={o.label} hint={o.hint} checked={current === true} disabled={off} onChange={set} extra={tag} />{opens}{warnLines}</div>;
   }
   return (
     <div className="flex flex-col gap-1">
@@ -87,6 +92,7 @@ function OptionControl({ o }: { o: OptionDef }) {
         </div>
       )}
       {opens}
+      {warnLines}
     </div>
   );
 }

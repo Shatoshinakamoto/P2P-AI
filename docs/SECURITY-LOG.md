@@ -1,3 +1,12 @@
+## 2026-11-21 — Master gateway opt-out and the `master` origin (ADR-032 phase 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (fail closed), CWE-862 (missing authorization), CWE-20, CWE-319, CWE-347
+- **Severity:** not scored; new feature, dormant until a master address ships, KEV no
+- **Affected:** Go gateway `master.go`, `config.go`, `node_attach.go`, `agent_runs_exec.go`, `runs.go`, `server.go`, `admin_ui.go`; the five nodes' config and command gate; `deploy/volunteer/setup.sh`, `compose.yml`, `compose.windows.yml`, `deploy/node-native-entrypoint.sh`, `options.json`; desktop core `options.rs`, `current.rs`, app `Setup.tsx`, `model.ts`
+- **What changed:** Work from the master gateway carries its own signed origin `master`. The gateway sends it only to nodes that reported `serve_master: true` (a node that reports nothing counts as false; an unknown origin is refused), and every node refuses it itself when the setting is false. `GATEWAY_MASTER=off` leaves every federation setting untouched, so nothing reaches the master. The master URL passes the fixed-hub checks (https, no user info) and its keys must be one or two 32-byte Ed25519 keys. "Unrestricted" (M2) lifts only the gateway's monthly token cap and trust floor; the node's sandbox, isolation, offered work types and the concurrency limit stay, and master code reaches a host runner only with `GATEWAY_PUBLIC_HOST_CODE`. The node entrypoint takes only `1` or `0`; the warning text is validated plain text.
+- **Why it is secure now:** deny by default per origin, enforced twice (NIST AC-3, AC-6), opt-out honoured completely (NIST CM-7), pinned signing keys (CWE-347, NIST SC-12), strict input checks (NIST SI-10). Accepted risk (M1, maintainer's choice): sharing is on by default; the setup page and setup.sh say what opting out costs.
+- **Verification:** [run](../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md): gateway tests that master work skips nodes without `serve_master`, that `off` leaves federation untouched and that master code is a stranger for host runners; refusal tests in all five nodes; setup/entrypoint refusal tests; ui-smoke 70/70.
+
 ## 2026-11-21 — Setup STUN servers and option presets (ADR-032 phase 1)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-20, CWE-88 (input reaching arguments), CWE-79 (preset labels), CWE-359 (STUN servers see the public address)

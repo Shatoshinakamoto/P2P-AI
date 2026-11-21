@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9097baf05873c06da91c69070343e08f3133135fb891f6da891de59fcb30cd74",
+   "size": 3201
+  },
+  "artifacts/master-tests.sh": {
+   "sha256": "2cc3ff95132207d2f1795d04743d6fbe1d1aac86ff84d88b10eed7e3e449ed0e",
+   "size": 1049
+  },
+  "command.txt": {
+   "sha256": "19f1ca9e154e07a0d458740bc1e9f1e3b41c51146545609d0bd90d513a374b45",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "bb45274b19d066c3fe75a099866d9ff3830a17af770f33aa6f6aeaf6f9d8b05d",
+   "size": 195
+  },
+  "logs/app-build.log": {
+   "sha256": "82227c8079cac533ea2d0787610eee1e458dafa77571514b943415e5fa253b9f",
+   "size": 8272
+  },
+  "logs/cpp-test.log": {
+   "sha256": "26d982d96e843b798c0fb71e5b1691613dfb4e37f9f7deacf7e4317c7145ccc8",
+   "size": 8939
+  },
+  "logs/gw-full.log": {
+   "sha256": "c84bd45dbf4770782d7370d7a0152c2f244081b6a50cb837045509539b24e683",
+   "size": 532
+  },
+  "logs/nodego-full.log": {
+   "sha256": "bec41b7c4dc8a83cec038af3fba53e0fcb033dd89a947971793f163fccd2e09a",
+   "size": 1064
+  },
+  "logs/output.log": {
+   "sha256": "b7b85a5a91be40498244fdb2fcfd9e99f4703c8cb7b7ea170c65d56f873e16f7",
+   "size": 7546
+  },
+  "logs/py-full.log": {
+   "sha256": "3943cda8cdb9e9c2527453f07ecb6ab1a8d0eac8fefb9143b71c7a9291bccd24",
+   "size": 2644
+  },
+  "logs/rust-node.log": {
+   "sha256": "b9b2a227b562fab64984976801302bd970ce85e7737a6d9d8664d44ef21ddc08",
+   "size": 10893
+  },
+  "logs/tsnode-test.log": {
+   "sha256": "9c557017316840d3c2f6449014c74383c28e438b0ba02bf8a08e9fa1f1e71e1b",
+   "size": 51590
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "ab61963d3a59d0e30877ffb2fb3cd743f55f78b04cf24fc788cc9b653f816ba3",
+   "size": 6130
+  },
+  "results/summary.txt": {
+   "sha256": "cfe73c7d5421e7d04713fb2796b1bcfa1414e1ba7ce0371e3cac5fef5e87c8b8",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6c2942b84747eb9a3aec86b3408366a38843916d6abef5aa57aac07ad02ac51",
+  "run_id": "2026-11-21_121500Z_stun_e2b05f6"
+ },
+ "run": {
+  "area": "master",
+  "branch_or_pr": "604",
+  "collected_utc": "",
+  "commit": "9ef70b0be5de9ba855e179268cfe642d768132b6",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:13:30Z",
+  "dirty": true,
+  "duration_s": 8.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_151330Z_master_9ef70b0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1956,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": 12,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

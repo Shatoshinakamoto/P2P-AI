@@ -1,7 +1,9 @@
 # Master gateway, P2P-AI-Stuns and the opt-out (design)
 
-Status: **proposed 2026-11-21, waiting for the maintainer's answers to M1-M7 (section 8)**. Built so far: phase 1 only,
-the STUN server setting with the "Use TandemForge template" preset (section 7). Decision record:
+Status: **accepted 2026-11-21**: the maintainer chose the recommended answers to M1-M7 (section 8). Built so far:
+phase 1 (the STUN server setting with the "Use TandemForge template" preset) and phase 2 (the master on/off switch on
+gateways, the `master` origin and the `serve_master` switch on nodes, the desktop setting with its warning). See
+section 7. Decision record:
 [ADR-032](../DECISIONS.md#adr-032--a-private-master-gateway-registers-public-gateways-and-p2p-ai-stuns-gateways-and-nodes-can-opt-out).
 Private parts (hosting, key custody, the Cloudflare setup, the copied decentralized code) live in the private
 repository `P2P-AI-Private` (`docs/master-gateway.md` there).
@@ -110,15 +112,26 @@ the setup.
 
 Writing this design does not make anything compliant with these standards; that needs an assessment.
 
-## 4. How to use it (target, after phases 2-5)
+## 4. How to use it (phase 5 parts are still to come)
 
-1. Desktop app, Setup page, "Connectivity" group: leave **Share with the P2P-AI master gateway** ticked, or untick it
-   and read the warning.
+1. Desktop app, Setup page, "Connectivity" group: leave **Share with the P2P-AI master gateway** on, or choose
+   **Off (opt out)** and read the warning that appears under it.
 2. Same group, **STUN servers**: click **Use TandemForge template** (phase 1, works today) or pick from **P2P-AI-Stuns
    found through the master** (phase 5).
-3. Press Set up. Nodes on this gateway keep `serve_master` on, or turn it off on the Node page.
+3. Press Set up. With sharing off, the setup's node also gets `serve_master: false`, so it refuses master work even if
+   a hub sends some.
 
-Command line, today (phase 1):
+Command line, today:
+
+```bash
+# Opt out of the master gateway (gateway and node); the script prints what this costs.
+deploy/volunteer/setup.sh --role both --master off
+```
+
+The gateway joins the master only when all of these hold: `GATEWAY_MASTER=on` (default), a master address is known
+(`GATEWAY_MASTER_URL`, built into releases from phase 6; empty today, so nothing is sent anywhere),
+`GATEWAY_FEDERATION_KEY_FILE` is set (the volunteer compose sets it), and the gateway is not already a member of
+another hub (then master work reaches it through that hub). The start-up log says which case applies.
 
 ```bash
 deploy/volunteer/setup.sh --role both --relay https://relay.example.org \
@@ -148,15 +161,17 @@ hosting service, not a library.
 | Phase | What | Where | Status |
 |---|---|---|---|
 | 1 | Setup STUN list (`--stun-servers`, `P2P_REACH_STUN_SERVERS`), options `presets` with **Use TandemForge template**, agent + natcheck use the list, Connectivity page shows it and a "P2P-AI-Stuns: none published yet" panel | P2P-AI | built (this PR) |
-| 2 | Origin `master`, node `serve_master` (5 nodes), gateway `GATEWAY_MASTER` on/off + pinned key, desktop checkbox with the warning | P2P-AI | after M1-M3, M7 |
-| 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | after M3-M5 |
-| 4 | P2P-AI-Stuns image and binaries, `stuns-register` heartbeat | P2P-AI | after M6 |
+| 2 | Origin `master`, node `serve_master` (5 nodes), gateway `GATEWAY_MASTER` on/off + pinned key, desktop checkbox with the warning | P2P-AI | built (this PR); the master URL and key stay empty until phase 6 |
+| 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | next |
+| 4 | P2P-AI-Stuns image and binaries, `stuns-register` heartbeat | P2P-AI | after 3 |
 | 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | after 3, 4 |
 | 6 | Cloudflare domain, first live master + 2 Stuns servers | P2P-AI-Private, Pheonix | needs Pheonix's domain and server |
 
 Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and tested, not released.
 
 ## 8. Decisions for the maintainer
+
+Answered 2026-11-21: **all recommended answers** (the maintainer chose "Go with recommendations").
 
 | | Question | Recommended | Alternative |
 |---|---|---|---|
@@ -170,6 +185,13 @@ Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and teste
 
 ## 9. Troubleshooting
 
+* `GATEWAY_MASTER must be on or off`: use exactly `on` or `off`. `setup.sh: --master: on or off` is the same check.
+* Log line `master gateway sharing on but dormant: no master address is published yet`: expected until the master is
+  live (phase 6).
+* Log line `... dormant: set GATEWAY_FEDERATION_KEY_FILE (the member key) to join the master`: add the member key file.
+* Master work fails with `permission_denied` / `origin_denied`: the node has `serve_master: false` (or
+  `P2P_NODE_SERVE_MASTER=0`); a gateway skips such nodes and answers 503 "node does not serve this origin".
+
 * `setup.sh: --stun-servers: 1 to 4 host:port entries separated by commas`: use names like `stun.cloudflare.com:3478`,
   no `stun:` prefix, no spaces.
 * The NAT check still says "this setup has no relay to ask": run Set up again after adding STUN servers, so `.env` has
@@ -178,3 +200,5 @@ Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and teste
 ## 10. Test evidence
 
 Phase 1: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md): 187 passed, 0 failed (setup refusals, preset checks in Python, Rust and the view, Connectivity and Setup pages in headless Chromium, Compose render, Go agents).
+
+Phase 2: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md): all suites passed, 0 failed (Go gateway and Go node full suites; Python 985, TypeScript 324, Rust 84, C++ 165 node tests; desktop core 98, app 19, ui-smoke 70; setup and entrypoint script tests).

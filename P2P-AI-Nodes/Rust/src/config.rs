@@ -35,6 +35,9 @@ pub struct Config {
     /// Serve requests that came from the public network (command origin `public_network`). Default false:
     /// such commands are refused with `origin_denied` (docs/features/decentralized-network-design.md 4.1).
     pub serve_public_network: bool,
+    /// Serve work sent by the P2P-AI master gateway (command origin `master`, ADR-032 M5). Default true (opt-out);
+    /// with false such commands are refused with `origin_denied`.
+    pub serve_master: bool,
     pub discovery: crate::discovery::DiscoveryConfig,
     pub max_context_tokens: f64,
     pub max_gpu_util_pct: f64,
@@ -225,6 +228,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
         auto_load: b(&v, "auto_load", false)?,
         // SECURITY: strict boolean (`b` refuses strings), so "true" cannot turn the opt-in on (CWE-20).
         serve_public_network: b(&v, "serve_public_network", false)?,
+        // SECURITY: strict boolean for the master opt-out too (ADR-032, CWE-20).
+        serve_master: b(&v, "serve_master", true)?,
         discovery: discovery_cfg(&v)?,
         max_context_tokens: f(&v, "max_context_tokens", 8192.0)?,
         max_gpu_util_pct: f(&v, "max_gpu_util_pct", 95.0)?,

@@ -402,6 +402,15 @@ type Config struct {
 	// time, FederationMonthlyTokens (GATEWAY_FEDERATION_MONTHLY_TOKENS, 1000000) tokens a month,
 	// only on nodes at FederationMinNodeTrust (GATEWAY_FEDERATION_MIN_NODE_TRUST, trusted) or
 	// higher, and only for FederationModels (GATEWAY_FEDERATION_MODELS, empty = every model).
+	// Master gateway (master.go, ADR-032): Master (GATEWAY_MASTER, "on" default, "off") shares this gateway with the
+	// P2P-AI master gateway at MasterURL (GATEWAY_MASTER_URL) with command keys MasterHubKeys
+	// (GATEWAY_MASTER_HUB_KEYS). MasterActive is set by applyMaster when the federation member link goes to the
+	// master; MasterNote says why sharing is on but dormant. Neither is read from the environment.
+	Master              string
+	MasterURL           string
+	MasterHubKeys       []string
+	MasterActive        bool
+	MasterNote          string
 	Federation          string
 	FederationURL       string
 	FederationHubKeys   []string
@@ -1014,6 +1023,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		if m = strings.TrimSpace(m); m != "" {
 			c.FederationModels = append(c.FederationModels, m)
 		}
+	}
+	// Master gateway sharing (master.go, ADR-032): after the federation settings, which it may fill in.
+	if err := applyMaster(&c, g, func(k string) bool { return get("GATEWAY_"+k) != "" }); err != nil {
+		return c, err
 	}
 	// Federation hub settings (federation_hub.go), checked in validFederationHubConfig (CWE-20).
 	c.FederationHub = strings.ToLower(strings.TrimSpace(g("FEDERATION_HUB", c.FederationHub)))

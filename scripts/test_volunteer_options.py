@@ -107,6 +107,21 @@ class VolunteerOptions(unittest.TestCase):
         self.assertEqual(pr["label"], "Use TandemForge template")
         self.assertEqual(len(pr["value"].split(",")), 4)
 
+    def test_master_switch_warns_when_off(self) -> None:
+        # ADR-032 phase 2: on by default (opt-out), and the cost of opting out is shown.
+        o = self.opt(self.doc, "master")
+        self.assertEqual(o["default"], "on")
+        self.assertEqual([w["is"] for w in o["warns"]], ["off"])
+        self.assertIn("port forwarding", o["warns"][0]["text"])
+
+    def test_warning_must_be_plain_and_a_choice(self) -> None:
+        d = copy.deepcopy(self.doc)
+        self.opt(d, "master")["warns"][0]["text"] = "<script>x</script>"
+        self.assert_caught(d, "warning text must be")
+        d = copy.deepcopy(self.doc)
+        self.opt(d, "master")["warns"][0]["is"] = "maybe"
+        self.assert_caught(d, "is not a choice")
+
     def test_render_check_detects_stale_page(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             old = vo.PAGE

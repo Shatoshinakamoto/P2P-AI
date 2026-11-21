@@ -1,3 +1,20 @@
+## 2026-11-21 - Master gateway sharing switch for gateways and nodes (ADR-032 accepted, phase 2)
+
+### Added
+- ADR-032 is accepted with the maintainer's chosen answers M1-M7 ([features/master-gateway-design.md](features/master-gateway-design.md)).
+- Go gateway `GATEWAY_MASTER` (`on` default, `off`), `GATEWAY_MASTER_URL` and `GATEWAY_MASTER_HUB_KEYS` (`internal/gateway/master.go`). With sharing on, a known master address, a member key file and no other hub, the gateway joins the master as an open federation member with no gateway token quota and nodes at trust `public` and up; the concurrency limit stays, so the owner's requests come first. The master address and key are empty until the master is live, so sharing is dormant and nothing is sent. The start-up log says which mode runs. The admin config wizard lists the three settings.
+- New signed command origin `master`. All five nodes (Go, Python, TypeScript, Rust, C++) have `serve_master` (bool, default `true`), report it in `capabilities` and refuse master work when it is `false`; the gateway sends master work only to nodes that reported `true`. Master code counts as a stranger's code for host runners, like public-network code.
+- `setup.sh --master on|off` writes `P2P_MASTER` (gateway) and `P2P_MASTER_NODE` (node, `P2P_NODE_SERVE_MASTER`); `off` prints what opting out costs. The volunteer compose gives the gateway a member key file in its data volume.
+- `options.json`: option `master` in the Connectivity group and a new `warns` key; the desktop Setup page shows the opt-out warning while **Off (opt out)** is chosen, and reads the choice and the STUN list back from `.env`.
+
+### Changed
+- The gateway's node filter for open-hub work is now one per-origin check (`nodeServesOrigin`), which refuses unknown origins.
+
+- Tests: [run](../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) (all suites passed, 0 failed, cloud).
+
+### Follow-up
+- TandemForge's vendored Python node needs the `serve_master` sync.
+
 ## 2026-11-21 - Master gateway design (ADR-032, proposed) and setup STUN servers with a TandemForge template
 
 ### Added

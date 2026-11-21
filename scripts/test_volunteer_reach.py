@@ -182,6 +182,24 @@ class Reach(unittest.TestCase):
                     ",".join(f"s{i}.example.org:3478" for i in range(5))):
             self.refused(2, "--role", "gateway", "--public-host", "gw.example.org", "--stun-servers", bad)
 
+    # ---- master gateway sharing (ADR-032 phase 2) -------------------------------------------------
+    def test_master_on_by_default(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
+        s = self.settings()
+        self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("on", "1"))
+
+    def test_master_off_reaches_gateway_and_node_and_warns(self) -> None:
+        r = self.run_setup(*self.node_args("https://gw.example.org:8090"), "--master", "off")
+        self.ok(r)
+        s = self.settings()
+        self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("off", "0"))
+        # The person is told what opting out costs (Pheonix, 2026-11-18).
+        self.assertIn("not auto-discoverable", r.stdout)
+        self.assertIn("port forwarding", r.stdout)
+
+    def test_master_bad_value_refused(self) -> None:
+        self.refused(2, "--role", "gateway", "--public-host", "gw.example.org", "--master", "maybe")
+
     # ---- refusals -------------------------------------------------------------------------------
     def refused(self, code: int, *args: str) -> None:
         r = self.run_setup(*args)
@@ -231,6 +249,8 @@ class Reach(unittest.TestCase):
         self.assertEqual(agent["command"][agent["command"].index("--forward") + 1], "8090=gateway:8090")
         # Phase 3b: no rendezvous set renders as an empty --rendezvous value, which the agent reads as none.
         self.assertEqual(agent["command"][agent["command"].index("--rendezvous") + 1], "")
+        # ADR-032 phase 2: master sharing defaults to on for the gateway (dormant until a master address ships).
+        self.assertEqual(cfg["services"]["gateway"]["environment"]["GATEWAY_MASTER"], "on")
         # ADR-032 phase 1: no STUN list renders as an empty --stun value, which the agent reads as none.
         self.assertEqual(agent["command"][agent["command"].index("--stun") + 1], "")
         self.assertTrue(cfg["networks"]["reach_internal"]["internal"])

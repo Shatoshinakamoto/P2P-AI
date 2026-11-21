@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 9] = [
+const MAP: [(&str, &str); 11] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -38,6 +38,10 @@ const MAP: [(&str, &str); 9] = [
     // with Replace dropped the website. Setup writes both into .env (the password stays in secrets/).
     ("WEBSITE_ADMIN_EMAIL", "website-admin-email"),
     ("P2P_WINDOWS_VERSION", "windows-version"),
+    // ADR-032 (2026-11-21): an opt-out of the master gateway and the chosen STUN servers must survive Set up again
+    // with Replace; otherwise the form would show the defaults (sharing on, no STUN servers) and quietly undo them.
+    ("P2P_MASTER", "master"),
+    ("P2P_REACH_STUN_SERVERS", "stun-servers"),
 ];
 
 /// Whole-number `.env` keys read back into number options (the Windows VM's size).

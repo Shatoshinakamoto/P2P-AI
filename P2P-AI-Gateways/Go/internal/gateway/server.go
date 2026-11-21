@@ -322,6 +322,17 @@ func New(cfg Config) *Gateway {
 			log.Printf("plan signing on (gateway_id=%s plan_public_key_hex=%s)", cfg.GatewayID, ps.publicHex())
 		}
 	}
+	// ADR-032: say at start which master mode runs, so an operator can see the opt-out holds (NIST AU-2, CM-7).
+	switch {
+	case cfg.Master == "off":
+		log.Printf("master gateway sharing off (GATEWAY_MASTER=off): nothing is sent to the master")
+	case cfg.MasterActive:
+		log.Printf("master gateway sharing on: joining the master as an open member; its work runs only on nodes with serve_master")
+	case cfg.MasterURL == "":
+		log.Printf("master gateway sharing on but dormant: no master address is published yet")
+	default:
+		log.Printf("master gateway sharing on but dormant: %s", cfg.MasterNote)
+	}
 	if cfg.Federation == "on" {
 		// After the node and plan keys: the federation key must differ from both (key separation).
 		// SECURITY: a missing or unsafe token or key file stops start-up (fail closed, CWE-636).

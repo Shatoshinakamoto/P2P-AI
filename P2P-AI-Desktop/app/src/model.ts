@@ -20,6 +20,8 @@ export interface OptionDef {
   experimental: boolean; opens: string | null; requires?: Require[]; needs: string[];
   /** Fixed values offered as buttons beside a text field (ADR-032 phase 1), e.g. "Use TandemForge template". */
   presets?: Preset[];
+  /** Warnings shown while the option has the value `is` (ADR-032), e.g. what opting out of the master costs. */
+  warns?: { is: Value; text: string }[];
 }
 export interface Preset { label: string; value: string; hint?: string }
 export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[] }
@@ -105,6 +107,11 @@ export function toRequest(list: OptionsList, role: string, values: Record<string
     out[o.id] = v;
   }
   return { role, values: out, confirmed: [...confirmed].filter((id) => id in out), force };
+}
+
+/** The warnings that apply to an option's current value (plain text; the Rust core checked them). */
+export function warningsFor(o: OptionDef, current: Value): string[] {
+  return (o.warns ?? []).filter((w) => w.is === current && typeof w.text === "string").map((w) => w.text);
 }
 
 /**

@@ -52,6 +52,7 @@ Each option:
 | `needs` | yes | list | `kvm`, `linux-engine`, `docker-26`, `nvidia`, `linux-host` | Host facts the app checks before offering it |
 | `requires` | no | list of `{option, is}` or `{option, not}` | another option's id | Shown only when that other option has, or has not, that value |
 | `cost` | no | string | | Disk or memory it takes |
+| `warns` | no | list of `{is, text}` | `is` must be one of the option's choices; `text` plain, at most 300 characters | A warning shown under the field while that value is chosen, e.g. the cost of `master: off` (ADR-032 phase 2, added 2026-11-21 for the maintainer's request that people know what opting out costs). Checked by `volunteer_options.py check`, the Rust core and the view; rendered as text only (CWE-79) |
 | `presets` | no | list of `{label, value, hint?}`, at most 4 | only on a `text` option with a `pattern`; each `value` must pass that pattern and must not start with `-` | Buttons beside the field that fill in a fixed value, e.g. **Use TandemForge template** on `stun-servers` (ADR-032 phase 1, added 2026-11-21 for the maintainer's request). Checked by `volunteer_options.py check`, the Rust core (fails the whole list closed) and the view (CWE-20, CWE-88) |
 
 "Plain text" means letters, digits, spaces and `. , : ; ' ( ) / + % = _ - ? ! "`. No `<`, `>`, `&` or backticks, so a
