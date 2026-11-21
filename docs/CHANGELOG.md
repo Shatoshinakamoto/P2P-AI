@@ -1,3 +1,12 @@
+## 2026-11-21 - Request attribution: one id from the client to the node
+
+### Added
+- The Go gateway puts its own request id (the `X-Request-Id` the client gets, `req-` and 16 hex) in every `run_inference` it signs for an attached node, as `gateway_request_id` (NODE-SPEC 12). The client's own `X-Request-Id` never reaches a node.
+- All five nodes log `job <job id> accepted (gateway request <id>)` when they take a `run_inference` job and `job <job id> ended: completed` or `ended: error <code>` for every terminal event. New files `joblog.go`, `p2pnode/joblog.py`, `src/joblog.ts`, `src/joblog.rs`, `src/joblog.cpp`; shared vectors `job_log` in `P2P-AI-Nodes/spec/vectors.json`. How to follow a request: [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Tests
+- Gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md); Python node 1073 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md); Go node [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md); TypeScript 332 passed [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md); Rust 196 passed [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md); C++ 170 passed [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+
 ## 2026-11-21 - Activity list in every node language
 
 ### Added

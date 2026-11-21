@@ -1,3 +1,11 @@
+## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design
+- **Severity:** n/a (new audit lines)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`; the five nodes' `joblog` files and their event and `run_inference` paths
+- **What changed:** the gateway sends its own request id inside the signed `run_inference` command; every node logs one line when it accepts a job and one per terminal event, so a request can be followed from the client through the gateway's access log to the node (NIST AU-3, AU-12; MASTER-TODO "request attribution").
+- **Why it is secure now:** the gateway sends only its own generated id, never the client's header (CWE-113). Nodes keep the id only when it matches `^[A-Za-z0-9._:-](1, 64)$` (checked without a regex engine in Rust and C++), and clean and cut the job id and error code, so a forged newline cannot start a fake log line (CWE-117). Lines hold ids and codes only, never prompts, answers, files, arguments, keys or tokens (CWE-532). C++ prints the line with `"%s"`, never as a format string (CWE-134). The same vectors drive all five nodes.
+- **Verification:** gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md), Python [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
 ## 2026-11-21 — File history of project copies in the Python node
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design

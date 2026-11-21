@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/a7ac635f-8ead-5652-a4e8-cda0da69e988/scratchpad/cppbuild/p2pnode_tests

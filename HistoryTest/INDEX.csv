@@ -1225,3 +1225,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity
 2026-11-21_164700Z_node-python_c9fdcb1,2026-11-21T16:47:00Z,node-python,c9fdcb1,,cloud container,pass,,,,Python node full suite with file history
 2026-11-21_165008Z_node-go_c9fdcb1,2026-11-21T16:50:08Z,node-go,c9fdcb1,,cloud container,pass,1,0,0,Go node package incl. file history vectors
+2026-11-21_170017Z_gateway_ed416b1,2026-11-21T17:00:17Z,gateway,ed416b1,,cloud container,pass,1,0,0,Go gateway package with gateway_request_id
+2026-11-21_170017Z_node-python_ed416b1,2026-11-21T17:00:17Z,node-python,ed416b1,,cloud container,pass,,,,Python node full suite with job log lines
+2026-11-21_170327Z_node-go_ed416b1,2026-11-21T17:03:27Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines
+2026-11-21_170327Z_node-ts_ed416b1,2026-11-21T17:03:27Z,node-ts,ed416b1,,cloud container,pass,336,0,0,TypeScript node full suite with job log lines
+2026-11-21_170343Z_node-rust_ed416b1,2026-11-21T17:03:43Z,node-rust,ed416b1,,cloud container,pass,,,,Rust node full suite with job log lines
+2026-11-21_170402Z_node-cpp_ed416b1,2026-11-21T17:04:02Z,node-cpp,ed416b1,,cloud container,pass,,,,C++ node full suite with job log lines
+2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)

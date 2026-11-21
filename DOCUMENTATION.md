@@ -19012,7 +19012,8 @@ flowchart LR
 | `failover_wait`, `failover_wait_ms` | a chat request waited after a node fault | How the wait for a node that was only full ended (`node_found` or `gave_up`) and how long it took ([gateway-scheduler.md](docs/features/gateway-scheduler.md) section 2.3). Go gateway only. |
 | `level` | always | `INFO` below 400, `WARN` for 4xx, `ERROR` for 5xx. |
 
-* HTTP-registered nodes receive the gateway's id as `X-Request-Id` next to `X-P2P-Job-Id`. Attached nodes (node port) get the job id inside the signed command, as before.
+* HTTP-registered nodes receive the gateway's id as `X-Request-Id` next to `X-P2P-Job-Id`. Attached nodes (node port) get the job id inside the signed command and, since 2026-11-21, the gateway's request id as `gateway_request_id` in `run_inference` (NODE-SPEC 12). Never the client's id.
+* **On the node (2026-11-21, all five languages, NODE-SPEC 12):** each node writes `job <job id> accepted (gateway request <req id>)` when it takes a `run_inference` job, and `job <job id> ended: completed` (or `ended: error <code>`) when it posts the job's terminal event. To follow one request: take `X-Request-Id` from the client's answer (or `request_id` from the gateway's access line), grep the node's log for it to find the job id, then grep the job id for its end. The node keeps the id only when it matches `[A-Za-z0-9._:-]{1,64}` and logs ids and codes only, never content.
 * `GATEWAY_LOG_FORMAT=json` calls `slog.SetDefault` with a JSON handler at start, so the gateway's existing `log.Printf` messages also become JSON objects (`{"time":...,"level":"INFO","msg":"node attach: ..."}`). The default `text` keeps the familiar `2026/11/08 04:40:00 INFO request request_id=... status=200 ...` form.
 
 Example (JSON, one line, wrapped here):
@@ -19053,7 +19054,7 @@ Following these controls does not make a deployment compliant with any standard 
 Go standard library only (`log/slog`, Go 1.21+; the module uses Go 1.26). No new package, so nothing new to check for CVEs. `govulncheck` was not run in this session. The TypeScript gateway uses only Node's built-in `node:crypto` (`randomBytes`) and `JSON.stringify`; no package was added and no live CVE scan (`npm audit`) was run for that change. The Rust gateway uses `serde_json`, `rand` (OS CSPRNG) and tokio's `task_local!`, all already in `Cargo.lock`; no crate was added and `cargo audit` was not run for that change.
 
 ### 6. Limitations and known risks
-* **All four gateways, not yet the nodes.** The Python gateway (2026-11-10, `logsetup.py`) has `GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG`, `X-Request-Id` and the access line with the fields `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id` and `error_code`; it has no `job_id`, `model`, `node`, `tier` or `node_attempts` yet, and does not forward the id to nodes. The TypeScript gateway (2026-11-11, `src/logging.ts`, hooks in `src/server.ts` and `src/main.ts`) has both settings, `X-Request-Id` on every response, the full field list including `job_id`, `model`, `node`, `tier` and `node_attempts`, and forwards only its own id to HTTP nodes. In JSON mode its other messages (`console.log/info/warn/error`) become `{"time","level","msg"}` objects, and an unhandled error is logged as name and message with the request id, without a stack. The Rust gateway (2026-11-11, `src/logging.rs`, hooks in `src/server.rs`) has the same settings, `X-Request-Id`, full field list and forwarding; its line is written when the response body ends (streams included), and its free-text messages become `{"time","level","msg"}` objects in JSON mode. A panic in a Rust handler closes the connection without an access line. The five nodes still log free text. Nodes do not yet log the request id they receive (to-do: end-to-end correlation in MASTER-TODO section 2).
+* **All four gateways, not yet the nodes.** The Python gateway (2026-11-10, `logsetup.py`) has `GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG`, `X-Request-Id` and the access line with the fields `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id` and `error_code`; it has no `job_id`, `model`, `node`, `tier` or `node_attempts` yet, and does not forward the id to nodes. The TypeScript gateway (2026-11-11, `src/logging.ts`, hooks in `src/server.ts` and `src/main.ts`) has both settings, `X-Request-Id` on every response, the full field list including `job_id`, `model`, `node`, `tier` and `node_attempts`, and forwards only its own id to HTTP nodes. In JSON mode its other messages (`console.log/info/warn/error`) become `{"time","level","msg"}` objects, and an unhandled error is logged as name and message with the request id, without a stack. The Rust gateway (2026-11-11, `src/logging.rs`, hooks in `src/server.rs`) has the same settings, `X-Request-Id`, full field list and forwarding; its line is written when the response body ends (streams included), and its free-text messages become `{"time","level","msg"}` objects in JSON mode. A panic in a Rust handler closes the connection without an access line. The five nodes still log free text (not JSON); since 2026-11-21 they log the gateway request id of each `run_inference` job and every job's outcome (NODE-SPEC 12). Ollama itself never sees the id: the node-to-Ollama hop is tied by the node's job lines and time.
 * `client_ip` is the TCP peer. Behind `ingress` it is the proxy. Forwarded headers are not trusted, on purpose; a trusted-proxy setting would be needed to log the real client.
 * Free-text messages (`node attach: ...`) are JSON objects in JSON mode but keep their details inside `msg`, not as separate fields.
 * Tracing: with `GATEWAY_TRACING=otlp` (Go gateway, since 2026-11-17) each access line of a traced request also has `trace_id` (32 hex characters, generated by the gateway), the id of its trace in the collector ([request-tracing.md](docs/features/request-tracing.md)).
@@ -50131,7 +50132,8 @@ hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the s
 file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
+messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?, gateway_request_id?}` (section 12),
+`cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
@@ -50806,6 +50808,22 @@ the console window, because their runtimes deliver it as a signal). In this orde
 Loaded models stay loaded in Ollama; the next start reconciles them. `--once` keeps its meaning: one cycle, wait for the
 jobs it started, exit 0 or 1. The codes `cancelled` and `unavailable` are lower-case names that the draft proto
 `ErrorCode` does not list yet; gateways treat any `error` event as the end of the job.
+
+### 12. Job log lines (request attribution, added 2026-11-21; all five nodes)
+So one id ties a client's request, the gateway's access log and the node's log together, the Go gateway puts its own
+request id (the `X-Request-Id` it returns, `req-` and 16 hex) in `run_inference` as `gateway_request_id`. The field is
+optional, inside the signed command, and a node that does not know it ignores it. Every node writes two log lines per
+`run_inference` job it accepts:
+
+* when it accepts the job: the job id and the gateway request id;
+* when it posts a terminal event (`completed` or `error`) for any job (also refusals, run_job and eval_job): the job
+  id and the outcome (`completed`, or the error code).
+
+The wording and format follow the node's own log style; the fields are fixed. **SECURITY:** the gateway request id is
+kept only when it matches `^[A-Za-z0-9._:-]{1,64}$` and is otherwise left out (CWE-117, CWE-113); the job id and the
+error code are cleaned and cut like section 9.1 (64 and 40 characters). The lines never hold a prompt, an answer,
+file contents, tool arguments, a key or a token (CWE-532, NIST AU-3 without content). Vectors: `job_log`
+(`gateway_request_id` cases: the value sent, and what the node logs, `""` = left out).
 
 
 <!-- source: P2P-AI-Clients/README.md -->
