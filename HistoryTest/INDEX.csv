@@ -1270,3 +1270,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_194750Z_node-rust_ee0c5fd,2026-11-21T19:47:50Z,node-rust,ee0c5fd,,cloud container,pass,,,,Rust node full suite with the bounded status reads
 2026-11-21_194750Z_node-ts_ee0c5fd,2026-11-21T19:47:50Z,node-ts,ee0c5fd,,cloud container,pass,342,0,0,TypeScript node full suite with the bounded status reads
 2026-11-21_194827Z_node-cpp_ee0c5fd,2026-11-21T19:48:27Z,node-cpp,ee0c5fd,,cloud container,pass,,,,C++ node full suite with the bounded status reads
+2026-11-21_210220Z_node-rust_20652bb,2026-11-21T21:02:20Z,node-rust,20652bb,,cloud container,pass,,,,Rust node full suite after the Windows read time-out fix
+2026-11-21_210307Z_node-rust_706ac5b,2026-11-21T21:03:07Z,node-rust,706ac5b,PR 614,user PC (Windows),fail,1,4,,PC local-ci test-all on PR 614: Rust status_timeout fails on Windows

@@ -5,6 +5,7 @@
 - A read that times out after the connect no longer opens the backend breaker in these nodes (the backend is busy, not gone); a refused connect or failed lookup still does, and an open breaker is never hidden behind the cached reading. NODE-SPEC section 3 now says so.
 
 ### Tests
+- The first PC run failed 4 Rust `status_timeout` tests: on Windows a read time-out is WSAETIMEDOUT with the OS text, so the Rust node now checks the error kind, not ureq's Linux text [PC run](../HistoryTest/runs/2026-11-21_210307Z_node-rust_706ac5b/RUN.md); cloud re-run [run](../HistoryTest/runs/2026-11-21_210220Z_node-rust_20652bb/RUN.md).
 - New `status_timeout` tests in each node (5 cases each, the same as the Python node's). Full suites in the cloud: TypeScript 342 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md); Rust 202 passed [run](../HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md); C++ 176 passed [run](../HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
 
 ## 2026-11-21 - C++ node tests: crash on Windows fixed
