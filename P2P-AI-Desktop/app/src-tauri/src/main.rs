@@ -35,9 +35,9 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, connectivity, control, current, engine, experimental_control, federation, gwsettings, host,
-    insight, issue, keys, network, node_local, observe, security, setup_info, Admin, Attached,
-    Catalog, Current, JoinFile, KeyRow, Request,
+    build_args, connectivity, control, current, engine, experimental_control, federation,
+    gwsettings, host, insight, issue, keys, network, node_local, observe, security, setup_info,
+    Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -265,7 +265,10 @@ fn engine_for(d: Option<&Path>) -> engine::Engine {
     if let Some(e) = AUTO_ENGINE.get() {
         return *e;
     }
-    match engine::Engine::AUTO_ORDER.into_iter().find(|e| engine_version(*e).is_some()) {
+    match engine::Engine::AUTO_ORDER
+        .into_iter()
+        .find(|e| engine_version(*e).is_some())
+    {
         Some(e) => *AUTO_ENGINE.get_or_init(|| e),
         None => engine::Engine::Docker,
     }
@@ -322,7 +325,9 @@ async fn check_host() -> Result<HostReport, String> {
             Some(e) => vec![e],
             None => engine::Engine::AUTO_ORDER.to_vec(),
         };
-        let found = order.into_iter().find_map(|e| engine_version(e).map(|v| (e, v)));
+        let found = order
+            .into_iter()
+            .find_map(|e| engine_version(e).map(|v| (e, v)));
         HostReport {
             docker: found.as_ref().map(|(_, v)| v.clone()),
             engine: found.map(|(e, _)| e.label().to_string()),
@@ -652,7 +657,9 @@ async fn status(dir: String) -> Result<RunResult, String> {
 fn compose_cmd(d: &Path) -> Command {
     let mut cmd = Command::new(engine_for(Some(d)).command());
     // Podman prints a banner about its compose provider on every call; this turns it off (Docker ignores it).
-    cmd.args(["compose", "-p", PROJECT]).current_dir(d).env("PODMAN_COMPOSE_WARNING_LOGS", "false");
+    cmd.args(["compose", "-p", PROJECT])
+        .current_dir(d)
+        .env("PODMAN_COMPOSE_WARNING_LOGS", "false");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

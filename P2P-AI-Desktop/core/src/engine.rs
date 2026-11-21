@@ -84,14 +84,26 @@ mod tests {
         assert_eq!(parse("docker"), Some(Engine::Docker));
         assert_eq!(parse(" Podman "), Some(Engine::Podman));
         assert_eq!(parse("\"podman\""), Some(Engine::Podman));
-        for bad in ["", "auto", "/usr/bin/docker", "docker --privileged", "podman;id", "nerdctl", "../podman", "sh -c id"] {
+        for bad in [
+            "",
+            "auto",
+            "/usr/bin/docker",
+            "docker --privileged",
+            "podman;id",
+            "nerdctl",
+            "../podman",
+            "sh -c id",
+        ] {
             assert_eq!(parse(bad), None, "{bad:?} must not pick an engine");
         }
     }
 
     #[test]
     fn env_file_last_line_wins_and_bad_values_fall_back() {
-        assert_eq!(from_env_file("A=1\nP2P_CONTAINER_ENGINE=docker\nP2P_CONTAINER_ENGINE=podman\n"), Some(Engine::Podman));
+        assert_eq!(
+            from_env_file("A=1\nP2P_CONTAINER_ENGINE=docker\nP2P_CONTAINER_ENGINE=podman\n"),
+            Some(Engine::Podman)
+        );
         assert_eq!(from_env_file("P2P_CONTAINER_ENGINE=/bin/sh\n"), None);
         assert_eq!(from_env_file("# P2P_CONTAINER_ENGINE=podman\n"), None);
         assert_eq!(from_env_file(""), None);
@@ -99,7 +111,10 @@ mod tests {
 
     #[test]
     fn env_file_before_process_environment() {
-        assert_eq!(configured("P2P_CONTAINER_ENGINE=podman\n", Some("docker")), Some(Engine::Podman));
+        assert_eq!(
+            configured("P2P_CONTAINER_ENGINE=podman\n", Some("docker")),
+            Some(Engine::Podman)
+        );
         assert_eq!(configured("", Some("podman")), Some(Engine::Podman));
         assert_eq!(configured("", Some("auto")), None);
         assert_eq!(configured("", None), None);

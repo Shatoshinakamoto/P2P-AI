@@ -145,7 +145,11 @@ fn website_and_windows_choices_come_back() {
 #[test]
 fn engine_comes_back_and_bad_values_are_dropped() {
     let cat = catalog();
-    let c = from_env(&cat, "COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE=podman\n").unwrap();
+    let c = from_env(
+        &cat,
+        "COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE=podman\n",
+    )
+    .unwrap();
     assert_eq!(c.values["engine"], json!("podman"));
     let req = Request {
         role: c.role.clone(),
@@ -155,8 +159,15 @@ fn engine_comes_back_and_bad_values_are_dropped() {
     let args = build_args(&cat, &req).unwrap();
     assert!(args.windows(2).any(|w| w == ["--engine", "podman"]));
     for bad in ["/usr/bin/podman", "podman --privileged", "nerdctl"] {
-        let c = from_env(&cat, &format!("COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE={bad}\n")).unwrap();
-        assert!(!c.values.contains_key("engine"), "{bad:?} must not come back");
+        let c = from_env(
+            &cat,
+            &format!("COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE={bad}\n"),
+        )
+        .unwrap();
+        assert!(
+            !c.values.contains_key("engine"),
+            "{bad:?} must not come back"
+        );
     }
 }
 
