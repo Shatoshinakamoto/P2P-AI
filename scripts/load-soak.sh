@@ -30,7 +30,8 @@
 #                     run and removed after it). Each step is written with its time to chaos.log. The per-window
 #                     report shows the dip and the recovery; pass the error budget with --max-error-rate
 #                     after --.
-#   --real-model M    (added 2026-11-17) both nodes serve model M from the HOST's Ollama through ollama-guard
+#   --real-model M    (added 2026-11-17) both nodes serve model M from the HOST's Ollama through ollama-guard;
+#                     the run then also needs at least 0.01 answered requests a second (--min-ok-rps 0.01, 2026-11-21)
 #                     (deploy/compose.host-ollama.yml + deploy/compose.load-real.yml) instead of the mocks. M must
 #                     already be pulled on the host; nothing is downloaded. --chaos backend needs the mocks.
 #   -- ARGS           passed on to load_test.py (for example --allow-status 429,503 --min-ok-rps 1.8)
@@ -222,6 +223,11 @@ if [ -n "$chaos" ]; then
     chaos_pid=$!
 fi
 
+# With a real model a run in which no request was answered must not pass: on 2026-11-21 the nodes never advertised
+# the model (a node bug), every request got the allowed 503 "no capacity", and the run said VERDICT pass. The floor
+# goes before the -- ARGS, so a --min-ok-rps given there still wins (argparse keeps the last value).
+floor=()
+[ -z "$real_model" ] || floor=(--min-ok-rps 0.01)
 set +e
 (
     set -a
@@ -230,7 +236,7 @@ set +e
     set +a
     exec "$py" -I "$repo/scripts/load_test.py" --gateway "http://127.0.0.1:${LOAD_API_PORT:-18080}" \
         --model "$model" --duration "$duration" --concurrency "$concurrency" --rate "$rate" \
-        --keys "$keys" --window "$window" --out "$out/report.json" "${extra[@]}"
+        --keys "$keys" --window "$window" --out "$out/report.json" "${floor[@]}" "${extra[@]}"
 ) | tee "$out/load.log"
 rc="${PIPESTATUS[0]}"
 set -e

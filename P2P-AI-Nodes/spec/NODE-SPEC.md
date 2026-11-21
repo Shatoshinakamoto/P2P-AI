@@ -62,7 +62,9 @@ never held. Both keep the old behaviour.
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
 a job is acknowledged are bounded (the Go and Python nodes: 2 s), and after a timeout the node uses its last good
-reading (at most 60 s old) instead of waiting; any other backend error is reported at once as before. A gateway SHOULD
+reading (at most 60 s old) instead of waiting. While it has no usable reading (first read, or the last one is older
+than 60 s) the read gets a longer bound (30 s), since there is nothing to fall back on: a backend with many installed
+models can take over 2 s to list them (seen on the PC, 2026-11-21). Any other backend error is reported at once as before. A gateway SHOULD
 count every authenticated request of a node (job events, command results, heartbeats) as proof that it is connected, and
 give a node that is running a job it acknowledged at least its heartbeat timeout before taking it for gone; the Go
 gateway does both.

@@ -35,11 +35,16 @@ type Ollama struct {
 // 2026-11-17 saw heartbeats come about 20 s late while a model was busy, and the gateway then failed the node's jobs.
 // StatusStale is how old a cached answer may be when a read times out; older, the error is returned. For StatusRetry
 // after a timeout the cached answer is used without asking the backend again, so one job's policy check (tags, then
-// ps) never waits more than one timeout. Variables so tests can shorten them.
+// ps) never waits more than one timeout. StatusColdTimeout bounds a read when there is no usable cached answer to fall
+// back on (first read, or the cache is older than StatusStale): cutting that read at StatusTimeout would leave the node
+// with nothing at all. The PC re-run of 2026-11-21 showed it: Ollama with 54 installed models took about 2.3 s for
+// every /api/tags, so no read ever finished, the node never loaded or advertised a model and every request was
+// refused. Variables so tests can shorten them.
 var (
-	StatusTimeout = 2 * time.Second
-	StatusStale   = 60 * time.Second
-	StatusRetry   = 2 * time.Second
+	StatusTimeout     = 2 * time.Second
+	StatusColdTimeout = 30 * time.Second
+	StatusStale       = 60 * time.Second
+	StatusRetry       = 2 * time.Second
 )
 
 // statusCache keeps the last good tags and ps answers with their time. Guarded by mu.
@@ -53,9 +58,16 @@ type statusCache struct {
 	tagsSlow, psSlow time.Time
 }
 
-// statusRead does one bounded GET of path (StatusTimeout).
-func (o *Ollama) statusRead(path string) (map[string]any, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), StatusTimeout)
+// statusRead does one bounded GET of path: StatusTimeout when a usable cached answer can stand in for a slow read,
+// StatusColdTimeout when there is none.
+// SECURITY: both waits are bounded (CWE-400); the longer one only applies while the node has no reading at all, so it
+// never holds up a node that is already serving.
+func (o *Ollama) statusRead(path string, cached bool) (map[string]any, error) {
+	limit := StatusColdTimeout
+	if cached {
+		limit = StatusTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	return o.c.JSONCtx(ctx, "GET", path, nil, nil)
 }
@@ -121,7 +133,8 @@ func firstStr(m map[string]any, ks ...string) string {
 	return ""
 }
 
-// Tags lists the installed models (/api/tags). The read is bounded by StatusTimeout; when it times out, the last good
+// Tags lists the installed models (/api/tags). The read is bounded by StatusTimeout (StatusColdTimeout while nothing
+// usable is cached); when it times out, the last good
 // answer is returned if it is at most StatusStale old (and, for StatusRetry, without a new read), so the heartbeat and the job acknowledgement go on while the
 // backend is slow (busy keep-alive, 2026-11-17). Any other error (backend down, breaker open) is returned at once, as
 // before, so a dead backend still fails fast.
@@ -135,7 +148,7 @@ func (o *Ollama) Tags() ([]Tag, error) {
 		return append([]Tag(nil), o.status.tags...), nil // too slow a moment ago: do not wait again yet
 	}
 	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/tags")
+	r, err := o.statusRead("/api/tags", usable)
 	o.status.mu.Lock()
 	defer o.status.mu.Unlock()
 	if err != nil {
@@ -166,7 +179,7 @@ func (o *Ollama) Ps() ([]Running, error) {
 		return append([]Running(nil), o.status.running...), nil // too slow a moment ago: do not wait again yet
 	}
 	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/ps")
+	r, err := o.statusRead("/api/ps", usable)
 	o.status.mu.Lock()
 	defer o.status.mu.Unlock()
 	if err != nil {

@@ -33,9 +33,9 @@ func slowOllama(t *testing.T) (*Ollama, *atomic.Int64) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	oldT, oldS := StatusTimeout, StatusStale
-	StatusTimeout, StatusStale = 300*time.Millisecond, 1500*time.Millisecond
-	t.Cleanup(func() { StatusTimeout, StatusStale = oldT, oldS })
+	oldT, oldS, oldC := StatusTimeout, StatusStale, StatusColdTimeout
+	StatusTimeout, StatusStale, StatusColdTimeout = 300*time.Millisecond, 1500*time.Millisecond, time.Second
+	t.Cleanup(func() { StatusTimeout, StatusStale, StatusColdTimeout = oldT, oldS, oldC })
 	return o, &delayMs
 }
 
@@ -75,6 +75,27 @@ func TestStaleStatusAnswerExpires(t *testing.T) {
 	}
 }
 
+// TestFirstStatusReadSlowerThanStatusTimeoutStillSucceeds: PC re-run 2026-11-21, /api/tags took about 2.3 s (54
+// models) against the 2 s limit, so no read ever finished and the node never advertised a model. With nothing cached
+// the read gets StatusColdTimeout.
+func TestFirstStatusReadSlowerThanStatusTimeoutStillSucceeds(t *testing.T) {
+	o, delay := slowOllama(t)
+	delay.Store(600) // slower than StatusTimeout (300 ms), faster than StatusColdTimeout (1 s)
+	if tags, err := o.Tags(); err != nil || len(tags) != 1 {
+		t.Fatalf("first tags read = %v %v", tags, err)
+	}
+	if ps, err := o.Ps(); err != nil || len(ps) != 1 {
+		t.Fatalf("first ps read = %v %v", ps, err)
+	}
+	start := time.Now()
+	if tags, err := o.Tags(); err != nil || len(tags) != 1 {
+		t.Fatalf("cached tags = %v %v", tags, err)
+	}
+	if took := time.Since(start); took > 550*time.Millisecond {
+		t.Fatalf("a read with a cached answer waited %v; StatusTimeout is 300 ms", took)
+	}
+}
+
 func TestNoCachedStatusMeansTheTimeoutIsReturned(t *testing.T) {
 	o, delay := slowOllama(t)
 	delay.Store(2000)
@@ -83,7 +104,7 @@ func TestNoCachedStatusMeansTheTimeoutIsReturned(t *testing.T) {
 		t.Fatal("a timed-out read without a cached answer succeeded")
 	}
 	if took := time.Since(start); took > 1500*time.Millisecond {
-		t.Fatalf("the read waited %v; StatusTimeout is 300 ms", took)
+		t.Fatalf("the read waited %v; StatusColdTimeout is 1 s", took)
 	}
 }
 
