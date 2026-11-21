@@ -1218,3 +1218,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_011537Z_installers_14b630b,2026-11-18T01:15:37Z,installers,14b630b,,user PC (Windows),pass,2,,,v0.1.0 release build and sign of desktop app and IDE (upload pending tag push)
 2026-11-18_011600Z_node-python_14b630b,2026-11-18T01:16:00Z,node-python,14b630b,claude/project-thread-jm1j5r,cloud container,pass,,,,Node Python tests after the Windows fixes
 2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE
+2026-11-21_152043Z_node-go_9a1fd95,2026-11-21T15:20:43Z,node-go,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests after the cold-read bound
+2026-11-21_152203Z_node-python_9a1fd95,2026-11-21T15:22:03Z,node-python,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Python node unit tests after the cold-read bound
+2026-11-21_152521Z_busy-heartbeat_9a1fd95,2026-11-21T15:25:21Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: python nodes
+2026-11-21_152618Z_busy-heartbeat_9a1fd95,2026-11-21T15:26:18Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: go nodes
