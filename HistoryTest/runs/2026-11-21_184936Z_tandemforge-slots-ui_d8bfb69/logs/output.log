@@ -1,0 +1,9 @@
+ok   control is shown with its label
+ok   default is 2
+ok   offers 1 to 8
+ok   choosing 3 saves 3 in the backend
+ok   status line shows working and waiting
+ok   value survives a reload
+6/6 passed
+dark: 0 violations
+light: 0 violations

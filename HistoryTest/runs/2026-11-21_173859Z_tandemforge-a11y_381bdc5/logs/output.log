@@ -1,0 +1,36 @@
+FAIL [dark] /  wcag:color-contrast(15),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /projects  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /projects/proj-1  wcag:color-contrast(29),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /tasks  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /workspaces  wcag:color-contrast(10),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /chat  wcag:color-contrast(15),label-content-name-mismatch(1),select-name(1)  best:2  focus-ring-missing:0
+FAIL [dark] /models  wcag:color-contrast(16),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /clusters  wcag:color-contrast(11),label-content-name-mismatch(1),label(1),select-name(4)  best:1  focus-ring-missing:0
+FAIL [dark] /autopilot  wcag:color-contrast(13),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /rooms  wcag:color-contrast(11),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /p2p-ai  wcag:button-name(4),color-contrast(10),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /auto-improve  wcag:color-contrast(11),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /auto-train  wcag:color-contrast(12),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /mcp  wcag:color-contrast(26),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /approvals  wcag:color-contrast(12),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /diagnostics  wcag:color-contrast(13),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [dark] /settings  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /  wcag:color-contrast(15),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /projects  wcag:color-contrast(17),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /projects/proj-1  wcag:color-contrast(30),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /tasks  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /workspaces  wcag:color-contrast(10),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /chat  wcag:color-contrast(15),label-content-name-mismatch(1),select-name(1)  best:2  focus-ring-missing:0
+FAIL [light] /models  wcag:color-contrast(18),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /clusters  wcag:color-contrast(11),label-content-name-mismatch(1),label(1),select-name(4)  best:1  focus-ring-missing:0
+FAIL [light] /autopilot  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /rooms  wcag:color-contrast(11),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /p2p-ai  wcag:button-name(4),color-contrast(10),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /auto-improve  wcag:color-contrast(11),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /auto-train  wcag:color-contrast(13),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /mcp  wcag:color-contrast(31),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /approvals  wcag:color-contrast(12),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /diagnostics  wcag:color-contrast(13),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+FAIL [light] /settings  wcag:color-contrast(14),label-content-name-mismatch(1)  best:1  focus-ring-missing:0
+
+34 page views: 559 WCAG A/AA violation node(s), 36 best-practice node(s), 0 keyboard failure(s), 0 element(s) without a visible focus ring.

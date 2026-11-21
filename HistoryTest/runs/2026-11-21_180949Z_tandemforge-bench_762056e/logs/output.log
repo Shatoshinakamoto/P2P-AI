@@ -1,0 +1,14 @@
+Machine: Linux 6.18.44-fc-v726, Intel(R) Xeon(R) Processor @ 2.10GHz (4 CPUs), Python 3.13.18.
+
+| Measure | Result |
+|---|---|
+| Backend cold start (to healthy /api/health) | 0.70 s median (5 runs) |
+| Backend idle memory (RSS) | 82 MiB |
+| GET /api/health | p50 1.9 ms, p95 2.3 ms (200 calls) |
+| GET /api/projects | p50 1.9 ms, p95 2.7 ms (200 calls) |
+| GET /api/projects/{id}/notes | p50 2.0 ms, p95 2.9 ms (200 calls) |
+| POST /api/projects/{id}/notes | p50 3.0 ms, p95 3.7 ms (150 calls) |
+| Repository map (TandemForge, 557 files) | 0.05 s median |
+| Text search in TandemForge | 0.01 s median |
+| Patch parse + validate (50 hunks) | 1.0 ms median |
+

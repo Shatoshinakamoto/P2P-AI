@@ -168,6 +168,14 @@ def npm_packages(app_dir: Path) -> list[dict]:
     for key, v in sorted(data.get("packages", {}).items()):
         if not key or v.get("dev") or v.get("link"):
             continue  # the root project, build-only tooling, or a local link
+        # A `file:` folder of the app itself (for example a stand-in package in `app/stubs/`) is the project's own
+        # code under the project's licence, not a third-party package.
+        # SECURITY: only plain relative folders that stay inside the app folder and outside node_modules are
+        # skipped; anything else (`..`, absolute paths) still fails the name check below (CWE-22).
+        if not key.startswith("node_modules/") and "node_modules" not in key.split("/") \
+                and not key.startswith(("/", "..")) and ".." not in key.split("/") \
+                and (app_dir / key).resolve().is_relative_to(app_dir.resolve()):
+            continue
         name = key.split("node_modules/")[-1]
         if not NPM_NAME_RE.fullmatch(name):
             raise NoticeError(f"package-lock.json names an unexpected package path: {key[:80]!r}")

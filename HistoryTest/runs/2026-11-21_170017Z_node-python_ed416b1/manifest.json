@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be1f56b0a5ed2f306b111ea521c72f7d75a78100da2faca2b797aa4a3e70e144",
+   "size": 1477
+  },
+  "command.txt": {
+   "sha256": "586272ec3caf2009bf008d9c909d9910cd3ed030188a3977eefb0c3cdd377602",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "31b85fa8f620a75fa7a85ab6860e95b14a5f41e246aaae8ccef88ce34211c015",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "dbf3754b810c996b12d2009383936f9305f9f2524cb180e2a8ab108a09093a65",
+   "size": 2798
+  },
+  "results/summary.txt": {
+   "sha256": "7b9e1ccc7666fdf6e6fc6fc24493c2217f8e7c5b39bc9b85adb5727ba4eea0df",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac4724533213dadd2808eb19838c01c553a94f616adaf38d4ca127872afeaca9",
+  "run_id": "2026-11-21_165008Z_node-go_c9fdcb1"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed416b1cecab6d82d4437562d321da5de9a5b84a",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:00:17Z",
+  "dirty": false,
+  "duration_s": 189.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_170017Z_node-python_ed416b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node full suite with job log lines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

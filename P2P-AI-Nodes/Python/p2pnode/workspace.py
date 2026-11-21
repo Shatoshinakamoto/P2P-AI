@@ -52,6 +52,8 @@ import stat
 import threading
 import time
 
+from . import file_history
+
 log = logging.getLogger("p2pnode.workspace")
 
 # Advertised under capabilities.workspace.features; the gateway sends a command only to a node that lists it.
@@ -84,9 +86,10 @@ ID_RE = re.compile(r"prj-[0-9a-f]{32}")
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 _HEX32 = re.compile(r"[0-9a-f]{32}")
 # Names under workspace_root that belong to a copy: its folder, its manifest (and a temporary one), the hidden build
-# and swap folders and a snapshot store (the Go node's syncEntryRe).
+# and swap folders, a snapshot store and a file history (the Go node's syncEntryRe).
 _ENTRY_RE = re.compile(r"(?:(prj-[0-9a-f]{32})|\.meta-(prj-[0-9a-f]{32})\.json(?:\.tmp-[0-9a-f]{16})?|"
-                       r"\.(?:sync|old)-(prj-[0-9a-f]{32})-[0-9a-f]{16}|\.snap-(prj-[0-9a-f]{32}))")
+                       r"\.(?:sync|old)-(prj-[0-9a-f]{32})-[0-9a-f]{16}|\.snap-(prj-[0-9a-f]{32})|"
+                       r"\.hist-(prj-[0-9a-f]{32})\.jsonl(?:\.tmp)?)")
 _WIN_DEVICES = frozenset({"con", "prn", "aux", "nul"} |
                          {p + d for p in ("com", "lpt") for d in "0123456789¹²³"})
 _BAD_CHARS = frozenset('<>"|?*')
@@ -366,6 +369,8 @@ class Manager:
                 os.replace(tmp, self._meta_path(wid))
                 if had_old:
                     _remove(old)
+                # NODE-SPEC 9.2: the history goes on across versions; one entry for the refresh (never fails it).
+                file_history.record(self.root, wid, [file_history.synced(len(files), version)])
             except OSError:
                 raise WorkspaceError("internal", "workspace copy failed")
             finally:
@@ -418,6 +423,7 @@ class Manager:
             if not _remove(os.path.join(self.root, wid)):
                 raise WorkspaceError("internal", "workspace drop failed")
             _remove(self._meta_path(wid))
+            file_history.drop(self.root, wid)  # SECURITY: no history outlives its copy (NIST SI-12)
         finally:
             self._unlock(wid)
         log.info("workspace %s dropped", wid)
@@ -457,6 +463,7 @@ class Manager:
                 self._clean_leftovers(wid)
                 ok = _remove(os.path.join(self.root, wid))
                 ok = _remove(self._meta_path(wid)) and ok
+                file_history.drop(self.root, wid)  # SECURITY: no history outlives its copy (NIST SI-12)
             finally:
                 self._unlock(wid)
             if ok:

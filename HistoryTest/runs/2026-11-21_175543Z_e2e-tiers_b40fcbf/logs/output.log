@@ -1,0 +1,29 @@
+PASS: gateway: the distributed node registered over HTTP (201)
+PASS: topology: edge, mid and apex each have an online node {'edge': 1, 'mid': 1, 'apex': 1}
+PASS: topology: the distributed cluster has an online node (1)
+PASS: topology: every Go node reports granite4:3b loaded
+PASS: climb: served by the lowest tier (200, tier edge)
+PASS: climb: only the edge node called its model ['edge-node']
+PASS: climb: node activity lists agree (edge +1, mid +0, apex +0)
+PASS: climb: the edge node's activity entry is ok and metadata only
+PASS: tiered: the request succeeded (200)
+PASS: tiered: edge and mid each ran a notes stage ['edge-node', 'mid-node']
+PASS: tiered: the final stage ran on apex with the notes (tier apex, ['apex-node'])
+PASS: tiered: each node's activity list shows one run
+PASS: tiered: lower tiers got a compressed copy (chars [8091, 8091] < 26395, messages [20, 20] < 62)
+PASS: tiered: apex saw the original last question verbatim
+PASS: tiered: apex got the full conversation plus one notes message (63)
+PASS: tiered: the context size reached Ollama through the node (8192)
+PASS: tiered: the answer has the codeword that only the full original prompt holds
+SKIP: tiered: wire compression does not apply on the node port (bytes 46201 = raw)
+PASS: distributed: routed to the distributed node only (200, tier distributed, ['dist-node'])
+PASS: distributed: no Go node ran it
+PASS: usage: the gateway metered the requests (200)
+PASS: web: the gateway issued the web app's key (201)
+  web live suite (Playwright list reporter):
+    ✓  1 [chromium] › tests/live/live.spec.ts:17:5 › admin sees live gateway tiers, nodes and key usage (1.3s)
+    ✓  2 [chromium] › tests/live/live.spec.ts:31:5 › browser chat goes through the gateway tiers with stage/ETA progress and compression stats (3.8s)
+    ✓  3 [chromium] › tests/live/live.spec.ts:54:5 › OpenAI + Ollama compatible APIs via the gateway, client-executed tool call, usage caps (14.0s)
+    3 passed (21.1s)
+PASS: web: the live Playwright suite passed (exit 0)
+tier-routing-e2e (granite4:3b): 22 passed, 0 failed, 1 skipped

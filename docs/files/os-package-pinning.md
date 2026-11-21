@@ -22,6 +22,20 @@ Alpine-based images (Go gateway, Go node, ingress, web) install nothing from the
 their Alpine base, pinned by digest, already contains everything they need, including the CA
 bundle. The check rejects any `apk add` without an exact version.
 
+Two TEST ONLY Alpine images install packages, each at an exact `name=version` from the Alpine 3.24
+index (added 2026-11-21 by the housekeeping thread, to make the check pass on main). Alpine keeps only
+the newest build of each package in a release branch, so when one is replaced the build fails rather
+than floating; look the new version up in `https://dl-cdn.alpinelinux.org/alpine/v3.24/<main|community>/x86_64/APKINDEX.tar.gz`
+and update the Dockerfile and this table together.
+
+| Dockerfile | Package | Why |
+|---|---|---|
+| `deploy/Dockerfile.punch-test` | `iptables=1.8.13-r0`, `nftables=1.1.6-r1`, `conntrack-tools=1.4.9-r0` | NAT routers of the hole-punching test and their NAT table in diagnostics |
+| same | `openssl=3.5.9-r1` | the throw-away relay certificate |
+| same | `busybox-extras=1.37.0-r31`, `tcpdump=4.99.6-r1` | httpd for the web target; UDP capture with `--capture` |
+| same | `miniupnpd-nftables=2.3.10-r0` (community) | the PCP/NAT-PMP router of the port-mapping scenario |
+| `deploy/Dockerfile.netem` | `iproute2-tc=7.0.0-r0` | `tc netem` for `scripts/load-soak.sh --chaos delay` (was an unpinned `apt-get` on Ubuntu until 2026-11-21) |
+
 RPM-based images (Red Hat UBI, Fedora, Rocky) have no public dated archive like the two snapshot
 services, so this script does not apply to them. There, each package is pinned on its own with its
 full name-version-release (`microdnf install -y --nodocs curl-7.76.1-29.el9`), and OS security

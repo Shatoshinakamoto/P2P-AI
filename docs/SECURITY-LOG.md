@@ -7,6 +7,51 @@
 - **Why it is secure now:** signed, short-lived, replay-checked sign-ups (NIST SC-8, SC-12); encrypted, verified transport (NIST SC-8, SP 800-52r2); least functionality (NIST CM-7, CIS Docker 4.1, 4.3, 5.3, 5.12, 5.25); fail closed on bad input (NIST CM-6, SI-10).
 - **Verification:** `stunscmds_test.go` (format and signature, refusals, unverified TLS refused, redirect not followed, injected answer reduced to `unknown`, retry loop), the Compose hardening check (14/14), and the P2P-AI-Private master runs against the real registry: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md).
 
+## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494
+- **Severity:** not scored; test-only images, never shipped, KEV no
+- **Affected:** `deploy/Dockerfile.punch-test`, `deploy/Dockerfile.netem`, `scripts/check-dockerfile-pins.py`
+- **What changed:** both test images install exact Alpine 3.24 package versions from a digest-pinned base; netem moved from an unpinned Ubuntu `apt-get` to Alpine `iproute2-tc=7.0.0-r0`. The pin check no longer reads `HistoryTest/`, which holds archived inputs that are never built.
+- **Why it is secure now:** every Dockerfile the repository builds is pinned again (SLSA, NIST SP 800-218 PS.3, NIST CM-2, CIS Docker 4.2/4.7); a replaced Alpine package makes the build fail instead of silently floating. Package versions were read from the Alpine v3.24 APKINDEX on 2026-11-21; the miniupnpd advisory check from 2026-11-17 (`docs/features/reach-portmap.md`) still applies to 2.3.10-r0.
+- **Verification:** pin check 0 violations and 12 unit tests passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)); both images built on the PC ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
+## 2026-11-21 — Notices script: the app's own stand-in packages are project code
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22 kept closed)
+- **Severity:** none; tooling only
+- **Affected:** `scripts/third_party_notices.py`
+- **What changed:** lockfile keys outside `node_modules/` that are plain relative folders inside the app (the IDE's `app/stubs/jschardet`) are skipped as project code. This lets the IDE replace the LGPL-2.1+ `jschardet` with a stand-in instead of shipping it or widening the licence allow-list.
+- **Why it is secure now:** only keys without `..`, a leading `/` or a `node_modules` segment, whose resolved path stays inside the app folder, are skipped; every other key still meets the package-name allow-list and fails with exit 2 (CWE-22). The allow-list itself is unchanged.
+- **Verification:** `python3 -m pytest -q scripts/test_third_party_notices.py` (5 passed), `scripts/test_release_app.py` (15 passed); `HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7`.
+
+## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design
+- **Severity:** n/a (new audit lines)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`; the five nodes' `joblog` files and their event and `run_inference` paths
+- **What changed:** the gateway sends its own request id inside the signed `run_inference` command; every node logs one line when it accepts a job and one per terminal event, so a request can be followed from the client through the gateway's access log to the node (NIST AU-3, AU-12; MASTER-TODO "request attribution").
+- **Why it is secure now:** the gateway sends only its own generated id, never the client's header (CWE-113). Nodes keep the id only when it matches `^[A-Za-z0-9._:-](1, 64)$` (checked without a regex engine in Rust and C++), and clean and cut the job id and error code, so a forged newline cannot start a fake log line (CWE-117). Lines hold ids and codes only, never prompts, answers, files, arguments, keys or tokens (CWE-532). C++ prints the line with `"%s"`, never as a format string (CWE-134). The same vectors drive all five nodes.
+- **Verification:** gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md), Python [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+
+## 2026-11-21 — File history of project copies in the Python node
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/file_history.py`, `toolhost.py` (`run_workspace_tool`), `workspace.py` (materialize, drop, prune), `node.py` (status server)
+- **What changed:** the Python node records what write tools and copy refreshes changed in each project copy and serves it on `GET /changes`. Contents are read only to count lines (text files up to 1 MiB without NUL bytes) and never stored. Files are opened with `O_NOFOLLOW` after `lstat` and checked to be the same file; the history file is created 0600, never written through a link, cut to its newest half past 1 MiB, read back from at most 2 MiB, and removed with its copy. The `workspace` query value must match the copy id pattern before any file is opened. Paths are cleaned of control and format characters and cut to 512 characters.
+- **Why it is secure now:** least data (NIST SI-12, AC-6; CWE-200), path and link safety (CWE-22, CWE-59, CWE-367), log-injection safe output (CWE-117, ASVS V7.3), bounded storage and reads (CWE-400), owner-only file (CWE-732). The status server stays loopback only. Writing the history never fails the work it records (availability over completeness for an operator view).
+- **Verification:** [Python run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) (1056 passed, includes link, bound and id refusal tests and the real toolkit end to end), [Go run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) (shared vectors).
+
+## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/activity.py`, `TypeScript/src/activity.ts`, `Rust/src/activity.rs`, `CPP/src/activity.cpp` and each node's status server
+- **What changed:** each node records the commands it gets in a bounded ring and serves them on `GET /activity` on the loopback status server. Entries keep an allow-listed set of metadata (command type, workspace id, tool name and its `path` argument, model name, outcome, error code, time, ms) and never prompts, file contents, keys or other arguments. Every string has control and format characters removed and is cut by code points. Envelopes that fail verification are recorded only as `unverified` with the wire code, and never take a waiting slot. Writes to the status server answer 405.
+- **Why it is secure now:** least data (NIST AC-6, SI-12; CWE-200, CWE-532), log-injection safe output (CWE-117, ASVS V7.3), bounded memory (CWE-400, CWE-770), untrusted fields from unverified envelopes not stored (CWE-345). The status server stays loopback only (start refuses a non-loopback address). The same shared vectors drive all five languages, so no node keeps more than the others.
+- **Verification:** Python [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
+
 ## 2026-11-21 — Go node shares status reads; auto-load does not act on a failed read; guard logs refusal reasons
 - **Type:** hardening (availability)
 - **CVE / CWE / advisory:** none. CWE-770 (requests multiplied against a shared, rate-limited backend), CWE-117 (the new log text is fixed strings only); NIST SC-5, AU-3.
@@ -60,6 +105,7 @@
 - **What changed:** the source copy and Cargo's `target/` live in a fresh, randomly named Docker volume (CSPRNG name, removed in a `finally` block); downloaded crates live in the named volume `p2p-ai-tauri-cargo`. The only host bind mount is a temporary folder with the source tarball and the output packages. The container hardening is unchanged: UID 10001, `--cap-drop ALL`, `no-new-privileges`, pids and memory limits.
 - **Why it is secure now:** no build tree or `target/` survives between builds (NIST SC-4, SLSA build isolation); the container still cannot write anywhere on the host except the per-build output folder (CIS Docker 5.3, 5.25). Crates from the cache are checked against `Cargo.lock` checksums on every build (CWE-494).
 - **Verification:** [HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7](../HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7/RUN.md): 15 unit tests passed (docker and git mocked); [HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1](../HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1/RUN.md): 60 passed with the Go cache change. A real Linux build on the PC is still to run. gitleaks is not installed in the cloud machine, so the run folder was not scanned there.
+
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags
@@ -68,6 +114,7 @@
 - **What changed:** nothing yet. The tags are annotated but not GPG/SSH-signed because the release PC has no git signing key; integrity of the shipped files rests on the cosign-signed `SHA256SUMS`. The Linux .deb/.rpm link the target system's WebKitGTK, which the user's distribution patches, so the builder's copies are not shipped.
 - **Why it is acceptable for now:** build-only image with no network service, non-root, `--cap-drop ALL`; release files are verified before upload. Follow-ups: add an upgrade layer or move the builder to Debian 13, re-scan; set up a git signing key and sign future tags (SSDF PS.2, NIST CM-3).
 - **Verification:** [build and sign run](../HistoryTest/runs/2026-11-18_011537Z_installers_14b630b/RUN.md), [upload run](../HistoryTest/runs/2026-11-18_041200Z_installers_14b630b/RUN.md).
+
 ## 2026-11-18 — Python node: an unreachable Ollama is no longer hidden by the status cache on Windows
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely); toolkit pins NIST SI-7, CWE-494
@@ -221,6 +268,7 @@
   - A hub you join can sign people in at your gateway through the home it announces, as any trusted home can, so join only hubs you trust.
 - **Why it is secure now:** deny by default (NIST CM-7, AC-3), signed distribution of trust anchors (SC-13, CWE-345), least privilege for the new key (AC-6), and timely account disablement (AC-2(3)). These are implemented controls, not a compliance assessment.
 - **Verification:** [full module pass](../HistoryTest/runs/2026-11-17_125700Z_gateway_d17b0e0/RUN.md), [hub e2e 13 of 13](../HistoryTest/runs/2026-11-17_125905Z_accounts_d17b0e0/RUN.md), [A2a e2e 14 of 14](../HistoryTest/runs/2026-11-17_125924Z_accounts_d17b0e0/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_125927Z_accounts_d17b0e0/RUN.md), [vet and govulncheck clean](../HistoryTest/runs/2026-11-17_125936Z_gateway_d17b0e0/RUN.md). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+
 ## 2026-11-17 — Sharded runtime stages on a GPU, fail closed
 - **Type:** hardening (new compute path with its controls)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-117, CWE-400, CWE-617, CWE-636, CWE-770; NIST SC-6, SI-10.
@@ -322,6 +370,7 @@
 - **Accepted risk:** until A2b there is no push revocation: a disabled account keeps working at gateways for at most the 5-minute token life. The operator can delete the `acct u_…` key at once.
 - **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7); signed, audience-bound, short-lived tokens (RFC 9068, NIST IA-5, SC-13); a patched toolchain (NIST SI-2). Implemented controls, not a compliance assessment.
 - **Verification:** [full module, first run failed 2 schema tests](../HistoryTest/runs/2026-11-17_091233Z_gateway_7435590/RUN.md), [full module pass](../HistoryTest/runs/2026-11-17_091524Z_gateway_babbfc1/RUN.md), [e2e 14 of 14](../HistoryTest/runs/2026-11-17_091705Z_accounts_babbfc1/RUN.md), [smoke 25 of 25](../HistoryTest/runs/2026-11-17_091714Z_accounts_babbfc1/RUN.md), [govulncheck clean](../HistoryTest/runs/2026-11-17_091716Z_gateway_babbfc1/RUN.md).
+
 ## 2026-11-17 — Python node workspace tools: pinned toolkit under Node's permission model (tools_v1)
 - **Type:** hardening (new capability, off by default, with its controls)
 - **CVE / CWE / advisory:** none. CWE-22, CWE-41, CWE-59, CWE-94, CWE-117, CWE-209, CWE-362, CWE-400, CWE-426, CWE-494, CWE-526, CWE-532, CWE-732; NIST AC-3, AC-6, CM-7, SC-7, SI-7; OWASP LLM01.
@@ -330,6 +379,7 @@
 - **What changed:** with `mcp_host.enabled` and `workspace_root`, the node runs the Go node's fs-workspace toolkit as a Node.js 22.13+ child and answers signed `workspace_tool` commands.
 - **Why it is secure now:** off by default (CM-7); absolute `node_path`, never a PATH lookup (CWE-426); every toolkit file checked against a pinned SHA-256 and the checked bytes written into a fresh 0700 folder as 0400 files, plus the pinned manifest digest (SI-7, CWE-494, CWE-732); Node's permission model limits reads to the toolkit and the copies folder and writes to the copies folder, with no child processes, workers, add-ons, code from strings or `__proto__` (AC-6, CWE-94); an empty network namespace on Linux (SC-7); a fixed minimal environment (CWE-526); the node checks tools, read-only rule, snapshot scope, paths, sizes, deadline and the copy's lock before a call (CWE-22, CWE-59, CWE-362, CWE-400); bounded messages, refused child requests, sanitized and rate-limited stderr (CWE-117, CWE-400); results marked untrusted (LLM01). Accepted risk, as on the Go node: the toolkit runs as the node's user, and without a namespace (non-Linux, or containers that forbid it) only the toolkit's own code keeps it off the network.
 - **Verification:** `tests/test_toolhost.py` and the whole suite ([run](../HistoryTest/runs/2026-11-17_091310Z_node-python_5bb4573/RUN.md)); real Go gateway with tools ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)); bandit and semgrep ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)). gitleaks is not installed in the cloud session; only the recorder's built-in scan ran.
+
 ## 2026-11-17 — Desktop Connectivity page (ADR-026 phase 5)
 - **Type:** hardening (new read-only feature with its controls)
 - **CVE / CWE / advisory:** none fixed. CWE-20, CWE-79, CWE-88, CWE-117, CWE-250, CWE-359, CWE-400, CWE-532; NIST AC-6, AC-21, CM-7.
