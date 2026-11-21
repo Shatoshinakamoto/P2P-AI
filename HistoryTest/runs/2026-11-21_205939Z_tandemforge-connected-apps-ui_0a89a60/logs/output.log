@@ -1,0 +1,11 @@
+ok   no app connected at first
+ok   v1 refused without a code
+ok   pairing code shown once, starts with tfa_
+ok   the app is listed
+ok   the code opens /v1/models (200)
+ok   the listing never carries the code or its digest
+ok   disconnect revokes the code at once
+ok   page had no script errors
+ok   WCAG A/AA scan of Connected apps with a code shown, dark: 0 problems
+ok   WCAG A/AA scan of Connected apps with a code shown, light: 0 problems
+10/10 passed

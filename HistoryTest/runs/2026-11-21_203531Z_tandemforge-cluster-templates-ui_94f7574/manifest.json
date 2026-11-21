@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "daa5e16df155ea139760c811201e32fe707a4f74524e5570819f1379cc8ae2c1",
+   "size": 2356
+  },
+  "artifacts/templates-ui.mjs": {
+   "sha256": "10d37326ab05fdbb346e20b0f8395ddbc02400fb0f8942829745d2724db35c1c",
+   "size": 3823
+  },
+  "command.txt": {
+   "sha256": "d4c87d7aff1bd38f6f55379e014462d9e1cdcf67e953baa9bdf3e2af7e4b6631",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "92f5d3447be1dabee17a58610a36eb465f1134bfb7fc2ec550d44119c1f90ee7",
+   "size": 221
+  },
+  "logs/output.log": {
+   "sha256": "fa2f27822620e9a047945799ccb069308f59ef481463f262b18e5c07d9c7195c",
+   "size": 586
+  },
+  "projects/output/designer-canvas-after.png": {
+   "sha256": "affc4bc95e1ef88db236ac086ab5cb60e82307ae9686b372c0d4b6d486186a6c",
+   "size": 203253
+  },
+  "projects/output/designer-canvas-light.png": {
+   "sha256": "5275d0f78fbaed90a0c1d100bf7e97d0e52c1fbd2d883057045d29802fad60a1",
+   "size": 208804
+  },
+  "projects/output/designer-canvas.png": {
+   "sha256": "35ec3232c6c091f4a9d7ec7e945ed690b700e8f87286f86188d6b45b65e0cd0c",
+   "size": 191049
+  },
+  "projects/output/designer-form-error.png": {
+   "sha256": "5c442b375af33367594c14748b4705cc50ca28afa8b79a882fc21e45a346c627",
+   "size": 183803
+  },
+  "projects/output/designer-form-saved.png": {
+   "sha256": "bcffe3ecda5ebdf5f6d713c94b635a9f8943446fbb07f048ddf99f2353359c05",
+   "size": 180049
+  },
+  "projects/output/dry-run.png": {
+   "sha256": "c341c2bf5a09363b96c0fba5573798231a73fe8e55a4905bf1b93c22f35840b5",
+   "size": 227676
+  },
+  "projects/output/start-from.png": {
+   "sha256": "5ab710d28c96294bd9aa99b77fb0b2653bae434271e7157b5a5fec615f00837c",
+   "size": 185549
+  },
+  "results/summary.txt": {
+   "sha256": "b4c0d4338007a82eafa39bd81cf2a900ddad2242789ba5c89ae1595a7622b1e2",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f4f5b1274249497737b908e9fc1fdd07b0ec7e0f20a721eff424767c43c4d31",
+  "run_id": "2026-11-21_203509Z_tandemforge-cluster-designer-ui_94f7574"
+ },
+ "run": {
+  "area": "tandemforge-cluster-templates-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "94f7574",
+  "count_unit": "",
+  "date_utc": "2026-11-21T20:35:31Z",
+  "dirty": false,
+  "duration_s": 14.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_203531Z_tandemforge-cluster-templates-ui_94f7574",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge R1c templates and saved versions click-through and WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

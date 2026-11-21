@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+su tfcheck -s /bin/bash -c HOME=/home/[REDACTED:username] PATH=/opt/node22/bin:/usr/local/bin:/usr/bin:/bin /tmp/tfvenv-u/bin/python -B -m pytest -v -p no:cacheprovider tests/test_check_sandbox.py tests/test_hostrun_runner.py tests/test_hostrun_sessions.py tests/test_hostrun_policy.py tests/test_hostrun_macos.py tests/test_autopilot_checks.py tests/test_check_trial.py tests/test_mission_runner.py

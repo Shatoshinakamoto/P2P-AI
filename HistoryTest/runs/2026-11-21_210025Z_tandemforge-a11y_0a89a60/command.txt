@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+node scripts/a11y.mjs

@@ -1,0 +1,9 @@
+ok   five steps in order (1. Planner planner > 2. Coder coder > 3. Reviewer reviewer > 4. Checks checks > 5. Approval gate gate)
+ok   checks step names the sample command
+ok   role steps explain the model choice
+ok   says nothing was called or written
+ok   dry run disabled while the design has errors
+ok   page had no script errors
+ok   WCAG A/AA scan of the designer with the dry run open, dark: 0 problems
+ok   WCAG A/AA scan of the designer with the dry run open, light: 0 problems
+8/8 passed

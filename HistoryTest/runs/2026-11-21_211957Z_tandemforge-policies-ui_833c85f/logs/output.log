@@ -1,0 +1,13 @@
+ok   three built-in tiers listed
+ok   built-in tiers can't be changed or removed
+ok   copy opens the form with the tier's rules
+ok   the new tier is saved with the copied rules, minus the one unticked
+ok   cluster rules saved (cap 5, two protected paths typed line by line)
+ok   rules in effect combine tier and cluster (cap 5 from the cluster, review from the tier)
+ok   a mission breaking the rules is refused with reasons (409, 4 reasons)
+ok   page had no script errors
+ok   WCAG A/AA scan of the rules panel with the tier form open, dark: 0 problems
+ok   WCAG A/AA scan of project settings with the tier, dark: 0 problems
+ok   WCAG A/AA scan of the rules panel with the tier form open, light: 0 problems
+ok   WCAG A/AA scan of project settings with the tier, light: 0 problems
+12 passed, 0 failed

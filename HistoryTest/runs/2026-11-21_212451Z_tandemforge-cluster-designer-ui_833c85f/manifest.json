@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eef7b709019f3aa1a1942d234a170b792a6b2f207f02f21766e103e43191906f",
+   "size": 1675
+  },
+  "artifacts/designer-ui.mjs": {
+   "sha256": "2c3a44551018af89269b08ad66d3e845163bf2e152c0c0312820a7c7cf2e7eb9",
+   "size": 6582
+  },
+  "command.txt": {
+   "sha256": "3d3250722bddd3df0c41e22ac50cec0012959378e7950dccbdfcafd1d7787574",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "1948fc2118fac946ec994283bb122e7a68716edd5958f5b174d281a96b224b5f",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "0968ab38452ecc1e8333fca919a364ffc3aaf91ac62f47a881779ab6403517b6",
+   "size": 890
+  },
+  "results/summary.txt": {
+   "sha256": "753104f79f2d428ed21f4623a8a9e983a08b7f6472cb56f888f949d48346f80f",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e517ce9771be801705b74fecd81dd62a005cc51f5c9ea86b9fbf72481f891f4a",
+  "run_id": "2026-11-21_212229Z_tandemforge-python_833c85f"
+ },
+ "run": {
+  "area": "tandemforge-cluster-designer-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "833c85f",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:24:51Z",
+  "dirty": false,
+  "duration_s": 22.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_212451Z_tandemforge-cluster-designer-ui_833c85f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge cluster designer click-through after R1 policies (re-run on a fresh backend)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
