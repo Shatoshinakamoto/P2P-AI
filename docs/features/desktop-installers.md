@@ -49,8 +49,15 @@ flowchart LR
   notices file is committed next to `tauri.conf.json` and bundled into the app as a resource, with `LICENSE`
   and `NOTICE` (`bundle.resources`, [configuration](../configuration/desktop-app.md)).
 * Linux builds never use the working tree: the script makes a `git archive` of the release commit, unpacks it
-  into a temporary folder, and builds there as UID 10001 in
-  [`deploy/Dockerfile.build.tauri-linux`](../../deploy/Dockerfile.build.tauri-linux).
+  into a fresh Docker volume, and builds there as UID 10001 in
+  [`deploy/Dockerfile.build.tauri-linux`](../../deploy/Dockerfile.build.tauri-linux). The source, Cargo's
+  `target/` and the crate cache (volume `p2p-ai-tauri-cargo`) all stay on the Docker host's Linux filesystem;
+  only the source tarball goes in and the finished packages come out through a small host folder. On Windows,
+  Docker Desktop runs containers in a WSL 2 VM, and cargo working on a bind-mounted Windows folder is very slow
+  across that file boundary (WSL shows a "Performance Tip" about cargo on your Windows drives;
+  [Microsoft's note](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems)).
+  Until 2026-11-21 the build tree and cache were bind-mounted from the host, which caused that warning on the
+  release PC.
 * Installer names are fixed patterns without spaces (`p2p-ai-ide-v0.1.0-windows-x64-setup.exe`), so they pass
   `release.py`'s `SHA256SUMS` name check.
 * `sign` and `verify` reuse [`release.py`](../commands/release.md) (`sign --dir`, `verify --dir`), so the app
@@ -135,6 +142,8 @@ No new library dependency. The licence results are in [files/licence-review.md](
 | `licence policy failures` | A new dependency has a licence outside the allow-list: replace it, or review it and extend the policy with a SECURITY-LOG entry |
 | `--platform windows must run on Windows` | Build the Linux packages with `--platform linux` instead, or run on the Windows PC |
 | MSI build fails on a release candidate | Expected: WiX needs a numeric version, so `-rc.N` versions ship the NSIS installer only |
+| WSL "Performance Tip: Using an I/O intensive operation like cargo on your Windows drives" during a Linux build | Fixed 2026-11-21: update to a `release_app.py` from that date or later. If it still shows, check that `--cache-dir` is not set to a Windows folder (leave it unset to use the Docker volume) |
+| Linux build: `Permission denied` under `/home/builder/.cargo` | The `p2p-ai-tauri-cargo` volume was made by an older builder image. Remove it once (`docker volume rm p2p-ai-tauri-cargo`); the next build recreates it owned by UID 10001 |
 | `gh release upload` says an asset exists | The draft already has that file; delete it in the draft on GitHub if you really mean to replace it |
 
 ## 8. Test evidence
