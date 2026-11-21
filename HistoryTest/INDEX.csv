@@ -1244,3 +1244,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"
 2026-11-21_175543Z_e2e-tiers_b40fcbf,2026-11-21T17:55:43Z,e2e-tiers,b40fcbf,,cloud container,pass,,,,"Tier routing e2e + web live Playwright suite, Go node port, real Ollama"
 2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
+2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix

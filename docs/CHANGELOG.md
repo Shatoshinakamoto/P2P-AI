@@ -1,3 +1,11 @@
+## 2026-11-21 - C++ node tests: crash on Windows fixed
+
+### Fixed
+- `P2P-AI-Nodes/CPP/tests/unit.cpp`: `vectors()` returns a reference to one parsed copy, as `tests/selftrain.cpp` does. The new activity and job-log vector tests looped over a subobject of a returned copy, which was already destroyed; Linux survived it, the Windows (MinGW) build crashed in `activity_limit_vectors` (found by the PC run of PR 610).
+
+### Tests
+- Windows PC, 146 passed [run](../HistoryTest/runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md); cloud, 171 passed [run](../HistoryTest/runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md).
+
 ## 2026-11-21 - Tier routing end-to-end check on the Go node port
 
 ### Added

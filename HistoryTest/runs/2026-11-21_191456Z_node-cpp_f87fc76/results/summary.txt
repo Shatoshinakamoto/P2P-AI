@@ -1,0 +1,11 @@
+id: 2026-11-21_191456Z_node-cpp_f87fc76
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 46.4
+commit: f87fc764cc11ced305301c629e640b946cb270e4
+machine: cloud
