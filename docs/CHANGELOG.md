@@ -1,3 +1,11 @@
+## 2026-11-21 - Notices script treats the app's own stand-in packages as project code
+
+### Changed
+- `scripts/third_party_notices.py`: a `file:` folder inside the app (a lockfile key outside `node_modules/`) is the project's own code and is not listed as a third-party package; before, it stopped the script with "unexpected package path". The IDE needs this for `app/stubs/jschardet`, a stand-in that keeps the LGPL-2.1+ `jschardet` (an unused dependency of the new editor services) out of the installers ([commands/third-party-notices.md](commands/third-party-notices.md)).
+
+### Tests
+- New `scripts/test_third_party_notices.py`: the stand-in is skipped, keys with `..` or absolute paths still fail, dev-only packages stay out; with `scripts/test_release_app.py`, 20 passed ([run](../HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7/RUN.md)).
+
 ## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
 
 ### Added

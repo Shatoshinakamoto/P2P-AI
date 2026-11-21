@@ -1,3 +1,12 @@
+## 2026-11-21 — Notices script: the app's own stand-in packages are project code
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22 kept closed)
+- **Severity:** none; tooling only
+- **Affected:** `scripts/third_party_notices.py`
+- **What changed:** lockfile keys outside `node_modules/` that are plain relative folders inside the app (the IDE's `app/stubs/jschardet`) are skipped as project code. This lets the IDE replace the LGPL-2.1+ `jschardet` with a stand-in instead of shipping it or widening the licence allow-list.
+- **Why it is secure now:** only keys without `..`, a leading `/` or a `node_modules` segment, whose resolved path stays inside the app folder, are skipped; every other key still meets the package-name allow-list and fails with exit 2 (CWE-22). The allow-list itself is unchanged.
+- **Verification:** `python3 -m pytest -q scripts/test_third_party_notices.py` (5 passed), `scripts/test_release_app.py` (15 passed); `HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7`.
+
 ## 2026-11-21 — Go gateway: client address from trusted proxies only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-348 (use of less trusted source), CWE-290, CWE-20, CWE-400
