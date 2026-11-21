@@ -1,3 +1,11 @@
+## 2026-11-21 - Tier routing end-to-end check on the Go node port
+
+### Added
+- [scripts/tier_routing_e2e.py](../scripts/tier_routing_e2e.py) ([commands/tier-routing-e2e.md](commands/tier-routing-e2e.md)): the port of the removed `e2e_tiers.py`. The real Go gateway, three Go nodes on the node port claiming edge, mid and apex hardware, one HTTP node of kind `distributed`, and one real Ollama behind metadata-only audit proxies. Checks climb, tiered (notes stages on edge and mid from a compressed copy, apex synthesis with the full conversation and the original question), the distributed cluster and usage metering, with evidence from `/v1/jobs/{id}` and each node's `/activity` list.
+
+### Tests
+- Cloud, Ollama 0.12.6 on CPU, granite4:3b: 20 passed, 0 failed, 1 skipped (node-port commands are not gzip-compressed, so the byte counters are equal) [run](../HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md).
+
 ## 2026-11-21 - Request attribution: one id from the client to the node
 
 ### Added

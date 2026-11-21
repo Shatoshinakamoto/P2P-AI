@@ -1232,3 +1232,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_170343Z_node-rust_ed416b1,2026-11-21T17:03:43Z,node-rust,ed416b1,,cloud container,pass,,,,Rust node full suite with job log lines
 2026-11-21_170402Z_node-cpp_ed416b1,2026-11-21T17:04:02Z,node-cpp,ed416b1,,cloud container,pass,,,,C++ node full suite with job log lines
 2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)
+2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"

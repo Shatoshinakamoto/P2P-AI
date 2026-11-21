@@ -1,0 +1,11 @@
+id: 2026-11-21_173741Z_e2e-tiers_14344f0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 271.1
+commit: 14344f096b6b2cf8e8e699599503be086408fee3
+machine: cloud
