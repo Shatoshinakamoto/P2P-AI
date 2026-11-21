@@ -398,7 +398,7 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sendErr(w, r, newErr(500, "internal error", "internal"))
 		}
 	}()
-	ip := clientIP(r)
+	ip := a.g.clientIP(r)
 	if l := a.g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
 		e.retry = l
@@ -1087,6 +1087,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	// SECURITY: strict boolean, anything else (missing, string, number) means "does not serve" (CWE-20).
 	n.ServesPublic, _ = caps["serve_public_network"].(bool)
+	n.ServesMaster, _ = caps["serve_master"].(bool)
 	n.JobLimit, n.RatePerMin = jobLimitsOf(caps["limits"])
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
@@ -1243,8 +1244,10 @@ func (a *nodeAttach) dispatch(ctx context.Context, n *Node, body Map) (*http.Res
 // SECURITY: fail closed twice (CWE-636): the gateway never sends it to a node that did not report
 // serve_public_network, and a node that did not opt in refuses it locally.
 func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, origin string) (*http.Response, error) {
-	if origin == originPublicNetwork && !n.ServesPublic {
-		return errResponse(503, "node does not serve the public network"), nil
+	if !nodeServesOrigin(n, origin) {
+		// SECURITY: public_network needs serve_public_network, master needs serve_master (ADR-032), anything else
+		// unknown is refused (CWE-636).
+		return errResponse(503, "node does not serve this origin"), nil
 	}
 	model, _ := body["model"].(string)
 	msgs, _ := body["messages"].([]any)
@@ -1291,8 +1294,8 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		}
 	}
 	runOrigin := "public"
-	if origin == originPublicNetwork {
-		runOrigin = originPublicNetwork
+	if origin == originPublicNetwork || origin == originMaster {
+		runOrigin = origin
 	}
 	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": runOrigin, "options": runOpts}
 	// "format" (NODE-SPEC section 4) is set only by the gateway itself; nodes that do not know it ignore it.

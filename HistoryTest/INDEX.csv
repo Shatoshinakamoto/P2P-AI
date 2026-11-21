@@ -1220,8 +1220,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_011600Z_node-python_14b630b,2026-11-18T01:16:00Z,node-python,14b630b,claude/project-thread-jm1j5r,cloud container,pass,,,,Node Python tests after the Windows fixes
 2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE
 2026-11-21_121135Z_release-app_15441e7,2026-11-21T12:11:35Z,release-app,15441e7,claude/project-thread-0fo2r5,cloud container,pass,,,,release_app.py unit tests: Linux build keeps cargo in Docker volumes
+2026-11-21_121500Z_stun_e2b05f6,2026-11-21T12:15:00Z,stun,e2b05f6,,cloud container,pass,29,0,0,ADR-032 phase 1: setup STUN servers and Use TandemForge template
 2026-11-21_150252Z_load_29eced7,2026-11-21T15:02:52Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)"
 2026-11-21_151017Z_load_29eced7,2026-11-21T15:10:17Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)"
+2026-11-21_151330Z_master_9ef70b0,2026-11-21T15:13:30Z,master,9ef70b0,604,cloud container,pass,1956,0,12,"ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop"
 2026-11-21_152043Z_node-go_9a1fd95,2026-11-21T15:20:43Z,node-go,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests after the cold-read bound
 2026-11-21_152203Z_node-python_9a1fd95,2026-11-21T15:22:03Z,node-python,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Python node unit tests after the cold-read bound
 2026-11-21_152521Z_busy-heartbeat_9a1fd95,2026-11-21T15:25:21Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: python nodes
@@ -1237,6 +1239,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_160014Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:14Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): go nodes
 2026-11-21_160043Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:43Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): python nodes
 2026-11-21_160341Z_busy-heartbeat_e2a46c4,2026-11-21T16:03:41Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,"Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads"
+2026-11-21_161120Z_gateway_119c002,2026-11-21T16:11:20Z,gateway,119c002,604,cloud container,pass,5,0,0,Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)
 2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
 2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
 2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test

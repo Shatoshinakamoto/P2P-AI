@@ -296,7 +296,7 @@ func (n *Node) Capabilities() map[string]any {
 		devices = append(devices, map[string]any{"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""})
 	}
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
-		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
+		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "serve_master": n.Cfg.ServeMaster, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
 		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps(),
 		// NODE-SPEC 7: the node's own job limits, so a gateway sends no more work than it would accept.
@@ -444,7 +444,8 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	// false). One gate for every command type, before any handler, so no path can forget it. The gateway
 	// filters too; this is the node's own enforcement and stays even if the gateway mislabels or ignores the
 	// setting (CWE-636, NIST AC-6). Health checks and cancels carry no user data and stay allowed.
-	if typ := str(cmd, "type"); str(sub(cmd, typ), "origin") == OriginPublicNetwork && !n.Cfg.ServePublicNetwork &&
+	// ADR-032: the same gate for the master gateway's origin "master" and serve_master (default true, opt-out).
+	if typ := str(cmd, "type"); n.originRefused(str(sub(cmd, typ), "origin")) &&
 		typ != "health_check" && typ != "cancel_job" && typ != "cancel_run" {
 		if typ == "run_inference" {
 			n.Exec.count("jobs_rejected")

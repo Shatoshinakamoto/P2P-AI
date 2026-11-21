@@ -161,11 +161,12 @@ func runnerAccepted(c *Config, s *sandboxCaps) bool {
 }
 
 // hostCodeAllowed reports whether code with this signed origin may go to p's runner: code from
-// the public network (origin public_network) reaches a host runner only with
+// the public network (origin public_network) or the master gateway (origin master, ADR-032 M2: isolation is never
+// bypassed) reaches a host runner only with
 // GATEWAY_PUBLIC_HOST_CODE. Every peer choice for code calls it next to peerServesOrigin.
 // SECURITY: NIST AC-4; a container runner is not affected. Caller holds a.mu.
 func hostCodeAllowed(c *Config, p *attachedPeer, origin string) bool {
-	return p.sandbox == nil || p.sandbox.Isolation == isoContainer || origin != originPublicNetwork || c.PublicHostCode
+	return p.sandbox == nil || p.sandbox.Isolation == isoContainer || !strangerOrigin(origin) || c.PublicHostCode
 }
 
 // parseSandboxCaps validates a node's "sandbox" capabilities record.

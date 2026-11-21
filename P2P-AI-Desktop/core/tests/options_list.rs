@@ -422,3 +422,106 @@ fn broken_lists_fail_closed() {
     ));
     let _ = BTreeMap::<String, Value>::new();
 }
+
+/// ADR-032 phase 1: the STUN servers option and its "Use TandemForge template" preset.
+#[test]
+fn stun_servers_preset_and_refusals() {
+    let c = catalog();
+    let o = c.get("stun-servers").expect("stun-servers option");
+    assert_eq!(o.kind, Kind::Text);
+    let tf = &o.presets[0];
+    assert_eq!(tf.label, "Use TandemForge template");
+    // The preset is a value the app sends like any typed one (it needs the same second confirmation: it opens UDP).
+    let r = confirmed(
+        req("both", &[("stun-servers", json!(tf.value.clone()))]),
+        &["stun-servers"],
+    );
+    assert_eq!(
+        build_args(&c, &r).unwrap(),
+        vec!["--role", "both", "--stun-servers", tf.value.as_str()]
+    );
+    // SECURITY: option smuggling, schemes, paths and shell characters are refused (CWE-20, CWE-88).
+    for bad in [
+        "--force",
+        "stun:stun.l.google.com:19302",
+        "stun.example.org",
+        "a.example.org:1;id",
+        "a.example.org:3478/x",
+        "a:1,b:2,c:3,d:4,e:5",
+    ] {
+        let r = confirmed(
+            req("both", &[("stun-servers", json!(bad))]),
+            &["stun-servers"],
+        );
+        assert!(build_args(&c, &r).is_err(), "{bad} accepted");
+    }
+}
+
+/// A preset whose value breaks the option's pattern, or with markup in its label, fails the whole list (fail closed).
+#[test]
+fn broken_presets_fail_closed() {
+    let v: Value = serde_json::from_str(&list_text()).unwrap();
+    let i = v["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|o| o["id"] == "stun-servers")
+        .unwrap();
+    let b = v["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|o| o["type"] == "bool")
+        .unwrap();
+    let mutate = |f: &dyn Fn(&mut Value)| {
+        let mut w = v.clone();
+        f(&mut w);
+        Catalog::from_json(&w.to_string())
+    };
+    for f in [
+        &(|w: &mut Value| {
+            w["options"][i]["presets"][0]["value"] = json!("stun.example.org:1;rm -rf /")
+        }) as &dyn Fn(&mut Value),
+        &|w: &mut Value| w["options"][i]["presets"][0]["value"] = json!("--force"),
+        &|w: &mut Value| w["options"][i]["presets"][0]["label"] = json!("<img src=x>"),
+        &|w: &mut Value| w["options"][b]["presets"] = json!([{"label": "On", "value": "1"}]),
+    ] {
+        assert!(matches!(mutate(f), Err(CatalogError::Invalid(_))));
+    }
+}
+
+/// ADR-032 phase 2: the master switch is on by default (opt-out), "off" becomes `--master off`, and its warning is
+/// checked like everything else in the list.
+#[test]
+fn master_switch_and_its_warning() {
+    let c = catalog();
+    let o = c.get("master").expect("master option");
+    assert_eq!(o.default, json!("on"));
+    assert_eq!(o.warns.len(), 1);
+    assert_eq!(o.warns[0].is, json!("off"));
+    for role in ["both", "node", "gateway"] {
+        assert_eq!(
+            build_args(&c, &req(role, &[("master", json!("off"))])).unwrap(),
+            vec!["--role", role, "--master", "off"]
+        );
+    }
+    assert!(build_args(&c, &req("both", &[("master", json!("maybe"))])).is_err());
+    let v: Value = serde_json::from_str(&list_text()).unwrap();
+    let i = v["options"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|o| o["id"] == "master")
+        .unwrap();
+    for bad in [
+        json!({"is": "maybe", "text": "x"}),
+        json!({"is": "off", "text": "<b>x</b>"}),
+    ] {
+        let mut w = v.clone();
+        w["options"][i]["warns"][0] = bad;
+        assert!(matches!(
+            Catalog::from_json(&w.to_string()),
+            Err(CatalogError::Invalid(_))
+        ));
+    }
+}

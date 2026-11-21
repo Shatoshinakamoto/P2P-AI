@@ -16,6 +16,33 @@
 - **Why it is secure now:** every status read is still bounded (CWE-400). The longer bound only applies while the node has nothing to advertise, so it cannot hold up a node that is serving. A dead backend still fails at once through the breaker. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
 - **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
 
+## 2026-11-21 — Go gateway: client address from trusted proxies only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-348 (use of less trusted source), CWE-290, CWE-20, CWE-400
+- **Severity:** not scored; new opt-in setting, KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/client_ip.go`, `config.go`, `server.go`, `federation_hub.go`, `node_attach.go`, `logging.go`, `admin_ui.go`
+- **What changed:** before, every request behind a tunnel shared the tunnel's address, so one client could use up the per-IP limit for everyone (and logs showed no client). Now the operator can list the proxies (`GATEWAY_TRUSTED_PROXIES`); only a connection from one of them may name the client, X-Forwarded-For is read right to left past trusted hops, and malformed, oversized or multi-valued headers fall back to the proxy address. `/0` is refused. The admin allow-list still checks the TCP peer.
+- **Why it is secure now:** deny by default (CWE-636), forwarded data believed only from named sources (OWASP ASVS V14, NIST SC-5 per-client limits), bounded parsing (CWE-400).
+- **Verification:** `client_ip_test.go` (spoofing from untrusted peers, rightmost-untrusted, ports, zones, too many entries, two values, strict settings); [run](../HistoryTest/runs/2026-11-21_161120Z_gateway_119c002/RUN.md), plus the live check behind the Compose master in P2P-AI-Private (spoofed CF-Connecting-IP from a non-tunnel address ignored).
+
+## 2026-11-21 — Master gateway opt-out and the `master` origin (ADR-032 phase 2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-636 (fail closed), CWE-862 (missing authorization), CWE-20, CWE-319, CWE-347
+- **Severity:** not scored; new feature, dormant until a master address ships, KEV no
+- **Affected:** Go gateway `master.go`, `config.go`, `node_attach.go`, `agent_runs_exec.go`, `runs.go`, `server.go`, `admin_ui.go`; the five nodes' config and command gate; `deploy/volunteer/setup.sh`, `compose.yml`, `compose.windows.yml`, `deploy/node-native-entrypoint.sh`, `options.json`; desktop core `options.rs`, `current.rs`, app `Setup.tsx`, `model.ts`
+- **What changed:** Work from the master gateway carries its own signed origin `master`. The gateway sends it only to nodes that reported `serve_master: true` (a node that reports nothing counts as false; an unknown origin is refused), and every node refuses it itself when the setting is false. `GATEWAY_MASTER=off` leaves every federation setting untouched, so nothing reaches the master. The master URL passes the fixed-hub checks (https, no user info) and its keys must be one or two 32-byte Ed25519 keys. "Unrestricted" (M2) lifts only the gateway's monthly token cap and trust floor; the node's sandbox, isolation, offered work types and the concurrency limit stay, and master code reaches a host runner only with `GATEWAY_PUBLIC_HOST_CODE`. The node entrypoint takes only `1` or `0`; the warning text is validated plain text.
+- **Why it is secure now:** deny by default per origin, enforced twice (NIST AC-3, AC-6), opt-out honoured completely (NIST CM-7), pinned signing keys (CWE-347, NIST SC-12), strict input checks (NIST SI-10). Accepted risk (M1, maintainer's choice): sharing is on by default; the setup page and setup.sh say what opting out costs.
+- **Verification:** [run](../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md): gateway tests that master work skips nodes without `serve_master`, that `off` leaves federation untouched and that master code is a stranger for host runners; refusal tests in all five nodes; setup/entrypoint refusal tests; ui-smoke 70/70.
+
+## 2026-11-21 — Setup STUN servers and option presets (ADR-032 phase 1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-88 (input reaching arguments), CWE-79 (preset labels), CWE-359 (STUN servers see the public address)
+- **Severity:** not scored; new opt-in setting, KEV no
+- **Affected:** `deploy/volunteer/setup.sh`, `options.json`, `compose.reach-gateway.yml`, `compose.remote-gateway.yml`, `scripts/volunteer_options.py`, `P2P-AI-Desktop/core/src/options.rs`, `connectivity.rs`, app `model.ts`, `Setup.tsx`, `Connectivity.tsx`
+- **What changed:** STUN servers are a new allow-listed `host:port` list (max 4, port 1-65535, never starting with `-`), checked identically by setup.sh (`stun_list_re`), the options checker, the Rust core and again by the agents. Presets may only fill a value that passes the option's own pattern; a bad preset fails the whole options list closed. The list is empty by default; choosing it (typed or with the TandemForge template) is an `opens` choice that needs a second confirmation, and the hint names who sees the address.
+- **Why it is secure now:** allow-list input validation at every boundary (NIST SI-10, ASVS V5.1), no public STUN server is asked without the person's choice (ADR-026 Q2, CWE-359), labels are plain text rendered as React text (CWE-79).
+- **Verification:** [run](../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) — option and setup refusal tests, Rust preset fail-closed tests, ui-smoke 68/68.
+
 ## 2026-11-21 — Linux installer build: build tree and crate cache in Docker volumes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (resource exhaustion through very slow cross-filesystem I/O on Windows hosts); per-build isolation NIST SC-4

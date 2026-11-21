@@ -155,6 +155,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 17:00:21 | node-cpp | `46e91a7` | pass | [C++ node suite with the widened instant-pickup timing test](runs/2026-11-21_170021Z_node-cpp_46e91a7/RUN.md) |
 | 2026-11-21 16:23:57 | tandemforge | `4aa08fd` | pass | [TandemForge Python suite before the roadmap audit](runs/2026-11-21_162357Z_tandemforge_4aa08fd/RUN.md) |
 | 2026-11-21 16:18:33 | docs | `390e707` | pass | [API route coverage, its unit tests and the docs bundle check after the status refresh](runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
+| 2026-11-21 16:11:20 | gateway | `119c002` | pass | [Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)](runs/2026-11-21_161120Z_gateway_119c002/RUN.md) |
 | 2026-11-21 16:03:41 | busy-heartbeat | `e2a46c4` | pass | [Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads](runs/2026-11-21_160341Z_busy-heartbeat_e2a46c4/RUN.md) |
 | 2026-11-21 16:00:43 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): python nodes](runs/2026-11-21_160043Z_busy-heartbeat_e2a46c4/RUN.md) |
 | 2026-11-21 16:00:14 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): go nodes](runs/2026-11-21_160014Z_busy-heartbeat_e2a46c4/RUN.md) |
@@ -170,8 +171,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 15:25:21 | busy-heartbeat | `9a1fd95` | pass | [Busy-model mock after the cold-read bound: python nodes](runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md) |
 | 2026-11-21 15:22:03 | node-python | `9a1fd95` | pass | [Python node unit tests after the cold-read bound](runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md) |
 | 2026-11-21 15:20:43 | node-go | `9a1fd95` | pass | [Go node unit tests after the cold-read bound](runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md) |
+| 2026-11-21 15:13:30 | master | `9ef70b0` | pass | [ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop](runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) |
 | 2026-11-21 15:10:17 | load | `29eced7` | fail | [PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_151017Z_load_29eced7/RUN.md) |
 | 2026-11-21 15:02:52 | load | `29eced7` | fail | [PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_150252Z_load_29eced7/RUN.md) |
+| 2026-11-21 12:15:00 | stun | `e2b05f6` | pass | [ADR-032 phase 1: setup STUN servers and Use TandemForge template](runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) |
 | 2026-11-21 12:11:35 | release-app | `15441e7` | pass | [release_app.py unit tests: Linux build keeps cargo in Docker volumes](runs/2026-11-21_121135Z_release-app_15441e7/RUN.md) |
 | 2026-11-18 04:12:00 | installers | `14b630b` | pass | [v0.1.0 draft upload of the desktop app and the IDE](runs/2026-11-18_041200Z_installers_14b630b/RUN.md) |
 | 2026-11-18 01:16:00 | node-python | `14b630b` | pass | [Node Python tests after the Windows fixes](runs/2026-11-18_011600Z_node-python_14b630b/RUN.md) |

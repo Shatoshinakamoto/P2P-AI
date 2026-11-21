@@ -99,6 +99,12 @@ func TestConfigSchemaMatchesConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// ADR-032: the GATEWAY_MASTER* settings are read in master.go (applyMaster, called from parseEnv).
+	masterSrc, err := os.ReadFile("master.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src = append(src, masterSrc...)
 	read := map[string]bool{}
 	for _, m := range regexp.MustCompile(`\b(?:g|num)\("([A-Z0-9_]+)"`).FindAllStringSubmatch(string(src), -1) {
 		read[m[1]] = true

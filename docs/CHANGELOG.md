@@ -29,6 +29,37 @@ Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qw
 - PC with this fix (96933140): Python nodes 110 of 110 answered, 0 errors, p95 4.8 s ([run](../HistoryTest/runs/2026-11-21_152828Z_load_9693314/RUN.md)). Go nodes 105 of 131, with 26 `502`s and an error rate of 0.031, so the run failed ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)). Both runs had no "did not heartbeat again" and no "closed its held heartbeat" line, so busy nodes stayed routed (on 2026-11-17: 9 of 103 and 2 of 50). The Go `502`s came from ollama-guard's rate limit, which refused chat calls with `429` while the Go nodes polled `/api/ps` heavily; Go auto-load failed for the same reason. That is an open follow-up, not fixed here.
 - Cloud: Go node suite passes ([run](../HistoryTest/runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md)); Python node suite 981 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md)); busy-model mock e2e 4 of 4 for Python ([run](../HistoryTest/runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md)) and for Go nodes ([run](../HistoryTest/runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md)).
 
+## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
+
+### Added
+- `GATEWAY_TRUSTED_PROXIES` and `GATEWAY_CLIENT_IP_HEADER` (`internal/gateway/client_ip.go`): behind a reverse proxy or a Cloudflare Tunnel (the master hub, ADR-032), the per-IP limits and logs use the client address the listed proxies forward instead of the proxy's own. Off by default. Also in the admin config wizard. Tests: [run](../HistoryTest/runs/2026-11-21_161120Z_gateway_119c002/RUN.md) (cloud, 0 failed).
+
+## 2026-11-21 - Master gateway sharing switch for gateways and nodes (ADR-032 accepted, phase 2)
+
+### Added
+- ADR-032 is accepted with the maintainer's chosen answers M1-M7 ([features/master-gateway-design.md](features/master-gateway-design.md)).
+- Go gateway `GATEWAY_MASTER` (`on` default, `off`), `GATEWAY_MASTER_URL` and `GATEWAY_MASTER_HUB_KEYS` (`internal/gateway/master.go`). With sharing on, a known master address, a member key file and no other hub, the gateway joins the master as an open federation member with no gateway token quota and nodes at trust `public` and up; the concurrency limit stays, so the owner's requests come first. The master address and key are empty until the master is live, so sharing is dormant and nothing is sent. The start-up log says which mode runs. The admin config wizard lists the three settings.
+- New signed command origin `master`. All five nodes (Go, Python, TypeScript, Rust, C++) have `serve_master` (bool, default `true`), report it in `capabilities` and refuse master work when it is `false`; the gateway sends master work only to nodes that reported `true`. Master code counts as a stranger's code for host runners, like public-network code.
+- `setup.sh --master on|off` writes `P2P_MASTER` (gateway) and `P2P_MASTER_NODE` (node, `P2P_NODE_SERVE_MASTER`); `off` prints what opting out costs. The volunteer compose gives the gateway a member key file in its data volume.
+- `options.json`: option `master` in the Connectivity group and a new `warns` key; the desktop Setup page shows the opt-out warning while **Off (opt out)** is chosen, and reads the choice and the STUN list back from `.env`.
+
+### Changed
+- The gateway's node filter for open-hub work is now one per-origin check (`nodeServesOrigin`), which refuses unknown origins.
+
+- Tests: [run](../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) (all suites passed, 0 failed, cloud).
+
+### Follow-up
+- TandemForge's vendored Python node needs the `serve_master` sync.
+
+## 2026-11-21 - Master gateway design (ADR-032, proposed) and setup STUN servers with a TandemForge template
+
+### Added
+- [features/master-gateway-design.md](features/master-gateway-design.md) and ADR-032 (proposed): a private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns servers register with, signed STUN lists for the apps, and an opt-out for gateways and nodes. Waiting for the maintainer's answers M1-M7.
+- `setup.sh --stun-servers host:port[,...]` (1-4, any role), written as `P2P_REACH_STUN_SERVERS`; the gateway's `reach-agent` gets it as `--stun` and the node's `gateway-relay` as `P2P_EGRESS_REACH_STUN`.
+- `options.json`: new group "Connectivity (STUN servers)", option `stun-servers`, and a new `presets` key; the desktop app shows **Use TandemForge template** (TandemForge's four public STUN servers) and **Clear** buttons beside the field.
+- Desktop Connectivity page: the setup's own STUN servers are asked by the NAT check (which now also works with no relay) and listed in a new "STUN servers for this setup" panel, with a P2P-AI-Stuns row that says no list is published yet.
+- Tests: [run](../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) (187 passed, 0 failed, cloud).
+
 ## 2026-11-21 - 24 h soak attempt recorded (stopped at 14 h 43 min)
 
 ### Changed

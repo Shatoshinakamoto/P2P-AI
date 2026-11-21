@@ -678,13 +678,16 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 		return nil, "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
 	}
 	origin := ""
-	if key.ID == fedKeyID && g.Cfg.FederationOpen {
-		// SECURITY: work from an open hub came from strangers: only nodes that opted in may run it,
-		// never a fallback to others (fail closed, CWE-636; design 4.2).
-		origin = originPublicNetwork
+	if key.ID == fedKeyID {
+		origin = fedOrigin(&g.Cfg)
+	}
+	if origin != "" {
+		// SECURITY: work from an open hub came from strangers, work from the master from the project's master
+		// gateway (ADR-032): only nodes that opted in to that origin may run it, never a fallback to others (fail
+		// closed, CWE-636; design 4.2).
 		kept := finals[:0:0]
 		for _, f := range finals {
-			if f.ServesPublic {
+			if nodeServesOrigin(f, origin) {
 				kept = append(kept, f)
 			}
 		}

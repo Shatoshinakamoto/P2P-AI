@@ -94,6 +94,8 @@ export interface AgentStatus {
 }
 export interface ReachSetup {
   gateway_relay: string; gateway_rendezvous: string[]; reach_name: string; node_relays: string[]; node_rendezvous: string[]; image: string;
+  /** The setup's own STUN servers (P2P_REACH_STUN_SERVERS, ADR-032 phase 1). */
+  stun: string[];
 }
 export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null }
 export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
