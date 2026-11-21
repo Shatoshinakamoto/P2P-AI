@@ -1,3 +1,16 @@
+## 2026-11-21 - Nodes load models again when Ollama is slow to list them
+
+Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qwen2.5-coder:7b`, main 29eced7). On the PC, Ollama with 54 installed models takes about 2.3 s for every `/api/tags`. The 2 s bound added on 2026-11-17 cut every read short, so a node never had a reading to fall back on, never loaded or advertised the model, and all of the about 2,970 requests in each run (Python and Go nodes) were refused with `503` "no capacity". The run still printed `VERDICT pass`, because `503` was an allowed status.
+
+### Fixed
+- Go and Python nodes: while a node has no usable cached reading (the first read, or one older than 60 s), a status read gets a 30 s bound (`StatusColdTimeout`, `STATUS_COLD_TIMEOUT_S`) instead of 2 s. With a reading to fall back on, the 2 s bound stays. NODE-SPEC section 4 "Heartbeats while busy".
+- `load-soak.sh --real-model` passes `--min-ok-rps 0.01` to `load_test.py`, so a real-model run in which nothing is answered fails. A `--min-ok-rps` after `--` still wins.
+
+### Tests
+- PC before this fix (main 29eced7): Python nodes 0 of 2,966 answered ([run](../HistoryTest/runs/2026-11-21_150252Z_load_29eced7/RUN.md)), Go nodes 0 of 2,968 ([run](../HistoryTest/runs/2026-11-21_151017Z_load_29eced7/RUN.md)); both printed `VERDICT pass`, recorded as fail.
+- PC with this fix (96933140): Python nodes 110 of 110 answered, 0 errors, p95 4.8 s ([run](../HistoryTest/runs/2026-11-21_152828Z_load_9693314/RUN.md)). Go nodes 105 of 131, with 26 `502`s and an error rate of 0.031, so the run failed ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)). Both runs had no "did not heartbeat again" and no "closed its held heartbeat" line, so busy nodes stayed routed (on 2026-11-17: 9 of 103 and 2 of 50). The Go `502`s came from ollama-guard's rate limit, which refused chat calls with `429` while the Go nodes polled `/api/ps` heavily; Go auto-load failed for the same reason. That is an open follow-up, not fixed here.
+- Cloud: Go node suite passes ([run](../HistoryTest/runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md)); Python node suite 981 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md)); busy-model mock e2e 4 of 4 for Python ([run](../HistoryTest/runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md)) and for Go nodes ([run](../HistoryTest/runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md)).
+
 ## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
 
 ### Added

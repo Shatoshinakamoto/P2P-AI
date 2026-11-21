@@ -1,3 +1,12 @@
+## 2026-11-21 — Status reads with nothing cached get a 30 s bound (fix of the busy keep-alive bound)
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded waits stay), CWE-636 (the 2 s bound failed a healthy but slow backend closed for good); NIST SC-5, SI-17.
+- **Severity:** no CVSS (not a vulnerability). On a host where Ollama takes more than 2 s to list its models, no node could serve at all.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`, `P2P-AI-Nodes/Python/p2pnode/ollama.py`, `scripts/load-soak.sh`; main since 7d1c3e0 (2026-11-17).
+- **What changed:** a status read without a usable cached reading gets 30 s instead of 2 s. Real-model load runs need at least 0.01 answered requests a second to pass.
+- **Why it is secure now:** every status read is still bounded (CWE-400). The longer bound only applies while the node has nothing to advertise, so it cannot hold up a node that is serving. A dead backend still fails at once through the breaker. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b468285d5d3158e4bd83e88783eb1b1df9e7139cd63f49a12ee816245028fa4",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "1038b199c536e7442a7ee180703056be242c74fb30d338fe53d3b676c14ac456",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "ae177be4abfd04a52c820d21dfc92b681ac6d508a79d25fe0ec1fe386cac3014",
+   "size": 178
+  },
+  "results/summary.txt": {
+   "sha256": "19e02c2906f3e4781ae17162730a5d7435f68fbdfa16e1361dfa27c1610734a5",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b52628d8a4abcc83a9e8e728c4645d63d672523b437cfbf6197f9917118983c1",
+  "run_id": "2026-11-21_152618Z_busy-heartbeat_9a1fd95"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-21T15:42:01Z",
+  "commit": "29eced74",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:10:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_151017Z_load_29eced7",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
