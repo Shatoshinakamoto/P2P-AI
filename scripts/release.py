@@ -225,6 +225,9 @@ PRODUCTS: dict[str, dict[str, object]] = {
 # sandbox runner is Linux only (it uses Linux namespaces/cgroups), so it is built for linux targets only.
 # SECURITY: fixed lists, never taken from arguments or the environment (CWE-88).
 BINARY_TARGETS = ["linux/amd64", "linux/arm64", "windows/amd64", "windows/arm64", "darwin/amd64", "darwin/arm64"]
+# Go module and build cache for `binaries`: a host folder on POSIX hosts, a Docker volume on Windows.
+DEFAULT_GO_CACHE_DIR = "~/.cache/p2p-ai-gocache"
+GO_CACHE_VOLUME = "p2p-ai-gocache"
 BINARY_COMMANDS = ["gw:gateway", "gw:federation-hub", "node:p2pnode", "node:p2psandbox"]
 LINUX_ONLY_COMMANDS = {"node:p2psandbox"}
 # Runs inside the pinned golang container. Only constants from this file reach it. -trimpath,
@@ -373,8 +376,9 @@ def git_state(version: str, allow_dirty: bool) -> tuple[str, int]:
 
 def tool_run(tool: str, args: list[str], mounts: list[tuple[Path, str, bool]], *,
              network: bool = False, env_names: tuple[str, ...] = (), env_values: dict[str, str] | None = None,
-             child_env: dict[str, str] | None = None, capture: bool = True) -> str:
-    """Run cosign or syft in its pinned container.
+             child_env: dict[str, str] | None = None, capture: bool = True,
+             volumes: list[tuple[str, str]] = ()) -> str:
+    """Run cosign, syft, trivy or the Go toolchain in its pinned container.
 
     Args:
         tool: key of TOOL_IMAGES.
@@ -386,6 +390,9 @@ def tool_run(tool: str, args: list[str], mounts: list[tuple[Path, str, bool]], *
         env_values: non-secret variables to set.
         child_env: environment of the docker CLI process (must hold the env_names values).
         capture: capture stdout.
+        volumes: (Docker named volume, container path) read-write mounts. Used for build caches on
+            Windows hosts: Docker Desktop runs containers in a WSL 2 VM, where a bind-mounted Windows
+            folder is slow for many small files; a volume stays on the VM's Linux filesystem.
     Security:
         --cap-drop ALL, no-new-privileges, read-only root with a tmpfs HOME, --network none
         unless needed, and only the given directories mounted (CIS Docker 5.3, 5.12, 5.25, 5.31).
@@ -401,6 +408,9 @@ def tool_run(tool: str, args: list[str], mounts: list[tuple[Path, str, bool]], *
         # --mount handles Windows drive letters (D:\...) that the short -v syntax splits on ':'.
         spec = f"type=bind,source={host},target={target}" + (",readonly" if ro else "")
         cmd += ["--mount", spec]
+    for name, target in volumes:
+        # SECURITY: volume names come from constants in this file, never from arguments (CWE-88).
+        cmd += ["--mount", f"type=volume,source={name},target={target}"]
     for name in env_names:
         cmd += ["-e", name]
     for name, value in (env_values or {}).items():
@@ -1212,6 +1222,26 @@ def build_binary_archive(version: str, commit: str, when: int, target: str, src:
     return path
 
 
+def go_cache_mounts(cache_dir: str | None, *, windows: bool) -> tuple[list[tuple[Path, str, bool]], list[tuple[str, str]]]:
+    """Choose where the Go module and build cache of `binaries` lives; return (bind mounts, volumes).
+
+    Args:
+        cache_dir: the operator's --cache-dir, or None for the default.
+        windows: True on a Windows host.
+    Without --cache-dir, a Windows host uses the Docker volume GO_CACHE_VOLUME: Docker Desktop runs
+    the container in its WSL 2 VM, and a cache bind-mounted from a Windows drive is slow there (9P;
+    WSL warns about I/O intensive tools on Windows drives). POSIX hosts keep the host folder: the
+    container runs as the invoking user there, and a fresh volume would be owned by root.
+    Security: the cache holds only public module code and build output; modules are re-checked
+    against go.sum on every build (-mod=readonly, CWE-494).
+    """
+    if cache_dir is None and windows:
+        return [], [(GO_CACHE_VOLUME, "/cache")]
+    cache = Path(cache_dir or DEFAULT_GO_CACHE_DIR).expanduser().resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    return [(cache, "/cache", False)], []
+
+
 def cmd_binaries(a: argparse.Namespace) -> None:
     """Cross-compile the Go programs from the release commit and write dist/<version>/binaries/.
 
@@ -1228,8 +1258,7 @@ def cmd_binaries(a: argparse.Namespace) -> None:
         bad = [t for t in targets if t not in BINARY_TARGETS]
         if bad or not targets:
             raise ReleaseError(f"unknown target(s): {', '.join(bad) or '(none)'}; known: {', '.join(BINARY_TARGETS)}")
-    cache = Path(a.cache_dir).expanduser().resolve()
-    cache.mkdir(parents=True, exist_ok=True)
+    mounts, volumes = go_cache_mounts(a.cache_dir, windows=os.name == "nt")
     tmp = Path(tempfile.mkdtemp(prefix="p2p-binaries-"))
     try:
         (tmp / "src").mkdir()
@@ -1254,8 +1283,8 @@ def cmd_binaries(a: argparse.Namespace) -> None:
                     notices[m.name] = data
         print(f"==> go build {len(targets)} target(s) in the pinned golang container")
         tool_run("golang", ["sh", "-c", BINARY_BUILD_SCRIPT],
-                 [(tmp / "src", "/src", True), (tmp / "out", "/out", False), (cache, "/cache", False)],
-                 network=True, env_values={"TARGETS": " ".join(targets), "COMMANDS": " ".join(BINARY_COMMANDS),
+                 [(tmp / "src", "/src", True), (tmp / "out", "/out", False)] + mounts,
+                 network=True, volumes=volumes, env_values={"TARGETS": " ".join(targets), "COMMANDS": " ".join(BINARY_COMMANDS),
                                            "LINUX_ONLY": " ".join(sorted(LINUX_ONLY_COMMANDS))},
                  capture=False)
         for target in targets:
@@ -1367,7 +1396,9 @@ def main(argv: list[str] | None = None) -> int:
     bi = sub.add_parser("binaries", help="cross-compile the Go gateway, hub, node and sandbox runner")
     bi.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
     bi.add_argument("--targets", help=f"comma-separated subset of: {', '.join(BINARY_TARGETS)} (default: all)")
-    bi.add_argument("--cache-dir", default="~/.cache/p2p-ai-gocache", help="Go module and build cache")
+    bi.add_argument("--cache-dir", default=None,
+                    help=f"Go module and build cache folder (default: {DEFAULT_GO_CACHE_DIR}; on Windows the Docker "
+                         f"volume {GO_CACHE_VOLUME}, because a Windows folder is slow under Docker Desktop/WSL)")
     bi.add_argument("--allow-dirty", action="store_true",
                     help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
     sc = sub.add_parser("scan", help="trivy-scan the saved images (fixable HIGH/CRITICAL fail)")
