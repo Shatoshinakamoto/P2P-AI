@@ -1,0 +1,303 @@
+/tmp/tfvenv-u/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/tfvenv-u/bin/python
+rootdir: /home/user/TandemForge/packages/python
+configfile: pyproject.toml
+plugins: asyncio-1.5.0, anyio-4.16.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 225 items
+
+tests/test_check_sandbox.py::test_status_without_a_passing_self_test_uses_process_limits PASSED [  0%]
+tests/test_check_sandbox.py::test_switching_off_is_saved_and_reported PASSED [  0%]
+tests/test_check_sandbox.py::test_tool_folders_skip_system_and_broad_folders PASSED [  1%]
+tests/test_check_sandbox.py::test_wrap_fails_closed_for_a_missing_program_or_protected_project PASSED [  1%]
+tests/test_check_sandbox.py::test_wrap_builds_a_confined_command PASSED  [  2%]
+tests/test_check_sandbox.py::test_a_check_runs_confined_and_cannot_escape PASSED [  2%]
+tests/test_check_sandbox.py::test_real_test_runners_work_in_the_sandbox PASSED [  3%]
+tests/test_check_sandbox.py::test_node_runs_in_the_sandbox PASSED        [  3%]
+tests/test_check_sandbox.py::test_switched_off_runs_with_process_limits PASSED [  4%]
+tests/test_check_sandbox.py::test_api_reports_and_switches PASSED        [  4%]
+tests/test_hostrun_runner.py::test_info_record PASSED                    [  4%]
+tests/test_hostrun_runner.py::test_host_os_needs_a_passing_self_test PASSED [  5%]
+tests/test_hostrun_runner.py::test_envelope_checks PASSED                [  5%]
+tests/test_hostrun_runner.py::test_public_network_code_needs_the_users_opt_in PASSED [  6%]
+tests/test_hostrun_runner.py::test_one_job_at_a_time PASSED              [  6%]
+tests/test_hostrun_runner.py::test_job_runs_and_returns_evidence PASSED  [  7%]
+tests/test_hostrun_runner.py::test_job_environment_is_clean PASSED       [  7%]
+tests/test_hostrun_runner.py::test_refused_steps[argv0-denied] PASSED    [  8%]
+tests/test_hostrun_runner.py::test_refused_steps[argv1-denied] PASSED    [  8%]
+tests/test_hostrun_runner.py::test_refused_steps[argv2-denied] PASSED    [  8%]
+tests/test_hostrun_runner.py::test_refused_steps[argv3-not_allowed] PASSED [  9%]
+tests/test_hostrun_runner.py::test_refused_steps[argv4-not_allowed] PASSED [  9%]
+tests/test_hostrun_runner.py::test_refused_steps[argv5-inline_code] PASSED [ 10%]
+tests/test_hostrun_runner.py::test_failure_stops_and_timeout PASSED      [ 10%]
+tests/test_hostrun_runner.py::test_output_is_capped PASSED               [ 11%]
+tests/test_hostrun_runner.py::test_cancel PASSED                         [ 11%]
+tests/test_hostrun_runner.py::test_collect_skips_links_and_respects_limits PASSED [ 12%]
+tests/test_hostrun_runner.py::test_audit_log_is_bounded_and_private PASSED [ 12%]
+tests/test_hostrun_runner.py::test_seccomp_program_shape[x86_64] PASSED  [ 12%]
+tests/test_hostrun_runner.py::test_seccomp_program_shape[aarch64] PASSED [ 13%]
+tests/test_hostrun_runner.py::test_elf_interpreter PASSED                [ 13%]
+tests/test_hostrun_runner.py::test_self_test_refuses_root SKIPPED (o...) [ 14%]
+tests/test_hostrun_runner.py::test_self_test_reports_every_check PASSED  [ 14%]
+tests/test_hostrun_runner.py::test_escape_attempts_fail[True] PASSED     [ 15%]
+tests/test_hostrun_runner.py::test_escape_attempts_fail[False] PASSED    [ 15%]
+tests/test_hostrun_runner.py::test_process_and_memory_limits PASSED      [ 16%]
+tests/test_hostrun_runner.py::test_execution_off_by_default PASSED       [ 16%]
+tests/test_hostrun_runner.py::test_execution_needs_its_own_confirmation PASSED [ 16%]
+tests/test_hostrun_runner.py::test_policy_only_needs_the_insecure_confirmation PASSED [ 17%]
+tests/test_hostrun_runner.py::test_failed_self_test_blocks_host_os PASSED [ 17%]
+tests/test_hostrun_runner.py::test_container_runner_requested_but_missing PASSED [ 18%]
+tests/test_hostrun_runner.py::test_container_runner_is_used_when_it_answers PASSED [ 18%]
+tests/test_hostrun_runner.py::test_execution_api PASSED                  [ 19%]
+tests/test_hostrun_sessions.py::test_info_lists_sessions_only_when_allowed PASSED [ 19%]
+tests/test_hostrun_sessions.py::test_sessions_off_refuses_open PASSED    [ 20%]
+tests/test_hostrun_sessions.py::test_session_lifecycle PASSED            [ 20%]
+tests/test_hostrun_sessions.py::test_policy_applies_to_every_start PASSED [ 20%]
+tests/test_hostrun_sessions.py::test_process_limits_stop_and_timeout PASSED [ 21%]
+tests/test_hostrun_sessions.py::test_idle_close_and_cancel PASSED        [ 21%]
+tests/test_hostrun_sessions.py::test_write_to_a_process_that_does_not_read PASSED [ 22%]
+tests/test_hostrun_sessions.py::test_envelope_and_origin_checks PASSED   [ 22%]
+tests/test_hostrun_sessions.py::test_ring_and_utf8_cut PASSED            [ 23%]
+tests/test_hostrun_sessions.py::test_host_os_session_cannot_reach_keys_or_network PASSED [ 23%]
+tests/test_hostrun_policy.py::test_deny_floor[sh] PASSED                 [ 24%]
+tests/test_hostrun_policy.py::test_deny_floor[bash] PASSED               [ 24%]
+tests/test_hostrun_policy.py::test_deny_floor[bash5.2] PASSED            [ 24%]
+tests/test_hostrun_policy.py::test_deny_floor[dash] PASSED               [ 25%]
+tests/test_hostrun_policy.py::test_deny_floor[zsh] PASSED                [ 25%]
+tests/test_hostrun_policy.py::test_deny_floor[busybox] PASSED            [ 26%]
+tests/test_hostrun_policy.py::test_deny_floor[sudo] PASSED               [ 26%]
+tests/test_hostrun_policy.py::test_deny_floor[su] PASSED                 [ 27%]
+tests/test_hostrun_policy.py::test_deny_floor[pkexec] PASSED             [ 27%]
+tests/test_hostrun_policy.py::test_deny_floor[curl] PASSED               [ 28%]
+tests/test_hostrun_policy.py::test_deny_floor[wget] PASSED               [ 28%]
+tests/test_hostrun_policy.py::test_deny_floor[nc] PASSED                 [ 28%]
+tests/test_hostrun_policy.py::test_deny_floor[ssh] PASSED                [ 29%]
+tests/test_hostrun_policy.py::test_deny_floor[socat] PASSED              [ 29%]
+tests/test_hostrun_policy.py::test_deny_floor[docker] PASSED             [ 30%]
+tests/test_hostrun_policy.py::test_deny_floor[podman] PASSED             [ 30%]
+tests/test_hostrun_policy.py::test_deny_floor[env] PASSED                [ 31%]
+tests/test_hostrun_policy.py::test_deny_floor[xargs] PASSED              [ 31%]
+tests/test_hostrun_policy.py::test_deny_floor[find] PASSED               [ 32%]
+tests/test_hostrun_policy.py::test_deny_floor[nsenter] PASSED            [ 32%]
+tests/test_hostrun_policy.py::test_deny_floor[unshare] PASSED            [ 32%]
+tests/test_hostrun_policy.py::test_deny_floor[strace] PASSED             [ 33%]
+tests/test_hostrun_policy.py::test_deny_floor[gdb] PASSED                [ 33%]
+tests/test_hostrun_policy.py::test_deny_floor[pwsh] PASSED               [ 34%]
+tests/test_hostrun_policy.py::test_deny_floor[cmd.exe] PASSED            [ 34%]
+tests/test_hostrun_policy.py::test_deny_floor[powershell.exe] PASSED     [ 35%]
+tests/test_hostrun_policy.py::test_deny_floor[BASH] PASSED               [ 35%]
+tests/test_hostrun_policy.py::test_deny_floor[systemd-run] PASSED        [ 36%]
+tests/test_hostrun_policy.py::test_deny_floor[setsid] PASSED             [ 36%]
+tests/test_hostrun_policy.py::test_deny_floor[timeout] PASSED            [ 36%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[python3] PASSED     [ 37%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[python3.13] PASSED  [ 37%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[node] PASSED        [ 38%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[cargo] PASSED       [ 38%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[go] PASSED          [ 39%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[make] PASSED        [ 39%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[git] PASSED         [ 40%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[pytest] PASSED      [ 40%]
+tests/test_hostrun_policy.py::test_not_on_deny_floor[true] PASSED        [ 40%]
+tests/test_hostrun_policy.py::test_inline_code[argv0-True] PASSED        [ 41%]
+tests/test_hostrun_policy.py::test_inline_code[argv1-True] PASSED        [ 41%]
+tests/test_hostrun_policy.py::test_inline_code[argv2-True] PASSED        [ 42%]
+tests/test_hostrun_policy.py::test_inline_code[argv3-True] PASSED        [ 42%]
+tests/test_hostrun_policy.py::test_inline_code[argv4-True] PASSED        [ 43%]
+tests/test_hostrun_policy.py::test_inline_code[argv5-False] PASSED       [ 43%]
+tests/test_hostrun_policy.py::test_inline_code[argv6-False] PASSED       [ 44%]
+tests/test_hostrun_policy.py::test_inline_code[argv7-False] PASSED       [ 44%]
+tests/test_hostrun_policy.py::test_inline_code[argv8-True] PASSED        [ 44%]
+tests/test_hostrun_policy.py::test_inline_code[argv9-True] PASSED        [ 45%]
+tests/test_hostrun_policy.py::test_inline_code[argv10-True] PASSED       [ 45%]
+tests/test_hostrun_policy.py::test_inline_code[argv11-False] PASSED      [ 46%]
+tests/test_hostrun_policy.py::test_inline_code[argv12-True] PASSED       [ 46%]
+tests/test_hostrun_policy.py::test_inline_code[argv13-False] PASSED      [ 47%]
+tests/test_hostrun_policy.py::test_inline_code[argv14-True] PASSED       [ 47%]
+tests/test_hostrun_policy.py::test_inline_code[argv15-True] PASSED       [ 48%]
+tests/test_hostrun_policy.py::test_inline_code[argv16-True] PASSED       [ 48%]
+tests/test_hostrun_policy.py::test_inline_code[argv17-False] PASSED      [ 48%]
+tests/test_hostrun_policy.py::test_allow_entry_canonical_and_checked PASSED [ 49%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[relative] PASSED  [ 49%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[missing] PASSED   [ 50%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[not_exec] PASSED  [ 50%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[group_writable] PASSED [ 51%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[other_writable] PASSED [ 51%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[dir] PASSED       [ 52%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[floor] PASSED     [ 52%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[floor_link] PASSED [ 52%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[in_rw_scope] PASSED [ 53%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[bad_pin] PASSED   [ 53%]
+tests/test_hostrun_policy.py::test_allow_entry_refused[wrong_pin] PASSED [ 54%]
+tests/test_hostrun_policy.py::test_protected_paths_cover_keys_and_app_data PASSED [ 54%]
+tests/test_hostrun_policy.py::test_scope_ok PASSED                       [ 55%]
+tests/test_hostrun_policy.py::test_scope_refused[root] PASSED            [ 55%]
+tests/test_hostrun_policy.py::test_scope_refused[home] PASSED            [ 56%]
+tests/test_hostrun_policy.py::test_scope_refused[above_home] PASSED      [ 56%]
+tests/test_hostrun_policy.py::test_scope_refused[etc] PASSED             [ 56%]
+tests/test_hostrun_policy.py::test_scope_refused[ssh] PASSED             [ 57%]
+tests/test_hostrun_policy.py::test_scope_refused[inside_ssh] PASSED      [ 57%]
+tests/test_hostrun_policy.py::test_scope_refused[has_env] PASSED         [ 58%]
+tests/test_hostrun_policy.py::test_scope_refused[has_key] PASSED         [ 58%]
+tests/test_hostrun_policy.py::test_scope_refused[env_variant] PASSED     [ 59%]
+tests/test_hostrun_policy.py::test_scope_refused[bad_access] PASSED      [ 59%]
+tests/test_hostrun_policy.py::test_scope_refused[missing] PASSED         [ 60%]
+tests/test_hostrun_policy.py::test_scope_refused[file] PASSED            [ 60%]
+tests/test_hostrun_policy.py::test_scope_scan_is_bounded PASSED          [ 60%]
+tests/test_hostrun_policy.py::test_scope_link_to_protected_is_refused PASSED [ 61%]
+tests/test_hostrun_policy.py::test_default_is_off PASSED                 [ 61%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw0] PASSED         [ 62%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw1] PASSED         [ 62%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw2] PASSED         [ 63%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw3] PASSED         [ 63%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw4] PASSED         [ 64%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw5] PASSED         [ 64%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw6] PASSED         [ 64%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw7] PASSED         [ 65%]
+tests/test_hostrun_policy.py::test_validate_refuses[raw8] PASSED         [ 65%]
+tests/test_hostrun_policy.py::test_resolver PASSED                       [ 66%]
+tests/test_hostrun_policy.py::test_bare_name_as_given_and_canonical PASSED [ 66%]
+tests/test_hostrun_policy.py::test_deny_list_wins PASSED                 [ 67%]
+tests/test_hostrun_policy.py::test_save_and_load PASSED                  [ 67%]
+tests/test_hostrun_policy.py::test_scope_cannot_hold_node_folder PASSED  [ 68%]
+tests/test_hostrun_policy.py::test_spec_ok PASSED                        [ 68%]
+tests/test_hostrun_policy.py::test_spec_refuses[over0] PASSED            [ 68%]
+tests/test_hostrun_policy.py::test_spec_refuses[over1] PASSED            [ 69%]
+tests/test_hostrun_policy.py::test_spec_refuses[over2] PASSED            [ 69%]
+tests/test_hostrun_policy.py::test_spec_refuses[over3] PASSED            [ 70%]
+tests/test_hostrun_policy.py::test_spec_refuses[over4] PASSED            [ 70%]
+tests/test_hostrun_policy.py::test_spec_refuses[over5] PASSED            [ 71%]
+tests/test_hostrun_policy.py::test_spec_refuses[over6] PASSED            [ 71%]
+tests/test_hostrun_policy.py::test_spec_refuses[over7] PASSED            [ 72%]
+tests/test_hostrun_policy.py::test_spec_refuses[over8] PASSED            [ 72%]
+tests/test_hostrun_policy.py::test_spec_refuses[over9] PASSED            [ 72%]
+tests/test_hostrun_policy.py::test_spec_refuses[over10] PASSED           [ 73%]
+tests/test_hostrun_policy.py::test_spec_refuses[over11] PASSED           [ 73%]
+tests/test_hostrun_policy.py::test_spec_refuses[over12] PASSED           [ 74%]
+tests/test_hostrun_policy.py::test_spec_refuses[over13] PASSED           [ 74%]
+tests/test_hostrun_policy.py::test_spec_refuses[over14] PASSED           [ 75%]
+tests/test_hostrun_policy.py::test_spec_refuses[over15] PASSED           [ 75%]
+tests/test_hostrun_policy.py::test_spec_refuses[over16] PASSED           [ 76%]
+tests/test_hostrun_policy.py::test_spec_refuses[over17] PASSED           [ 76%]
+tests/test_hostrun_policy.py::test_spec_refuses[over18] PASSED           [ 76%]
+tests/test_hostrun_policy.py::test_spec_refuses[over19] PASSED           [ 77%]
+tests/test_hostrun_policy.py::test_spec_refuses[over20] PASSED           [ 77%]
+tests/test_hostrun_policy.py::test_spec_refuses[over21] PASSED           [ 78%]
+tests/test_hostrun_policy.py::test_spec_refuses[over22] PASSED           [ 78%]
+tests/test_hostrun_policy.py::test_spec_refuses[over23] PASSED           [ 79%]
+tests/test_hostrun_policy.py::test_spec_refuses[over24] PASSED           [ 79%]
+tests/test_hostrun_policy.py::test_spec_refuses[over25] PASSED           [ 80%]
+tests/test_hostrun_policy.py::test_spec_refuses[over26] PASSED           [ 80%]
+tests/test_hostrun_policy.py::test_spec_refuses[over27] PASSED           [ 80%]
+tests/test_hostrun_policy.py::test_spec_refuses[over28] PASSED           [ 81%]
+tests/test_hostrun_policy.py::test_spec_refuses[over29] PASSED           [ 81%]
+tests/test_hostrun_policy.py::test_spec_refuses[over30] PASSED           [ 82%]
+tests/test_hostrun_policy.py::test_spec_refuses[over31] PASSED           [ 82%]
+tests/test_hostrun_policy.py::test_spec_refuses[over32] PASSED           [ 83%]
+tests/test_hostrun_policy.py::test_spec_refuses[over33] PASSED           [ 83%]
+tests/test_hostrun_policy.py::test_spec_gzip_bomb_stops_at_the_limit PASSED [ 84%]
+tests/test_hostrun_policy.py::test_spec_inputs_by_reference PASSED       [ 84%]
+tests/test_hostrun_policy.py::test_spec_messages_never_echo_values PASSED [ 84%]
+tests/test_hostrun_macos.py::test_profile_denies_by_default PASSED       [ 85%]
+tests/test_hostrun_macos.py::test_exec_only_listed_files PASSED          [ 85%]
+tests/test_hostrun_macos.py::test_writes_only_job_folder_and_rw_scopes PASSED [ 86%]
+tests/test_hostrun_macos.py::test_home_and_keychains_not_readable PASSED [ 86%]
+tests/test_hostrun_macos.py::test_parents_get_metadata_only PASSED       [ 87%]
+tests/test_hostrun_macos.py::test_quoting_blocks_rule_injection[a")(allow default)("] PASSED [ 87%]
+tests/test_hostrun_macos.py::test_quoting_blocks_rule_injection[x"(allow network*)] PASSED [ 88%]
+tests/test_hostrun_macos.py::test_quoting_blocks_rule_injection[back\\slash] PASSED [ 88%]
+tests/test_hostrun_macos.py::test_sbpl_string_refuses_control_characters[a\nb] PASSED [ 88%]
+tests/test_hostrun_macos.py::test_sbpl_string_refuses_control_characters[a\x00b] PASSED [ 89%]
+tests/test_hostrun_macos.py::test_sbpl_string_refuses_control_characters[tab\there] PASSED [ 89%]
+tests/test_hostrun_macos.py::test_sbpl_string_refuses_control_characters[del\x7f] PASSED [ 90%]
+tests/test_hostrun_macos.py::test_sbpl_string_escapes PASSED             [ 90%]
+tests/test_hostrun_macos.py::test_relative_or_missing_paths_refused PASSED [ 91%]
+tests/test_hostrun_macos.py::test_paths_are_canonical PASSED             [ 91%]
+tests/test_hostrun_macos.py::test_only_three_mach_services PASSED        [ 92%]
+tests/test_hostrun_macos.py::test_probe_checks_list PASSED               [ 92%]
+tests/test_hostrun_macos.py::test_not_available_off_macos PASSED         [ 92%]
+tests/test_hostrun_macos.py::test_macos_launchers_on_deny_floor[launchctl] PASSED [ 93%]
+tests/test_hostrun_macos.py::test_macos_launchers_on_deny_floor[sandbox-exec] PASSED [ 93%]
+tests/test_hostrun_macos.py::test_macos_launchers_on_deny_floor[osascript] PASSED [ 94%]
+tests/test_hostrun_macos.py::test_macos_launchers_on_deny_floor[open] PASSED [ 94%]
+tests/test_hostrun_macos.py::test_exec_dirs_are_only_for_mission_checks PASSED [ 95%]
+tests/test_autopilot_checks.py::test_cycle_waits_for_approval_then_runs_real_checks PASSED [ 95%]
+tests/test_autopilot_checks.py::test_failing_check_is_reported_as_failed PASSED [ 96%]
+tests/test_autopilot_checks.py::test_rejecting_stops_the_mission_and_command_cwd_is_contained PASSED [ 96%]
+tests/test_check_trial.py::test_plan_then_trial PASSED                   [ 96%]
+tests/test_check_trial.py::test_trial_errors PASSED                      [ 97%]
+tests/test_mission_runner.py::test_runs_to_completion_on_its_own PASSED  [ 97%]
+tests/test_mission_runner.py::test_waits_for_review_then_carries_on PASSED [ 98%]
+tests/test_mission_runner.py::test_auto_apply_needs_a_git_branch PASSED  [ 98%]
+tests/test_mission_runner.py::test_waits_for_check_approval_and_late_approval_still_counts PASSED [ 99%]
+tests/test_mission_runner.py::test_pauses_after_three_rounds_without_usable_edits PASSED [ 99%]
+tests/test_mission_runner.py::test_checks_approved_at_start_run_without_asking PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1926
+  /home/user/TandemForge/packages/python/server.py:1926: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039
+../../../../../tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039
+  /tmp/tfvenv-u/lib/python3.13/site-packages/fastapi/applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1933
+  /home/user/TandemForge/packages/python/server.py:1933: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:1948
+  /home/user/TandemForge/packages/python/server.py:1948: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:1955
+  /home/user/TandemForge/packages/python/server.py:1955: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:1961
+  /home/user/TandemForge/packages/python/server.py:1961: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 224 passed, 1 skipped, 11 warnings in 38.91s =================
