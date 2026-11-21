@@ -43,6 +43,11 @@ Lockfile data and licence files are untrusted third-party text: package names ar
 they reach a path (CWE-22), files are size-capped (CWE-400), control characters are removed (CWE-116), and
 nothing is executed. `cargo metadata --locked --offline` keeps `Cargo.lock` authoritative.
 
+The app's own `file:` folders (lockfile keys outside `node_modules/`, such as the IDE's `app/stubs/jschardet`
+stand-in, added 2026-11-21) are project code under the project's licence and are not listed. Only plain relative
+folders that resolve inside the app folder count; a key with `..`, an absolute path or a `node_modules` segment
+still fails the name check (exit 2). Tests: `python3 -m pytest -q scripts/test_third_party_notices.py`.
+
 ## Examples
 
 ```bash

@@ -1,0 +1,292 @@
+{
+  "base": "local",
+  "axe": "4.14.0",
+  "rules": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa"
+  ],
+  "pages": [
+    {
+      "theme": "dark",
+      "path": "/",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/projects",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/projects/proj-1",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/tasks",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/workspaces",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/chat",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/models",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/clusters",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/autopilot",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/rooms",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/p2p-ai",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/auto-improve",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/auto-train",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/mcp",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/approvals",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/diagnostics",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "dark",
+      "path": "/settings",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/projects",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/projects/proj-1",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/tasks",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/workspaces",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/chat",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/models",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/clusters",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/autopilot",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/rooms",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/p2p-ai",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/auto-improve",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/auto-train",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/mcp",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/approvals",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/diagnostics",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    },
+    {
+      "theme": "light",
+      "path": "/settings",
+      "wcag": [],
+      "best": [],
+      "keyboard": "ok",
+      "noFocusRing": []
+    }
+  ],
+  "summary": {
+    "pages": 34,
+    "wcag_violations": 0,
+    "best_practice": 0,
+    "keyboard_failures": 0,
+    "focus_ring_missing": 0
+  }
+}

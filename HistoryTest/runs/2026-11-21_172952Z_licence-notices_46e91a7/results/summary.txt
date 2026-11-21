@@ -1,0 +1,11 @@
+id: 2026-11-21_172952Z_licence-notices_46e91a7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.9
+commit: 46e91a7f25c2981a285c2dd73cb98e01f3c70df6
+machine: cloud
