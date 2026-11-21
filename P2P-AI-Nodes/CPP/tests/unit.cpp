@@ -15,12 +15,19 @@
 
 using namespace p2p;
 
-static json vectors() {
-  std::ifstream f(VECTORS_PATH, std::ios::binary);
-  CHECK(f.good());
-  std::stringstream ss;
-  ss << f.rdbuf();
-  return json::parse(ss.str());
+// A reference to the one parsed copy (as tests/selftrain.cpp). A vectors() that returned a copy made
+// `for (auto& c : vectors()["activity"]["limit"])` iterate a destroyed temporary: the range-for keeps only the
+// expression's result alive, not the copy it was reached through. Linux happened to survive it; the Windows (MinGW)
+// build crashed with an access violation (2026-11-21).
+static const json& vectors() {
+  static const json v = [] {
+    std::ifstream f(VECTORS_PATH, std::ios::binary);
+    CHECK(f.good());
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return json::parse(ss.str());
+  }();
+  return v;
 }
 static std::vector<uint8_t> hx(const std::string& s) {
   std::vector<uint8_t> v;
