@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8cb9a60790c061e855118e66a88dd5224cf64e8fd57cda71dd83f21da3357d0c",
+   "size": 1515
+  },
+  "command.txt": {
+   "sha256": "c1dfe1595a32bd91c0a8e4820853234db02b56dcdf3b3df27caa2973cd56c00e",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "9cc0dc98f404930d5db04a66a6fe7d790d74ea90529558ce24c55d9bdebbf78d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "baa0eca304372540b2fdf81ad68f0b73e9d08855df1f4a589e83095fb8ea1556",
+   "size": 436
+  },
+  "results/summary.txt": {
+   "sha256": "289f0c190e4bd78d54bb52e1cea157d828c245cf598af32cb4e950e13d90aa1c",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b6178169c852275001b7c87be6076126a9393a2075516c9f1b0ed40e2bc1eb0a",
+  "run_id": "2026-11-21_152521Z_busy-heartbeat_9a1fd95"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "9a1fd955dcfa51d395fbc7deb9c657984941a445",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:26:18Z",
+  "dirty": false,
+  "duration_s": 50.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_152618Z_busy-heartbeat_9a1fd95",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Busy-model mock after the cold-read bound: go nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

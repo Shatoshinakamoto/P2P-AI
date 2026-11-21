@@ -1,0 +1,8 @@
+PASS: gateway: both nodes attached, online and serving the model
+  80 requests in 77 s: 80 ok (p50 4.0 s, max 4.0 s), 292 retried no-capacity refusals, failed statuses none
+PASS: clients: every request answered 200 (80/80)
+PASS: gateway: no busy node was taken for gone (0 false departure line(s))
+PASS: gateway: both nodes online at every sample (77 samples, 0 offline)
+  ollama-guard: 0 refused request(s) during the run (0 with 429)
+PASS: ollama-guard: refused nothing (0 refusal(s))
+busy-heartbeat-e2e (go nodes, mock-model:1b): 5 passed, 0 failed

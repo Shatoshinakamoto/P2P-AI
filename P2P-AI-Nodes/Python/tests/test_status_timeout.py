@@ -44,6 +44,7 @@ class _Slow(BaseHTTPRequestHandler):
 def slow_backend(monkeypatch):
     monkeypatch.setattr(ollama, "STATUS_TIMEOUT_S", 0.3)
     monkeypatch.setattr(ollama, "STATUS_STALE_S", 1.5)
+    monkeypatch.setattr(ollama, "STATUS_COLD_TIMEOUT_S", 1.0)
     delay = [0.0]
     h = type("H", (_Slow,), {"delay": delay})
     srv = ThreadingHTTPServer(("127.0.0.1", 0), h)
@@ -75,6 +76,18 @@ def test_stale_answer_expires(slow_backend):
     time.sleep(1.6)  # past STATUS_STALE_S
     with pytest.raises(TimeoutError):
         o.ps()
+
+
+def test_first_read_slower_than_the_status_timeout_still_succeeds(slow_backend):
+    """PC re-run 2026-11-21: /api/tags took about 2.3 s (54 models) against a 2 s limit, so no read ever finished and
+    the node never advertised a model. With nothing cached the read gets STATUS_COLD_TIMEOUT_S."""
+    o, delay = slow_backend
+    delay[0] = 0.6  # slower than STATUS_TIMEOUT_S (0.3), faster than STATUS_COLD_TIMEOUT_S (1.0)
+    assert [t["name"] for t in o.tags()] == ["m:1b"]
+    assert [m["name"] for m in o.ps()] == ["m:1b"]
+    t0 = time.monotonic()
+    assert [t["name"] for t in o.tags()] == ["m:1b"]  # now cached: bounded by STATUS_TIMEOUT_S again
+    assert time.monotonic() - t0 < 0.55
 
 
 def test_no_cached_answer_means_the_timeout_is_raised(slow_backend):
