@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+python scripts/bench.py --runs 5 --requests 200 --json [REDACTED:hostname]/bench-out/bench.json --markdown [REDACTED:hostname]/bench-out/bench.md

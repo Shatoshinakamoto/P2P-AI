@@ -3,12 +3,13 @@
 # in node-b's network namespace to add and later remove a netem qdisc, and removes the image afterwards.
 # Never part of a deployment: it exists only while a chaos run needs it.
 #
-# SECURITY: the same Ubuntu base the node images pin by digest (no new image source, SLSA / CIS Docker 4.2);
-# only iproute2 is installed, without recommended packages; the apt lists are removed. The sidecar runs with
+# SECURITY: the Alpine 3.24 base the other images pin by digest (no new image source, SLSA / CIS Docker 4.2);
+# only `tc` (iproute2-tc) is installed, at an exact version (D3, CWE-1357). load-soak.sh builds this file from stdin
+# with no build context, so the bind-mounted APT snapshot installer of the Ubuntu images can't be used; Alpine with a
+# pinned apk package keeps the build reproducible without one (changed 2026-11-21; before, an unpinned apt-get on
+# Ubuntu). When Alpine replaces the version, the build fails: update it from the v3.24 APKINDEX. The sidecar runs with
 # every capability dropped except NET_ADMIN, which it needs to change node-b's queueing discipline, and only
 # inside node-b's network namespace of the throwaway p2p-load stack (SECURITY-WARNING: TEST ONLY).
-FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends iproute2 \
-    && rm -rf /var/lib/apt/lists/*
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk add --no-cache iproute2-tc=7.0.0-r0
 ENTRYPOINT ["tc"]

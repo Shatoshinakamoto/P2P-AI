@@ -34996,7 +34996,7 @@ python3 -I scripts/check-dockerfile-pins.py --bump-snapshot YYYYmmddTHHMMSSZ [FI
 ```
 
 Without files it checks every `Dockerfile`, `Dockerfile.*` and `*.Dockerfile` in the repository
-(skipping `node_modules`, `.git`, `target`, `build`, `dist` and `.venv`). Run it from anywhere; it
+(skipping `node_modules`, `.git`, `target`, `build`, `dist`, `.venv` and, since 2026-11-21, `HistoryTest`, whose archived test inputs are a development record and never built). Run it from anywhere; it
 finds the repository from its own path. On Windows use `python`.
 
 ### Privileges
@@ -43557,6 +43557,11 @@ Lockfile data and licence files are untrusted third-party text: package names ar
 they reach a path (CWE-22), files are size-capped (CWE-400), control characters are removed (CWE-116), and
 nothing is executed. `cargo metadata --locked --offline` keeps `Cargo.lock` authoritative.
 
+The app's own `file:` folders (lockfile keys outside `node_modules/`, such as the IDE's `app/stubs/jschardet`
+stand-in, added 2026-11-21) are project code under the project's licence and are not listed. Only plain relative
+folders that resolve inside the app folder count; a key with `..`, an absolute path or a `node_modules` segment
+still fails the name check (exit 2). Tests: `python3 -m pytest -q scripts/test_third_party_notices.py`.
+
 ### Examples
 
 ```bash
@@ -48935,6 +48940,20 @@ two builds of the same commit could differ; that was an accepted risk in
 Alpine-based images (Go gateway, Go node, ingress, web) install nothing from the package index:
 their Alpine base, pinned by digest, already contains everything they need, including the CA
 bundle. The check rejects any `apk add` without an exact version.
+
+Two TEST ONLY Alpine images install packages, each at an exact `name=version` from the Alpine 3.24
+index (added 2026-11-21 by the housekeeping thread, to make the check pass on main). Alpine keeps only
+the newest build of each package in a release branch, so when one is replaced the build fails rather
+than floating; look the new version up in `https://dl-cdn.alpinelinux.org/alpine/v3.24/<main|community>/x86_64/APKINDEX.tar.gz`
+and update the Dockerfile and this table together.
+
+| Dockerfile | Package | Why |
+|---|---|---|
+| `deploy/Dockerfile.punch-test` | `iptables=1.8.13-r0`, `nftables=1.1.6-r1`, `conntrack-tools=1.4.9-r0` | NAT routers of the hole-punching test and their NAT table in diagnostics |
+| same | `openssl=3.5.9-r1` | the throw-away relay certificate |
+| same | `busybox-extras=1.37.0-r31`, `tcpdump=4.99.6-r1` | httpd for the web target; UDP capture with `--capture` |
+| same | `miniupnpd-nftables=2.3.10-r0` (community) | the PCP/NAT-PMP router of the port-mapping scenario |
+| `deploy/Dockerfile.netem` | `iproute2-tc=7.0.0-r0` | `tc netem` for `scripts/load-soak.sh --chaos delay` (was an unpinned `apt-get` on Ubuntu until 2026-11-21) |
 
 RPM-based images (Red Hat UBI, Fedora, Rocky) have no public dated archive like the two snapshot
 services, so this script does not apply to them. There, each package is pinned on its own with its

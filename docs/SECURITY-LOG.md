@@ -15,6 +15,25 @@
 - **What changed:** a real-browser test proves on the Compose stack that the browser talks only to the web origin, the app's CSP has `connect-src 'self'`, and every Ollama address (service names and host port 11434) is unreachable from the browser, with a control that loads (NIST SC-7, AC-4; MASTER-TODO "Real browser test ... cannot reach Ollama"). `--no-pull` copies a model from a local folder into the run's volume.
 - **Why it is secure now:** the copy runs in a container with no network, no capabilities, no new privileges, a read-only root and the source mounted read-only; model name parts are allow-listed (CWE-22), symbolic links refused (CWE-59), paths passed as arguments to a fixed script (CWE-78), and every blob checked with `sha256sum` after the copy and before use (CWE-367, CWE-494, NIST SI-7). Secrets reach e2e_check and Playwright through the environment only (CWE-214), the run's other secrets are removed from Playwright's environment, and the probes print only net:: error names (CWE-532). The web URL for Playwright must be loopback (CWE-918).
 - **Verification:** cloud run [pass](../HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md); runner unit tests [run](../HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md).
+
+## 2026-11-21 — Exact package versions in the two TEST ONLY Alpine images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-1357 (reliance on insufficiently trustworthy component), CWE-494
+- **Severity:** not scored; test-only images, never shipped, KEV no
+- **Affected:** `deploy/Dockerfile.punch-test`, `deploy/Dockerfile.netem`, `scripts/check-dockerfile-pins.py`
+- **What changed:** both test images install exact Alpine 3.24 package versions from a digest-pinned base; netem moved from an unpinned Ubuntu `apt-get` to Alpine `iproute2-tc=7.0.0-r0`. The pin check no longer reads `HistoryTest/`, which holds archived inputs that are never built.
+- **Why it is secure now:** every Dockerfile the repository builds is pinned again (SLSA, NIST SP 800-218 PS.3, NIST CM-2, CIS Docker 4.2/4.7); a replaced Alpine package makes the build fail instead of silently floating. Package versions were read from the Alpine v3.24 APKINDEX on 2026-11-21; the miniupnpd advisory check from 2026-11-17 (`docs/features/reach-portmap.md`) still applies to 2.3.10-r0.
+- **Verification:** pin check 0 violations and 12 unit tests passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)); both images built on the PC ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
+## 2026-11-21 — Notices script: the app's own stand-in packages are project code
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-22 kept closed)
+- **Severity:** none; tooling only
+- **Affected:** `scripts/third_party_notices.py`
+- **What changed:** lockfile keys outside `node_modules/` that are plain relative folders inside the app (the IDE's `app/stubs/jschardet`) are skipped as project code. This lets the IDE replace the LGPL-2.1+ `jschardet` with a stand-in instead of shipping it or widening the licence allow-list.
+- **Why it is secure now:** only keys without `..`, a leading `/` or a `node_modules` segment, whose resolved path stays inside the app folder, are skipped; every other key still meets the package-name allow-list and fails with exit 2 (CWE-22). The allow-list itself is unchanged.
+- **Verification:** `python3 -m pytest -q scripts/test_third_party_notices.py` (5 passed), `scripts/test_release_app.py` (15 passed); `HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7`.
+
 ## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design

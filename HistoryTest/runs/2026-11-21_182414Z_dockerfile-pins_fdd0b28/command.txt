@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 scripts/check-dockerfile-pins.py | tail -1 && [REDACTED:hostname]/venv/bin/python -m pytest -q scripts/test_check_dockerfile_pins.py | tail -1

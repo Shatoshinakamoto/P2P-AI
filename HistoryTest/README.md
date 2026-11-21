@@ -159,14 +159,32 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 19:47:50 | node-rust | `ee0c5fd` | pass | [Rust node full suite with the bounded status reads](runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md) |
 | 2026-11-21 19:14:56 | node-cpp | `f87fc76` | pass | [C++ node tests after the vectors() lifetime fix](runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 19:12:00 | node-cpp | `f87fc76` | pass | [C++ node tests on Windows (MinGW) after the vectors() lifetime fix](runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md) |
+| 2026-11-21 18:51:13 | tandemforge-static | `d8bfb69` | pass | [Static checks after R4](runs/2026-11-21_185113Z_tandemforge-static_d8bfb69/RUN.md) |
+| 2026-11-21 18:49:47 | tandemforge-a11y | `d8bfb69` | pass | [Accessibility audit of every page after R4](runs/2026-11-21_184947Z_tandemforge-a11y_d8bfb69/RUN.md) |
+| 2026-11-21 18:49:36 | tandemforge-slots-ui | `d8bfb69` | pass | [R4 missions-at-once control click-through and WCAG scan](runs/2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69/RUN.md) |
+| 2026-11-21 18:48:55 | tandemforge-smoke | `d8bfb69` | pass | [TandemForge browser smoke after R4](runs/2026-11-21_184855Z_tandemforge-smoke_d8bfb69/RUN.md) |
+| 2026-11-21 18:46:31 | tandemforge-python | `d8bfb69` | pass | [TandemForge Python suite with R4 missions-at-once limit](runs/2026-11-21_184631Z_tandemforge-python_d8bfb69/RUN.md) |
 | 2026-11-21 18:28:44 | docker-p2p | `d372a09` | pass | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)](runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md) |
 | 2026-11-21 18:25:24 | docker-p2p | `8c52841` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)](runs/2026-11-21_182524Z_docker-p2p_8c52841/RUN.md) |
+| 2026-11-21 18:24:28 | dockerfile-pins | `fdd0b28` | pass | [PC build of the pinned netem and punch-test images](runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md) |
+| 2026-11-21 18:24:14 | dockerfile-pins | `fdd0b28` | pass | [Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images](runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md) |
 | 2026-11-21 18:19:30 | docker-p2p | `feadb7c` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)](runs/2026-11-21_181930Z_docker-p2p_feadb7c/RUN.md) |
 | 2026-11-21 18:16:38 | nodes | `0793bb1` | pass | [Node suites after merging main into #610 (activity list + master gate)](runs/2026-11-21_181638Z_nodes_0793bb1/RUN.md) |
 | 2026-11-21 18:15:50 | docker-p2p | `ecf8cbd` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route](runs/2026-11-21_181550Z_docker-p2p_ecf8cbd/RUN.md) |
 | 2026-11-21 18:15:40 | p2p-runner | `ecf8cbd` | pass | [p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers](runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md) |
+| 2026-11-21 18:11:37 | tandemforge-static | `762056e` | pass | [TandemForge static checks for R3 and R5](runs/2026-11-21_181137Z_tandemforge-static_762056e/RUN.md) |
+| 2026-11-21 18:09:49 | tandemforge-bench | `762056e` | pass | [TandemForge engine benchmarks (R5), cloud container](runs/2026-11-21_180949Z_tandemforge-bench_762056e/RUN.md) |
+| 2026-11-21 18:07:13 | tandemforge-bench | `200dc7c` | invalid | [INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th](runs/2026-11-21_180713Z_tandemforge-bench_200dc7c/RUN.md) |
+| 2026-11-21 18:06:28 | tandemforge-bench | `d75d0df` | invalid | [INVALID (The benchmark stopped with HTTP 429: it sent more than the backend's 600 requests per minute (server.py rate limiter), so no results were produced; the verdict 'pass' was given before the run](runs/2026-11-21_180628Z_tandemforge-bench_d75d0df/RUN.md) |
+| 2026-11-21 18:04:28 | tandemforge-python | `d75d0df` | pass | [TandemForge Python suite with project notes (R3) and R5](runs/2026-11-21_180428Z_tandemforge-python_d75d0df/RUN.md) |
+| 2026-11-21 18:04:12 | tandemforge-notes-ui | `d75d0df` | pass | [Project notes click-through after R5 UI changes](runs/2026-11-21_180412Z_tandemforge-notes-ui_d75d0df/RUN.md) |
+| 2026-11-21 18:03:50 | tandemforge-notes-ui | `d75d0df` | invalid | [INVALID (Recorded with the whole scratch folder as projects/input, which pulled in unrelated logs from the earlier R3 work (pytest, smoke, eslint, backend). The test result itself (9 passed) is correc](runs/2026-11-21_180350Z_tandemforge-notes-ui_d75d0df/RUN.md) |
+| 2026-11-21 18:03:09 | tandemforge-smoke | `d75d0df` | pass | [TandemForge browser smoke test after R5 UI changes](runs/2026-11-21_180309Z_tandemforge-smoke_d75d0df/RUN.md) |
+| 2026-11-21 18:01:49 | tandemforge-a11y | `d75d0df` | pass | [TandemForge accessibility audit after fixes (R5)](runs/2026-11-21_180149Z_tandemforge-a11y_d75d0df/RUN.md) |
 | 2026-11-21 17:55:43 | e2e-tiers | `b40fcbf` | pass | [Tier routing e2e + web live Playwright suite, Go node port, real Ollama](runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md) |
+| 2026-11-21 17:38:59 | tandemforge-a11y | `381bdc5` | fail | [TandemForge accessibility audit, baseline before fixes (R5)](runs/2026-11-21_173859Z_tandemforge-a11y_381bdc5/RUN.md) |
 | 2026-11-21 17:37:41 | e2e-tiers | `14344f0` | pass | [Tier routing e2e on the Go node port, real Ollama](runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md) |
+| 2026-11-21 17:29:52 | licence-notices | `46e91a7` | pass | [third_party_notices: app stand-in packages skipped, unsafe keys still refused](runs/2026-11-21_172952Z_licence-notices_46e91a7/RUN.md) |
 | 2026-11-21 17:05:01 | node-go | `ed416b1` | pass | [Go node package with job log lines (no test cache)](runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md) |
 | 2026-11-21 17:04:02 | node-cpp | `ed416b1` | pass | [C++ node full suite with job log lines](runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md) |
 | 2026-11-21 17:03:43 | node-rust | `ed416b1` | pass | [Rust node full suite with job log lines](runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md) |

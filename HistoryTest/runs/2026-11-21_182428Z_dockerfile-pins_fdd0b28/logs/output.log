@@ -1,0 +1,6 @@
+PC (Windows, Docker Desktop) 2026-11-21 ~18:30Z, Dockerfiles sent on stdin with no build context:
+hk-pincheck/netem:tmp (deploy/Dockerfile.netem, FROM + RUN + ENTRYPOINT lines) rc 0 sha256:fc51f04a8ae0446900f8e4359b7738bef9348edc45441ecb73c033ba2bf4dcca
+hk-pincheck/punch:tmp (deploy/Dockerfile.punch-test FROM + RUN lines) rc 0 sha256:ded262079e3b7e65254e52892b35c06419ef08f6223c3aa578b0d4ae77268a34
+docker run --rm hk-pincheck/netem:tmp -V -> "tc utility, iproute2-v7.0.0" rc 0
+/usr/lib/tc in netem image: experimental.dist normal.dist pareto.dist
+Both images removed afterwards (docker rmi).

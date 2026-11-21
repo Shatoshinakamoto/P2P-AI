@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94626112b18d56386f21a50ea35d9e2f7c58744b04e10feb4f2710af34907c72",
+   "size": 1598
+  },
+  "command.txt": {
+   "sha256": "398333865c4ee41c3d87f589a568614b383fa5b15b4ee3691614a505c3638dcb",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "f5bcbf85496fe4d03598a733e31abd1536f96be75836dde58174c53ba7578292",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "8deb4909658b82dc768db6b86a540c95d890d2f87fe387c176cd704089355d5e",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "4a5e2099aef42ec53d8818a3a1009f5a9310d227d43782eddec9a9e5f05fd8b7",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba81d5e66771a4fa1d653be978af914fdd31340f67dfa939f56a6f11d7749f34",
+  "run_id": "2026-11-21_154302Z_release_e5d8da1"
+ },
+ "run": {
+  "area": "licence-notices",
+  "branch_or_pr": "claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "46e91a7f25c2981a285c2dd73cb98e01f3c70df6",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:29:52Z",
+  "dirty": true,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_172952Z_licence-notices_46e91a7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "third_party_notices: app stand-in packages skipped, unsafe keys still refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
