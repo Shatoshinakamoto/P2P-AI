@@ -136,7 +136,8 @@ hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the s
 file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
+messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?, gateway_request_id?}` (section 12),
+`cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
@@ -579,8 +580,15 @@ left out. **Metadata only:** never a prompt, an answer, file contents, a key, a 
 (CWE-200, CWE-532). Every string is cut (command 40, tool 64, workspace 80, model 120, path 256 characters) and has
 control and format characters removed (CWE-117). The list is a ring of at most 500 entries, and at most 256 commands
 wait for a result; when more arrive the oldest waiting one is recorded as `forwarded` (CWE-400). Methods other than
-GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
-TypeScript and C++ follow with conformance vectors.
+GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go (2026-11-17),
+Python, TypeScript, Rust and C++ (2026-11-21).
+
+Conformance vectors (`vectors.json` key `activity`): `text` (cleaning and cutting by code points), `outcome` (ok and
+code to outcome and kept code), `begin` (which fields an entry keeps per command type; never contents or other
+arguments) and `limit`. The limit is read from the first `limit` query parameter after URL decoding and must be an
+optional `+` or `-` sign followed by 1 to 18 ASCII digits and nothing else (no spaces, no other digits such as `²`);
+anything else, or a value outside 1 to 500, means 100. The vector `q` values are decoded values, so a test encodes
+them before putting them in a query string.
 
 ### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
 For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in
@@ -603,7 +611,9 @@ The history is kept in `.hist-<id>.jsonl` directly under `workspace_root` (owner
 link, appended under the copy's sync lock), survives restarts, and is removed with the copy by `workspace_drop` and
 `workspace_prune`. A history over 1 MiB is cut to its newest half; a read uses at most the last 2 MiB (CWE-400).
 Writing it never fails the command it records. Paths are cut to 512 characters and cleaned like 9.1 (CWE-117).
-Implemented: Go. Changes made by other means (a sandbox job, a process session) are not in it.
+Implemented: Go (2026-11-17) and Python (2026-11-21), the nodes with project copies. Changes made by other means (a
+sandbox job, a process session) are not in it. Conformance vectors (`vectors.json` key `file_history`): `line_counts`
+and `tool_changes` (path states before and after a write tool and the entries it records, minus `time`).
 
 ## 10. Config (`node.json`; every language reads the same file)
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
@@ -802,3 +812,19 @@ the console window, because their runtimes deliver it as a signal). In this orde
 Loaded models stay loaded in Ollama; the next start reconciles them. `--once` keeps its meaning: one cycle, wait for the
 jobs it started, exit 0 or 1. The codes `cancelled` and `unavailable` are lower-case names that the draft proto
 `ErrorCode` does not list yet; gateways treat any `error` event as the end of the job.
+
+## 12. Job log lines (request attribution, added 2026-11-21; all five nodes)
+So one id ties a client's request, the gateway's access log and the node's log together, the Go gateway puts its own
+request id (the `X-Request-Id` it returns, `req-` and 16 hex) in `run_inference` as `gateway_request_id`. The field is
+optional, inside the signed command, and a node that does not know it ignores it. Every node writes two log lines per
+`run_inference` job it accepts:
+
+* when it accepts the job: the job id and the gateway request id;
+* when it posts a terminal event (`completed` or `error`) for any job (also refusals, run_job and eval_job): the job
+  id and the outcome (`completed`, or the error code).
+
+The wording and format follow the node's own log style; the fields are fixed. **SECURITY:** the gateway request id is
+kept only when it matches `^[A-Za-z0-9._:-]{1,64}$` and is otherwise left out (CWE-117, CWE-113); the job id and the
+error code are cleaned and cut like section 9.1 (64 and 40 characters). The lines never hold a prompt, an answer,
+file contents, tool arguments, a key or a token (CWE-532, NIST AU-3 without content). Vectors: `job_log`
+(`gateway_request_id` cases: the value sent, and what the node logs, `""` = left out).

@@ -1295,6 +1295,12 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		runOrigin = originPublicNetwork
 	}
 	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": runOrigin, "options": runOpts}
+	// NODE-SPEC 12: the gateway's own request id (logging.go), so the node's job log lines can be tied to this
+	// request's access log line. SECURITY: gateway-generated ("req-" + 16 hex), never the client's X-Request-Id, and
+	// inside the signed command, so a node can trust it is the gateway's (CWE-113, CWE-117; NIST AU-3).
+	if id := requestID(ctx); id != "" {
+		run["gateway_request_id"] = id
+	}
 	// "format" (NODE-SPEC section 4) is set only by the gateway itself; nodes that do not know it ignore it.
 	for _, k := range []string{"tools", "files", "format"} {
 		if v, ok := body[k]; ok && v != nil {

@@ -1,3 +1,27 @@
+## 2026-11-21 — Request ids in node logs (NODE-SPEC 12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-117, CWE-113, CWE-532 addressed by design
+- **Severity:** n/a (new audit lines)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`; the five nodes' `joblog` files and their event and `run_inference` paths
+- **What changed:** the gateway sends its own request id inside the signed `run_inference` command; every node logs one line when it accepts a job and one per terminal event, so a request can be followed from the client through the gateway's access log to the node (NIST AU-3, AU-12; MASTER-TODO "request attribution").
+- **Why it is secure now:** the gateway sends only its own generated id, never the client's header (CWE-113). Nodes keep the id only when it matches `^[A-Za-z0-9._:-](1, 64)$` (checked without a regex engine in Rust and C++), and clean and cut the job id and error code, so a forged newline cannot start a fake log line (CWE-117). Lines hold ids and codes only, never prompts, answers, files, arguments, keys or tokens (CWE-532). C++ prints the line with `"%s"`, never as a format string (CWE-134). The same vectors drive all five nodes.
+- **Verification:** gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md), Python [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+## 2026-11-21 — File history of project copies in the Python node
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-59, CWE-367, CWE-117, CWE-400, CWE-732 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/file_history.py`, `toolhost.py` (`run_workspace_tool`), `workspace.py` (materialize, drop, prune), `node.py` (status server)
+- **What changed:** the Python node records what write tools and copy refreshes changed in each project copy and serves it on `GET /changes`. Contents are read only to count lines (text files up to 1 MiB without NUL bytes) and never stored. Files are opened with `O_NOFOLLOW` after `lstat` and checked to be the same file; the history file is created 0600, never written through a link, cut to its newest half past 1 MiB, read back from at most 2 MiB, and removed with its copy. The `workspace` query value must match the copy id pattern before any file is opened. Paths are cleaned of control and format characters and cut to 512 characters.
+- **Why it is secure now:** least data (NIST SI-12, AC-6; CWE-200), path and link safety (CWE-22, CWE-59, CWE-367), log-injection safe output (CWE-117, ASVS V7.3), bounded storage and reads (CWE-400), owner-only file (CWE-732). The status server stays loopback only. Writing the history never fails the work it records (availability over completeness for an operator view).
+- **Verification:** [Python run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) (1056 passed, includes link, bound and id refusal tests and the real toolkit end to end), [Go run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) (shared vectors).
+## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/activity.py`, `TypeScript/src/activity.ts`, `Rust/src/activity.rs`, `CPP/src/activity.cpp` and each node's status server
+- **What changed:** each node records the commands it gets in a bounded ring and serves them on `GET /activity` on the loopback status server. Entries keep an allow-listed set of metadata (command type, workspace id, tool name and its `path` argument, model name, outcome, error code, time, ms) and never prompts, file contents, keys or other arguments. Every string has control and format characters removed and is cut by code points. Envelopes that fail verification are recorded only as `unverified` with the wire code, and never take a waiting slot. Writes to the status server answer 405.
+- **Why it is secure now:** least data (NIST AC-6, SI-12; CWE-200, CWE-532), log-injection safe output (CWE-117, ASVS V7.3), bounded memory (CWE-400, CWE-770), untrusted fields from unverified envelopes not stored (CWE-345). The status server stays loopback only (start refuses a non-loopback address). The same shared vectors drive all five languages, so no node keeps more than the others.
+- **Verification:** Python [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
 ## 2026-11-21 — Linux installer build: build tree and crate cache in Docker volumes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (resource exhaustion through very slow cross-filesystem I/O on Windows hosts); per-build isolation NIST SC-4

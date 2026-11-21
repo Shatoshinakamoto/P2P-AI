@@ -862,6 +862,42 @@ TEST(status_server_full_status_and_gpu_list) {
   CHECK(miss && miss->status == 404);
 }
 
+// NODE-SPEC 9.1: GET /activity lists verified and refused commands newest first, metadata only; the status server
+// answers 405 to writes.
+TEST(status_server_activity_list) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  int port = free_port();
+  CHECK(port > 0);
+  c.status_listen = "127.0.0.1:" + std::to_string(port);
+  Node n(c);
+  CHECK_EQ(n.run(true), 0);
+  g.push({{"command_id", "a1"}, {"type", "health_check"}});
+  g.push({{"command_id", "a2"}, {"type", "format_disk"}, {"format_disk", json::object()}});
+  json bad = g.envelope({{"command_id", "a3"}, {"type", "health_check"}}, 0, 60, "5555555555555555");
+  bad["signature_hex"] = std::string(128, '0');
+  g.push_env(bad);
+  n.cycle();
+  httplib::Client cli("127.0.0.1", port);
+  auto r = cli.Get("/activity?limit=3");
+  CHECK(r && r->status == 200);
+  json b = json::parse(r->body);
+  CHECK(b["object"] == "list" && b["data"].size() == 3);
+  CHECK(b["total"].get<uint64_t>() >= 3);
+  json d = b["data"];
+  CHECK(st(d[0], "command") == "unverified" && st(d[0], "outcome") == "refused" && st(d[0], "code") == "unauthenticated");
+  CHECK(st(d[1], "command") == "format_disk" && st(d[1], "outcome") == "refused");
+  CHECK(st(d[2], "command") == "health_check" && st(d[2], "outcome") == "ok");
+  auto one = cli.Get("/activity?limit=%2B1");
+  CHECK(one && json::parse(one->body)["data"].size() == 1);
+  for (const char* path : {"/activity", "/status", "/healthz"}) {
+    auto w = cli.Post(path, "{}", "application/json");
+    CHECK(w && w->status == 405);
+    auto del = cli.Delete(path);
+    CHECK(del && del->status == 405);
+  }
+}
+
 TEST(real_ollama_opt_in) {
   if (!std::getenv("P2P_REAL_OLLAMA")) return;
   Ollama ol("http://127.0.0.1:11434");

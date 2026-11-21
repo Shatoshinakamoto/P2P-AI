@@ -19,6 +19,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <deque>
 #include <vector>
 #include <nlohmann/json.hpp>
@@ -723,6 +724,45 @@ std::string stop_reason(const std::vector<std::string>& blockers);
 double probe_every_s(double preempt_s);
 
 // ---- node ----
+// ---- activity list (NODE-SPEC 9.1; activity.cpp) ----
+// The last commands the gateway sent this node and how each ended, for the volunteer's desktop app, served read-only
+// by the loopback status server as GET /activity?limit=N. Metadata only (CWE-200, CWE-532); every kept string is valid
+// UTF-8, cut to a fixed number of code points and stripped of control (Cc) and format (Cf) characters (CWE-117); a ring
+// of ACTIVITY_CAP entries and at most ACTIVITY_WAIT commands waiting for a result (CWE-400, CWE-770).
+constexpr size_t ACTIVITY_CAP = 500;
+constexpr size_t ACTIVITY_WAIT = 256;
+constexpr int64_t ACTIVITY_DEFAULT_LIMIT = 100;
+// At most n code points of s (UTF-8) without Cc or Cf characters; invalid UTF-8 bytes are dropped.
+std::string activity_text(const std::string& s, size_t n);
+// (outcome, kept code): "ok"; "failed" for internal, unavailable, deadline_exceeded; else "refused".
+std::pair<std::string, std::string> activity_outcome(bool ok, const std::string& code);
+// The limit of a GET /activity query string, parsed like Go's strconv.Atoi; anything unusable means the default.
+int64_t activity_parse_limit(const std::string& query);
+
+// NODE-SPEC 12 job log lines (src/joblog.cpp): the gateway_request_id when it matches ^[A-Za-z0-9._:-]{1,64}$, else
+// "" (CWE-117, CWE-113); the lines hold ids and outcome codes only (CWE-532).
+std::string gateway_request_id(const json& v);
+std::string job_accepted_line(const std::string& job, const json& body);
+std::string job_ended_line(const std::string& job, const json& ev);
+class Activity {
+ public:
+  void begin(const std::string& cid, const std::string& type, const json& body);
+  void end(const std::string& cid, bool ok, const std::string& code);
+  void settle(const std::string& cid);
+  void refused(const std::string& type, const std::string& code);
+  // At most limit entries newest first; a limit outside 1..ACTIVITY_CAP means ACTIVITY_DEFAULT_LIMIT. total = recorded.
+  json list(int64_t limit, uint64_t& total) const;
+
+ private:
+  struct Pending { json e; std::chrono::steady_clock::time_point start; uint64_t seq; };
+  void add_locked(json e);
+  void finish(const std::string& cid, const std::string* outcome, bool ok, const std::string& code);
+  mutable std::mutex mu_;
+  std::deque<json> ring_;
+  uint64_t total_ = 0, seq_ = 0;
+  std::unordered_map<std::string, Pending> pending_;
+};
+
 class Node {
  public:
   explicit Node(const Config& cfg);
@@ -770,6 +810,8 @@ class Node {
   std::shared_ptr<Ollama> ollama;
   std::shared_ptr<Executor> exec;
   Hardware hw;
+  // Activity list for the desktop app (NODE-SPEC 9.1): every verified command, ended by result(); loopback only.
+  Activity act;
 
  private:
   json authed(const std::string& path, const json& body);

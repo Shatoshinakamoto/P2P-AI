@@ -1,3 +1,36 @@
+## 2026-11-21 - Tier routing end-to-end check on the Go node port
+
+### Added
+- [scripts/tier_routing_e2e.py](../scripts/tier_routing_e2e.py) ([commands/tier-routing-e2e.md](commands/tier-routing-e2e.md)): the port of the removed `e2e_tiers.py`. The real Go gateway, three Go nodes on the node port claiming edge, mid and apex hardware, one HTTP node of kind `distributed`, and one real Ollama behind metadata-only audit proxies. Checks climb, tiered (notes stages on edge and mid from a compressed copy, apex synthesis with the full conversation and the original question), the distributed cluster and usage metering, with evidence from `/v1/jobs/{id}` and each node's `/activity` list.
+
+### Tests
+- Cloud, Ollama 0.12.6 on CPU, granite4:3b: 20 passed, 0 failed, 1 skipped (node-port commands are not gzip-compressed, so the byte counters are equal) [run](../HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md).
+
+## 2026-11-21 - Request attribution: one id from the client to the node
+
+### Added
+- The Go gateway puts its own request id (the `X-Request-Id` the client gets, `req-` and 16 hex) in every `run_inference` it signs for an attached node, as `gateway_request_id` (NODE-SPEC 12). The client's own `X-Request-Id` never reaches a node.
+- All five nodes log `job <job id> accepted (gateway request <id>)` when they take a `run_inference` job and `job <job id> ended: completed` or `ended: error <code>` for every terminal event. New files `joblog.go`, `p2pnode/joblog.py`, `src/joblog.ts`, `src/joblog.rs`, `src/joblog.cpp`; shared vectors `job_log` in `P2P-AI-Nodes/spec/vectors.json`. How to follow a request: [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Tests
+- Gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md); Python node 1073 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md); Go node [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md); TypeScript 332 passed [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md); Rust 196 passed [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md); C++ 170 passed [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+
+## 2026-11-21 - Activity list in every node language
+
+### Added
+- `GET /activity?limit=N` (NODE-SPEC 9.1) on the loopback status server of the Python, TypeScript, Rust and C++ nodes, matching the Go node: the last commands the gateway sent, newest first, metadata only, a ring of 500 with at most 256 waiting. The desktop app's Activity page now works with any node language. New files `p2pnode/activity.py`, `src/activity.ts`, `src/activity.rs`, `src/activity.cpp`.
+- Shared conformance vectors `activity` in `P2P-AI-Nodes/spec/vectors.json` (text cleaning by code points, outcome mapping, kept fields per command type, limit parsing), checked by all five nodes including Go (`activity_vectors_test.go`).
+
+- `GET /changes` (NODE-SPEC 9.2, file history of project copies) on the Python node, matching the Go node: the same `.hist-<id>.jsonl` file beside each copy, recorded after write tools (`created`, `changed`, `mkdir`, `moved`, `deleted`, `restored`) and copy refreshes (`synced`), removed with the copy by `workspace_drop` and `workspace_prune`. New file `p2pnode/file_history.py`. The desktop app's Files and history page now works with the Python node (TandemForge's embedded node). `docs/api/node-local.md` lists `/changes`, which it was missing.
+- Shared conformance vectors `file_history` (line counts and what each write tool records), checked by the Go and Python nodes.
+
+### Changed
+- The Python, TypeScript, Rust and C++ status servers answer 405 to POST, PUT, PATCH and DELETE (they answered 404 or 501 before). NODE-SPEC 9.1 now spells out the limit rule: an optional sign and 1 to 18 ASCII digits after URL decoding, anything else means 100.
+
+### Tests
+- File history: Python 1056 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md); Go node package [run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md).
+- Python 1026 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md); TypeScript 329 passed [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md); Rust 194 passed [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md); C++ 169 passed [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md); Go node package [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
+
 ## 2026-11-21 - 24 h soak attempt recorded (stopped at 14 h 43 min)
 
 ### Changed
