@@ -72,7 +72,7 @@ SCRIPT = Path(__file__).resolve()
 
 # SECURITY: the same digest-pinned Python base as deploy/Dockerfile.node (CWE-494); update both
 # together when Dependabot proposes a new digest.
-HELPER_IMAGE = "python:3.13-slim@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb"
+HELPER_IMAGE = "docker.io/library/python:3.13-slim@sha256:2d44738ebf4ce5f63b9d9ea871e9c7cfdc0426f7b0c97cac915fd88ded1d86bb"
 
 # SECURITY: allow-lists for values that reach docker arguments (CWE-88).
 PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")

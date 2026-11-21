@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for scripts/check-dockerfile-pins.py (no Docker needed).
 
-Feeds crafted Dockerfiles to the checker: every rule (D1 to D8) must fire on an unpinned
+Feeds crafted Dockerfiles to the checker: every rule (D1 to D9) must fire on an unpinned
 example and stay quiet on the pinned form the repository uses, including the evasions a
 reviewer could miss (a RUN --mount flag in front of apt-get, an image hidden in COPY --from or a
 --mount from=, a stage named like the image it builds from). Also checks --bump-snapshot: it
@@ -26,8 +26,8 @@ C = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(C)
 
 D = "@sha256:" + "a" * 64
-U = f"ubuntu:26.04{D}"
-ALP = f"alpine:3.24{D}"
+U = f"docker.io/library/ubuntu:26.04{D}"
+ALP = f"docker.io/library/alpine:3.24{D}"
 PINNED_RUN = ("RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \\\n"
               f"    --mount=type=bind,from={ALP},source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \\\n"
               '    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh ca-certificates\n')
@@ -60,6 +60,15 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.rules(f"FROM {U}\nCOPY --from=alpine:3.24 /etc/x /x\n"), ["D1"])
         self.assertEqual(self.rules(f"FROM {U}\nRUN --mount=type=bind,from=alpine:3.24,source=/a,target=/b true\n"), ["D1"])
         self.assertEqual(self.rules("FROM scratch\n"), [])
+
+    def test_d9_short_names_need_a_registry(self):
+        """A digest-pinned short name is refused: Podman resolves it through a search list (D9, CWE-1357)."""
+        self.assertEqual(self.rules(f"FROM ubuntu:26.04{D}\n"), ["D9"])
+        self.assertEqual(self.rules(f"FROM redhat/ubi9-minimal{D}\n"), ["D9"])
+        self.assertEqual(self.rules(f"FROM {U}\nCOPY --from=alpine:3.24{D} /etc/x /x\n"), ["D9"])
+        for ok in (f"docker.io/redhat/ubi9-minimal{D}", f"ghcr.io/dockur/windows:6.06{D}",
+                   f"registry.example:5000/x/y:1{D}", f"localhost/p2p-ai/node{D}"):
+            self.assertEqual(self.rules(f"FROM {ok}\n"), [], ok)
         self.assertEqual(self.rules(f"FROM --platform=linux/amd64 {U} AS b\nFROM b\n"), [])
 
     def test_d1_stage_named_like_its_own_image_is_not_a_pin(self):
@@ -90,7 +99,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.rules(f"ARG APT_SNAPSHOT\nFROM {U}\n{PINNED_RUN}"), ["D7"])
 
     def test_d8_rpm_packages_need_name_version_release(self):
-        ubi = f"redhat/ubi9-minimal:9.6{D}"
+        ubi = f"docker.io/redhat/ubi9-minimal:9.6{D}"
         self.assertEqual(self.rules(f"FROM {ubi}\nRUN microdnf install -y --nodocs curl\n"), ["D8"])
         self.assertEqual(self.rules(f"FROM {ubi}\nRUN microdnf install -y --nodocs curl-7.76.1-29.el9\n"), [])
         self.assertEqual(self.rules(f"FROM {ubi}\nRUN dnf install -y openssl-1:3.2.2-6.el9.x86_64\n"), [])

@@ -15,6 +15,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
 | `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows`, `windows-bridge` and `p2p-node-windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volumes `windows_storage`, `node_windows_data`, `windows_sock` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
 | `deploy/volunteer/compose.windows-remote.yml` | Compose YAML overlay | with a remote gateway and `--windows`: the Windows node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; setup lists it after `compose.remote-gateway.yml` and `compose.windows.yml` (added 2026-11-12, part 3a) |
+| `deploy/volunteer/compose.podman.yml` | Compose YAML overlay | added by `setup.sh` on Podman only (2026-11-21): the sandbox's `/work` and `/tmp` tmpfs mounts with Podman's `U` option (chown to the container user) instead of `uid=`/`gid=`, which Podman refuses; size, modes, `nosuid`, `nodev` and `noexec` on `/tmp` stay the same ([features/container-engines.md](../features/container-engines.md)) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
 | `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
@@ -25,6 +26,7 @@ compose file and overlays, and `COMPOSE_PROFILES` the profiles, so `docker compo
 set setup chose. A variable in the shell environment overrides the same key in `.env`. To change a setting, edit
 `.env` and run `docker compose up -d` (Compose recreates the changed services), or run `setup.sh --force` to start
 over with new secrets. Run Compose commands without `--profile`: that flag replaces `COMPOSE_PROFILES`.
+On Podman use `podman compose` in place of `docker compose` (same files, Docker Compose v2 provider).
 
 ## Profiles
 
@@ -86,6 +88,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_NODE_SCALE` | integer | `1` | `0` or `1` | no | how many `p2p-node` containers run; `setup.sh --role gateway` writes `0` (added 2026-11-15) | `0` means no node on this machine; the gateway still serves other machines' nodes |
 | `P2P_NODE_NAME` | string | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | yes | node name shown to the gateway | not secret |
 | `P2P_GATEWAY_ID` | string | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | yes | gateway id; jobs signed for another id are refused | binds signatures to one gateway (CWE-345) |
+| `P2P_CONTAINER_ENGINE` | string | the engine setup picked | `docker`, `podman` | yes (written by setup) | the engine setup used (`--engine`, added 2026-11-21); read by the desktop app for Start, Stop, Status and the NAT check, not by any container | allow-listed in setup.sh and in the app (`core/src/engine.rs`); any other value is ignored and the app falls back to `auto` (CWE-78, CWE-88) |
 | `P2P_PUBLIC_HOST` | string | empty | DNS name or IPv4 (`--public-host`) | no | the name other machines' nodes reach this gateway by; read by no container, only by the desktop app to write join files (`https://<host>:8090`). Added 2026-11-16 | public information, no secret; a wrong value only makes join files that nodes cannot use |
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
 | `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
@@ -446,6 +449,7 @@ COMPOSE_PATH_SEPARATOR=:
 COMPOSE_PROFILES=gateway,ollama,linux,web     # own gateway, bundled Ollama, sandbox, web tools
 P2P_NODE_NAME=volunteer-node
 P2P_GATEWAY_ID=volunteer-gw
+P2P_CONTAINER_ENGINE=docker
 P2P_PUBLIC_HOST=
 P2P_GATEWAY_NODE_URL=https://gateway:8090     # TLS to the stack's own gateway
 P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex

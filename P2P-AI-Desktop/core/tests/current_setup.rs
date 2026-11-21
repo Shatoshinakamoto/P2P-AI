@@ -140,6 +140,37 @@ fn website_and_windows_choices_come_back() {
     assert_eq!(c.values.len(), 2, "{:?}", c.values);
 }
 
+/// Added 2026-11-21 (container engines W3): the engine the setup was made with comes back, so Set up again with
+/// Replace keeps Podman; a value outside the options list's choices is dropped (the form keeps `auto`).
+#[test]
+fn engine_comes_back_and_bad_values_are_dropped() {
+    let cat = catalog();
+    let c = from_env(
+        &cat,
+        "COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE=podman\n",
+    )
+    .unwrap();
+    assert_eq!(c.values["engine"], json!("podman"));
+    let req = Request {
+        role: c.role.clone(),
+        values: c.values.clone(),
+        ..Default::default()
+    };
+    let args = build_args(&cat, &req).unwrap();
+    assert!(args.windows(2).any(|w| w == ["--engine", "podman"]));
+    for bad in ["/usr/bin/podman", "podman --privileged", "nerdctl"] {
+        let c = from_env(
+            &cat,
+            &format!("COMPOSE_PROFILES=gateway\nP2P_CONTAINER_ENGINE={bad}\n"),
+        )
+        .unwrap();
+        assert!(
+            !c.values.contains_key("engine"),
+            "{bad:?} must not come back"
+        );
+    }
+}
+
 /// ADR-032: an opt-out of the master gateway and the chosen STUN servers come back from `.env`, so Set up again with
 /// Replace never quietly turns sharing back on or drops the STUN list; a damaged value keeps the default.
 #[test]

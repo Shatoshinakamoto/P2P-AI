@@ -1,0 +1,250 @@
+setup: container engine: podman (podman)
+time="2026-11-21T16:58:50Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+time="2026-11-21T16:58:52Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+2026/11/21 16:58:52 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+time="2026-11-21T16:58:52Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+setup: role both; mode local; Ollama mock; profiles gateway,linux; files written in /repo/deploy/volunteer
+time="2026-11-21T16:58:52Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.387MBSending build context to Docker daemon  7.387MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  14.77MBSending build context to Docker daemon  14.77MBSending build context to Docker daemon  18.49MBSending build context to Docker daemon  18.49MBSending build context to Docker daemon  19.61MB
+STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+STEP 2/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 P2P_NODE_GPU_PROBE=0
+--> Using cache b0ce35c6bc8d17d4aeb96b6013e2b4b93aae2cfc92eaa8c1274057650f7c46c9
+--> b0ce35c6bc8d
+STEP 3/12: RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+--> Using cache 370781635ddbeb2bc7bb5e6535e46869378477a4b1731c490d38dc1495e592a2
+--> 370781635ddb
+Sending build context to Docker daemon  19.61MB
+STEP 4/12: WORKDIR /app
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+--> Using cache 27284da335a29571db8183ea3710b9585486b634cfd18e603327278e0f183f13
+--> 27284da335a2
+STEP 5/12: COPY deploy/requirements/node.txt /tmp/requirements.txt
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 92288dcaa8eaa1274fbd5b1e214733715e2f8f02bf0eeffbc87512570fd079e5
+--> 92288dcaa8ea
+--> Using cache d95844ba66f4cc30b9fdc94c8764a63454fc393e876068e16c08d0cf7fb4dee3
+--> d95844ba66f4
+[1/2] STEP 3/4: COPY P2P-AI-Gateways/Go/ ./
+STEP 6/12: RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+--> Using cache 10621c6f04d112916df49edcb6a0a3765947d8d6d1b5a2ffa92c67abc90fb36a
+--> 10621c6f04d1
+STEP 7/12: COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+--> Using cache 9acc2bc3e24c81271d7382c0c38f0b000b40271e804385966c617154d1acd2d5
+--> 9acc2bc3e24c
+STEP 8/12: COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+--> Using cache 29d4f7876b1ad98a3fd93eead54f0d21c2feac4e80911b16b7928123eb9b83e8
+--> 29d4f7876b1a
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+--> Using cache 225795a692dd5db90cdbfe0ce5e464065ce82b26d3180e36213978ded88b2772
+--> 225795a692dd
+[2/2] STEP 1/7: FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+--> Using cache c1be1de879b7429b93a9a0f8a89273f40a23286281918dc3ee203f7cc79abc9e
+--> c1be1de879b7
+STEP 9/12: COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+[2/2] STEP 2/7: RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+--> Using cache afaa44de8915c1be7d173c371c28e594b3a01e12b069b899c450d1970121aec5
+--> afaa44de8915
+[2/2] STEP 3/7: COPY --from=build /out/gateway /usr/local/bin/gateway
+--> Using cache 7e549e162a81c33435162d5dc6f63ea5f0c7aecb54fb00ce55141f694e982c2d
+--> 7e549e162a81
+[2/2] STEP 4/7: USER 10001:10001
+--> Using cache db04ad6f213458f84327005409ffe4c3ea7ff770320d5f09d2f8488218218c09
+--> db04ad6f2134
+[2/2] STEP 5/7: EXPOSE 8080 8090
+--> Using cache 1048a6ccf91577655d30589f900a57b54fa58b9df65ce62b6e8d7f948b45de01
+--> 1048a6ccf915
+[2/2] STEP 6/7: ENTRYPOINT ["/usr/local/bin/gateway"]
+--> Using cache 6983b43b29ab12d48492e2e7fbbe66fc29587a65e9f7a3ca8c9774a08f6dbe0f
+--> 6983b43b29ab
+[2/2] STEP 7/7: LABEL "com.docker.compose.image.builder"="classic"
+--> Using cache 608b1bce70423f21f811f7a683ceeee87b9fe2b38309f362ff396ada1442ba8c
+[2/2] COMMIT docker.io/p2p-ai/gateway:go
+--> 608b1bce7042
+Successfully tagged docker.io/p2p-ai/gateway:go
+608b1bce70423f21f811f7a683ceeee87b9fe2b38309f362ff396ada1442ba8c
+Successfully built 608b1bce7042
+Successfully tagged p2p-ai/gateway:go
+--> Using cache 1ea39e8b2af21222c20200d8ecb51dd9deeaed5c9ea811c6e3efc59c9435642a
+--> 1ea39e8b2af2
+STEP 10/12: USER 10001:10001
+--> Using cache 2e2ac85d0459d73f86329f9dff6764249dc2a97ad1cbe6ff64be5cbae065a90d
+--> 2e2ac85d0459
+STEP 11/12: CMD ["python", "smoke.py"]
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/sandbox:dev Building 
+--> Using cache dc90353947ed8afebe0265d5f643cde42b01726c676b5a7c7edd2eb8e47f57ff
+--> dc90353947ed
+STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+ Image p2p-ai/sandbox:dev Building 
+--> Using cache 85c44898e6f856edfca15569a7923b6167e407e16510ea0389653a2d20ab93d6
+COMMIT docker.io/p2p-ai/node:dev
+--> 85c44898e6f8
+Successfully tagged docker.io/p2p-ai/node:dev
+Sending build context to Docker daemon  524.5kB85c44898e6f856edfca15569a7923b6167e407e16510ea0389653a2d20ab93d6
+Successfully built 85c44898e6f8
+Successfully tagged p2p-ai/node:dev
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:dev Built 
+Sending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  12.63MBSending build context to Docker daemon  14.23MBSending build context to Docker daemon  17.41MBSending build context to Docker daemon  19.54MBSending build context to Docker daemon  19.61MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 92288dcaa8eaa1274fbd5b1e214733715e2f8f02bf0eeffbc87512570fd079e5
+--> 92288dcaa8ea
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> Using cache b5e0d4056fca0b1a6ee1731f83ec9115837a0021fa9a594b9360a8229876ec83
+--> b5e0d4056fca
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+--> Using cache cedd289499fc18b0ae29db6325d472c81f631b9b3c84c6bfbe514e8c2d627e8a
+--> cedd289499fc
+[2/2] STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+[2/2] STEP 2/12: ARG APT_SNAPSHOT
+--> Using cache 503858571964a44c26b9af3ca490d4b2f07e5068ef31d4822e10d2e13b09d90b
+--> 503858571964
+[2/2] STEP 3/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+--> Using cache 3b563f664b86d405d5da09d19e2af7964f47a4619136dfc5e2c39341ac024e59
+--> 3b563f664b86
+[2/2] STEP 4/12: RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+--> Using cache d8ec134f988399340286681547790a61c2449c3d5c13f1065452551daa98084c
+--> d8ec134f9883
+[2/2] STEP 5/12: RUN python -m pip uninstall -y pip
+--> Using cache 69224c25378f4a607d3dc7314ee337f48f88faf82bdce3780b07f448362bea99
+--> 69224c25378f
+[2/2] STEP 6/12: RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+--> Using cache 7e46afc7bd671aa06cb6b2bf6f8dbe6f38dcd54f04f498524750447b0114bc3f
+--> 7e46afc7bd67
+[2/2] STEP 7/12: COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+--> Using cache eba7d9e5a74ea9f65c86d6e85ba6121189697f9ef80f20582ecb4af1d1dc608b
+--> eba7d9e5a74e
+[2/2] STEP 8/12: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> Using cache 6ee5fc08b9615721579f668d564bac53c580c28785465e984ce200d119f21599
+--> 6ee5fc08b961
+[2/2] STEP 9/12: ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock     P2P_SANDBOX_WORK_DIR=/work     P2P_SANDBOX_PLATFORM=auto
+--> Using cache dc2b1c4465c113cb9c4d7b5bd205298c936c9918e54eabfebb21f69c87c2fa8a
+--> dc2b1c4465c1
+[2/2] STEP 10/12: USER 10002:10001
+--> Using cache 0dca963fc6679b265aac638e4329939daccc379cfbf5e385cf303c094cf037c6
+--> 0dca963fc667
+[2/2] STEP 11/12: ENTRYPOINT ["/usr/local/bin/p2psandbox"]
+--> Using cache dfaf2528370ae1a5a892248415004b73ccbd7142c43aefd866b7d31e49ac283c
+--> dfaf2528370a
+[2/2] STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+--> Using cache aeeb0fb2dac7164e922a900d46bb64e330486b58c0896e20ee0676738c75ad36
+[2/2] COMMIT docker.io/p2p-ai/sandbox:dev
+--> aeeb0fb2dac7
+Successfully tagged docker.io/p2p-ai/sandbox:dev
+aeeb0fb2dac7164e922a900d46bb64e330486b58c0896e20ee0676738c75ad36
+Successfully built aeeb0fb2dac7
+Successfully tagged p2p-ai/sandbox:dev
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  10.54MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  13.68MBSending build context to Docker daemon  16.89MBSending build context to Docker daemon  19.54MBSending build context to Docker daemon  19.61MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 92288dcaa8eaa1274fbd5b1e214733715e2f8f02bf0eeffbc87512570fd079e5
+--> 92288dcaa8ea
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> Using cache b5e0d4056fca0b1a6ee1731f83ec9115837a0021fa9a594b9360a8229876ec83
+--> b5e0d4056fca
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+--> Using cache f854eaee8fa181d7bda513f357041811fb760aea3cb4cc70ffb9b5eca2f343bd
+--> f854eaee8fa1
+[2/2] STEP 1/10: FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+[2/2] STEP 2/10: RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+--> Using cache 9c79490ae2d61bdb80c9ff4c05c23a179fe193a0decd819aaa6729b1d77b8b47
+--> 9c79490ae2d6
+[2/2] STEP 3/10: COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+--> Using cache e8ba7700ef53c9d461dbc0ee1ee0f453e59f38019ddc2545b2a5be5a249b6ac3
+--> e8ba7700ef53
+[2/2] STEP 4/10: COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+--> Using cache 12c30df21f14ae24ab9d57d7be23e960613800429ecaef307712f5972ef50d3e
+--> 12c30df21f14
+[2/2] STEP 5/10: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> Using cache 02dbd24a31c912ee3e781fccf78cb87a434e45d90c94a0d3d4c0cc54838f47d2
+--> 02dbd24a31c9
+[2/2] STEP 6/10: ENV P2P_NODE_LANG=go
+--> Using cache 99abde9ca0736e619353c7febc7b5b1fb768f1e058fec6c4608195b12c807e9f
+--> 99abde9ca073
+[2/2] STEP 7/10: USER 10001:10001
+--> Using cache 8ef021226e869bbdeae5371b94537d65e0c16ef2ebd740e6a6e2037d8af3e65a
+--> 8ef021226e86
+[2/2] STEP 8/10: ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]
+--> Using cache 95dae79da7daaf9f8ed1d8df7bb484897025f9418e0c67fc4dc0eea78eb64ed3
+--> 95dae79da7da
+[2/2] STEP 9/10: CMD ["run"]
+--> Using cache 98a7f88f78dfb7959ba99db08b800af257a3756c54fd560a5357ecd52abf8e7d
+--> 98a7f88f78df
+[2/2] STEP 10/10: LABEL "com.docker.compose.image.builder"="classic"
+--> Using cache 9c8c8593308ca167b12b7588ee6aafd64fc590e3427837a4ec285e70db652fab
+[2/2] COMMIT docker.io/p2p-ai/node:go
+--> 9c8c8593308c
+Successfully tagged docker.io/p2p-ai/node:go
+9c8c8593308ca167b12b7588ee6aafd64fc590e3427837a4ec285e70db652fab
+Successfully built 9c8c8593308c
+Successfully tagged p2p-ai/node:go
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:go Built 
+time="2026-11-21T16:59:01Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+ Volume p2p-volunteer_gateway_pub Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_backend Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-ollama-mock-1 Creating 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_node_data Created 
+ Container p2p-volunteer-ollama-mock-1 Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-mock-1 Starting 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Started 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Starting 
+ Container p2p-volunteer-p2p-node-1 Started 
+ Container p2p-volunteer-p2p-node-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+time="2026-11-21T16:59:08Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+time="2026-11-21T16:59:09Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+Error: template: inspect:1:98: executing "inspect" at <.IPAM.Config>: can't evaluate field IPAM in type interface {}
+setup: internal network p2p-volunteer_backend gives the host an address (inhibit_ipv4 is not set)
+time="2026-11-21T16:59:09Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+Error: template: inspect:1:98: executing "inspect" at <.IPAM.Config>: can't evaluate field IPAM in type interface {}
+time="2026-11-21T16:59:09Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+Error: template: inspect:1:98: executing "inspect" at <.IPAM.Config>: can't evaluate field IPAM in type interface {}
+setup: internal network p2p-volunteer_gw_internal gives the host an address (inhibit_ipv4 is not set)
+setup: an internal network could reach the host; the stack was stopped. See docs/commands/volunteer-setup.md
+setup rc=5

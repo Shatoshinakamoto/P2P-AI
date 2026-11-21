@@ -39,7 +39,7 @@ services:
     # The gateway's own profile: the viewer runs exactly when the gateway does (see compose.website.yml for why).
     profiles: [gateway]
     # Jaeger 2.23.0 (all-in-one: OTLP receiver, in-memory store, viewer), multi-arch index digest.
-    image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    image: docker.io/jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
     ports:
       # SECURITY: the viewer on this computer only (CIS Docker 5.13); OTLP (4318) is reachable only on trace_internal.
       - "127.0.0.1:${TRACES_PORT:-16686}:16686"

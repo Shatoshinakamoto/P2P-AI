@@ -39,6 +39,22 @@ import time
 import venv
 from pathlib import Path
 
+# Same folder: the shared Docker/Podman choice (P2P_CONTAINER_ENGINE; docs/features/container-engines.md).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import container_engine  # noqa: E402
+
+# Podman: no "executing external compose provider" banner on every compose call.
+os.environ.setdefault("PODMAN_COMPOSE_WARNING_LOGS", "false")
+
+
+def ctr() -> str:
+    """The container command for this run: "docker" or "podman" (P2P_CONTAINER_ENGINE, default auto).
+
+    With no engine installed it returns "docker", so the step fails with the usual "not found" and the
+    doctor reports it. An unknown P2P_CONTAINER_ENGINE value stops the program (container_engine.EngineError).
+    """
+    return container_engine.choose(fallback="docker")
+
 ROOT = Path(__file__).resolve().parents[1]
 VENV = ROOT / ".venv"
 
@@ -161,22 +177,39 @@ def docker_engine_info() -> dict | None:
     """Return a few facts about the Docker daemon, or None when it cannot be reached.
 
     Keys: server_version, operating_system, kernel, os_type, architecture, cpus, memory_bytes and
-    backend ("docker-desktop-wsl2", "docker-desktop-hyperv", "docker-desktop" or "docker-engine").
+    backend ("docker-desktop-wsl2", "docker-desktop-hyperv", "docker-desktop", "docker-engine", "podman",
+    "podman-machine-wsl2", "podman-machine-hyperv" or "podman-machine"). The engine is the one
+    P2P_CONTAINER_ENGINE picks (container_engine.py).
 
     Security: the format string names each field. ``docker info`` as a whole also prints proxy
     settings and registry configuration, which can hold credentials; those are never read here
     (CWE-200, least data).
     """
-    fmt = "\t".join("{{." + f + "}}" for f in (
-        "ServerVersion", "OperatingSystem", "KernelVersion", "OSType", "Architecture", "NCPU", "MemTotal"))
-    out = tool_output(["docker", "info", "--format", fmt], timeout=20)
+    cmd = ctr()
+    podman = container_engine.flavor(cmd) == "podman"
+    fields = (("Version.Version", "Host.Distribution.Distribution", "Host.Kernel", "Host.OS", "Host.Arch",
+               "Host.CPUs", "Host.MemTotal", "Host.ServiceIsRemote") if podman else
+              ("ServerVersion", "OperatingSystem", "KernelVersion", "OSType", "Architecture", "NCPU", "MemTotal"))
+    fmt = "\t".join("{{." + f + "}}" for f in fields)
+    out = tool_output([cmd, "info", "--format", fmt], timeout=20)
     if not out:
         return None
     parts = out.splitlines()[0].split("\t")
-    if len(parts) != 7:
+    if len(parts) != len(fields):
         return None
-    server, os_name, kernel, os_type, arch, ncpu, mem = (clean_text(p, 120) for p in parts)
-    if "docker desktop" in os_name.lower():
+    server, os_name, kernel, os_type, arch, ncpu, mem = (clean_text(p, 120) for p in parts[:7])
+    if podman:
+        # A Podman "machine" (Windows, macOS) is a VM, on WSL 2 or Hyper-V on Windows; else a local Linux Podman.
+        if parts[7].strip() == "true":
+            if "microsoft" in kernel.lower() or "wsl" in kernel.lower():
+                backend = "podman-machine-wsl2"
+            elif os.name == "nt":
+                backend = "podman-machine-hyperv"
+            else:
+                backend = "podman-machine"
+        else:
+            backend = "podman"
+    elif "docker desktop" in os_name.lower():
         # WSL 2 kernels are named like "5.15.153.1-microsoft-standard-WSL2"; the Hyper-V VM and
         # macOS use a LinuxKit kernel.
         if "microsoft" in kernel.lower() or "wsl" in kernel.lower():
@@ -230,8 +263,8 @@ class RunReport:
         self.dropped_steps = 0
         self.source = source_info()
         self.engine = docker_engine_info()
-        self.compose = tool_output(["docker", "compose", "version", "--short"], timeout=20)
-        self.docker_client = tool_output(["docker", "version", "--format", "{{.Client.Version}}"], timeout=20)
+        self.compose = tool_output([ctr(), "compose", "version", "--short"], timeout=20)
+        self.docker_client = tool_output([ctr(), "version", "--format", "{{.Client.Version}}"], timeout=20)
 
     def step(self, args: list, code: int, seconds: float) -> None:
         if len(self.steps) >= MAX_REPORT_STEPS:
@@ -461,8 +494,10 @@ def doctor() -> int:
     print(("OK       project venv: " if py.exists() else "MISSING  project venv: ") + str(py))
     if not py.exists():
         missing.append("project .venv (run setup)")
-    docker = shutil.which("docker")
+    docker = shutil.which(ctr())
     if docker:
+        print(f"OK       container engine: {ctr()} ({container_engine.flavor(ctr())}; P2P_CONTAINER_ENGINE="
+              f"{os.environ.get(container_engine.ENV_NAME, 'auto')})")
         result = subprocess.run([docker, "compose", "version"], capture_output=True, text=True)
         print(("OK       Docker Compose: " if result.returncode == 0 else "OPTIONAL  Docker Compose unavailable: ") +
               (result.stdout.strip() or result.stderr.strip()))
@@ -473,7 +508,7 @@ def doctor() -> int:
                   "needed for the docker-* commands)")
         else:
             memory = engine["memory_bytes"]
-            print(f"OK       Docker Engine {engine['server_version']}: {engine['operating_system']}, "
+            print(f"OK       {ctr().capitalize()} {engine['server_version']}: {engine['operating_system']}, "
                   f"backend {engine['backend']}, {engine['cpus']} CPUs, "
                   + (f"{memory / (1 << 30):.1f} GiB memory" if memory else "memory unknown"))
             if engine["backend"] == "docker-desktop-hyperv":
@@ -481,7 +516,7 @@ def doctor() -> int:
                 print("NOTE     Docker Desktop is using the Hyper-V backend, not WSL 2. Docker Desktop's "
                       "Settings > General switches it.")
     else:
-        print("OPTIONAL  Docker not found (needed for docker-node, docker-p2p and stack commands)")
+        print("OPTIONAL  Docker or Podman not found (needed for docker-node, docker-p2p and stack commands)")
     ollama = shutil.which("ollama")
     print(("OK       Ollama CLI: " + ollama) if ollama else "OPTIONAL  Ollama CLI not found (needed for live matrix unless using a remote URL)")
     return 1 if missing else 0
@@ -515,7 +550,7 @@ def docker_node(keep: bool, logs_dir: Path | None = None) -> int:
         code = run([py, "deploy/generate_env.py"], env=environment())
         if code:
             return code
-    base = ["docker", "compose", "-f", "deploy/compose.yml", "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-f", "deploy/compose.yml", "--env-file", str(env_file)]
     try:
         code = run(base + ["up", "--build", "--wait"])
         if code:
@@ -672,7 +707,7 @@ def docker_multi(keep: bool, node_lang: str = "python", logs_dir: Path | None = 
     project, env_file, env = isolated_project("p2p-ai-multi-", node_lang)
     print(f"Isolated multi-node Docker project: {project} (node language: {node_lang})", flush=True)
 
-    base = ["docker", "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
     smoke = base + ["--profile", "test-multi", "run", "--rm", "--no-deps"]
     services = ["gateway", "mock-ollama", "mock-ollama-b", "node", "node-b", "smoke-multi"]
     try:
@@ -763,7 +798,7 @@ def docker_selftrain(keep: bool, node_lang: str = "python", logs_dir: Path | Non
     project, env_file, env = isolated_project("p2p-ai-selftrain-", node_lang)
     env.update(SELFTRAIN_ENV)
     print(f"Isolated self-training Docker project: {project} (node language: {node_lang})", flush=True)
-    base = ["docker", "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, *MULTI_COMPOSE, "--env-file", str(env_file)]
     smoke = base + ["--profile", "test-multi", "run", "--rm", "--no-deps"]
     services = ["gateway", "mock-ollama", "mock-ollama-b", "node", "node-b"]
     try:
@@ -842,7 +877,7 @@ def _federation_run(keep: bool, node_lang: str, logs_dir: Path | None, build: bo
     print(f"Isolated {label} Docker project: {project} (node language: {node_lang})", flush=True)
 
     files = HUB_SITE_COMPOSE if site else (FEDERATION_REACH_COMPOSE if via_reach else FEDERATION_COMPOSE)
-    base = ["docker", "compose", "-p", project, *files, "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, *files, "--env-file", str(env_file)]
     test = base + ["--profile", "test-fed"]
     one_shot = test + ["run", "--rm", "--no-deps"]
     services = ["hub", "gateway", "gateway-b", "node", "node-b", "mock-ollama", "mock-ollama-b"] + (["site"] if site else [])
@@ -993,7 +1028,7 @@ def docker_negative(keep: bool, node_lang: str = "python", logs_dir: Path | None
         return 2
     project, env_file, env = isolated_project("p2p-ai-neg-", node_lang)
     print(f"Isolated negative-test Docker project: {project} (node language: {node_lang})", flush=True)
-    base = ["docker", "compose", "-p", project, *NEGATIVE_COMPOSE, "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, *NEGATIVE_COMPOSE, "--env-file", str(env_file)]
     services = ["gateway", "mock-ollama", "rogue-gateway", "node"]
     try:
         code = run(base + ["--profile", "test-negative", "config", "--quiet"], env=env)
@@ -1045,7 +1080,7 @@ def docker_restart(keep: bool, node_lang: str = "python", logs_dir: Path | None 
         return 2
     project, env_file, env = isolated_project("p2p-ai-restart-", node_lang)
     print(f"Isolated restart-test Docker project: {project} (node language: {node_lang})", flush=True)
-    base = ["docker", "compose", "-p", project, *RESTART_COMPOSE, "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, *RESTART_COMPOSE, "--env-file", str(env_file)]
     # --no-deps: a one-shot container must never start or recreate a service this test stopped on purpose.
     tool = base + ["--profile", "test-restart", "run", "--rm", "--no-deps"]
     services = ["gateway", "mock-ollama", "node"]
@@ -1407,7 +1442,7 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
                 "P2P_GATEWAY_HOST_PORT": "", "P2P_WEB_HOST_PORT": ""})
     print(f"Isolated P2P Docker project: {project} (node language: {node_lang})", flush=True)
 
-    base = ["docker", "compose", "-p", project, "-f",
+    base = [ctr(), "compose", "-p", project, "-f",
             str(ROOT / "docker-compose.yml"), "--env-file", str(env_file)]
     try:
         code = run(base + ["--profile", "p2p-node", "config", "--quiet"], env=env)
@@ -1700,14 +1735,14 @@ def docker_sharded(keep: bool, net_prefix: str, logs_dir: Path | None = None) ->
     # The env file must win: drop ambient values that Compose would otherwise prefer.
     for key in ("SHARD_ADMIN_KEY", "SHARD_NET_PREFIX", "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES"):
         env.pop(key, None)
-    base = ["docker", "compose", "-p", project, "-f", str(SHARD_COMPOSE), "--env-file", str(env_file)]
+    base = [ctr(), "compose", "-p", project, "-f", str(SHARD_COMPOSE), "--env-file", str(env_file)]
     profiles = ["--profile", "init", "--profile", "test"]
     print(f"Isolated sharded-inference Docker project: {project} (network {net_prefix}.0/24)", flush=True)
     try:
         code = run(base + profiles + ["config", "--quiet"], env=env)
         if code:
             return code
-        code = run(["docker", "volume", "create", SHARD_MODEL_VOLUME], env=env)
+        code = run([ctr(), "volume", "create", SHARD_MODEL_VOLUME], env=env)
         if code:
             return code
         # Builds llama.cpp and runs the runtime's ctest inside the image build (slow the first time).

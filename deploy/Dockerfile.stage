@@ -29,7 +29,7 @@
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
 ARG APT_SNAPSHOT=20261109T000000Z
 # SECURITY: same digest-pinned base as P2P-AI-Distributed/CPP/Dockerfile (one image to patch).
-FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
+FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
 ARG APT_SNAPSHOT
 
 # Build toolchain only; --no-install-recommends keeps the attack surface small. python3 runs the
@@ -39,7 +39,7 @@ ARG APT_SNAPSHOT
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
-    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
 WORKDIR /build
@@ -53,7 +53,7 @@ RUN cmake -S P2P-AI-Distributed/CPP -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -
     && ctest --test-dir out --output-on-failure
 
 # ---- Stage 2: stage binaries only (the tail worker runs this) ------------------------------------
-FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS stage
+FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS stage
 ARG APT_SNAPSHOT
 
 # Only the OpenSSL runtime is dynamic (llama.cpp, zstd, lz4 and libsodium are linked statically).
@@ -62,7 +62,7 @@ ARG APT_SNAPSHOT
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
-    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libssl3t64 ca-certificates
 
 # SECURITY: fixed unprivileged UID with no login shell (CWE-250, CIS Docker 4.1). The directories below are
@@ -91,7 +91,7 @@ USER root
 # SECURITY: same snapshot as the stage above (CWE-494). The script always asks for the bootstrap CA on
 # Ubuntu (it never falls back to an unverified fetch), so the same digest-pinned bundle is mounted here.
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
-    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh openssl python3
 # infer_cli: whole-model llama.cpp baseline. test_sharded / test_inference: the runtime's own real-model
 # tests, run against the pinned model (P2PGPU_TEST_MODEL).

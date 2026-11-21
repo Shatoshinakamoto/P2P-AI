@@ -17,6 +17,9 @@ Purpose
       D8  dnf / microdnf / yum install of a package without an exact name-version-release, or a
           dnf update / upgrade / distro-sync (RPM bases such as Red Hat UBI have no public dated
           archive, so packages are pinned one by one and fixes arrive with a new base digest)
+      D9  a digest-pinned image without a registry host (golang@sha256:... instead of
+          docker.io/library/golang@sha256:...): Podman resolves short names through a search list
+          and refuses or asks when that is ambiguous (docs/features/container-engines.md)
     `--bump-snapshot DATE` rewrites every `ARG APT_SNAPSHOT=` default to DATE (the release step that
     pulls in OS security fixes). Docs: docs/files/os-package-pinning.md, docs/commands/check-dockerfile-pins.md.
 
@@ -109,12 +112,19 @@ def shell_commands(run: str) -> list[list[str]]:
 
 
 def image_problem(rel: str, n: int, what: str, image: str, stages: set[str]) -> str | None:
-    """D1 for one image reference, or None when it is a stage, `scratch` or digest-pinned."""
-    if not image or image.lower() in stages or image == "scratch" or DIGEST_RE.search(image):
+    """D1/D9 for one image reference, or None when it is a stage, `scratch` or a qualified, digest-pinned image."""
+    if not image or image.lower() in stages or image == "scratch":
         return None
     if what != "FROM" and image.isdigit():
         return None  # COPY --from=0: a stage by index
-    return f"{rel}:{n}: D1 {what} {image} has no @sha256: digest"
+    if not DIGEST_RE.search(image):
+        return f"{rel}:{n}: D1 {what} {image} has no @sha256: digest"
+    first = image.split("/", 1)[0]
+    if "/" not in image or not ("." in first or ":" in first or first == "localhost"):
+        # SECURITY: a short name (golang@sha256:...) is resolved through the engine's search list. Podman asks or
+        # fails, or may try another registry first; naming the registry removes that ambiguity (CWE-1357).
+        return f"{rel}:{n}: D9 {what} {image} has no registry host (write docker.io/library/<name> for official images)"
+    return None
 
 
 def check_file(path: Path) -> list[str]:

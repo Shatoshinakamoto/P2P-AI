@@ -1,0 +1,58 @@
+.................................................................. [ 30%]
+..................................................................... [ 63%]
+...........................................................ssssss. [ 94%]
+...........F                                                             [100%]
+=================================== FAILURES ===================================
+_________________ Repository.test_repository_dockerfiles_pass __________________
+
+self = <test_check_dockerfile_pins.Repository testMethod=test_repository_dockerfiles_pass>
+
+    def test_repository_dockerfiles_pass(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = C.main([])
+>       self.assertEqual(rc, 0, out.getvalue())
+E       AssertionError: 1 != 0 : PASS P2P-AI-Distributed/CPP/Dockerfile
+E       PASS P2P-AI-Web/TypeScript/Dockerfile
+E       PASS deploy/Dockerfile.build.tauri-linux
+E       PASS deploy/Dockerfile.compose-broker
+E       PASS deploy/Dockerfile.directory
+E       PASS deploy/Dockerfile.egress
+E       PASS deploy/Dockerfile.gateway
+E       PASS deploy/Dockerfile.gateway.go
+E       PASS deploy/Dockerfile.ingress
+E       deploy/Dockerfile.netem:11: D2 apt-get outside deploy/apt-install-pinned.sh (unpinned package versions)
+E       PASS deploy/Dockerfile.node
+E       PASS deploy/Dockerfile.node.cpp
+E       PASS deploy/Dockerfile.node.go
+E       PASS deploy/Dockerfile.node.python
+E       PASS deploy/Dockerfile.node.rust
+E       PASS deploy/Dockerfile.node.typescript
+E       PASS deploy/Dockerfile.ollama-dev
+E       PASS deploy/Dockerfile.ollama-guard
+E       PASS deploy/Dockerfile.ollama-replay
+E       PASS deploy/Dockerfile.punch-python
+E       deploy/Dockerfile.punch-test:16: D3 apk add without exact versions: iptables openssl busybox-extras conntrack-tools tcpdump miniupnpd-nftables nftables
+E       PASS deploy/Dockerfile.sandbox
+E       PASS deploy/Dockerfile.sandbox.desktop-commander-debian12
+E       PASS deploy/Dockerfile.sandbox.dev-all-debian12
+E       PASS deploy/Dockerfile.sandbox.dev-core-debian12
+E       PASS deploy/Dockerfile.sandbox.dev-core-ubi9
+E       PASS deploy/Dockerfile.sandbox.dev-core-ubuntu2604
+E       PASS deploy/Dockerfile.sandbox.dev-data-debian12
+E       PASS deploy/Dockerfile.sandbox.dev-data-ubi9
+E       PASS deploy/Dockerfile.sandbox.dev-data-ubuntu2604
+E       PASS deploy/Dockerfile.sandbox.dev-systems-debian12
+E       PASS deploy/Dockerfile.sandbox.dev-systems-ubi9
+E       PASS deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
+E       PASS deploy/Dockerfile.sandbox.dev-web-debian12
+E       PASS deploy/Dockerfile.site
+E       PASS deploy/Dockerfile.stage
+E       PASS deploy/Dockerfile.web
+E       PASS deploy/Dockerfile.windows-vm
+E       check-dockerfile-pins: 38 Dockerfile(s), 2 violation(s); APT snapshot(s): 20261109T000000Z
+
+scripts/test_check_dockerfile_pins.py:144: AssertionError
+=========================== short test summary info ============================
+FAILED scripts/test_check_dockerfile_pins.py::Repository::test_repository_dockerfiles_pass
+1 failed, 206 passed, 6 skipped, 15 subtests passed in 14.47s

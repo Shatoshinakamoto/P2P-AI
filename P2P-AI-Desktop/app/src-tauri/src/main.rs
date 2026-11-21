@@ -35,9 +35,9 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, connectivity, control, current, experimental_control, federation, gwsettings, host,
-    insight, issue, keys, network, node_local, observe, security, setup_info, Admin, Attached,
-    Catalog, Current, JoinFile, KeyRow, Request,
+    build_args, connectivity, control, current, engine, experimental_control, federation,
+    gwsettings, host, insight, issue, keys, network, node_local, observe, security, setup_info,
+    Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -236,19 +236,50 @@ fn reveal_secret(dir: String, name: String) -> Result<String, String> {
 /// What this computer has: Docker's engine version and a local Ollama's version (None when missing or stopped).
 #[derive(Serialize)]
 struct HostReport {
+    /// The engine's version (the field keeps its old name for the webview: Docker's or Podman's version).
     docker: Option<String>,
+    /// "Docker" or "Podman", the engine that answered (container engines W3, 2026-11-21).
+    engine: Option<String>,
     ollama: Option<String>,
 }
 
-/// Longest wait for `docker version`. A starting Docker Desktop can hang; the check must not.
+/// Longest wait for `docker version` / `podman version`. A starting Docker Desktop or podman machine can hang; the
+/// check must not.
 const DOCKER_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
 
-/// Asks Docker for its engine version with a fixed argument list, and stops it after `DOCKER_WAIT`.
+/// The engine `auto` found last time, so later calls do not wait for an engine that is not there again.
+static AUTO_ENGINE: std::sync::OnceLock<engine::Engine> = std::sync::OnceLock::new();
+
+/// The engine to run for this setup (docs/features/container-engines.md): the `P2P_CONTAINER_ENGINE` line setup.sh
+/// wrote to the setup's `.env`, then the same setting in the app's environment, else `auto`: the first of Docker,
+/// then Podman, whose `version` answers (owner's choice E1). With neither running it returns Docker, so the person
+/// sees Docker's own "not found" or "not running" message, as before.
+///
+/// Security: the result is one of two fixed program names whatever the file or environment holds (CWE-78, CWE-88).
+fn engine_for(d: Option<&Path>) -> engine::Engine {
+    let env = d.map(read_env).unwrap_or_default();
+    let process = std::env::var(engine::ENV_NAME).ok();
+    if let Some(e) = engine::configured(&env, process.as_deref()) {
+        return e;
+    }
+    if let Some(e) = AUTO_ENGINE.get() {
+        return *e;
+    }
+    match engine::Engine::AUTO_ORDER
+        .into_iter()
+        .find(|e| engine_version(*e).is_some())
+    {
+        Some(e) => *AUTO_ENGINE.get_or_init(|| e),
+        None => engine::Engine::Docker,
+    }
+}
+
+/// Asks the engine for its version with a fixed argument list, and stops it after `DOCKER_WAIT`.
 ///
 /// Security: a fixed program and arguments, no shell, nothing from the webview (CWE-78); only a short plain version
-/// string is kept from the output (CWE-20); no console window on Windows.
-fn docker_engine_version() -> Option<String> {
-    let mut cmd = Command::new("docker");
+/// string is kept from the output (CWE-20); no console window on Windows. Podman takes the same `--format` template.
+fn engine_version(e: engine::Engine) -> Option<String> {
+    let mut cmd = Command::new(e.command());
     cmd.args(["version", "--format", "{{.Server.Version}}"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -287,9 +318,21 @@ fn docker_engine_version() -> Option<String> {
 /// Checks this computer for Docker and a local Ollama (on 127.0.0.1:11434 only) before Set up.
 #[tauri::command]
 async fn check_host() -> Result<HostReport, String> {
-    tauri::async_runtime::spawn_blocking(|| HostReport {
-        docker: docker_engine_version(),
-        ollama: host::ollama_version(host::OLLAMA_ADDR),
+    tauri::async_runtime::spawn_blocking(|| {
+        // The engine the app's setting names, else the first of Docker, Podman that answers (no setup folder yet).
+        let process = std::env::var(engine::ENV_NAME).ok();
+        let order: Vec<engine::Engine> = match engine::configured("", process.as_deref()) {
+            Some(e) => vec![e],
+            None => engine::Engine::AUTO_ORDER.to_vec(),
+        };
+        let found = order
+            .into_iter()
+            .find_map(|e| engine_version(e).map(|v| (e, v)));
+        HostReport {
+            docker: found.as_ref().map(|(_, v)| v.clone()),
+            engine: found.map(|(e, _)| e.label().to_string()),
+            ollama: host::ollama_version(host::OLLAMA_ADDR),
+        }
     })
     .await
     .map_err(|_| "the check stopped unexpectedly".to_string())
@@ -577,12 +620,14 @@ async fn run_setup(
     .map_err(|_| "setup stopped unexpectedly".to_string())?
 }
 
-/// Lists this setup's containers and their state (`docker compose ps`), only for our project.
+/// Lists this setup's containers and their state (`docker compose ps` or `podman compose ps`), only our project.
 #[tauri::command]
 async fn status(dir: String) -> Result<RunResult, String> {
     let d = setup_dir(&dir)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let out = Command::new("docker")
+        // SECURITY: one of two fixed program names (engine_for; CWE-78).
+        let out = Command::new(engine_for(Some(&d)).command())
+            .env("PODMAN_COMPOSE_WARNING_LOGS", "false")
             .args([
                 "compose",
                 "-p",
@@ -606,11 +651,15 @@ async fn status(dir: String) -> Result<RunResult, String> {
     .map_err(|_| "the status check stopped unexpectedly".to_string())?
 }
 
-/// `docker compose -p p2p-volunteer` in the setup folder, with no console window on Windows.
+/// `docker compose -p p2p-volunteer` (or `podman compose`, per [`engine_for`]) in the setup folder, with no console
+/// window on Windows.
 /// SECURITY: a fixed program and project; callers add only fixed or allow-listed arguments (CWE-78, CWE-88, NIST AC-6).
 fn compose_cmd(d: &Path) -> Command {
-    let mut cmd = Command::new("docker");
-    cmd.args(["compose", "-p", PROJECT]).current_dir(d);
+    let mut cmd = Command::new(engine_for(Some(d)).command());
+    // Podman prints a banner about its compose provider on every call; this turns it off (Docker ignores it).
+    cmd.args(["compose", "-p", PROJECT])
+        .current_dir(d)
+        .env("PODMAN_COMPOSE_WARNING_LOGS", "false");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -636,14 +685,16 @@ async fn compose(
     };
     let verb: Vec<String> = verb.iter().map(|s| s.to_string()).collect();
     tauri::async_runtime::spawn_blocking(move || {
-        let mut cmd = Command::new("docker");
+        let e = engine_for(Some(&d));
+        let mut cmd = Command::new(e.command());
         cmd.args(["compose", "-p", PROJECT])
             .args(&verb)
-            .current_dir(&d);
-        streamed(cmd, on_line, "Docker")
+            .current_dir(&d)
+            .env("PODMAN_COMPOSE_WARNING_LOGS", "false");
+        streamed(cmd, on_line, e.label())
     })
     .await
-    .map_err(|_| "Docker stopped unexpectedly".to_string())?
+    .map_err(|_| "the container engine stopped unexpectedly".to_string())?
 }
 
 /// Runs `cmd` and returns its stdout (at most `MAX_OUTPUT` bytes kept) when it exits 0; otherwise its masked stderr.
@@ -1034,7 +1085,8 @@ async fn nat_check(dir: String, public: bool) -> Result<connectivity::NatReport,
     tauri::async_runtime::spawn_blocking(move || {
         let setup = connectivity::reach_setup(&read_env(&d));
         let args = connectivity::natcheck_args(&connectivity::stun_servers(&setup), public, &setup.image)?;
-        let mut cmd = Command::new("docker");
+        let e = engine_for(Some(&d));
+        let mut cmd = Command::new(e.command());
         cmd.args(&args);
         #[cfg(windows)]
         {
@@ -1044,7 +1096,7 @@ async fn nat_check(dir: String, public: bool) -> Result<connectivity::NatReport,
         let out = cmd
             .stdin(Stdio::null())
             .output()
-            .map_err(|_| "Docker was not found; install Docker Desktop and start it".to_string())?;
+            .map_err(|_| format!("{} was not found; install it (Docker Desktop or Podman Desktop) and start it", e.label()))?;
         // natcheck exits 1 when nothing answered but still prints its JSON; read stdout either way.
         let text = String::from_utf8_lossy(&out.stdout[..out.stdout.len().min(MAX_OUTPUT)]).into_owned();
         connectivity::parse_natcheck(&text).map_err(|e| {

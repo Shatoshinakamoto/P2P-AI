@@ -61,7 +61,7 @@ services:
   # One-shot model download: `--profile init run --rm ollama-pull`. SECURITY: it is the only job here
   # that needs the internet, and it is not part of `up`.
   ollama-pull:
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    image: docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     profiles: [init]
     environment:
       OLLAMA_HOST: http://ollama:11434

@@ -1,3 +1,28 @@
+## 2026-11-21 - Docker or Podman for setup, p2p.py and the release scripts
+
+### Added
+- One engine setting, `P2P_CONTAINER_ENGINE` = `auto` | `docker` | `podman` (default `auto`: Docker first, then Podman; owner's choice E1), so the project no longer depends on Docker Desktop's WSL 2 engine on Windows ([features/container-engines.md](features/container-engines.md)). Shared by `scripts/container_engine.py` (new) for the Python tools.
+- `deploy/volunteer/setup.sh --engine E`: every engine call follows the setting; Podman runs `podman compose` with the Docker Compose v2 provider (E2). Podman variants for the engine kind, the bridge address, memory and the internal-network check. New Podman-only overlay `compose.podman.yml` (tmpfs `U` option). New app option `engine` in `options.json` (Podman marked experimental).
+- `scripts/p2p.py`: compose calls, volumes and `doctor` follow the setting; `doctor` names Podman backends (`podman`, `podman-machine-wsl2`, `podman-machine-hyperv`).
+- `scripts/release.py`, `scripts/release_app.py`: builds, saves, tool containers and the Linux installer build follow the setting; rootless Podman gets `--userns=keep-id`. `publish` still needs Docker (buildx) and says so.
+- `scripts/check-dockerfile-pins.py` rule D9: a pinned image must name its registry.
+- Desktop app (W3): `core/src/engine.rs` (new) picks the engine from the setup's `.env` (`P2P_CONTAINER_ENGINE`, now written by `setup.sh`), then the app's environment, else Docker then Podman. Status, Start/Stop, the compose calls and the NAT check run that engine; the Setup page's host line names it ("Podman 5.6.2 is running."); Open reads the `engine` option back from `.env`.
+
+### Changed
+- Every image reference in Dockerfiles, compose files and scripts is fully qualified (`docker.io/library/golang:...`, `docker.io/ollama/ollama:...`); digests are unchanged. Podman refuses short names without an alias.
+- Volunteer healthchecks (`ollama-guard` and `sandbox` in `compose.yml`, `ollama-mock` in `compose.mock-ollama.yml`) are written without spaces: Podman 4.9 to 5.6 split `CMD` arguments at spaces through the Docker-compatible API.
+- `check-dockerfile-pins.py` skips `HistoryTest/`.
+
+### Security
+- On Podman, `setup.sh` refuses rootful Podman for internal networks (exit 5): Podman has no `inhibit_ipv4`, and a test container on a rootful internal network reached a host service. Rootless Podman passed (see SECURITY-LOG).
+- `--docker-tests` is refused on Podman (exit 2) until the compose broker is tested there.
+
+### Tests
+- Unit: `test_container_engine.py` (new, 11), `test_p2p_runner.py` (45), `test_release.py` + `test_release_app.py` (61), volunteer suites (86), `test_check_dockerfile_pins.py` (D9 test new; the repository test still fails on the 2 violations already on `main`: `Dockerfile.netem` D2, `Dockerfile.punch-test` D3). Run: [unit](../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md).
+- Podman 5.6 (nested, cloud test machine), `setup.sh --engine podman --mock-ollama`: rootful stops at the network check as designed (exit 5); rootless: all services healthy, network check passed, `probe-backend` and `probe-gateway` isolated (23/23 checks each). Run: [Podman 5.6](../HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md).
+- Desktop app: core 64 lib tests (4 new in `engine`) and `current_setup` (new engine read-back test), webview 17 tests, `cargo check` and `cargo clippy -D warnings` of the shell clean. Run: [desktop W3](../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md).
+- Not yet run: Windows or macOS `podman machine` (planned on the PC after the soak), the desktop app clicked through on Podman.
+
 ## 2026-11-21 - P2P-AI-Stuns packaging (ADR-032 phase 4, p2preach 0.4.0)
 
 ### Added

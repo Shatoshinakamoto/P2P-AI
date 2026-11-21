@@ -10,7 +10,7 @@
 # (digest from the registry, 2026-11-10); update with the base file.
 services:
   ollama:
-    image: ollama/ollama:0.40.13-rocm@sha256:9933c98078d794a290f010af7f93746a1f4b0bde11aceb650ef088d386bb2664
+    image: docker.io/ollama/ollama:0.40.13-rocm@sha256:9933c98078d794a290f010af7f93746a1f4b0bde11aceb650ef088d386bb2664
     devices:
       - /dev/kfd:/dev/kfd
       - /dev/dri:/dev/dri

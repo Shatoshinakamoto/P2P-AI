@@ -6,7 +6,7 @@
 //! `deploy/volunteer/setup.sh` ([`args`]). It also imports a gateway's join file ([`join`]) and, for a gateway, writes one ([`issue`]) and approves
 //! attached nodes through the gateway's admin API ([`admin`]), and lists, makes and deletes API keys ([`keys`]).
 //! It also reads an existing setup's choices back from its `.env` ([`current`]) and checks this computer for Docker and
-//! Ollama ([`host`]). For the R2 pages it reads this setup's containers and a gateway's overview, live jobs and audit log
+//! Ollama ([`host`]) and picks the container engine, Docker or Podman ([`engine`]). For the R2 pages it reads this setup's containers and a gateway's overview, live jobs and audit log
 //! ([`observe`]), read-only, and more read-only gateway views: scheduler explanations, missions, federation, the
 //! settings reference and experimental features ([`insight`]), and keeps checked gateway settings in the setup
 //! folder's `gateway-settings.env` ([`gwsettings`]), and runs the admin actions ported from the website
@@ -38,6 +38,7 @@ pub mod args;
 pub mod connectivity;
 pub mod control;
 pub mod current;
+pub mod engine;
 pub mod experimental_control;
 pub mod federation;
 pub mod file_history;

@@ -138,6 +138,13 @@ Not in this version: per-link round trips and bytes, operator statistics for rel
 
 ## 2. How it works
 
+**Container engine (added 2026-11-21, [container-engines.md](container-engines.md)).** The diagrams say `docker`;
+the app runs `podman` instead when the setup was made with Podman. It reads `P2P_CONTAINER_ENGINE` from the
+setup's `.env` (setup.sh writes the engine it used), then the same variable in the app's environment, else tries
+Docker, then Podman (`version` must answer). The choice is one of two fixed program names (`core/src/engine.rs`,
+CWE-78). The Setup page's host line names the engine that answered, and the advanced option **Container engine**
+picks it for `setup.sh --engine`; Open reads it back from `.env`.
+
 ```mermaid
 sequenceDiagram
   participant V as Webview (TypeScript)
@@ -336,7 +343,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | Message | Fix |
 |---|---|
 | `choose the deploy/volunteer folder of a P2P-AI release` | Type the full path of the folder that has `setup.sh` and `options.json` |
-| `Docker was not found` | Install and start Docker Desktop |
+| `Docker was not found` / `Podman was not found` | Install and start Docker Desktop or Podman Desktop (for Podman: `podman machine start`) |
+| `No container engine is running` | Start Docker Desktop or the podman machine, then press Open again |
 | `<id>: confirm this choice first` | Press the button again and answer both questions |
 | `setup.ps1: Git Bash was not found` (Windows) | `winget install --id Git.Git -e` |
 | `Join-Path : Cannot process argument because the value of argument "drive" is null` after Set up (Windows) | An app from before 2026-11-16 passed setup.ps1 a `\\?\D:\...` path; update the app |

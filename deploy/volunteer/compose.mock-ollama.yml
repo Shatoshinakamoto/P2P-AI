@@ -15,7 +15,8 @@ services:
     environment:
       MOCK_OLLAMA_MODELS: ${P2P_NODE_MODELS:-mock-model:1b}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      # Podman (4.9-5.6) splits CMD healthcheck arguments at spaces, so the probe is written without spaces.
+      test: ["CMD", "python", "-c", "__import__('urllib.request').request.urlopen('http://127.0.0.1:11434/api/version',timeout=3)"]
       interval: 3s
       timeout: 4s
       retries: 20

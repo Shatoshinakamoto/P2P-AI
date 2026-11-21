@@ -1,0 +1,260 @@
+podman version 5.6.2
+[0mDocker Compose version v5.8.0
+setup: container engine: podman (podman)
+time="2026-11-21T16:53:18Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+time="2026-11-21T16:54:17Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+2026/11/21 16:54:17 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+time="2026-11-21T16:54:18Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+setup: role both; mode local; Ollama mock; profiles gateway,linux; files written in /repo/deploy/volunteer
+time="2026-11-21T16:54:18Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  4.745MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  5.794MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  6.862MBSending build context to Docker daemon  7.387MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  11.58MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  12.63MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  13.68MBSending build context to Docker daemon  14.77MBSending build context to Docker daemon  15.82MBSending build context to Docker daemon  18.47MBSending build context to Docker daemon  19.52MBSending build context to Docker daemon   19.6MB
+Sending build context to Docker daemon   19.6MB
+STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+Trying to pull docker.io/library/python@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90...
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> 92288dcaa8ea
+[1/2] STEP 3/4: COPY P2P-AI-Gateways/Go/ ./
+Getting image source signatures
+Copying blob sha256:f7a79299dedd5c817d47e3f61cf6eecae73b92cb193a1ef52180a46b0161c50a
+Copying blob sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41
+Copying blob sha256:0069ea31add00b9f63dbb3f0bcee44990654c5e2c17ccfeaeae47e74edf44498
+Copying blob sha256:faa890a31e98e11bc3138d9549c86441024fdb24bd555bb0bca17dc9a6c5b565
+Copying config sha256:c0e8df9380519cf514d5fbb5aeaa7aa5de5f32c50330badcadc05cdabaae5566
+Writing manifest to image destination
+STEP 2/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 P2P_NODE_GPU_PROBE=0
+--> 29d4f7876b1a
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+--> b0ce35c6bc8d
+STEP 3/12: RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+go: downloading github.com/redis/go-redis/v9 v9.23.0
+go: downloading go.yaml.in/yaml/v3 v3.0.6
+go: downloading golang.org/x/sys v0.48.0
+go: downloading github.com/cespare/xxhash/v2 v2.3.0
+go: downloading go.uber.org/atomic v1.12.0
+--> 370781635ddb
+STEP 4/12: WORKDIR /app
+--> 27284da335a2
+STEP 5/12: COPY deploy/requirements/node.txt /tmp/requirements.txt
+--> d95844ba66f4
+STEP 6/12: RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+Collecting cffi==2.1.1 (from -r /tmp/requirements.txt (line 15))
+  Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+Collecting cryptography==50.0.2 (from -r /tmp/requirements.txt (line 117))
+  Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 79.4 MB/s  0:00:00
+Collecting pycparser==3.12 (from -r /tmp/requirements.txt (line 178))
+  Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: pycparser, cffi, cryptography
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+
+Successfully installed cffi-2.1.1 cryptography-50.0.2 pycparser-3.12
+--> 10621c6f04d1
+STEP 7/12: COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+--> 9acc2bc3e24c
+STEP 8/12: COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+--> c1be1de879b7
+STEP 9/12: COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+--> 1ea39e8b2af2
+STEP 10/12: USER 10001:10001
+--> 2e2ac85d0459
+STEP 11/12: CMD ["python", "smoke.py"]
+--> dc90353947ed
+STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+COMMIT docker.io/p2p-ai/node:dev
+--> 85c44898e6f8
+Successfully tagged docker.io/p2p-ai/node:dev
+85c44898e6f856edfca15569a7923b6167e407e16510ea0389653a2d20ab93d6
+Successfully built 85c44898e6f8
+Successfully tagged p2p-ai/node:dev
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:dev Built 
+--> 225795a692dd
+[2/2] STEP 1/7: FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+[2/2] STEP 2/7: RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+--> afaa44de8915
+[2/2] STEP 3/7: COPY --from=build /out/gateway /usr/local/bin/gateway
+--> 7e549e162a81
+[2/2] STEP 4/7: USER 10001:10001
+--> db04ad6f2134
+[2/2] STEP 5/7: EXPOSE 8080 8090
+--> 1048a6ccf915
+[2/2] STEP 6/7: ENTRYPOINT ["/usr/local/bin/gateway"]
+--> 6983b43b29ab
+[2/2] STEP 7/7: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/gateway:go
+--> 608b1bce7042
+Successfully tagged docker.io/p2p-ai/gateway:go
+608b1bce70423f21f811f7a683ceeee87b9fe2b38309f362ff396ada1442ba8c
+Successfully built 608b1bce7042
+Successfully tagged p2p-ai/gateway:go
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/sandbox:dev Building 
+ Image p2p-ai/sandbox:dev Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  12.63MBSending build context to Docker daemon  13.68MBSending build context to Docker daemon  16.88MBSending build context to Docker daemon   19.6MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 92288dcaa8eaa1274fbd5b1e214733715e2f8f02bf0eeffbc87512570fd079e5
+--> 92288dcaa8ea
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> b5e0d4056fca
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+--> cedd289499fc
+[2/2] STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+[2/2] STEP 2/12: ARG APT_SNAPSHOT
+--> 503858571964
+[2/2] STEP 3/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+--> 3b563f664b86
+[2/2] STEP 4/12: RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+Get:1 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie InRelease [140 kB]
+Get:2 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates InRelease [47.3 kB]
+Get:3 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security InRelease [43.4 kB]
+Get:4 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie/main amd64 Packages [9678 kB]
+Get:5 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates/main amd64 Packages [1108 B]
+Get:6 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 Packages [301 kB]
+Fetched 10.2 MB in 1s (6959 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages will be upgraded:
+  zlib1g
+1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Need to get 88.7 kB of archives.
+After this operation, 1024 B disk space will be freed.
+Get:1 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+N: Ignoring file 'debian.sources.p2p-orig' in directory '/etc/apt/sources.list.d/' as it has an invalid filename extension
+Fetched 88.7 kB in 0s (846 kB/s)
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5658 files and directories currently installed.)
+Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u4) ...
+apt-install-pinned: snapshot 20261109T000000Z: 87 packages installed in total
+--> d8ec134f9883
+[2/2] STEP 5/12: RUN python -m pip uninstall -y pip
+Found existing installation: pip 26.2.2
+Uninstalling pip-26.2.2:
+  Successfully uninstalled pip-26.2.2
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+--> 69224c25378f
+[2/2] STEP 6/12: RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+--> 7e46afc7bd67
+[2/2] STEP 7/12: COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+--> eba7d9e5a74e
+[2/2] STEP 8/12: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> 6ee5fc08b961
+[2/2] STEP 9/12: ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock     P2P_SANDBOX_WORK_DIR=/work     P2P_SANDBOX_PLATFORM=auto
+--> dc2b1c4465c1
+[2/2] STEP 10/12: USER 10002:10001
+--> 0dca963fc667
+[2/2] STEP 11/12: ENTRYPOINT ["/usr/local/bin/p2psandbox"]
+--> dfaf2528370a
+[2/2] STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/sandbox:dev
+--> aeeb0fb2dac7
+Successfully tagged docker.io/p2p-ai/sandbox:dev
+aeeb0fb2dac7164e922a900d46bb64e330486b58c0896e20ee0676738c75ad36
+Successfully built aeeb0fb2dac7
+Successfully tagged p2p-ai/sandbox:dev
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.862MBSending build context to Docker daemon  11.58MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  15.82MBSending build context to Docker daemon  19.54MBSending build context to Docker daemon   19.6MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 92288dcaa8eaa1274fbd5b1e214733715e2f8f02bf0eeffbc87512570fd079e5
+--> 92288dcaa8ea
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> Using cache b5e0d4056fca0b1a6ee1731f83ec9115837a0021fa9a594b9360a8229876ec83
+--> b5e0d4056fca
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+--> f854eaee8fa1
+[2/2] STEP 1/10: FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+Trying to pull docker.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a...
+Getting image source signatures
+Copying blob sha256:177fffbd7f516ce769745a38154a76ab1cc31d9f87f1c4ea5e448f6548fea4c4
+Copying blob sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17
+Copying blob sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1
+Copying blob sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3
+Copying config sha256:8049382e2048cff27289992d304206b4208b5b4f5110a19a5dbe21c18a0b8603
+Writing manifest to image destination
+[2/2] STEP 2/10: RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+--> 9c79490ae2d6
+[2/2] STEP 3/10: COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+--> e8ba7700ef53
+[2/2] STEP 4/10: COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+--> 12c30df21f14
+[2/2] STEP 5/10: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> 02dbd24a31c9
+[2/2] STEP 6/10: ENV P2P_NODE_LANG=go
+--> 99abde9ca073
+[2/2] STEP 7/10: USER 10001:10001
+--> 8ef021226e86
+[2/2] STEP 8/10: ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]
+--> 95dae79da7da
+[2/2] STEP 9/10: CMD ["run"]
+--> 98a7f88f78df
+[2/2] STEP 10/10: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/node:go
+--> 9c8c8593308c
+Successfully tagged docker.io/p2p-ai/node:go
+9c8c8593308ca167b12b7588ee6aafd64fc590e3427837a4ec285e70db652fab
+Successfully built 9c8c8593308c
+Successfully tagged p2p-ai/node:go
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:go Built 
+time="2026-11-21T16:56:47Z" level=warning msg="Using cgroups-v1 which is deprecated in favor of cgroups-v2 with Podman v5 and will be removed in a future version. Set environment variable `PODMAN_IGNORE_CGROUPSV1_WARNING` to hide this warning."
+ Network p2p-volunteer_backend Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-ollama-mock-1 Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gw_internal Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Volume p2p-volunteer_web_sock Created 
+ Container p2p-volunteer-ollama-mock-1 Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-mock-1 Starting 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Started 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Error dependency ollama-mock failed to start
+ Container p2p-volunteer-p2p-node-1 not started: condition "service_healthy" of service "ollama-mock" not met 
+ Container p2p-volunteer-sandbox-1 Skipped: condition "service_healthy" of service "sandbox" not reached: interrupted by the unmet condition "service_healthy" of service "ollama-mock" 
+dependency failed to start: container p2p-volunteer-ollama-mock-1 is unhealthy
+Error: executing /usr/libexec/docker/cli-plugins/docker-compose --project-directory /repo/deploy/volunteer up -d --wait: exit status 1
+setup: the stack did not become healthy (podman compose ps; podman compose logs)
+setup rc=4

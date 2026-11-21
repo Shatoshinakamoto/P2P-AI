@@ -204,7 +204,7 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, wo
     re-checks against Cargo.lock's checksums (--locked) on every build (CWE-494).
     """
     print("==> build the Linux builder image")
-    release.run(["docker", "build", "-f", str(ROOT / "deploy" / "Dockerfile.build.tauri-linux"), "-t", BUILDER_TAG,
+    release.run([release.ctr(), "build", "-f", str(ROOT / "deploy" / "Dockerfile.build.tauri-linux"), "-t", BUILDER_TAG,
                  str(ROOT)], capture=False, timeout=3600)
     io_dir = work / "io"
     (io_dir / "bundle").mkdir(parents=True)
@@ -230,7 +230,7 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, wo
               f' if [ -d "$t/release/bundle" ]; then cp -R {copy_out} /io/bundle/; exit 0; fi; done;'
               f" echo 'no bundle folder after the Linux build' >&2; exit 1")
     try:
-        release.run(["docker", "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        release.run([release.ctr(), "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                      "--user", "10001:10001", "--pids-limit", "4096", "--memory", "8g",
                      # Fresh named volume: Docker copies the image's /src (owned by UID 10001) into it on first use.
                      "--mount", f"type=volume,source={build_volume},target=/src",
@@ -240,7 +240,7 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, wo
     finally:
         # SECURITY: always remove the per-build volume (no stale build trees, NIST SC-4); best effort, the
         # build result does not depend on it.
-        subprocess.run(["docker", "volume", "rm", "-f", build_volume], stdout=subprocess.DEVNULL,
+        subprocess.run([release.ctr(), "volume", "rm", "-f", build_volume], stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=False, timeout=300)
     bundle_dir = io_dir / "bundle"
     if not all((bundle_dir / b).is_dir() for b in bundles):
@@ -329,7 +329,7 @@ def cmd_build(a: argparse.Namespace) -> None:
             cache = Path(a.cache_dir).expanduser().resolve() if a.cache_dir else None
             bundle_dir = build_linux(repo, app, bundles, cache, work)
             names = collect(bundle_dir, bundles, spec["slug"], version, out)
-            builder = release.run(["docker", "image", "inspect", "--format", "{{.Id}}", BUILDER_TAG]).strip()
+            builder = release.run([release.ctr(), "image", "inspect", "--format", "{{.Id}}", BUILDER_TAG]).strip()
         finally:
             shutil.rmtree(work, ignore_errors=True)
     for src, dst in ((repo / "LICENSE", "LICENSE"), (repo / "NOTICE", "NOTICE"),

@@ -88,6 +88,24 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+# Same folder: the shared Docker/Podman choice (P2P_CONTAINER_ENGINE; docs/features/container-engines.md).
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container command: "docker" or "podman" (P2P_CONTAINER_ENGINE, default auto, Docker first).
+
+    With none installed it returns "docker", so the step fails with the usual "not found" message.
+    """
+    return container_engine.choose(fallback="docker")
+
+
+def require_docker(step: str) -> None:
+    """Refuse a step that needs Docker's buildx (multi-arch builds, BuildKit attestations) on Podman."""
+    if container_engine.flavor(ctr()) != "docker":
+        raise ReleaseError(f"{step} needs Docker with buildx; run it with P2P_CONTAINER_ENGINE=docker")
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # SECURITY: tool images pinned by multi-arch index digest (CWE-494, SLSA). Update by looking up
@@ -99,7 +117,7 @@ TOOL_IMAGES = {
     "trivy": "ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
     "syft": "ghcr.io/anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a",
     # Same Go toolchain image the Go gateway and node Dockerfiles build with (check-dockerfile-pins.py D1).
-    "golang": "golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf",
+    "golang": "docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf",
 }
 
 # The release images: name -> (build context, Dockerfile), both relative to the repo root.
@@ -400,11 +418,16 @@ def tool_run(tool: str, args: list[str], mounts: list[tuple[Path, str, bool]], *
         --cap-drop ALL, no-new-privileges, read-only root with a tmpfs HOME, --network none
         unless needed, and only the given directories mounted (CIS Docker 5.3, 5.12, 5.25, 5.31).
     """
-    cmd = ["docker", "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+    engine = ctr()
+    cmd = [engine, "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
            "--read-only", "--tmpfs", "/tmp", "-e", "HOME=/tmp", "--pids-limit", "256", "--memory", "2g"]
     if not network:
         cmd += ["--network", "none"]
-    if hasattr(os, "getuid"):
+    keep_id = container_engine.userns_args(engine)
+    if keep_id:
+        # Rootless Podman: the caller's uid inside, so output files stay the caller's (not a sub-uid).
+        cmd += keep_id
+    elif hasattr(os, "getuid"):
         # POSIX hosts: write output files as the invoking user, not root (CIS Docker 4.1).
         cmd += ["--user", f"{os.getuid()}:{os.getgid()}"]
     for host, target, ro in mounts:
@@ -504,7 +527,7 @@ def cmd_build(a: argparse.Namespace) -> None:
             "org.opencontainers.image.licenses": LICENSE,
             "org.opencontainers.image.created": created,
         }
-        cmd = ["docker", "build", "-f", str(ROOT / dockerfile), "-t", ref]
+        cmd = [ctr(), "build", "-f", str(ROOT / dockerfile), "-t", ref]
         for k, v in labels.items():
             cmd += ["--label", f"{k}={v}"]
         cmd.append(str(ROOT / context))
@@ -521,12 +544,14 @@ def cmd_package(a: argparse.Namespace) -> None:
     lines = []
     for name in select_images(a.images):
         ref = image_ref(prefix, name, version)
-        image_id = run(["docker", "image", "inspect", "--format", "{{.Id}}", ref]).strip()
+        image_id = run([ctr(), "image", "inspect", "--format", "{{.Id}}", ref]).strip()
+        if re.fullmatch(r"[0-9a-f]{64}", image_id):
+            image_id = "sha256:" + image_id  # Podman prints the id without the algorithm prefix
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", image_id):
             raise ReleaseError(f"unexpected image id for {ref}")
         tar = out / "images" / f"{name}.tar"
         print(f"==> save {ref} -> {tar.relative_to(ROOT)}")
-        run(["docker", "image", "save", "-o", str(tar), ref], timeout=3600)
+        run([ctr(), "image", "save", "-o", str(tar), ref], timeout=3600)
         print(f"==> sbom {name}")
         # SECURITY: syft reads the saved tarball, not the Docker socket, and has no network.
         tool_run("syft", ["scan", f"docker-archive:/in/{name}.tar", "--quiet",
@@ -682,6 +707,7 @@ def cmd_publish(a: argparse.Namespace) -> None:
     """Push the images, sign each pushed digest and attach its SPDX SBOM as an attestation."""
     version, prefix = check_version(a.version), check_prefix(a.prefix)
     git_state(version, a.allow_dirty)
+    require_docker("publish")
     if "/" not in prefix or "." not in prefix.split("/")[0]:
         raise ReleaseError("--prefix must name a registry for publish, e.g. ghcr.io/owner/p2p-ai")
     out, kd = dist_dir(version), key_dir(a.key_dir)
@@ -968,7 +994,7 @@ def probe_image(ref: str) -> object:
     the script is the image's own copy, found at a fixed path; the output is size-bounded here
     and parsed as JSON only (CWE-78, CWE-400, CIS Docker 5.3, 5.10, 5.25).
     """
-    out = run(["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
+    out = run([ctr(), "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
                "--security-opt", "no-new-privileges", "--pids-limit", "64", "--memory", "256m",
                "--tmpfs", "/tmp", "--entrypoint", "/bin/sh", ref, "/app/probe-platform.sh"], timeout=300)
     if len(out) > 65536:

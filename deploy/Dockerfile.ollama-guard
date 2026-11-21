@@ -3,7 +3,7 @@
 # Docker cannot pass the GPU through. Build context: repository root.
 # SECURITY: Python standard library only (no pip, no apt), non-root UID, no secrets, base pinned by digest like
 # deploy/Dockerfile.node. The compose service adds: all capabilities dropped, read-only root, memory/pid limits.
-FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 RUN useradd --system --uid 10003 --no-create-home guard
 WORKDIR /app

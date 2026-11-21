@@ -1,0 +1,11 @@
+id: 2026-11-21_165000Z_container-engine_003c9ed
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3000.0
+commit: 003c9edbea238af3de414f60f1070449415b0c13
+machine: cloud

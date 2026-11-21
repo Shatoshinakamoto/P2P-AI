@@ -213,6 +213,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 18:15:40 | p2p-runner | `ecf8cbd` | pass | [p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers](runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md) |
 | 2026-11-21 18:11:37 | tandemforge-static | `762056e` | pass | [TandemForge static checks for R3 and R5](runs/2026-11-21_181137Z_tandemforge-static_762056e/RUN.md) |
 | 2026-11-21 18:09:49 | tandemforge-bench | `762056e` | pass | [TandemForge engine benchmarks (R5), cloud container](runs/2026-11-21_180949Z_tandemforge-bench_762056e/RUN.md) |
+| 2026-11-21 18:08:55 | desktop | `c945cf1` | pass | [Desktop core tests after merging main into #609 (engine + master/STUN keys)](runs/2026-11-21_180855Z_desktop_c945cf1/RUN.md) |
 | 2026-11-21 18:07:13 | tandemforge-bench | `200dc7c` | invalid | [INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th](runs/2026-11-21_180713Z_tandemforge-bench_200dc7c/RUN.md) |
 | 2026-11-21 18:06:28 | tandemforge-bench | `d75d0df` | invalid | [INVALID (The benchmark stopped with HTTP 429: it sent more than the backend's 600 requests per minute (server.py rate limiter), so no results were produced; the verdict 'pass' was given before the run](runs/2026-11-21_180628Z_tandemforge-bench_d75d0df/RUN.md) |
 | 2026-11-21 18:04:28 | tandemforge-python | `d75d0df` | pass | [TandemForge Python suite with project notes (R3) and R5](runs/2026-11-21_180428Z_tandemforge-python_d75d0df/RUN.md) |
@@ -221,8 +222,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 18:03:09 | tandemforge-smoke | `d75d0df` | pass | [TandemForge browser smoke test after R5 UI changes](runs/2026-11-21_180309Z_tandemforge-smoke_d75d0df/RUN.md) |
 | 2026-11-21 18:01:49 | tandemforge-a11y | `d75d0df` | pass | [TandemForge accessibility audit after fixes (R5)](runs/2026-11-21_180149Z_tandemforge-a11y_d75d0df/RUN.md) |
 | 2026-11-21 17:55:43 | e2e-tiers | `b40fcbf` | pass | [Tier routing e2e + web live Playwright suite, Go node port, real Ollama](runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md) |
+| 2026-11-21 17:48:59 | desktop | `7548d96` | pass | [Desktop app follows the container engine: core, shell and webview checks](runs/2026-11-21_174859Z_desktop_7548d96/RUN.md) |
 | 2026-11-21 17:38:59 | tandemforge-a11y | `381bdc5` | fail | [TandemForge accessibility audit, baseline before fixes (R5)](runs/2026-11-21_173859Z_tandemforge-a11y_381bdc5/RUN.md) |
 | 2026-11-21 17:37:41 | e2e-tiers | `14344f0` | pass | [Tier routing e2e on the Go node port, real Ollama](runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md) |
+| 2026-11-21 17:36:27 | container-engine | `003c9ed` | fail | [Unit tests for the engine setting (container_engine, p2p.py, release scripts, volunteer, Dockerfile pins)](runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md) |
 | 2026-11-21 17:29:52 | licence-notices | `46e91a7` | pass | [third_party_notices: app stand-in packages skipped, unsafe keys still refused](runs/2026-11-21_172952Z_licence-notices_46e91a7/RUN.md) |
 | 2026-11-21 17:05:01 | node-go | `ed416b1` | pass | [Go node package with job log lines (no test cache)](runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md) |
 | 2026-11-21 17:04:02 | node-cpp | `ed416b1` | pass | [C++ node full suite with job log lines](runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md) |
@@ -233,6 +236,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 17:00:17 | node-python | `ed416b1` | pass | [Python node full suite with job log lines](runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md) |
 | 2026-11-21 17:00:17 | gateway | `ed416b1` | pass | [Go gateway package with gateway_request_id](runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md) |
 | 2026-11-21 16:50:08 | node-go | `c9fdcb1` | pass | [Go node package incl. file history vectors](runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) |
+| 2026-11-21 16:50:00 | container-engine | `003c9ed` | pass | [Volunteer stack on Podman 5.6: rootful stops at the network check, rootless passes with isolation probes](runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md) |
 | 2026-11-21 16:47:00 | node-python | `c9fdcb1` | pass | [Python node full suite with file history](runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) |
 | 2026-11-21 16:40:51 | node-cpp | `bbc3b5c` | pass | [C++ node full suite with /activity](runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md) |
 | 2026-11-21 16:40:31 | node-rust | `bbc3b5c` | pass | [Rust node full suite with /activity](runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md) |

@@ -259,6 +259,39 @@
       "needs": []
     },
     {
+      "id": "engine",
+      "flag": "--engine",
+      "type": "choice",
+      "group": "advanced",
+      "default": "auto",
+      "label": "Container engine",
+      "hint": "Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests need Docker. Also set by P2P_CONTAINER_ENGINE.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic (recommended)"
+        },
+        {
+          "value": "docker",
+          "label": "Docker"
+        },
+        {
+          "value": "podman",
+          "label": "Podman (experimental)",
+          "hint": "Needs Podman 5 or newer with Docker Compose 2.24+ as its compose provider."
+        }
+      ],
+      "roles": [
+        "both",
+        "node",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
       "id": "gpus",
       "flag": "--gpus",
       "type": "text",

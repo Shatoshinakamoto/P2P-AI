@@ -10,6 +10,6 @@
 # Ubuntu). When Alpine replaces the version, the build fails: update it from the v3.24 APKINDEX. The sidecar runs with
 # every capability dropped except NET_ADMIN, which it needs to change node-b's queueing discipline, and only
 # inside node-b's network namespace of the throwaway p2p-load stack (SECURITY-WARNING: TEST ONLY).
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 RUN apk add --no-cache iproute2-tc=7.0.0-r0
 ENTRYPOINT ["tc"]

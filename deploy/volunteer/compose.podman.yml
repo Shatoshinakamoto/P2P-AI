@@ -1,0 +1,16 @@
+# deploy/volunteer/compose.podman.yml -- overlay that setup.sh adds when the container engine is Podman
+# (P2P_CONTAINER_ENGINE / --engine; docs/features/container-engines.md).
+#
+# Why: Podman refuses Docker's tmpfs options uid= and gid= ("unknown mount option"). Its own option `U` gives the
+# tmpfs to the container's user instead, which is the same owner here because the service runs as that user.
+# Docker does not know `U`, so this lives in an overlay used with Podman only.
+#
+# SECURITY: the same mounts as compose.yml, with the same size, noexec/nosuid/nodev and owner-only mode 0700; only
+# how the owner is set differs (CIS Docker 5.12, NIST AC-6). `!override` (Compose 2.24+) replaces the list instead
+# of merging it, so no Docker-only option is left behind.
+services:
+  sandbox:
+    tmpfs: !override
+      # Owner 10002:10001 = the service's user (compose.yml `user:`), set by `U`.
+      - /work:rw,exec,nosuid,nodev,size=512m,mode=0700,U
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,mode=0700,U

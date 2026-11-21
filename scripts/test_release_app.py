@@ -119,13 +119,13 @@ class ReleaseAppChecks(unittest.TestCase):
         with self.assertRaises(release.ReleaseError):
             A.cmd_build(self._build_args(version="0.1.0"))
 
-    def _linux_build_calls(self, cache):
+    def _linux_build_calls(self, cache, engine="docker"):
         """Run build_linux with docker and git mocked; return the recorded commands and the result."""
         calls = []
 
         def fake_run(cmd, **kw):
             calls.append(list(cmd))
-            if cmd[:2] == ["docker", "run"]:
+            if cmd[:2] == [engine, "run"]:
                 io = Path(next(m for m in cmd if m.endswith(",target=/io")).split(",")[1].split("=", 1)[1])
                 for b in ("deb", "rpm"):
                     (io / "bundle" / b).mkdir(parents=True)  # what the container's cp would leave
@@ -133,11 +133,12 @@ class ReleaseAppChecks(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as t, \
                 mock.patch.object(release, "run", side_effect=fake_run), \
+                mock.patch.object(release, "ctr", return_value=engine), \
                 mock.patch.object(A.subprocess, "run") as vol_rm:
             result = A.build_linux(Path(t), "desktop", ["deb", "rpm"], cache, Path(t) / "work")
             self.assertTrue((result / "deb").is_dir())
             # The per-build volume is always removed afterwards.
-            self.assertEqual(vol_rm.call_args[0][0][:4], ["docker", "volume", "rm", "-f"])
+            self.assertEqual(vol_rm.call_args[0][0][:4], [engine, "volume", "rm", "-f"])
         return calls
 
     def test_linux_build_keeps_cargo_on_linux_fs(self):
@@ -153,6 +154,11 @@ class ReleaseAppChecks(unittest.TestCase):
         # Hardening flags are unchanged.
         for flag in ("--cap-drop", "ALL", "no-new-privileges", "10001:10001"):
             self.assertIn(flag, run)
+
+    def test_linux_build_follows_the_engine_setting(self):
+        """P2P_CONTAINER_ENGINE=podman: every step runs podman (docs/features/container-engines.md)."""
+        calls = self._linux_build_calls(None, engine="podman")
+        self.assertTrue(calls and all(c[0] in ("podman", "git") for c in calls), calls)
 
     def test_linux_build_volume_names_are_unique(self):
         names = set()
