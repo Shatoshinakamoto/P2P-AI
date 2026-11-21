@@ -1,0 +1,11 @@
+id: 2026-11-21_182428Z_dockerfile-pins_fdd0b28
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: fdd0b28bbe1984506ab24615eb498bb40543d483
+machine: pc

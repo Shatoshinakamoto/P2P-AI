@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+ctest --test-dir [REDACTED:hostname]/cppbuild610 --output-on-failure

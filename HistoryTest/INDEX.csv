@@ -1221,14 +1221,46 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE
 2026-11-21_121135Z_release-app_15441e7,2026-11-21T12:11:35Z,release-app,15441e7,claude/project-thread-0fo2r5,cloud container,pass,,,,release_app.py unit tests: Linux build keeps cargo in Docker volumes
 2026-11-21_121500Z_stun_e2b05f6,2026-11-21T12:15:00Z,stun,e2b05f6,,cloud container,pass,29,0,0,ADR-032 phase 1: setup STUN servers and Use TandemForge template
+2026-11-21_150252Z_load_29eced7,2026-11-21T15:02:52Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)"
+2026-11-21_151017Z_load_29eced7,2026-11-21T15:10:17Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)"
 2026-11-21_151330Z_master_9ef70b0,2026-11-21T15:13:30Z,master,9ef70b0,604,cloud container,pass,1956,0,12,"ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop"
+2026-11-21_152043Z_node-go_9a1fd95,2026-11-21T15:20:43Z,node-go,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests after the cold-read bound
+2026-11-21_152203Z_node-python_9a1fd95,2026-11-21T15:22:03Z,node-python,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Python node unit tests after the cold-read bound
+2026-11-21_152521Z_busy-heartbeat_9a1fd95,2026-11-21T15:25:21Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: python nodes
+2026-11-21_152618Z_busy-heartbeat_9a1fd95,2026-11-21T15:26:18Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: go nodes
+2026-11-21_152828Z_load_9693314,2026-11-21T15:28:28Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),pass,,,,"PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered"
+2026-11-21_153401Z_load_9693314,2026-11-21T15:34:01Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),fail,,,,"PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit"
 2026-11-21_154302Z_release_e5d8da1,2026-11-21T15:43:02Z,release,e5d8da1,603,cloud container,pass,,,,release.py + release_app.py unit tests: build caches in Docker volumes on Windows
+2026-11-21_155554Z_node-go_e2a46c4,2026-11-21T15:55:54Z,node-go,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests with shared status reads (race)
+2026-11-21_155649Z_ollama-guard_e2a46c4,2026-11-21T15:56:49Z,ollama-guard,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,ollama-guard tests after logging the refusal reason
+2026-11-21_155656Z_mock-ollama_e2a46c4,2026-11-21T15:56:56Z,mock-ollama,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,0,Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL
+2026-11-21_155700Z_busy-heartbeat_e2a46c4,2026-11-21T15:57:00Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,PC-like mock through ollama-guard: go nodes
+2026-11-21_155825Z_busy-heartbeat_e2a46c4,2026-11-21T15:58:25Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,PC-like mock through ollama-guard: python nodes
+2026-11-21_160014Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:14Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): go nodes
+2026-11-21_160043Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:43Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): python nodes
+2026-11-21_160341Z_busy-heartbeat_e2a46c4,2026-11-21T16:03:41Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,"Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads"
 2026-11-21_161120Z_gateway_119c002,2026-11-21T16:11:20Z,gateway,119c002,604,cloud container,pass,5,0,0,Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)
 2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
 2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
+2026-11-21_163623Z_node-python_bbc3b5c,2026-11-21T16:36:23Z,node-python,bbc3b5c,,cloud container,pass,,,,Python node full suite with /activity
+2026-11-21_163931Z_node-go_bbc3b5c,2026-11-21T16:39:31Z,node-go,bbc3b5c,,cloud container,pass,1,0,0,Go node package incl. activity vectors
+2026-11-21_164016Z_node-ts_bbc3b5c,2026-11-21T16:40:16Z,node-ts,bbc3b5c,,cloud container,pass,333,0,0,TypeScript node full suite with /activity
+2026-11-21_164031Z_node-rust_bbc3b5c,2026-11-21T16:40:31Z,node-rust,bbc3b5c,,cloud container,pass,,,,Rust node full suite with /activity
+2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity
+2026-11-21_164700Z_node-python_c9fdcb1,2026-11-21T16:47:00Z,node-python,c9fdcb1,,cloud container,pass,,,,Python node full suite with file history
+2026-11-21_165008Z_node-go_c9fdcb1,2026-11-21T16:50:08Z,node-go,c9fdcb1,,cloud container,pass,1,0,0,Go node package incl. file history vectors
+2026-11-21_170017Z_gateway_ed416b1,2026-11-21T17:00:17Z,gateway,ed416b1,,cloud container,pass,1,0,0,Go gateway package with gateway_request_id
+2026-11-21_170017Z_node-python_ed416b1,2026-11-21T17:00:17Z,node-python,ed416b1,,cloud container,pass,,,,Python node full suite with job log lines
 2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test
+2026-11-21_170327Z_node-go_ed416b1,2026-11-21T17:03:27Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines
+2026-11-21_170327Z_node-ts_ed416b1,2026-11-21T17:03:27Z,node-ts,ed416b1,,cloud container,pass,336,0,0,TypeScript node full suite with job log lines
+2026-11-21_170343Z_node-rust_ed416b1,2026-11-21T17:03:43Z,node-rust,ed416b1,,cloud container,pass,,,,Rust node full suite with job log lines
+2026-11-21_170402Z_node-cpp_ed416b1,2026-11-21T17:04:02Z,node-cpp,ed416b1,,cloud container,pass,,,,C++ node full suite with job log lines
+2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)
 2026-11-21_172952Z_licence-notices_46e91a7,2026-11-21T17:29:52Z,licence-notices,46e91a7,claude/project-thread-8u4b8a,cloud container,pass,,,,"third_party_notices: app stand-in packages skipped, unsafe keys still refused"
+2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"
 2026-11-21_173859Z_tandemforge-a11y_381bdc5,2026-11-21T17:38:59Z,tandemforge-a11y,381bdc5,TandemForge claude/project-thread-8u4b8a,cloud container,fail,0,34,0,"TandemForge accessibility audit, baseline before fixes (R5)"
+2026-11-21_175543Z_e2e-tiers_b40fcbf,2026-11-21T17:55:43Z,e2e-tiers,b40fcbf,,cloud container,pass,,,,"Tier routing e2e + web live Playwright suite, Go node port, real Ollama"
 2026-11-21_180149Z_tandemforge-a11y_d75d0df,2026-11-21T18:01:49Z,tandemforge-a11y,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,TandemForge accessibility audit after fixes (R5)
 2026-11-21_180309Z_tandemforge-smoke_d75d0df,2026-11-21T18:03:09Z,tandemforge-smoke,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke test after R5 UI changes
 2026-11-21_180350Z_tandemforge-notes-ui_d75d0df,2026-11-21T18:03:50Z,tandemforge-notes-ui,d75d0df,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,"INVALID (Recorded with the whole scratch folder as projects/input, which pulled in unrelated logs from the earlier R3 work (pytest, smoke, eslint, backend). The test result itself (9 passed) is correc"
@@ -1238,11 +1270,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_180713Z_tandemforge-bench_200dc7c,2026-11-21T18:07:13Z,tandemforge-bench,200dc7c,TandemForge claude/project-thread-8u4b8a,cloud container,invalid,,,,INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th
 2026-11-21_180949Z_tandemforge-bench_762056e,2026-11-21T18:09:49Z,tandemforge-bench,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"TandemForge engine benchmarks (R5), cloud container"
 2026-11-21_181137Z_tandemforge-static_762056e,2026-11-21T18:11:37Z,tandemforge-static,762056e,TandemForge claude/project-thread-8u4b8a,cloud container,pass,3,0,0,TandemForge static checks for R3 and R5
+2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_182414Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:14Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,cloud container,pass,,,,Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images
+2026-11-21_182428Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:28Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,user PC (Windows),pass,3,0,,PC build of the pinned netem and punch-test images
 2026-11-21_184631Z_tandemforge-python_d8bfb69,2026-11-21T18:46:31Z,tandemforge-python,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R4 missions-at-once limit
 2026-11-21_184855Z_tandemforge-smoke_d8bfb69,2026-11-21T18:48:55Z,tandemforge-smoke,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge browser smoke after R4
 2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69,2026-11-21T18:49:36Z,tandemforge-slots-ui,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,6,0,0,R4 missions-at-once control click-through and WCAG scan
 2026-11-21_184947Z_tandemforge-a11y_d8bfb69,2026-11-21T18:49:47Z,tandemforge-a11y,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,Accessibility audit of every page after R4
 2026-11-21_185113Z_tandemforge-static_d8bfb69,2026-11-21T18:51:13Z,tandemforge-static,d8bfb69,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,Static checks after R4
+2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
+2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix
 2026-11-21_195316Z_tandemforge-python_7b74f03,2026-11-21T19:53:16Z,tandemforge-python,7b74f03,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R2 mission-check sandbox (as root: process limits path)
 2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03,2026-11-21T19:55:30Z,tandemforge-check-sandbox,7b74f03,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,"R2: mission checks confined in the OS sandbox (ordinary user, Linux)"
 2026-11-21_195758Z_tandemforge-sandbox-ui_61646df,2026-11-21T19:57:58Z,tandemforge-sandbox-ui,61646df,TandemForge claude/project-thread-8u4b8a,cloud container,pass,7,0,0,"R2 mission-check sandbox line and switch, with WCAG scan"

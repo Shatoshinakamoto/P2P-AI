@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cd6a8db08202da34f636438befe5f15ec733d4c69c0855001e929ac2eec29165",
+   "size": 2156
+  },
+  "command.txt": {
+   "sha256": "1038b199c536e7442a7ee180703056be242c74fb30d338fe53d3b676c14ac456",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "86aea31556e13845be2c12f3f59d35b545eee47ba133e73cd6aa2d21ec52096e",
+   "size": 178
+  },
+  "results/summary.txt": {
+   "sha256": "c1f338200538509579f643ee58e5898ebbe86dc01ca99a239cc7beb254770090",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c796482bcb7fc23d60cc47c6d22b323c5914839151c7a7502957cdf3cb61f76",
+  "run_id": "2026-11-21_152828Z_load_9693314"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "2026-11-21T15:42:02Z",
+  "commit": "96933140",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:34:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_153401Z_load_9693314",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

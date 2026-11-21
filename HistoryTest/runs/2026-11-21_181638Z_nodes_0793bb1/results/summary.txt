@@ -1,0 +1,11 @@
+id: 2026-11-21_181638Z_nodes_0793bb1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 269.3
+commit: 0793bb127c66d4d7db3c64076ce48578b8aba250
+machine: cloud

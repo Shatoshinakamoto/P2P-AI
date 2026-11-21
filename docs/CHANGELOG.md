@@ -1,3 +1,17 @@
+## 2026-11-21 - Dockerfile pin check green on main again
+
+### Fixed
+- `scripts/check-dockerfile-pins.py` skips `HistoryTest/`: its archived test inputs (old stand-in Dockerfiles) are a development record that is never built, and append-only, so the check failed on main on files nobody may change.
+- `deploy/Dockerfile.punch-test` (TEST ONLY): the seven Alpine packages are installed at exact versions (D3).
+- `deploy/Dockerfile.netem` (TEST ONLY, `scripts/load-soak.sh --chaos delay`): now Alpine 3.24 (pinned by digest) with `iproute2-tc=7.0.0-r0`, instead of an unpinned `apt-get install iproute2` on Ubuntu (D2). load-soak.sh builds it from stdin with no context, so the bind-mounted APT snapshot installer can't be used there.
+
+### Docs
+- `docs/files/os-package-pinning.md`: table of the pinned Alpine packages and how to update them; `docs/commands/check-dockerfile-pins.md`: HistoryTest is skipped.
+
+### Tests
+- Pin check 38 Dockerfiles, 0 violations; its unit tests 12 passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)).
+- Both images build on the PC and `tc -V` reports iproute2 7.0.0 ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
+
 ## 2026-11-21 - Notices script treats the app's own stand-in packages as project code
 
 ### Changed
@@ -5,6 +19,82 @@
 
 ### Tests
 - New `scripts/test_third_party_notices.py`: the stand-in is skipped, keys with `..` or absolute paths still fail, dev-only packages stay out; with `scripts/test_release_app.py`, 20 passed ([run](../HistoryTest/runs/2026-11-21_172952Z_licence-notices_46e91a7/RUN.md)).
+
+## 2026-11-21 - C++ node tests: crash on Windows fixed
+
+### Fixed
+- `P2P-AI-Nodes/CPP/tests/unit.cpp`: `vectors()` returns a reference to one parsed copy, as `tests/selftrain.cpp` does. The new activity and job-log vector tests looped over a subobject of a returned copy, which was already destroyed; Linux survived it, the Windows (MinGW) build crashed in `activity_limit_vectors` (found by the PC run of PR 610).
+
+### Tests
+- Windows PC, 146 passed [run](../HistoryTest/runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md); cloud, 171 passed [run](../HistoryTest/runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md).
+
+## 2026-11-21 - Tier routing end-to-end check on the Go node port
+
+### Added
+- [scripts/tier_routing_e2e.py](../scripts/tier_routing_e2e.py) ([commands/tier-routing-e2e.md](commands/tier-routing-e2e.md)): the port of the removed `e2e_tiers.py`. The real Go gateway, three Go nodes on the node port claiming edge, mid and apex hardware, one HTTP node of kind `distributed`, and one real Ollama behind metadata-only audit proxies. Checks climb, tiered (notes stages on edge and mid from a compressed copy, apex synthesis with the full conversation and the original question), the distributed cluster and usage metering, with evidence from `/v1/jobs/{id}` and each node's `/activity` list.
+
+### Changed
+- `--web` runs the web app's live Playwright suite on the same stack (the removed `e2e-tiers.ps1 -Web`). `P2P-AI-Web/TypeScript/tests/live/live.spec.ts`: the usage check expects the user's own gateway key when per-user keys are on (the default since they were added) and the shared `web-service` key otherwise. `playwright.config.ts`: optional `PW_CHROMIUM_PATH`.
+
+### Tests
+- With `--web`: 22 passed, 0 failed, 1 skipped; web suite 3 of 3 [run](../HistoryTest/runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md).
+- Cloud, Ollama 0.12.6 on CPU, granite4:3b: 20 passed, 0 failed, 1 skipped (node-port commands are not gzip-compressed, so the byte counters are equal) [run](../HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md).
+
+## 2026-11-21 - Request attribution: one id from the client to the node
+
+### Added
+- The Go gateway puts its own request id (the `X-Request-Id` the client gets, `req-` and 16 hex) in every `run_inference` it signs for an attached node, as `gateway_request_id` (NODE-SPEC 12). The client's own `X-Request-Id` never reaches a node.
+- All five nodes log `job <job id> accepted (gateway request <id>)` when they take a `run_inference` job and `job <job id> ended: completed` or `ended: error <code>` for every terminal event. New files `joblog.go`, `p2pnode/joblog.py`, `src/joblog.ts`, `src/joblog.rs`, `src/joblog.cpp`; shared vectors `job_log` in `P2P-AI-Nodes/spec/vectors.json`. How to follow a request: [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Tests
+- Gateway [run](../HistoryTest/runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md); Python node 1073 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md); Go node [run](../HistoryTest/runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md); TypeScript 332 passed [run](../HistoryTest/runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md); Rust 196 passed [run](../HistoryTest/runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md); C++ 170 passed [run](../HistoryTest/runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md).
+
+## 2026-11-21 - Activity list in every node language
+
+### Added
+- `GET /activity?limit=N` (NODE-SPEC 9.1) on the loopback status server of the Python, TypeScript, Rust and C++ nodes, matching the Go node: the last commands the gateway sent, newest first, metadata only, a ring of 500 with at most 256 waiting. The desktop app's Activity page now works with any node language. New files `p2pnode/activity.py`, `src/activity.ts`, `src/activity.rs`, `src/activity.cpp`.
+- Shared conformance vectors `activity` in `P2P-AI-Nodes/spec/vectors.json` (text cleaning by code points, outcome mapping, kept fields per command type, limit parsing), checked by all five nodes including Go (`activity_vectors_test.go`).
+
+- `GET /changes` (NODE-SPEC 9.2, file history of project copies) on the Python node, matching the Go node: the same `.hist-<id>.jsonl` file beside each copy, recorded after write tools (`created`, `changed`, `mkdir`, `moved`, `deleted`, `restored`) and copy refreshes (`synced`), removed with the copy by `workspace_drop` and `workspace_prune`. New file `p2pnode/file_history.py`. The desktop app's Files and history page now works with the Python node (TandemForge's embedded node). `docs/api/node-local.md` lists `/changes`, which it was missing.
+- Shared conformance vectors `file_history` (line counts and what each write tool records), checked by the Go and Python nodes.
+
+### Changed
+- The Python, TypeScript, Rust and C++ status servers answer 405 to POST, PUT, PATCH and DELETE (they answered 404 or 501 before). NODE-SPEC 9.1 now spells out the limit rule: an optional sign and 1 to 18 ASCII digits after URL decoding, anything else means 100.
+
+### Tests
+- File history: Python 1056 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md); Go node package [run](../HistoryTest/runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md).
+- Python 1026 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md); TypeScript 329 passed [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md); Rust 194 passed [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md); C++ 169 passed [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md); Go node package [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
+
+## 2026-11-21 - Go nodes no longer flood a shared ollama-guard with status reads
+
+Found by the PC run with two Go nodes behind ollama-guard ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)): the nodes sent `/api/ps` in bursts above the guard's 20 requests a second, the guard refused 499 status reads and 47 chat calls with `429`, and the gateway answered `502` 26 times. Every refused `/api/ps` read looked like "nothing loaded", so auto-load also sent 40 loads of a model that was already loaded.
+
+### Fixed
+- Go node (`ollama.go`): callers of `Tags` and `Ps` that arrive while a read of the same path runs wait for it, and an answer younger than `StatusFresh` (500 ms) is reused. A load, unload, pull or delete by the node drops that reuse, so it never acts on its own old reading.
+- Go node (`node.go`): `AutoLoad` skips the round when `/api/ps` fails, and "auto-load failed" now names the reason (status code, timeout or network error).
+- `deploy/ollama_guard.py`: a refusal log line names its reason, for example `refused GET 429 (rate limit)` or `(too many requests in flight)`.
+
+### Added
+- `busy_heartbeat_e2e.py --guard` (the real guard between nodes and Ollama, plus a check that it refused nothing), `--mock-tags-ms` and `--mock-no-stall`; mock settings `MOCK_OLLAMA_TAGS_MS` and `MOCK_OLLAMA_BUSY_STALL`.
+
+### Tests
+- Same load through the guard, two Go nodes: 186 `/api/ps` reads before, 58 after ([run](../HistoryTest/runs/2026-11-21_160341Z_busy-heartbeat_e2a46c4/RUN.md)).
+- Go node suite with `-race` passes ([run](../HistoryTest/runs/2026-11-21_155554Z_node-go_e2a46c4/RUN.md)); guard tests 10 of 10 ([run](../HistoryTest/runs/2026-11-21_155649Z_ollama-guard_e2a46c4/RUN.md)); mock drift check ([run](../HistoryTest/runs/2026-11-21_155656Z_mock-ollama_e2a46c4/RUN.md)).
+- PC-like mock through the guard (2.3 s `/api/tags`, 8 clients, 80 requests), 0 refusals: Go nodes ([run](../HistoryTest/runs/2026-11-21_155700Z_busy-heartbeat_e2a46c4/RUN.md)), Python nodes ([run](../HistoryTest/runs/2026-11-21_155825Z_busy-heartbeat_e2a46c4/RUN.md)). The busy-model mock still passes: Go ([run](../HistoryTest/runs/2026-11-21_160014Z_busy-heartbeat_e2a46c4/RUN.md)), Python ([run](../HistoryTest/runs/2026-11-21_160043Z_busy-heartbeat_e2a46c4/RUN.md)).
+- The cloud runs did not reach the PC's bursts above 20 a second. The PC re-run with Go nodes is still to do, after the 24 h soak that holds PC Docker until about 15:45 UTC on 2026-11-22.
+
+## 2026-11-21 - Nodes load models again when Ollama is slow to list them
+
+Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qwen2.5-coder:7b`, main 29eced7). On the PC, Ollama with 54 installed models takes about 2.3 s for every `/api/tags`. The 2 s bound added on 2026-11-17 cut every read short, so a node never had a reading to fall back on, never loaded or advertised the model, and all of the about 2,970 requests in each run (Python and Go nodes) were refused with `503` "no capacity". The run still printed `VERDICT pass`, because `503` was an allowed status.
+
+### Fixed
+- Go and Python nodes: while a node has no usable cached reading (the first read, or one older than 60 s), a status read gets a 30 s bound (`StatusColdTimeout`, `STATUS_COLD_TIMEOUT_S`) instead of 2 s. With a reading to fall back on, the 2 s bound stays. NODE-SPEC section 4 "Heartbeats while busy".
+- `load-soak.sh --real-model` passes `--min-ok-rps 0.01` to `load_test.py`, so a real-model run in which nothing is answered fails. A `--min-ok-rps` after `--` still wins.
+
+### Tests
+- PC before this fix (main 29eced7): Python nodes 0 of 2,966 answered ([run](../HistoryTest/runs/2026-11-21_150252Z_load_29eced7/RUN.md)), Go nodes 0 of 2,968 ([run](../HistoryTest/runs/2026-11-21_151017Z_load_29eced7/RUN.md)); both printed `VERDICT pass`, recorded as fail.
+- PC with this fix (96933140): Python nodes 110 of 110 answered, 0 errors, p95 4.8 s ([run](../HistoryTest/runs/2026-11-21_152828Z_load_9693314/RUN.md)). Go nodes 105 of 131, with 26 `502`s and an error rate of 0.031, so the run failed ([run](../HistoryTest/runs/2026-11-21_153401Z_load_9693314/RUN.md)). Both runs had no "did not heartbeat again" and no "closed its held heartbeat" line, so busy nodes stayed routed (on 2026-11-17: 9 of 103 and 2 of 50). The Go `502`s came from ollama-guard's rate limit, which refused chat calls with `429` while the Go nodes polled `/api/ps` heavily; Go auto-load failed for the same reason. That is an open follow-up, not fixed here.
+- Cloud: Go node suite passes ([run](../HistoryTest/runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md)); Python node suite 981 passed, 11 skipped ([run](../HistoryTest/runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md)); busy-model mock e2e 4 of 4 for Python ([run](../HistoryTest/runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md)) and for Go nodes ([run](../HistoryTest/runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md)).
 
 ## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
 

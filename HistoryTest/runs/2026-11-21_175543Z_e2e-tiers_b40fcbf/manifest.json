@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b39c24eadd10a28a8acc6b582ea811d58a3600d0befaba022fca09629a22683c",
+   "size": 1484
+  },
+  "command.txt": {
+   "sha256": "4b0aa76c79c880d5924991138e813ebd0b23e696765bc384f7ee9acb68e33a38",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "98b3a5ad2ca50395a0fd494235f0a549d3abcf9559debf27274d2d49c4b9c45a",
+   "size": 537
+  },
+  "logs/output.log": {
+   "sha256": "e22aea3b72abcfcc3a62353c886e1b77308fe2a098c145fc454721a58f7dc7fd",
+   "size": 2100
+  },
+  "results/summary.txt": {
+   "sha256": "66d435f1563c525e9a77679e5eb51c7ab1c1b8d5b9d2cd3df0ca8b7e1ae8d9b6",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "312d5f6447082383172249c0d5defbd12075159de0c04a6f82d46fe9232ba117",
+  "run_id": "2026-11-21_173741Z_e2e-tiers_14344f0"
+ },
+ "run": {
+  "area": "e2e-tiers",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b40fcbf6350d9179275a9db2a99f0b67862e8167",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:55:43Z",
+  "dirty": false,
+  "duration_s": 296.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_175543Z_e2e-tiers_b40fcbf",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tier routing e2e + web live Playwright suite, Go node port, real Ollama",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

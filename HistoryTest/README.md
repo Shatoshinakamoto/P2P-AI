@@ -176,11 +176,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 19:57:58 | tandemforge-sandbox-ui | `61646df` | pass | [R2 mission-check sandbox line and switch, with WCAG scan](runs/2026-11-21_195758Z_tandemforge-sandbox-ui_61646df/RUN.md) |
 | 2026-11-21 19:55:30 | tandemforge-check-sandbox | `7b74f03` | pass | [R2: mission checks confined in the OS sandbox (ordinary user, Linux)](runs/2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03/RUN.md) |
 | 2026-11-21 19:53:16 | tandemforge-python | `7b74f03` | pass | [TandemForge Python suite with R2 mission-check sandbox (as root: process limits path)](runs/2026-11-21_195316Z_tandemforge-python_7b74f03/RUN.md) |
+| 2026-11-21 19:14:56 | node-cpp | `f87fc76` | pass | [C++ node tests after the vectors() lifetime fix](runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md) |
+| 2026-11-21 19:12:00 | node-cpp | `f87fc76` | pass | [C++ node tests on Windows (MinGW) after the vectors() lifetime fix](runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 18:51:13 | tandemforge-static | `d8bfb69` | pass | [Static checks after R4](runs/2026-11-21_185113Z_tandemforge-static_d8bfb69/RUN.md) |
 | 2026-11-21 18:49:47 | tandemforge-a11y | `d8bfb69` | pass | [Accessibility audit of every page after R4](runs/2026-11-21_184947Z_tandemforge-a11y_d8bfb69/RUN.md) |
 | 2026-11-21 18:49:36 | tandemforge-slots-ui | `d8bfb69` | pass | [R4 missions-at-once control click-through and WCAG scan](runs/2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69/RUN.md) |
 | 2026-11-21 18:48:55 | tandemforge-smoke | `d8bfb69` | pass | [TandemForge browser smoke after R4](runs/2026-11-21_184855Z_tandemforge-smoke_d8bfb69/RUN.md) |
 | 2026-11-21 18:46:31 | tandemforge-python | `d8bfb69` | pass | [TandemForge Python suite with R4 missions-at-once limit](runs/2026-11-21_184631Z_tandemforge-python_d8bfb69/RUN.md) |
+| 2026-11-21 18:24:28 | dockerfile-pins | `fdd0b28` | pass | [PC build of the pinned netem and punch-test images](runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md) |
+| 2026-11-21 18:24:14 | dockerfile-pins | `fdd0b28` | pass | [Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images](runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md) |
+| 2026-11-21 18:16:38 | nodes | `0793bb1` | pass | [Node suites after merging main into #610 (activity list + master gate)](runs/2026-11-21_181638Z_nodes_0793bb1/RUN.md) |
 | 2026-11-21 18:11:37 | tandemforge-static | `762056e` | pass | [TandemForge static checks for R3 and R5](runs/2026-11-21_181137Z_tandemforge-static_762056e/RUN.md) |
 | 2026-11-21 18:09:49 | tandemforge-bench | `762056e` | pass | [TandemForge engine benchmarks (R5), cloud container](runs/2026-11-21_180949Z_tandemforge-bench_762056e/RUN.md) |
 | 2026-11-21 18:07:13 | tandemforge-bench | `200dc7c` | invalid | [INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th](runs/2026-11-21_180713Z_tandemforge-bench_200dc7c/RUN.md) |
@@ -190,14 +195,46 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 18:03:50 | tandemforge-notes-ui | `d75d0df` | invalid | [INVALID (Recorded with the whole scratch folder as projects/input, which pulled in unrelated logs from the earlier R3 work (pytest, smoke, eslint, backend). The test result itself (9 passed) is correc](runs/2026-11-21_180350Z_tandemforge-notes-ui_d75d0df/RUN.md) |
 | 2026-11-21 18:03:09 | tandemforge-smoke | `d75d0df` | pass | [TandemForge browser smoke test after R5 UI changes](runs/2026-11-21_180309Z_tandemforge-smoke_d75d0df/RUN.md) |
 | 2026-11-21 18:01:49 | tandemforge-a11y | `d75d0df` | pass | [TandemForge accessibility audit after fixes (R5)](runs/2026-11-21_180149Z_tandemforge-a11y_d75d0df/RUN.md) |
+| 2026-11-21 17:55:43 | e2e-tiers | `b40fcbf` | pass | [Tier routing e2e + web live Playwright suite, Go node port, real Ollama](runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md) |
 | 2026-11-21 17:38:59 | tandemforge-a11y | `381bdc5` | fail | [TandemForge accessibility audit, baseline before fixes (R5)](runs/2026-11-21_173859Z_tandemforge-a11y_381bdc5/RUN.md) |
+| 2026-11-21 17:37:41 | e2e-tiers | `14344f0` | pass | [Tier routing e2e on the Go node port, real Ollama](runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md) |
 | 2026-11-21 17:29:52 | licence-notices | `46e91a7` | pass | [third_party_notices: app stand-in packages skipped, unsafe keys still refused](runs/2026-11-21_172952Z_licence-notices_46e91a7/RUN.md) |
+| 2026-11-21 17:05:01 | node-go | `ed416b1` | pass | [Go node package with job log lines (no test cache)](runs/2026-11-21_170501Z_node-go_ed416b1/RUN.md) |
+| 2026-11-21 17:04:02 | node-cpp | `ed416b1` | pass | [C++ node full suite with job log lines](runs/2026-11-21_170402Z_node-cpp_ed416b1/RUN.md) |
+| 2026-11-21 17:03:43 | node-rust | `ed416b1` | pass | [Rust node full suite with job log lines](runs/2026-11-21_170343Z_node-rust_ed416b1/RUN.md) |
+| 2026-11-21 17:03:27 | node-ts | `ed416b1` | pass | [TypeScript node full suite with job log lines](runs/2026-11-21_170327Z_node-ts_ed416b1/RUN.md) |
+| 2026-11-21 17:03:27 | node-go | `ed416b1` | pass | [Go node package with job log lines](runs/2026-11-21_170327Z_node-go_ed416b1/RUN.md) |
 | 2026-11-21 17:00:21 | node-cpp | `46e91a7` | pass | [C++ node suite with the widened instant-pickup timing test](runs/2026-11-21_170021Z_node-cpp_46e91a7/RUN.md) |
+| 2026-11-21 17:00:17 | node-python | `ed416b1` | pass | [Python node full suite with job log lines](runs/2026-11-21_170017Z_node-python_ed416b1/RUN.md) |
+| 2026-11-21 17:00:17 | gateway | `ed416b1` | pass | [Go gateway package with gateway_request_id](runs/2026-11-21_170017Z_gateway_ed416b1/RUN.md) |
+| 2026-11-21 16:50:08 | node-go | `c9fdcb1` | pass | [Go node package incl. file history vectors](runs/2026-11-21_165008Z_node-go_c9fdcb1/RUN.md) |
+| 2026-11-21 16:47:00 | node-python | `c9fdcb1` | pass | [Python node full suite with file history](runs/2026-11-21_164700Z_node-python_c9fdcb1/RUN.md) |
+| 2026-11-21 16:40:51 | node-cpp | `bbc3b5c` | pass | [C++ node full suite with /activity](runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md) |
+| 2026-11-21 16:40:31 | node-rust | `bbc3b5c` | pass | [Rust node full suite with /activity](runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md) |
+| 2026-11-21 16:40:16 | node-ts | `bbc3b5c` | pass | [TypeScript node full suite with /activity](runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md) |
+| 2026-11-21 16:39:31 | node-go | `bbc3b5c` | pass | [Go node package incl. activity vectors](runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md) |
+| 2026-11-21 16:36:23 | node-python | `bbc3b5c` | pass | [Python node full suite with /activity](runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md) |
 | 2026-11-21 16:23:57 | tandemforge | `4aa08fd` | pass | [TandemForge Python suite before the roadmap audit](runs/2026-11-21_162357Z_tandemforge_4aa08fd/RUN.md) |
 | 2026-11-21 16:18:33 | docs | `390e707` | pass | [API route coverage, its unit tests and the docs bundle check after the status refresh](runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
 | 2026-11-21 16:11:20 | gateway | `119c002` | pass | [Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)](runs/2026-11-21_161120Z_gateway_119c002/RUN.md) |
+| 2026-11-21 16:03:41 | busy-heartbeat | `e2a46c4` | pass | [Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads](runs/2026-11-21_160341Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 16:00:43 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): python nodes](runs/2026-11-21_160043Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 16:00:14 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): go nodes](runs/2026-11-21_160014Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:58:25 | busy-heartbeat | `e2a46c4` | pass | [PC-like mock through ollama-guard: python nodes](runs/2026-11-21_155825Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:57:00 | busy-heartbeat | `e2a46c4` | pass | [PC-like mock through ollama-guard: go nodes](runs/2026-11-21_155700Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:56:56 | mock-ollama | `e2a46c4` | pass | [Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL](runs/2026-11-21_155656Z_mock-ollama_e2a46c4/RUN.md) |
+| 2026-11-21 15:56:49 | ollama-guard | `e2a46c4` | pass | [ollama-guard tests after logging the refusal reason](runs/2026-11-21_155649Z_ollama-guard_e2a46c4/RUN.md) |
+| 2026-11-21 15:55:54 | node-go | `e2a46c4` | pass | [Go node unit tests with shared status reads (race)](runs/2026-11-21_155554Z_node-go_e2a46c4/RUN.md) |
 | 2026-11-21 15:43:02 | release | `e5d8da1` | pass | [release.py + release_app.py unit tests: build caches in Docker volumes on Windows](runs/2026-11-21_154302Z_release_e5d8da1/RUN.md) |
+| 2026-11-21 15:34:01 | load | `9693314` | fail | [PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit](runs/2026-11-21_153401Z_load_9693314/RUN.md) |
+| 2026-11-21 15:28:28 | load | `9693314` | pass | [PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered](runs/2026-11-21_152828Z_load_9693314/RUN.md) |
+| 2026-11-21 15:26:18 | busy-heartbeat | `9a1fd95` | pass | [Busy-model mock after the cold-read bound: go nodes](runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md) |
+| 2026-11-21 15:25:21 | busy-heartbeat | `9a1fd95` | pass | [Busy-model mock after the cold-read bound: python nodes](runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md) |
+| 2026-11-21 15:22:03 | node-python | `9a1fd95` | pass | [Python node unit tests after the cold-read bound](runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md) |
+| 2026-11-21 15:20:43 | node-go | `9a1fd95` | pass | [Go node unit tests after the cold-read bound](runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md) |
 | 2026-11-21 15:13:30 | master | `9ef70b0` | pass | [ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop](runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) |
+| 2026-11-21 15:10:17 | load | `29eced7` | fail | [PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_151017Z_load_29eced7/RUN.md) |
+| 2026-11-21 15:02:52 | load | `29eced7` | fail | [PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_150252Z_load_29eced7/RUN.md) |
 | 2026-11-21 12:15:00 | stun | `e2b05f6` | pass | [ADR-032 phase 1: setup STUN servers and Use TandemForge template](runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) |
 | 2026-11-21 12:11:35 | release-app | `15441e7` | pass | [release_app.py unit tests: Linux build keeps cargo in Docker volumes](runs/2026-11-21_121135Z_release-app_15441e7/RUN.md) |
 | 2026-11-18 04:12:00 | installers | `14b630b` | pass | [v0.1.0 draft upload of the desktop app and the IDE](runs/2026-11-18_041200Z_installers_14b630b/RUN.md) |

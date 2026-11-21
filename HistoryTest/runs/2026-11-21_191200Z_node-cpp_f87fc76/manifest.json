@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a2ca7ca43707dbaf82797b9c75a5f33915139f9c9fa699b3384a208d3d56926",
+   "size": 2071
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "dbd04da58e067b3d97484a63a96a7bd2c80e60ca27f1fd90ef91bc76af7e5523",
+   "size": 129
+  },
+  "logs/p2pnode_tests-windows.log": {
+   "sha256": "17657fbf2e9c69c492cbfa62a7b5169b75ec89e5800aa7341daa357fcedabd46",
+   "size": 16224
+  },
+  "results/summary.txt": {
+   "sha256": "d118318598c72c55dab5b63ca8f35f7a7b20e2839890916f1bd50f3a17c723a0",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e167f7727a0774ae89347603f5797a056784ca1f6144d90727a6194fc8e818d2",
+  "run_id": "2026-11-21_191456Z_node-cpp_f87fc76"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "PR 610",
+  "collected_utc": "2026-11-21T19:17:47Z",
+  "commit": "f87fc764",
+  "count_unit": "",
+  "date_utc": "2026-11-21T19:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_191200Z_node-cpp_f87fc76",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 146,
+  "record": "imported",
+  "redactions": {
+   "logs/p2pnode_tests-windows.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Check roadmap status for all three projects",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node tests on Windows (MinGW) after the vectors() lifetime fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -41,7 +41,8 @@ PC's result (0 of 12 answered, the same log lines); with the fix 12 of 12.
 
 ```
 python3 scripts/busy_heartbeat_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE]
-    [--ollama-url URL] [--model NAME] [--clients N] [--requests N] [--max-tokens N] [--mock-busy S] [--keep]
+    [--ollama-url URL] [--model NAME] [--clients N] [--requests N] [--max-tokens N] [--mock-busy S]
+    [--mock-tags-ms MS] [--mock-no-stall] [--guard] [--keep]
 ```
 
 Needs Python 3.9+ and the Go toolchain; per `--node` the same as selftrain-e2e (`cryptography` for Python, `npm ci`
@@ -58,6 +59,9 @@ that already has `--model` (nothing is pulled). No root, no Docker.
 | `--requests` | 24 | 1-1000 | Requests in total. | none |
 | `--max-tokens` | 300 | 16-4096 | Answer cap per request (`max_tokens`). | none |
 | `--mock-busy` | 0 (off) | 0-120 | Use the busy-model mock instead of a real Ollama; each answer takes this many seconds. `--model` and `--ollama-url` are then ignored. | Test-only mock, bound to 127.0.0.1. |
+| `--mock-tags-ms` | 0 | 0-10000 | With `--mock-busy`: every `/api/tags` takes this many ms (`MOCK_OLLAMA_TAGS_MS`), like the PC's Ollama with 54 models (about 2300). Added 2026-11-21. | Test-only mock. |
+| `--mock-no-stall` | off | | With `--mock-busy`: status reads answer at once while a stream runs (`MOCK_OLLAMA_BUSY_STALL=0`), as the real Ollama did in the 2026-11-21 PC runs. | Test-only mock. |
+| `--guard` | off | | Puts `deploy/ollama_guard.py` with its default limits (20 requests/s, burst 40, 8 in flight) between the nodes and Ollama, as the host-Ollama Compose stack does, and adds a check that the guard refused nothing. Added 2026-11-21 after the Go nodes' status reads used up the guard's limits on the PC. Note that the plain busy-model mode (status reads stall while a stream runs) fills the guard's 8 in-flight slots with any node, so combine `--guard` with `--mock-no-stall`. | Runs with `GUARD_HOST_ONLY=0` because its upstream is a loopback port (test only); every other guard control stays on. |
 | `--keep` | off | | Keep the work folder (logs, configs) and print its path. | It holds the run's throw-away keys; delete it when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -75,6 +79,7 @@ refusals and any failed statuses, up to five false-departure log lines, and
 ```
 python3 scripts/busy_heartbeat_e2e.py --mock-busy 8 --requests 12                 # no model needed, Python nodes
 python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 8 --requests 12
+python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 3 --mock-tags-ms 2300 --mock-no-stall --guard --clients 8 --requests 80
 python3 scripts/busy_heartbeat_e2e.py --node python --model qwen2.5:0.5b --requests 16   # real Ollama on 11434
 python3 scripts/busy_heartbeat_e2e.py --node go --model qwen2.5-coder:7b --clients 2 --requests 40 --keep
 ```
