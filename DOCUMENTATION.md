@@ -5288,7 +5288,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Gateway container back to least privilege: no added capabilities, read-only root filesystem, tmpfs, in both Compose files. (CLAUDE.md section 3; docs/configuration/docker-compose.md)
 - [x] Docker test (`--node-lang`), network checker (sidecar probes) and `deploy/smoke.py` reworked for the layout without a bridge. (maintainer request)
 - [x] Docker run with each of the five node languages against real Ollama: 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix), Windows 11 / Docker Desktop. Linux Docker Engine still open (section 2). (NEXT_TODO 0.6, A7, A9; STATUS.md)
-- [ ] Stack e2e check equivalent to the maintainer's local `e2e_check.py` against the Compose stack (the host `matrix` still uses NodeBridge). (maintainer request)
+- [x] Stack e2e check equivalent to the maintainer's local `e2e_check.py` against the Compose stack (the host `matrix` still uses NodeBridge). (maintainer request) Done 2026-11-21: `scripts/p2p.py docker-p2p --e2e-check` runs `scripts/e2e_check.py` through the stack's ingress, 18/18 in the cloud ([commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)); the host matrix uses the Go gateway's node port since ADR-031.
 - [x] Plain-language explanation of how a node finds and joins a gateway: DEPLOYMENT.md "How a node joins a gateway, in plain words", README.md, `docs/configuration/peer-node-compose.md`. (maintainer request)
 - [x] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so). ADR written: ADR-017 in [DECISIONS.md](docs/DECISIONS.md), option A accepted by default 2026-11-08 (no answer within 5 minutes): retired from deployments, frozen and test-only, deleted once the other gateways attach natively or the host matrix stops needing it. The maintainer can still pick another option. (NEXT_TODO 1.4, 8.1)
 - [x] Nodes declare their real hardware: the image entrypoint reports the container's cgroup CPU and memory limits (else the node detects them) and takes `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB` and `P2P_NODE_GPUS`; the fixed 2 cores / 4 GB / no GPU is gone. Docker run with all five images, 193/0 each. (docs/commands/node-entrypoint.md, 2026-11-08)
@@ -5320,10 +5320,10 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2) Added to `deploy/smoke.py` 2026-11-08: SSE and NDJSON streams of all four inference APIs, and dropped streams freeing the key's and the node's slots, proved against the mock's slow stream; 28/28 natively with the real gateway and the Python, Go, Rust and TypeScript nodes; in Docker, `deploy/compose.yml` with the Python node 28/28 (33/33 with approval on). Open: the real-model Docker run ([commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)).
 - [x] Negative tests in Docker: bad signature, wrong key, expired or replayed command, unknown model, stale node. (NEXT_TODO P0.2) `scripts/p2p.py docker-negative` added 2026-11-08: a test-only rogue gateway sends a real node 14 forged or disallowed commands, which it must refuse with the NODE-SPEC code while only the two valid jobs reach Ollama; rogue-node attacks on the gateway's node port are refused; a stale node's job fails within the heartbeat timeout. 35/35 natively with all five nodes, 35/35 in cloud Docker with the Python node, 9 of 9 mutants caught; two more cases (no `signature_hex`, upper-case nonce replay) after PR #44 make it 37 checks. Done 2026-11-09: 37/37 in Docker on the PC with all five node images ([commands/p2p-docker-negative.md](docs/commands/p2p-docker-negative.md)).
 - [x] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2) `scripts/p2p.py docker-restart` added 2026-11-08: five phases (before, gateway restarted, gateway key rotated, node restarted, node key rotated) check stable identity and new sessions, API keys kept across a gateway restart, a node refusing every job of a gateway key it was not given (5xx, nothing reaches Ollama), a new peer after a node key rotation with the old record offline, and no job replayed across a restart. 34/34 in cloud Docker with the Python node and natively with all five nodes. Done 2026-11-09: 34/34 in Docker on the PC with all five node images ([commands/p2p-docker-restart.md](docs/commands/p2p-docker-restart.md)).
-- [ ] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5)
+- [x] Real browser (Playwright) test through the P2P route, including that the browser cannot reach Ollama. (NEXT_TODO P0.3, A5) Done 2026-11-21: `scripts/p2p.py docker-p2p --browser` runs `P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts` against the root Compose stack (cloud pass, Go node; [commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)). PC run with the other node images still to do.
 - [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
 - [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). All five node languages in Docker on the PC, 26/26 each (2026-11-14, [commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: overload (a node at its in-flight limit; the load test covers a node at its own job limit), more than two nodes.
-- [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). Open: `--backend gpu` (needs GPU reservations in the Compose files) and `--no-pull`. (NEXT_TODO P0.4)
+- [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). `--no-pull` done 2026-11-21 (copies the model from a local Ollama folder, checked by SHA-256). Open: `--backend gpu` (needs GPU reservations in the Compose files). (NEXT_TODO P0.4)
 - [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Chaos runs done 2026-11-14 with Go nodes: a node crash, a backend crash and a gateway restart, each recovered (`load-soak.sh --chaos`). The 10 to 30 s stall after a backend crash is fixed in all five nodes (backend breaker, a short failover wait in the gateway and a DNS bound in the integration stack, 2026-11-15; worst request 1.4 to 2.4 s). A network partition of a node is covered too (`--chaos partition`, 2026-11-15; given up on in about 6 s). A slow, lossy link to a node is covered too (`--chaos delay`, 2026-11-15). A first run with a real model (2026-11-17, qwen2.5-coder:7b on the host Ollama, `load-soak.sh --real-model`) failed on Python and Go nodes: after taking a real job a node heartbeats again only about 20 s later, past the gateway's silent-answer grace, so jobs fail with 502 and nodes flap (HistoryTest runs 2026-11-17_124415Z_load_119d06e, 2026-11-17_130730Z_load_119d06e). The 24 h soak started on the PC 2026-11-17 13:19 UTC was stopped by a Windows Update restart after 14 h 43 min, before its report (HistoryTest run 2026-11-17_131853Z_load_119d06e, invalid; until then nodes were flat in memory and the gateway grew 15 to 35 MiB). Open: a full 24 h soak with Windows Update restarts paused, a fix and a passing real-model run, and the 4 to 8 s that direct-gateway volunteer nodes (Rust, C++, TypeScript, Python) still wait after their Ollama container dies (the Go layouts got the DNS bound, 2026-11-16; a full network keeps answering 503 at once, decided the same day).
 - [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](docs/commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Go gateway also done on 2026-11-08: five fuzz tests for chat requests, plan requests, node-port messages, node results and Redis records ([features/fuzz-testing.md](docs/features/fuzz-testing.md)). Open: the Python, TypeScript and Rust gateways, the five nodes, and a CI job for coverage-guided runs once Actions is back. (NEXT_TODO section 6)
 - [~] Cap generated tokens per request: neither the gateways nor the nodes bound `max_tokens` / `num_predict` (Ollama's -1 means no limit); only the job timeout does. Gateway side done in the Go and Python gateways by PR #45 (`GATEWAY_MAX_OUTPUT_TOKENS`, option ranges) and checked by `FuzzParseChatRequest`; TypeScript and Rust in PR #71; node side handed to section 5. (found by the Go fuzz work, 2026-11-08)
@@ -5373,6 +5373,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](docs/features/node-resource-admission.md).
 - [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](docs/features/node-output-token-cap.md).
 - [x] `ollama_url` policy so a node cannot be pointed at host metadata or other remote hosts (SSRF). (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 10.1, [features/node-ollama-url-policy.md](docs/features/node-ollama-url-policy.md).
+- [x] Bounded Ollama status reads while busy in every node (NODE-SPEC 3 "Heartbeats while busy"): Go and Python in PR #605, TypeScript, Rust and C++ done 2026-11-21 (the same 2 s / 30 s / 60 s / 2 s bounds and tests; a read time-out does not open the backend breaker). Runs: [TS](HistoryTest/runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md), [Rust](HistoryTest/runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md), [C++](HistoryTest/runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md).
 - [ ] Real GPU tests for AMD, Intel and Apple (mocked today); `amd-smi` and DXGI detection. (NODE-SPEC section 8; REQUIREMENTS R-067)
 - [x] Retire-or-keep calls of ADR-025 (2026-11-17, Pheonix): the Python Node Manager is retired (deprecated now, desktop app only, removed in a later release); `deploy/peer-node`, `deploy/everything` and `deploy/gateway` are deprecated now and removed after the next release ([DECISIONS.md](docs/DECISIONS.md) ADR-025 follow-up).
 - [ ] Remove the Node Manager and the three deprecated Compose stacks in the release after 2026-11-17 (about 150 references: release products, tests, the website support page, docs).
@@ -18622,7 +18623,7 @@ are unchanged: their `busy` answers still count toward quarantine ([federation-h
 - every authenticated request of a node counts as contact (`lastContact`: heartbeats, token events, command results), and the silence rules count from the latest one, so a node that streams tokens is never silent;
 - a node that is running a job it acknowledged gets `GATEWAY_HEARTBEAT_TIMEOUT_SEC` (default 30 s) of silence instead of the acknowledgement timeout plus its hold; an idle node keeps the short rule, and only the gateway's own record of acknowledged jobs counts (never a node's `active_jobs` claim);
 - a job a heartbeat carried counts as unacknowledged only when the node sent nothing at all for `GATEWAY_NODE_ACK_TIMEOUT_SEC` after it;
-- the nodes bound their Ollama status reads on the heartbeat loop (NODE-SPEC section 4, "Heartbeats while busy").
+- the nodes bound their Ollama status reads on the heartbeat loop (NODE-SPEC section 4, "Heartbeats while busy"): 2 s while they have a reading to fall back on, 30 s while they have none. The 30 s bound was added on 2026-11-21: on the PC, Ollama with 54 installed models took about 2.3 s for every `/api/tags`, so with only the 2 s bound no read ever finished and the nodes never advertised a model.
 
 A node that is really gone still leaves routing: an idle one after about 6 s as before, a busy one after the heartbeat timeout (its running job then fails over with a node error). [commands/busy-heartbeat-e2e.md](docs/commands/busy-heartbeat-e2e.md) checks it end to end.
 
@@ -19811,6 +19812,8 @@ See [../tutorials/host-ollama-amd.md](docs/tutorials/host-ollama-amd.md). Settin
 `host.docker.internal` is accepted; `0` lets you name this PC's own LAN address on purpose), `GUARD_MODELS` (from `P2P_NODE_MODELS` in the peer node; `P2P_HOST_OLLAMA_MODELS`
 in the dev stack), `GUARD_ALLOW_CLOUD`, `GUARD_MAX_BODY` (8 MiB), `GUARD_MAX_RESPONSE` (64 MiB), `GUARD_RATE` (20/s), `GUARD_BURST` (40),
 `GUARD_MAX_CONCURRENT` (8), `GUARD_MAX_NUM_PREDICT` (8192), `GUARD_MAX_NUM_CTX` (131072), `GUARD_TIMEOUT_S` (600).
+
+The rate, burst and in-flight limits are shared by every node behind one guard. A refusal is logged as `ollama-guard: refused GET 429 (rate limit)` or `(too many requests in flight)`; the reason was added on 2026-11-21. That day the PC run with two Go nodes showed `/api/ps` bursts above 20 a second that used up the limits, so chat calls were refused too and the gateway answered `502`. The Go node now shares its status reads (NODE-SPEC section 4, "Heartbeats while busy"). If you see these refusals, first check which kind of request is refused.
 
 Operator placement (added 2026-11-15, [cpu-speedups.md](docs/features/cpu-speedups.md)): `GUARD_NUM_GPU` (from `P2P_HOST_OLLAMA_NUM_GPU`, 0 to 999, empty = Ollama decides) and `GUARD_NUM_THREAD` (from `P2P_HOST_OLLAMA_NUM_THREAD`, 1 to 256, empty = Ollama decides) are written into every chat, generate and embed call. CPU eval rounds on the host set `P2P_HOST_OLLAMA_NUM_GPU=0` and `P2P_HOST_OLLAMA_NUM_THREAD=24` on the test PC. The node cannot send these options itself (the guard drops them), so only the operator chooses host resources; a malformed value stops the guard at start-up. Changing either value makes Ollama reload the model. Point `P2P_HOST_OLLAMA_URL` at a second Ollama (for example `http://host.docker.internal:11600`, started with `OLLAMA_HOST=127.0.0.1:11600`) to keep your everyday Ollama untouched.
 
@@ -34728,7 +34731,8 @@ PC's result (0 of 12 answered, the same log lines); with the fix 12 of 12.
 
 ```
 python3 scripts/busy_heartbeat_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE]
-    [--ollama-url URL] [--model NAME] [--clients N] [--requests N] [--max-tokens N] [--mock-busy S] [--keep]
+    [--ollama-url URL] [--model NAME] [--clients N] [--requests N] [--max-tokens N] [--mock-busy S]
+    [--mock-tags-ms MS] [--mock-no-stall] [--guard] [--keep]
 ```
 
 Needs Python 3.9+ and the Go toolchain; per `--node` the same as selftrain-e2e (`cryptography` for Python, `npm ci`
@@ -34745,6 +34749,9 @@ that already has `--model` (nothing is pulled). No root, no Docker.
 | `--requests` | 24 | 1-1000 | Requests in total. | none |
 | `--max-tokens` | 300 | 16-4096 | Answer cap per request (`max_tokens`). | none |
 | `--mock-busy` | 0 (off) | 0-120 | Use the busy-model mock instead of a real Ollama; each answer takes this many seconds. `--model` and `--ollama-url` are then ignored. | Test-only mock, bound to 127.0.0.1. |
+| `--mock-tags-ms` | 0 | 0-10000 | With `--mock-busy`: every `/api/tags` takes this many ms (`MOCK_OLLAMA_TAGS_MS`), like the PC's Ollama with 54 models (about 2300). Added 2026-11-21. | Test-only mock. |
+| `--mock-no-stall` | off | | With `--mock-busy`: status reads answer at once while a stream runs (`MOCK_OLLAMA_BUSY_STALL=0`), as the real Ollama did in the 2026-11-21 PC runs. | Test-only mock. |
+| `--guard` | off | | Puts `deploy/ollama_guard.py` with its default limits (20 requests/s, burst 40, 8 in flight) between the nodes and Ollama, as the host-Ollama Compose stack does, and adds a check that the guard refused nothing. Added 2026-11-21 after the Go nodes' status reads used up the guard's limits on the PC. Note that the plain busy-model mode (status reads stall while a stream runs) fills the guard's 8 in-flight slots with any node, so combine `--guard` with `--mock-no-stall`. | Runs with `GUARD_HOST_ONLY=0` because its upstream is a loopback port (test only); every other guard control stays on. |
 | `--keep` | off | | Keep the work folder (logs, configs) and print its path. | It holds the run's throw-away keys; delete it when done. |
 | `-h`, `--help` | | | Usage. | none |
 
@@ -34762,6 +34769,7 @@ refusals and any failed statuses, up to five false-departure log lines, and
 ```
 python3 scripts/busy_heartbeat_e2e.py --mock-busy 8 --requests 12                 # no model needed, Python nodes
 python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 8 --requests 12
+python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 3 --mock-tags-ms 2300 --mock-no-stall --guard --clients 8 --requests 80
 python3 scripts/busy_heartbeat_e2e.py --node python --model qwen2.5:0.5b --requests 16   # real Ollama on 11434
 python3 scripts/busy_heartbeat_e2e.py --node go --model qwen2.5-coder:7b --clients 2 --requests 40 --keep
 ```
@@ -34988,7 +34996,7 @@ python3 -I scripts/check-dockerfile-pins.py --bump-snapshot YYYYmmddTHHMMSSZ [FI
 ```
 
 Without files it checks every `Dockerfile`, `Dockerfile.*` and `*.Dockerfile` in the repository
-(skipping `node_modules`, `.git`, `target`, `build`, `dist` and `.venv`). Run it from anywhere; it
+(skipping `node_modules`, `.git`, `target`, `build`, `dist`, `.venv` and, since 2026-11-21, `HistoryTest`, whose archived test inputs are a development record and never built). Run it from anywhere; it
 finds the repository from its own path. On Windows use `python`.
 
 ### Privileges
@@ -36853,7 +36861,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
 | `--keep` | | | Leave the stack running; prints the env file path. |
 | `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
-| `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](docs/configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
+| `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](docs/configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. Since 2026-11-21 such a run also passes `--min-ok-rps 0.01` to `load_test.py` (a `--min-ok-rps` after `--` wins), so a run in which no request was answered fails instead of passing on allowed `503`s alone. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
 | `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
 
 #### Environment
@@ -38636,9 +38644,12 @@ Prove both real provider inference paths:
 The node can be any of the five implementations (`--node-lang`). It attaches to the gateway's own node
 port with the enrollment token; there is no bridge container (2026-11-07).
 
-The web path now exercises the actual web server's authenticated HTTP session, CSRF and /api/chat
-flow through the fixed-upstream ingress. A real browser/Playwright interaction and shared request
-correlation ID across every service remain separate acceptance gates in NEXT_TODO.md.
+The web path exercises the actual web server's authenticated HTTP session, CSRF and /api/chat
+flow through the fixed-upstream ingress. With `--browser` (2026-11-21) a real Chromium also uses the app
+through the ingress and proves it cannot reach Ollama ([Browser stage](docs/commands/p2p-docker-smoke.md#browser-stage---browser)); with
+`--e2e-check` the native matrix's API check `scripts/e2e_check.py` runs through the same ingress
+([e2e_check stage](docs/commands/p2p-docker-smoke.md#e2e_check-stage---e2e-check)). Request ids across every service are logged since
+NODE-SPEC section 12 (2026-11-21).
 
 This test uses a real Ollama container and downloaded model, not the mock Ollama from deploy/compose.yml.
 It deliberately starts two separate Ollama services:
@@ -38668,6 +38679,12 @@ From the repository root:
 | `--model` | Ollama tag | `llama3.2:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Model downloaded into the provider Ollama and served by the node. Anything else exits 2 before Docker runs. |
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node image to build (`deploy/Dockerfile.node.<lang>`). Allow-listed because it becomes part of a Dockerfile path. |
 | `--latency-baseline` | integer N | `0` (off) | 0-200 | After the smoke checks and the web smoke, send N streamed and N non-streamed fixed requests and record the gateway's latency histograms ([latency-baseline.md](docs/commands/latency-baseline.md)). Turns on the run's `/metrics` with a new random token that reaches only the gateway and the baseline script, through the environment, and is redacted from reports and logs. A value outside 0-200 exits 2 before Docker runs. |
+| `--no-build` | flag | off | | Use the `p2p-ai/*` images already on this host (built from the same Dockerfiles) instead of building them; Compose is told `--pull never`, so a missing image stops the run instead of being fetched. |
+| `--no-pull` | flag | off | | Do not download the model: copy it from a local Ollama models folder into this run's provider Ollama volume ([No-download model](docs/commands/p2p-docker-smoke.md#no-download-model---no-pull)). Saves the download on every run. |
+| `--models-dir` | folder | `OLLAMA_MODELS`, else `~/.ollama/models` | an existing folder | With `--no-pull`: the Ollama models folder (with `manifests/` and `blobs/`) to copy the model from. Mounted read-only. Without `--no-pull` it exits 2. |
+| `--e2e-check` | flag | off | | After the API smoke and before the web smoke, run `scripts/e2e_check.py` through the ingress (18 checks: keys, OpenAI and Ollama APIs, streams, a client tool call, caps, rate limit). The admin key reaches it through `E2E_ADMIN_KEY` only. |
+| `--browser` | flag | off | | After the API smoke and before the web smoke (which revokes the web's temporary gateway key at its end), run the web app's Compose Playwright test `P2P-AI-Web/TypeScript/tests/compose` in a real Chromium against the ingress. Needs Node.js and `npm ci` in `P2P-AI-Web/TypeScript` (exit 2 otherwise). |
+| `--chromium` | file | none | an existing file | With `--browser`: a Chromium binary for Playwright (`PW_CHROMIUM_PATH`), for machines whose browser revision differs from the project's Playwright. Give it a browser you trust. |
 | `--keep` | flag | off | | Leave the stack, its volumes and the private env file in place for inspection. |
 | `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report (commit, host, Docker, model digest, every step), secrets redacted. See [p2p-test-report.md](docs/commands/p2p-test-report.md). |
 | `--logs` | directory path | none | a directory, not a symbolic link | Save every container log of the run to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. See [p2p-test-report.md](docs/commands/p2p-test-report.md). |
@@ -38728,7 +38745,7 @@ for the temporary secret file still requires a runtime verification.
 14. Stop the only P2P node; the gateway must return 5xx rather than falling back to either Ollama or a simulated response. Restore the node and verify peer/network recovery.
 15. Keep the node online but stop provider Ollama; inference must again fail with 5xx. Restore Ollama and the node, recheck isolation and require a successful recovery inference.
 
-The web smoke uses the actual web server's authenticated HTTP/session/CSRF API. Negative outage checks currently accept the 5xx class; stable error-code assertions and a real browser UI test remain open. Cancellation reaching the provider's Ollama is proved only on the mock stack (`deploy/compose.yml`, below); per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
+The web smoke uses the actual web server's authenticated HTTP/session/CSRF API; `--browser` adds the real browser UI test. Negative outage checks currently accept the 5xx class; stable error-code assertions remain open. Embeddings: since Ollama 0.40 a model without the `embedding` capability (llama3.2:1b, granite4:3b) is refused by Ollama, and the gateway answers 502 `upstream_error` "node error"; the smoke accepts that refusal for such a model only (2026-11-21). A clearer error code for it is a follow-up. Cancellation reaching the provider's Ollama is proved only on the mock stack (`deploy/compose.yml`, below); per-request node execution attribution, GPU inference, multi-host operation, and sharded model execution remain separate gates. Those are separate acceptance gates in NEXT_TODO.md.
 
 #### Cancellation on the mock stack
 
@@ -38751,6 +38768,58 @@ either one reads, then serves the mock on a loopback port and calls every route 
 `/mock/stats`, and an unknown route that must answer 404). It was added on 2026-11-09 after `/api/tags`
 and `/api/generate` raised `AttributeError` on main while this smoke still passed (chat does not read
 those attributes).
+
+#### No-download model (`--no-pull`)
+
+Instead of `p2p-model-init` (which downloads the model through `model_egress`), the runner reads the model's
+manifest in the local models folder (`manifests/<registry>/<namespace>/<model>/<tag>`), lists the blobs it
+names, and copies only those into the run's `p2p_ollama_data` volume. Then it loads the model once, as
+model-init does after a pull.
+
+* The copy runs in a throw-away container of the image `p2p-ollama` already runs (no pull), with
+  `--network none --cap-drop ALL --security-opt no-new-privileges:true --read-only`, the models folder
+  mounted read-only and the run's volume as the only writable place.
+* Every name part is allow-listed (no `..`, nothing hidden; CWE-22). The manifest must be a regular file
+  of at most 1 MiB and every digest `sha256:<64 hex>`. Symbolic links are refused (CWE-59).
+* Each blob is checked with `sha256sum` against its name after the copy and before it is put in place,
+  inside the container, so a file changed between the runner's check and the copy is still caught
+  (CWE-367, NIST SI-7). The paths reach the fixed copy script as separate arguments, never through a
+  shell string (CWE-78).
+* The report records `model_source` (`pulled` or `local folder (--no-pull)`) next to the model's digest.
+
+Example on the PC with the host Ollama's models: `python scripts/p2p.py docker-p2p --no-pull` (the default
+folder is `OLLAMA_MODELS` or `%USERPROFILE%\.ollama\models`).
+
+#### e2e_check stage (`--e2e-check`)
+
+`scripts/e2e_check.py` is the check the native matrix (`p2p.py matrix`) runs. With `--e2e-check` it runs
+against the Compose stack's ingress (`--min-nodes 1`), so the API checks the maintainer ran against
+NodeBridge and the host matrix also cover the container stack: no key and a wrong key are refused, a user
+key cannot read admin status, OpenAI chat with usage and the job record, SSE, Ollama `/api/chat`,
+`/api/generate` NDJSON, `/api/tags` and `/v1/models`, a client-executed tool call and its round trip, a
+large prompt with byte counters, metering, the monthly cap (429) and the per-key rate limit (429).
+The tool call needs a model that calls tools (granite4:3b and llama3.2:1b do).
+
+#### Browser stage (`--browser`)
+
+`P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts` (Playwright, one test). `playwright.config.ts`
+runs only `tests/compose`, starts no web server and uses `E2E_COMPOSE_WEB_URL` (must be
+`http://127.0.0.1:<port>`) when the runner sets it.
+
+1. The login page carries the app's CSP with `connect-src 'self'`.
+2. The run's web admin (random per run) signs in, sends a chat message, and a model answer arrives whose
+   details say it was served by the gateway.
+3. Every request the browser made while doing that went to the web origin (the ingress), nothing else.
+4. Top-level navigations (each in a fresh page) to the web origin succeed (the control), and to every Ollama
+   address a browser could try fail with a network error: `http://p2p-ollama:11434`, `http://ollama:11434`,
+   and `http://127.0.0.1:11434` and `http://localhost:11434`. Navigation is used because Chromium refuses a
+   page's `fetch` to another local address outright, so a fetch probe cannot tell "no route" from "blocked"
+   (found while building the test, 2026-11-21). When something on the host already answers on
+   127.0.0.1:11434 (a host Ollama, which is not part of this stack), the runner prints an INFO line and
+   leaves those two out.
+
+The admin password reaches Playwright through its environment only (CWE-214); the run's gateway secrets
+are removed from that environment.
 
 ### Related tests
 
@@ -38794,6 +38863,22 @@ temporary env-file path printed by the runner:
     docker compose -p <printed-project> -f docker-compose.yml --env-file <printed-env-file> --profile p2p-node --profile direct-ollama --profile p2p-test down --volumes --remove-orphans
 
 Never substitute another project's env file or use a broad docker volume prune for test cleanup.
+
+### Test evidence
+
+* 2026-11-21, cloud, Go node, llama3.2:1b, Ollama 0.40.13, `--no-build --no-pull --e2e-check --browser`: pass.
+  Network checks 17/17 (three times), smoke 31/31 (twice), e2e_check 18/18, browser test 1/1 (chat through
+  the P2P route; the only origin contacted was the web; every Ollama address unreachable by name or by
+  refused connection), web smoke 21/21, outage smokes 8/8 and web outage smokes 19/19 (twice)
+  ([run](HistoryTest/runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md)). Images were built in the cloud
+  from these Dockerfiles with the proxy CA as a BuildKit secret; the model was copied with `--no-pull`.
+  Three earlier runs that day failed and are kept with notes: the browser stage after the web smoke
+  ([run](HistoryTest/runs/2026-11-21_181550Z_docker-p2p_ecf8cbd/RUN.md)), no web data key
+  ([run](HistoryTest/runs/2026-11-21_181930Z_docker-p2p_feadb7c/RUN.md)) and a fetch probe that
+  Chromium blocks ([run](HistoryTest/runs/2026-11-21_182524Z_docker-p2p_8c52841/RUN.md)).
+* Runner unit tests 55/55 ([run](HistoryTest/runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md)).
+* Not yet on the PC: the same flags with the PC's host Ollama models (`--no-pull`) and the other four
+  node images.
 
 
 <!-- source: docs/commands/p2p-stage-head.md -->
@@ -39298,7 +39383,7 @@ sharing them. They hold model output and internal container addresses.
 ### Limitations
 
 - JSON only, no JUnit XML. Nothing consumes JUnit while CI is off. A converter can be added when CI returns.
-- `--backend gpu` and `--no-pull` are not implemented yet ([MASTER-TODO.md](docs/MASTER-TODO.md) section 2).
+- `--backend gpu` is not implemented yet (`--no-pull` was added 2026-11-21, [p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)) ([MASTER-TODO.md](docs/MASTER-TODO.md) section 2).
 - `model.weights_sha256` for docker-p2p is what Ollama reports for the blob it loaded. The runner does not hash
   the file itself. Ollama checks blob digests when it downloads them.
 - `matrix`, `test` and `stack-up` do not take `--report`.
@@ -43472,6 +43557,11 @@ Lockfile data and licence files are untrusted third-party text: package names ar
 they reach a path (CWE-22), files are size-capped (CWE-400), control characters are removed (CWE-116), and
 nothing is executed. `cargo metadata --locked --offline` keeps `Cargo.lock` authoritative.
 
+The app's own `file:` folders (lockfile keys outside `node_modules/`, such as the IDE's `app/stubs/jschardet`
+stand-in, added 2026-11-21) are project code under the project's licence and are not listed. Only plain relative
+folders that resolve inside the app folder count; a key with `..`, an absolute path or a `node_modules` segment
+still fails the name check (exit 2). Tests: `python3 -m pytest -q scripts/test_third_party_notices.py`.
+
 ### Examples
 
 ```bash
@@ -45285,6 +45375,8 @@ The script also reads these variables (native test scripts set them; Compose lea
 | `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](docs/commands/pull-heartbeat-e2e.md)). |
 | `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](docs/commands/selftrain-e2e.md) idle-lost mode). |
 | `MOCK_OLLAMA_BUSY_S` | integer | `0` | 0-120 | Busy-model mode (added 2026-11-17, [busy-heartbeat-e2e.md](docs/commands/busy-heartbeat-e2e.md)): every chat or generate with text streams for that many seconds (ten chunks a second), and `GET /api/ps` or `/api/tags` waits while such a generation runs (at most the same time), as a busy real model looked from the nodes in the PC runs. Test only; bounded, so no request can hold a thread longer. |
+| `MOCK_OLLAMA_BUSY_STALL` | integer | `1` | 0, 1 | With busy-model mode: `1` makes `/api/ps` and `/api/tags` wait while a slow stream runs (the 2026-11-17 PC behaviour); `0` lets them answer at once (the real Ollama of the 2026-11-21 PC runs). Added 2026-11-21, `busy_heartbeat_e2e.py --mock-no-stall`. | Test-only mock; closed allow-list (CWE-20). |
+| `MOCK_OLLAMA_TAGS_MS` | integer | `0` | 0-10000 | Every `/api/tags` waits this many milliseconds, like a host Ollama with many models installed (the PC: about 2300 ms with 54 models). Added 2026-11-21, `busy_heartbeat_e2e.py --mock-tags-ms`. | Test-only mock; bounded delay (CWE-400). |
 
 Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
 120 s per request (CWE-400). Test only, never in a production stack.
@@ -48849,6 +48941,20 @@ Alpine-based images (Go gateway, Go node, ingress, web) install nothing from the
 their Alpine base, pinned by digest, already contains everything they need, including the CA
 bundle. The check rejects any `apk add` without an exact version.
 
+Two TEST ONLY Alpine images install packages, each at an exact `name=version` from the Alpine 3.24
+index (added 2026-11-21 by the housekeeping thread, to make the check pass on main). Alpine keeps only
+the newest build of each package in a release branch, so when one is replaced the build fails rather
+than floating; look the new version up in `https://dl-cdn.alpinelinux.org/alpine/v3.24/<main|community>/x86_64/APKINDEX.tar.gz`
+and update the Dockerfile and this table together.
+
+| Dockerfile | Package | Why |
+|---|---|---|
+| `deploy/Dockerfile.punch-test` | `iptables=1.8.13-r0`, `nftables=1.1.6-r1`, `conntrack-tools=1.4.9-r0` | NAT routers of the hole-punching test and their NAT table in diagnostics |
+| same | `openssl=3.5.9-r1` | the throw-away relay certificate |
+| same | `busybox-extras=1.37.0-r31`, `tcpdump=4.99.6-r1` | httpd for the web target; UDP capture with `--capture` |
+| same | `miniupnpd-nftables=2.3.10-r0` (community) | the PCP/NAT-PMP router of the port-mapping scenario |
+| `deploy/Dockerfile.netem` | `iproute2-tc=7.0.0-r0` | `tc netem` for `scripts/load-soak.sh --chaos delay` (was an unpinned `apt-get` on Ubuntu until 2026-11-21) |
+
 RPM-based images (Red Hat UBI, Fedora, Rocky) have no public dated archive like the two snapshot
 services, so this script does not apply to them. There, each package is pinned on its own with its
 full name-version-release (`microdnf install -y --nodocs curl-7.76.1-29.el9`), and OS security
@@ -50468,8 +50574,17 @@ never held. Both keep the old behaviour.
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
-a job is acknowledged are bounded (the Go and Python nodes: 2 s), and after a timeout the node uses its last good
-reading (at most 60 s old) instead of waiting; any other backend error is reported at once as before. A gateway SHOULD
+a job is acknowledged are bounded (all five nodes: 2 s), and after a timeout the node uses its last good
+reading (at most 60 s old) instead of waiting. While it has no usable reading (first read, or the last one is older
+than 60 s) the read gets a longer bound (30 s), since there is nothing to fall back on: a backend with many installed
+models can take over 2 s to list them (seen on the PC, 2026-11-21). A node SHOULD also share status reads: callers
+that ask while a read of the same path runs wait for it, and an answer younger than 500 ms is reused (the Go node),
+because a shared backend may be rate-limited (ollama-guard: 20 requests a second for every node behind it). After the
+node itself loads, unloads, pulls or deletes a model it reads again at once. A failed `/api/ps` read means "unknown",
+not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A status read
+that times out after the backend took the connection means "busy", not "gone": a node that fails fast on a backend it
+cannot reach (a refused connect or a failed lookup) MUST NOT treat such a time-out as unreachable, and MUST NOT answer
+from its last reading while it holds the backend for unreachable. A gateway SHOULD
 count every authenticated request of a node (job events, command results, heartbeats) as proof that it is connected, and
 give a node that is running a job it acknowledged at least its heartbeat timeout before taking it for gone; the Go
 gateway does both.

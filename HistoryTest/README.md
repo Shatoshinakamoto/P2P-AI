@@ -161,6 +161,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 21:19:57 | tandemforge-policies-ui | `833c85f` | pass | [TandemForge R1 policies click-through and WCAG scan](runs/2026-11-21_211957Z_tandemforge-policies-ui_833c85f/RUN.md) |
 | 2026-11-21 21:19:39 | tandemforge-static | `833c85f` | pass | [TandemForge R1 policies static checks: ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_211939Z_tandemforge-static_833c85f/RUN.md) |
 | 2026-11-21 21:04:01 | tandemforge-static | `0a89a60` | pass | [TandemForge I7 static checks (re-run): ruff, tsc, eslint, i18n, npm audit](runs/2026-11-21_210401Z_tandemforge-static_0a89a60/RUN.md) |
+| 2026-11-21 21:03:07 | node-rust | `706ac5b` | fail | [PC local-ci test-all on PR 614: Rust status_timeout fails on Windows](runs/2026-11-21_210307Z_node-rust_706ac5b/RUN.md) |
+| 2026-11-21 21:02:20 | node-rust | `20652bb` | pass | [Rust node full suite after the Windows read time-out fix](runs/2026-11-21_210220Z_node-rust_20652bb/RUN.md) |
 | 2026-11-21 21:01:44 | tandemforge-python | `0a89a60` | pass | [TandemForge Python suite with I7 connected apps and engine API](runs/2026-11-21_210144Z_tandemforge-python_0a89a60/RUN.md) |
 | 2026-11-21 21:00:25 | tandemforge-a11y | `0a89a60` | pass | [TandemForge accessibility scan after I7](runs/2026-11-21_210025Z_tandemforge-a11y_0a89a60/RUN.md) |
 | 2026-11-21 20:59:44 | tandemforge-smoke | `0a89a60` | pass | [TandemForge UI smoke after I7](runs/2026-11-21_205944Z_tandemforge-smoke_0a89a60/RUN.md) |
@@ -190,6 +192,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 19:57:58 | tandemforge-sandbox-ui | `61646df` | pass | [R2 mission-check sandbox line and switch, with WCAG scan](runs/2026-11-21_195758Z_tandemforge-sandbox-ui_61646df/RUN.md) |
 | 2026-11-21 19:55:30 | tandemforge-check-sandbox | `7b74f03` | pass | [R2: mission checks confined in the OS sandbox (ordinary user, Linux)](runs/2026-11-21_195530Z_tandemforge-check-sandbox_7b74f03/RUN.md) |
 | 2026-11-21 19:53:16 | tandemforge-python | `7b74f03` | pass | [TandemForge Python suite with R2 mission-check sandbox (as root: process limits path)](runs/2026-11-21_195316Z_tandemforge-python_7b74f03/RUN.md) |
+| 2026-11-21 19:48:27 | node-cpp | `ee0c5fd` | pass | [C++ node full suite with the bounded status reads](runs/2026-11-21_194827Z_node-cpp_ee0c5fd/RUN.md) |
+| 2026-11-21 19:47:50 | node-ts | `ee0c5fd` | pass | [TypeScript node full suite with the bounded status reads](runs/2026-11-21_194750Z_node-ts_ee0c5fd/RUN.md) |
+| 2026-11-21 19:47:50 | node-rust | `ee0c5fd` | pass | [Rust node full suite with the bounded status reads](runs/2026-11-21_194750Z_node-rust_ee0c5fd/RUN.md) |
 | 2026-11-21 19:14:56 | node-cpp | `f87fc76` | pass | [C++ node tests after the vectors() lifetime fix](runs/2026-11-21_191456Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 19:12:00 | node-cpp | `f87fc76` | pass | [C++ node tests on Windows (MinGW) after the vectors() lifetime fix](runs/2026-11-21_191200Z_node-cpp_f87fc76/RUN.md) |
 | 2026-11-21 18:51:13 | tandemforge-static | `d8bfb69` | pass | [Static checks after R4](runs/2026-11-21_185113Z_tandemforge-static_d8bfb69/RUN.md) |
@@ -197,10 +202,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 18:49:36 | tandemforge-slots-ui | `d8bfb69` | pass | [R4 missions-at-once control click-through and WCAG scan](runs/2026-11-21_184936Z_tandemforge-slots-ui_d8bfb69/RUN.md) |
 | 2026-11-21 18:48:55 | tandemforge-smoke | `d8bfb69` | pass | [TandemForge browser smoke after R4](runs/2026-11-21_184855Z_tandemforge-smoke_d8bfb69/RUN.md) |
 | 2026-11-21 18:46:31 | tandemforge-python | `d8bfb69` | pass | [TandemForge Python suite with R4 missions-at-once limit](runs/2026-11-21_184631Z_tandemforge-python_d8bfb69/RUN.md) |
+| 2026-11-21 18:28:44 | docker-p2p | `d372a09` | pass | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (navigation probes)](runs/2026-11-21_182844Z_docker-p2p_d372a09/RUN.md) |
+| 2026-11-21 18:25:24 | docker-p2p | `8c52841` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)](runs/2026-11-21_182524Z_docker-p2p_8c52841/RUN.md) |
 | 2026-11-21 18:24:28 | dockerfile-pins | `fdd0b28` | pass | [PC build of the pinned netem and punch-test images](runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md) |
 | 2026-11-21 18:24:14 | dockerfile-pins | `fdd0b28` | pass | [Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images](runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md) |
 | 2026-11-21 18:20:17 | stuns | `e365c82` | pass | [P2P-AI-Stuns packaging (ADR-032 phase 4): p2preach stuns, image, Compose, master registry interop](runs/2026-11-21_182017Z_stuns_e365c82/RUN.md) |
+| 2026-11-21 18:19:30 | docker-p2p | `feadb7c` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)](runs/2026-11-21_181930Z_docker-p2p_feadb7c/RUN.md) |
 | 2026-11-21 18:16:38 | nodes | `0793bb1` | pass | [Node suites after merging main into #610 (activity list + master gate)](runs/2026-11-21_181638Z_nodes_0793bb1/RUN.md) |
+| 2026-11-21 18:15:50 | docker-p2p | `ecf8cbd` | fail | [Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route](runs/2026-11-21_181550Z_docker-p2p_ecf8cbd/RUN.md) |
+| 2026-11-21 18:15:40 | p2p-runner | `ecf8cbd` | pass | [p2p.py runner unit tests with the docker-p2p --no-pull, --e2e-check and --browser helpers](runs/2026-11-21_181540Z_p2p-runner_ecf8cbd/RUN.md) |
 | 2026-11-21 18:11:37 | tandemforge-static | `762056e` | pass | [TandemForge static checks for R3 and R5](runs/2026-11-21_181137Z_tandemforge-static_762056e/RUN.md) |
 | 2026-11-21 18:09:49 | tandemforge-bench | `762056e` | pass | [TandemForge engine benchmarks (R5), cloud container](runs/2026-11-21_180949Z_tandemforge-bench_762056e/RUN.md) |
 | 2026-11-21 18:07:13 | tandemforge-bench | `200dc7c` | invalid | [INVALID (Stopped again with HTTP 429: the pacing cleared its own count after one wait while the server's sliding window still held the earlier requests. Fixed in bench.py (true sliding window); see th](runs/2026-11-21_180713Z_tandemforge-bench_200dc7c/RUN.md) |

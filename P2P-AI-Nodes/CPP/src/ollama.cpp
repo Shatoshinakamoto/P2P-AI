@@ -12,8 +12,50 @@ static std::string digest_of(const json& m) {
   return d;
 }
 
+// GETs path (/api/tags or /api/ps) within the status bound and remembers the answer (StatusBounds in p2p.hpp).
+// A read time-out returns the last good answer when it is at most stale_ms old; any other error (backend down, breaker
+// open, a lookup or connect that failed) is thrown at once, so a dead backend still fails fast.
+// Security: bounded wait (CWE-400); the cached answer is this node's own earlier reading, never older than stale_ms,
+// and the policy still checks every job against it (NIST AC-3). The node never advertises models from a backend it
+// cannot reach: an open breaker is never hidden behind the cache (fail closed, NIST SI-17). The lock is not held
+// during the request, so two loops reading at once never wait on each other.
+json Ollama::status_read(const std::string& path) {
+  using clock = std::chrono::steady_clock;
+  using ms = std::chrono::milliseconds;
+  json hit;
+  bool fresh = false;
+  {
+    std::lock_guard<std::mutex> g(status_mu_);
+    auto now = clock::now();
+    auto it = status_good_.find(path);
+    if (it != status_good_.end() && now - it->second.first <= ms(bounds_.stale_ms)) {
+      hit = it->second.second;
+      fresh = true;
+    }
+    auto t = status_timed_out_.find(path);
+    bool recent_timeout = t != status_timed_out_.end() && now - t->second < ms(bounds_.retry_ms);
+    // The backend was too slow a moment ago: do not wait for it again yet.
+    if (fresh && recent_timeout && !down()) return hit;
+  }
+  try {
+    json r = (fresh ? qc_ : qcold_).call("GET", path, nullptr);
+    std::lock_guard<std::mutex> g(status_mu_);
+    status_good_[path] = {clock::now(), r};
+    status_timed_out_.erase(path);
+    return r;
+  } catch (const HttpErr& e) {
+    if (std::string(e.what()) != READ_TIMEOUT) throw;
+    {
+      std::lock_guard<std::mutex> g(status_mu_);
+      status_timed_out_[path] = clock::now();
+    }
+    if (fresh && !down()) return hit;
+    throw;
+  }
+}
+
 std::vector<Tag> Ollama::tags() {
-  json r = c_.call("GET", "/api/tags", nullptr);
+  json r = status_read("/api/tags");
   std::vector<Tag> o;
   if (r.contains("models") && r["models"].is_array())
     for (auto& m : r["models"]) {
@@ -31,7 +73,7 @@ std::vector<Tag> Ollama::tags() {
   return o;
 }
 std::vector<Running> Ollama::ps() {
-  json r = c_.call("GET", "/api/ps", nullptr);
+  json r = status_read("/api/ps");
   std::vector<Running> o;
   if (r.contains("models") && r["models"].is_array())
     for (auto& m : r["models"]) o.push_back({name_of(m), digest_of(m), (int64_t)num(m, "size_vram"), (int64_t)num(m, "size")});
@@ -66,7 +108,7 @@ void Ollama::wire_breaker(const std::string& base, bool allow_remote) {
   br_ = std::make_shared<BackendBreaker>([probe] {
     try { probe->call("GET", "/api/version", nullptr); return true; } catch (...) { return false; }
   });
-  for (HttpClient* c : {&c_, &pc_, &ec_, &mc_, &sc_}) c->set_breaker(br_);
+  for (HttpClient* c : {&c_, &pc_, &ec_, &mc_, &sc_, &qc_, &qcold_}) c->set_breaker(br_);
 }
 
 bool Ollama::alive() {

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ee0ea7a35112c477e0ed2f55a8b98f483848b2c5d341a95282edea08c1c44568",
+   "size": 1454
+  },
+  "command.txt": {
+   "sha256": "c14252cb4d907ec5388a16ec14ae83c3a3a489f478d3ed636f2ec789a8dbc2ac",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "e4f099d73c325b31abc322873e3c3ec9694904f743f57827507d7db9ea4b96c8",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7c3c881174315c73ec9cd5807f09c9f03d4c6c5d4d3793cae25ce187ca1bfaf5",
+   "size": 10975
+  },
+  "results/summary.txt": {
+   "sha256": "5c24878e49bb9c3c5c814e1c0c09edb0c6be84c67dd158645b83160909fb14a9",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "efe2c3d0a3fba6944674538356056a58c553b9e17ca123591c394e3f152c307e",
+  "run_id": "2026-11-21_194750Z_node-ts_ee0c5fd"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ee0c5fdc783d2ebfdc9ad7d5d4633cb48e5a09a1",
+  "count_unit": "",
+  "date_utc": "2026-11-21T19:48:27Z",
+  "dirty": false,
+  "duration_s": 51.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_194827Z_node-cpp_ee0c5fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node full suite with the bounded status reads",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-21_194750Z_node-ts_ee0c5fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 342
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 17.4
+commit: ee0c5fdc783d2ebfdc9ad7d5d4633cb48e5a09a1
+machine: cloud

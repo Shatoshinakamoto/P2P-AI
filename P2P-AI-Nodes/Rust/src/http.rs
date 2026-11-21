@@ -7,6 +7,34 @@ use std::time::Duration;
 
 const MAX_RESPONSE: u64 = 64 << 20;
 
+/// The error text of a read that timed out on a client built with `keep_breaker_on_read_timeout` (the bounded status
+/// reads, `crate::ollama::StatusBounds`): the backend is there but slow, which is not a reason to open the breaker.
+pub const READ_TIMEOUT: &str = "status read timeout";
+
+/// True when `t` is a read that did not finish in time on a connected socket: ureq's `Io` kind whose cause is an
+/// `io::Error` of kind `TimedOut` or `WouldBlock`. On Linux and macOS ureq 2.12 (`stream.rs`) normalises the socket
+/// timeout to `TimedOut` "timed out reading response"; on Windows the socket reports WSAETIMEDOUT (10060), which Rust
+/// maps to `TimedOut` with the OS text, so the kind is checked, not the text (found by the PC run of PR 614). A
+/// refused or timed-out connect is `ConnectionFailed` and a failed lookup is `Dns`, so neither matches. Limitation: a
+/// name lookup that alone outlasts the whole bound is reported the same way by ureq (it checks the deadline before the
+/// connect), so it counts as a read time-out; the read still fails and the cached answer still expires (fail closed).
+fn is_read_timeout(t: &ureq::Transport) -> bool {
+    if t.kind() != ureq::ErrorKind::Io {
+        return false;
+    }
+    let mut src: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(t);
+    while let Some(e) = src {
+        if let Some(io) = e.downcast_ref::<std::io::Error>() {
+            return matches!(
+                io.kind(),
+                std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+            );
+        }
+        src = e.source();
+    }
+    false
+}
+
 #[derive(Debug)]
 pub enum HttpErr {
     Status(u16),
@@ -18,6 +46,8 @@ pub struct Client {
     agent: ureq::Agent,
     /// Set on the provider-Ollama clients only (`crate::breaker`): while it is open every request fails at once.
     breaker: Option<std::sync::Arc<crate::breaker::Breaker>>,
+    /// Status-read clients only: a read time-out leaves the breaker as it is and is reported as `READ_TIMEOUT`.
+    read_timeout_keeps_breaker: bool,
 }
 
 impl Client {
@@ -29,12 +59,21 @@ impl Client {
                 .redirects(0)
                 .build(),
             breaker: None,
+            read_timeout_keeps_breaker: false,
         }
     }
 
     /// The same client, failing fast through `b` while the backend is unreachable (provider Ollama only).
     pub fn with_breaker(mut self, b: std::sync::Arc<crate::breaker::Breaker>) -> Self {
         self.breaker = Some(b);
+        self
+    }
+
+    /// The same client, but a read that times out (the backend accepted the connection and did not answer in time)
+    /// neither opens nor closes the breaker and fails with `READ_TIMEOUT` (NODE-SPEC 3 "Heartbeats while busy").
+    /// SECURITY: a busy backend is not a dead one; a lookup or connect failure still opens the breaker (CWE-400).
+    pub fn keep_breaker_on_read_timeout(mut self) -> Self {
+        self.read_timeout_keeps_breaker = true;
         self
     }
 
@@ -57,6 +96,7 @@ impl Client {
                 .tls_config(cfg)
                 .build(),
             breaker: None,
+            read_timeout_keeps_breaker: false,
         })
     }
 
@@ -79,6 +119,7 @@ impl Client {
                 })
                 .build(),
             breaker: None,
+            read_timeout_keeps_breaker: false,
         }
     }
 
@@ -103,6 +144,7 @@ impl Client {
                 })
                 .build(),
             breaker: None,
+            read_timeout_keeps_breaker: false,
         }
     }
 
@@ -135,12 +177,18 @@ impl Client {
             match &res {
                 Err(ureq::Error::Transport(t))
                     if t.to_string().contains(crate::netpolicy::POLICY_REFUSED) => {}
+                // A status read that timed out after the connect: the backend is busy, not gone.
+                Err(ureq::Error::Transport(t))
+                    if self.read_timeout_keeps_breaker && is_read_timeout(t) => {}
                 Err(ureq::Error::Transport(_)) => b.trip(),
                 _ => b.ok(),
             }
         }
         let res = res.map_err(|e| match e {
             ureq::Error::Status(c, _) => HttpErr::Status(c),
+            ureq::Error::Transport(t) if self.read_timeout_keeps_breaker && is_read_timeout(&t) => {
+                HttpErr::Other(READ_TIMEOUT.into())
+            }
             ureq::Error::Transport(t) => HttpErr::Other(t.to_string()),
         })?;
         // SECURITY: with redirects(0) ureq hands back a 3xx as a normal response. Treat it as an error, so a
@@ -175,7 +223,16 @@ impl Client {
         res.into_reader()
             .take(limit + 1)
             .read_to_end(&mut buf)
-            .map_err(|e| HttpErr::Other(e.to_string()))?;
+            .map_err(|e| {
+                // The headers came but the body did not finish in time: the same busy-backend case as above.
+                if self.read_timeout_keeps_breaker
+                    && matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock)
+                {
+                    HttpErr::Other(READ_TIMEOUT.into())
+                } else {
+                    HttpErr::Other(e.to_string())
+                }
+            })?;
         if buf.len() as u64 > limit {
             return Err(HttpErr::Other("response too large".into()));
         }

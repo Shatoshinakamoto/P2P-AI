@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40ba5a73b8b7bfc9fc1958b06bfdd260042f93f9d63deee92c20a82a5f86595f",
+   "size": 1500
+  },
+  "command.txt": {
+   "sha256": "256fa5ff1d3924d49150c9cf2db7a3ff61af6e47703ca93a277d06015188cffc",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "ce0270968f12191057066a9e724b3203782d378f89fbca384f9b770b01bfc287",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "566c8e46dcb57cfba831321ea139e708fa27d12a53a23c6f8307bd499b2f0820",
+   "size": 12318
+  },
+  "results/summary.txt": {
+   "sha256": "f7aecf4eae970acdbb5a21d58f5fb1b8bbc1c9708929f2bea005eaef889846e7",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6adbd631db6112e744e921139d888a94f90ae78d277598be961978985afa8f4d",
+  "run_id": "2026-11-21_194827Z_node-cpp_ee0c5fd"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "20652bb7bb271fc9c0c043a560315869d6a820a5",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:02:20Z",
+  "dirty": false,
+  "duration_s": 22.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_210220Z_node-rust_20652bb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node full suite after the Windows read time-out fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
