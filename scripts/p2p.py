@@ -1468,6 +1468,21 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
 
+        # Opt-in stages on the healthy stack, before the web smoke: the web smoke recreates the web with a
+        # temporary gateway key and revokes that key at its end, so after it the web has no working key.
+        # --e2e-check: the native matrix's API check (scripts/e2e_check.py) through the ingress;
+        # --browser: a real Chromium through the ingress and the P2P route, which must not reach Ollama.
+        if e2e_check:
+            code = e2e_check_stage(py, env, admin_key, model)
+            if code:
+                run(base + ["logs", "--tail=100", "gateway", "p2p-node", "p2p-ollama"], env=env)
+                return code
+        if browser:
+            code = browser_stage(env, env["P2P_WEB_HOST_PORT"], model, web_admin_email, web_admin_password, chromium)
+            if code:
+                run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node", "ingress"], env=env)
+                return code
+
         # Use the same authenticated web-server smoke for the success and outage paths.
         # It exercises login/session/CSRF and /api/chat through the P2P-only gateway.
         def web_smoke(expect_unavailable: bool = False) -> int:
@@ -1506,20 +1521,6 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
             run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node",
                         "ollama", "p2p-ollama", "ingress"], env=env)
             return code
-
-        # Opt-in stages on the healthy stack, before anything is stopped:
-        # --e2e-check: the native matrix's API check (scripts/e2e_check.py) through the ingress;
-        # --browser: a real Chromium through the ingress and the P2P route, which must not reach Ollama.
-        if e2e_check:
-            code = e2e_check_stage(py, env, admin_key, model)
-            if code:
-                run(base + ["logs", "--tail=100", "gateway", "p2p-node", "p2p-ollama"], env=env)
-                return code
-        if browser:
-            code = browser_stage(env, env["P2P_WEB_HOST_PORT"], model, web_admin_email, web_admin_password, chromium)
-            if code:
-                run(base + ["logs", "--tail=100", "gateway", "web", "p2p-node", "ingress"], env=env)
-                return code
 
         # Latency stage 0 baseline (opt-in): fixed requests through the ingress, then the
         # gateway's latency histograms, before the negative checks stop anything.
