@@ -1,3 +1,12 @@
+## 2026-11-21 — Setup STUN servers and option presets (ADR-032 phase 1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-20, CWE-88 (input reaching arguments), CWE-79 (preset labels), CWE-359 (STUN servers see the public address)
+- **Severity:** not scored; new opt-in setting, KEV no
+- **Affected:** `deploy/volunteer/setup.sh`, `options.json`, `compose.reach-gateway.yml`, `compose.remote-gateway.yml`, `scripts/volunteer_options.py`, `P2P-AI-Desktop/core/src/options.rs`, `connectivity.rs`, app `model.ts`, `Setup.tsx`, `Connectivity.tsx`
+- **What changed:** STUN servers are a new allow-listed `host:port` list (max 4, port 1-65535, never starting with `-`), checked identically by setup.sh (`stun_list_re`), the options checker, the Rust core and again by the agents. Presets may only fill a value that passes the option's own pattern; a bad preset fails the whole options list closed. The list is empty by default; choosing it (typed or with the TandemForge template) is an `opens` choice that needs a second confirmation, and the hint names who sees the address.
+- **Why it is secure now:** allow-list input validation at every boundary (NIST SI-10, ASVS V5.1), no public STUN server is asked without the person's choice (ADR-026 Q2, CWE-359), labels are plain text rendered as React text (CWE-79).
+- **Verification:** [run](../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) — option and setup refusal tests, Rust preset fail-closed tests, ui-smoke 68/68.
+
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags

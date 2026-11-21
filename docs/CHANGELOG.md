@@ -1,3 +1,12 @@
+## 2026-11-21 - Master gateway design (ADR-032, proposed) and setup STUN servers with a TandemForge template
+
+### Added
+- [features/master-gateway-design.md](features/master-gateway-design.md) and ADR-032 (proposed): a private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns servers register with, signed STUN lists for the apps, and an opt-out for gateways and nodes. Waiting for the maintainer's answers M1-M7.
+- `setup.sh --stun-servers host:port[,...]` (1-4, any role), written as `P2P_REACH_STUN_SERVERS`; the gateway's `reach-agent` gets it as `--stun` and the node's `gateway-relay` as `P2P_EGRESS_REACH_STUN`.
+- `options.json`: new group "Connectivity (STUN servers)", option `stun-servers`, and a new `presets` key; the desktop app shows **Use TandemForge template** (TandemForge's four public STUN servers) and **Clear** buttons beside the field.
+- Desktop Connectivity page: the setup's own STUN servers are asked by the NAT check (which now also works with no relay) and listed in a new "STUN servers for this setup" panel, with a P2P-AI-Stuns row that says no list is published yet.
+- Tests: [run](../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) (187 passed, 0 failed, cloud).
+
 ## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
 
 ### Added
