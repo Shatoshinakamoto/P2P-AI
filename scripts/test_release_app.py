@@ -102,7 +102,7 @@ class ReleaseAppChecks(unittest.TestCase):
 
     def _build_args(self, **kw):
         base = dict(app="desktop", version="v0.1.0", platform="windows", repo=None, sign_thumbprint=None,
-                    timestamp_url=None, cache_dir="~/.cache/x", allow_dirty=True)
+                    timestamp_url=None, cache_dir=None, allow_dirty=True)
         base.update(kw)
         return mock.Mock(**base)
 
@@ -118,6 +118,53 @@ class ReleaseAppChecks(unittest.TestCase):
                     A.cmd_build(self._build_args(**kw))
         with self.assertRaises(release.ReleaseError):
             A.cmd_build(self._build_args(version="0.1.0"))
+
+    def _linux_build_calls(self, cache):
+        """Run build_linux with docker and git mocked; return the recorded commands and the result."""
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(list(cmd))
+            if cmd[:2] == ["docker", "run"]:
+                io = Path(next(m for m in cmd if m.endswith(",target=/io")).split(",")[1].split("=", 1)[1])
+                for b in ("deb", "rpm"):
+                    (io / "bundle" / b).mkdir(parents=True)  # what the container's cp would leave
+            return ""
+
+        with tempfile.TemporaryDirectory() as t, \
+                mock.patch.object(release, "run", side_effect=fake_run), \
+                mock.patch.object(A.subprocess, "run") as vol_rm:
+            result = A.build_linux(Path(t), "desktop", ["deb", "rpm"], cache, Path(t) / "work")
+            self.assertTrue((result / "deb").is_dir())
+            # The per-build volume is always removed afterwards.
+            self.assertEqual(vol_rm.call_args[0][0][:4], ["docker", "volume", "rm", "-f"])
+        return calls
+
+    def test_linux_build_keeps_cargo_on_linux_fs(self):
+        """Source, target/ and crate cache live in Docker volumes, not host bind mounts (WSL 9P slowness)."""
+        run = next(c for c in self._linux_build_calls(None) if c[:2] == ["docker", "run"])
+        mounts = [run[i + 1] for i, x in enumerate(run) if x == "--mount"]
+        src = next(m for m in mounts if m.endswith("target=/src"))
+        self.assertTrue(src.startswith("type=volume,source=p2p-ai-tauri-build-"), src)
+        self.assertIn(f"type=volume,source={A.CARGO_CACHE_VOLUME},target=/home/builder/.cargo", mounts)
+        binds = [m for m in mounts if m.startswith("type=bind")]
+        self.assertEqual(len(binds), 1)  # only the small tarball-in / packages-out folder
+        self.assertTrue(binds[0].endswith("target=/io"))
+        # Hardening flags are unchanged.
+        for flag in ("--cap-drop", "ALL", "no-new-privileges", "10001:10001"):
+            self.assertIn(flag, run)
+
+    def test_linux_build_volume_names_are_unique(self):
+        names = set()
+        for _ in range(3):
+            run = next(c for c in self._linux_build_calls(None) if c[:2] == ["docker", "run"])
+            names.add(next(m for m in run if m.endswith("target=/src")))
+        self.assertEqual(len(names), 3)
+
+    def test_linux_build_explicit_cache_dir_is_a_bind(self):
+        with tempfile.TemporaryDirectory() as t:
+            run = next(c for c in self._linux_build_calls(Path(t) / "cache") if c[:2] == ["docker", "run"])
+        self.assertTrue(any(m.startswith("type=bind,") and m.endswith("target=/home/builder/.cargo") for m in run))
 
     def test_ide_needs_repo(self):
         with self.assertRaises(release.ReleaseError):
