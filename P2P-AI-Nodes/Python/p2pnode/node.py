@@ -228,6 +228,8 @@ class Node:
                 "max_loaded_models": min(self.cfg["max_loaded_models"], HARD_MAX_MODELS),
                 # The node's own opt-in to public-network work; the gateway routes such work only to nodes saying true.
                 "serve_public_network": self.cfg["serve_public_network"],
+                # ADR-032: the node's own opt-out of master gateway work (default true); routed only when true.
+                "serve_master": self.cfg["serve_master"],
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION,
@@ -359,8 +361,11 @@ class Node:
         # node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
-        if body.get("origin") == "public_network" and not self.cfg["serve_public_network"] and \
-                ctype not in ("health_check", "cancel_job", "cancel_run"):
+        # ADR-032: the same gate for the master gateway's origin "master" and serve_master (opt-out).
+        origin = body.get("origin")
+        refused = (origin == "public_network" and not self.cfg["serve_public_network"]) or \
+            (origin == "master" and not self.cfg["serve_master"])
+        if refused and ctype not in ("health_check", "cancel_job", "cancel_run"):
             if ctype == "run_inference":
                 self.executor.counters["jobs_rejected"] += 1
                 self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": "permission_denied", "message": "origin_denied"}})

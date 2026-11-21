@@ -155,7 +155,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 17:00:21 | node-cpp | `46e91a7` | pass | [C++ node suite with the widened instant-pickup timing test](runs/2026-11-21_170021Z_node-cpp_46e91a7/RUN.md) |
 | 2026-11-21 16:23:57 | tandemforge | `4aa08fd` | pass | [TandemForge Python suite before the roadmap audit](runs/2026-11-21_162357Z_tandemforge_4aa08fd/RUN.md) |
 | 2026-11-21 16:18:33 | docs | `390e707` | pass | [API route coverage, its unit tests and the docs bundle check after the status refresh](runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
+| 2026-11-21 16:11:20 | gateway | `119c002` | pass | [Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)](runs/2026-11-21_161120Z_gateway_119c002/RUN.md) |
 | 2026-11-21 15:43:02 | release | `e5d8da1` | pass | [release.py + release_app.py unit tests: build caches in Docker volumes on Windows](runs/2026-11-21_154302Z_release_e5d8da1/RUN.md) |
+| 2026-11-21 15:13:30 | master | `9ef70b0` | pass | [ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop](runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) |
+| 2026-11-21 12:15:00 | stun | `e2b05f6` | pass | [ADR-032 phase 1: setup STUN servers and Use TandemForge template](runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) |
 | 2026-11-21 12:11:35 | release-app | `15441e7` | pass | [release_app.py unit tests: Linux build keeps cargo in Docker volumes](runs/2026-11-21_121135Z_release-app_15441e7/RUN.md) |
 | 2026-11-18 04:12:00 | installers | `14b630b` | pass | [v0.1.0 draft upload of the desktop app and the IDE](runs/2026-11-18_041200Z_installers_14b630b/RUN.md) |
 | 2026-11-18 01:16:00 | node-python | `14b630b` | pass | [Node Python tests after the Windows fixes](runs/2026-11-18_011600Z_node-python_14b630b/RUN.md) |

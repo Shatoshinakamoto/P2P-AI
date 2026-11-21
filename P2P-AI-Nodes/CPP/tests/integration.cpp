@@ -453,6 +453,7 @@ TEST(register_and_capabilities) {
   CHECK_EQ(st(g.caps[0], "peer_id"), n.ident->peer_id);
   CHECK(g.caps[0]["max_loaded_models"] == 2);
   CHECK(g.caps[0]["serve_public_network"] == false);
+  CHECK(g.caps[0]["serve_master"] == true);  // ADR-032: master work is opt-out
   CHECK(g.caps[0]["recommended_models"] == json::array({"llama3.1:8b", "llama3.2:3b"}));
   CHECK_EQ(g.heartbeats.load(), 1);
 }
@@ -722,6 +723,23 @@ TEST(public_network_origin_served_when_opted_in) {
   n.cycle();
   n.wait_jobs();
   CHECK(wait_until([&] { return has_type(g.job_events("jpn2"), "completed"); }));
+}
+
+// ADR-032 phase 2: serve_master (default true) gates origin "master"; a public opt-in is not a master opt-in.
+TEST(master_origin_refused_when_opted_out) {
+  MockGateway g; MockOllama o;
+  Config c = make_cfg(g, o);
+  c.serve_master = false;
+  c.serve_public_network = true;
+  Node n(c);
+  g.push(load_cmd("l", "llama3.2:1b", D1));
+  n.cycle();
+  g.push(run_cmd("m1", "jm1", D1, {{"prompt", "a b"}, {"origin", "master"}}));
+  n.cycle();
+  n.wait_jobs();
+  json r = g.result("m1");
+  CHECK(!is_ok(r));
+  CHECK_EQ(st(r["error"], "message"), "origin_denied");
 }
 
 TEST(inference_policy_and_bomb) {

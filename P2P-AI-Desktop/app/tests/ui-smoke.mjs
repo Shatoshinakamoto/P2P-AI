@@ -131,7 +131,7 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
-        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev" },
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"] },
           stun: ["relay.example.org:8443"], node: null, gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
             rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
             last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
@@ -332,6 +332,34 @@ for (const scheme of ["light", "dark"]) {
     const req = (await calls()).find((c) => c.cmd === "preview_command").args.request;
     assert.deepEqual(req.confirmed, ["web"]);
     assert.equal(req.values.web, "docs");
+  });
+
+  await check(`${scheme}: STUN servers: Use TandemForge template fills the field, Clear empties it (ADR-032 phase 1)`, async () => {
+    const field = page.getByLabel(/^STUN servers/);
+    assert.equal(await field.inputValue(), "", "no STUN server unless the person picks one (CWE-359)");
+    await page.getByRole("button", { name: "Use TandemForge template" }).click();
+    await page.waitForFunction(() => document.querySelector("input[value^='stun.l.google.com']") !== null);
+    assert.equal(await field.inputValue(), "stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478");
+    await page.getByText("Opens: Outbound UDP requests").waitFor();
+    if (scheme === "light") await page.screenshot({ path: join(shots, "setup-stun-template-light.png"), fullPage: true });
+    await page.getByRole("button", { name: "Clear" }).click();
+    await page.waitForFunction(() => document.querySelector("input[value^='stun.l.google.com']") === null);
+    assert.equal(await field.inputValue(), "");
+  });
+
+  await check(`${scheme}: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)`, async () => {
+    const master = page.getByLabel(/^Share with the P2P-AI master gateway/);
+    // M1: sharing is on by default, and the default is shown, not hidden.
+    assert.equal(await master.inputValue(), "on");
+    const warning = page.getByRole("note").filter({ hasText: "Opted out: this computer is not auto-discoverable" });
+    assert.equal(await warning.count(), 0, "no warning while sharing is on");
+    await master.selectOption("off");
+    // SECURITY/usability: the person sees what opting out costs before they set up (ASVS V1 informed choice).
+    await warning.waitFor();
+    assert.match(await warning.innerText(), /port forwarding or a relay/);
+    if (scheme === "light") await page.screenshot({ path: join(shots, "setup-master-opt-out-light.png"), fullPage: true });
+    await master.selectOption("on");
+    await page.waitForFunction(() => ![...document.querySelectorAll("[role=note]")].some((e) => e.textContent?.startsWith("Opted out")));
   });
 
   await check(`${scheme}: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again`, async () => {
@@ -835,6 +863,10 @@ for (const scheme of ["light", "dark"]) {
     await page.waitForFunction(() => window.__calls.filter((x) => x.cmd === "nat_check").length >= 2);
     nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);
     assert.equal(nc.args.public, true);
+    // ADR-032 phase 1: the setup's own STUN servers are listed; P2P-AI-Stuns says honestly that none are published.
+    await page.getByRole("heading", { name: "STUN servers for this setup" }).waitFor();
+    await page.getByText("stun.cloudflare.com:3478", { exact: true }).waitFor();
+    await page.getByText("None published yet.", { exact: false }).waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Home and Settings render (no planned pages are left)`, async () => {
