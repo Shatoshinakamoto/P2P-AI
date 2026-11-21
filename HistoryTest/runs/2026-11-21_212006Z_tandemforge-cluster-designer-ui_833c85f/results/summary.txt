@@ -1,0 +1,11 @@
+id: 2026-11-21_212006Z_tandemforge-cluster-designer-ui_833c85f
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 1
+duration_s: 22.0
+commit: 833c85f
+machine: cloud

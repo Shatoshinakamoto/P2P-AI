@@ -1,0 +1,10 @@
+All checks passed!
+214 files already formatted
+
+/home/user/TandemForge/apps/desktop/src/pages/Settings.tsx
+  63:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  78:6  warning  React Hook useEffect has a missing dependency: 't'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 2 problems (0 errors, 2 warnings)
+
+ESLint found too many warnings (maximum: 0).

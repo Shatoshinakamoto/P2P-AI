@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+node /tmp/claude-0/r4-scripts/policies-ui.mjs /tmp/claude-0/pol-out

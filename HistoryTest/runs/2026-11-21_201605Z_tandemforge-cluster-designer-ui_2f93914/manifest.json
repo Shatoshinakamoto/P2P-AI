@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "acc57fc5cd221c08fd537033f6e83b11b851f68391b9b60e3d3b71009bacc2ac",
+   "size": 2557
+  },
+  "artifacts/designer-ui.mjs": {
+   "sha256": "2c3a44551018af89269b08ad66d3e845163bf2e152c0c0312820a7c7cf2e7eb9",
+   "size": 6582
+  },
+  "command.txt": {
+   "sha256": "2a9184a21fe5fa50c8fdc3f9ada5afe82d0112eecc7d533fae9054827613dd77",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "6e7cabc69b677b02d95db386bb6b9d10c89cc4935e6fe783c03d6431f9b38819",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "0968ab38452ecc1e8333fca919a364ffc3aaf91ac62f47a881779ab6403517b6",
+   "size": 890
+  },
+  "projects/output/designer-canvas-after.png": {
+   "sha256": "a6ba503202ddeeb0b061f83ed3cd7b6704cdce8b5ea4eb7eae79fbf1966d8b7f",
+   "size": 190792
+  },
+  "projects/output/designer-canvas-light.png": {
+   "sha256": "e8abb365b95d23d06829471c1e37764c8ab93d01c0d543f4fde07a1dd8eb5549",
+   "size": 199443
+  },
+  "projects/output/designer-canvas.png": {
+   "sha256": "3a78101c9ad31d9e3b16b25af182136e91de23d5dcf558a1dc3049d150a0233e",
+   "size": 180425
+  },
+  "projects/output/designer-form-error.png": {
+   "sha256": "cdba83bcdb54a5fa4ecf136dd736696ddb5015a5723d7effc8a0552d68330540",
+   "size": 171795
+  },
+  "projects/output/designer-form-saved.png": {
+   "sha256": "912d9fde03d9d218c9c41f5d12cd21b5de73cd898ef90ebb506fc2f945abfc3f",
+   "size": 173810
+  },
+  "results/summary.txt": {
+   "sha256": "7b647688bd247e93248d6e893c76171b241ae39550e5515faa6accbf411fc8a0",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b50665724ff7c425446ce4b0fa225479f8b98ffcbc3018dae8948264cb1564c4",
+  "run_id": "2026-11-21_201551Z_tandemforge-static_2f93914"
+ },
+ "run": {
+  "area": "tandemforge-cluster-designer-ui",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "2f93914",
+  "count_unit": "",
+  "date_utc": "2026-11-21T20:16:05Z",
+  "dirty": false,
+  "duration_s": 21.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_201605Z_tandemforge-cluster-designer-ui_2f93914",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge R1a cluster designer click-through and WCAG scan",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

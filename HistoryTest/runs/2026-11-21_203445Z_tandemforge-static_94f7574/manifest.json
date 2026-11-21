@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a21185692087326dcdc04a1ca65746dc461e7090da26d8b13de948017814a56",
+   "size": 1650
+  },
+  "command.txt": {
+   "sha256": "9ca7fc0e4002d31a3efb6d4f9338f5b94b5dfbbb7e3cae82854b25fd243052c3",
+   "size": 414
+  },
+  "environment.md": {
+   "sha256": "617c3b46ed3206e575c6153b5d55c003668416d89d03db7b3c70f458872f691b",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "e653bf95c48e2826741ea0c046d8e314b4aef8b7eac16de07f95323795259b46",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "fe01058962c9e49fd98a937f11490e9586b0bfaea85698af6ad1347381dc3af7",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ad7ad07acb81e070d391d9f1ae5e6ff5a896058eda06020e996e46af367c62c",
+  "run_id": "2026-11-21_202935Z_tandemforge-python_3baa65f"
+ },
+ "run": {
+  "area": "tandemforge-static",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "94f7574",
+  "count_unit": "",
+  "date_utc": "2026-11-21T20:34:45Z",
+  "dirty": false,
+  "duration_s": 11.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_203445Z_tandemforge-static_94f7574",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge R1c static checks: ruff, tsc, eslint, i18n, npm audit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

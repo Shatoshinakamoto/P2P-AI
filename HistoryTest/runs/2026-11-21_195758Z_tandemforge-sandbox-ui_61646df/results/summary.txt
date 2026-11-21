@@ -1,0 +1,11 @@
+id: 2026-11-21_195758Z_tandemforge-sandbox-ui_61646df
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 8.9
+commit: 61646df
+machine: cloud

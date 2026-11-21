@@ -1,0 +1,36 @@
+ok   [dark] /  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /projects  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /projects/proj-1  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /tasks  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /workspaces  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /chat  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /models  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /clusters  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /autopilot  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /rooms  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /p2p-ai  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /auto-improve  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /auto-train  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /mcp  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /approvals  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /diagnostics  wcag:0  best:0  focus-ring-missing:0
+ok   [dark] /settings  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /projects  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /projects/proj-1  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /tasks  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /workspaces  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /chat  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /models  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /clusters  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /autopilot  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /rooms  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /p2p-ai  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /auto-improve  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /auto-train  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /mcp  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /approvals  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /diagnostics  wcag:0  best:0  focus-ring-missing:0
+ok   [light] /settings  wcag:0  best:0  focus-ring-missing:0
+
+34 page views: 0 WCAG A/AA violation node(s), 0 best-practice node(s), 0 keyboard failure(s), 0 element(s) without a visible focus ring.
