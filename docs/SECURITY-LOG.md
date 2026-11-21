@@ -7,6 +7,24 @@
 - **Why it is secure now:** every Dockerfile the repository builds is pinned again (SLSA, NIST SP 800-218 PS.3, NIST CM-2, CIS Docker 4.2/4.7); a replaced Alpine package makes the build fail instead of silently floating. Package versions were read from the Alpine v3.24 APKINDEX on 2026-11-21; the miniupnpd advisory check from 2026-11-17 (`docs/features/reach-portmap.md`) still applies to 2.3.10-r0.
 - **Verification:** pin check 0 violations and 12 unit tests passed ([run](../HistoryTest/runs/2026-11-21_182414Z_dockerfile-pins_fdd0b28/RUN.md)); both images built on the PC ([run](../HistoryTest/runs/2026-11-21_182428Z_dockerfile-pins_fdd0b28/RUN.md)).
 
+## 2026-11-21 — Go node shares status reads; auto-load does not act on a failed read; guard logs refusal reasons
+- **Type:** hardening (availability)
+- **CVE / CWE / advisory:** none. CWE-770 (requests multiplied against a shared, rate-limited backend), CWE-117 (the new log text is fixed strings only); NIST SC-5, AU-3.
+- **Severity:** no CVSS (not a vulnerability). On a shared host Ollama behind ollama-guard, two Go nodes used up the guard's limits and chat calls failed.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`, `node.go`; `deploy/ollama_guard.py`.
+- **What changed:** concurrent status reads share one backend request, and an answer is reused for 500 ms. Auto-load skips a round when `/api/ps` fails instead of loading. The guard's refusal log names its fixed reason.
+- **Why it is secure now:** the guard's limits are unchanged. The node simply sends fewer requests, and no error makes it send more (CWE-770). A reused answer is never older than 500 ms, and the node reads again after it changes a model itself. The policy still checks every job. The log reason is one of the guard's own constant messages, never client or backend text (CWE-117). Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
+## 2026-11-21 — Status reads with nothing cached get a 30 s bound (fix of the busy keep-alive bound)
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded waits stay), CWE-636 (the 2 s bound failed a healthy but slow backend closed for good); NIST SC-5, SI-17.
+- **Severity:** no CVSS (not a vulnerability). On a host where Ollama takes more than 2 s to list its models, no node could serve at all.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`, `P2P-AI-Nodes/Python/p2pnode/ollama.py`, `scripts/load-soak.sh`; main since 7d1c3e0 (2026-11-17).
+- **What changed:** a status read without a usable cached reading gets 30 s instead of 2 s. Real-model load runs need at least 0.01 answered requests a second to pass.
+- **Why it is secure now:** every status read is still bounded (CWE-400). The longer bound only applies while the node has nothing to advertise, so it cannot hold up a node that is serving. A dead backend still fails at once through the breaker. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-21 — Go gateway: client address from trusted proxies only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-348 (use of less trusted source), CWE-290, CWE-20, CWE-400

@@ -18,7 +18,8 @@ The gateway runs with its defaults (heartbeat timeout 30 s, acknowledgement time
 second, as in deploy/compose.yml, so the timing matches the Compose stack the load runs used.
 
 Inputs: the checkout; --node, --cpp-bin, --ollama-url (loopback only), --model (must already be pulled), --clients,
---requests, --max-tokens, --keep. --mock-busy S replaces the real Ollama with the test-only mock in busy-model mode
+--requests, --max-tokens, --guard, --keep. --guard puts deploy/ollama_guard.py with its default limits between the
+nodes and Ollama (the host-Ollama Compose stack) and checks it refused nothing. --mock-busy S replaces the real Ollama with the test-only mock in busy-model mode
 (deploy/mock_ollama.py MOCK_OLLAMA_BUSY_S): each answer takes S seconds and status reads wait while one runs, the
 behaviour the PC runs showed, so the check runs in CI without a model.
 Outputs: PASS/FAIL lines and a summary; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
@@ -68,12 +69,19 @@ def main() -> int:
     ap.add_argument("--mock-busy", type=int, default=0, metavar="S",
                     help="use the test-only mock Ollama in busy-model mode instead (1-120 s per answer; status reads "
                          "wait while a generation runs, as the PC runs showed); no real model needed")
+    ap.add_argument("--mock-tags-ms", type=int, default=0, metavar="MS",
+                    help="with --mock-busy: every /api/tags takes MS ms, 0-10000 (the PC's many-model Ollama: about 2300)")
+    ap.add_argument("--mock-no-stall", action="store_true",
+                    help="with --mock-busy: status reads answer at once while a stream runs (the real Ollama of the PC)")
+    ap.add_argument("--guard", action="store_true",
+                    help="put deploy/ollama_guard.py (its default limits) between the nodes and Ollama, as the host-Ollama "
+                         "Compose stack does, and check that it refused nothing")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config) and print its path")
     args = ap.parse_args()
     # SECURITY: allow-listed ranges and formats for every option (CWE-20); the Ollama URL is loopback only (CWE-918).
     if not (1 <= args.clients <= 16 and 1 <= args.requests <= 1000 and 16 <= args.max_tokens <= 4096
-            and 0 <= args.mock_busy <= 120):
-        print("--clients 1-16, --requests 1-1000, --max-tokens 16-4096, --mock-busy 0-120", file=sys.stderr)
+            and 0 <= args.mock_busy <= 120 and 0 <= args.mock_tags_ms <= 10000):
+        print("--clients 1-16, --requests 1-1000, --max-tokens 16-4096, --mock-busy 0-120, --mock-tags-ms 0-10000", file=sys.stderr)
         return 2
     if args.mock_busy:
         args.model = MOCK_MODEL
@@ -117,9 +125,22 @@ def main() -> int:
             port = ol_url.rsplit(":", 1)[1]
             ol_env = child_env(work, {"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "MOCK_OLLAMA_MODELS": MOCK_MODEL,
                                       "MOCK_OLLAMA_PORT": port, "MOCK_OLLAMA_HOST": "127.0.0.1",
-                                      "MOCK_OLLAMA_BUSY_S": str(args.mock_busy)})
+                                      "MOCK_OLLAMA_BUSY_S": str(args.mock_busy),
+                                      "MOCK_OLLAMA_TAGS_MS": str(args.mock_tags_ms),
+                                      "MOCK_OLLAMA_BUSY_STALL": "0" if args.mock_no_stall else "1"})
             start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
             if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
+                return 2
+        node_ol_url = ol_url
+        if args.guard:
+            # The guard of deploy/compose.host-ollama.yml with its default rate, burst and in-flight limits. Added
+            # 2026-11-21: on the PC the Go nodes' status reads used up those limits and chat calls were refused 429.
+            # GUARD_HOST_ONLY=0 is needed because the upstream here is a loopback port, not host.docker.internal.
+            g_port = free_port()
+            g_env = child_env(work, {"GUARD_UPSTREAM": ol_url, "GUARD_HOST_ONLY": "0", "GUARD_LISTEN": f"127.0.0.1:{g_port}"})
+            start("ollama-guard", [sys.executable, "-I", str(ROOT / "deploy" / "ollama_guard.py")], g_env, ROOT / "deploy")
+            node_ol_url = f"http://127.0.0.1:{g_port}"
+            if not wait_for("ollama-guard", lambda: http(node_ol_url + "/api/version")[0] == 200, 20):
                 return 2
         # Gateway defaults for every liveness setting (heartbeat timeout 30 s, acknowledgement timeout 5 s); only the
         # per-key limits are raised so the clients of this run are not shed (test only).
@@ -144,7 +165,7 @@ def main() -> int:
             # default; a second job queued behind a running one is what failed both on the PC), own status port.
             cfg = {"node_name": name, "gateway_url": f"http://127.0.0.1:{node_port}", "gateway_id": GATEWAY_ID,
                    "gateway_public_key_hex": pub, "identity_key_file": str(work / f"{name}.key"),
-                   "enroll_token_file": str(token_file), "ollama_url": ol_url, "heartbeat_interval_s": 1,
+                   "enroll_token_file": str(token_file), "ollama_url": node_ol_url, "heartbeat_interval_s": 1,
                    "status_listen": f"127.0.0.1:{free_port()}",
                    "max_cpu_util_pct": 100, "max_ram_util_pct": 100, "hardware": {"cpu_cores": 4, "ram_gb": 16},
                    "allowed_models": [args.model], "auto_load": True, "max_concurrent_jobs": 2,
@@ -226,6 +247,12 @@ def main() -> int:
             print("  gateway: " + ln[-160:])
         c.check(not lines, f"gateway: no busy node was taken for gone ({len(lines)} false departure line(s))")
         c.check(samples > 0 and offline == 0, f"gateway: both nodes online at every sample ({samples} samples, {offline} offline)")
+        if args.guard:
+            glog = (work / "ollama-guard.log").read_text("utf-8", "replace").splitlines()
+            refused = [ln for ln in glog if " refused " in ln]
+            print(f"  ollama-guard: {len(refused)} refused request(s) during the run "
+                  f"({sum(' 429' in ln for ln in refused)} with 429)")
+            c.check(not refused, f"ollama-guard: refused nothing ({len(refused)} refusal(s))")
         print(f"busy-heartbeat-e2e ({args.node} nodes, {args.model}): {c.passed} passed, {c.failed} failed")
         return 0 if c.failed == 0 and c.passed > 0 else 1
     finally:

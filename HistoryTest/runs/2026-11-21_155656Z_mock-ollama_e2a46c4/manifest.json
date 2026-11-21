@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff4077f4e98a03c02710340792836ab3b8438ee4ba3f5774af74250fc7cc6da1",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "0f597db78cd7b40848b339fb72255f75649b379cb3931a04a265772f5d934572",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "cd741e782041b52256e04b2c78fda331ccb3d6d19fc218ff043c0f038fc3681a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "7f7ed7a7b469c1dcdeaf51b15d8ef2c35bdfbc70680330340b5b4e67af435b88",
+   "size": 107
+  },
+  "results/summary.txt": {
+   "sha256": "33e4e7849ee9cd7bf8f482f94443fff07c9ecd91be0821361149c093b3752a90",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b0ffe33c35bf14c127c2f4d51b6ddbcabfc37dba74ad72af64dada5cefa0512",
+  "run_id": "2026-11-21_155649Z_ollama-guard_e2a46c4"
+ },
+ "run": {
+  "area": "mock-ollama",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "e2a46c404c9a3c4d587aa759e6ba01362b9ef670",
+  "count_unit": "tests",
+  "date_utc": "2026-11-21T15:56:56Z",
+  "dirty": false,
+  "duration_s": 4.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_155656Z_mock-ollama_e2a46c4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

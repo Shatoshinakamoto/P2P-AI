@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0a345319c2588b3b6a881654001cd45103ed3df71f3caf3a349bc2d8a211f64",
+   "size": 2081
+  },
+  "command.txt": {
+   "sha256": "9ab9374d79945a69d2b97724372bc137bfe60376dc8d0b66610b0c20c438670e",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "df08ca2f6a861e99ea76ddb4e422f29b6709e1b430b18f1be77af870716c6b88",
+   "size": 133
+  },
+  "results/summary.txt": {
+   "sha256": "c33caf3805f2830fb515bd14ab732f66240ed712005768c1c3ce6247dfcea297",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad25a3a9e5a813f46e8c3c476d4f22e426caf0402c046b4e7ab46ccdefac63c8",
+  "run_id": "2026-11-21_160043Z_busy-heartbeat_e2a46c4"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "2026-11-21T16:03:41Z",
+  "commit": "e2a46c40",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:03:41Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_160341Z_busy-heartbeat_e2a46c4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

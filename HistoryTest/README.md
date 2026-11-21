@@ -158,8 +158,24 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 16:23:57 | tandemforge | `4aa08fd` | pass | [TandemForge Python suite before the roadmap audit](runs/2026-11-21_162357Z_tandemforge_4aa08fd/RUN.md) |
 | 2026-11-21 16:18:33 | docs | `390e707` | pass | [API route coverage, its unit tests and the docs bundle check after the status refresh](runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
 | 2026-11-21 16:11:20 | gateway | `119c002` | pass | [Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)](runs/2026-11-21_161120Z_gateway_119c002/RUN.md) |
+| 2026-11-21 16:03:41 | busy-heartbeat | `e2a46c4` | pass | [Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads](runs/2026-11-21_160341Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 16:00:43 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): python nodes](runs/2026-11-21_160043Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 16:00:14 | busy-heartbeat | `e2a46c4` | pass | [Busy-model mock (stalling status reads): go nodes](runs/2026-11-21_160014Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:58:25 | busy-heartbeat | `e2a46c4` | pass | [PC-like mock through ollama-guard: python nodes](runs/2026-11-21_155825Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:57:00 | busy-heartbeat | `e2a46c4` | pass | [PC-like mock through ollama-guard: go nodes](runs/2026-11-21_155700Z_busy-heartbeat_e2a46c4/RUN.md) |
+| 2026-11-21 15:56:56 | mock-ollama | `e2a46c4` | pass | [Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL](runs/2026-11-21_155656Z_mock-ollama_e2a46c4/RUN.md) |
+| 2026-11-21 15:56:49 | ollama-guard | `e2a46c4` | pass | [ollama-guard tests after logging the refusal reason](runs/2026-11-21_155649Z_ollama-guard_e2a46c4/RUN.md) |
+| 2026-11-21 15:55:54 | node-go | `e2a46c4` | pass | [Go node unit tests with shared status reads (race)](runs/2026-11-21_155554Z_node-go_e2a46c4/RUN.md) |
 | 2026-11-21 15:43:02 | release | `e5d8da1` | pass | [release.py + release_app.py unit tests: build caches in Docker volumes on Windows](runs/2026-11-21_154302Z_release_e5d8da1/RUN.md) |
+| 2026-11-21 15:34:01 | load | `9693314` | fail | [PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit](runs/2026-11-21_153401Z_load_9693314/RUN.md) |
+| 2026-11-21 15:28:28 | load | `9693314` | pass | [PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered](runs/2026-11-21_152828Z_load_9693314/RUN.md) |
+| 2026-11-21 15:26:18 | busy-heartbeat | `9a1fd95` | pass | [Busy-model mock after the cold-read bound: go nodes](runs/2026-11-21_152618Z_busy-heartbeat_9a1fd95/RUN.md) |
+| 2026-11-21 15:25:21 | busy-heartbeat | `9a1fd95` | pass | [Busy-model mock after the cold-read bound: python nodes](runs/2026-11-21_152521Z_busy-heartbeat_9a1fd95/RUN.md) |
+| 2026-11-21 15:22:03 | node-python | `9a1fd95` | pass | [Python node unit tests after the cold-read bound](runs/2026-11-21_152203Z_node-python_9a1fd95/RUN.md) |
+| 2026-11-21 15:20:43 | node-go | `9a1fd95` | pass | [Go node unit tests after the cold-read bound](runs/2026-11-21_152043Z_node-go_9a1fd95/RUN.md) |
 | 2026-11-21 15:13:30 | master | `9ef70b0` | pass | [ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop](runs/2026-11-21_151330Z_master_9ef70b0/RUN.md) |
+| 2026-11-21 15:10:17 | load | `29eced7` | fail | [PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_151017Z_load_29eced7/RUN.md) |
+| 2026-11-21 15:02:52 | load | `29eced7` | fail | [PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)](runs/2026-11-21_150252Z_load_29eced7/RUN.md) |
 | 2026-11-21 12:15:00 | stun | `e2b05f6` | pass | [ADR-032 phase 1: setup STUN servers and Use TandemForge template](runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md) |
 | 2026-11-21 12:11:35 | release-app | `15441e7` | pass | [release_app.py unit tests: Linux build keeps cargo in Docker volumes](runs/2026-11-21_121135Z_release-app_15441e7/RUN.md) |
 | 2026-11-18 04:12:00 | installers | `14b630b` | pass | [v0.1.0 draft upload of the desktop app and the IDE](runs/2026-11-18_041200Z_installers_14b630b/RUN.md) |

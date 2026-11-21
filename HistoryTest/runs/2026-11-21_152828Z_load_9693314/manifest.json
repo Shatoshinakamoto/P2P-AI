@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "15e5cc416a59197bd92a1e47da92e3f212c0affad2350f7968b7dfa13dbcc796",
+   "size": 1853
+  },
+  "command.txt": {
+   "sha256": "5e9c29edad2acf558960ed9bf622170370137f9bd23c122e6064fbea407a0fbf",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "3478c938b6919b1543484efb1e6e78c32f6a6ca62c0a4b141e6fb31e8594729a",
+   "size": 178
+  },
+  "results/summary.txt": {
+   "sha256": "49b9b7c7c585a31eb30823975099d3212b5e6d31de496607d76d06ca790edd93",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b52628d8a4abcc83a9e8e728c4645d63d672523b437cfbf6197f9917118983c1",
+  "run_id": "2026-11-21_152618Z_busy-heartbeat_9a1fd95"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "2026-11-21T15:42:02Z",
+  "commit": "96933140",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:28:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_152828Z_load_9693314",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

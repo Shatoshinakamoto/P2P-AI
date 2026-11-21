@@ -121,6 +121,8 @@ The script also reads these variables (native test scripts set them; Compose lea
 | `MOCK_OLLAMA_SLOW_PULL_S` | integer | `0` | 0-900 | Stream `/api/pull` progress for that many seconds ([pull-heartbeat-e2e.md](../commands/pull-heartbeat-e2e.md)). |
 | `MOCK_OLLAMA_HANG_S` | integer | `0` | 0-120 | Wait that many seconds before each `/api/generate` answer (added 2026-11-15, [selftrain-e2e.md](../commands/selftrain-e2e.md) idle-lost mode). |
 | `MOCK_OLLAMA_BUSY_S` | integer | `0` | 0-120 | Busy-model mode (added 2026-11-17, [busy-heartbeat-e2e.md](../commands/busy-heartbeat-e2e.md)): every chat or generate with text streams for that many seconds (ten chunks a second), and `GET /api/ps` or `/api/tags` waits while such a generation runs (at most the same time), as a busy real model looked from the nodes in the PC runs. Test only; bounded, so no request can hold a thread longer. |
+| `MOCK_OLLAMA_BUSY_STALL` | integer | `1` | 0, 1 | With busy-model mode: `1` makes `/api/ps` and `/api/tags` wait while a slow stream runs (the 2026-11-17 PC behaviour); `0` lets them answer at once (the real Ollama of the 2026-11-21 PC runs). Added 2026-11-21, `busy_heartbeat_e2e.py --mock-no-stall`. | Test-only mock; closed allow-list (CWE-20). |
+| `MOCK_OLLAMA_TAGS_MS` | integer | `0` | 0-10000 | Every `/api/tags` waits this many milliseconds, like a host Ollama with many models installed (the PC: about 2300 ms with 54 models). Added 2026-11-21, `busy_heartbeat_e2e.py --mock-tags-ms`. | Test-only mock; bounded delay (CWE-400). |
 
 Security: each value is checked against its range and the mock exits 2 otherwise (CWE-20); the hang is capped at
 120 s per request (CWE-400). Test only, never in a production stack.
