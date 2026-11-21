@@ -1,0 +1,11 @@
+id: 2026-11-21_203457Z_tandemforge-cluster-dry-run-ui_94f7574
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 11.8
+commit: 94f7574
+machine: cloud
