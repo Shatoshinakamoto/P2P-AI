@@ -1,0 +1,1 @@
+python3 scripts/busy_heartbeat_e2e.py --node go --mock-busy 3 --mock-tags-ms 2300 --mock-no-stall --guard --clients 8 --requests 40 --keep (in each checkout)

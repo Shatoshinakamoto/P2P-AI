@@ -1,0 +1,11 @@
+id: 2026-11-21_160341Z_busy-heartbeat_e2a46c4
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e2a46c40
+machine: cloud
