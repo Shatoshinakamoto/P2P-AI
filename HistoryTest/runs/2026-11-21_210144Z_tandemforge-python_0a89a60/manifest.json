@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86ce19915f275b8e0ff21a9e8baab18568c3646e644f23cc76520a223ff44470",
+   "size": 1699
+  },
+  "command.txt": {
+   "sha256": "e457799bb50a86d970a7bd2c2e00453685daa917fe8b1a0538cbdbbd817536a9",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "92b6ef17e4595d95f34ff9dd5019010a4029a5b4fa4e4fec1223ff920c442912",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "5da733c3cb9bef3aed7dc5b7e9d0fbd730c1a1c89f4fe0c66ab2bd3569cd1ee1",
+   "size": 4904
+  },
+  "results/summary.txt": {
+   "sha256": "a9daa35af6d81fb70535e9a391d36ed27304b8c07bb336721ce009f89b2881af",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "834d8465d2ba267287026c7a2ca570db807044f81225a7f4eb9194a4a30d9277",
+  "run_id": "2026-11-21_210025Z_tandemforge-a11y_0a89a60"
+ },
+ "run": {
+  "area": "tandemforge-python",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "0a89a60",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:01:44Z",
+  "dirty": false,
+  "duration_s": 124.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_210144Z_tandemforge-python_0a89a60",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite with I7 connected apps and engine API",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
