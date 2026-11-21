@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+sh -c cd packages/python && /tmp/claude-0/tfvenv/bin/ruff check server.py src/ tests/ && /tmp/claude-0/tfvenv/bin/ruff format --check server.py src/ tests/ && cd ../../apps/desktop && npx tsc --noEmit -p . && node scripts/check-i18n.mjs
