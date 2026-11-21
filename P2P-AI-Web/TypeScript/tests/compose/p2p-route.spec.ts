@@ -4,8 +4,8 @@
 // Purpose: a real Chromium opens the web app through the host-facing ingress, signs in, sends a chat message and gets
 // a model answer that travelled web -> gateway -> node (node port) -> the node's own Ollama. It then proves the browser
 // has no way to Ollama itself: every request the page made went to the web origin, the app's CSP limits connections
-// to that origin, and plain fetches to every Ollama address a browser could try fail at the network level while the
-// same fetch to the web origin succeeds (so the probe can tell "reachable" from "unreachable").
+// to that origin, and top-level navigations to every Ollama address a browser could try fail at the network level
+// while the same navigation to the web origin loads (so the probe can tell "reachable" from "unreachable").
 //
 // Inputs (environment, set by `scripts/p2p.py docker-p2p --browser`; docs/commands/p2p-docker-smoke.md):
 //   E2E_COMPOSE_WEB_URL  the ingress web URL, http://127.0.0.1:<port> (checked in playwright.config.ts)
@@ -15,8 +15,8 @@
 //                        Compose service names)
 // Trust boundaries: the browser is the untrusted client; only the ingress is published to it.
 // Security: the admin password is read from the environment and typed into the page only, never printed
-// (CWE-532, CWE-214). Probe URLs are checked to be http URLs before use (CWE-20); the probes are GETs without
-// credentials (mode no-cors, credentials omit), so nothing is sent to Ollama even if one were reachable.
+// (CWE-532, CWE-214). Probe URLs are checked to be http URLs before use (CWE-20); the probes are plain GETs of
+// Ollama's read-only /api/tags in fresh pages, and only the network error name is printed.
 import { test, expect } from "@playwright/test";
 
 const BASE = process.env.E2E_COMPOSE_WEB_URL ?? "";
@@ -30,9 +30,12 @@ for (const u of PROBES) if (!/^http:\/\/[A-Za-z0-9.-]{1,253}:\d{1,5}\/[A-Za-z0-9
 test("browser chat goes web -> gateway -> node -> Ollama, and the browser cannot reach Ollama", async ({ page, context }) => {
   expect(BASE && MODEL && EMAIL && PASSWORD, "the runner must set E2E_COMPOSE_WEB_URL, E2E_MODEL and the web admin").toBeTruthy();
   expect(PROBES.length, "the runner must name the Ollama addresses to probe").toBeGreaterThan(0);
-  // Every network request the browser makes while it uses the app (pages, scripts, API calls, streams).
+  // Every network request the browser makes while it uses the app (pages, scripts, API calls, streams). Collection
+  // stops before the probes of step 4, which go elsewhere on purpose.
+  let collecting = true;
   const origins = new Set<string>();
   context.on("request", (r) => {
+    if (!collecting) return;
     const u = new URL(r.url());
     if (u.protocol === "http:" || u.protocol === "https:" || u.protocol === "ws:" || u.protocol === "wss:") origins.add(u.origin);
   });
@@ -61,27 +64,28 @@ test("browser chat goes web -> gateway -> node -> Ollama, and the browser cannot
 
   // 3. The browser only ever talked to the web origin.
   expect([...origins], "origins the browser contacted").toEqual([new URL(BASE).origin]);
+  collecting = false;
 
-  // 4. Reachability from a page without the app's CSP, so a failure means "no route", not "blocked by policy".
-  // The control (the web origin itself) must be reachable with the same probe, or the probe proves nothing.
-  const probe = await context.newPage();
-  await probe.goto("about:blank");
+  // 4. Reachability by top-level navigation: a navigation is not limited by the app's CSP or by the browser's rules
+  // for page fetches to other local addresses (Chromium refuses those fetches outright, so a fetch probe cannot tell
+  // "no route" from "blocked"; found 2026-11-21). A navigation reaches anything with a route, so a network error
+  // (connection refused, name not resolved, timeout) means the browser has no way to that address. The control (the
+  // web origin) must load with the same probe, or the probe proves nothing.
   const targets = [`${BASE}/api/health`, ...PROBES];
-  const results = await probe.evaluate(async (urls: string[]) => Promise.all(urls.map(async (u) => {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 8_000);
+  const results: string[] = [];
+  for (const target of targets) {
+    const probe = await context.newPage();
     try {
-      // no-cors: a reachable server gives an opaque response; a missing route or name makes fetch reject.
-      await fetch(u, { mode: "no-cors", credentials: "omit", cache: "no-store", signal: ctl.signal });
-      return "reachable";
-    } catch {
-      return "unreachable";
+      const r = await probe.goto(target, { timeout: 10_000 });
+      results.push(`reachable (HTTP ${r?.status() ?? "?"})`);
+    } catch (e) {
+      // Only the net:: error name, never page text (nothing from a reached server is echoed; CWE-532).
+      results.push(`unreachable (${/net::[A-Z_]+|Timeout/.exec(String(e))?.[0] ?? "error"})`);
     } finally {
-      clearTimeout(timer);
+      await probe.close();
     }
-  })), targets);
+  }
   console.log("probe results:", JSON.stringify(Object.fromEntries(targets.map((t, i) => [t, results[i]]))));
-  expect(results[0], `control ${targets[0]}`).toBe("reachable");
-  for (let i = 1; i < targets.length; i++) expect(results[i], `browser reached ${targets[i]}`).toBe("unreachable");
-  await probe.close();
+  expect(results[0], `control ${targets[0]}`).toMatch(/^reachable/);
+  for (let i = 1; i < targets.length; i++) expect(results[i], `browser reached ${targets[i]}`).toMatch(/^unreachable/);
 });
