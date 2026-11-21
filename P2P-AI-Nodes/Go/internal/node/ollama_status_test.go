@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -123,5 +124,77 @@ func TestAfterATimeoutTheCachedStatusIsUsedWithoutWaitingAgain(t *testing.T) {
 	}
 	if took := time.Since(start); took > 100*time.Millisecond {
 		t.Fatalf("a read right after a timeout waited %v for the slow backend again", took)
+	}
+}
+
+// countingOllama is a backend that counts the reads of each path and answers after delay.
+func countingOllama(t *testing.T, delay time.Duration, status int) (*Ollama, *atomic.Int64, *atomic.Int64) {
+	t.Helper()
+	var ps, gen atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/ps":
+			ps.Add(1)
+		case "/api/generate":
+			gen.Add(1)
+		}
+		time.Sleep(delay)
+		if status != 200 && r.URL.Path == "/api/ps" {
+			w.WriteHeader(status)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"models":[{"name":"m:1b","digest":"` + strings.Repeat("a", 64) + `","size":10,"size_vram":5}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	o, err := NewOllama(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := StatusFresh
+	StatusFresh = 500 * time.Millisecond
+	t.Cleanup(func() { StatusFresh = old })
+	return o, &ps, &gen
+}
+
+// TestConcurrentStatusReadsShareOneRead: PC run 2026-11-21, the Go nodes' /api/ps reads came in bursts above
+// ollama-guard's 20 a second and the guard refused chat calls too. Callers that arrive together now share one read,
+// and a fresh answer is reused for StatusFresh.
+func TestConcurrentStatusReadsShareOneRead(t *testing.T) {
+	o, ps, _ := countingOllama(t, 100*time.Millisecond, 200)
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if l, err := o.Ps(); err != nil || len(l) != 1 {
+				t.Errorf("ps = %v %v", l, err)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := ps.Load(); got != 1 {
+		t.Fatalf("20 concurrent callers sent %d reads, want 1", got)
+	}
+	if _, err := o.Ps(); err != nil || ps.Load() != 1 {
+		t.Fatalf("a read within StatusFresh went to the backend (%d reads)", ps.Load())
+	}
+	time.Sleep(550 * time.Millisecond)
+	if _, err := o.Ps(); err != nil || ps.Load() != 2 {
+		t.Fatalf("after StatusFresh the answer was not read again (%d reads)", ps.Load())
+	}
+}
+
+// TestModelChangeDropsTheFreshAnswer: after the node loads or unloads a model it reads the backend again at once.
+func TestModelChangeDropsTheFreshAnswer(t *testing.T) {
+	o, ps, _ := countingOllama(t, 0, 200)
+	if _, err := o.Ps(); err != nil {
+		t.Fatal(err)
+	}
+	if err := o.Load("m:1b"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.Ps(); err != nil || ps.Load() != 2 {
+		t.Fatalf("a read right after a load used the old answer (%d reads)", ps.Load())
 	}
 }

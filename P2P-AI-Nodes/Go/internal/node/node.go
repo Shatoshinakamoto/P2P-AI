@@ -777,6 +777,14 @@ func (n *Node) AutoLoad() {
 		return
 	}
 	release := func() { n.autoLoadBusy.Store(false) }
+	// A failed /api/ps says nothing about what is loaded. Before 2026-11-21 it read as "nothing loaded" (loaded()
+	// returns nil on an error), so each refused read sent a load of a model that was already loaded: on the PC 40
+	// such loads went to a rate-limited ollama-guard and were refused too. Skip this round instead.
+	// SECURITY: no extra backend work from an error (CWE-770); a later cycle tries again.
+	if _, err := n.Ol.Ps(); err != nil {
+		release()
+		return
+	}
 	loaded := map[string]bool{}
 	for _, m := range n.loaded() {
 		loaded[m.Name] = true
@@ -822,12 +830,28 @@ func (n *Node) AutoLoad() {
 			// A failure is retried on a later cycle; the model name comes from the operator's own
 			// config, so logging it does not echo untrusted input (CWE-117).
 			if err := n.Ol.Load(name); err != nil {
-				fmt.Fprintln(os.Stderr, "auto-load failed:", name)
+				// The reason is the node's own error text (a status code or a network error), not backend body text.
+				fmt.Fprintln(os.Stderr, "auto-load failed:", name, "("+loadErrReason(err)+")")
 				continue
 			}
 			fmt.Fprintln(os.Stderr, "auto-loaded", name)
 		}
 	}()
+}
+
+// loadErrReason names why a load failed, for the log: the HTTP status, a timeout, or "network error". It never
+// includes the backend's answer body.
+// SECURITY: fixed words and a number only, so nothing the backend sent reaches the log (CWE-117).
+func loadErrReason(err error) string {
+	var he *HTTPError
+	switch {
+	case errors.As(err, &he):
+		return fmt.Sprintf("status %d", he.Status)
+	case errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err):
+		return "timeout"
+	default:
+		return "network error"
+	}
 }
 
 // Cycle performs one registration-if-needed + reconcile + heartbeat + command-processing round. It does not ask

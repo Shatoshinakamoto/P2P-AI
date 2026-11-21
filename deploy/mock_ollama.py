@@ -16,6 +16,9 @@ Busy-model mode (added 2026-11-17, MOCK_OLLAMA_BUSY_S): every chat or generate r
 seconds (ten chunks a second), and a GET /api/ps or /api/tags made while such a generation runs waits until no
 generation runs (at most the same number of seconds). That is what the first real-model load runs looked like from the
 node: status reads stalled while the model was busy, so heartbeats came late (scripts/busy_heartbeat_e2e.py --mock-busy).
+MOCK_OLLAMA_BUSY_STALL=0 (added 2026-11-21) keeps the slow streams but lets status reads answer at once, as the real
+Ollama on the PC did in the 2026-11-21 runs; MOCK_OLLAMA_TAGS_MS (0-10000, added 2026-11-21) makes every /api/tags take
+that many milliseconds, as the PC's Ollama with 54 installed models did (about 2300 ms).
 
 Inputs: HTTP requests from the node on the private compose network (port 11434, never published).
 Security: test-only, no secrets, no file or shell access. Request bodies are bounded by the shared
@@ -85,6 +88,8 @@ class Mock:
         self.busy_s = 0.0
         self.generating = 0
         self.busy_cond = threading.Condition()
+        self.busy_stall = True  # MOCK_OLLAMA_BUSY_STALL: status reads wait while a busy stream runs
+        self.tags_delay = 0.0  # MOCK_OLLAMA_TAGS_MS / 1000: every /api/tags waits this long
 
 
 class ComposeOllamaHandler(OllamaHandler):
@@ -104,7 +109,9 @@ class ComposeOllamaHandler(OllamaHandler):
                 return self.reply({"slow_started": s.slow_started, "slow_aborted": s.slow_aborted,
                                    "generations": dict(s.generations)})
         s = self.server.owner
-        if s.busy_s > 0 and self.path in ("/api/ps", "/api/tags"):
+        if self.path == "/api/tags" and s.tags_delay > 0:
+            time.sleep(s.tags_delay)  # a backend with many models to list (bounded: at most 10 s, CWE-400)
+        if s.busy_s > 0 and s.busy_stall and self.path in ("/api/ps", "/api/tags"):
             # Busy-model mode: a status read waits while a generation runs (bounded by busy_s, CWE-400).
             end = time.monotonic() + s.busy_s
             with s.busy_cond:
@@ -280,6 +287,15 @@ def main() -> int:
         print("MOCK_OLLAMA_BUSY_S must be 0-120", file=sys.stderr)
         return 2
     srv.owner.busy_s = float(int(busy_text))
+    # MOCK_OLLAMA_BUSY_STALL (0 or 1, default 1) and MOCK_OLLAMA_TAGS_MS (0-10000, default 0), both added 2026-11-21
+    # (module docstring). SECURITY: closed allow-lists and ranges (CWE-20); the delay is bounded (CWE-400).
+    stall_text = os.environ.get("MOCK_OLLAMA_BUSY_STALL", "1")
+    tags_text = os.environ.get("MOCK_OLLAMA_TAGS_MS", "0")
+    if stall_text not in ("0", "1") or not tags_text.isdigit() or int(tags_text) > 10000:
+        print("MOCK_OLLAMA_BUSY_STALL must be 0 or 1 and MOCK_OLLAMA_TAGS_MS 0-10000", file=sys.stderr)
+        return 2
+    srv.owner.busy_stall = stall_text == "1"
+    srv.owner.tags_delay = int(tags_text) / 1000.0
     srv.serve_forever()
     return 0
 
