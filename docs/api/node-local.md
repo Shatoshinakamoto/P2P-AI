@@ -31,7 +31,9 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 |---|---|---|---|
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
-| `GET` | `/activity?limit=N` | none (loopback only) | Go node, added 2026-11-17: the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Other nodes answer 404 until they add it. NODE-SPEC 9.1 |
+| `GET` | `/activity?limit=N` | none (loopback only) | All five nodes (Go 2026-11-17; Python, TypeScript, Rust and C++ 2026-11-21): the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Older node builds answer 404. Writes answer 405. NODE-SPEC 9.1 |
+| `GET` | `/changes` | none (loopback only) | Go (2026-11-17) and Python (2026-11-21) nodes, the two that hold project copies: the copies with a file history, `[{workspace, last_time, bytes}]`, most recently changed first. The other nodes answer 404. NODE-SPEC 9.2 |
+| `GET` | `/changes?workspace=<prj id>&limit=N` | none (loopback only) | That copy's changes, newest first: kind (`created`, `changed`, `deleted`, `moved`, `mkdir`, `restored`, `synced`), path, sizes, lines added and removed, tool, time. Metadata only, never contents. N is 1 to 1000, default 200; an id that is not a copy id answers 400. Writes answer 405. NODE-SPEC 9.2 |
 
 **Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
 Loopback only (NIST SC-7).

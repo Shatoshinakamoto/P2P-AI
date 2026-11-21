@@ -27,6 +27,7 @@ from p2pnode import config, workspace as wsp  # noqa: E402
 
 WID = "prj-" + "a" * 32
 GRANT = "f" * 64
+HIST = ".hist-" + WID + ".jsonl"  # the copy's file history (file_history.py, NODE-SPEC 9.2) lives beside it
 
 
 def ref_of(path, data, fid):
@@ -126,7 +127,7 @@ def test_materialize_builds_verifies_and_reuses(mgr):
     assert (res2["fetched"], res2["reused"]) == (1, 1)
     assert (live / "src" / "a.txt").read_bytes() == a2
     # No hidden build or swap folder is left.
-    assert sorted(os.listdir(mgr.root)) == sorted([WID, ".meta-" + WID + ".json"])
+    assert sorted(os.listdir(mgr.root)) == sorted([WID, ".meta-" + WID + ".json", HIST])
 
 
 def test_a_bad_download_leaves_the_old_copy(mgr):
@@ -139,7 +140,7 @@ def test_a_bad_download_leaves_the_old_copy(mgr):
         mgr.materialize(body_of(evil, version=2), Store({"2" * 32: b"bad"}), threading.Event())
     assert e.value.code == "data_loss"
     assert (pathlib.Path(mgr.root) / WID / "a").read_bytes() == a
-    assert sorted(os.listdir(mgr.root)) == sorted([WID, ".meta-" + WID + ".json"])
+    assert sorted(os.listdir(mgr.root)) == sorted([WID, ".meta-" + WID + ".json", HIST])
 
 
 @pytest.mark.parametrize("status,code", [(403, "permission_denied"), (404, "aborted"), (409, "aborted"),
@@ -214,7 +215,7 @@ def test_drop_and_prune(mgr):
         mgr.prune({"keep": [WID, "../etc"]})
     assert (root / other).exists()  # SECURITY: a bad keep-list deletes nothing
     assert mgr.prune({"keep": [WID]}) == {"removed": 3, "kept": 1, "busy": 0}
-    assert sorted(os.listdir(root)) == sorted([WID, ".meta-" + WID + ".json", "not-a-copy"])
+    assert sorted(os.listdir(root)) == sorted([WID, ".meta-" + WID + ".json", HIST, "not-a-copy"])
     assert mgr.drop({"workspace_id": WID}) == {}
     assert sorted(os.listdir(root)) == ["not-a-copy"]
     assert mgr.drop({"workspace_id": WID}) == {}  # dropping a missing copy is fine

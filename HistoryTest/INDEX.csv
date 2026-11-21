@@ -1242,4 +1242,23 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_161120Z_gateway_119c002,2026-11-21T16:11:20Z,gateway,119c002,604,cloud container,pass,5,0,0,Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)
 2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
 2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
+2026-11-21_163623Z_node-python_bbc3b5c,2026-11-21T16:36:23Z,node-python,bbc3b5c,,cloud container,pass,,,,Python node full suite with /activity
+2026-11-21_163931Z_node-go_bbc3b5c,2026-11-21T16:39:31Z,node-go,bbc3b5c,,cloud container,pass,1,0,0,Go node package incl. activity vectors
+2026-11-21_164016Z_node-ts_bbc3b5c,2026-11-21T16:40:16Z,node-ts,bbc3b5c,,cloud container,pass,333,0,0,TypeScript node full suite with /activity
+2026-11-21_164031Z_node-rust_bbc3b5c,2026-11-21T16:40:31Z,node-rust,bbc3b5c,,cloud container,pass,,,,Rust node full suite with /activity
+2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity
+2026-11-21_164700Z_node-python_c9fdcb1,2026-11-21T16:47:00Z,node-python,c9fdcb1,,cloud container,pass,,,,Python node full suite with file history
+2026-11-21_165008Z_node-go_c9fdcb1,2026-11-21T16:50:08Z,node-go,c9fdcb1,,cloud container,pass,1,0,0,Go node package incl. file history vectors
+2026-11-21_170017Z_gateway_ed416b1,2026-11-21T17:00:17Z,gateway,ed416b1,,cloud container,pass,1,0,0,Go gateway package with gateway_request_id
+2026-11-21_170017Z_node-python_ed416b1,2026-11-21T17:00:17Z,node-python,ed416b1,,cloud container,pass,,,,Python node full suite with job log lines
 2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test
+2026-11-21_170327Z_node-go_ed416b1,2026-11-21T17:03:27Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines
+2026-11-21_170327Z_node-ts_ed416b1,2026-11-21T17:03:27Z,node-ts,ed416b1,,cloud container,pass,336,0,0,TypeScript node full suite with job log lines
+2026-11-21_170343Z_node-rust_ed416b1,2026-11-21T17:03:43Z,node-rust,ed416b1,,cloud container,pass,,,,Rust node full suite with job log lines
+2026-11-21_170402Z_node-cpp_ed416b1,2026-11-21T17:04:02Z,node-cpp,ed416b1,,cloud container,pass,,,,C++ node full suite with job log lines
+2026-11-21_170501Z_node-go_ed416b1,2026-11-21T17:05:01Z,node-go,ed416b1,,cloud container,pass,1,0,0,Go node package with job log lines (no test cache)
+2026-11-21_173741Z_e2e-tiers_14344f0,2026-11-21T17:37:41Z,e2e-tiers,14344f0,,cloud container,pass,,,,"Tier routing e2e on the Go node port, real Ollama"
+2026-11-21_175543Z_e2e-tiers_b40fcbf,2026-11-21T17:55:43Z,e2e-tiers,b40fcbf,,cloud container,pass,,,,"Tier routing e2e + web live Playwright suite, Go node port, real Ollama"
+2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
+2026-11-21_191200Z_node-cpp_f87fc76,2026-11-21T19:12:00Z,node-cpp,f87fc76,PR 610,user PC (Windows),pass,146,0,,C++ node tests on Windows (MinGW) after the vectors() lifetime fix
+2026-11-21_191456Z_node-cpp_f87fc76,2026-11-21T19:14:56Z,node-cpp,f87fc76,,cloud container,pass,,,,C++ node tests after the vectors() lifetime fix

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "433c712f38f1f1eee07176da15eaf03252ad405b3a542f407d232ffbff1f2107",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "9cdc3d179b5a3f8872d4ffb967d6d781027c6ee344c2d2cd5890492cc6328773",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "e5c64424c6c831aacedced9c9b663d35cde5b370180e22888af3088b2c3a5f75",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dd7050a28b3de7c4e1e92abc386d7c510beb6538f0636b64f4775f131b7869fa",
+   "size": 294
+  },
+  "results/summary.txt": {
+   "sha256": "ba6bfd4357ad5b7be110d8a4cb1929b020cab33e47868a73cd63e39c53a3f85d",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e0f62339d037a6c9e19e52a39f207e5c28325f215f85cf532f8ea3e887ef515",
+  "run_id": "2026-11-21_181638Z_nodes_0793bb1"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f87fc764cc11ced305301c629e640b946cb270e4",
+  "count_unit": "",
+  "date_utc": "2026-11-21T19:14:56Z",
+  "dirty": false,
+  "duration_s": 46.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_191456Z_node-cpp_f87fc76",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Check roadmap status for all three projects",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node tests after the vectors() lifetime fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
