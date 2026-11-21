@@ -1161,6 +1161,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131711Z_licences_1194595,2026-11-17T13:17:11Z,licences,1194595,,cloud container,fail,,,,Licence review with the node-punch lockfile
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
 2026-11-17_131828Z_sharded_8bd0142,2026-11-17T13:18:28Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,fail,0,2,0,"S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe"
+2026-11-17_131853Z_load_119d06e,2026-11-17T13:18:53Z,load,119d06e,#586,user PC (Windows),invalid,,,,24 h soak on the Windows PC (mock backends): aborted after 14 h 43 min by a Windows Update restart
 2026-11-17_131926Z_licence-review_e04fd85,2026-11-17T13:19:26Z,licence-review,e04fd85,559,cloud container,fail,,,,PR 559: licence report after merging the punch requirements
 2026-11-17_131942Z_licence-review_e04fd85,2026-11-17T13:19:42Z,licence-review,e04fd85,559,cloud container,pass,,,,PR 559: licence_review unit tests after the merge fix
 2026-11-17_132313Z_sharded_8bd0142,2026-11-17T13:23:13Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,pass,,,,S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)

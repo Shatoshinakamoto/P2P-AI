@@ -1,3 +1,8 @@
+## 2026-11-21 - 24 h soak attempt recorded (stopped at 14 h 43 min)
+
+### Changed
+- `docs/commands/load-test.md`, `docs/MASTER-TODO.md`: the 24 h soak started on the PC 2026-11-17 13:19 UTC was stopped by a Windows Update restart after 14 h 43 min, before the load report was written, so it is recorded as **invalid** ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)). Memory until then: both nodes flat, gateway 15 to 35 MiB, each mock backend about 3.7 MiB/h. The page now says to pause Windows Update restarts before a long run.
+
 ## 2026-11-21 - Status pages brought up to date; API route check passes again
 
 ### Changed

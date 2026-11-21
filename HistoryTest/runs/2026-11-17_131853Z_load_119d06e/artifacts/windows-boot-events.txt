@@ -1,0 +1,26 @@
+2026-11-18T05:58:08.7378570Z
+2026-11-18T04:26:36 158 Microsoft-Windows-Time-Service
+2026-11-18T04:17:28 19 Microsoft-Windows-WindowsUpdateClient
+2026-11-18T04:17:23 43 Microsoft-Windows-WindowsUpdateClient
+2026-11-18T04:17:23 44 Microsoft-Windows-WindowsUpdateClient
+2026-11-18T04:12:13 1808 Microsoft-Windows-TPM-WMI
+2026-11-18T04:11:00 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 102 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 232 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 233 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 67 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 292 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 232 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 7 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 233 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 291 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 264 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 292 Microsoft-Windows-Hyper-V-VmSwitch
+2026-11-18T04:10:58 7036 VfpExt
+2026-11-18T04:10:58 7036 VfpExt

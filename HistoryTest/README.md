@@ -214,6 +214,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-17 13:23:13 | sharded | `8bd0142` | pass | [S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)](runs/2026-11-17_132313Z_sharded_8bd0142/RUN.md) |
 | 2026-11-17 13:19:42 | licence-review | `e04fd85` | pass | [PR 559: licence_review unit tests after the merge fix](runs/2026-11-17_131942Z_licence-review_e04fd85/RUN.md) |
 | 2026-11-17 13:19:26 | licence-review | `e04fd85` | fail | [PR 559: licence report after merging the punch requirements](runs/2026-11-17_131926Z_licence-review_e04fd85/RUN.md) |
+| 2026-11-17 13:18:53 | load | `119d06e` | invalid | [24 h soak on the Windows PC (mock backends): aborted after 14 h 43 min by a Windows Update restart](runs/2026-11-17_131853Z_load_119d06e/RUN.md) |
 | 2026-11-17 13:18:28 | sharded | `8bd0142` | fail | [S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe](runs/2026-11-17_131828Z_sharded_8bd0142/RUN.md) |
 | 2026-11-17 13:17:55 | accounts | `8482f97` | pass | [PR 559 final: hub accounts end-to-end with the moved TLS pair](runs/2026-11-17_131755Z_accounts_8482f97/RUN.md) |
 | 2026-11-17 13:17:11 | licences | `1194595` | fail | [Licence review with the node-punch lockfile](runs/2026-11-17_131711Z_licences_1194595/RUN.md) |
