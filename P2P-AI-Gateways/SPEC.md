@@ -41,6 +41,8 @@ never calls them.
 | `MAX_BODY_BYTES` | `4194304` | request body cap |
 | `MAX_OUTPUT_TOKENS` | `4096` | All four gateways (TypeScript and Rust since 2026-11-08). 1 to 1000000. Default and maximum tokens one request may generate: absent, `-1`/`-2` ("no limit") or larger `max_tokens`/`num_predict` become this value. Generation options are also type- and range-checked (400). See docs/features/gateway-api-routes.md section 2.7 |
 | `IP_RATE_RPS` / `IP_RATE_BURST` | `20` / `40` | pre-auth per-IP token bucket |
+| `TRUSTED_PROXIES` | empty (never) | **Go gateway.** Up to 32 IPs or CIDR prefixes (not `/0`) of reverse proxies or tunnels, for example the cloudflared container in front of the master hub (ADR-032). Only when the TCP peer is one of them is its forwarded client address used for the per-IP limit, the member and node listeners' per-IP limits, and the access log. `X-Forwarded-For` is read right to left and the first address that is not a listed proxy is the client; a header over 1024 bytes, over 32 entries or with anything but a bare IP is ignored (CWE-348, CWE-20). `ADMIN_ALLOW_CIDRS` keeps checking the TCP peer |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | **Go gateway.** `x-forwarded-for`, `cf-connecting-ip` (Cloudflare Tunnel) or `x-real-ip`: where the trusted proxies put the client address. A single-value header must hold exactly one address |
 | `KEY_RATE_RPS` / `KEY_RATE_BURST` | `5` / `10` | default per-user-key bucket |
 | `MAX_CONCURRENT_PER_KEY` / `MAX_CONCURRENT_GLOBAL` | `4` / `256` | in-flight caps |
 | `AUTH_FAIL_LIMIT` | `10` | failed auths per IP per 60 s before 60 s lockout |

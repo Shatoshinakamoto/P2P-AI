@@ -1,3 +1,12 @@
+## 2026-11-21 — Go gateway: client address from trusted proxies only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-348 (use of less trusted source), CWE-290, CWE-20, CWE-400
+- **Severity:** not scored; new opt-in setting, KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/client_ip.go`, `config.go`, `server.go`, `federation_hub.go`, `node_attach.go`, `logging.go`, `admin_ui.go`
+- **What changed:** before, every request behind a tunnel shared the tunnel's address, so one client could use up the per-IP limit for everyone (and logs showed no client). Now the operator can list the proxies (`GATEWAY_TRUSTED_PROXIES`); only a connection from one of them may name the client, X-Forwarded-For is read right to left past trusted hops, and malformed, oversized or multi-valued headers fall back to the proxy address. `/0` is refused. The admin allow-list still checks the TCP peer.
+- **Why it is secure now:** deny by default (CWE-636), forwarded data believed only from named sources (OWASP ASVS V14, NIST SC-5 per-client limits), bounded parsing (CWE-400).
+- **Verification:** `client_ip_test.go` (spoofing from untrusted peers, rightmost-untrusted, ports, zones, too many entries, two values, strict settings); [run](../HistoryTest/runs/2026-11-21_161120Z_gateway_119c002/RUN.md), plus the live check behind the Compose master in P2P-AI-Private (spoofed CF-Connecting-IP from a non-tunnel address ignored).
+
 ## 2026-11-21 — Master gateway opt-out and the `master` origin (ADR-032 phase 2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-636 (fail closed), CWE-862 (missing authorization), CWE-20, CWE-319, CWE-347

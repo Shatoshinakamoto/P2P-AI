@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "edeac10dcf4d61c599f5e0e5bb774dcac6af9f411e9842f84f75e8b3c9385d22",
+   "size": 1880
+  },
+  "artifacts/gw-proxy-tests.sh": {
+   "sha256": "4978209d0295b83164008921d4d197221eafddd2f9757b038cb05dc4ff588bbe",
+   "size": 423
+  },
+  "command.txt": {
+   "sha256": "e73d53804597fdfa62b44eeb77f905d240ea2ee498662558ead7c1a5644d7dcb",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "c663d4e6eb6a5b6e6bcbc29e7b48e579b5cbffc1a0707fe509d0467ef4cd89c2",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "2f834b27b15dd02e59dd5a96fa1094972f7de1f37baf28b98d984b482b948027",
+   "size": 722
+  },
+  "results/summary.txt": {
+   "sha256": "a08e9d9c8c5f19cdfe28ff26cd25b55d54f76ed6c417ba11da761b20e9078f4d",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb9c0d8881e9495a0066033844728bf107172b58201986a3b330635dcf32062e",
+  "run_id": "2026-11-21_151330Z_master_9ef70b0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "604",
+  "collected_utc": "",
+  "commit": "119c002571a6404dbb0578cd6e8c461962704f77",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:11:20Z",
+  "dirty": true,
+  "duration_s": 118.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_161120Z_gateway_119c002",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

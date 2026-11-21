@@ -730,14 +730,6 @@ func sendErr(w http.ResponseWriter, r *http.Request, e *apiErr) {
 	send(w, e.status, body, extra)
 }
 
-func clientIP(r *http.Request) string {
-	h, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return h
-}
-
 func bearer(r *http.Request) string {
 	h := r.Header.Get("Authorization")
 	if len(h) >= 7 && strings.EqualFold(h[:7], "bearer ") {
@@ -774,7 +766,7 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 			fail(newErr(500, "internal error", "internal"))
 		}
 	}()
-	ip := clientIP(r)
+	ip := g.clientIP(r)
 	if l := g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
 		e.retry = l

@@ -1,3 +1,8 @@
+## 2026-11-21 - Go gateway: client address behind a trusted proxy or tunnel
+
+### Added
+- `GATEWAY_TRUSTED_PROXIES` and `GATEWAY_CLIENT_IP_HEADER` (`internal/gateway/client_ip.go`): behind a reverse proxy or a Cloudflare Tunnel (the master hub, ADR-032), the per-IP limits and logs use the client address the listed proxies forward instead of the proxy's own. Off by default. Also in the admin config wizard. Tests: [run](../HistoryTest/runs/2026-11-21_161120Z_gateway_119c002/RUN.md) (cloud, 0 failed).
+
 ## 2026-11-21 - Master gateway sharing switch for gateways and nodes (ADR-032 accepted, phase 2)
 
 ### Added

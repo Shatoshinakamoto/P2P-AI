@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
@@ -43,7 +44,12 @@ type Config struct {
 	MaxOutputTokens   int
 	AllowPrivateNodes bool
 	AllowInsecureHTTP bool
-	P2POnly           bool
+	// TrustedProxies (GATEWAY_TRUSTED_PROXIES) and ClientIPHeader (GATEWAY_CLIENT_IP_HEADER): whose forwarded client
+	// address is believed, and in which header (client_ip.go). Empty = the connection's own address, always.
+	TrustedProxies []netip.Prefix
+	ClientIPHeader string
+
+	P2POnly bool
 	// NodeListen (GATEWAY_NODE_LISTEN, e.g. 0.0.0.0:8090) turns on the node attachment
 	// listener (node_attach.go): NODE-SPEC nodes connect to it directly. Empty = off.
 	// NodeKeyFile (GATEWAY_NODE_KEY_FILE) holds the private Ed25519 seed that signs node
@@ -729,6 +735,19 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.FileRetentionSec = num("FILE_RETENTION_SEC", c.FileRetentionSec)
 	c.ArtifactRetentionSec = num("ARTIFACT_RETENTION_SEC", c.ArtifactRetentionSec)
 	c.IPRateRPS, c.IPRateBurst = num("IP_RATE_RPS", c.IPRateRPS), num("IP_RATE_BURST", c.IPRateBurst)
+	// Client address behind a reverse proxy or tunnel (client_ip.go). SECURITY: off unless the operator names the
+	// proxies; the header is read only from them (CWE-348).
+	tp, err := parseTrustedProxies(g("TRUSTED_PROXIES", ""))
+	if err != nil {
+		return c, err
+	}
+	c.TrustedProxies = tp
+	c.ClientIPHeader = strings.ToLower(strings.TrimSpace(g("CLIENT_IP_HEADER", "x-forwarded-for")))
+	switch c.ClientIPHeader {
+	case "x-forwarded-for", "cf-connecting-ip", "x-real-ip":
+	default:
+		return c, errors.New("GATEWAY_CLIENT_IP_HEADER must be x-forwarded-for, cf-connecting-ip or x-real-ip")
+	}
 	c.KeyRateRPS, c.KeyRateBurst = num("KEY_RATE_RPS", c.KeyRateRPS), num("KEY_RATE_BURST", c.KeyRateBurst)
 	c.MaxConcurrentPerKey = int(num("MAX_CONCURRENT_PER_KEY", float64(c.MaxConcurrentPerKey)))
 	c.MaxOutputTokens = int(num("MAX_OUTPUT_TOKENS", float64(c.MaxOutputTokens)))

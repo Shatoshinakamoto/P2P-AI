@@ -326,6 +326,9 @@ var configSchema = []configSetting{
 	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
 	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},
 	{"IP_RATE_RPS", "limits", "number", "20", fp(0.1), fp(100000), nil, "Requests per second per client IP (pre-auth)."},
+	// Client address behind a reverse proxy or tunnel (client_ip.go); the gateway checks the values again at start.
+	{"TRUSTED_PROXIES", "limits", "list", "", nil, nil, nil, "Reverse proxies or tunnels (IP or CIDR, at most 32) whose forwarded client address is believed for per-IP limits and logs. Empty: never."},
+	{"CLIENT_IP_HEADER", "limits", "enum", "x-forwarded-for", nil, nil, []string{"x-forwarded-for", "cf-connecting-ip", "x-real-ip"}, "Header a trusted proxy puts the client address in (cf-connecting-ip behind a Cloudflare Tunnel)."},
 	{"IP_RATE_BURST", "limits", "number", "40", fp(1), fp(100000), nil, "Burst per client IP."},
 	{"KEY_RATE_RPS", "limits", "number", "5", fp(0.1), fp(100000), nil, "Requests per second per API key."},
 	{"KEY_RATE_BURST", "limits", "number", "10", fp(1), fp(100000), nil, "Burst per API key."},
