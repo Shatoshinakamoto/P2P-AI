@@ -1,0 +1,11 @@
+id: 2026-11-21_191200Z_node-cpp_f87fc76
+verdict: pass
+verdict_reason: not recorded
+passed: 146
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f87fc764
+machine: pc

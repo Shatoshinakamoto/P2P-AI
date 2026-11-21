@@ -54,7 +54,7 @@ import tempfile
 import threading
 import time
 
-from . import toolkit, workspace
+from . import file_history, toolkit, workspace
 from .config import VERSION
 
 log = logging.getLogger("p2pnode.toolhost")
@@ -869,7 +869,16 @@ def run_workspace_tool(host, manager, body, stop=None):
         raise workspace.WorkspaceError("unavailable", "the workspace is busy; retry shortly")
     start = time.monotonic()
     try:
+        # NODE-SPEC 9.2 file history, project copies only: what the paths held before a write tool runs.
+        # SECURITY: contents are read only to count lines and never kept (CWE-200).
+        before = None
+        if spec.write and file_history.enabled(wid):
+            before = {p: file_history.state_of(manager.root, wid, p) for p in file_history.paths_of(tool, args)}
         is_error, structured, text = host.call(wid, tool, args, timeout, stop)
+        if before is not None and not is_error:
+            after = {p: file_history.state_of(manager.root, wid, p) for p in file_history.paths_of(tool, args)}
+            # Recorded under the copy's lock, which every tool call, copy and drop holds (CWE-362).
+            file_history.record(manager.root, wid, file_history.tool_changes(tool, args, before, after, structured))
     except workspace.WorkspaceError as e:
         log.info("workspace tool: %s in %s failed (%s) after %d ms", tool, wid, e.code,
                  (time.monotonic() - start) * 1000)

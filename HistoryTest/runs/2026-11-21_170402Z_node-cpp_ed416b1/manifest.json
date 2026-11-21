@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c2e09d0a73a62e1326fae306a39781c878ad9f3d415ecc7d1acbb836cd060c1",
+   "size": 1537
+  },
+  "command.txt": {
+   "sha256": "c14252cb4d907ec5388a16ec14ae83c3a3a489f478d3ed636f2ec789a8dbc2ac",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "69ea56a9ef82ec5b1844099834a456c4df064ef3bb0305cd4128bc32ebcc42d2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "94c7a22446d382de04a123dfb7d19a02387d109594b291709aee9e1fed6213a6",
+   "size": 10650
+  },
+  "results/summary.txt": {
+   "sha256": "51835fadc3357f1de8866c0c19ae4f3cc2217d9db787a3c859fc0a5e56bc4d17",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97c60f2749a10a4e55b48b417a12329373edc9a3fbc2bfd66d32d5cb765b7a57",
+  "run_id": "2026-11-21_170343Z_node-rust_ed416b1"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ed416b1cecab6d82d4437562d321da5de9a5b84a",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:04:02Z",
+  "dirty": false,
+  "duration_s": 44.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_170402Z_node-cpp_ed416b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node full suite with job log lines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

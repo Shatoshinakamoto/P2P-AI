@@ -1,4 +1,6 @@
 // Unit tests driven by the shared cross-language vectors (../spec/vectors.json).
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <atomic>
 #include <cstdint>
@@ -13,12 +15,19 @@
 
 using namespace p2p;
 
-static json vectors() {
-  std::ifstream f(VECTORS_PATH, std::ios::binary);
-  CHECK(f.good());
-  std::stringstream ss;
-  ss << f.rdbuf();
-  return json::parse(ss.str());
+// A reference to the one parsed copy (as tests/selftrain.cpp). A vectors() that returned a copy made
+// `for (auto& c : vectors()["activity"]["limit"])` iterate a destroyed temporary: the range-for keeps only the
+// expression's result alive, not the copy it was reached through. Linux happened to survive it; the Windows (MinGW)
+// build crashed with an access violation (2026-11-21).
+static const json& vectors() {
+  static const json v = [] {
+    std::ifstream f(VECTORS_PATH, std::ios::binary);
+    CHECK(f.good());
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return json::parse(ss.str());
+  }();
+  return v;
 }
 static std::vector<uint8_t> hx(const std::string& s) {
   std::vector<uint8_t> v;
@@ -640,4 +649,114 @@ TEST(pull_quota_sizes_and_config) {
     try { parse_config(good + ",\"max_model_disk_gb\":" + bad + "}"); } catch (const std::exception&) { threw = true; }
     if (!threw) throw std::runtime_error(std::string("accepted max_model_disk_gb ") + bad);
   }
+}
+
+// NODE-SPEC 9.1 activity list, driven by the shared vectors ("activity"): the same cleaning, outcome mapping, kept
+// fields and limit parsing as the Go, Python, TypeScript and Rust nodes.
+// Percent-encodes a decoded query value ("+" in a raw query string would mean a space).
+static std::string enc(const std::string& s) {
+  static const char* hex = "0123456789ABCDEF";
+  std::string o;
+  for (unsigned char c : s) {
+    if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') o += static_cast<char>(c);
+    else { o += '%'; o += hex[c >> 4]; o += hex[c & 15]; }
+  }
+  return o;
+}
+
+TEST(activity_text_and_outcome_vectors) {
+  json a = vectors()["activity"];
+  for (auto& c : a["text"]) CHECK_EQ(activity_text(st(c, "in"), static_cast<size_t>(num(c, "n"))), st(c, "out"));
+  for (auto& c : a["outcome"]) {
+    auto got = activity_outcome(c["ok"].get<bool>(), st(c, "code"));
+    CHECK_EQ(got.first, st(c, "outcome"));
+    CHECK_EQ(got.second, st(c, "code_out"));
+  }
+}
+
+TEST(activity_begin_vectors) {
+  for (auto& c : vectors()["activity"]["begin"]) {
+    Activity a;
+    a.begin("c", st(c, "type"), c["body"]);
+    a.end("c", true, "");
+    uint64_t total = 0;
+    json l = a.list(1, total);
+    CHECK(total == 1 && l.size() == 1);
+    json e = l[0];
+    CHECK(st(e, "outcome") == "ok" && e["time"].is_number_integer() && e["ms"].is_number_integer());
+    json kept = json::object();
+    for (const char* k : {"command", "tool", "path", "workspace", "model"})
+      if (e.contains(k)) kept[k] = e[k];
+    CHECK_EQ(kept, c["entry"]);
+    // SECURITY: nothing beyond the listed metadata (CWE-200).
+    for (auto it = e.begin(); it != e.end(); ++it) {
+      static const std::vector<std::string> ok = {"time", "command", "tool", "path", "workspace", "model", "outcome", "code", "ms"};
+      CHECK(std::find(ok.begin(), ok.end(), it.key()) != ok.end());
+    }
+  }
+}
+
+TEST(activity_limit_vectors) {
+  Activity a;
+  for (int i = 0; i < 600; i++) {
+    a.begin(std::to_string(i), "health_check", json());
+    a.end(std::to_string(i), true, "");
+  }
+  for (auto& c : vectors()["activity"]["limit"]) {
+    std::string q = c["q"].is_null() ? "" : "limit=" + enc(c["q"].get<std::string>());
+    uint64_t total = 0;
+    json got = a.list(activity_parse_limit(q), total);
+    CHECK_EQ(static_cast<int64_t>(got.size()), static_cast<int64_t>(num(c, "count")));
+    CHECK(total == 600);
+  }
+  for (const char* q : {"limit=%C2%B2", "limit=1e3", "limit=0x10", "limit=--3", "limit=%207%20", "x=1", "limit=%", "limit=%4"})
+    CHECK_EQ(activity_parse_limit(q), ACTIVITY_DEFAULT_LIMIT);
+  CHECK_EQ(activity_parse_limit("limit=" + std::string(5000, '9')), ACTIVITY_DEFAULT_LIMIT);
+  CHECK_EQ(activity_parse_limit("limit=7&limit=9"), 7);
+  CHECK_EQ(activity_parse_limit("a=1&limit=%2B5"), 5);
+}
+
+TEST(activity_ring_pending_and_refused) {
+  Activity a;
+  // SECURITY: the waiting map is bounded (CWE-770); the oldest waiting command is recorded as forwarded.
+  for (size_t i = 0; i <= ACTIVITY_WAIT; i++) a.begin("w" + std::to_string(i), "run_inference", json::object());
+  uint64_t total = 0;
+  json l = a.list(10, total);
+  CHECK(total == 1 && st(l[0], "outcome") == "forwarded");
+  a.end("w0", true, "");  // already evicted: ignored
+  a.settle("w1");
+  a.end("w2", false, "deadline_exceeded");
+  a.refused("unverified", "unauthenticated\nforged");
+  l = a.list(10, total);
+  CHECK(total == 4);
+  CHECK(st(l[0], "command") == "unverified" && st(l[0], "outcome") == "refused");
+  CHECK(st(l[0], "code").find('\n') == std::string::npos);
+  CHECK(st(l[1], "outcome") == "failed" && st(l[1], "code") == "deadline_exceeded");
+  CHECK(st(l[2], "outcome") == "forwarded");
+  // The ring keeps the last ACTIVITY_CAP entries.
+  Activity r;
+  for (size_t i = 0; i < ACTIVITY_CAP + 20; i++) r.refused("x", "");
+  CHECK(r.list(500, total).size() == ACTIVITY_CAP && total == ACTIVITY_CAP + 20);
+}
+
+// NODE-SPEC 12 job log lines: the shared "job_log" vectors (which gateway request ids are kept, CWE-117/CWE-113),
+// ids and outcomes only (CWE-532), and a forged newline cannot start a fake line.
+TEST(job_log_vectors_and_lines) {
+  for (auto& c : vectors()["job_log"]["gateway_request_id"]) CHECK_EQ(gateway_request_id(c[0]), c[1].get<std::string>());
+  std::vector<std::string> lines = {
+      job_accepted_line("j1", {{"gateway_request_id", "req-0123456789abcdef"}, {"messages", "SECRET PROMPT"}}),
+      job_accepted_line("j2\nFAKE", {{"gateway_request_id", "bad id\n"}}),
+      job_ended_line("j1", {{"type", "completed"}, {"tokens", 3}}),
+      job_ended_line("j2", {{"type", "error"}, {"error", {{"code", "resource_exhausted\nX"}, {"message", "SECRET"}}}}),
+      job_ended_line("j3", {{"type", "error"}}),
+  };
+  std::vector<std::string> want = {
+      "job j1 accepted (gateway request req-0123456789abcdef)",
+      "job j2FAKE accepted (gateway request -)",
+      "job j1 ended: completed",
+      "job j2 ended: error resource_exhaustedX",
+      "job j3 ended: error unknown",
+  };
+  CHECK(lines == want);
+  for (auto& l : lines) CHECK(l.find("SECRET") == std::string::npos);
 }

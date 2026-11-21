@@ -1,0 +1,8 @@
+Internal ctest changing into directory: [REDACTED:hostname]/cppbuild610
+Test project [REDACTED:hostname]/cppbuild610
+    Start 1: p2pnode_tests
+1/1 Test #1: p2pnode_tests ....................   Passed   45.95 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  45.95 sec

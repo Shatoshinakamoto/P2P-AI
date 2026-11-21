@@ -28,7 +28,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
+from . import activity, crypto, embed, file_history, joblog, hardware, lifecycle, model_info, policy as pol, pull_quota, reach, sandbox, selftrain, selftrain_eval, toolhost, workspace
 from .config import HARD_MAX_MODELS, VERSION, parse_dial, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import AbortableStream, Http, HttpError
@@ -98,6 +98,8 @@ class Node:
         self._sandbox_up = False
         self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
+        # Activity list for the desktop app (activity.py, NODE-SPEC 9.1): metadata of the last commands, loopback only.
+        self.act = activity.Activity()
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
         # SECURITY: bounds concurrent model_info commands (NODE-SPEC 3.2 "Model metadata", CWE-770).
         self.model_info_slots = threading.BoundedSemaphore(model_info.MAX_RUNNING)
@@ -167,6 +169,8 @@ class Node:
     def post_event(self, job_id, event):
         # Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
         terminal = isinstance(event, dict) and event.get("type") in lifecycle.TERMINAL_EVENTS
+        if terminal:
+            joblog.ended(job_id, event)  # NODE-SPEC 12: ids and the outcome only
         try:
             self._send("/v1/node/events", {"job_id": job_id, "event": event}, terminal)
         except Exception as e:  # event delivery is best effort; terminal state is also visible via heartbeat
@@ -354,6 +358,8 @@ class Node:
         except crypto.EnvelopeError as e:
             log.warning("rejected envelope: %s", e.code)
             code = {"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}.get(e.code, "unauthenticated")
+            # SECURITY: an unverified envelope's payload is not trusted, so only "unverified" and the code are kept.
+            self.act.refused("unverified", code)
             self._result(str((env or {}).get("command_id", "")) if isinstance(env, dict) else "", False, code, e.code)
             return
         # SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default
@@ -361,6 +367,8 @@ class Node:
         # node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
+        # Every verified command is recorded once; _result ends it with its outcome (metadata only, CWE-200).
+        self.act.begin(str(cmd.get("command_id", "")), ctype, body)
         # ADR-032: the same gate for the master gateway's origin "master" and serve_master (opt-out).
         origin = body.get("origin")
         refused = (origin == "public_network" and not self.cfg["serve_public_network"]) or \
@@ -671,6 +679,8 @@ class Node:
         threading.Thread(target=work, name="cancel-run", daemon=True).start()
 
     def _result(self, command_id, ok, code=None, msg="", **extra):
+        # SECURITY: the activity list keeps only ok and the code, never msg or the result body (CWE-200).
+        self.act.end(command_id, ok, code)
         body = {"command_id": command_id, "ok": ok}
         if not ok:
             body["error"] = {"code": code, "message": msg}
@@ -747,6 +757,7 @@ class Node:
                     self.post_event(job_id, {"type": "error", "error": {"code": err, "message": "busy"}})
                     self._result(cid, False, err, "busy")
                     return
+                joblog.accepted(job_id, body)  # NODE-SPEC 12: ties this job to the gateway's request id
                 self.post_event(job_id, {"type": "queued"})
                 self.pool.submit(self.executor.run, job_id, name, body)
                 self._result(cid, True)
@@ -1110,10 +1121,38 @@ class Node:
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):
-                if self.path == "/healthz":
+                route, _, query = self.path.partition("?")
+                if route == "/healthz":
                     body = b'{"ok":true}'
-                elif self.path == "/status":
+                elif route == "/status":
                     body = json.dumps(node.status()).encode()
+                elif route == "/activity":
+                    # GET /activity?limit=N (NODE-SPEC 9.1). SECURITY: loopback only, read-only, metadata only; the
+                    # limit is a bounded integer (CWE-20, CWE-400).
+                    data, total = node.act.list(activity.parse_limit(query))
+                    body = json.dumps({"object": "list", "data": data, "total": total}).encode()
+                elif route == "/changes":
+                    # GET /changes[?workspace=<copy id>&limit=N] (NODE-SPEC 9.2, file_history.py). SECURITY: loopback
+                    # only, read-only, metadata only; the id must match the copy pattern before any file is opened
+                    # (CWE-22) and limit is a bounded integer (CWE-20, CWE-400).
+                    wm = node.workspaces
+                    ws = (urllib.parse.parse_qs(query, keep_blank_values=True).get("workspace") or [""])[0]
+                    if wm is None:
+                        body = json.dumps({"object": "list", "data": []}).encode()
+                    elif ws == "":
+                        body = json.dumps({"object": "list", "data": file_history.workspaces(wm.root)}).encode()
+                    else:
+                        try:
+                            data = file_history.changes(wm.root, ws, activity.parse_limit(query, file_history.LIST_DEFAULT))
+                        except (ValueError, OSError):
+                            err = b'{"error":"invalid workspace id or unreadable history"}'
+                            self.send_response(400)
+                            self.send_header("Content-Type", "application/json")
+                            self.send_header("Content-Length", str(len(err)))
+                            self.end_headers()
+                            self.wfile.write(err)
+                            return
+                        body = json.dumps({"object": "list", "workspace": ws, "data": data}).encode()
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -1123,6 +1162,14 @@ class Node:
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def _not_allowed(self):
+                # NODE-SPEC 9: the status server has no mutation endpoints; any other method answers 405.
+                self.send_response(405)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_POST = do_PUT = do_PATCH = do_DELETE = _not_allowed
 
             def log_message(self, *a):
                 pass
