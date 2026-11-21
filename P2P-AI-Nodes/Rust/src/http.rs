@@ -11,13 +11,28 @@ const MAX_RESPONSE: u64 = 64 << 20;
 /// reads, `crate::ollama::StatusBounds`): the backend is there but slow, which is not a reason to open the breaker.
 pub const READ_TIMEOUT: &str = "status read timeout";
 
-/// True when `e` is ureq's own "the answer did not arrive in time" error (ureq 2.12 `stream.rs`: a socket read past
-/// the deadline or the read timeout, normalised to `io::ErrorKind::TimedOut` "timed out reading response"). A refused
-/// or timed-out connect is `ConnectionFailed` and a failed lookup is `Dns`, so neither matches. Limitation: a name
-/// lookup that alone outlasts the whole bound is reported the same way by ureq (it checks the deadline before the
+/// True when `t` is a read that did not finish in time on a connected socket: ureq's `Io` kind whose cause is an
+/// `io::Error` of kind `TimedOut` or `WouldBlock`. On Linux and macOS ureq 2.12 (`stream.rs`) normalises the socket
+/// timeout to `TimedOut` "timed out reading response"; on Windows the socket reports WSAETIMEDOUT (10060), which Rust
+/// maps to `TimedOut` with the OS text, so the kind is checked, not the text (found by the PC run of PR 614). A
+/// refused or timed-out connect is `ConnectionFailed` and a failed lookup is `Dns`, so neither matches. Limitation: a
+/// name lookup that alone outlasts the whole bound is reported the same way by ureq (it checks the deadline before the
 /// connect), so it counts as a read time-out; the read still fails and the cached answer still expires (fail closed).
 fn is_read_timeout(t: &ureq::Transport) -> bool {
-    t.kind() == ureq::ErrorKind::Io && t.to_string().contains("timed out reading response")
+    if t.kind() != ureq::ErrorKind::Io {
+        return false;
+    }
+    let mut src: Option<&(dyn std::error::Error + 'static)> = std::error::Error::source(t);
+    while let Some(e) = src {
+        if let Some(io) = e.downcast_ref::<std::io::Error>() {
+            return matches!(
+                io.kind(),
+                std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock
+            );
+        }
+        src = e.source();
+    }
+    false
 }
 
 #[derive(Debug)]
@@ -210,7 +225,9 @@ impl Client {
             .read_to_end(&mut buf)
             .map_err(|e| {
                 // The headers came but the body did not finish in time: the same busy-backend case as above.
-                if self.read_timeout_keeps_breaker && e.kind() == std::io::ErrorKind::TimedOut {
+                if self.read_timeout_keeps_breaker
+                    && matches!(e.kind(), std::io::ErrorKind::TimedOut | std::io::ErrorKind::WouldBlock)
+                {
                     HttpErr::Other(READ_TIMEOUT.into())
                 } else {
                     HttpErr::Other(e.to_string())
