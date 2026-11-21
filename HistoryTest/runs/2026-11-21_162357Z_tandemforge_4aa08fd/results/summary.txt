@@ -1,0 +1,11 @@
+id: 2026-11-21_162357Z_tandemforge_4aa08fd
+verdict: pass
+verdict_reason: not recorded
+passed: 917
+failed: 0
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4aa08fd
+machine: cloud

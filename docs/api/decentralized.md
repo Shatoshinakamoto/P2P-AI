@@ -140,6 +140,10 @@ themselves and never trust the list. Guide: [decentralized-directory.md](../feat
 | `GET` | `/healthz` | none | `{ok: true}` |
 | `GET` | `/v1/adverts` | none | Every live advert as signed strings, with `ETag` (304 on `If-None-Match`) |
 | `POST` | `/v1/adverts` | the advert's own signature | Publish or refresh an advert. 409 for a replayed sequence number, 413 too large, 429 too many from one source, 507 full |
+| `POST` | `/v1/reach/register` | the gateway key's signature in the body | Rendezvous registration for a gateway behind NAT (needs `DIRECTORY_REACH_RENDEZVOUS=on` and TLS) |
+| `GET` | `/v1/reach/inbox` | Bearer poll token | Long poll for dial offers to that gateway |
+| `POST` | `/v1/reach/answer` | Bearer poll token | The gateway's signed punch answer to one of its own offers |
+| `POST` | `/v1/reach/connect` | none (answer signed by the gateway key) | A dialer asks for a gateway's punch answer. Same protocol as the Go gateway: [reach-rendezvous.md](../features/reach-rendezvous.md) |
 
 The advert and probe formats are shared by every language: [decentralized-protocol.md](../features/decentralized-protocol.md).
 

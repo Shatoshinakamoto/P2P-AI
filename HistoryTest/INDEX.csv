@@ -1161,6 +1161,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131711Z_licences_1194595,2026-11-17T13:17:11Z,licences,1194595,,cloud container,fail,,,,Licence review with the node-punch lockfile
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
 2026-11-17_131828Z_sharded_8bd0142,2026-11-17T13:18:28Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,fail,0,2,0,"S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe"
+2026-11-17_131853Z_load_119d06e,2026-11-17T13:18:53Z,load,119d06e,#586,user PC (Windows),invalid,,,,24 h soak on the Windows PC (mock backends): aborted after 14 h 43 min by a Windows Update restart
 2026-11-17_131926Z_licence-review_e04fd85,2026-11-17T13:19:26Z,licence-review,e04fd85,559,cloud container,fail,,,,PR 559: licence report after merging the punch requirements
 2026-11-17_131942Z_licence-review_e04fd85,2026-11-17T13:19:42Z,licence-review,e04fd85,559,cloud container,pass,,,,PR 559: licence_review unit tests after the merge fix
 2026-11-17_132313Z_sharded_8bd0142,2026-11-17T13:23:13Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,pass,,,,S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)
@@ -1223,3 +1224,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_151330Z_master_9ef70b0,2026-11-21T15:13:30Z,master,9ef70b0,604,cloud container,pass,1956,0,12,"ADR-032 phase 2: master opt-out switches on gateway, five nodes, setup and desktop"
 2026-11-21_154302Z_release_e5d8da1,2026-11-21T15:43:02Z,release,e5d8da1,603,cloud container,pass,,,,release.py + release_app.py unit tests: build caches in Docker volumes on Windows
 2026-11-21_161120Z_gateway_119c002,2026-11-21T16:11:20Z,gateway,119c002,604,cloud container,pass,5,0,0,Go gateway: client address behind trusted proxies (GATEWAY_TRUSTED_PROXIES)
+2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
+2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
+2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test
