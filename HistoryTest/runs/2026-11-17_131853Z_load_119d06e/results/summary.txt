@@ -1,0 +1,11 @@
+id: 2026-11-17_131853Z_load_119d06e
+verdict: invalid
+verdict_reason: aborted by an operating-system restart at 14 h 43 min; no load report was written
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 52981.0
+commit: 119d06e
+machine: pc

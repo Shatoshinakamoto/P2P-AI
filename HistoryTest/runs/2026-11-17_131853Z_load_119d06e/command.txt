@@ -1,0 +1,1 @@
+bash scripts/load-soak.sh --duration 86400 --concurrency 4 --rate 1.5 --window 1800 --sample 300 --out <run>/out -- --allow-status 429,503 --max-p95-ms 1500

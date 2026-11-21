@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b92903d58a027b530733865533950a921d61170a264e78b041d48606521833d",
+   "size": 2940
+  },
+  "artifacts/windows-boot-events.txt": {
+   "sha256": "bcde9ceebfef46715d7c5f3b55c77283ed0752f58d508f6e561f0f791468defa",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "6844635c125968cd453f47bc3c84729f50efcccc080b6b813f458e795810c998",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "ce70d67ca099e11e1e1d197e7d09c607ed14a4c7bcc5cd1d227ef83fbfa64bba",
+   "size": 125
+  },
+  "logs/load.log": {
+   "sha256": "b71d228c2c6cdaada23d1a8e0d009e5789cef1f5c901efd146e5a4d3626377b6",
+   "size": 68
+  },
+  "logs/run.txt": {
+   "sha256": "889e8cd3a6fd7de747b20834ffc1e02f3410e6549709f89cf3f51a1b281ea24b",
+   "size": 103
+  },
+  "logs/up.log": {
+   "sha256": "e7c072432af1e119b3999c7dbc5aee1fa842285a3085b68923f8ea1d8818ee7d",
+   "size": 12011
+  },
+  "results/stats.csv": {
+   "sha256": "4d09b2675e6b303d75c85553d83446f05863444b601f0e50feb68a3508fd90f2",
+   "size": 64822
+  },
+  "results/summary.txt": {
+   "sha256": "e072f6addd287df3375bfa59d30d39fc706e539e4188794db1ea274590c2516a",
+   "size": 312
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "#586",
+  "collected_utc": "2026-11-21T12:08:03Z",
+  "commit": "119d06e",
+  "count_unit": "",
+  "date_utc": "2026-11-17T13:18:53Z",
+  "dirty": false,
+  "duration_s": 52981.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-17_131853Z_load_119d06e",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "24 h soak on the Windows PC (mock backends): aborted after 14 h 43 min by a Windows Update restart",
+  "verdict": "invalid",
+  "verdict_reason": "aborted by an operating-system restart at 14 h 43 min; no load report was written"
+ },
+ "schema": 1
+}
