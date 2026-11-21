@@ -55,6 +55,8 @@
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
 #   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
+#   P2P_NODE_SERVE_MASTER         optional, 0 or 1 (default 1): run work from the P2P-AI master gateway
+#                                 (serve_master, ADR-032); 0 makes the node refuse origin "master"
 #   P2P_NODE_SELF_TRAINING        optional, "1" opts the node in to idle-time evaluation jobs (default 0;
 #                                 ADR-023, docs/features/network-self-training.md section 2.3f), with
 #   P2P_NODE_SELF_TRAINING_IDLE_AFTER_S             optional, 60-86400 (node default 600)
@@ -461,6 +463,13 @@ case "${P2P_NODE_SELF_TRAINING:-0}" in
     *) die "P2P_NODE_SELF_TRAINING must be 0 or 1" ;;
 esac
 
+# ADR-032: serve_master, strict 0/1 (CWE-20); default 1 (opt-out).
+case "${P2P_NODE_SERVE_MASTER:-1}" in
+    1) serve_master=true ;;
+    0) serve_master=false ;;
+    *) die "P2P_NODE_SERVE_MASTER must be 0 or 1" ;;
+esac
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -489,6 +498,7 @@ umask 077
     if [ -n "$compose_line" ]; then printf '%s\n' "$compose_line"; fi
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     if [ -n "$st_line" ]; then printf '%s\n' "$st_line"; fi
+    printf '  "serve_master": %s,\n' "$serve_master"
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'

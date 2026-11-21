@@ -1,0 +1,111 @@
+== options check
+41 options checked, 0 problem(s)
+== test_volunteer_options
+test_choice_drift (__main__.VolunteerOptions.test_choice_drift) ... ok
+test_default_not_a_choice (__main__.VolunteerOptions.test_default_not_a_choice) ... ok
+test_forgotten_setup_flag (__main__.VolunteerOptions.test_forgotten_setup_flag) ... ok
+test_markup_in_hint (__main__.VolunteerOptions.test_markup_in_hint) ... ok
+test_master_switch_warns_when_off (__main__.VolunteerOptions.test_master_switch_warns_when_off) ... ok
+test_new_setup_flag_must_be_listed (__main__.VolunteerOptions.test_new_setup_flag_must_be_listed) ... ok
+test_pattern_drift (__main__.VolunteerOptions.test_pattern_drift) ... ok
+test_preset_markup_in_label (__main__.VolunteerOptions.test_preset_markup_in_label) ... ok
+test_preset_only_on_text_with_pattern (__main__.VolunteerOptions.test_preset_only_on_text_with_pattern) ... ok
+test_preset_value_must_pass_pattern (__main__.VolunteerOptions.test_preset_value_must_pass_pattern) ... ok
+test_range_drift (__main__.VolunteerOptions.test_range_drift) ... ok
+test_real_file_passes (__main__.VolunteerOptions.test_real_file_passes) ... ok
+test_render_check_detects_stale_page (__main__.VolunteerOptions.test_render_check_detects_stale_page) ... ok
+test_render_marks_experimental_and_opens (__main__.VolunteerOptions.test_render_marks_experimental_and_opens) ... ok
+test_secret_default (__main__.VolunteerOptions.test_secret_default) ... ok
+test_tandemforge_template_is_four_servers (__main__.VolunteerOptions.test_tandemforge_template_is_four_servers) ... ok
+test_unknown_flag (__main__.VolunteerOptions.test_unknown_flag) ... ok
+test_unknown_profile (__main__.VolunteerOptions.test_unknown_profile) ... ok
+test_warning_must_be_plain_and_a_choice (__main__.VolunteerOptions.test_warning_must_be_plain_and_a_choice) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.037s
+
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+== test_volunteer_reach
+test_gateway_behind_nat (__main__.Reach.test_gateway_behind_nat) ... ok
+test_gateway_with_public_host_and_relay (__main__.Reach.test_gateway_with_public_host_and_relay) ... ok
+test_master_bad_value_refused (__main__.Reach.test_master_bad_value_refused) ... ok
+test_master_off_reaches_gateway_and_node_and_warns (__main__.Reach.test_master_off_reaches_gateway_and_node_and_warns) ... ok
+test_master_on_by_default (__main__.Reach.test_master_on_by_default) ... ok
+test_no_relay_no_overlay (__main__.Reach.test_no_relay_no_overlay) ... ok
+test_node_for_gateway_behind_nat (__main__.Reach.test_node_for_gateway_behind_nat) ... ok
+test_ordinary_node_has_no_relays (__main__.Reach.test_ordinary_node_has_no_relays) ... ok
+test_overlay_renders (__main__.Reach.test_overlay_renders) ... ok
+test_refusals (__main__.Reach.test_refusals) ... ok
+test_relay_without_rendezvous_is_empty (__main__.Reach.test_relay_without_rendezvous_is_empty) ... ok
+test_rendezvous_both_sides (__main__.Reach.test_rendezvous_both_sides) ... ok
+test_stun_servers_both_sides (__main__.Reach.test_stun_servers_both_sides) ... ok
+test_stun_servers_default_empty (__main__.Reach.test_stun_servers_default_empty) ... ok
+test_stun_servers_refused (__main__.Reach.test_stun_servers_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.787s
+
+OK
+== test_node_entrypoint
+test_go_node_gets_compose_socket (__main__.ComposeSocket.test_go_node_gets_compose_socket) ... ok
+test_off_by_default_and_refused_elsewhere (__main__.ComposeSocket.test_off_by_default_and_refused_elsewhere) ... ok
+test_ca_and_backup_pins (__main__.RustNodeTakesTheTlsBlock.test_ca_and_backup_pins) ... ok
+test_bad_values_exit_2_before_any_config_is_written (__main__.SelfTrainingSwitch.test_bad_values_exit_2_before_any_config_is_written) ... ok
+test_compose_passes_empty_sub_settings (__main__.SelfTrainingSwitch.test_compose_passes_empty_sub_settings) ... ok
+test_config_stays_valid_json_with_every_optional_line (__main__.SelfTrainingSwitch.test_config_stays_valid_json_with_every_optional_line) ... ok
+test_every_setting (__main__.SelfTrainingSwitch.test_every_setting) ... ok
+test_limits_are_accepted_and_agree_with_the_node (__main__.SelfTrainingSwitch.test_limits_are_accepted_and_agree_with_the_node) ... ok
+test_off_by_default_writes_no_block (__main__.SelfTrainingSwitch.test_off_by_default_writes_no_block) ... ok
+test_on_writes_eval_only_and_keeps_node_defaults (__main__.SelfTrainingSwitch.test_on_writes_eval_only_and_keeps_node_defaults) ... ok
+test_sub_setting_without_the_switch_is_refused (__main__.SelfTrainingSwitch.test_sub_setting_without_the_switch_is_refused) ... ok
+test_bad_value_refused (__main__.ServeMasterSwitch.test_bad_value_refused) ... ok
+test_default_and_values (__main__.ServeMasterSwitch.test_default_and_values) ... ok
+test_bad_lists_are_refused_before_any_config_is_written (__main__.TlsPins.test_bad_lists_are_refused_before_any_config_is_written) ... ok
+test_one_and_several_pins_are_written (__main__.TlsPins.test_one_and_several_pins_are_written) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.265s
+
+OK
+== gateway master + schema tests
+=== RUN   TestConfigSchemaMatchesConfig
+--- PASS: TestConfigSchemaMatchesConfig (0.00s)
+=== RUN   TestMasterSettings
+--- PASS: TestMasterSettings (0.00s)
+=== RUN   TestMasterMemberOnlyUsesServeMasterNodes
+--- PASS: TestMasterMemberOnlyUsesServeMasterNodes (0.06s)
+=== RUN   TestAttachedNodeServeMasterOptIn
+--- PASS: TestAttachedNodeServeMasterOptIn (0.01s)
+=== RUN   TestMasterCodeIsAStrangerForHostRunners
+--- PASS: TestMasterCodeIsAStrangerForHostRunners (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.114s
+== Go node master tests
+--- PASS: TestServeMasterDefaultOnAndStrict (0.00s)
+--- PASS: TestMasterOriginRefusedWhenOptedOut (0.03s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.045s
+== desktop core
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== desktop app unit
+# tests 19
+# pass 19
+# fail 0
+all quick checks passed

@@ -326,6 +326,9 @@ var configSchema = []configSetting{
 	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
 	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},
 	{"IP_RATE_RPS", "limits", "number", "20", fp(0.1), fp(100000), nil, "Requests per second per client IP (pre-auth)."},
+	// Client address behind a reverse proxy or tunnel (client_ip.go); the gateway checks the values again at start.
+	{"TRUSTED_PROXIES", "limits", "list", "", nil, nil, nil, "Reverse proxies or tunnels (IP or CIDR, at most 32) whose forwarded client address is believed for per-IP limits and logs. Empty: never."},
+	{"CLIENT_IP_HEADER", "limits", "enum", "x-forwarded-for", nil, nil, []string{"x-forwarded-for", "cf-connecting-ip", "x-real-ip"}, "Header a trusted proxy puts the client address in (cf-connecting-ip behind a Cloudflare Tunnel)."},
 	{"IP_RATE_BURST", "limits", "number", "40", fp(1), fp(100000), nil, "Burst per client IP."},
 	{"KEY_RATE_RPS", "limits", "number", "5", fp(0.1), fp(100000), nil, "Requests per second per API key."},
 	{"KEY_RATE_BURST", "limits", "number", "10", fp(1), fp(100000), nil, "Burst per API key."},
@@ -496,6 +499,11 @@ var configSchema = []configSetting{
 	{"FEDERATION_HUB_KEY_FILE", "federation", "string", "", nil, nil, nil, "Hub command signing key, created owner-only on first start."},
 	{"FEDERATION_HUB_PUBKEY_FILE", "federation", "string", "", nil, nil, nil, "Optional file that receives the hub public key for member operators."},
 	{"FEDERATION_OPEN", "federation", "bool", "false", nil, nil, nil, "Join an open hub without a token (public network offer). Work runs only on nodes that opted in (serve_public_network). No token file."},
+	// ADR-032 phase 2: sharing with the P2P-AI master gateway (opt-out, M1). The wizard only checks the value; the
+	// gateway validates it again at start (CWE-20).
+	{"MASTER", "federation", "enum", "on", nil, nil, []string{"on", "off"}, "Share with the P2P-AI master gateway. off: nothing is sent to the master, this gateway is not auto-discoverable and may need port forwarding or a relay when public STUN fails."},
+	{"MASTER_URL", "federation", "string", "", nil, nil, nil, "The master's https member address; empty uses the one built into the release (none yet: sharing stays dormant)."},
+	{"MASTER_HUB_KEYS", "federation", "list", "", nil, nil, nil, "The master's command public key (64 hex; two during a rotation); empty uses the built-in key."},
 	{"PUBLIC_OFFER", "federation", "bool", "false", nil, nil, nil, "Pick the open hub from discovery by latency and join it (needs FEDERATION=on, FEDERATION_OPEN=true, PUBLIC_OFFER_DIRECTORIES; no fixed hub URL or keys)."},
 	{"PUBLIC_OFFER_DIRECTORIES", "federation", "list", "", nil, nil, nil, "Directory URLs (https only, 1-8) searched for open hubs, comma-separated."},
 	{"PUBLIC_OFFER_DENYLIST", "federation", "list", "", nil, nil, nil, "Gateway ids never joined, comma-separated."},

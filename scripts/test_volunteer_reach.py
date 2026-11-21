@@ -13,6 +13,8 @@ programs (no Docker daemon, no network) and --no-start, and check what it writes
   * refusals: --relay without --serve-nodes or for a remote gateway, http or relay-name relays, a relay name
     without --gateway-relays, relays with an ordinary gateway URL, more than 4 relays, --gateway-on-lan with a
     relay name;
+  * ADR-032 phase 1: --stun-servers (any role) lands in P2P_REACH_STUN_SERVERS, empty by default; bad entries
+    (scheme, path, port out of range, more than 4, shell characters) are refused;
   * the overlay renders with `docker compose config` when the real Compose CLI is installed (no daemon needed).
 Trust boundaries exercised: operator options (CWE-20, CWE-918, CWE-319).
 Security: the stub prints a fixed fake id; no key is ever made here. The token file holds a random test value.
@@ -159,6 +161,45 @@ class Reach(unittest.TestCase):
         self.ok(self.run_setup(*self.node_args("https://gw.example.org:8090")))
         self.assertEqual(self.settings()["P2P_RELAY_REACH_RELAYS"], "")
 
+    # ---- STUN servers (ADR-032 phase 1) ------------------------------------------------------------
+    TF_STUN = "stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
+
+    def test_stun_servers_both_sides(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--relay", "https://relay.example.org", "--stun-servers", self.TF_STUN))
+        self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], self.TF_STUN)
+        self.ok(self.run_setup("--force", *self.node_args(), "--gateway-relays", "https://relay.example.org",
+                               "--stun-servers", "203.0.113.7:3478"))
+        self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], "203.0.113.7:3478")
+
+    def test_stun_servers_default_empty(self) -> None:
+        # SECURITY: no STUN server is asked unless the person names one (CWE-359, ADR-026 Q2).
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
+        self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], "")
+
+    def test_stun_servers_refused(self) -> None:
+        for bad in ("stun:stun.l.google.com:19302", "stun.example.org", "stun.example.org:0", "stun.example.org:70000",
+                    "stun.example.org:3478/x", "a.example.org:1;id", "-x.example.org:1", "a.example.org:1, b.example.org:2",
+                    ",".join(f"s{i}.example.org:3478" for i in range(5))):
+            self.refused(2, "--role", "gateway", "--public-host", "gw.example.org", "--stun-servers", bad)
+
+    # ---- master gateway sharing (ADR-032 phase 2) -------------------------------------------------
+    def test_master_on_by_default(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
+        s = self.settings()
+        self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("on", "1"))
+
+    def test_master_off_reaches_gateway_and_node_and_warns(self) -> None:
+        r = self.run_setup(*self.node_args("https://gw.example.org:8090"), "--master", "off")
+        self.ok(r)
+        s = self.settings()
+        self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("off", "0"))
+        # The person is told what opting out costs (Pheonix, 2026-11-18).
+        self.assertIn("not auto-discoverable", r.stdout)
+        self.assertIn("port forwarding", r.stdout)
+
+    def test_master_bad_value_refused(self) -> None:
+        self.refused(2, "--role", "gateway", "--public-host", "gw.example.org", "--master", "maybe")
+
     # ---- refusals -------------------------------------------------------------------------------
     def refused(self, code: int, *args: str) -> None:
         r = self.run_setup(*args)
@@ -208,6 +249,10 @@ class Reach(unittest.TestCase):
         self.assertEqual(agent["command"][agent["command"].index("--forward") + 1], "8090=gateway:8090")
         # Phase 3b: no rendezvous set renders as an empty --rendezvous value, which the agent reads as none.
         self.assertEqual(agent["command"][agent["command"].index("--rendezvous") + 1], "")
+        # ADR-032 phase 2: master sharing defaults to on for the gateway (dormant until a master address ships).
+        self.assertEqual(cfg["services"]["gateway"]["environment"]["GATEWAY_MASTER"], "on")
+        # ADR-032 phase 1: no STUN list renders as an empty --stun value, which the agent reads as none.
+        self.assertEqual(agent["command"][agent["command"].index("--stun") + 1], "")
         self.assertTrue(cfg["networks"]["reach_internal"]["internal"])
         self.assertEqual(cfg["volumes"]["reach_key"]["name"], "p2p-reach-key-0a0b0c0d")
 

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "267def12bf1d73cab34b0e38a61f429520fdb030e9b405636ca7014ce2401902",
+   "size": 1697
+  },
+  "artifacts/connectivity-light.png": {
+   "sha256": "1bf201ffe87f324d0aa1201d9f570a937d55dcab680a102c955887426234495d",
+   "size": 255891
+  },
+  "artifacts/setup-stun-template-light.png": {
+   "sha256": "9a2758103ddc46c6746f0f55655c5ca34f4dfa6bfbbbd440044df508b5be44ac",
+   "size": 395684
+  },
+  "command.txt": {
+   "sha256": "77654cf23ae6d4900e88a5b5d090023340de14c4958507249c33d26a2d840e57",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "6ae1ee0eae3f618e1a0513181583d2499117c498740dc51eda0f0def58cd637b",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "9f01c99fa6a3d2a436d151a9c90143f478651a80085c4f9f9303c74ccbadec2d",
+   "size": 8638
+  },
+  "results/summary.txt": {
+   "sha256": "3937654edb907a8d465fabb61ac6202202690c6eaccf3c129944beec8825a8a8",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "stun",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e2b05f69a72ac8a03d1c67c899f624cd510c1e0e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-21T12:15:00Z",
+  "dirty": false,
+  "duration_s": 48.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_121500Z_stun_e2b05f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-032 phase 1: setup STUN servers and Use TandemForge template",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

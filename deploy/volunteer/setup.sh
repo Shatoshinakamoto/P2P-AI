@@ -82,11 +82,13 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
 readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
+# STUN servers (ADR-032 phase 1): 1-4 host:port entries, comma separated; a host is a DNS name or IPv4 address.
+readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous=""
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on"
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
@@ -174,6 +176,15 @@ Remote gateway (role node, instead of the own gateway):
   --gateway-relays LIST  the relays of a gateway behind NAT, 1-4 https URLs separated by commas; needed when
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
   --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
+Connectivity (any role):
+  --master on|off      share this computer with the P2P-AI master gateway (default on, ADR-032). on: this gateway
+                       registers with the master and its nodes may run master work (serve_master). off: nothing is
+                       sent to the master, this computer is not auto-discoverable through it, and when public STUN
+                       servers do not work for your network you need port forwarding or a relay.
+  --stun-servers LIST  1-4 STUN servers host:port, comma separated, that the connectivity agent and the NAT check
+                       ask for this computer's public address, beside the relays (ADR-032). Their operators see
+                       that address. The desktop app's "Use TandemForge template" fills in TandemForge's servers:
+                       stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478
 Other:
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
@@ -224,6 +235,8 @@ while [ $# -gt 0 ]; do
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
         --rendezvous) need "$@"; rendezvous="$2"; shift 2 ;;
         --gateway-rendezvous) need "$@"; gateway_rendezvous="$2"; shift 2 ;;
+        --stun-servers) need "$@"; stun_servers="$2"; shift 2 ;;
+        --master) need "$@"; master="$2"; shift 2 ;;
         --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
         --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
@@ -282,6 +295,9 @@ if [ "$role" = gateway ]; then
 fi
 case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-data-debian12, dev-systems-debian12, dev-web-debian12, desktop-commander-debian12, dev-all-debian12 or off" ;; esac
 case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
+# SECURITY: allow-listed switch (CWE-20); "off" is honoured end to end: the gateway never contacts the master and the
+# node refuses origin "master" (ADR-032, NIST CM-7).
+case "$master" in on|off) ;; *) die 2 "--master: on or off" ;; esac
 # SECURITY: the browser exists only inside the web runner, behind the egress proxy (fail closed).
 [ "$browser" = 1 ] && [ "$web" = off ] && die 1 "--browser needs --web docs or --web open"
 case "$gpu" in auto|nvidia|amd|none) ;; *) die 2 "--gpu: auto, nvidia, amd or none" ;; esac
@@ -330,6 +346,16 @@ fi
 if [ -n "$gateway_rendezvous" ]; then
     [ -n "$gateway_relays" ] || die 1 "--gateway-rendezvous needs --gateway-relays"
     check_https_list --gateway-rendezvous "$gateway_rendezvous"
+fi
+# SECURITY: STUN servers are host:port only (allow-list, CWE-20, CWE-88): no scheme, user info or path; at most 4,
+# the agents' own limit. A STUN answer only ever becomes this computer's own address candidate. Asking a server
+# shows it this computer's public address, so the list is empty unless the person fills it (CWE-359, ADR-026 Q2).
+if [ -n "$stun_servers" ]; then
+    match "$stun_servers" "$stun_list_re" || die 2 "--stun-servers: 1 to 4 host:port entries separated by commas"
+    for stun_e in ${stun_servers//,/ }; do
+        stun_p="${stun_e##*:}"
+        [ "$stun_p" -ge 1 ] && [ "$stun_p" -le 65535 ] || die 2 "--stun-servers: port of $stun_e must be 1-65535"
+    done
 fi
 if [ -n "$relay" ]; then
     [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
@@ -951,6 +977,10 @@ P2P_NODE_TLS_CA_FILE=$node_ca
 P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_OLLAMA_URL=$ollama_url
 P2P_NODE_MODELS=$models
+# Sharing with the P2P-AI master gateway (setup.sh --master, ADR-032): the gateway's GATEWAY_MASTER and the node's
+# serve_master. Off = nothing sent to the master, not auto-discoverable, may need port forwarding or a relay.
+P2P_MASTER=$master
+P2P_MASTER_NODE=$( [ "$master" = on ] && echo 1 || echo 0 )
 # Hardware profile $hardware (setup.sh --hardware): bundled Ollama settings, or the context per task through ollama-guard.
 P2P_HARDWARE_PROFILE=$hardware
 P2P_OLLAMA_CONTEXT_LENGTH=$( [ "$ollama" = bundled ] && printf '%s' "$prof_ctx" )
@@ -972,6 +1002,9 @@ WEBSITE_ADMIN_EMAIL=$website_email
 $gw_tools
 $relay_lines
 $reach_lines
+# STUN servers (setup.sh --stun-servers, ADR-032 phase 1): asked by the connectivity agent and the desktop app's NAT
+# check beside the relays; their operators see this computer's public address. Empty = relays only.
+P2P_REACH_STUN_SERVERS=$stun_servers
 $broker_lines
 $windows_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
@@ -1010,6 +1043,11 @@ if [ "$mode" = local ]; then
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
 fi
 
+if [ "$master" = off ]; then
+    echo "setup: NOTE: master gateway sharing is OFF (--master off). This computer is not auto-discoverable through the"
+    echo "setup:   P2P-AI master gateway and gets no P2P-AI-Stuns list. If public STUN servers do not work on your network,"
+    echo "setup:   other computers can reach it only with port forwarding or a relay (--relay)."
+fi
 echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 [ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
 

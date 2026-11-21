@@ -31,7 +31,10 @@ services:
               "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090",
               # Phase 3b: rendezvous services as a fallback for the punch signaling (setup.sh --rendezvous); an empty
               # value means none. TLS to them is verified like the relay's (CWE-295).
-              "--rendezvous", "${P2P_REACH_RENDEZVOUS:-}"]
+              "--rendezvous", "${P2P_REACH_RENDEZVOUS:-}",
+              # ADR-032 phase 1: extra STUN servers (setup.sh --stun-servers, 0-4 host:port), asked beside the relay
+              # for this gateway's public address; empty means the relay only. Their operators see that address.
+              "--stun", "${P2P_REACH_STUN_SERVERS:-}"]
     volumes:
       - reach_key:/key:ro
     networks: [reach_internal, reach_out]

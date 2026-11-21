@@ -18,7 +18,7 @@ DEFAULTS = {
     # Project copies (workspace.py): off unless workspace_root is set; workspace_max_bytes caps all copies together.
     "workspace_root": "", "workspace_max_bytes": 2 << 30, "ollama_url": "http://127.0.0.1:11434",
     "ollama_allow_remote": False, "mode": "PUBLIC",
-    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "serve_public_network": False, "max_context_tokens": 8192,
+    "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "serve_public_network": False, "serve_master": True, "max_context_tokens": 8192,
     "discovery": "off", "discovery_directories": [], "discovery_denylist": [], "discovery_allow_regions": [], "discovery_require_terms": False, "discovery_probes": 5,
     "max_gpu_util_pct": 95.0, "max_cpu_util_pct": 95.0, "max_temp_c": 85.0, "max_ram_util_pct": 95.0,
     "heartbeat_interval_s": 5.0,
@@ -106,6 +106,9 @@ def validate(cfg):
     # SECURITY: strict type check so a string such as "false" cannot turn public-network serving on (CWE-20).
     if not isinstance(cfg["serve_public_network"], bool):
         raise ConfigError("serve_public_network must be true or false")
+    # ADR-032 M5: work from the P2P-AI master gateway (origin "master"); default true (opt-out), strict boolean.
+    if not isinstance(cfg["serve_master"], bool):
+        raise ConfigError("serve_master must be true or false")
     from . import discovery  # lazy: only the discovery keys are checked here
     try:
         discovery.validate_config(cfg)

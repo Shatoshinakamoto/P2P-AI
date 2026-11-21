@@ -509,7 +509,7 @@ func (h *fedHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sendErr(w, r, newErr(500, "internal error", "internal"))
 		}
 	}()
-	ip := clientIP(r)
+	ip := h.g.clientIP(r)
 	if l := h.g.fails.LockedFor(ip); l > 0 {
 		e := newErr(429, "too many failed authentication attempts", "locked_out")
 		e.retry = l

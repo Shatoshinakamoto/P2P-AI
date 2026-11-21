@@ -48,6 +48,7 @@ test("register and capabilities", () => env(async (gw, ol, n) => {
   assert.ok(gw.authOk); assert.equal(gw.capabilities.peer_id, n.ident.peerId);
   assert.equal(gw.capabilities.max_loaded_models, 2);
   assert.equal(gw.capabilities.serve_public_network, false);
+  assert.equal(gw.capabilities.serve_master, true); // ADR-032: master work is opt-out
   assert.deepEqual(gw.capabilities.recommended_models, ["llama3.1:8b", "llama3.2:3b"]);
   assert.equal(gw.heartbeats.length, 1);
 }));
@@ -241,6 +242,20 @@ test("public-network origin is refused unless the node opted in", () => env(asyn
   await n.cycle();
   assert.ok(await waitFor(() => (gw.events.jpn3 ?? []).some((e) => e.type === "completed")));
   assert.equal(gw.results.pn4.ok, true);
+}));
+
+test("master origin is refused when the node opted out (ADR-032)", () => env(async (gw, ol, n) => {
+  await n.cycle(); ol.loaded.add("llama3.2:1b");
+  gw.send(cmd("m1", "run_inference", { job_id: "jm1", model_digest: D1, prompt: "a b", origin: "master" }));
+  await n.cycle();
+  assert.ok(await waitFor(() => (gw.events.jm1 ?? []).some((e) => e.type === "completed")));
+  n.cfg.serve_master = false;
+  n.cfg.serve_public_network = true; // a public opt-in is not a master opt-in
+  gw.send(cmd("m2", "run_inference", { job_id: "jm2", model_digest: D1, prompt: "a b", origin: "master" }));
+  await n.cycle();
+  assert.equal(gw.results.m2.ok, false);
+  assert.equal(gw.results.m2.error.message, "origin_denied");
+  assert.ok(await waitFor(() => (gw.events.jm2 ?? []).some((e) => e.type === "error")));
 }));
 
 test("inference policy and decompression bomb", () => env(async (gw, ol, n) => {

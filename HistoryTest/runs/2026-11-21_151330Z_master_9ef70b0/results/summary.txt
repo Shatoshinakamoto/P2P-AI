@@ -1,0 +1,11 @@
+id: 2026-11-21_151330Z_master_9ef70b0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1956
+failed: 0
+skipped: 12
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.0
+commit: 9ef70b0be5de9ba855e179268cfe642d768132b6
+machine: cloud

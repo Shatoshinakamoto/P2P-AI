@@ -42,6 +42,7 @@ def test_register_and_capabilities(env):
     assert gw.auth_ok and gw.capabilities["peer_id"] == n.ident.peer_id
     assert gw.capabilities["max_loaded_models"] == 2 and gw.capabilities["recommended_models"] == ["llama3.1:8b", "llama3.2:3b"]
     assert gw.capabilities["serve_public_network"] is False  # default: the node did not opt in
+    assert gw.capabilities["serve_master"] is True  # ADR-032: master work is opt-out
     assert len(gw.heartbeats) == 1
 
 
@@ -270,6 +271,33 @@ def test_public_network_origin_refused_unless_opted_in(env):
     gw.send(cmd("pn4", "health_check", origin="public_network"))  # no user data: allowed
     n.cycle()
     assert gw.results["pn4"]["ok"] is True
+
+
+def test_master_origin_refused_when_opted_out(env):
+    """ADR-032 phase 2: serve_master (default true) gates origin "master"; public opt-in is separate."""
+    gw, ol, n = env
+    n.cycle()
+    ol.loaded.add("llama3.2:1b")
+    gw.send(cmd("m1", "run_inference", job_id="jm1", model_digest=D1, prompt="a b", origin="master"))
+    n.cycle()
+    assert wait_for(lambda: any(e["type"] == "completed" for e in gw.events.get("jm1", [])))
+    n.cfg["serve_master"] = False
+    n.cfg["serve_public_network"] = True  # a public opt-in is not a master opt-in
+    gw.send(cmd("m2", "run_inference", job_id="jm2", model_digest=D1, prompt="a b", origin="master"))
+    n.cycle()
+    assert gw.results["m2"]["ok"] is False and gw.results["m2"]["error"]["message"] == "origin_denied"
+    assert wait_for(lambda: any(e["type"] == "error" for e in gw.events.get("jm2", [])))
+    gw.send(cmd("m3", "health_check", origin="master"))  # no user data: allowed
+    n.cycle()
+    assert gw.results["m3"]["ok"] is True
+
+
+def test_serve_master_config_is_strict():
+    base = {"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "g", "gateway_public_key_hex": "ab" * 32}
+    assert config.parse(json.dumps(base))["serve_master"] is True
+    assert config.parse(json.dumps({**base, "serve_master": False}))["serve_master"] is False
+    with pytest.raises(config.ConfigError):
+        config.parse(json.dumps({**base, "serve_master": "false"}))
 
 
 def test_serve_public_network_config_is_strict():

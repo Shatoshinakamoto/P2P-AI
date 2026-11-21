@@ -22,6 +22,8 @@ export interface Config {
   /** Disk the installed models may use when allow_pull downloads one, in GB (NODE-SPEC 4.1). 0 = no quota: every pull is refused. */
   max_model_disk_gb: number;
   auto_load: boolean; serve_public_network: boolean;
+  /** ADR-032 M5: run work from the P2P-AI master gateway (origin "master"); default true (opt-out). */
+  serve_master: boolean;
   discovery: string; discovery_directories: string[]; discovery_denylist: string[]; discovery_allow_regions: string[]; discovery_require_terms: boolean; discovery_probes: number; max_context_tokens: number; max_gpu_util_pct: number;
   max_cpu_util_pct: number; max_temp_c: number; max_ram_util_pct: number; heartbeat_interval_s: number; rate_limit_per_min: number;
   max_concurrent_jobs: number; compress_min_bytes: number; compress_results: boolean;
@@ -38,7 +40,7 @@ export class ConfigError extends Error {}
 export function defaults(): Config {
   return {
     node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "", platform_file: "", sandbox_socket: "",
-    ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, max_model_disk_gb: 0, auto_load: false, serve_public_network: false,
+    ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, max_model_disk_gb: 0, auto_load: false, serve_public_network: false, serve_master: true,
     discovery: "off", discovery_directories: [], discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 5,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, max_ram_util_pct: 95, heartbeat_interval_s: 5,
     rate_limit_per_min: 60, max_concurrent_jobs: 2, compress_min_bytes: 1024, compress_results: true,
@@ -103,6 +105,8 @@ export function parse(text: string): Config {
   if (typeof cfg.auto_load !== "boolean") throw new ConfigError("auto_load must be true or false");
   // SECURITY: strict type check so a string such as "true" cannot turn public-network serving on (CWE-20).
   if (typeof cfg.serve_public_network !== "boolean") throw new ConfigError("serve_public_network must be true or false");
+  // SECURITY: the same strict check for the master opt-out (ADR-032, CWE-20).
+  if (typeof cfg.serve_master !== "boolean") throw new ConfigError("serve_master must be true or false");
   const dErr = validateDiscoveryConfig(cfg); // SECURITY: strict discovery keys, 
   if (dErr) throw new ConfigError(dErr);
   // SECURITY: a malformed pin or backup pin is a config error, never silently "no pin" (CWE-295).

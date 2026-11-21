@@ -39,6 +39,24 @@ pub struct Choice {
     pub hint: Option<String>,
 }
 
+/// A button that fills a text option with a fixed value (ADR-032 phase 1), e.g. "Use TandemForge template" for the
+/// STUN servers. The value must pass the option's own pattern, so a preset can never set what setup.sh would refuse.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Preset {
+    pub label: String,
+    pub value: String,
+    #[serde(default)]
+    pub hint: Option<String>,
+}
+
+/// A warning the app shows while an option has the value `is` (ADR-032 phase 2), e.g. what opting out of the master
+/// gateway costs. Plain text, rendered as React text.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Warn {
+    pub is: Value,
+    pub text: String,
+}
+
 /// The inclusive bounds of a `number` option.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct Range {
@@ -102,6 +120,12 @@ pub struct OptionDef {
     /// Compose overlay files this choice adds (read back from `.env`'s COMPOSE_FILE by [`crate::current`]).
     #[serde(default)]
     pub overlays: Vec<String>,
+    /// Fixed values the app offers as buttons beside a text field (at most 4).
+    #[serde(default)]
+    pub presets: Vec<Preset>,
+    /// Warnings shown while the option has a given value.
+    #[serde(default)]
+    pub warns: Vec<Warn>,
 }
 
 impl OptionDef {
@@ -259,6 +283,33 @@ impl Catalog {
             };
             if !ok {
                 return bad(format!("default of option {}", o.id));
+            }
+            // SECURITY: a preset is only offered on a text option with a pattern, and its value must pass that
+            // pattern (CWE-20, CWE-88); labels and hints are short plain text, rendered as React text (CWE-79).
+            if !o.presets.is_empty()
+                && (o.kind != Kind::Text || o.pattern.is_none() || o.presets.len() > 4)
+            {
+                return bad(format!("presets of option {}", o.id));
+            }
+            // SECURITY: a warning names a value the option can really take and is short plain text (CWE-20, CWE-79).
+            for w in &o.warns {
+                let plain = !w.text.is_empty()
+                    && w.text.len() <= 300
+                    && !w.text.contains(['<', '>', '&', '`']);
+                if !plain || !cat.value_ok(o, &w.is, false) {
+                    return bad(format!("a warning of option {}", o.id));
+                }
+            }
+            for p in &o.presets {
+                let plain = |t: &str, max: usize| {
+                    !t.is_empty() && t.len() <= max && !t.contains(['<', '>', '&', '`'])
+                };
+                if !plain(&p.label, 60)
+                    || !p.hint.as_deref().is_none_or(|h| plain(h, 300))
+                    || !cat.value_ok(o, &Value::String(p.value.clone()), false)
+                {
+                    return bad(format!("a preset of option {}", o.id));
+                }
             }
         }
         Ok(cat)

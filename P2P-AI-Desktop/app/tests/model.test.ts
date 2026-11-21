@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, selectAllIds, toRequest, usageText } from "../src/model.ts";
+import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, usageText, warningsFor } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -104,4 +104,27 @@ test("Select all ticks the Windows VM and its four toolkits, and nothing in grou
   assert.equal(req.values["windows-python"], true);
   // The VM "opens" something, so it still needs its confirmation before Set up.
   assert.ok(needsConfirmation(list, values, new Set()).some((o) => o.id === "windows"));
+});
+
+test("ADR-032: the STUN servers option offers the TandemForge template, and only valid presets", () => {
+  const o = opt("stun-servers");
+  const p = presetsOf(list, o);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].label, "Use TandemForge template");
+  assert.equal(p[0].value.split(",").length, 4);
+  assert.deepEqual(toRequest(list, "both", { "stun-servers": p[0].value }, new Set(["stun-servers"]), false).values, { "stun-servers": p[0].value });
+  // SECURITY: a preset that breaks the pattern or reads as an option is never offered (CWE-20, CWE-88).
+  const bad = { ...o, presets: [{ label: "x", value: "--force" }, { label: "y", value: "stun:a.example.org:1" }] };
+  assert.deepEqual(presetsOf(list, bad), []);
+  assert.deepEqual(presetsOf(list, { ...opt("browser"), presets: [{ label: "On", value: "1" }] }), []);
+});
+
+test("ADR-032: the master switch is on by default and warns only when off", () => {
+  const o = opt("master");
+  assert.equal(o.default, "on");
+  assert.deepEqual(warningsFor(o, "on"), []);
+  const w = warningsFor(o, "off");
+  assert.equal(w.length, 1);
+  assert.match(w[0], /port forwarding/);
+  assert.deepEqual(toRequest(list, "node", { master: "off" }, new Set(), false).values, { master: "off" });
 });
