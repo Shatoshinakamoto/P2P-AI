@@ -1,3 +1,11 @@
+## 2026-11-21 — Activity list in the Python, TypeScript, Rust and C++ nodes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-117, CWE-400, CWE-770, CWE-345 addressed by design
+- **Severity:** n/a (new loopback-only, read-only endpoint)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/activity.py`, `TypeScript/src/activity.ts`, `Rust/src/activity.rs`, `CPP/src/activity.cpp` and each node's status server
+- **What changed:** each node records the commands it gets in a bounded ring and serves them on `GET /activity` on the loopback status server. Entries keep an allow-listed set of metadata (command type, workspace id, tool name and its `path` argument, model name, outcome, error code, time, ms) and never prompts, file contents, keys or other arguments. Every string has control and format characters removed and is cut by code points. Envelopes that fail verification are recorded only as `unverified` with the wire code, and never take a waiting slot. Writes to the status server answer 405.
+- **Why it is secure now:** least data (NIST AC-6, SI-12; CWE-200, CWE-532), log-injection safe output (CWE-117, ASVS V7.3), bounded memory (CWE-400, CWE-770), untrusted fields from unverified envelopes not stored (CWE-345). The status server stays loopback only (start refuses a non-loopback address). The same shared vectors drive all five languages, so no node keeps more than the others.
+- **Verification:** Python [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md), TypeScript [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md), Rust [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md), C++ [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md), Go [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags

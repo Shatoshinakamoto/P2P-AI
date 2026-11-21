@@ -1218,3 +1218,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_011537Z_installers_14b630b,2026-11-18T01:15:37Z,installers,14b630b,,user PC (Windows),pass,2,,,v0.1.0 release build and sign of desktop app and IDE (upload pending tag push)
 2026-11-18_011600Z_node-python_14b630b,2026-11-18T01:16:00Z,node-python,14b630b,claude/project-thread-jm1j5r,cloud container,pass,,,,Node Python tests after the Windows fixes
 2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE
+2026-11-21_163623Z_node-python_bbc3b5c,2026-11-21T16:36:23Z,node-python,bbc3b5c,,cloud container,pass,,,,Python node full suite with /activity
+2026-11-21_163931Z_node-go_bbc3b5c,2026-11-21T16:39:31Z,node-go,bbc3b5c,,cloud container,pass,1,0,0,Go node package incl. activity vectors
+2026-11-21_164016Z_node-ts_bbc3b5c,2026-11-21T16:40:16Z,node-ts,bbc3b5c,,cloud container,pass,333,0,0,TypeScript node full suite with /activity
+2026-11-21_164031Z_node-rust_bbc3b5c,2026-11-21T16:40:31Z,node-rust,bbc3b5c,,cloud container,pass,,,,Rust node full suite with /activity
+2026-11-21_164051Z_node-cpp_bbc3b5c,2026-11-21T16:40:51Z,node-cpp,bbc3b5c,,cloud container,pass,,,,C++ node full suite with /activity

@@ -7710,7 +7710,7 @@ Every node (Python, Go, Rust, TypeScript, C++) can serve a small read-only statu
 |---|---|---|---|
 | `GET` | `/healthz` | none (loopback only) | `{"ok": true}` |
 | `GET` | `/status` | none (loopback only) | `peer_id`, `mode`, `registered`, `version`, loaded models, hardware (`cpu_cores`, `ram_gb`, `gpus`), counters, active jobs |
-| `GET` | `/activity?limit=N` | none (loopback only) | Go node, added 2026-11-17: the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Other nodes answer 404 until they add it. NODE-SPEC 9.1 |
+| `GET` | `/activity?limit=N` | none (loopback only) | All five nodes (Go 2026-11-17; Python, TypeScript, Rust and C++ 2026-11-21): the last commands from the gateway, newest first, metadata only (type, workspace tool and path, model name, outcome, error code, ms). N is 1 to 500, default 100. Older node builds answer 404. Writes answer 405. NODE-SPEC 9.1 |
 
 **Security:** no route changes anything, and the answer never holds a key, token or config file content (CWE-200).
 Loopback only (NIST SC-7).
@@ -13900,7 +13900,7 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
 * **Activity**: every command the gateway sent the node, newest first: when, the command, the workspace file or model
   it touched, how it ended (ok, refused, failed, handed to a runner, with the error code) and how long it took.
   **Show only refused and failed** narrows it. The node keeps the last 500 and never their contents (NODE-SPEC 9.1).
-  A node image older than 2026-11-17 has no list: the page says to update the node. On a gateway-only computer the
+  A node build without the list (Go before 2026-11-17, the other four languages before 2026-11-21) answers 404: the page says to update the node. On a gateway-only computer the
   page reads nothing and points to Live jobs and the Audit log.
 * **Files and history** (Node and Both, added 2026-11-17): the project copies this computer's node holds, newest
   change first, and for the chosen copy a timeline grouped by day: files added, changed (size before and after),
@@ -36736,6 +36736,9 @@ Third-party commands it calls (no flags from users reach them):
   Every call gets `-c core.hooksPath=<null device>` (hooks never run), `-c protocol.allow=never` plus
   https/file only, and with `use_gh_credentials` the credential helper `gh auth git-credential`.
   `clean -ffdx` deletes untracked and ignored files **in the checker's own worktree only**.
+  When a `.gitattributes` file differs from the commit checked before, the reused worktree also runs
+  `diff --quiet <prev> <sha> -- .gitattributes`, `rm -r -q --cached .` and `reset -q --hard <sha>`, so it gets the same
+  bytes as a fresh clone (Git does not rewrite unchanged files when only the attributes change).
 - `schtasks` (printed only, [docs](https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-create)):
   `/Create /TN /SC MINUTE /MO /RL LIMITED /IT /F /TR`, `/Delete /TN /F`. Do not add `/RL HIGHEST` or `/RU SYSTEM`.
 
@@ -50564,8 +50567,15 @@ left out. **Metadata only:** never a prompt, an answer, file contents, a key, a 
 (CWE-200, CWE-532). Every string is cut (command 40, tool 64, workspace 80, model 120, path 256 characters) and has
 control and format characters removed (CWE-117). The list is a ring of at most 500 entries, and at most 256 commands
 wait for a result; when more arrive the oldest waiting one is recorded as `forwarded` (CWE-400). Methods other than
-GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go. Python, Rust,
-TypeScript and C++ follow with conformance vectors.
+GET answer 405. A node without the list answers 404, and clients must accept that. Implemented: Go (2026-11-17),
+Python, TypeScript, Rust and C++ (2026-11-21).
+
+Conformance vectors (`vectors.json` key `activity`): `text` (cleaning and cutting by code points), `outcome` (ok and
+code to outcome and kept code), `begin` (which fields an entry keeps per command type; never contents or other
+arguments) and `limit`. The limit is read from the first `limit` query parameter after URL decoding and must be an
+optional `+` or `-` sign followed by 1 to 18 ASCII digits and nothing else (no spaces, no other digits such as `²`);
+anything else, or a value outside 1 to 500, means 100. The vector `q` values are decoded values, so a test encodes
+them before putting them in a query string.
 
 #### 9.2 File history of project copies (`GET /changes`, added 2026-11-17; Go node first)
 For each project copy (`prj-<32 hex>`, made by `workspace_materialize`) the node keeps a history of what changed in

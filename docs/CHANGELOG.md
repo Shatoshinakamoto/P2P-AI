@@ -1,3 +1,15 @@
+## 2026-11-21 - Activity list in every node language
+
+### Added
+- `GET /activity?limit=N` (NODE-SPEC 9.1) on the loopback status server of the Python, TypeScript, Rust and C++ nodes, matching the Go node: the last commands the gateway sent, newest first, metadata only, a ring of 500 with at most 256 waiting. The desktop app's Activity page now works with any node language. New files `p2pnode/activity.py`, `src/activity.ts`, `src/activity.rs`, `src/activity.cpp`.
+- Shared conformance vectors `activity` in `P2P-AI-Nodes/spec/vectors.json` (text cleaning by code points, outcome mapping, kept fields per command type, limit parsing), checked by all five nodes including Go (`activity_vectors_test.go`).
+
+### Changed
+- The Python, TypeScript, Rust and C++ status servers answer 405 to POST, PUT, PATCH and DELETE (they answered 404 or 501 before). NODE-SPEC 9.1 now spells out the limit rule: an optional sign and 1 to 18 ASCII digits after URL decoding, anything else means 100.
+
+### Tests
+- Python 1026 passed, 8 skipped [run](../HistoryTest/runs/2026-11-21_163623Z_node-python_bbc3b5c/RUN.md); TypeScript 329 passed [run](../HistoryTest/runs/2026-11-21_164016Z_node-ts_bbc3b5c/RUN.md); Rust 194 passed [run](../HistoryTest/runs/2026-11-21_164031Z_node-rust_bbc3b5c/RUN.md); C++ 169 passed [run](../HistoryTest/runs/2026-11-21_164051Z_node-cpp_bbc3b5c/RUN.md); Go node package [run](../HistoryTest/runs/2026-11-21_163931Z_node-go_bbc3b5c/RUN.md).
+
 ## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
 
 ### Added
