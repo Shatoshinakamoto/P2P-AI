@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -105,11 +106,14 @@ func TestStunsBadArguments(t *testing.T) {
 			t.Errorf("%v: exit %d, want 2", a, code)
 		}
 	}
-	// SECURITY: a key file readable by others is refused (CWE-732).
-	loose := filepath.Join(t.TempDir(), "loose.seed")
-	_ = os.WriteFile(loose, []byte(testSeed), 0o644)
-	if code, _, _ := runArgs("stuns-register", "--registry", "https://r.example.org", "--public-host", "s.example.org", "--key-file", loose); code != 2 {
-		t.Errorf("group/world-readable key accepted: exit %d", code)
+	// SECURITY: a key file readable by others is refused (CWE-732). Windows has no POSIX modes (an ACL protects the
+	// file there, internal/reach), so this check runs on the other systems only.
+	if runtime.GOOS != "windows" {
+		loose := filepath.Join(t.TempDir(), "loose.seed")
+		_ = os.WriteFile(loose, []byte(testSeed), 0o644)
+		if code, _, _ := runArgs("stuns-register", "--registry", "https://r.example.org", "--public-host", "s.example.org", "--key-file", loose); code != 2 {
+			t.Errorf("group/world-readable key accepted: exit %d", code)
+		}
 	}
 	// The environment is read when no flag is given (the container image's way).
 	t.Setenv("STUNS_INTERVAL_S", "5")
@@ -196,8 +200,13 @@ func TestStunsCreateKey(t *testing.T) {
 	if code, _, errs := runArgs("stuns-register", "--registry", srv.URL, "--ca", caFileOf(t, srv), "--public-host", "stun.example.org", "--key-file", p, "--create-key"); code != 0 || !strings.Contains(errs, "created a new Stuns key") {
 		t.Fatalf("exit %d err %q", code, errs)
 	}
-	if st, err := os.Stat(p); err != nil || st.Mode().Perm() != 0o600 {
-		t.Fatalf("key file mode: %v %v", st, err)
+	st, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Windows reports POSIX modes only approximately (0666 for any writable file), so the mode is checked elsewhere.
+	if runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
+		t.Fatalf("key file mode: %v", st.Mode())
 	}
 }
 
