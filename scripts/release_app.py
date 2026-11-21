@@ -39,7 +39,9 @@ Security controls
     * subprocess argument lists only, never a shell (CWE-78); file names in the release are fixed
       patterns, no spaces (they must pass release.py's SHA256SUMS name check, CWE-22).
     * The Linux build runs as UID 10001 with --cap-drop ALL and no-new-privileges, on a copy of the
-      committed tree, so nothing outside that copy is writable (CIS Docker 5.3, 5.25).
+      committed tree in a fresh Docker volume, so nothing outside that copy is writable (CIS Docker 5.3,
+      5.25). Source, target/ and the crate cache stay on the Docker host's Linux filesystem, so Docker
+      Desktop on Windows does not run cargo across the WSL/Windows file boundary.
     * Draft-only upload: nothing becomes public without the owner's click (NIST CM-3, change control).
 
 Dependencies
@@ -54,6 +56,7 @@ import json
 import os
 import platform
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -78,6 +81,8 @@ PLATFORMS = ("windows", "linux")
 THUMBPRINT_RE = re.compile(r"^[0-9A-Fa-f]{40}$")
 URL_RE = re.compile(r"^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]{0,200})?$")
 BUILDER_TAG = "p2p-ai-tauri-linux-builder:local"
+# Docker volume that keeps downloaded crates between Linux builds, on the Docker host's Linux filesystem.
+CARGO_CACHE_VOLUME = "p2p-ai-tauri-cargo"
 # Installer file extension -> (folder under target/release/bundle, release file name suffix).
 BUNDLES = {
     "nsis": (".exe", "windows-x64-setup.exe"),
@@ -170,36 +175,77 @@ def cargo_target(app_path: Path) -> Path:
     return Path(meta["target_directory"])
 
 
-def build_linux(repo: Path, app: str, bundles: list[str], cache: Path, work: Path) -> Path:
+def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, work: Path) -> Path:
     """Build .deb/.rpm in the pinned builder image from a copy of the committed tree.
 
-    Returns: the bundle folder inside `work`.
-    Security: the container sees only the archive copy (rw) and a crate cache; it runs as UID 10001
-    with all capabilities dropped (CIS Docker 4.1, 5.3, 5.25).
+    Args:
+        repo: the app's git checkout (trusted, operator-chosen); `git archive HEAD` of it is built.
+        app: a key of APPS (allow-listed by argparse).
+        bundles: Tauri bundle names, a subset of BUNDLES ("deb", "rpm").
+        cache: optional host folder for the crate cache. None (the default) uses the Docker volume
+            CARGO_CACHE_VOLUME instead.
+        work: a fresh, empty, caller-owned temporary folder on the host.
+
+    Returns: the folder in `work` that holds one sub-folder per bundle.
+    Raises: ReleaseError when a step fails or no bundle came out.
+
+    Performance: the source tree, Cargo's target/ folder and (by default) the crate cache live in Docker
+    volumes, i.e. on the Linux filesystem of the Docker host. On Windows, Docker Desktop runs containers in
+    a WSL 2 VM, and a folder bind-mounted from a Windows drive is served across the Windows/Linux boundary (9P),
+    which makes cargo's many small reads and writes very slow and triggers WSL's "I/O intensive operation
+    like cargo on your Windows drives" warning
+    (https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems).
+    Only two files cross that boundary now: the source tarball in and the finished packages out.
+
+    Security: the container sees the tarball, an empty output folder, its own fresh build volume and
+    the crate cache. It runs as UID 10001 with all capabilities dropped and no-new-privileges (CIS Docker
+    4.1, 5.3, 5.25). The per-build volume has a random name and is always removed, so no state from one
+    build leaks into the next (NIST SC-4); the crate cache holds only public crate sources, which Cargo
+    re-checks against Cargo.lock's checksums (--locked) on every build (CWE-494).
     """
     print("==> build the Linux builder image")
     release.run(["docker", "build", "-f", str(ROOT / "deploy" / "Dockerfile.build.tauri-linux"), "-t", BUILDER_TAG,
                  str(ROOT)], capture=False, timeout=3600)
-    archive = work / "src.tar"
+    io_dir = work / "io"
+    (io_dir / "bundle").mkdir(parents=True)
     # core.autocrlf=false: on Windows, git archive would otherwise write CRLF line endings into the Linux build tree.
-    release.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", "-o", str(archive), "HEAD"], cwd=repo)
-    src = work / "src"
-    src.mkdir()
-    shutil.unpack_archive(str(archive), str(src))  # our own git archive: repository paths only
-    archive.unlink()
-    cache.mkdir(parents=True, exist_ok=True)
+    release.run(["git", "-c", "core.autocrlf=false", "archive", "--format=tar", "-o", str(io_dir / "src.tar"), "HEAD"],
+                cwd=repo)
+    # SECURITY: random per-build volume name from a CSPRNG (no collision with, or reuse of, another build's tree).
+    build_volume = f"p2p-ai-tauri-build-{secrets.token_hex(6)}"
+    if cache is None:
+        cache_mount = f"type=volume,source={CARGO_CACHE_VOLUME},target=/home/builder/.cargo"
+    else:
+        # SECURITY-WARNING: an explicit host folder works but is slow on Windows (see Performance above).
+        cache.mkdir(parents=True, exist_ok=True)
+        cache_mount = f"type=bind,source={cache},target=/home/builder/.cargo"
     app_dir = APPS[app]["app_dir"]
-    script = f"cd /src/{app_dir} && npm ci && npx tauri build --bundles {','.join(bundles)}"
-    release.run(["docker", "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                 "--user", "10001:10001", "--pids-limit", "4096", "--memory", "8g",
-                 "--mount", f"type=bind,source={src},target=/src",
-                 "--mount", f"type=bind,source={cache},target=/home/builder/.cargo",
-                 BUILDER_TAG, "sh", "-ec", script], capture=False, timeout=7200)
-    # The archive copy has no workspace above app/src-tauri in either repo, so target/ sits next to Cargo.toml.
-    for candidate in (src / app_dir / "src-tauri" / "target", src / "target"):
-        if (candidate / "release" / "bundle").is_dir():
-            return candidate / "release" / "bundle"
-    raise ReleaseError("no bundle folder after the Linux build")
+    # The archive copy has no workspace above app/src-tauri in either repo, so target/ sits next to Cargo.toml;
+    # /src/target is checked too in case that ever changes. Only the requested bundle folders are copied out.
+    # Every value in this script is fixed or allow-listed (app_dir from APPS, bundle names from BUNDLES), and
+    # it runs as an argument of `sh -ec`, never through a host shell (CWE-78).
+    copy_out = " ".join(f'"$t/release/bundle/{b}"' for b in bundles)
+    script = (f"tar -xf /io/src.tar -C /src && cd /src/{app_dir} && npm ci && npx tauri build --bundles {','.join(bundles)}"
+              f" && for t in /src/{app_dir}/src-tauri/target /src/target; do"
+              f' if [ -d "$t/release/bundle" ]; then cp -R {copy_out} /io/bundle/; exit 0; fi; done;'
+              f" echo 'no bundle folder after the Linux build' >&2; exit 1")
+    try:
+        release.run(["docker", "run", "--rm", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                     "--user", "10001:10001", "--pids-limit", "4096", "--memory", "8g",
+                     # Fresh named volume: Docker copies the image's /src (owned by UID 10001) into it on first use.
+                     "--mount", f"type=volume,source={build_volume},target=/src",
+                     "--mount", cache_mount,
+                     "--mount", f"type=bind,source={io_dir},target=/io",
+                     BUILDER_TAG, "sh", "-ec", script], capture=False, timeout=7200)
+    finally:
+        # SECURITY: always remove the per-build volume (no stale build trees, NIST SC-4); best effort, the
+        # build result does not depend on it.
+        subprocess.run(["docker", "volume", "rm", "-f", build_volume], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=False, timeout=300)
+    bundle_dir = io_dir / "bundle"
+    if not all((bundle_dir / b).is_dir() for b in bundles):
+        raise ReleaseError("no bundle folder after the Linux build")
+    return bundle_dir
 
 
 def collect(bundle_dir: Path, bundles: list[str], slug: str, version: str, out: Path) -> list[str]:
@@ -280,7 +326,8 @@ def cmd_build(a: argparse.Namespace) -> None:
     else:
         work = Path(tempfile.mkdtemp(prefix="p2p-tauri-linux-"))
         try:
-            bundle_dir = build_linux(repo, app, bundles, Path(a.cache_dir).expanduser().resolve(), work)
+            cache = Path(a.cache_dir).expanduser().resolve() if a.cache_dir else None
+            bundle_dir = build_linux(repo, app, bundles, cache, work)
             names = collect(bundle_dir, bundles, spec["slug"], version, out)
             builder = release.run(["docker", "image", "inspect", "--format", "{{.Id}}", BUILDER_TAG]).strip()
         finally:
@@ -371,7 +418,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--repo", help="P2P-AI-IDE checkout (required for --app ide)")
     b.add_argument("--sign-thumbprint", help="Authenticode certificate SHA-1 thumbprint in the Windows store (optional)")
     b.add_argument("--timestamp-url", help="RFC 3161 timestamp server URL of the certificate's CA (https)")
-    b.add_argument("--cache-dir", default="~/.cache/p2p-ai-tauri-cargo", help="crate cache for Linux builds")
+    b.add_argument("--cache-dir", default=None,
+                   help=f"host folder for the Linux crate cache (default: Docker volume {CARGO_CACHE_VOLUME}; "
+                        "a Windows folder is slow under Docker Desktop/WSL)")
     b.add_argument("--allow-dirty", action="store_true", help="TEST BUILDS ONLY: allow uncommitted changes and a missing tag")
     s = sub.add_parser("sign", help="write and cosign-sign SHA256SUMS")
     common(s)

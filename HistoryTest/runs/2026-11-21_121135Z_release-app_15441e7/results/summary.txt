@@ -1,0 +1,11 @@
+id: 2026-11-21_121135Z_release-app_15441e7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: 15441e7ce1a0f7433c19be678b0f6fbf4d7ffd49
+machine: cloud

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9438b54b6bb1a4b0e8972595d5ee970f19532c18bbab381ad2fb0fef95d25efc",
+   "size": 1701
+  },
+  "command.txt": {
+   "sha256": "182fe274a28eb0aacade83f76df8b16cd7d42b6156ef00b6a99551d4d75cb1db",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "8f74bf639036683b0590db9fb638f35164e5da4957a1094a29431efece833897",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a089f883bc1890b1838944eaa7e46d48c9d7db9aa7656b86f64d8af78146a2e2",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "c62d5a32e7cd9ba42c51371a4ca59b6fbcaaf1526316155fffac8e27cd5d591f",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ef82b2d42eb8522fa42dd043cefcf2d001b2af22b18bc1e0963e3b708e427d6",
+  "run_id": "2026-11-21_121135Z_release-app_15441e7"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "603",
+  "collected_utc": "",
+  "commit": "e5d8da13a83614179b2292d7759141fbb9e97d31",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:43:02Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_154302Z_release_e5d8da1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Move Rust builds off Windows drives in WSL",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "release.py + release_app.py unit tests: build caches in Docker volumes on Windows",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

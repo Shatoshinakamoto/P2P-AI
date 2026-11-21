@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -o pipefail; python3 scripts/check_api_docs.py && python3 -m pytest -q scripts/test_check_api_docs.py scripts/test_build_docs_bundle.py 2>&1 | tail -5 && python3 scripts/build_docs_bundle.py --check

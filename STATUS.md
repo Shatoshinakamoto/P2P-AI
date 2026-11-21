@@ -2,6 +2,19 @@
 
 **Handoff order:** AI_INSTRUCTIONS.md → CLAUDE.md → this file → [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) → [NEXT_TODO.md](NEXT_TODO.md) → per-project `docs/`.
 
+## 2026-11-21 Status refresh before finishing the roadmap
+
+The maintainer asked to finish the P2P-AI roadmap in full before TandemForge and the IDE, with releases paused. The status
+pages were out of date (last reviewed 2026-11-12), so [docs/MASTER-TODO.md](docs/MASTER-TODO.md) ("Where we are", the
+work-stream table and a new section 15 for ADR-025 to ADR-032) and [docs/production-readiness.md](docs/production-readiness.md)
+now describe `main` at 29eced74. The ranked plan that follows is: node parity across the five node languages, then the
+missing end-to-end tests (tier routing live run on the Go node port, a real-browser test through the P2P route, a stack
+check against Compose).
+
+| Task | Classification | Host | Command | Result |
+|---|---|---|---|---|
+| Every served route named in the API pages | STATIC | cloud runner | `python3 scripts/check_api_docs.py` | PASS after the fix: 372 routes, 0 missing (13 missing before); checker tests 26 passed. [Run](HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md) |
+
 ## 2026-11-17 Go is the only gateway (ADR-031)
 
 The maintainer chose to ship the Go gateway only. The Python, TypeScript and Rust gateways and NodeBridge were removed (last commit with them: 56e497b); the TypeScript gateway's code moved to `decentralized/gateway-core`, the base library of the decentralized gateway. Nodes stay in five languages and attach to the Go node port, which `scripts/e2e-matrix.py` now uses directly. Rows below that name those gateways or NodeBridge are history. Details: [docs/DECISIONS.md](docs/DECISIONS.md) ADR-031 and [docs/CHANGELOG.md](docs/CHANGELOG.md).

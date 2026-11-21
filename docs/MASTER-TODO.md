@@ -13,36 +13,39 @@ at the end ([Scan record](#scan-record)).
 Legend: `[x]` done, with the evidence named · `[~]` partly done · `[ ]` open. An item is `[x]` only when code exists, a
 test covers it and the test was run on a named machine (the NEXT_TODO truth rule).
 
-## Where we are (2026-11-12)
+## Where we are (2026-11-21)
 
-- `main` is at 1e01729e (PR #353). It is not release ready: see [production-readiness.md](production-readiness.md) for the checklist and the known blockers.
-- GitHub Actions has been off since 2026-11-02 (minutes used up). Every test runs by hand, in a cloud container or on the maintainer's Windows PC, following [manual-test-procedure.md](manual-test-procedure.md). Every run is archived in [HistoryTest](../HistoryTest/README.md): 199 runs up to 2026-11-12 06:07 UTC, 43 of them on the PC.
-- Built since 2026-11-08 and tested mostly in the cloud container: the sandbox runner and dev-core, dev-systems, dev-data and dev-web images for Debian 12, UBI 9 and Ubuntu 26.04; workspaces, agent runs and the toolkits; experimental Autopilot and Auto Improve; idle-time self-training in all five nodes; federation and the experience store; web fetch through a volunteer's egress proxy; signed release archives; the Windows installer and a Linux package for the node.
-- Enterprise-release work on 2026-11-12 (merged the same day as PRs #362, #363 and #364):
-  - a load test and a one-hour soak on the PC ([commands/load-test.md](commands/load-test.md)). The first load run found that the Go gateway quarantined full nodes, so a loaded model answered 503 for 30 s at a time; it is fixed and the re-run passes;
-  - SAST in CI (Bandit, gosec, Semgrep) with a reviewed baseline ([commands/sast-gate.md](commands/sast-gate.md)), with two fixes it found;
-  - the `setup.ps1` start on Windows against a TLS gateway on the same PC ([testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md)).
-- Still open and needing the maintainer: rotating the dev secrets from the root `.env` (commit 3a6d2fd), CI minutes or a self-hosted runner, a Linux host with a GPU, two or more public machines (two-host TLS stages 2 and 3, live discovery), a Mac for the macOS installer, the first signed release to GHCR.
+- `main` is at 29eced74 (PR #601). It is **not release ready**: see [production-readiness.md](production-readiness.md). Releases are
+  paused by the maintainer (2026-11-21) until every feature is finished and tested; the v0.1.0 desktop app and IDE drafts
+  (2026-11-18) stay as they are.
+- GitHub Actions is still off (minutes used up since 2026-11-02). Checks run by hand in a cloud container or on the
+  maintainer's Windows PC, and since 2026-11-18 automatically on the PC through `scripts/local_ci.py`
+  ([features/local-ci.md](features/local-ci.md)); all three repositories were green there on 2026-11-18. Every run is in
+  [HistoryTest](../HistoryTest/README.md): 1,219 runs up to 2026-11-18 (995 pass, 64 partial, 125 fail, 35 invalid), 373 of
+  them on the PC.
+- Built between 2026-11-12 and 2026-11-21, each with its own design record in [DECISIONS.md](DECISIONS.md): one volunteer
+  Docker setup and one Tauri desktop app (ADR-025, ADR-027), NAT traversal without port forwarding (ADR-026), TandemForge
+  as a node and as a client (ADR-028), the agentic IDE in its own repository (ADR-029), universal accounts A1 to A2b
+  (ADR-030), the Go gateway as the only gateway (ADR-031), opt-in request tracing, GPU backends for sharded inference, and
+  the master gateway (ADR-032, in progress on PR #604). Their open items are in [section 15](#15-work-from-adr-025-to-adr-032).
+- The dev secrets from commit 3a6d2fd were rotated on the maintainer's PC on 2026-11-17.
+- Still open and needing the maintainer: a 24 h soak that is not cut short (the 2026-11-17 attempt stopped at 14 h 43 min on
+  a Windows Update restart and is recorded `invalid`), a Linux host and a second machine (two-host TLS, two-machine
+  sharded inference), a Mac, real AMD/Intel/Apple GPU runs, and later the first signed release to GHCR.
+- The ranked plan for finishing the roadmap (2026-11-21) starts with this refresh, then node parity across the five node
+  languages (section 5), then the missing end-to-end tests (sections 2 and 13).
 
-## Who is working on what (2026-11-08)
+## Who is working on what (2026-11-21)
 
-The open items are split into parallel work streams, one per section, so two streams never change the same thing. Each
-stream opens its own small pull requests and ticks its items here when they merge.
+Work runs in parallel project threads, one per topic, so two threads never change the same thing. Each opens its own
+small pull requests and ticks its items here when they merge.
 
-| Sections | Work stream |
+| Topic | Work stream |
 |---|---|
-| 1 | Peer-node setup for compute suppliers (public gateway node port over TLS, two-host test, replicas) |
-| 2 and 10 | Production readiness: test gates, the Docker test runs on the maintainer's PC, sharded inference |
-| 3 (API routes, model catalog) | Gateway API routes |
-| 3 (Prometheus metrics in the Python, TypeScript and Rust gateways), 3 and 5 (GUIs), 11, 12, 13, 14 | This to-do list: the items no other stream covers |
-| 4 | File uploads, workspaces and MCP |
-| 5 | Node hardening |
-| 6 | Model scheduling and provisioning |
-| 7 | Web app security |
-| 8 and 9 | Signed production releases, operations |
-
-Big items that need their own stream once they start: the gateway admin GUI (section 3), the node GUI and tray app
-(section 5), and platform phases 2 to 7 (section 11).
+| Sections 2, 5 and 13 (status refresh, node parity, end-to-end tests) | Roadmap thread ("Finish the P2P-AI roadmap") |
+| Master gateway and P2P-AI-Stuns (ADR-032, PR #604, P2P-AI-Private) | Master gateway thread |
+| Busy-node heartbeat with real models (PR #605) | Heartbeat thread |
+| Release builds (PR #603), 24 h soak (PR #602) | Release and soak threads (releases paused) |
 
 ## 1. Gateway ↔ node connection and the container layout (maintainer goal, 2026-11-07)
 
@@ -217,9 +220,9 @@ Phases are in [platform-roadmap.md](platform-roadmap.md) section 8:
 
 - [x] Phase 1: 4-container dev stack per language and a Docker test across all languages: done in section 1 (189/0, then 193/0, with each of the five node images, 2026-11-07 and 2026-11-08).
 - [x] Phase 2: nodes advertise the languages and toolchains of their image; routing by requirements (2026-11-08, [features/peer-capabilities.md](features/peer-capabilities.md)).
-- [ ] Phase 2 follow-ups: ~~probe jobs~~ (done for sandbox runners 2026-11-08, [features/probe-jobs.md](features/probe-jobs.md)); ~~signed image manifests that raise a record above `probed`~~ (gateway side built 2026-11-10, level `manifest`, [features/toolchain-manifests.md](features/toolchain-manifests.md); `release.py manifest` built 2026-11-10; the digest from the setup scripts and the PC check with a real cosign are open); ~~a `/v1/models` filter by requirements~~ (done in the Go gateway, `GET /v1/models?requirements=`); records in the Python, TypeScript and Rust gateways.
+- [ ] Phase 2 follow-ups: ~~probe jobs~~ (done for sandbox runners 2026-11-08, [features/probe-jobs.md](features/probe-jobs.md)); ~~signed image manifests that raise a record above `probed`~~ (gateway side built 2026-11-10, level `manifest`, [features/toolchain-manifests.md](features/toolchain-manifests.md); `release.py manifest` built 2026-11-10; the digest from the setup scripts and the PC check with a real cosign are open); ~~a `/v1/models` filter by requirements~~ (done in the Go gateway, `GET /v1/models?requirements=`); ~~records in the Python, TypeScript and Rust gateways~~ (moot: those gateways were removed, ADR-031).
 - [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](features/sandbox-runner.md)).
-- [ ] Phase 3 follow-ups: ~~a download button in the web app~~ (done 2026-11-10, [features/web-results.md](features/web-results.md)); ~~`run_job` in the Python, TypeScript, Rust and C++ nodes~~ (done 2026-11-11, with inputs by reference in every node 2026-11-12) and `/v1/runs` in their gateways; ~~cancelling a run~~ (done 2026-11-08: `cancel_run`, [features/sandbox-runner.md](features/sandbox-runner.md#cancel)); ~~the sandbox service in `deploy/peer-node/compose.yml`~~ (done 2026-11-08: profile `sandbox`, `setup.sh --sandbox`) and ~~the root `docker-compose.yml`~~ (done 2026-11-12: profile `sandbox`, [configuration/docker-compose.md](configuration/docker-compose.md)); ~~run inputs by reference~~ (done 2026-11-08: the caller's own records, [features/sandbox-runner.md](features/sandbox-runner.md#inputs-by-reference)), ~~project files as inputs~~ (done 2026-11-10: `{project_id, path}`, [features/sandbox-runner.md](features/sandbox-runner.md#files-of-a-project)); ~~a separate UID per job (or gVisor) so a job cannot touch the runner~~ (done 2026-11-12 another way: Landlock job confinement, writes only inside the job's workspace with no capability needed, `P2P_SANDBOX_CONFINE`, [features/sandbox-runner.md](features/sandbox-runner.md#job-confinement); `/dev/shm` emptied after each job since 2026-11-12; open: a PC check that Docker Desktop's kernel has Landlock).
+- [ ] Phase 3 follow-ups: ~~a download button in the web app~~ (done 2026-11-10, [features/web-results.md](features/web-results.md)); ~~`run_job` in the Python, TypeScript, Rust and C++ nodes~~ (done 2026-11-11, with inputs by reference in every node 2026-11-12) and ~~`/v1/runs` in their gateways~~ (moot: removed, ADR-031); ~~cancelling a run~~ (done 2026-11-08: `cancel_run`, [features/sandbox-runner.md](features/sandbox-runner.md#cancel)); ~~the sandbox service in `deploy/peer-node/compose.yml`~~ (done 2026-11-08: profile `sandbox`, `setup.sh --sandbox`) and ~~the root `docker-compose.yml`~~ (done 2026-11-12: profile `sandbox`, [configuration/docker-compose.md](configuration/docker-compose.md)); ~~run inputs by reference~~ (done 2026-11-08: the caller's own records, [features/sandbox-runner.md](features/sandbox-runner.md#inputs-by-reference)), ~~project files as inputs~~ (done 2026-11-10: `{project_id, path}`, [features/sandbox-runner.md](features/sandbox-runner.md#files-of-a-project)); ~~a separate UID per job (or gVisor) so a job cannot touch the runner~~ (done 2026-11-12 another way: Landlock job confinement, writes only inside the job's workspace with no capability needed, `P2P_SANDBOX_CONFINE`, [features/sandbox-runner.md](features/sandbox-runner.md#job-confinement); `/dev/shm` emptied after each job since 2026-11-12; open: a PC check that Docker Desktop's kernel has Landlock).
 - [~] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures. `dev-core` images for Debian 12 and UBI 9 written 2026-11-08 and added to the release images ([features/dev-images.md](features/dev-images.md)); toolchain probe jobs built 2026-11-08 ([features/probe-jobs.md](features/probe-jobs.md)); both built unmodified and tested on the maintainer's PC 2026-11-09 (sandbox smoke 48/48 each, docker-p2p python and go 233/0); signed toolchain manifests: built 2026-11-10 with the `release.py manifest` step ([features/toolchain-manifests.md](features/toolchain-manifests.md)), the PC check with a real cosign is open; still to do: the `dev-web`, `dev-systems` and `dev-data` presets.
 - [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Models call sandbox-kind tools in agent runs (2026-11-10) and, since 2026-11-17, in MCP exec sessions (`GATEWAY_MCP_EXEC`, `?access=exec`, per-call approvals through `/v1/projects/{id}/mcp/approvals`; [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)). `run_tests` already gives the structured test report and `diagnostics` the lint/type checks. Still to do: `rerun_failures`, `format_check`, and `git_commit` (needs a design: sandbox jobs run on a snapshot that is thrown away, so a commit made there never reaches the copy; the project version made by the delta is today's commit).
 - [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](features/release-products.md)). Done since: `setup.sh`/`setup.ps1` read `RELEASE-IMAGES.env` and the peer-node archive lists the sandbox runner images (#336), the peer-gateway archive lists the web app images (#337), the Linux node package (2026-11-12). Open: the first macOS build and install on a real Mac (scripts written 2026-11-12).
@@ -260,6 +263,22 @@ Found in the scan. Each one states something the code no longer matches:
 - [x] `p2p-ai-model-network/docs/SECURITY-LOG.md`: the zod 3 risk is recorded as closed (`zod ^4.6.7` in `P2P-AI-Web/TypeScript/package.json`, 2026-11-08).
 - [x] `docs/REQUIREMENTS_TRACEABILITY.md` header: now records the green CI run (2026-11-02) and the Docker pass (2026-11-07); checked 2026-11-08.
 - [x] `README.md`, `DEPLOYMENT.md`, `docs/universal-architecture.md`, `docs/configuration/docker-compose.md`, `deploy/README.md`, `scripts/README.md`, NEXT_TODO: rewritten for nodes attaching to the gateway directly (2026-11-07). Historical run records in STATUS.md still name NodeBridge, which is correct for those runs.
+- [x] "Where we are", "Who is working on what", [production-readiness.md](production-readiness.md), `STATUS.md` and the API pages: brought up to 2026-11-21 (main 29eced74); the 13 routes `scripts/check_api_docs.py` reported as missing are documented (the four `/v1/reach/*` rendezvous routes) or marked as client calls (`/v1/traces`, `/v1/hub/audiences`, the Python dialer's `/v1/reach/connect`).
+- [ ] `NEXT_TODO.md` gates G0-G9 and `docs/REQUIREMENTS_TRACEABILITY.md`: still describe the four gateways and NodeBridge in places; rewrite their status lines for the Go-only gateway (ADR-031).
+
+## 15. Work from ADR-025 to ADR-032
+
+Open items of the design records written after this list was first made. Each design page holds the detail.
+
+- [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other four nodes' activity and file history (NODE-SPEC 9.1, 9.2), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
+- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](features/nat-traversal-design.md)). Built: phases 0 to 5 v1 and the Python dialer. Open: IPv6 direct path, 4b TCP mapping of the node port, 5b per-link Connectivity stats and reach settings, portmap in the Python dialer, TURN and mDNS, the native agent.
+- [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
+- [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
+- [~] Universal accounts (ADR-030; [features/universal-accounts-design.md](features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). Open: A3 apps sign in (IDE first), one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub.
+- [x] Go gateway only (ADR-031, PR #559).
+- [~] Master gateway (ADR-032, design page on PR #604): phases 1 and 2 on PR #604, phase 3 in P2P-AI-Private; owned by the master gateway thread.
+- [~] Request tracing ([features/request-tracing.md](features/request-tracing.md), PR #563). Open: the website sending `traceparent`, federation members, the viewer's `max_traces`.
+- [~] Sharded inference on GPUs (PR #569, #589). Open: the two-machine run (S2) with a real Qwen3 30B MoE.
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

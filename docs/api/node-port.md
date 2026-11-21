@@ -98,6 +98,9 @@ The member calls the hub, the same way a node calls a gateway.
   Go gateway (`GATEWAY_FEDERATION_HUB=on`) or alone (`P2P-AI-Gateways/Go/cmd/federation-hub`).
 * **Served by:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub.go`. **Called by:** the Go gateway's member side
   (`federation_member.go`) and the decentralized gateway (`decentralized/gateway/src/federation.ts`).
+* **Reach rendezvous on this port:** with `GATEWAY_REACH_RENDEZVOUS=on` the hub port also serves the four
+  `/v1/reach/*` routes listed in [gateway.md](gateway.md#reach-rendezvous-hole-punch-signaling), so members and nodes need one
+  public address.
 * Guides: [federation-hub.md](../features/federation-hub.md), [federation-member.md](../features/federation-member.md),
   [federation-design.md](../features/federation-design.md).
 

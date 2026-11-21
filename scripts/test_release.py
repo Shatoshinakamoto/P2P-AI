@@ -464,6 +464,24 @@ class Binaries(unittest.TestCase):
         self.assertIn("golang", R.TOOL_IMAGES)
         self.assertRegex(R.TOOL_IMAGES["golang"], r"@sha256:[0-9a-f]{64}$")
 
+    def test_go_cache_is_a_volume_on_windows_by_default(self):
+        """Windows: no Windows-drive bind for the Go cache (slow across Docker Desktop's WSL 2 boundary)."""
+        mounts, volumes = R.go_cache_mounts(None, windows=True)
+        self.assertEqual(mounts, [])
+        self.assertEqual(volumes, [(R.GO_CACHE_VOLUME, "/cache")])
+        d = tempfile.mkdtemp(prefix="p2p-test-cache-")
+        mounts, volumes = R.go_cache_mounts(d, windows=True)  # an explicit folder is still honoured
+        self.assertEqual((mounts, volumes), ([(Path(d).resolve(), "/cache", False)], []))
+        with mock.patch.object(R, "DEFAULT_GO_CACHE_DIR", d):
+            mounts, volumes = R.go_cache_mounts(None, windows=False)  # POSIX default stays a host folder
+        self.assertEqual((mounts, volumes), ([(Path(d).resolve(), "/cache", False)], []))
+
+    def test_tool_run_mounts_volumes(self):
+        with mock.patch.object(R, "run", return_value="") as run:
+            R.tool_run("golang", ["true"], [], volumes=[(R.GO_CACHE_VOLUME, "/cache")])
+        cmd = run.call_args[0][0]
+        self.assertIn(f"type=volume,source={R.GO_CACHE_VOLUME},target=/cache", cmd)
+
     def test_unknown_target_is_refused_before_any_build(self):
         args = mock.Mock(version="v1.2.3", allow_dirty=True, targets="linux/amd64,plan9/386",
                          cache_dir=tempfile.mkdtemp(prefix="p2p-test-cache-"))
