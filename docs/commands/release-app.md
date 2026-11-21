@@ -56,6 +56,7 @@ files of a published release; make a new version instead.
 | Name | Used by | Description |
 |---|---|---|
 | `COSIGN_PASSWORD` | sign | Passphrase of the encrypted cosign key, at least 16 characters. Environment only; passed to cosign by name, never printed (CWE-214, CWE-532) |
+| `P2P_CONTAINER_ENGINE` | build | `auto`, `docker` or `podman` (default `auto`, [features/container-engines.md](../features/container-engines.md)). The Linux installer build, its volumes and the builder image follow it. Other values are refused |
 | `RUSTUP_TOOLCHAIN` | build (windows) | Defaults to `stable-x86_64-pc-windows-msvc` when unset |
 | `GH_TOKEN` / gh's own login | upload | Read by `gh`, never by the script |
 

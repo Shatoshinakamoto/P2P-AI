@@ -1,0 +1,137 @@
+# Container engines: Docker or Podman
+
+Added 2026-11-21 (owner's request: "include docker/podman alternative instead of using wsl ourselves").
+Plan and decisions E1-E4: [plan doc](https://claude.ai/artifact/5FbLL4pMEML7jmanzduUnj).
+Status: W1 (engine setting) and W2 (volunteer stack on Podman) built; W3 (desktop app picker), W4 (Windows
+Hyper-V backends) and W5 (all e2e scripts, local CI job) to follow.
+
+## 1. Overview
+
+The project never calls `wsl.exe` itself. On Windows, WSL came in only through Docker Desktop, whose engine
+runs in a WSL 2 VM, because every tool hard-coded the `docker` command. This feature lets every
+container step run on **Docker or Podman**, chosen by one setting:
+
+```
+P2P_CONTAINER_ENGINE = auto | docker | podman     (default auto)
+```
+
+`auto` takes the first engine whose `info` answers, **Docker before Podman** (owner's choice E1), so existing
+Docker setups see no change. When neither answers it takes the first one installed, so that engine's own
+error reaches the user. Podman runs compose files through `podman compose` with the **Docker Compose v2
+provider** (owner's choice E2).
+
+Podman is the Red Hat ecosystem's rootless engine (CLAUDE.md section 1). On Windows and macOS it runs in a
+`podman machine` VM (WSL 2 or Hyper-V on Windows); on Linux it runs natively without a daemon.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  S[P2P_CONTAINER_ENGINE / --engine] --> C{allow-list<br/>auto, docker, podman}
+  C -- other --> X[refused, exit 2 / EngineError]
+  C -- docker/podman --> I{installed?}
+  C -- auto --> A[docker info, then podman info]
+  A --> F[first that answers, else first installed]
+  I --> E[engine command]
+  F --> E
+  E --> V[flavor: docker or podman<br/>also a podman-docker shim]
+  V --> T[setup.sh / p2p.py / release.py / release_app.py]
+```
+
+| Piece | What it does |
+|---|---|
+| `scripts/container_engine.py` | Shared choice for the Python tools: `choose()`, `flavor()`, `compose()`, `child_env()`, `userns_args()` |
+| `deploy/volunteer/setup.sh` | `--engine E` (or the variable); all engine calls go through `${ctr_cmd}`; Podman variants for the engine kind, the bridge gateway, memory and the internal-network check; adds `compose.podman.yml` |
+| `deploy/volunteer/compose.podman.yml` | Podman-only overlay: the sandbox's tmpfs mounts use Podman's `U` option instead of Docker's `uid=`/`gid=` (Podman refuses those) |
+| `deploy/volunteer/options.json` | New `engine` option (advanced group; Podman marked experimental), so the desktop app and the run-without-the-app page show it |
+| `scripts/p2p.py` | Compose calls, volumes and `doctor` follow the setting; `doctor` names the backend (`podman`, `podman-machine-wsl2`, `podman-machine-hyperv`) |
+| `scripts/release.py`, `scripts/release_app.py` | Image builds, tool containers, saves and the Linux installer build follow the setting; rootless Podman gets `--userns=keep-id` so output files stay the caller's. `publish` still needs Docker (buildx) |
+| `scripts/check-dockerfile-pins.py` | New rule D9: every pinned image names its registry (Podman refuses short names without an alias) |
+
+Podman differences handled:
+
+| Difference | Handling |
+|---|---|
+| Short image names (`golang:1.27`) need a registry | All images are `docker.io/library/...`, `docker.io/ollama/ollama` etc.; rule D9 keeps it that way |
+| tmpfs `uid=`/`gid=` refused | `compose.podman.yml` uses `U` (chown to the container user) |
+| No `com.docker.network.bridge.inhibit_ipv4` | Internal networks carry a gateway address; see section 3 |
+| `CMD` healthcheck arguments split at spaces (Podman 4.9 to 5.6, via the Docker-compatible API) | Healthcheck probes in the volunteer compose files are written without spaces (`__import__('urllib.request')...`) |
+| `podman info` fields differ | `Host.MemTotal`, `Host.ServiceIsRemote`, `Version.Version` used on Podman |
+| Default network is `podman`, not `bridge` | Bridge gateway read from `network inspect podman` |
+| `podman compose` prints a provider banner on every call | `PODMAN_COMPOSE_WARNING_LOGS=false` |
+| Image ids without `sha256:` | `release.py` adds the prefix |
+| Rootless uid mapping | `--userns=keep-id` for tool containers that write into a bind mount |
+
+## 3. How it is secure
+
+* **Allow-list** (CWE-78, CWE-88): the engine is one of two fixed command names. Paths, extra arguments or
+  shell text in `P2P_CONTAINER_ENGINE` are refused and never echoed (CWE-117). Argument lists only, no shell.
+* **Internal networks fail closed on rootful Podman** (NIST SC-7, CM-6). Docker gets `inhibit_ipv4` so an
+  internal network has no host address. Podman has no such option. Tested 2026-11-21 on Podman 5.6:
+  * rootful: a container on an internal network reached a host service listening on all addresses through
+    the bridge gateway. `setup.sh` stops the stack with exit 5.
+  * rootless: the bridge and its gateway sit in Podman's own network namespace. The gateway, the host's
+    address, `169.254.1.2` and `host.containers.internal` were all unreachable from an internal network
+    (the same listener was reachable when host access was mapped on purpose, so the test could see it).
+    Setup allows rootless Podman. `podman machine` is rootless by default.
+  * Anything other than a clear `Rootless=true` from `podman info` counts as rootful.
+* **Least privilege** (NIST AC-6): rootless Podman needs no root daemon; build outputs keep the caller's uid.
+* **Supply chain** (CWE-1357, SLSA): fully qualified, digest-pinned images; the registry host is part of the
+  name, so a short-name alias or search registry can never pick another source.
+* `--docker-tests` (the compose broker that holds the engine socket) is Docker-only for now and refused on
+  Podman with exit 2, so an untested path never gets socket access.
+* Isolation probes run unchanged on both engines.
+
+## 4. How to use it
+
+```bash
+# Default: Docker if it answers, else Podman
+deploy/volunteer/setup.sh --ollama host
+
+# Podman (Linux: rootless as your own user; Windows/macOS: start the podman machine first)
+deploy/volunteer/setup.sh --engine podman --ollama host
+P2P_CONTAINER_ENGINE=podman python3 scripts/p2p.py doctor
+
+# Release tooling on Podman (publish still needs Docker buildx)
+P2P_CONTAINER_ENGINE=podman python3 scripts/release.py build
+P2P_CONTAINER_ENGINE=podman python3 scripts/release_app.py build --platform linux
+```
+
+Podman needs Podman 5.0 or later (6.x needs cgroup v2) and the Docker Compose v2 binary on `PATH` or in
+`~/.docker/cli-plugins/` (Podman Desktop installs it). The Podman API socket must run
+(`systemctl --user start podman.socket` on Linux; `podman machine start` elsewhere).
+
+## 5. Dependencies
+
+| Name | Version tested | Purpose | CVE check |
+|---|---|---|---|
+| Podman | 5.6 (quay.io/podman/stable:v5.6, nested, cloud test machine) | engine | not scanned in this change; check `podman --version` against Red Hat advisories (RHSA) before production use |
+| Docker Compose v2 | the host's `docker-compose` plugin | compose provider for `podman compose` | unchanged from the Docker setup |
+| Python standard library | 3.9+ | `container_engine.py` | n/a |
+
+No new third-party packages were added.
+
+## 6. Limitations and known risks
+
+* Rootful Podman is refused by the internal-network check (by design). Use rootless Podman or Docker.
+* `--docker-tests` and `release.py publish` are Docker-only.
+* The desktop app still calls `docker` (W3). TandemForge and the IDE already support Podman.
+* Health checks need systemd timers on Linux Podman (normal on a desktop; containers without systemd have none).
+* Not yet run on Windows or macOS `podman machine`; planned on the PC after the soak (E3).
+* Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces (W5).
+
+## 7. Troubleshooting
+
+| Error | Fix |
+|---|---|
+| `short-name "x" did not resolve to an alias` | an unqualified image slipped in; `python3 scripts/check-dockerfile-pins.py` names it (D9) |
+| `unknown mount option uid=` | the Podman overlay is missing; run through `setup.sh` (it adds `compose.podman.yml`) |
+| `SyntaxError: Expected one or more names after 'import'` in a health log | a `CMD` healthcheck with spaces; write it without spaces |
+| `internal network ... gives the host an address on rootful Podman` (exit 5) | run Podman rootless, or use `--engine docker` |
+| `Cgroups v1 not supported` | Podman 6 needs cgroup v2; upgrade the host or use Podman 5 |
+| `podman compose` cannot connect | start the API socket (`systemctl --user start podman.socket` or `podman machine start`) |
+
+## 8. Test evidence
+
+See the `HistoryTest/runs/*_container-engine_*` runs (unit tests, and the Podman 5.6 setup runs: rootful
+fails closed, rootless passes) linked from [CHANGELOG](../CHANGELOG.md) 2026-11-21.

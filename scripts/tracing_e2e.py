@@ -50,7 +50,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATEWAY_DIR = ROOT / "P2P-AI-Gateways" / "Go"
 # Same image and digest as deploy/volunteer/compose.tracing.yml (keep them in step).
-JAEGER_IMAGE = "jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e"
+JAEGER_IMAGE = "docker.io/jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e"
 PROMPT = "tracing-e2e-private-prompt-" + secrets.token_hex(4)
 
 results: list[tuple[str, bool, str]] = []

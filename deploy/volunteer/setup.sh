@@ -54,7 +54,8 @@
 #   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
 # Exit codes: 0 done; 1 usage; 2 bad value or host check failed (also: no KVM for --windows); 3 tool missing;
 #   4 a Docker step failed (also: the Windows VM's preparation did not finish); 5 an isolation probe failed.
-# Dependencies: bash 4+, Docker with Compose 2.24 or newer; curl (optional, to find a host Ollama); ss (optional,
+# Dependencies: bash 4+, Docker with Compose 2.24 or newer, or Podman 5+ with Docker Compose 2.24+ as its compose
+# provider (--engine, P2P_CONTAINER_ENGINE; docs/features/container-engines.md); curl (optional, to find a host Ollama); ss (optional,
 # to warn about a host Ollama on all addresses). Works in Git
 # Bash on Windows (paths are converted for Docker with cygpath).
 set -euo pipefail
@@ -89,6 +90,8 @@ serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
+# Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
+engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
@@ -175,6 +178,8 @@ Remote gateway (role node, instead of the own gateway):
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
   --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
 Other:
+  --engine E           container engine: auto (default: Docker if it runs, else Podman), docker or podman;
+                       also P2P_CONTAINER_ENGINE (docs/features/container-engines.md)
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
   --no-probe           skip the isolation probes after start (not recommended)
@@ -238,6 +243,7 @@ while [ $# -gt 0 ]; do
         --no-probe) probe=0; shift ;;
         --force) force=1; shift ;;
         --mock-ollama) mock=1; shift ;;
+        --engine) need "$@"; engine_choice="$2"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) die 1 "unknown option (see --help)" ;;  # SECURITY: never echo the input (CWE-117)
     esac
@@ -249,6 +255,8 @@ mode="local"; [ -n "$gateway_url" ] && mode="remote"
 # node = remote gateway, both and gateway = own gateway on this machine.
 if [ -z "$role" ]; then if [ "$mode" = remote ]; then role="node"; else role="both"; fi; fi
 case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;; esac
+# SECURITY: the engine name is allow-listed before it is ever run as a command (CWE-78, CWE-88).
+case "$engine_choice" in auto|docker|podman) ;; *) die 2 "--engine: auto, docker or podman (also the variable P2P_CONTAINER_ENGINE)" ;; esac
 [ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url (the gateway this node works for)"
 [ "$role" != node ] && [ "$mode" = remote ] && die 1 "--gateway-url is for --role node; roles both and gateway run their own gateway"
 # The website (Pheonix's choice, 2026-11-17: opt-in, this computer only) sits next to this machine's own gateway.
@@ -381,9 +389,41 @@ else
 fi
 
 # ---- 2. Tools and host facts --------------------------------------------------------------------
-command -v docker >/dev/null 2>&1 || die 3 "docker is not installed"
-cv="$(docker compose version --short 2>/dev/null || true)"
-match "$cv" '^v?[0-9]+\.[0-9]+' || die 3 "Docker Compose v2.24 or newer is needed (docker compose version)"
+# Container engine: Docker or Podman (docs/features/container-engines.md). auto = the first one that answers, Docker
+# before Podman (owner's choice E1, 2026-11-21), so existing Docker setups see no change. A `docker` command that is
+# really Podman's shim (podman-docker) counts as Podman. ctr_cmd is always one of the two fixed names.
+engine_is_podman() { "$1" --version 2>/dev/null | grep -qi podman; }
+case "$engine_choice" in
+    auto)
+        for c in docker podman; do
+            if command -v "$c" >/dev/null 2>&1 && "$c" info >/dev/null 2>&1; then ctr_cmd="$c"; break; fi
+        done
+        if [ -z "$ctr_cmd" ]; then  # none answers: take the installed one, so its own error message shows below
+            for c in docker podman; do command -v "$c" >/dev/null 2>&1 && { ctr_cmd="$c"; break; }; done
+        fi
+        [ -n "$ctr_cmd" ] || die 3 "neither docker nor podman is installed (docs/features/container-engines.md)" ;;
+    *) command -v "$engine_choice" >/dev/null 2>&1 || die 3 "$engine_choice is not installed"; ctr_cmd="$engine_choice" ;;
+esac
+engine_flavor="docker"
+if [ "$ctr_cmd" = podman ] || engine_is_podman "$ctr_cmd"; then engine_flavor="podman"; fi
+# Rootless Podman maps container uids to sub-uids, so a helper that runs as this user (--user uid:gid) could not
+# write into this user's folders. --userns=keep-id maps this user's uid to the same uid inside (NIST AC-6: the
+# helpers still run as this user, never as root). Docker and rootful Podman need nothing extra.
+engine_userns=""
+if [ "$engine_flavor" = podman ] && [ "$(${ctr_cmd} info --format '{{.Host.Security.Rootless}}' 2>/dev/null || true)" = true ]; then
+    engine_userns="--userns=keep-id"
+fi
+if [ "$engine_flavor" = podman ]; then
+    # `podman compose` runs the Docker Compose v2 provider (owner's choice E2) against Podman's API socket; this
+    # keeps its "executing external compose provider" banner off every call (Podman 5 and newer).
+    export PODMAN_COMPOSE_WARNING_LOGS=false
+fi
+echo "setup: container engine: $ctr_cmd ($engine_flavor)"
+cv="$(${ctr_cmd} compose version --short 2>/dev/null || true)"
+if [ "$engine_flavor" = podman ]; then
+    match "$cv" '^v?[0-9]+\.[0-9]+' || die 3 "podman compose needs Docker Compose v2.24 or newer as its provider and Podman's API socket (Linux: systemctl --user enable --now podman.socket; Windows/macOS: podman machine start). See docs/features/container-engines.md"
+fi
+match "$cv" '^v?[0-9]+\.[0-9]+' || die 3 "Docker Compose v2.24 or newer is needed (${ctr_cmd} compose version)"
 major="$(printf '%s' "$cv" | sed -E 's/^v?([0-9]+)\..*/\1/')" minor="$(printf '%s' "$cv" | sed -E 's/^v?[0-9]+\.([0-9]+).*/\1/')"
 # depends_on `required: false` needs Compose 2.20; 2.24 is the tested floor.
 [ "$major" -gt 2 ] || { [ "$major" = 2 ] && [ "$minor" -ge 24 ]; } || die 3 "Docker Compose 2.24 or newer is needed"
@@ -419,12 +459,25 @@ engine_kind=""
 find_host_ollama() {
     local bridge_gw=""
     host_url=""
-    engine_kind="$(docker info --format '{{.OperatingSystem}}' 2>/dev/null || true)"
+    if [ "$engine_flavor" = podman ]; then
+        # Podman: a "machine" (Windows, macOS) forwards host.containers.internal / host.docker.internal to the host's
+        # loopback like Docker Desktop; a local Linux Podman reaches the host on its network's gateway.
+        case "$(${ctr_cmd} info --format '{{.Host.ServiceIsRemote}}' 2>/dev/null || true)" in
+            true) engine_kind="Docker Desktop-like (podman machine)" ;;
+            *) engine_kind="podman" ;;
+        esac
+    else
+        engine_kind="$(${ctr_cmd} info --format '{{.OperatingSystem}}' 2>/dev/null || true)"
+    fi
     case "$engine_kind" in
         *"Docker Desktop"*) ollama_answers "http://127.0.0.1:11434" && host_url="http://127.0.0.1:11434" ;;
         *)
             if [ "$os" = Linux ]; then
-                bridge_gw="$(docker network inspect bridge --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
+                if [ "$engine_flavor" = podman ]; then
+                    bridge_gw="$(${ctr_cmd} network inspect podman --format '{{range .Subnets}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
+                else
+                    bridge_gw="$(${ctr_cmd} network inspect bridge --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
+                fi
                 # SECURITY: use the engine's answer only when it is a private IPv4 address (CWE-20, CWE-918).
                 if match "$bridge_gw" '^(10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}$' \
                     && ollama_answers "http://$bridge_gw:11434"; then
@@ -644,8 +697,10 @@ models="$norm_models"
 if [ "$docker_tests" = 1 ]; then
     engine_os="" engine_ver=""
     read -r engine_os engine_ver <<EOT || true
-$(docker version --format '{{.Server.Os}} {{.Server.Version}}' 2>/dev/null || true)
+$(${ctr_cmd} version --format '{{.Server.Os}} {{.Server.Version}}' 2>/dev/null || true)
 EOT
+    # The broker talks to Docker Engine's API and its CVE-2024-29018 check reads Docker's version: Docker only for now.
+    [ "$engine_flavor" = docker ] || die 2 "--docker-tests needs Docker (the compose broker is not tested on Podman yet); run with --engine docker"
     [ "$engine_os" = linux ] || die 2 "--docker-tests needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
     engine_major="${engine_ver%%.*}"
     case "$engine_major" in '' | *[!0-9]*) engine_major=0 ;; esac
@@ -662,16 +717,16 @@ windows_image="p2p-ai/windows-vm:dev"
 kvm_image="p2p-ai/ollama-guard:dev"
 kvm_help="Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: Docker's WSL 2 engine must expose /dev/kvm (nested virtualization; make sure 'nestedVirtualization' is not false in %UserProfile%\\.wslconfig, then run 'wsl --shutdown' and restart Docker Desktop); not every Windows 11 machine does. Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release or a Linux host with KVM. See docs/features/volunteer-windows-vm.md"
 if [ "$windows" = 1 ]; then
-    engine_os="$(docker version --format '{{.Server.Os}}' 2>/dev/null || true)"
+    engine_os="$(${ctr_cmd} version --format '{{.Server.Os}}' 2>/dev/null || true)"
     [ "$engine_os" = linux ] || die 2 "--windows needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
     if [ "$build" = 1 ]; then
-        docker build -q -t "$kvm_image" -f "$(hostpath "$here/../Dockerfile.ollama-guard")" "$(hostpath "$here/../..")" >/dev/null \
+        ${ctr_cmd} build -q -t "$kvm_image" -f "$(hostpath "$here/../Dockerfile.ollama-guard")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the probe image (p2p-ai/ollama-guard:dev) for the KVM check failed"
     fi
-    docker image inspect "$kvm_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/ollama-guard:dev is missing (build it, or leave out --no-build)"
+    ${ctr_cmd} image inspect "$kvm_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/ollama-guard:dev is missing (build it, or leave out --no-build)"
     # The same three tests as dockur's own start: the device exists, it opens for writing, the CPU has VT-x/AMD-V.
     # The open runs in a child shell: a failed redirection on `:` would end the outer shell with no answer.
-    kvm_state="$(docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
+    kvm_state="$(${ctr_cmd} run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
         --user 0:0 --device /dev/kvm --entrypoint /bin/sh "$kvm_image" -c \
         'if [ ! -c /dev/kvm ]; then echo missing; elif ! sh -c ": > /dev/kvm" 2>/dev/null; then echo unwritable; elif ! grep -qwE "vmx|svm" /proc/cpuinfo; then echo nocpu; else echo ok; fi' \
         2>/dev/null || echo missing)"
@@ -684,14 +739,15 @@ if [ "$windows" = 1 ]; then
     if [ "$build" = 1 ]; then
         echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
         [ -z "$win_toolkits" ] || echo "setup: with the Windows toolkits $win_toolkits (downloaded now, each checked against its pinned SHA-256)"
-        docker build -q -t "$windows_image" --build-arg "WINDOWS_TOOLKITS=$win_toolkits" \
+        ${ctr_cmd} build -q -t "$windows_image" --build-arg "WINDOWS_TOOLKITS=$win_toolkits" \
             -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the Windows VM image (p2p-ai/windows-vm:dev) failed"
     fi
     [ "$build" = 1 ] || [ -z "$win_toolkits" ] || echo "setup: note: with --no-build the existing VM image is used as it is; the toolkits $win_toolkits are in it only if it was built with them"
-    docker image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
+    ${ctr_cmd} image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
     # Memory: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
-    mem_total="$(docker info --format '{{.MemTotal}}' 2>/dev/null || true)"
+    if [ "$engine_flavor" = podman ]; then mem_total="$(${ctr_cmd} info --format '{{.Host.MemTotal}}' 2>/dev/null || true)"
+    else mem_total="$(${ctr_cmd} info --format '{{.MemTotal}}' 2>/dev/null || true)"; fi
     case "$mem_total" in '' | *[!0-9]*) mem_total=0 ;; esac
     if [ "$mem_total" -gt 0 ] && [ "$(( mem_total / 1073741824 ))" -lt "$(( windows_ram + 4 ))" ]; then
         die 2 "--windows: Docker has $(( mem_total / 1073741824 )) GB of memory; a $windows_ram GB VM needs $(( windows_ram + 4 )) GB (lower --windows-ram, or give Docker more memory)"
@@ -721,9 +777,9 @@ if [ "$force" = 1 ]; then
     # container whose settings did not change, so new files would sit beside old containers (the gateway
     # would serve the old certificate). Stop the old stack first, while its .env still names its files.
     # Volumes stay (the downloaded model, node and gateway data). SECURITY: no half-old, half-new trust state.
-    if [ -e .env ] && docker compose ps -q 2>/dev/null | grep -q .; then
+    if [ -e .env ] && ${ctr_cmd} compose ps -q 2>/dev/null | grep -q .; then
         echo "setup: --force: stopping the running stack before replacing its files"
-        docker compose down --remove-orphans >/dev/null 2>&1 || die 4 "could not stop the running stack"
+        ${ctr_cmd} compose down --remove-orphans >/dev/null 2>&1 || die 4 "could not stop the running stack"
     fi
     rm -rf secrets gateway tls .env
 fi
@@ -782,6 +838,8 @@ fi
 
 # ---- 4. Compose files, profiles and settings ----------------------------------------------------
 files="compose.yml" profiles=""
+# Podman: its tmpfs owner option differs from Docker's (compose.podman.yml).
+[ "$engine_flavor" = podman ] && files="$files:compose.podman.yml"
 add_profile() { profiles="${profiles:+$profiles,}$1"; }
 [ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
 [ -n "$relay" ] && files="$files:compose.reach-gateway.yml"
@@ -810,14 +868,14 @@ if [ "$docker_tests" = 1 ]; then
     files="$files:compose.docker-tests.yml"; add_profile docker-tests
     broker_image="p2p-ai/compose-broker:dev"
     if [ "$build" = 1 ]; then
-        docker build -q -t "$broker_image" -f "$(hostpath "$here/../Dockerfile.compose-broker")" "$(hostpath "$here/../..")" >/dev/null \
+        ${ctr_cmd} build -q -t "$broker_image" -f "$(hostpath "$here/../Dockerfile.compose-broker")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the compose broker (p2p-ai/compose-broker:dev) failed"
     fi
-    docker image inspect "$broker_image" >/dev/null 2>&1 || die 3 "--docker-tests: the image p2p-ai/compose-broker:dev is missing (build it, or leave out --no-build)"
+    ${ctr_cmd} image inspect "$broker_image" >/dev/null 2>&1 || die 3 "--docker-tests: the image p2p-ai/compose-broker:dev is missing (build it, or leave out --no-build)"
     # The group that may open the engine socket, read where the broker will run: on Docker Desktop it exists only
     # inside Docker's VM (it is 0 there). SECURITY: a throw-away broker container with no network, no capabilities,
     # a read-only root and the socket mounted read-only; --socket-gid only stats the socket (CWE-250, NIST AC-6).
-    sock_gid="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    sock_gid="$(${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
         --user 10007:10007 --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock,readonly \
         "$broker_image" --socket-gid 2>/dev/null || true)"
     match "$sock_gid" '^[0-9]{1,10}$' || die 4 "--docker-tests: could not read the Docker socket's group (p2pcompose --socket-gid)"
@@ -863,10 +921,10 @@ if [ -n "$relay" ]; then
     reach_volume="$keep_reach_volume"
     match "$reach_volume" "$reach_volume_re" || reach_volume="p2p-reach-key-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     if [ "$build" = 1 ]; then
-        docker build -q --target reach -t p2p-ai/reach:dev -f "$(hostpath "$here/../Dockerfile.egress")" "$(hostpath "$here/../..")" >/dev/null \
+        ${ctr_cmd} build -q --target reach -t p2p-ai/reach:dev -f "$(hostpath "$here/../Dockerfile.egress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the connectivity agent (p2p-ai/reach:dev) failed"
     fi
-    reach_out="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    reach_out="$(${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
         --mount "type=volume,source=$reach_volume,target=/key" p2p-ai/reach:dev keygen --out /key/reach-key 2>/dev/null)" \
         || die 4 "creating the connectivity agent's key failed"
     reach_name="$(printf '%s\n' "$reach_out" | sed -n 2p)"
@@ -985,13 +1043,13 @@ EOF
 if [ "$mode" = local ]; then
     names="gateway,localhost,127.0.0.1${public_host:+,$public_host}${reach_name:+,$reach_name}"
     if [ "$build" = 1 ]; then
-        docker build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
+        ${ctr_cmd} build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the certificate tool (p2p-ai/ingress:dev) failed"
     fi
     make_dir 700 tls
     # SECURITY: gencert runs with no network, no capabilities and a read-only root; only tls/ is mounted.
     uid="$(id -u)"; gid="$(id -g)"
-    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
         --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /usr/local/bin/ingress p2p-ai/ingress:dev gencert --dir /certs --names "$names" --days 365 >/dev/null \
         || die 4 "creating the gateway certificate failed"
@@ -1003,7 +1061,7 @@ if [ "$mode" = local ]; then
     # (PC run rd14, 2026-11-12). On Linux this is the same as a host chmod.
     # SECURITY: same image and limits as gencert above (no network, no capabilities, read-only root, this
     # user); the command is a fixed string with no outside input (CWE-78); only tls/ is mounted.
-    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
         --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /bin/sh p2p-ai/ingress:dev -c 'chmod 755 /certs/server && chmod 644 /certs/server/tls.key' \
         || die 4 "setting the modes of the gateway certificate files failed"
@@ -1100,13 +1158,13 @@ if [ "$start" = 0 ]; then
     if [ "$windows" = 1 ]; then
         echo "setup: --no-start: the Windows VM is not prepared yet; run this setup again without --no-start to download and install it"
     fi
-    echo "setup: --no-start: run 'docker compose up -d --wait' in $here when ready"
+    echo "setup: --no-start: run '${ctr_cmd} compose up -d --wait' in $here when ready"
     exit 0
 fi
 
 # ---- 6. Build, model, start, probe --------------------------------------------------------------
-dc() { docker compose --project-directory "$(hostpath "$here")" "$@"; }
-if [ "$build" = 1 ]; then dc build || die 4 "docker compose build failed"; fi
+dc() { ${ctr_cmd} compose --project-directory "$(hostpath "$here")" "$@"; }
+if [ "$build" = 1 ]; then dc build || die 4 "${ctr_cmd} compose build failed"; fi
 if [ "$ollama" = bundled ]; then
     dc up -d --wait ollama || die 4 "Ollama did not start"
     dc --profile init run --rm model-init || die 4 "the model download failed"
@@ -1120,8 +1178,8 @@ if [ "$windows" = 1 ]; then
     windows_volume="${proj}_windows_storage"
     # SECURITY: the marker is read in a throw-away container with no network, no capabilities and the volume read-only.
     windows_prepared() {
-        docker volume inspect "$windows_volume" >/dev/null 2>&1 || return 1
-        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
+        ${ctr_cmd} volume inspect "$windows_volume" >/dev/null 2>&1 || return 1
+        ${ctr_cmd} run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
             --mount "type=volume,source=$windows_volume,target=/storage,readonly" --entrypoint /bin/test \
             "$windows_image" -f /storage/p2p-prepared
     }
@@ -1140,11 +1198,11 @@ if [ "$windows" = 1 ]; then
             echo "setup: probe-windows-prep: isolated (Microsoft-only proxy)"
         fi
         rc=0
-        timeout --foreground "${windows_minutes}m" docker compose --project-directory "$(hostpath "$here")" \
+        timeout --foreground "${windows_minutes}m" ${ctr_cmd} compose --project-directory "$(hostpath "$here")" \
             --profile windows-prepare run --rm -T windows-prepare || rc=$?
         # Whatever happened: stop a VM that is still running (graceful, 2 minutes) and remove the proxy.
-        for c in $(docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=windows-prepare"); do
-            docker stop -t 120 "$c" >/dev/null 2>&1 || true
+        for c in $(${ctr_cmd} ps -q --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=windows-prepare"); do
+            ${ctr_cmd} stop -t 120 "$c" >/dev/null 2>&1 || true
         done
         dc --profile windows-prepare rm -sf windows-egress >/dev/null 2>&1 || true
         if [ "$rc" != 0 ] || ! windows_prepared; then
@@ -1153,23 +1211,46 @@ if [ "$windows" = 1 ]; then
         echo "setup: the Windows VM is prepared"
     fi
 fi
-dc up -d --wait || die 4 "the stack did not become healthy (docker compose ps; docker compose logs)"
+dc up -d --wait || die 4 "the stack did not become healthy (${ctr_cmd} compose ps; ${ctr_cmd} compose logs)"
 
 # SECURITY: every internal network must leave its bridge without a host address (inhibit_ipv4 in
 # compose.yml); otherwise a container could reach any service on the host that listens on all addresses.
 # This runs even with --no-probe, because it costs nothing and fails closed (NIST SC-7, CM-6).
 # Docker Engine 28 and newer also stop reserving a gateway address for such a network, so there the
 # inspected gateway must be empty as well; older engines still list one they never configure.
+# Podman has no inhibit_ipv4 (netavark refuses it; the Docker-compatible API drops it), so every bridge,
+# internal or not, carries a gateway address. Tested 2026-11-21 on Podman 5.6 (HistoryTest run for W2):
+#   * rootful: the gateway is on the host itself, and a container on an internal network reached a host
+#     service listening on all addresses. Setup refuses that (fail closed).
+#   * rootless: the bridge and its gateway live in Podman's own network namespace, not on the host; the
+#     gateway, the host's address and host.containers.internal were all unreachable from an internal network.
+#     This is also how `podman machine` runs by default (Windows, macOS).
+check_networks_podman() {
+    local proj rootless n internal bad=0
+    proj="$1"
+    rootless="$(${ctr_cmd} info --format '{{.Host.Security.Rootless}}' 2>/dev/null || true)"
+    for n in $(${ctr_cmd} network ls --filter "label=com.docker.compose.project=$proj" --format '{{.Name}}'); do
+        internal="$(${ctr_cmd} network inspect "$n" --format '{{.Internal}}' 2>/dev/null || true)"
+        [ "$internal" = true ] || continue
+        # SECURITY: anything other than a clear "true" counts as rootful (fail closed, NIST SC-7).
+        if [ "$rootless" != true ]; then
+            echo "setup: internal network $n gives the host an address on rootful Podman; use rootless Podman or Docker" >&2; bad=1
+        fi
+    done
+    [ "$bad" = 0 ]
+}
+
 check_networks() {
     local proj engine major n internal inhibit gw bad=0
     proj="$(dc config 2>/dev/null | sed -n 's/^name: //p' | head -n 1)"
     [ -n "$proj" ] || { echo "setup: could not read the Compose project name" >&2; return 1; }
-    engine="$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)"
+    if [ "$engine_flavor" = podman ]; then check_networks_podman "$proj"; return; fi
+    engine="$(${ctr_cmd} version --format '{{.Server.Version}}' 2>/dev/null || true)"
     major="${engine%%.*}"
     case "$major" in '' | *[!0-9]*) major=0 ;; esac
-    for n in $(docker network ls --filter "label=com.docker.compose.project=$proj" --format '{{.Name}}'); do
+    for n in $(${ctr_cmd} network ls --filter "label=com.docker.compose.project=$proj" --format '{{.Name}}'); do
         read -r internal inhibit gw <<EOT
-$(docker network inspect "$n" --format '{{.Internal}} {{index .Options "com.docker.network.bridge.inhibit_ipv4"}} {{range .IPAM.Config}}{{.Gateway}} {{end}}')
+$(${ctr_cmd} network inspect "$n" --format '{{.Internal}} {{index .Options "com.docker.network.bridge.inhibit_ipv4"}} {{range .IPAM.Config}}{{.Gateway}} {{end}}')
 EOT
         [ "$internal" = true ] || continue
         if [ "$inhibit" != true ]; then
@@ -1204,7 +1285,7 @@ if [ "$role" = gateway ]; then
     # What a node's operator needs, without any secret: the public key from the running gateway, the CA and the pin.
     # SECURITY: the enrollment token is never printed or written here; it goes to node operators privately (CWE-532).
     dc cp gateway:/pub/gateway_public_key_hex gateway/gateway_public_key_hex >/dev/null 2>&1 \
-        || echo "setup: could not copy the gateway's public key yet; run: docker compose cp gateway:/pub/gateway_public_key_hex gateway/" >&2
+        || echo "setup: could not copy the gateway's public key yet; run: ${ctr_cmd} compose cp gateway:/pub/gateway_public_key_hex gateway/" >&2
     pin_line=""
     if command -v openssl >/dev/null 2>&1 && [ -f tls/server/tls.crt ]; then
         pin_line="$(openssl x509 -in tls/server/tls.crt -outform DER 2>/dev/null | openssl dgst -sha256 2>/dev/null | sed 's/^.*= *//' || true)"
@@ -1226,7 +1307,7 @@ Done. Your gateway is running and waits for nodes on port 8090 (TLS; new nodes n
   Send the enrollment token ($here/secrets/enroll_token) privately, never in a public channel.
   They run: ./setup.sh --gateway-url $node_addr$relay_args --gateway-id $gateway_id --pubkey-file gateway_public_key_hex \\
               --ca-file ca.pem${pin_line:+ --pin $pin_line} --token-stdin < enroll_token$lan_hint
-  Approve a node: see docs/features/node-approval.md. Start again later with: docker compose up -d   (in $here)
+  Approve a node: see docs/features/node-approval.md. Start again later with: ${ctr_cmd} compose up -d   (in $here)
 MSG
     if [ "$website" = 1 ]; then
         echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."
@@ -1247,7 +1328,7 @@ Done. Your volunteer gateway and node are running.
   Admin key: $here/secrets/admin_key (keep it private)
   Make an API key:  curl$revoke --cacert tls/ca/ca.pem -H "Authorization: Bearer \$(cat secrets/admin_key)" \\
                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
-Start again later with: docker compose up -d   (in $here)
+Start again later with: ${ctr_cmd} compose up -d   (in $here)
 MSG
     if [ "$website" = 1 ]; then
         echo "Website: http://localhost:3000 (this computer only). Sign in as $website_email with the password in $here/secrets/website_admin_password."

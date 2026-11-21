@@ -15,6 +15,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
 | `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows`, `windows-bridge` and `p2p-node-windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volumes `windows_storage`, `node_windows_data`, `windows_sock` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
 | `deploy/volunteer/compose.windows-remote.yml` | Compose YAML overlay | with a remote gateway and `--windows`: the Windows node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; setup lists it after `compose.remote-gateway.yml` and `compose.windows.yml` (added 2026-11-12, part 3a) |
+| `deploy/volunteer/compose.podman.yml` | Compose YAML overlay | added by `setup.sh` on Podman only (2026-11-21): the sandbox's `/work` and `/tmp` tmpfs mounts with Podman's `U` option (chown to the container user) instead of `uid=`/`gid=`, which Podman refuses; size, modes, `nosuid`, `nodev` and `noexec` on `/tmp` stay the same ([features/container-engines.md](../features/container-engines.md)) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
 | `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
@@ -25,6 +26,7 @@ compose file and overlays, and `COMPOSE_PROFILES` the profiles, so `docker compo
 set setup chose. A variable in the shell environment overrides the same key in `.env`. To change a setting, edit
 `.env` and run `docker compose up -d` (Compose recreates the changed services), or run `setup.sh --force` to start
 over with new secrets. Run Compose commands without `--profile`: that flag replaces `COMPOSE_PROFILES`.
+On Podman use `podman compose` in place of `docker compose` (same files, Docker Compose v2 provider).
 
 ## Profiles
 

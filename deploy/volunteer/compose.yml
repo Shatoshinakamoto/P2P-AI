@@ -50,7 +50,7 @@ services:
   # ---------------------------------------------------------------------------------------------
   # Bundled Ollama (profile "ollama"). Same pinned image and settings as deploy/peer-node.
   ollama:
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    image: docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     profiles: [ollama]
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
@@ -91,7 +91,7 @@ services:
   # The serving Ollama has no internet route, so this job starts its own loopback-only Ollama on the
   # same volume, pulls over model_egress, stops it, then warms the models up on the serving Ollama.
   model-init:
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    image: docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     profiles: [init]
     environment:
       OLLAMA_HOST: http://ollama:11434
@@ -154,7 +154,8 @@ services:
     # Linux hosts need the mapping; Docker Desktop provides the name itself.
     extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      # Podman (4.9-5.6) splits CMD healthcheck arguments at spaces, so the probe is written without spaces.
+      test: ["CMD", "python", "-c", "__import__('urllib.request').request.urlopen('http://127.0.0.1:11434/api/version',timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 15
@@ -387,7 +388,8 @@ services:
       - gateway_pub:/keys:ro
       - sandbox_sock:/run/p2p-sandbox
     healthcheck:
-      test: ["CMD", "python3", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      # Podman (4.9-5.6) splits CMD healthcheck arguments at spaces, so the probe is written without spaces.
+      test: ["CMD", "python3", "-c", "(s:=__import__('socket')).socket(s.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
       interval: 5s
       timeout: 4s
       retries: 20

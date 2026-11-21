@@ -54,7 +54,7 @@ from selftrain_e2e import EXE, ROOT, Checks, build, child_env, free_port, http, 
 MODEL = "mock-model:1b"
 PREFIX = "p2pci"
 # SECURITY: the same digest-pinned image as docker-compose.yml (supply chain, SLSA / NIST SP 800-161).
-REDIS_IMAGE = "redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f"
+REDIS_IMAGE = "docker.io/library/redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f"
 FOREIGN_BLOCK = "203.0.113.0/24"  # TEST-NET-3 (RFC 5737): never a real client of this machine
 
 

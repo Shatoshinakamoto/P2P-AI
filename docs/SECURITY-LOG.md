@@ -1,3 +1,13 @@
+## 2026-11-21 — Podman support: internal networks only on rootless Podman, fully qualified images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-78 / CWE-88 (engine name from the environment), CWE-1357 (image source), CWE-668 (internal network reaching the host)
+- **Severity:** not scored; new code path, no release affected. KEV no.
+- **Affected:** `deploy/volunteer/setup.sh` (`--engine`, `check_networks_podman`), `deploy/volunteer/compose.podman.yml`, `scripts/container_engine.py`, `scripts/p2p.py`, `scripts/release.py`, `scripts/release_app.py`, `scripts/check-dockerfile-pins.py` (D9), image references in about 50 files
+- **What changed:** the container engine is one of two fixed command names (`docker`, `podman`); any other value of `P2P_CONTAINER_ENGINE` or `--engine` is refused and not echoed (CWE-117). Docker keeps internal networks without a host address through `inhibit_ipv4`; Podman has no such option, so the internal-network check on Podman allows only rootless Podman and stops the stack (exit 5) otherwise. Unknown output from `podman info` counts as rootful. All images name their registry, and rule D9 fails a short name. `--docker-tests` (the broker that holds the engine socket) is refused on Podman. Rootless helpers that write into the user's folders run with `--userns=keep-id` as the user, never as root.
+- **Why it is secure now:** fail closed on the network boundary (NIST SC-7, CM-6); allow-listed command names (CWE-78, CWE-88); least privilege for build helpers (NIST AC-6); image sources fixed in the reference (SLSA, CWE-1357).
+- **Evidence for the rootless rule (2026-11-21, Podman 5.6):** rootful: a container on an `--internal` network reached a listener on the host through the bridge gateway. Rootless (pasta): from an internal network the gateway, the host's address, `169.254.1.2` and `host.containers.internal` were unreachable, while the same listener was reachable with host loopback mapped on purpose (positive control). Not yet tested on `podman machine` (Windows, macOS); its default is rootless.
+- **Verification:** RUNS_PODMAN, RUNS_UNIT.
+
 ## 2026-11-21 — Linux installer build: build tree and crate cache in Docker volumes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (resource exhaustion through very slow cross-filesystem I/O on Windows hosts); per-build isolation NIST SC-4

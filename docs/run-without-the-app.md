@@ -97,6 +97,7 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
+| Container engine | `--engine` | `auto` | `auto`, `docker`, `podman` | Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests need Docker. Also set by P2P_CONTAINER_ENGINE. |
 | GPU claim | `--gpus` | none | text | What this node tells the gateway about its GPU, as vendor:model:memory_gb (for example amd:RX 7900 XT:20). Filled in by itself for NVIDIA. Roles: both, node. |
 | Node name | `--name` | `volunteer-node` | text | The name the gateway shows for this node. Letters, digits, dot, dash and underscore. Roles: both, node. |
 

@@ -3,7 +3,7 @@
 # SECURITY: Go 1.27 (supported release line) so stdlib fixes are picked up; 1.24 is out of support.
 # SECURITY: base image pinned by digest (tag kept for readability), so a re-pushed tag cannot change
 # what is built (SLSA, CIS Docker 4.2, NIST CM-2). Dependabot proposes digest updates; trivy scans in CI.
-FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /src
 COPY P2P-AI-Gateways/Go/ ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gate
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
 
 # SECURITY: Alpine 3.24 (supported branch); 3.21 is at the end of its two-year security-fix window.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 # SECURITY: unprivileged service user. /data is the only directory it can write (owner-only,
 # 0700). It holds GATEWAY_STATE_FILE (API key digests and usage) when that is set. A new named
 # volume mounted there copies this ownership, so the container keeps a read-only root

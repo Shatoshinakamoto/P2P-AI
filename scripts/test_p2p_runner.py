@@ -177,15 +177,18 @@ class RunReportTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
-    def engine(self, line):
+    def engine(self, line, cmd="docker"):
         calls = []
 
         def fake(args, **_kw):
             calls.append(args)
             return line
 
-        with mock.patch.object(P2P, "tool_output", fake):
+        # Hermetic: the engine choice is fixed here, not taken from whatever this machine has installed.
+        with mock.patch.object(P2P, "tool_output", fake), mock.patch.object(P2P, "ctr", return_value=cmd), \
+                mock.patch.object(P2P.container_engine, "flavor", return_value=cmd):
             info = P2P.docker_engine_info()
+        self.assertEqual(calls[0][0], cmd)
         # SECURITY: only named fields are asked for, never the whole `docker info` (proxies, registries).
         self.assertTrue(all("{{json" not in a for a in calls[0]))
         return info
@@ -203,6 +206,15 @@ class ParserTests(unittest.TestCase):
         self.assertNotIn("\x1b", odd["server_version"])
         self.assertIsNone(odd["cpus"])
         self.assertIsNone(odd["memory_bytes"])
+
+    def test_podman_engine_backends(self):
+        """Podman: its own info fields; a machine on WSL 2 or Hyper-V, or a local Linux Podman."""
+        wsl = self.engine("5.6.2\tfedora\t6.6.87.2-microsoft-standard-WSL2\tlinux\tamd64\t8\t16000000000\ttrue", "podman")
+        self.assertEqual(wsl["backend"], "podman-machine-wsl2")
+        self.assertEqual(wsl["cpus"], 8)
+        local = self.engine("5.6.2\tfedora\t6.17.1\tlinux\tamd64\t4\t8000000000\tfalse", "podman")
+        self.assertEqual(local["backend"], "podman")
+        self.assertIsNone(self.engine("5.6.2\tfedora\t6.17.1", "podman"))
 
     def test_ollama_model_facts(self):
         digest = "74701a8c35f6c8d9a4b91f3f3497643001d63e0c7a84e085bed452548fa88d45"

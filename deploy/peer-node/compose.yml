@@ -50,7 +50,7 @@ name: p2p-peer-node
 
 services:
   ollama:
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    image: docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       # Keep the served model loaded; the node also re-loads it after an Ollama restart (auto_load).
@@ -89,7 +89,7 @@ services:
   # SECURITY: only this short-lived job has egress (NIST SC-7); the temporary server binds
   # 127.0.0.1 inside this container only.
   model-init:
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    image: docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
     environment:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}

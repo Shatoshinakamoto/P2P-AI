@@ -25,7 +25,8 @@
         PowerShell history, CWE-214) and --token-stdin (PowerShell would re-encode piped text); use
         --token-file.
       - Runs as the current user; never needs Administrator. No module is installed, nothing is downloaded.
-    Dependencies: Windows PowerShell 5.1 or PowerShell 7, Git for Windows (Git Bash), Docker Desktop.
+    Dependencies: Windows PowerShell 5.1 or PowerShell 7, Git for Windows (Git Bash), Docker Desktop or Podman
+    Desktop (setup.sh --engine, P2P_CONTAINER_ENGINE; docs/features/container-engines.md).
 
 .EXAMPLE
     .\setup.ps1 --models llama3.2:1b

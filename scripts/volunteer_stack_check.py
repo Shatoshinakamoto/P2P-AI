@@ -110,7 +110,7 @@ class Api:
 
 
 # The compose files of the --compose checks (fixed text, never input).
-BUSYBOX = "busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
+BUSYBOX = "docker.io/library/busybox@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec"
 # The client's check: reach the web service by name, try the internet and the metadata address (by IP, no DNS
 # needed) and an outside name, look for host files, print the capability and no-new-privileges lines. It exits
 # non-zero when anything outside the stack answered, so a leak fails the check even before the markers are read.

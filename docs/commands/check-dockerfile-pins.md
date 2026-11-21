@@ -44,6 +44,7 @@ An ordinary user. It reads Dockerfiles as text and never runs Docker or anything
 | D6 | `curl` or `wget` piped into `sh`, `bash`, `zsh` or `dash` | Download, verify a pinned hash, then run | CWE-494 |
 | D7 | a Dockerfile that runs `apt-install-pinned.sh` without a top-level `ARG APT_SNAPSHOT=<date>`, or any `ARG APT_SNAPSHOT=` default that is not a fixed date (for example `live`) | `ARG APT_SNAPSHOT=20261107T000000Z` before the first `FROM`, `ARG APT_SNAPSHOT` in each stage | NIST CM-2 |
 | D8 | `dnf`, `dnf5`, `microdnf` or `yum` `install`/`reinstall` of a package without its full name-version-release (`curl-7.76.1-29.el9`; a name ending in a number such as `gcc-toolset-13` is not a version), or any `update`, `upgrade`, `upgrade-minimal` or `distro-sync`; options before the verb do not hide it | Pin each package's name-version-release; take fixes by moving the base image digest (see the pinning page) | CWE-494; NIST CM-2; CIS Docker 4.7 |
+| D9 | a digest-pinned image without a registry host in its name (`golang:1.27@sha256:...`); the first path part must contain `.` or `:`, or be `localhost` (added 2026-11-21) | `docker.io/library/golang:1.27@sha256:...`, `docker.io/ollama/ollama:...` | CWE-1357; Podman refuses short names without an alias ([features/container-engines.md](../features/container-engines.md)) |
 
 Comment lines, including comments inside a continued `RUN`, are ignored. The parser is a
 line-based check, not a shell: it splits a `RUN` on `&&`, `||`, `;` and `|`. A command hidden in a
@@ -121,6 +122,8 @@ python -I scripts\check-dockerfile-pins.py --bump-snapshot 20261201T000000Z
   the base offers, from `microdnf repoquery curl` in that base image (for example
   `curl-7.76.1-29.el9`).
 * `D8 microdnf upgrade`: remove it; move the `FROM` digest to a newer base instead.
+* `D9 ... has no registry host`: write the registry in front, `docker.io/library/` for official images
+  (`docker.io/library/alpine:3.24@sha256:...`) and `docker.io/<owner>/` for the others. The digest stays the same.
 * `D1 COPY --from alpine:3.24 has no @sha256: digest`: copy the digest from another Dockerfile that
   already pins the same image, or from `docker buildx imagetools inspect <image:tag>` (the index
   digest, so it works on every architecture).
