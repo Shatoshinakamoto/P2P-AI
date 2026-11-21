@@ -1,0 +1,11 @@
+id: 2026-11-21_212229Z_tandemforge-python_833c85f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 125.5
+commit: 833c85f
+machine: cloud

@@ -1,0 +1,11 @@
+id: 2026-11-21_212028Z_tandemforge-smoke_833c85f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 40.9
+commit: 833c85f
+machine: cloud
