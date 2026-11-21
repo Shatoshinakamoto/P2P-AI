@@ -1244,3 +1244,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
 2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test
 2026-11-21_182017Z_stuns_e365c82,2026-11-21T18:20:17Z,stuns,e365c82,claude/project-thread-o1gemy,cloud container,pass,54,0,,"P2P-AI-Stuns packaging (ADR-032 phase 4): p2preach stuns, image, Compose, master registry interop"
+2026-11-21_212515Z_stuns_309f4de,2026-11-21T21:25:15Z,stuns,309f4de,#612,cloud container,partial,7,0,,p2preach stuns tests after the Windows key-mode fix
