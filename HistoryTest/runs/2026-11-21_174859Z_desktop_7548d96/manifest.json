@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90a59988eb10b01467021fb4629f6e6addc135f49703595e783b2fd8cb54cecd",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "54396505ca57de611430df221aaa233946169fe67dba2b6b684cefac4993ead8",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "64f9b5ea84d42dbd129ea5716e0919afcd8ade9cb4c8b066d9d23ba345610d9d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c82e1926639d745e1a2829cccb365030a9416a850f45d561ca9776e91c23e5e8",
+   "size": 1560
+  },
+  "results/summary.txt": {
+   "sha256": "1aae69769e223c8535a726601be59d3affe2c62ae831ce9d656d512f1950aa2e",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c90e534e2977351e052a6437977b0468213e512e75b4a87bb757d62d3e62e981",
+  "run_id": "2026-11-21_173627Z_container-engine_003c9ed"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "609",
+  "collected_utc": "",
+  "commit": "7548d96e62d471e4ac524a6f518d61f43f4b529c",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:48:59Z",
+  "dirty": false,
+  "duration_s": 6.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_174859Z_desktop_7548d96",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Docker/Podman instead of WSL (W3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app follows the container engine: core, shell and webview checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

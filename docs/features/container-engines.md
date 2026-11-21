@@ -139,3 +139,4 @@ No new third-party packages were added.
   (exit 5, as designed); rootless: all services healthy, both isolation probes isolated (23/23).
 * [Unit tests](../../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md): 206 passed, 6 skipped, 1 failed (the 2 Dockerfile violations
   already on `main`, not from this change).
+* [Desktop app W3](../../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md): core, shell (check, clippy, tests) and webview tests pass.
