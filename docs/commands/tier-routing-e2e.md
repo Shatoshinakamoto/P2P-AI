@@ -43,13 +43,15 @@ its start (found while porting: the first runs answered "SECRET" and "CODEWORD")
 ## Usage
 
 ```
-python3 scripts/tier_routing_e2e.py [--ollama-url http://127.0.0.1:11434] [--model granite4:3b] [--keep]
+python3 scripts/tier_routing_e2e.py [--ollama-url http://127.0.0.1:11434] [--model granite4:3b] [--keep] [--web [--chromium FILE]]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
 | `--ollama-url` | `http://127.0.0.1:11434` | `http://<loopback>:<port>` only | The real Ollama every node uses (through its proxy). | Loopback allow-list (CWE-918): prompts stay on this machine. |
 | `--model` | `granite4:3b` | a model already pulled into that Ollama | The model of every request; the script loads it with `keep_alive -1`. | none |
+| `--web` | off | flag | After the API checks, run the web app's live Playwright suite (`P2P-AI-Web/TypeScript/tests/live`, 3 tests: admin view of the 4 clusters, a browser chat with progress and compression stats, the OpenAI and Ollama APIs with a client tool call and caps) against this stack. The gateway issues the app a `web-service` key (5 M tokens a month); with the default per-user keys the app issues each user its own. Needs `npm ci && npx next build` in that folder first. | Keys reach Playwright and the app through the environment only, never argv or output (CWE-214). |
+| `--chromium` | none | a file | With `--web`: a Chromium binary for Playwright (`PW_CHROMIUM_PATH` in `playwright.config.ts`), for machines whose browser revision differs from the project's Playwright. | Give it a browser you trust; nothing is downloaded. |
 | `--keep` | off | flag | Keep the work folder (logs, node configs) and print its path. | The folder holds the run's generated keys and tokens; delete it after reading the logs. |
 
 Needs: the Go toolchain and a running Ollama with the model. In a cloud container without one:
@@ -82,7 +84,6 @@ N skipped`. Environment variables read: none (children get an environment built 
 
 * One machine plays all four tiers, so it checks routing and stage content, not real GPU speed or memory.
 * The distributed cluster is a stand-in HTTP node served by one Ollama, not a sharded P2P-AI-Distributed run.
-* The web app's live Playwright run (`P2P-AI-Web/TypeScript/tests/live`) is a separate follow-up.
 
 ## Troubleshooting
 
@@ -94,4 +95,5 @@ N skipped`. Environment variables read: none (children get an environment built 
 
 ## Test evidence
 
+* 2026-11-21, cloud, with `--web`: 22 passed, 0 failed, 1 skipped, web suite 3 of 3 ([run](../../HistoryTest/runs/{R}/RUN.md)). Porting found the live suite's usage check still expected the shared `web-service` key; with per-user keys (the default) it now checks the user's own key.
 * 2026-11-21, cloud, Ollama 0.12.6 CPU, granite4:3b: 20 passed, 0 failed, 1 skipped ([run](../../HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md)).

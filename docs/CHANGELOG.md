@@ -3,7 +3,11 @@
 ### Added
 - [scripts/tier_routing_e2e.py](../scripts/tier_routing_e2e.py) ([commands/tier-routing-e2e.md](commands/tier-routing-e2e.md)): the port of the removed `e2e_tiers.py`. The real Go gateway, three Go nodes on the node port claiming edge, mid and apex hardware, one HTTP node of kind `distributed`, and one real Ollama behind metadata-only audit proxies. Checks climb, tiered (notes stages on edge and mid from a compressed copy, apex synthesis with the full conversation and the original question), the distributed cluster and usage metering, with evidence from `/v1/jobs/{id}` and each node's `/activity` list.
 
+### Changed
+- `--web` runs the web app's live Playwright suite on the same stack (the removed `e2e-tiers.ps1 -Web`). `P2P-AI-Web/TypeScript/tests/live/live.spec.ts`: the usage check expects the user's own gateway key when per-user keys are on (the default since they were added) and the shared `web-service` key otherwise. `playwright.config.ts`: optional `PW_CHROMIUM_PATH`.
+
 ### Tests
+- With `--web`: 22 passed, 0 failed, 1 skipped; web suite 3 of 3 [run](../HistoryTest/runs/2026-11-21_175543Z_e2e-tiers_b40fcbf/RUN.md).
 - Cloud, Ollama 0.12.6 on CPU, granite4:3b: 20 passed, 0 failed, 1 skipped (node-port commands are not gzip-compressed, so the byte counters are equal) [run](../HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md).
 
 ## 2026-11-21 - Request attribution: one id from the client to the node

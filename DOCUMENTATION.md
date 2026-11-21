@@ -5286,7 +5286,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Write down the manual test procedure that replaces CI while Actions minutes are unavailable; turn CI back on when they return. Written 2026-11-08: [manual-test-procedure.md](docs/manual-test-procedure.md) (CI job to command map, PC suites, run rules, bundle transfer, one-at-a-time queue). Open: turn CI back on when minutes return. (previous MASTER-TODO P0)
 - [ ] Same Docker run on Linux Docker Engine, and on a clean checkout on Windows and Linux. (NEXT_TODO P0.4, A7)
 - [x] Machine-readable test report (JSON or JUnit) with commit, OS, tool versions, model digest and backend. Done 2026-11-08 as JSON for `docker-node`, `docker-p2p` and `docker-sharded` (`--report`, [commands/p2p-test-report.md](docs/commands/p2p-test-report.md)); JUnit can be added when CI returns. (NEXT_TODO P0.2, P0.4)
-- [~] Request attribution: one correlation id seen in gateway, node and Ollama for a test request. The Go gateway logs a request id and the job id and sends the id to HTTP nodes (2026-11-08); nodes do not log it yet. (NEXT_TODO P0.2, A3)
+- [x] Request attribution: one correlation id seen in gateway and node for a test request. The Go gateway logs a request id and the job id and sends the id to HTTP nodes (2026-11-08) and, as `gateway_request_id` in `run_inference`, to attached nodes; all five nodes log it per job (2026-11-21, NODE-SPEC 12, [features/gateway-structured-logs.md](docs/features/gateway-structured-logs.md)). Ollama itself never sees the id; the node's job lines tie that hop. (NEXT_TODO P0.2, A3)
 - [~] Streaming, Ollama `/api/generate` and cancellation in the Docker test. (NEXT_TODO P0.2) Added to `deploy/smoke.py` 2026-11-08: SSE and NDJSON streams of all four inference APIs, and dropped streams freeing the key's and the node's slots, proved against the mock's slow stream; 28/28 natively with the real gateway and the Python, Go, Rust and TypeScript nodes; in Docker, `deploy/compose.yml` with the Python node 28/28 (33/33 with approval on). Open: the real-model Docker run ([commands/p2p-docker-smoke.md](docs/commands/p2p-docker-smoke.md)).
 - [x] Negative tests in Docker: bad signature, wrong key, expired or replayed command, unknown model, stale node. (NEXT_TODO P0.2) `scripts/p2p.py docker-negative` added 2026-11-08: a test-only rogue gateway sends a real node 14 forged or disallowed commands, which it must refuse with the NODE-SPEC code while only the two valid jobs reach Ollama; rogue-node attacks on the gateway's node port are refused; a stale node's job fails within the heartbeat timeout. 35/35 natively with all five nodes, 35/35 in cloud Docker with the Python node, 9 of 9 mutants caught; two more cases (no `signature_hex`, upper-case nonce replay) after PR #44 make it 37 checks. Done 2026-11-09: 37/37 in Docker on the PC with all five node images ([commands/p2p-docker-negative.md](docs/commands/p2p-docker-negative.md)).
 - [x] Restart and key-rotation tests for node and gateway. (NEXT_TODO P0.2) `scripts/p2p.py docker-restart` added 2026-11-08: five phases (before, gateway restarted, gateway key rotated, node restarted, node key rotated) check stable identity and new sessions, API keys kept across a gateway restart, a node refusing every job of a gateway key it was not given (5xx, nothing reaches Ollama), a new peer after a node key rotation with the old record offline, and no job replayed across a restart. 34/34 in cloud Docker with the Python node and natively with all five nodes. Done 2026-11-09: 34/34 in Docker on the PC with all five node images ([commands/p2p-docker-restart.md](docs/commands/p2p-docker-restart.md)).
@@ -5376,7 +5376,7 @@ From [../NEXT_TODO.md](NEXT_TODO.md) section 4:
 
 ### 8. Operations and observability
 
-- [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Python gateway done 2026-11-10, TypeScript and Rust gateways done 2026-11-11. Open: the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
+- [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Python gateway done 2026-11-10, TypeScript and Rust gateways done 2026-11-11. The nodes log the request id they receive since 2026-11-21 (free text, NODE-SPEC 12). Open: JSON node logs and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [x] OpenTelemetry tracing from gateway to node to Ollama, opt-in (Go gateway, 2026-11-17, [features/request-tracing.md](docs/features/request-tracing.md)). (NEXT_TODO section 6)
 - [ ] Tracing follow-ups: website `traceparent`, the other three gateways, federation members, viewer `max_traces`.
 - [x] Automated backup and restore of gateway state, node identity and web database. Done 2026-11-08: `scripts/backup.py` ([commands/backup.md](docs/commands/backup.md)), restore tested on Docker Desktop. (production-readiness Ops)
@@ -5443,7 +5443,7 @@ Phases are in [platform-roadmap.md](docs/platform-roadmap.md) section 8:
 - [x] Project B leftovers: the gateway schedulers went with the legacy gateway; the worker policy gate in `p2p-ai-model-network/worker` was removed on 2026-11-08 after checking that every rule is in `P2P-AI-Nodes/Go/internal/node/policy.go` and in the shared policy vectors (`P2P-AI-Nodes/spec/vectors.json`) all five nodes test; `control.proto` stays as the schema NODE-SPEC and SPEC refer to, and since 2026-11-08 it compiles, passes `buf lint` and has a `buf breaking` check ([commands/proto-lint.md](docs/commands/proto-lint.md)). (p2p-ai-model-network/docs/TODO.md)
 - [x] One copy of the shared ROADMAP and DECISIONS files: the two DECISIONS files (whose ADR-011 to ADR-013 disagreed) are merged into [DECISIONS.md](docs/DECISIONS.md) with a renumbering table; the identical ROADMAP copy in `p2p-ai-model-network/docs` is removed and `distributed-ai-model-network/docs/ROADMAP.md` (now `P2P-AI-Distributed/CPP/docs/ROADMAP.md`) kept (2026-11-08).
 - [x] Delete `P2P-AI-Gateways/NodeBridge` (done 2026-11-17 with the Python, TypeScript and Rust gateways, DECISIONS.md ADR-031; the host matrix now attaches nodes straight to the Go node port).
-- [ ] Port the tier routing + web live run (the removed `scripts/e2e-tiers.ps1` / `e2e_tiers.py`, which needed NodeBridge's made-up hardware profiles and request log) to the Go node port: four nodes reporting edge, mid, apex and distributed hardware, evidence from `/v1/jobs/{id}`, then the Playwright `tests/live` run (ADR-031).
+- [x] Port the tier routing + web live run to the Go node port (ADR-031). Done 2026-11-21: `scripts/tier_routing_e2e.py --web` ([commands/tier-routing-e2e.md](docs/commands/tier-routing-e2e.md)), three Go nodes claiming edge, mid and apex hardware plus an HTTP distributed node, a real Ollama, evidence from `/v1/jobs/{id}`, metadata-only audit proxies and each node's `/activity`, then the Playwright `tests/live` suite. Cloud run 22/22 (1 reported: node-port commands are not gzip-compressed). Open: the same run on the PC with a real GPU.
 
 ### 14. Documentation that is out of date
 
@@ -5466,7 +5466,7 @@ Found in the scan. Each one states something the code no longer matches:
 
 Open items of the design records written after this list was first made. Each design page holds the detail.
 
-- [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](docs/restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other four nodes' activity and file history (NODE-SPEC 9.1, 9.2), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
+- [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](docs/restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other nodes' file history (NODE-SPEC 9.2: TypeScript, Rust, C++ have no project copies; activity in all five and file history in Go and Python since 2026-11-21), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
 - [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1 and the Python dialer. Open: IPv6 direct path, 4b TCP mapping of the node port, 5b per-link Connectivity stats and reach settings, portmap in the Python dialer, TURN and mDNS, the native agent.
 - [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
 - [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
@@ -43284,13 +43284,15 @@ its start (found while porting: the first runs answered "SECRET" and "CODEWORD")
 ### Usage
 
 ```
-python3 scripts/tier_routing_e2e.py [--ollama-url http://127.0.0.1:11434] [--model granite4:3b] [--keep]
+python3 scripts/tier_routing_e2e.py [--ollama-url http://127.0.0.1:11434] [--model granite4:3b] [--keep] [--web [--chromium FILE]]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
 | `--ollama-url` | `http://127.0.0.1:11434` | `http://<loopback>:<port>` only | The real Ollama every node uses (through its proxy). | Loopback allow-list (CWE-918): prompts stay on this machine. |
 | `--model` | `granite4:3b` | a model already pulled into that Ollama | The model of every request; the script loads it with `keep_alive -1`. | none |
+| `--web` | off | flag | After the API checks, run the web app's live Playwright suite (`P2P-AI-Web/TypeScript/tests/live`, 3 tests: admin view of the 4 clusters, a browser chat with progress and compression stats, the OpenAI and Ollama APIs with a client tool call and caps) against this stack. The gateway issues the app a `web-service` key (5 M tokens a month); with the default per-user keys the app issues each user its own. Needs `npm ci && npx next build` in that folder first. | Keys reach Playwright and the app through the environment only, never argv or output (CWE-214). |
+| `--chromium` | none | a file | With `--web`: a Chromium binary for Playwright (`PW_CHROMIUM_PATH` in `playwright.config.ts`), for machines whose browser revision differs from the project's Playwright. | Give it a browser you trust; nothing is downloaded. |
 | `--keep` | off | flag | Keep the work folder (logs, node configs) and print its path. | The folder holds the run's generated keys and tokens; delete it after reading the logs. |
 
 Needs: the Go toolchain and a running Ollama with the model. In a cloud container without one:
@@ -43323,7 +43325,6 @@ N skipped`. Environment variables read: none (children get an environment built 
 
 * One machine plays all four tiers, so it checks routing and stage content, not real GPU speed or memory.
 * The distributed cluster is a stand-in HTTP node served by one Ollama, not a sharded P2P-AI-Distributed run.
-* The web app's live Playwright run (`P2P-AI-Web/TypeScript/tests/live`) is a separate follow-up.
 
 ### Troubleshooting
 
@@ -43335,6 +43336,7 @@ N skipped`. Environment variables read: none (children get an environment built 
 
 ### Test evidence
 
+* 2026-11-21, cloud, with `--web`: 22 passed, 0 failed, 1 skipped, web suite 3 of 3 ([run](HistoryTest/runs/{R}/RUN.md)). Porting found the live suite's usage check still expected the shared `web-service` key; with per-user keys (the default) it now checks the user's own key.
 * 2026-11-21, cloud, Ollama 0.12.6 CPU, granite4:3b: 20 passed, 0 failed, 1 skipped ([run](HistoryTest/runs/2026-11-21_173741Z_e2e-tiers_14344f0/RUN.md)).
 
 
