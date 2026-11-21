@@ -1161,6 +1161,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-17_131711Z_licences_1194595,2026-11-17T13:17:11Z,licences,1194595,,cloud container,fail,,,,Licence review with the node-punch lockfile
 2026-11-17_131755Z_accounts_8482f97,2026-11-17T13:17:55Z,accounts,8482f97,559,cloud container,pass,,,,PR 559 final: hub accounts end-to-end with the moved TLS pair
 2026-11-17_131828Z_sharded_8bd0142,2026-11-17T13:18:28Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,fail,0,2,0,"S3b Qwen3 MoE stages, CPU: full ctest + split vs llama.cpp on Qwen3 dense and tiny qwen3moe"
+2026-11-17_131853Z_load_119d06e,2026-11-17T13:18:53Z,load,119d06e,#586,user PC (Windows),invalid,,,,24 h soak on the Windows PC (mock backends): aborted after 14 h 43 min by a Windows Update restart
 2026-11-17_131926Z_licence-review_e04fd85,2026-11-17T13:19:26Z,licence-review,e04fd85,559,cloud container,fail,,,,PR 559: licence report after merging the punch requirements
 2026-11-17_131942Z_licence-review_e04fd85,2026-11-17T13:19:42Z,licence-review,e04fd85,559,cloud container,pass,,,,PR 559: licence_review unit tests after the merge fix
 2026-11-17_132313Z_sharded_8bd0142,2026-11-17T13:23:13Z,sharded,8bd0142,claude/project-thread-6ls8ie,cloud container,pass,,,,S3b diagnostic: Q8_0 MoE fixtures vs llama.cpp with an f32 KV cache baseline (temporary patch)
@@ -1218,6 +1219,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-18_011537Z_installers_14b630b,2026-11-18T01:15:37Z,installers,14b630b,,user PC (Windows),pass,2,,,v0.1.0 release build and sign of desktop app and IDE (upload pending tag push)
 2026-11-18_011600Z_node-python_14b630b,2026-11-18T01:16:00Z,node-python,14b630b,claude/project-thread-jm1j5r,cloud container,pass,,,,Node Python tests after the Windows fixes
 2026-11-18_041200Z_installers_14b630b,2026-11-18T04:12:00Z,installers,14b630b,,user PC (Windows),pass,2,0,,v0.1.0 draft upload of the desktop app and the IDE
+2026-11-21_121135Z_release-app_15441e7,2026-11-21T12:11:35Z,release-app,15441e7,claude/project-thread-0fo2r5,cloud container,pass,,,,release_app.py unit tests: Linux build keeps cargo in Docker volumes
 2026-11-21_150252Z_load_29eced7,2026-11-21T15:02:52Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Python nodes, main 29eced7: 0 answered (status-read bound)"
 2026-11-21_151017Z_load_29eced7,2026-11-21T15:10:17Z,load,29eced7,main,user PC (Windows),fail,,,,"PC real-model load, Go nodes, main 29eced7: 0 answered (status-read bound)"
 2026-11-21_152043Z_node-go_9a1fd95,2026-11-21T15:20:43Z,node-go,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests after the cold-read bound
@@ -1226,6 +1228,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_152618Z_busy-heartbeat_9a1fd95,2026-11-21T15:26:18Z,busy-heartbeat,9a1fd95,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock after the cold-read bound: go nodes
 2026-11-21_152828Z_load_9693314,2026-11-21T15:28:28Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),pass,,,,"PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered"
 2026-11-21_153401Z_load_9693314,2026-11-21T15:34:01Z,load,9693314,claude/project-thread-s7n6l5,user PC (Windows),fail,,,,"PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit"
+2026-11-21_154302Z_release_e5d8da1,2026-11-21T15:43:02Z,release,e5d8da1,603,cloud container,pass,,,,release.py + release_app.py unit tests: build caches in Docker volumes on Windows
 2026-11-21_155554Z_node-go_e2a46c4,2026-11-21T15:55:54Z,node-go,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,5,Go node unit tests with shared status reads (race)
 2026-11-21_155649Z_ollama-guard_e2a46c4,2026-11-21T15:56:49Z,ollama-guard,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,ollama-guard tests after logging the refusal reason
 2026-11-21_155656Z_mock-ollama_e2a46c4,2026-11-21T15:56:56Z,mock-ollama,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,9,0,0,Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL
@@ -1234,3 +1237,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_160014Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:14Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): go nodes
 2026-11-21_160043Z_busy-heartbeat_e2a46c4,2026-11-21T16:00:43Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): python nodes
 2026-11-21_160341Z_busy-heartbeat_e2a46c4,2026-11-21T16:03:41Z,busy-heartbeat,e2a46c4,claude/project-thread-s7n6l5,cloud container,pass,,,,"Go node /api/ps reads through ollama-guard, before (96933140) and after (e2a46c4) sharing status reads"
+2026-11-21_161833Z_docs_390e707,2026-11-21T16:18:33Z,docs,390e707,claude/project-thread-2jylpu,cloud container,pass,,,,"API route coverage, its unit tests and the docs bundle check after the status refresh"
+2026-11-21_162357Z_tandemforge_4aa08fd,2026-11-21T16:23:57Z,tandemforge,4aa08fd,TandemForge claude/project-thread-8u4b8a,cloud container,pass,917,0,5,TandemForge Python suite before the roadmap audit
+2026-11-21_170021Z_node-cpp_46e91a7,2026-11-21T17:00:21Z,node-cpp,46e91a7,,cloud container,pass,,,,C++ node suite with the widened instant-pickup timing test

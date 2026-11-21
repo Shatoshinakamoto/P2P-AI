@@ -2221,16 +2221,20 @@ double run_until_beats(MockGateway& g, Node& n, int enough) {
 TEST(run_asks_for_a_hold_and_skips_the_sleep) {
   MockGateway g; MockOllama o;
   Config c = make_cfg(g, o);
-  c.heartbeat_interval_s = 0.2;
-  g.hold = true; g.hold_ms = 150;  // at least half the interval: a real hold
+  // Interval 1 s, holds of 600 ms (still at least half the interval: a real hold). Six held beats take about 3.6 s;
+  // the broken behaviour (sleeping between beats) takes at least 6 s. The 5 s bound leaves about 1.4 s of slack, so a
+  // loaded Windows PC no longer trips it (local-ci 2026-11-21: 0.2 s / 150 ms with a 1.15 s bound failed under the
+  // 24 h soak while the code was correct).
+  c.heartbeat_interval_s = 1.0;
+  g.hold = true; g.hold_ms = 600;
   Node n(c);
   double took = run_until_beats(g, n, 6);
   {
     std::lock_guard<std::mutex> l(g.mu);
-    for (auto& b : g.heartbeat_bodies) CHECK(b.contains("wait_ms") && b["wait_ms"] == 200);
+    for (auto& b : g.heartbeat_bodies) CHECK(b.contains("wait_ms") && b["wait_ms"] == 1000);
   }
-  if (took >= 1.15) std::fprintf(stderr, "held run took %.3f s for %d heartbeats\n", took, g.heartbeats.load());
-  CHECK(took < 1.15);  // six held heartbeats of 150 ms with no sleep between them
+  if (took >= 5.0) std::fprintf(stderr, "held run took %.3f s for %d heartbeats\n", took, g.heartbeats.load());
+  CHECK(took < 5.0);  // six held heartbeats of 600 ms with no sleep between them
 }
 
 TEST(run_sleeps_when_the_gateway_does_not_hold) {

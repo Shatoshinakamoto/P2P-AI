@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2d6de3933d41212909ac0b005625f0bdecc9ec88524ebb4da9683faca86f258f",
+   "size": 1788
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e7cd3a66cfc14283d06c6f0c19d6118de7cb6f7cbf03e14a1b396479f5f5bf41",
+   "size": 130
+  },
+  "logs/tf-pytest.log": {
+   "sha256": "c85a88e833750d3994131c59e248b1659687bbc7645d4935cfc95366d5f76028",
+   "size": 4873
+  },
+  "results/summary.txt": {
+   "sha256": "7c9282f144e6b1b8a27c0e49efb767e89097d54a33dcc4bd9f32c0e1b56b2296",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cd83834b29ee93101637949414e2c12571172387b7d516ba989bc58373461d1",
+  "run_id": "2026-11-18_041200Z_installers_14b630b"
+ },
+ "run": {
+  "area": "tandemforge",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "2026-11-21T16:23:57Z",
+  "commit": "4aa08fd",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:23:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_162357Z_tandemforge_4aa08fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 917,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Finish TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python suite before the roadmap audit",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

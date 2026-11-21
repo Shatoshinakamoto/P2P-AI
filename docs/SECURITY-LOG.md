@@ -16,6 +16,14 @@
 - **Why it is secure now:** every status read is still bounded (CWE-400). The longer bound only applies while the node has nothing to advertise, so it cannot hold up a node that is serving. A dead backend still fails at once through the breaker. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
 - **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
 
+## 2026-11-21 — Linux installer build: build tree and crate cache in Docker volumes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (resource exhaustion through very slow cross-filesystem I/O on Windows hosts); per-build isolation NIST SC-4
+- **Severity:** not scored; performance and isolation, no vulnerability. KEV no.
+- **Affected:** `scripts/release_app.py` (`build_linux`, `--cache-dir`), `deploy/Dockerfile.build.tauri-linux`, `scripts/release.py` (`binaries` Go cache on Windows, `tool_run` volumes)
+- **What changed:** the source copy and Cargo's `target/` live in a fresh, randomly named Docker volume (CSPRNG name, removed in a `finally` block); downloaded crates live in the named volume `p2p-ai-tauri-cargo`. The only host bind mount is a temporary folder with the source tarball and the output packages. The container hardening is unchanged: UID 10001, `--cap-drop ALL`, `no-new-privileges`, pids and memory limits.
+- **Why it is secure now:** no build tree or `target/` survives between builds (NIST SC-4, SLSA build isolation); the container still cannot write anywhere on the host except the per-build output folder (CIS Docker 5.3, 5.25). Crates from the cache are checked against `Cargo.lock` checksums on every build (CWE-494).
+- **Verification:** [HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7](../HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7/RUN.md): 15 unit tests passed (docker and git mocked); [HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1](../HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1/RUN.md): 60 passed with the Go cache change. A real Linux build on the PC is still to run. gitleaks is not installed in the cloud machine, so the run folder was not scanned there.
 ## 2026-11-18 — v0.1.0 app releases: unsigned tags, builder image findings
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** builder image (Debian 12.15) trivy 0.76.1: 166 CRITICAL (1 fixable), 1,803 HIGH (196 fixable), mostly libwebkit2gtk-4.1 / libjavascriptcoregtk-4.1, linux-libc-dev, libpq, libopenexr (e.g. CVE-2023-45853, CVE-2024-1283, CVE-2025-7458); CWE-345 for the unsigned tags

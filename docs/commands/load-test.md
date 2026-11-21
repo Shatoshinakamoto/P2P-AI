@@ -167,6 +167,7 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_202308Z_load_23c9807](../../HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md) | `--chaos backend`, C++ nodes, failover re-plan from 5 ms | **pass**: 272 of 272, 0 errors; worst request 2.4 s; p95 28 ms in the outage windows |
 | 2026-11-17 | [2026-11-17_124415Z_load_119d06e](../../HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md) | `--real-model qwen2.5-coder:7b`, two Python nodes, host Ollama on the PC, 2 clients, 900 s | **fail**: 9 answered, 94 `502`, 3,814 `503`; nodes miss the gateway's silent-answer grace after taking a real job and flap out of routing (open finding) |
 | 2026-11-17 | [2026-11-17_130730Z_load_119d06e](../../HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md) | the same with two Go nodes, 300 s | **fail**: 2 answered, 48 `502`; same cycle, so not specific to one node implementation |
+| 2026-11-17 | [2026-11-17_131853Z_load_119d06e](../../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md) | 24 h soak, mock backends, 4 clients at 1.5 req/s | **invalid**: a Windows Update restart stopped it after 14 h 43 min, before the report was written. docker stats until then: nodes flat, gateway 15 to 35 MiB, each mock backend grew about 3.7 MiB/h (toward its 128 MiB limit) |
 | 2026-11-15 | [2026-11-15_213020Z_load_ab99d2e](../../HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md) | `--chaos backend`, C++ nodes, attached node with nothing loaded not planned | **pass**: 272 of 274, 0 errors, 2 retryable `503` at the crash moment; p95 14 ms in the outage windows; failover waits 1 (was 45) |
 | 2026-11-15 | [2026-11-15_203513Z_load_f8ad853](../../HistoryTest/runs/2026-11-15_203513Z_load_f8ad853/RUN.md) | `--chaos partition`, Go nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s, dip window 22 requests |
 | 2026-11-15 | [2026-11-15_203846Z_load_f8ad853](../../HistoryTest/runs/2026-11-15_203846Z_load_f8ad853/RUN.md) | `--chaos partition`, Python nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s |
@@ -207,7 +208,7 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
   nodes advertise them and the gateway skips a full node; a request that met a node fault waits up to 2 s for a full
   node to free a slot, then gets a retryable 503.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
-* The soak ran one hour, not 24 h. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
+* No soak has finished 24 h yet: the 2026-11-17 attempt was stopped by a Windows Update restart at 14 h 43 min. Pause Windows Update restarts before a long run on a Windows host. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
 
 ## Troubleshooting
 

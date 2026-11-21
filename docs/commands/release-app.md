@@ -43,7 +43,7 @@ write access to the repository's releases.
 | `--repo` | build | path | none | a P2P-AI-IDE checkout | Required for `--app ide`; ignored for `desktop` |
 | `--sign-thumbprint` | build | 40 hex characters | none (unsigned) | a code-signing certificate in the Windows certificate store | Authenticode-signs the app and installers through Tauri's bundler (signtool, SHA-256). Windows only. The private key stays in the store or token |
 | `--timestamp-url` | build | https URL | none | the CA's RFC 3161 server | Required with `--sign-thumbprint`, so signatures stay valid after the certificate expires |
-| `--cache-dir` | build | path | `~/.cache/p2p-ai-tauri-cargo` | a writable folder | Crate cache mounted into the Linux builder (public crate sources only) |
+| `--cache-dir` | build | path | none: the Docker volume `p2p-ai-tauri-cargo` | a writable folder | Host folder for the Linux builder's crate cache (public crate sources only). Leave it unset on Windows: a Windows folder is bind-mounted across the WSL 2 file boundary and makes cargo very slow. Before 2026-11-21 the default was the host folder `~/.cache/p2p-ai-tauri-cargo`, which can be deleted |
 | `--allow-dirty` | build | none | off | | **TEST BUILDS ONLY.** Allows uncommitted changes and a missing tag, with a warning. Never upload such a build |
 | `--key-dir` | sign | path | `~/.p2p-ai-release` | outside the repository | Holds `cosign.key` |
 | `--public-key` | verify, upload | path | `docs/files/release-signing-key.pub` | a cosign public key | The key the signature is checked against |
