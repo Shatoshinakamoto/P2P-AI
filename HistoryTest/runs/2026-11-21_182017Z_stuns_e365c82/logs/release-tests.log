@@ -1,0 +1,20 @@
+................NOTE: peer-node without node-python, node-rust, node-typescript, node-cpp, egress, sandbox, sandbox-dev-core-debian12, sandbox-dev-core-ubi9, sandbox-dev-core-ubuntu2604, sandbox-dev-systems-debian12, sandbox-dev-data-debian12, sandbox-dev-web-debian12, sandbox-dev-systems-ubuntu2604, sandbox-dev-systems-ubi9, sandbox-dev-data-ubuntu2604, sandbox-dev-data-ubi9 (not published in this release)
+==> p2p-test-dist-e9aty51u/products/p2p-ai-peer-node-v1.2.3.tar.gz (48377 bytes, 1 image(s))
+NOTE: everything without ingress (not published in this release)
+==> p2p-test-dist-e9aty51u/products/p2p-ai-everything-v1.2.3.tar.gz (22874 bytes, 3 image(s))
+NOTE: peer-gateway without ingress (not published in this release)
+==> p2p-test-dist-e9aty51u/products/p2p-ai-peer-gateway-v1.2.3.tar.gz (14167 bytes, 2 image(s))
+run `release.py sign` next, so SHA256SUMS and its signature cover the product archives
+...............==> probe sandbox
+==> probe sandbox-dev-core-debian12
+signed 2 image(s): p2p-test-dist-i5ev9dh8/toolchain-manifest.json + toolchain-manifest.sigstore.json
+run `release.py sign` next, so SHA256SUMS covers them; gateways pin cosign.pub (GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE)
+..........PASS signature and SBOM attestation ghcr.io/o/p2p-ai-test-gateway@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+..PASS signature ghcr.io/o/p2p-ai-test-gateway@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (SBOM and provenance checked per platform)
+PASS provenance and SBOM attestations gateway linux/amd64
+.PASS signature and SBOM attestation ghcr.io/o/p2p-ai-test-gateway@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+.
+----------------------------------------------------------------------
+Ran 45 tests in 0.292s
+
+OK

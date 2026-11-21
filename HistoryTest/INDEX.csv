@@ -1274,6 +1274,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_181550Z_docker-p2p_ecf8cbd,2026-11-21T18:15:50Z,docker-p2p,ecf8cbd,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route
 2026-11-21_181638Z_nodes_0793bb1,2026-11-21T18:16:38Z,nodes,0793bb1,#610 merge of main,cloud container,pass,,,,Node suites after merging main into #610 (activity list + master gate)
 2026-11-21_181930Z_docker-p2p_feadb7c,2026-11-21T18:19:30Z,docker-p2p,feadb7c,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (rerun after the stage-order fix)
+2026-11-21_182017Z_stuns_e365c82,2026-11-21T18:20:17Z,stuns,e365c82,claude/project-thread-o1gemy,cloud container,pass,54,0,,"P2P-AI-Stuns packaging (ADR-032 phase 4): p2preach stuns, image, Compose, master registry interop"
 2026-11-21_182414Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:14Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,cloud container,pass,,,,Dockerfile pin check after skipping HistoryTest and pinning the two TEST ONLY images
 2026-11-21_182428Z_dockerfile-pins_fdd0b28,2026-11-21T18:24:28Z,dockerfile-pins,fdd0b28,claude/project-thread-0kt5oi,user PC (Windows),pass,3,0,,PC build of the pinned netem and punch-test images
 2026-11-21_182524Z_docker-p2p_8c52841,2026-11-21T18:25:24Z,docker-p2p,8c52841,,cloud container,fail,,,,Compose stack e2e: docker-p2p with e2e_check and a real browser through the P2P route (with the web data key)
@@ -1327,3 +1328,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_212109Z_tandemforge-a11y_833c85f,2026-11-21T21:21:09Z,tandemforge-a11y,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,34,0,0,TandemForge accessibility scan after R1 policies
 2026-11-21_212229Z_tandemforge-python_833c85f,2026-11-21T21:22:29Z,tandemforge-python,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R1 owner-written policies
 2026-11-21_212451Z_tandemforge-cluster-designer-ui_833c85f,2026-11-21T21:24:51Z,tandemforge-cluster-designer-ui,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge cluster designer click-through after R1 policies (re-run on a fresh backend)
+2026-11-21_212515Z_stuns_309f4de,2026-11-21T21:25:15Z,stuns,309f4de,#612,cloud container,partial,7,0,,p2preach stuns tests after the Windows key-mode fix

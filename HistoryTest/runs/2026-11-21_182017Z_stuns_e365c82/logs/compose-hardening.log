@@ -1,0 +1,15 @@
+PASS stuns: cap_drop: [ALL]
+PASS stuns: no cap_add outside the allow-list
+PASS stuns: devices only from the allow-list
+PASS stuns: no-new-privileges:true
+PASS stuns: default seccomp/AppArmor/SELinux kept
+PASS stuns: not privileged
+PASS stuns: no host network_mode
+PASS stuns: no host pid
+PASS stuns: no host ipc
+PASS stuns: no host uts
+PASS stuns: no docker.sock mount
+PASS stuns: read_only root filesystem
+PASS stuns: mem_limit set
+PASS stuns: pids_limit set
+compose-hardening-check: 14 passed, 0 failed

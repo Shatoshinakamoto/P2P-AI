@@ -1,0 +1,11 @@
+id: 2026-11-21_182017Z_stuns_e365c82
+verdict: pass
+verdict_reason: not recorded
+passed: 54
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e365c8299f962b3d38f377ce0554ab9d101c9820
+machine: cloud

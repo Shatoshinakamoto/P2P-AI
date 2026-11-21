@@ -1,0 +1,17 @@
+=== RUN   TestStunsRegistrationFormat
+--- PASS: TestStunsRegistrationFormat (0.00s)
+=== RUN   TestValidStunsHost
+--- PASS: TestValidStunsHost (0.00s)
+=== RUN   TestStunsBadArguments
+--- PASS: TestStunsBadArguments (0.00s)
+=== RUN   TestStunsRegisterAgainstRegistry
+2026/11/21 21:25:05 http: TLS handshake error from 127.0.0.1:56158: remote error: tls: bad certificate
+--- PASS: TestStunsRegisterAgainstRegistry (0.02s)
+=== RUN   TestStunsRegisterNoRedirect
+--- PASS: TestStunsRegisterNoRedirect (0.01s)
+=== RUN   TestStunsCreateKey
+--- PASS: TestStunsCreateKey (0.00s)
+=== RUN   TestStunsLoopRetriesAndStops
+--- PASS: TestStunsLoopRetriesAndStops (9.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	9.047s

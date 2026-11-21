@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "313da23ebfc4ba943967c0962b6730a95be8dc17c32ee85ba6d155408f7d3476",
+   "size": 1740
+  },
+  "command.txt": {
+   "sha256": "bb78b99a5796b59ef68579a82e4aade747a18e4df80c9897fe0e7b5ff1ae387a",
+   "size": 8
+  },
+  "environment.md": {
+   "sha256": "dd51759b8c2fcc27cc90c4a56c2ac0e6b137177bc804bef164f12d7b587115b8",
+   "size": 124
+  },
+  "logs/p2preach-stuns-tests.log": {
+   "sha256": "ec2e9b1a2803db67da5e9af5a737e577bc9dcad533e46bfc5debf16a757bd622",
+   "size": 729
+  },
+  "logs/windows-vet-and-compile.log": {
+   "sha256": "a99cd48438b661bd4fd46289b74b22ad0adf3f2ed2384746655b13ad7070a9d2",
+   "size": 30
+  },
+  "results/summary.txt": {
+   "sha256": "9fc40920380e2a552c99290f88aa4055dae9bc27a68cf40114d12b8f7937b04d",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "49905b6a74a580731f14f1a59e4d306c602644dc16816868d60df20d59f2f437",
+  "run_id": "2026-11-21_182017Z_stuns_e365c82"
+ },
+ "run": {
+  "area": "stuns",
+  "branch_or_pr": "#612",
+  "collected_utc": "2026-11-21T21:25:15Z",
+  "commit": "309f4de620c37b75940a275b32d24d754586ed61",
+  "count_unit": "",
+  "date_utc": "2026-11-21T21:25:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_212515Z_stuns_309f4de",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2preach stuns tests after the Windows key-mode fix",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

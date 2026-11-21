@@ -1,3 +1,12 @@
+## 2026-11-21 - P2P-AI-Stuns packaging (ADR-032 phase 4, p2preach 0.4.0)
+
+### Added
+- `p2preach stuns`: the P2P-AI-Stuns server. It runs the STUN responder and every 300 s signs its registration (Ed25519, the master registry's `P2PSTUNS-REG-V1` format) and posts it to the master registry. With no registry address (the default until the master is live) it only answers STUN. `p2preach stuns-register` posts one registration. Every flag also reads a `STUNS_*` variable.
+- `deploy/Dockerfile.stuns` (static binary on `scratch`, UID 10008) and `deploy/stuns/` (`compose.yml`, `.env.example`, `README.md`): one hardened server that publishes only 3478/udp and keeps its key in its own volume.
+- `scripts/release.py`: image `stuns`, and `p2preach` in the `binaries` archives (Linux, Windows, macOS on amd64 and arm64). Nothing is released (release pause).
+- Docs: [features/p2p-ai-stuns.md](features/p2p-ai-stuns.md), [configuration/stuns-compose.md](configuration/stuns-compose.md), and `stuns` / `stuns-register` in [commands/p2preach.md](commands/p2preach.md).
+- Tests: [run](../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md) (cloud, 0 failed).
+
 ## 2026-11-21 - TypeScript, Rust and C++ nodes: bounded status reads while busy
 
 ### Changed
@@ -191,6 +200,7 @@ Found by the PC re-run of the busy keep-alive fix (`load-soak.sh --real-model qw
 
 ### Security
 - The release tags are annotated but not GPG/SSH-signed (no signing key on the PC yet); the Windows installers have no Authenticode signature (owner's choice). The Linux builder image scan (trivy) found 196 fixable HIGH Debian findings, mostly WebKitGTK; the image is build-only and not shipped. Follow-up: package-upgrade layer or a Debian 13 base.
+
 ## 2026-11-18 - Python node on Windows: toolkit files keep their bytes, a stopped Ollama is not hidden by the status cache
 
 ### Fixed
@@ -500,6 +510,7 @@ Pheonix: D8 "both" (2026-11-16: ship `p2preach` first, then a native Python dial
 ### Tests
 - PC, first scheduled passes over 10 commits: IDE 3 of 3 commits green; P2P-AI and TandemForge red on real findings, listed in the run ([run](../HistoryTest/runs/2026-11-17_085636Z_local-ci_debaf30/RUN.md)).
 - Cloud: 24 of 24 ([run](../HistoryTest/runs/2026-11-17_124605Z_local-ci_dcf890c/RUN.md)).
+
 ## 2026-11-17 - Desktop app: Security page checked on real stack output
 
 ### Tests
@@ -549,6 +560,7 @@ side; Pheonix chose on 2026-11-17 to reuse the Node.js toolkit).
 - Cloud: real Go gateway with tools 19 of 19 ([run](../HistoryTest/runs/2026-11-17_091608Z_node-python_5bb4573/RUN.md)), without
   tools 14 of 14 ([run](../HistoryTest/runs/2026-11-17_091615Z_node-python_5bb4573/RUN.md)).
 - Cloud: bandit (Low only, reviewed) and semgrep (clean) ([run](../HistoryTest/runs/2026-11-17_091621Z_node-python_5bb4573/RUN.md)).
+
 ## 2026-11-17 - Desktop Connectivity page (ADR-026 phase 5)
 
 Pheonix: "Keep moving forward with the rest" (2026-11-17); decision Q2 (public STUN opt-in).

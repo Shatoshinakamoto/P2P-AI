@@ -11,9 +11,12 @@
 //	    open, cone, symmetric, unknown or no_udp.
 //	p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 //	    Answers STUN Binding requests (a rendezvous or hub's own STUN responder, decision Q2).
+//	p2preach stuns / stuns-register
+//	    P2P-AI-Stuns (0.4.0, ADR-032 phase 4): the responder plus a signed registration with the master registry
+//	    (stunscmds.go).
 //	p2preach version
 //
-// Environment: P2P_REACH_STUN_SERVERS (natcheck, used when --stun is not given).
+// Environment: P2P_REACH_STUN_SERVERS (natcheck, used when --stun is not given); STUNS_* (stuns, stunscmds.go).
 //
 // Exit codes: 0 success (natcheck: the check ran, whatever the NAT type); 1 runtime failure; 2 invalid arguments
 // or running as root.
@@ -43,7 +46,7 @@ import (
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -73,6 +76,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return dialCmd(args[1:], stderr)
 	case "rendezvous":
 		return rendezvousCmd(args[1:], stderr)
+	case "stuns":
+		return stunsCmd(args[1:], stderr)
+	case "stuns-register":
+		return stunsRegisterCmd(args[1:], stdout, stderr)
 	case "keygen":
 		return keygenCmd(args[1:], stdout, stderr)
 	case "version", "--version":
@@ -85,7 +92,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|relay|serve|dial|rendezvous|keygen|version [flags] (see docs/commands/p2preach.md)")
+	fmt.Fprintln(w, "usage: p2preach natcheck|stun-serve|stuns|stuns-register|relay|serve|dial|rendezvous|keygen|version [flags] (see docs/commands/p2preach.md)")
 }
 
 // natcheck runs the NAT check and prints a short text or JSON report.
