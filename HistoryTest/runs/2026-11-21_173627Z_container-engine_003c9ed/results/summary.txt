@@ -1,0 +1,11 @@
+id: 2026-11-21_173627Z_container-engine_003c9ed
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 14.8
+commit: 003c9edbea238af3de414f60f1070449415b0c13
+machine: cloud

@@ -17,8 +17,8 @@
 - `--docker-tests` is refused on Podman (exit 2) until the compose broker is tested there.
 
 ### Tests
-- Unit: `test_container_engine.py` (new, 11), `test_p2p_runner.py` (45), `test_release.py` + `test_release_app.py` (61), volunteer suites (86), `test_check_dockerfile_pins.py` (D9 test new; the repository test still fails on the 2 violations already on `main`: `Dockerfile.netem` D2, `Dockerfile.punch-test` D3). Runs: RUNS_UNIT.
-- Podman 5.6 (nested, cloud test machine), `setup.sh --engine podman --mock-ollama`: rootful stops at the network check as designed (exit 5); rootless: all services healthy, network check passed, `probe-backend` and `probe-gateway` isolated (23/23 checks each). Runs: RUNS_PODMAN.
+- Unit: `test_container_engine.py` (new, 11), `test_p2p_runner.py` (45), `test_release.py` + `test_release_app.py` (61), volunteer suites (86), `test_check_dockerfile_pins.py` (D9 test new; the repository test still fails on the 2 violations already on `main`: `Dockerfile.netem` D2, `Dockerfile.punch-test` D3). Run: [unit](../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md).
+- Podman 5.6 (nested, cloud test machine), `setup.sh --engine podman --mock-ollama`: rootful stops at the network check as designed (exit 5); rootless: all services healthy, network check passed, `probe-backend` and `probe-gateway` isolated (23/23 checks each). Run: [Podman 5.6](../HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md).
 - Not yet run: Windows or macOS `podman machine` (planned on the PC after the soak), the desktop app (W3).
 
 ## 2026-11-21 - Linux installer builds keep cargo off Windows drives

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e20e635df51c4482c142376256701fb679615e0166dee5604c833e1a8685eddb",
+   "size": 1841
+  },
+  "command.txt": {
+   "sha256": "76d835f66247d93b15ae3e94db1607b66b9b2ae36db7e1b1152f00fc50079d48",
+   "size": 475
+  },
+  "environment.md": {
+   "sha256": "285aae632d4d5a06f4c62b5a29b0a0b111b58f30b42a21bea56c6d8104a012cd",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "57b70d07af3420abf7b54c1cf01da1fe90cbac56b6cfe77b404205da8d92a28d",
+   "size": 3138
+  },
+  "results/summary.txt": {
+   "sha256": "2874e16eedd888418054355d0edcda659da71af27ca6b471b4b7201a2b407a66",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba81d5e66771a4fa1d653be978af914fdd31340f67dfa939f56a6f11d7749f34",
+  "run_id": "2026-11-21_154302Z_release_e5d8da1"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "",
+  "commit": "003c9edbea238af3de414f60f1070449415b0c13",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:36:27Z",
+  "dirty": false,
+  "duration_s": 14.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_173627Z_container-engine_003c9ed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Docker/Podman instead of WSL (W1/W2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests for the engine setting (container_engine, p2p.py, release scripts, volunteer, Dockerfile pins)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

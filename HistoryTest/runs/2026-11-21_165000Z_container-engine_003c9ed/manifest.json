@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7360ec1fe8670a74a0028f51396cd3eb6a4731dfb5000ec891a5c6b83c2622d7",
+   "size": 3842
+  },
+  "artifacts/hc-loop.sh": {
+   "sha256": "959ce52fd0fbc696b3a418e9f35612dacd37d784ad26cf2677238a112af72949",
+   "size": 376
+  },
+  "artifacts/inner.sh": {
+   "sha256": "9ff72576172e343ede5dd426a6af1806294a7b84b6355cdce5d1a6fd040fd2ac",
+   "size": 1085
+  },
+  "artifacts/rootless.sh": {
+   "sha256": "4adb0062437c0d911f5e1bbe9634c0db1bfc3cfea73b195a24d0c52881a8d669",
+   "size": 651
+  },
+  "command.txt": {
+   "sha256": "8109c04a31941080fb04e3b50822ca80592b12b6808bcc2f0df389e082d05a5d",
+   "size": 52
+  },
+  "environment.md": {
+   "sha256": "437f70172dd94134e652ea7688d278559c78b10272d9e89b8926974df1f2cf19",
+   "size": 135
+  },
+  "logs/podman5-setup5.log": {
+   "sha256": "5da12af2972f82bd0c8e1ddc651d30154d1b0aa8017695110b370d0254a7d723",
+   "size": 18414
+  },
+  "logs/podman5-setup6.log": {
+   "sha256": "e68d0a4bdce932771a4b73549a13cacb37ebce21d93e1c8300504dbe1134ce5b",
+   "size": 17843
+  },
+  "logs/podman5-setup7-rootful.log": {
+   "sha256": "7772b32b573fc28ad0921a2c4aa7b5d80b3381098a220daf337631864825d368",
+   "size": 14856
+  },
+  "logs/podman5-setup9-rootless.log": {
+   "sha256": "b44e742caccc841fa641bb8a809ef23ae4311d500b6aa11dc4864252c76ad785",
+   "size": 25463
+  },
+  "results/network-isolation-test.md": {
+   "sha256": "c437da74ad5548b1aaff19d1f54d2e89a42eaa09bdb9222eaf94ead5f3255666",
+   "size": 1498
+  },
+  "results/summary.txt": {
+   "sha256": "f40a15154657387d327370f3e5cb2551222f3d51b57e87c1306de3b05720600b",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c90e534e2977351e052a6437977b0468213e512e75b4a87bb757d62d3e62e981",
+  "run_id": "2026-11-21_173627Z_container-engine_003c9ed"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "2026-11-21T17:37:20Z",
+  "commit": "003c9edbea238af3de414f60f1070449415b0c13",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:50:00Z",
+  "dirty": false,
+  "duration_s": 3000.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_165000Z_container-engine_003c9ed",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/podman5-setup9-rootless.log": {
+    "private-ip": 20,
+    "username": 4
+   },
+   "results/network-isolation-test.md": {
+    "private-ip": 5
+   }
+  },
+  "requested_by": "thread: Docker/Podman instead of WSL (W1/W2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer stack on Podman 5.6: rootful stops at the network check, rootless passes with isolation probes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

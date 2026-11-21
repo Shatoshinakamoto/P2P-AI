@@ -133,5 +133,7 @@ No new third-party packages were added.
 
 ## 8. Test evidence
 
-See the `HistoryTest/runs/*_container-engine_*` runs (unit tests, and the Podman 5.6 setup runs: rootful
-fails closed, rootless passes) linked from [CHANGELOG](../CHANGELOG.md) 2026-11-21.
+* [Podman 5.6 setup runs and network test](../../HistoryTest/runs/2026-11-21_165000Z_container-engine_003c9ed/RUN.md): rootful stops at the network check
+  (exit 5, as designed); rootless: all services healthy, both isolation probes isolated (23/23).
+* [Unit tests](../../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md): 206 passed, 6 skipped, 1 failed (the 2 Dockerfile violations
+  already on `main`, not from this change).

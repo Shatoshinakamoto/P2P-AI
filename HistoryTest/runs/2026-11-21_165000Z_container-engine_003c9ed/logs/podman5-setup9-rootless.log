@@ -1,0 +1,333 @@
+rootless=true net=pasta
+setup: container engine: podman (podman)
+2026/11/21 17:03:33 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: role both; mode local; Ollama mock; profiles gateway,linux; files written in /home/[REDACTED:username]/repo/deploy/volunteer
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.387MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  12.63MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  13.68MBSending build context to Docker daemon  14.76MBSending build context to Docker daemon  16.35MBSending build context to Docker daemon  18.49MBSending build context to Docker daemon  19.54MBSending build context to Docker daemon  19.61MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+Sending build context to Docker daemon  19.61MB
+STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+Trying to pull docker.io/library/python@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90...
+[1/2] STEP 2/4: WORKDIR /src
+--> 0bd8ab6dd7ba
+[1/2] STEP 3/4: COPY P2P-AI-Gateways/Go/ ./
+Getting image source signatures
+Copying blob sha256:f7a79299dedd5c817d47e3f61cf6eecae73b92cb193a1ef52180a46b0161c50a
+Copying blob sha256:37fb86c2a767b88d500c6872195f88078f64765fe0d2f9cc375cc2efbd4c0a41
+Copying blob sha256:0069ea31add00b9f63dbb3f0bcee44990654c5e2c17ccfeaeae47e74edf44498
+Copying blob sha256:faa890a31e98e11bc3138d9549c86441024fdb24bd555bb0bca17dc9a6c5b565
+--> 0580e24467a5
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+go: downloading github.com/redis/go-redis/v9 v9.23.0
+go: downloading go.yaml.in/yaml/v3 v3.0.6
+go: downloading golang.org/x/sys v0.48.0
+go: downloading github.com/cespare/xxhash/v2 v2.3.0
+go: downloading go.uber.org/atomic v1.12.0
+Copying config sha256:c0e8df9380519cf514d5fbb5aeaa7aa5de5f32c50330badcadc05cdabaae5566
+Writing manifest to image destination
+STEP 2/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 P2P_NODE_GPU_PROBE=0
+--> b82007fa4505
+STEP 3/12: RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+--> da1990d18329
+STEP 4/12: WORKDIR /app
+--> 607dd41b7dd8
+STEP 5/12: COPY deploy/requirements/node.txt /tmp/requirements.txt
+--> e7fab973e362
+STEP 6/12: RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+Collecting cffi==2.1.1 (from -r /tmp/requirements.txt (line 15))
+  Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+Collecting cryptography==50.0.2 (from -r /tmp/requirements.txt (line 117))
+  Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 190.3 MB/s  0:00:00
+Collecting pycparser==3.12 (from -r /tmp/requirements.txt (line 178))
+  Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: pycparser, cffi, cryptography
+
+Successfully installed cffi-2.1.1 cryptography-50.0.2 pycparser-3.12
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+--> b15fcbc810ce
+STEP 7/12: COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+--> 665f811273d6
+STEP 8/12: COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+--> c59cd8446db4
+STEP 9/12: COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+--> 2d191d462d03
+STEP 10/12: USER 10001:10001
+--> 85aa3f2ce75d
+STEP 11/12: CMD ["python", "smoke.py"]
+--> 75e92fb00156
+STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+COMMIT docker.io/p2p-ai/node:dev
+--> dc835df11eae
+Successfully tagged docker.io/p2p-ai/node:dev
+dc835df11eaeb3515cec466cfcb3878eff084ce97e6bbeae1ca86371d6794411
+Successfully built dc835df11eae
+Successfully tagged p2p-ai/node:dev
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:dev Built 
+--> 300b435e92cf
+[2/2] STEP 1/7: FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+[2/2] STEP 2/7: RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+--> ad2e68178fee
+[2/2] STEP 3/7: COPY --from=build /out/gateway /usr/local/bin/gateway
+--> 7d397c85c01a
+[2/2] STEP 4/7: USER 10001:10001
+--> 332e42f455ff
+[2/2] STEP 5/7: EXPOSE 8080 8090
+--> 7f0d23b61346
+[2/2] STEP 6/7: ENTRYPOINT ["/usr/local/bin/gateway"]
+--> 28a86e3d97c2
+[2/2] STEP 7/7: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/gateway:go
+--> 93db6e3e5358
+Successfully tagged docker.io/p2p-ai/gateway:go
+93db6e3e535804d2aaf91e65de8f4c2200cc778252f2cfb5072c29b7bddaeb6c
+Successfully built 93db6e3e5358
+Successfully tagged p2p-ai/gateway:go
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/sandbox:dev Building 
+ Image p2p-ai/sandbox:dev Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.912MBSending build context to Docker daemon  12.63MBSending build context to Docker daemon  14.23MBSending build context to Docker daemon  18.49MBSending build context to Docker daemon  19.61MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 0bd8ab6dd7bae16fa844831c1362fc961f9c93573ed76084639da6b661dd4660
+--> 0bd8ab6dd7ba
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> e851a36cce46
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+--> 0a7bfb3f2cab
+[2/2] STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+[2/2] STEP 2/12: ARG APT_SNAPSHOT
+--> 7361a2b70233
+[2/2] STEP 3/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+--> f19c98fae255
+[2/2] STEP 4/12: RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+Get:1 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie InRelease [140 kB]
+Get:2 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates InRelease [47.3 kB]
+Get:3 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security InRelease [43.4 kB]
+Get:4 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie/main amd64 Packages [9678 kB]
+Get:5 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates/main amd64 Packages [1108 B]
+Get:6 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 Packages [301 kB]
+Fetched 10.2 MB in 1s (7702 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages will be upgraded:
+  zlib1g
+1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Need to get 88.7 kB of archives.
+After this operation, 1024 B disk space will be freed.
+Get:1 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+N: Ignoring file 'debian.sources.p2p-orig' in directory '/etc/apt/sources.list.d/' as it has an invalid filename extension
+Fetched 88.7 kB in 0s (912 kB/s)
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5658 files and directories currently installed.)
+Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+Processing triggers for libc-bin (2.41-12+deb13u4) ...
+apt-install-pinned: snapshot 20261109T000000Z: 87 packages installed in total
+--> 9d3dca86b4bc
+[2/2] STEP 5/12: RUN python -m pip uninstall -y pip
+Found existing installation: pip 26.2.2
+Uninstalling pip-26.2.2:
+  Successfully uninstalled pip-26.2.2
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+--> 36067db8ba21
+[2/2] STEP 6/12: RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+--> 6e30ae380404
+[2/2] STEP 7/12: COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+--> c9fc771a5330
+[2/2] STEP 8/12: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> 80000265e5d7
+[2/2] STEP 9/12: ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock     P2P_SANDBOX_WORK_DIR=/work     P2P_SANDBOX_PLATFORM=auto
+--> 7d42aab08388
+[2/2] STEP 10/12: USER 10002:10001
+--> afc10fb6a0a7
+[2/2] STEP 11/12: ENTRYPOINT ["/usr/local/bin/p2psandbox"]
+--> 7b8834a50755
+[2/2] STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/sandbox:dev
+--> a719e2817e2d
+Successfully tagged docker.io/p2p-ai/sandbox:dev
+a719e2817e2d84d6cd5ba8a3a66abb9bbf558057aeb1b56759478497297888c7
+Successfully built a719e2817e2d
+Successfully tagged p2p-ai/sandbox:dev
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:go Building 
+Sending build context to Docker daemon  524.5kBSending build context to Docker daemon  2.123MBSending build context to Docker daemon  5.269MBSending build context to Docker daemon  6.318MBSending build context to Docker daemon  7.387MBSending build context to Docker daemon  12.11MBSending build context to Docker daemon  13.16MBSending build context to Docker daemon  15.29MBSending build context to Docker daemon  19.54MBSending build context to Docker daemon  19.61MB
+[1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+[1/2] STEP 2/4: WORKDIR /src
+--> Using cache 0bd8ab6dd7bae16fa844831c1362fc961f9c93573ed76084639da6b661dd4660
+--> 0bd8ab6dd7ba
+[1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+--> Using cache e851a36cce469866de77d7e5c508973ce895cded12ef261cf4604307ca3eb4bd
+--> e851a36cce46
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+--> f3a72f3c9307
+[2/2] STEP 1/10: FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+Trying to pull docker.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a...
+Getting image source signatures
+Copying blob sha256:177fffbd7f516ce769745a38154a76ab1cc31d9f87f1c4ea5e448f6548fea4c4
+Copying blob sha256:87aaee1f6667374a3b8e33a252954e01b1fac9749bb0c570022533b9120d13a1
+Copying blob sha256:e868d1035e5072f0e369d44b840e8532b9500f7cc74aa8c908ccd2e1b9898eb3
+Copying blob sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17
+Copying config sha256:8049382e2048cff27289992d304206b4208b5b4f5110a19a5dbe21c18a0b8603
+Writing manifest to image destination
+[2/2] STEP 2/10: RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+--> dc2d4b271aab
+[2/2] STEP 3/10: COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+--> 737ae6a62978
+[2/2] STEP 4/10: COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+--> 38d5d4a1ab81
+[2/2] STEP 5/10: COPY deploy/probe-platform.sh /app/probe-platform.sh
+--> 283a5385b617
+[2/2] STEP 6/10: ENV P2P_NODE_LANG=go
+--> 9c0b8772579e
+[2/2] STEP 7/10: USER 10001:10001
+--> 71728d7cd59b
+[2/2] STEP 8/10: ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]
+--> 08623fd2b5f6
+[2/2] STEP 9/10: CMD ["run"]
+--> 15cc7a36e696
+[2/2] STEP 10/10: LABEL "com.docker.compose.image.builder"="classic"
+[2/2] COMMIT docker.io/p2p-ai/node:go
+--> 77d73000b79e
+Successfully tagged docker.io/p2p-ai/node:go
+77d73000b79e7752eb4434bfbf1c6125dc16ebcac96a98e8b2a3142251d7a496
+Successfully built 77d73000b79e
+Successfully tagged p2p-ai/node:go
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:go Built 
+ Network p2p-volunteer_backend Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-ollama-mock-1 Creating 
+ Network p2p-volunteer_gw_internal Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Volume p2p-volunteer_web_sock Created 
+ Container p2p-volunteer-ollama-mock-1 Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-mock-1 Starting 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Started 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Starting 
+ Container p2p-volunteer-p2p-node-1 Started 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-p2p-node-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Healthy 
+setup: internal networks have no host address
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/ollama-guard:dev Built 
+ Image p2p-ai/ollama-guard:dev Built 
+ Container p2p-volunteer-probe-backend-run-9245744ea5d5 Creating 
+ Container p2p-volunteer-probe-backend-run-9245744ea5d5 Created 
+{"probe": "backend", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "backend", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:2375", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:3389", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:11434", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "backend", "check": "tcp", "target": "ollama-mock:11434", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "backend", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "backend", "summary": true, "checks": 23, "failed": 0, "verdict": "isolated"}
+setup: probe-backend: isolated
+ Container p2p-volunteer-probe-gateway-run-c44eb37323ed Creating 
+ Container p2p-volunteer-probe-gateway-run-c44eb37323ed Created 
+{"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+{"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:22", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:443", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:445", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:2375", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:3389", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:11434", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+{"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+{"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+{"probe": "gw_internal", "summary": true, "checks": 23, "failed": 0, "verdict": "isolated"}
+setup: probe-gateway: isolated
+
+Done. Your volunteer gateway and node are running.
+  API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: /home/[REDACTED:username]/repo/deploy/volunteer/tls/ca/ca.pem
+  Admin key: /home/[REDACTED:username]/repo/deploy/volunteer/secrets/admin_key (keep it private)
+  Make an API key:  curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+                      -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+Start again later with: podman compose up -d   (in /home/[REDACTED:username]/repo/deploy/volunteer)
+setup rc=0
+[4m>>>> Executing external compose provider "/usr/libexec/docker/cli-plugins/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mNAME                          IMAGE                          COMMAND                  SERVICE       CREATED          STATUS          PORTS
+p2p-volunteer-gateway-1       docker.io/p2p-ai/gateway:go    ""                       gateway       29 minutes ago   Up 29 minutes   127.0.0.1:8080->8080/tcp, 127.0.0.1:8090->8090/tcp
+p2p-volunteer-ollama-mock-1   docker.io/p2p-ai/node:dev      "python mock_ollama.…"   ollama-mock   29 minutes ago   Up 29 minutes   
+p2p-volunteer-p2p-node-1      docker.io/p2p-ai/node:go       "run"                    p2p-node      29 minutes ago   Up 3 seconds    
+p2p-volunteer-sandbox-1       docker.io/p2p-ai/sandbox:dev   ""                       sandbox       29 minutes ago   Up 15 minutes   
