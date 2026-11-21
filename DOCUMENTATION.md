@@ -14437,8 +14437,15 @@ flowchart LR
   notices file is committed next to `tauri.conf.json` and bundled into the app as a resource, with `LICENSE`
   and `NOTICE` (`bundle.resources`, [configuration](docs/configuration/desktop-app.md)).
 * Linux builds never use the working tree: the script makes a `git archive` of the release commit, unpacks it
-  into a temporary folder, and builds there as UID 10001 in
-  [`deploy/Dockerfile.build.tauri-linux`](deploy/Dockerfile.build.tauri-linux).
+  into a fresh Docker volume, and builds there as UID 10001 in
+  [`deploy/Dockerfile.build.tauri-linux`](deploy/Dockerfile.build.tauri-linux). The source, Cargo's
+  `target/` and the crate cache (volume `p2p-ai-tauri-cargo`) all stay on the Docker host's Linux filesystem;
+  only the source tarball goes in and the finished packages come out through a small host folder. On Windows,
+  Docker Desktop runs containers in a WSL 2 VM, and cargo working on a bind-mounted Windows folder is very slow
+  across that file boundary (WSL shows a "Performance Tip" about cargo on your Windows drives;
+  [Microsoft's note](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems)).
+  Until 2026-11-21 the build tree and cache were bind-mounted from the host, which caused that warning on the
+  release PC.
 * Installer names are fixed patterns without spaces (`p2p-ai-ide-v0.1.0-windows-x64-setup.exe`), so they pass
   `release.py`'s `SHA256SUMS` name check.
 * `sign` and `verify` reuse [`release.py`](docs/commands/release.md) (`sign --dir`, `verify --dir`), so the app
@@ -14523,6 +14530,8 @@ No new library dependency. The licence results are in [files/licence-review.md](
 | `licence policy failures` | A new dependency has a licence outside the allow-list: replace it, or review it and extend the policy with a SECURITY-LOG entry |
 | `--platform windows must run on Windows` | Build the Linux packages with `--platform linux` instead, or run on the Windows PC |
 | MSI build fails on a release candidate | Expected: WiX needs a numeric version, so `-rc.N` versions ship the NSIS installer only |
+| WSL "Performance Tip: Using an I/O intensive operation like cargo on your Windows drives" during a Linux build | Fixed 2026-11-21: update to a `release_app.py` from that date or later. If it still shows, check that `--cache-dir` is not set to a Windows folder (leave it unset to use the Docker volume) |
+| Linux build: `Permission denied` under `/home/builder/.cargo` | The `p2p-ai-tauri-cargo` volume was made by an older builder image. Remove it once (`docker volume rm p2p-ai-tauri-cargo`); the next build recreates it owned by UID 10001 |
 | `gh release upload` says an asset exists | The draft already has that file; delete it in the draft on GitHub if you really mean to replace it |
 
 ### 8. Test evidence
@@ -41454,7 +41463,7 @@ write access to the repository's releases.
 | `--repo` | build | path | none | a P2P-AI-IDE checkout | Required for `--app ide`; ignored for `desktop` |
 | `--sign-thumbprint` | build | 40 hex characters | none (unsigned) | a code-signing certificate in the Windows certificate store | Authenticode-signs the app and installers through Tauri's bundler (signtool, SHA-256). Windows only. The private key stays in the store or token |
 | `--timestamp-url` | build | https URL | none | the CA's RFC 3161 server | Required with `--sign-thumbprint`, so signatures stay valid after the certificate expires |
-| `--cache-dir` | build | path | `~/.cache/p2p-ai-tauri-cargo` | a writable folder | Crate cache mounted into the Linux builder (public crate sources only) |
+| `--cache-dir` | build | path | none: the Docker volume `p2p-ai-tauri-cargo` | a writable folder | Host folder for the Linux builder's crate cache (public crate sources only). Leave it unset on Windows: a Windows folder is bind-mounted across the WSL 2 file boundary and makes cargo very slow. Before 2026-11-21 the default was the host folder `~/.cache/p2p-ai-tauri-cargo`, which can be deleted |
 | `--allow-dirty` | build | none | off | | **TEST BUILDS ONLY.** Allows uncommitted changes and a missing tag, with a warning. Never upload such a build |
 | `--key-dir` | sign | path | `~/.p2p-ai-release` | outside the repository | Holds `cosign.key` |
 | `--public-key` | verify, upload | path | `docs/files/release-signing-key.pub` | a cosign public key | The key the signature is checked against |
@@ -41668,7 +41677,7 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | `--prefix` | build, package, publish, manifest | image name prefix | `p2p-ai` | lowercase registry/repository path, for example `ghcr.io/shatoshinakamoto/p2p-ai` | Images are tagged `<prefix>-<image>:<version>`. `publish` needs one that names a registry. Use the same prefix for build, package and publish. |
 | `--allow-dirty` | build, package, publish, manifest, products | none | off | | **TEST RUNS ONLY.** Allows uncommitted changes and a missing tag, and prints a warning. Never publish a release built with it: it cannot be traced to a reviewed commit. |
 | `--targets` | binaries | comma list | all six | `linux/amd64`, `linux/arm64`, `windows/amd64`, `windows/arm64`, `darwin/amd64`, `darwin/arm64` | Which OS/architecture archives to build. Anything else is refused before the build starts. |
-| `--cache-dir` | binaries | path | `~/.cache/p2p-ai-gocache` | | Go module and build cache, mounted read-write into the build container so repeat builds skip downloads. Holds only public module code. |
+| `--cache-dir` | binaries | path | `~/.cache/p2p-ai-gocache`; on Windows the Docker volume `p2p-ai-gocache` | | Go module and build cache, mounted read-write into the build container so repeat builds skip downloads. Holds only public module code. On Windows the default is a Docker volume (since 2026-11-21): Docker Desktop runs the container in a WSL 2 VM, and a cache on a Windows drive is slow there. Setting `--cache-dir` on Windows brings back that slow path |
 | `--products` | products | comma list | all | `peer-node`, `peer-gateway`, `everything` | Which product archives to write. A product whose images were not published is an error; node languages that were not published are left out of the peer-node archive with a note. |
 | `--cache-dir` | scan | directory | `~/.cache/p2p-ai-trivy` | any writable directory | trivy's vulnerability database cache, reused between runs. |
 | `--key-dir` | keygen, publish, manifest, sign | directory | `~/.p2p-ai-release` | must be outside the repository | Holds `cosign.key` and `cosign.pub`. The script refuses a directory inside the repository, so the key cannot be committed by mistake (CWE-540). |

@@ -8,6 +8,18 @@
 ### Fixed
 - `scripts/check_api_docs.py` reported 13 routes as missing. The four `/v1/reach/*` rendezvous routes the Go gateway, its hub port and the discovery directory serve are now listed in [api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md) and [api/decentralized.md](api/decentralized.md). `/v1/traces` (the OTLP collector), `/v1/hub/audiences` (the account service) and the Python node's `/v1/reach/connect` are calls to other services, now listed as `client_only`. Result: 372 routes, 0 missing; checker tests 26 passed ([run](../HistoryTest/runs/2026-11-21_161833Z_docs_390e707/RUN.md)).
 
+## 2026-11-21 - Linux installer builds keep cargo off Windows drives
+
+### Changed
+- `scripts/release_app.py build --platform linux`: the `git archive` of the release commit is unpacked into a fresh Docker volume (random name, removed after the build), Cargo's `target/` stays in it, and the crate cache is the Docker volume `p2p-ai-tauri-cargo`. Only the source tarball and the finished `.deb`/`.rpm` pass through a host folder. Before, the build tree and crate cache were bind-mounted from the host; on the Windows release PC Docker Desktop runs containers in a WSL 2 VM, so cargo worked across the Windows/Linux file boundary, which is slow and made WSL show its "I/O intensive operation like cargo on your Windows drives" tip ([Microsoft note](https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems)).
+- `--cache-dir` now defaults to none (the Docker volume); setting it still bind-mounts a host folder. The old default folder `~/.cache/p2p-ai-tauri-cargo` is no longer used and can be deleted.
+- `scripts/release.py binaries`: on Windows hosts without `--cache-dir`, the Go module and build cache is the Docker volume `p2p-ai-gocache` instead of `~/.cache/p2p-ai-gocache` (same WSL slowness). POSIX hosts keep the host folder.
+- `deploy/Dockerfile.build.tauri-linux` creates `/home/builder/.cargo` owned by UID 10001, so a new cache volume gets that owner.
+
+### Tests
+- `scripts/test_release_app.py`: 15 passed, including 3 new tests for the mounts ([run](../HistoryTest/runs/2026-11-21_121135Z_release-app_15441e7/RUN.md)). The real container build was not run in the cloud (no Docker daemon there); the next PC Linux build exercises it.
+- `scripts/test_release.py` + `scripts/test_release_app.py`: 60 passed, with 2 new tests for the Go cache volume ([run](../HistoryTest/runs/2026-11-21_154302Z_release_e5d8da1/RUN.md)).
+
 ## 2026-11-18 - Desktop app and IDE v0.1.0 release candidates (draft)
 
 ### Added
