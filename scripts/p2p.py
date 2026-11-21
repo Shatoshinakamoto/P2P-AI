@@ -22,6 +22,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
 import json
 import os
@@ -1348,10 +1349,14 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     signing_key = secrets.token_urlsafe(32)
     web_admin_email = "p2p-smoke-" + secrets.token_hex(6) + "@example.test"
     web_admin_password = secrets.token_urlsafe(32)
+    # The web's data key (32 random bytes, base64), as the production Compose files set it: with it the web
+    # issues each user their own gateway key (per-user keys, the default mode "auto"), which the browser
+    # stage's chat uses. Without it the base stack has no completion key until the web smoke adds one.
+    web_data_key = base64.b64encode(secrets.token_bytes(32)).decode("ascii")
     # The metrics endpoint stays off (empty token) unless the latency baseline needs it.
     metrics_token = secrets.token_urlsafe(32) if baseline else ""
     # SECURITY: none of these may appear in a report or saved log (CWE-532).
-    for value in (admin_key, enroll_token, signing_key, web_admin_password, metrics_token):
+    for value in (admin_key, enroll_token, signing_key, web_admin_password, metrics_token, web_data_key):
         REDACT.secret(value)
     REDACT.path(env_file, "<env-file>")
     if REPORT is not None:
@@ -1369,6 +1374,7 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
                 "GATEWAY_SIGNING_KEY=" + signing_key + "\n"
                 "WEB_ADMIN_EMAIL=" + web_admin_email + "\n"
                 "WEB_ADMIN_PASSWORD=" + web_admin_password + "\n"
+                "WEB_DATA_KEY=" + web_data_key + "\n"
             )
     except Exception:
         try:
@@ -1381,7 +1387,7 @@ def docker_p2p(model: str, keep: bool, node_lang: str = "python", logs_dir: Path
     # leak into or alter this disposable integration environment.
     for key in (
         "GATEWAY_ADMIN_KEY", "GATEWAY_ENROLL_TOKEN", "GATEWAY_SIGNING_KEY",
-        "WEB_ADMIN_EMAIL", "WEB_ADMIN_PASSWORD",
+        "WEB_ADMIN_EMAIL", "WEB_ADMIN_PASSWORD", "WEB_DATA_KEY", "WEB_GATEWAY_PER_USER_KEYS",
         "P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_NODE_IMAGE",
         "P2P_INGRESS_IMAGE", "P2P_RUNTIME_TEST_IMAGE", "NODE_LANG",
         "COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_ENV_FILES",
