@@ -1,3 +1,11 @@
+## 2026-11-21 - C++ node: instant-pickup timing test tolerates a loaded PC
+
+### Changed
+- `P2P-AI-Nodes/CPP/tests/integration.cpp` `run_asks_for_a_hold_and_skips_the_sleep`: interval 1.0 s, holds of 600 ms (still at least half the interval) and a 5.0 s bound for six held heartbeats (about 3.6 s expected; the broken sleep-between-beats behaviour takes at least 6 s). The old 0.2 s / 150 ms / 1.15 s numbers failed on the Windows PC under the 24 h soak load while the code was correct. Test-only, no product or security change.
+
+### Tests
+- C++ node suite on main 46e91a7 plus this change: 164 passed, 0 failed ([run](../HistoryTest/runs/2026-11-21_170021Z_node-cpp_46e91a7/RUN.md)).
+
 ## 2026-11-21 - Linux installer builds keep cargo off Windows drives
 
 ### Changed

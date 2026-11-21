@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55858f13c528f5b7c3de7c03cce05a84bb68013b4b44141231675f0d29f03d10",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "df74d288b5ac2a227e59d8eddf191c675b39eec5ae4934a6b5ff28d85e088ca2",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "2b27987c7aabd3f3bd4effebd96cecefcb5218613ec2be9676106fd7f21204c1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dd065410400ca0a7c97f7d2217edb776cedecec1500d8166805359696a5e26b2",
+   "size": 8894
+  },
+  "results/summary.txt": {
+   "sha256": "b26934fdb7f913134d71ce87ee3bf0d7597e49d5c87bf424c544df56be684d1c",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba81d5e66771a4fa1d653be978af914fdd31340f67dfa939f56a6f11d7749f34",
+  "run_id": "2026-11-21_154302Z_release_e5d8da1"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "46e91a7f25c2981a285c2dd73cb98e01f3c70df6",
+  "count_unit": "",
+  "date_utc": "2026-11-21T17:00:21Z",
+  "dirty": true,
+  "duration_s": 46.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_170021Z_node-cpp_46e91a7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (housekeeping thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite with the widened instant-pickup timing test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
