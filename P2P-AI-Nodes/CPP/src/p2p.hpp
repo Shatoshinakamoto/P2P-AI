@@ -287,6 +287,9 @@ struct HttpErr : std::runtime_error {
 // SECURITY: bounded, fail-fast reaction to an unreachable backend (NIST SC-5, CWE-400); an HTTP error status from a
 // live backend never opens it; one prober thread at most (CWE-770). Thread-safe.
 constexpr const char* BACKEND_DOWN = "backend unreachable";
+// The error text of a read that timed out on a status-read client (HttpClient::set_status_read): the backend took the
+// connection and did not answer in time, which is not a reason to open the breaker (NODE-SPEC 2 "Heartbeats while busy").
+constexpr const char* READ_TIMEOUT = "status read timeout";
 // The error text of a lookup whose every address the NODE-SPEC 10.1 policy refused (src/netpolicy.cpp). Such a
 // refusal is a configuration or DNS rebinding problem, reported as itself; it never opens the breaker.
 constexpr const char* POLICY_REFUSED = "ollama_url resolved only to addresses the node policy does not allow";
@@ -351,6 +354,10 @@ class HttpClient {
                     double timeout_s);
   // Provider-Ollama clients only: call() and stream() fail at once while `b` is open, and report each outcome to it.
   void set_breaker(std::shared_ptr<BackendBreaker> b);
+  // Status reads only (Ollama::status_read): connect, read and the whole request are bounded by `ms` milliseconds,
+  // and a read that times out after the connect leaves the breaker as it is and throws HttpErr(0, READ_TIMEOUT).
+  // SECURITY: a busy backend is not a dead one; a lookup or connect failure still opens the breaker (CWE-400).
+  void set_status_read(int ms);
 
  private:
   struct Impl;
@@ -403,16 +410,33 @@ bool model_info_valid_id(const json& body);
 // SECURITY: untrusted backend output (CWE-20, CWE-116).
 json reduce_model_info(const json& answer);
 
+// Bounded status reads (NODE-SPEC 2 "Heartbeats while busy", the same values as the Go, Python, TypeScript and Rust
+// nodes). /api/tags and /api/ps run on the heartbeat loop and before a job is acknowledged, so one read may wait at
+// most timeout_ms; when it times out, the last good answer is used when it is at most stale_ms old, and for retry_ms
+// after that time-out it is used without asking the backend again. While no usable answer exists (first read, or
+// older than stale_ms) a read gets cold_ms, since there is nothing to fall back on (the PC, 2026-11-21: 2.3 s to list
+// 54 models). The first real-model load runs of 2026-11-17 saw busy nodes heartbeat about 20 s late.
+struct StatusBounds {
+  int timeout_ms = 2000, cold_ms = 30000, stale_ms = 60000, retry_ms = 2000;
+};
+
 class Ollama {
  public:
   // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
-  explicit Ollama(const std::string& base, bool allow_remote = false)
+  // bounds: the status-read limits (tests use short ones).
+  explicit Ollama(const std::string& base, bool allow_remote = false, StatusBounds bounds = {})
       : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}),
         ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS),
         // SECURITY: the same connect-time address policy (CWE-918); only the timeout differs.
         mc_(base, kEmbedTimeoutS, {}, AddrPolicy{true, allow_remote}),
-        sc_(base, kModelInfoTimeoutS, {}, AddrPolicy{true, allow_remote}) {
+        sc_(base, kModelInfoTimeoutS, {}, AddrPolicy{true, allow_remote}),
+        // SECURITY: status reads are bounded so a busy backend cannot hold up the heartbeat or a job acknowledgement
+        // (CWE-400); same address policy and breaker, and a read time-out leaves the breaker closed.
+        qc_(base, 1, {}, AddrPolicy{true, allow_remote}), qcold_(base, 1, {}, AddrPolicy{true, allow_remote}),
+        bounds_(bounds) {
     check_ollama_url(base, allow_remote);
+    qc_.set_status_read(bounds.timeout_ms);
+    qcold_.set_status_read(bounds.cold_ms);
     wire_breaker(base, allow_remote);
   }
   // True while the backend breaker is open: the last backend request got no answer and no probe reached it since.
@@ -442,13 +466,21 @@ class Ollama {
 
  private:
   void keep(const std::string& name, int ka);
-  // One breaker for all five clients, probing GET /api/version through its own client (src/ollama.cpp).
+  // One breaker for all seven clients, probing GET /api/version through its own client (src/ollama.cpp).
   void wire_breaker(const std::string& base, bool allow_remote);
   std::shared_ptr<BackendBreaker> br_;
   HttpClient c_, pc_, ec_;
   // mc_: embeds only, a 120 s timeout so one embed cannot hold an executor slot for long (CWE-400).
   HttpClient mc_;  // sc_: model_info only, a 10 s timeout so a stalled backend frees the slot (CWE-400)
   HttpClient sc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
+  // Status reads (status_read): qc_ with a cached answer to fall back on, qcold_ with nothing usable cached.
+  HttpClient qc_, qcold_;
+  StatusBounds bounds_;
+  // GET path (/api/tags or /api/ps) within the status bound, remembering the answer (src/ollama.cpp).
+  json status_read(const std::string& path);
+  std::mutex status_mu_;  // guards the two maps below; never held during a request
+  std::map<std::string, std::pair<std::chrono::steady_clock::time_point, json>> status_good_;
+  std::map<std::string, std::chrono::steady_clock::time_point> status_timed_out_;
 };
 
 // ---- model disk quota (NODE-SPEC 4.1; src/pull_quota.cpp) ----
