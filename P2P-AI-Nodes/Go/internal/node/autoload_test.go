@@ -204,3 +204,24 @@ func TestLoadFallsBackOnlyOn400(t *testing.T) {
 		t.Fatal("load against a stopped Ollama did not fail")
 	}
 }
+
+// TestAutoLoadSkipsWhenPsFails: PC run 2026-11-21, ollama-guard refused /api/ps with 429 and the node took that for
+// "nothing loaded", so it sent a load of a model that was already loaded (40 times, all refused too). A failed read
+// now skips the round.
+func TestAutoLoadSkipsWhenPsFails(t *testing.T) {
+	_, ol, n := setup(t)
+	n.Cfg.AutoLoad = true
+	n.Cfg.AllowedModels = []string{"llama3.2:3b"}
+	ol.mu.Lock()
+	ol.PsStatus = 429
+	ol.mu.Unlock()
+	n.AutoLoad()
+	n.wg.Wait()
+	ol.mu.Lock()
+	defer ol.mu.Unlock()
+	for _, r := range ol.Requests {
+		if r["path"] == "/api/generate" {
+			t.Fatalf("auto_load sent a load although /api/ps failed: %v", r)
+		}
+	}
+}

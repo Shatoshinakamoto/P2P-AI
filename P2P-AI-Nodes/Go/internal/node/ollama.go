@@ -35,11 +35,24 @@ type Ollama struct {
 // 2026-11-17 saw heartbeats come about 20 s late while a model was busy, and the gateway then failed the node's jobs.
 // StatusStale is how old a cached answer may be when a read times out; older, the error is returned. For StatusRetry
 // after a timeout the cached answer is used without asking the backend again, so one job's policy check (tags, then
-// ps) never waits more than one timeout. Variables so tests can shorten them.
+// ps) never waits more than one timeout. StatusColdTimeout bounds a read when there is no usable cached answer to fall
+// back on (first read, or the cache is older than StatusStale): cutting that read at StatusTimeout would leave the node
+// with nothing at all. The PC re-run of 2026-11-21 showed it: Ollama with 54 installed models took about 2.3 s for
+// every /api/tags, so no read ever finished, the node never loaded or advertised a model and every request was
+// refused. Variables so tests can shorten them.
+//
+// StatusFresh: an answer younger than this is reused without a new read, and callers that arrive while a read of the
+// same path is running wait for it instead of sending their own. The heartbeat, the policy check of every job,
+// AutoLoad, Reconcile and the /status endpoint all read /api/ps, and on the PC (2026-11-21, host Ollama behind
+// ollama-guard) the two Go nodes sent those reads in bursts above the guard's 20 requests a second: the guard refused
+// reads and then chat calls with 429, and the gateway answered 502. With StatusFresh a node sends at most about two
+// reads of each path a second, however many callers ask.
 var (
-	StatusTimeout = 2 * time.Second
-	StatusStale   = 60 * time.Second
-	StatusRetry   = 2 * time.Second
+	StatusFresh       = 500 * time.Millisecond
+	StatusTimeout     = 2 * time.Second
+	StatusColdTimeout = 30 * time.Second
+	StatusStale       = 60 * time.Second
+	StatusRetry       = 2 * time.Second
 )
 
 // statusCache keeps the last good tags and ps answers with their time. Guarded by mu.
@@ -51,11 +64,32 @@ type statusCache struct {
 	tagsOK, psOK bool
 	// tagsSlow, psSlow: when the last read of each timed out (zero after a good read).
 	tagsSlow, psSlow time.Time
+	// tagsRead, psRead: held while a read of that path runs, so concurrent callers share it (StatusFresh). Never
+	// taken while mu is held.
+	tagsRead, psRead sync.Mutex
+	// tagsFresh, psFresh: until when the cached answer is reused without a read (StatusFresh). invalidate clears
+	// them after the node itself changed what is installed or loaded, so it never acts on its own old reading.
+	tagsFresh, psFresh time.Time
 }
 
-// statusRead does one bounded GET of path (StatusTimeout).
-func (o *Ollama) statusRead(path string) (map[string]any, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), StatusTimeout)
+// invalidate drops the StatusFresh reuse of both answers (the stale fallback stays). Called after a load, an
+// unload, a pull or a delete.
+func (o *Ollama) invalidate() {
+	o.status.mu.Lock()
+	o.status.tagsFresh, o.status.psFresh = time.Time{}, time.Time{}
+	o.status.mu.Unlock()
+}
+
+// statusRead does one bounded GET of path: StatusTimeout when a usable cached answer can stand in for a slow read,
+// StatusColdTimeout when there is none.
+// SECURITY: both waits are bounded (CWE-400); the longer one only applies while the node has no reading at all, so it
+// never holds up a node that is already serving.
+func (o *Ollama) statusRead(path string, cached bool) (map[string]any, error) {
+	limit := StatusColdTimeout
+	if cached {
+		limit = StatusTimeout
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	return o.c.JSONCtx(ctx, "GET", path, nil, nil)
 }
@@ -121,21 +155,30 @@ func firstStr(m map[string]any, ks ...string) string {
 	return ""
 }
 
-// Tags lists the installed models (/api/tags). The read is bounded by StatusTimeout; when it times out, the last good
+// Tags lists the installed models (/api/tags). The read is bounded by StatusTimeout (StatusColdTimeout while nothing
+// usable is cached); when it times out, the last good
 // answer is returned if it is at most StatusStale old (and, for StatusRetry, without a new read), so the heartbeat and the job acknowledgement go on while the
 // backend is slow (busy keep-alive, 2026-11-17). Any other error (backend down, breaker open) is returned at once, as
 // before, so a dead backend still fails fast.
 // SECURITY: bounded wait (CWE-400); a stale answer is the node's own earlier reading, never older than StatusStale,
 // and the policy still checks every job against it, so nothing outside the allow-list becomes servable (NIST AC-3).
 func (o *Ollama) Tags() ([]Tag, error) {
+	// SECURITY: one read at a time per path, and a fresh answer is reused, so callers cannot multiply the load on a
+	// shared, rate-limited backend (CWE-770); the wait is bounded by the running read's own timeout (CWE-400).
+	o.status.tagsRead.Lock()
+	defer o.status.tagsRead.Unlock()
 	o.status.mu.Lock()
+	if o.status.tagsOK && time.Now().Before(o.status.tagsFresh) {
+		defer o.status.mu.Unlock()
+		return append([]Tag(nil), o.status.tags...), nil
+	}
 	usable := o.status.tagsOK && time.Since(o.status.tagsAt) <= StatusStale
 	if usable && !o.status.tagsSlow.IsZero() && time.Since(o.status.tagsSlow) < StatusRetry {
 		defer o.status.mu.Unlock()
 		return append([]Tag(nil), o.status.tags...), nil // too slow a moment ago: do not wait again yet
 	}
 	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/tags")
+	r, err := o.statusRead("/api/tags", usable)
 	o.status.mu.Lock()
 	defer o.status.mu.Unlock()
 	if err != nil {
@@ -154,19 +197,27 @@ func (o *Ollama) Tags() ([]Tag, error) {
 		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), capSize(num(m, "size"))})
 	}
 	o.status.tags, o.status.tagsAt, o.status.tagsOK = append([]Tag(nil), out...), time.Now(), true
+	o.status.tagsFresh = o.status.tagsAt.Add(StatusFresh)
 	return out, nil
 }
 
-// Ps lists the loaded models (/api/ps), bounded and cached like Tags.
+// Ps lists the loaded models (/api/ps), bounded, shared and cached like Tags.
 func (o *Ollama) Ps() ([]Running, error) {
+	// SECURITY: shared and reused like Tags (CWE-770, CWE-400).
+	o.status.psRead.Lock()
+	defer o.status.psRead.Unlock()
 	o.status.mu.Lock()
+	if o.status.psOK && time.Now().Before(o.status.psFresh) {
+		defer o.status.mu.Unlock()
+		return append([]Running(nil), o.status.running...), nil
+	}
 	usable := o.status.psOK && time.Since(o.status.psAt) <= StatusStale
 	if usable && !o.status.psSlow.IsZero() && time.Since(o.status.psSlow) < StatusRetry {
 		defer o.status.mu.Unlock()
 		return append([]Running(nil), o.status.running...), nil // too slow a moment ago: do not wait again yet
 	}
 	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/ps")
+	r, err := o.statusRead("/api/ps", usable)
 	o.status.mu.Lock()
 	defer o.status.mu.Unlock()
 	if err != nil {
@@ -184,6 +235,7 @@ func (o *Ollama) Ps() ([]Running, error) {
 		out = append(out, Running{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size_vram")), int64(num(m, "size"))})
 	}
 	o.status.running, o.status.psAt, o.status.psOK = append([]Running(nil), out...), time.Now(), true
+	o.status.psFresh = o.status.psAt.Add(StatusFresh)
 	return out, nil
 }
 
@@ -194,6 +246,7 @@ func (o *Ollama) Ps() ([]Running, error) {
 // SECURITY: the model name is one the caller already checked against the operator's allowed list; the fallback is
 // limited to status 400, so a timeout or a 5xx of a chat model never turns into a second load attempt (CWE-400).
 func (o *Ollama) keep(name string, ka int) error {
+	defer o.invalidate() // what is loaded may have changed
 	_, err := o.c.JSON("POST", "/api/generate", map[string]any{"model": name, "prompt": "", "keep_alive": ka, "stream": false}, nil)
 	var he *HTTPError
 	if err == nil || !errors.As(err, &he) || he.Status != 400 {
@@ -209,11 +262,13 @@ func (o *Ollama) Unload(name string) error { return o.keep(name, 0) }
 // false stops reading and closes the connection, which makes Ollama stop the download. A status >= 300, a read error,
 // a line that is not JSON or PullIdle without a line is an error.
 func (o *Ollama) PullStream(name string, fn func(map[string]any) bool) error {
+	defer o.invalidate() // what is installed may have changed
 	return o.pc.StreamIdle("POST", "/api/pull", map[string]any{"model": name, "stream": true}, PullIdle, fn)
 }
 
 // Delete removes an installed model (used when a finished pull leaves the models above the disk quota).
 func (o *Ollama) Delete(name string) error {
+	defer o.invalidate()
 	_, err := o.c.JSON("DELETE", "/api/delete", map[string]any{"model": name}, nil)
 	return err
 }

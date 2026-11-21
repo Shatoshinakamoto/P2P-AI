@@ -1,0 +1,11 @@
+id: 2026-11-21_153401Z_load_9693314
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 96933140
+machine: pc
