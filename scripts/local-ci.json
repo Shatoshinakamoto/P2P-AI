@@ -108,11 +108,22 @@
           ]
         },
         {
+          "name": "vscode-extension",
+          "timeout_min": 15,
+          "cwd": "vscode-extension",
+          "steps": [
+            {"run": ["npm", "ci", "--ignore-scripts"], "if_file": "vscode-extension/package.json"},
+            {"run": ["npm", "run", "check"], "if_file": "vscode-extension/package.json"},
+            {"run": ["npm", "test"], "if_file": "vscode-extension/package.json"}
+          ]
+        },
+        {
           "name": "supply-chain",
           "timeout_min": 15,
           "steps": [
             {"run": ["{python}", "-I", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_npm_audit_gate.py"]},
             {"run": ["{python}", "-I", "scripts/npm_audit_gate.py", "app"]},
+            {"run": ["{python}", "-I", "scripts/npm_audit_gate.py", "vscode-extension"], "if_file": "vscode-extension/package.json"},
             {"run": ["cargo", "audit", "--file", "core/Cargo.lock"], "if_tool": "cargo-audit"},
             {"run": ["cargo", "audit", "--file", "app/src-tauri/Cargo.lock"], "if_tool": "cargo-audit"}
           ]

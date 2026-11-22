@@ -1,3 +1,11 @@
+## 2026-11-22 - PC local CI covers the IDE's VS Code extension
+
+### Changed
+- `scripts/local-ci.json`: new P2P-AI-IDE check `vscode-extension` (`npm ci --ignore-scripts`, `npm run check`, `npm test`) and an npm audit gate step for `vscode-extension` in `supply-chain`. Each step has `if_file: vscode-extension/package.json`, so older IDE commits skip it. The display-needing integration test is not run on the PC, because it would open a window. See [features/local-ci.md](features/local-ci.md).
+
+### Tests
+- The new steps pass on IDE PR #24 (14/14 unit tests, audit gate passed): [HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f](../HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f/RUN.md). `test_local_ci.py` 24/24 and `local_ci.py check-config` pass.
+
 ## 2026-11-22 - url 2.5.9 in the Rust lockfiles (RUSTSEC-2026-0592)
 
 ### Security

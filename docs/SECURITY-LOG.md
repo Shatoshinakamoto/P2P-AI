@@ -1,3 +1,12 @@
+## 2026-11-22 — PC CI: npm audit gate for the IDE's VS Code extension
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1395 (dependency on a vulnerable third-party component)
+- **Severity:** n/a
+- **Affected:** `scripts/local-ci.json` (P2P-AI-IDE checks)
+- **What changed:** the PC runner now runs `scripts/npm_audit_gate.py vscode-extension` and the extension's type check and unit tests on every IDE commit that has `vscode-extension/package.json`. `npm ci --ignore-scripts` keeps install scripts from running.
+- **Why it is secure now:** new npm dependencies in the extension are scanned the same way as the app's (SSDF RV.1, NIST RA-5, SI-2).
+- **Verification:** HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f (14/14, gate passed).
+
 ## 2026-11-22 — url crate 2.5.9 (RUSTSEC-2026-0592)
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** RUSTSEC-2026-0592 (`url` < 2.5.9). It was found by `cargo audit` on the PC run of P2P-AI-IDE PR #23 on 2026-11-22. Its CVE alias, CVSS, EPSS and KEV status were not looked up here; check them with `cargo audit`.
