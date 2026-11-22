@@ -1,8 +1,24 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, setCsrf } from "@/lib/client";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
+
+// Fixed texts for the account sign-in errors (/api/auth/account/callback sends only these codes).
+// SECURITY: the page shows a text from this map, never anything from the URL, so the query cannot inject content
+// (CWE-79); an unknown code gets the generic text.
+const ACCOUNT_ERRORS: Record<string, string> = {
+  accounts_off: "Account sign-in is not set up on this site.",
+  account_cancelled: "Sign-in with your account was cancelled.",
+  account_state: "That sign-in link has expired or was already used. Try again.",
+  account_refused: "The account service did not accept the sign-in. Try again.",
+  account_password_change: "Pick your own password at the account service first, then sign in again.",
+  account_disabled: "This account is disabled on this site.",
+  account_email_taken: "This e-mail already has a password account here. Sign in with your password.",
+  accounts_unreachable: "The account service could not be reached. Try again later.",
+  accounts_bad_answer: "The account service sent an unexpected answer. Try again later.",
+  account_failed: "Sign-in with your account failed. Try again.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +31,13 @@ export default function LoginPage() {
   // MFA step: set when the password was right and the account has two-factor authentication on.
   const [challenge, setChallenge] = useState("");
   const [code, setCode] = useState("");
+  // "Sign in with a P2P-AI account" (ADR-030 A3): shown only when the server has it set up.
+  const [account, setAccount] = useState<{ enabled: boolean; host: string | null }>({ enabled: false, host: null });
+  useEffect(() => {
+    api<{ enabled: boolean; host: string | null }>("/api/auth/account").then(setAccount).catch(() => undefined);
+    const c = new URLSearchParams(window.location.search).get("account_error");
+    if (c) setError(ACCOUNT_ERRORS[c] ?? ACCOUNT_ERRORS.account_failed);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,6 +82,13 @@ export default function LoginPage() {
           <ErrorText>{error}</ErrorText>
           <Button type="submit" disabled={busy} className="w-full">{mode === "login" ? "Sign in" : "Register"}</Button>
         </form>
+        {account.enabled && mode === "login" && (
+          // A plain link: the server answers with a redirect to the account service (a top-level navigation, so its
+          // sign-in page and passkeys work as usual).
+          <a href="/api/auth/account/start" className="mt-3 block w-full rounded border border-indigo-400/40 px-3 py-2 text-center text-sm text-indigo-200 hover:bg-indigo-500/10">
+            Sign in with a P2P-AI account{account.host ? ` (${account.host})` : ""}
+          </a>
+        )}
         <button type="button" className="mt-3 text-xs text-indigo-300 hover:underline" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
           {mode === "login" ? "New here? Create an account" : "Have an account? Sign in"}
         </button>
