@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77ad90d13a61ad368003009e0d78b76785ac803787f1f098189d06a9f6de5f9a",
+   "size": 1836
+  },
+  "command.txt": {
+   "sha256": "e457799bb50a86d970a7bd2c2e00453685daa917fe8b1a0538cbdbbd817536a9",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "d7912e4cb10a6a3d596d75b2b4ac037fe5a70d3aa7c1e7941e1d456331f7fb68",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "5818fc2c23c3e012c87ededd887e76d3eee8db59bce34d2362f2fdfa51610dd0",
+   "size": 4904
+  },
+  "results/summary.txt": {
+   "sha256": "72d53c221ca2a0ff24153c069390dc8d261b9b79f48757b5047293e6882be735",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b3e9d1b9ac8a24b084aef458a10a79ca518f83d5ac905e14bef1dae7e70b92a",
+  "run_id": "2026-11-21_212451Z_tandemforge-cluster-designer-ui_833c85f"
+ },
+ "run": {
+  "area": "tandemforge-python",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "100a645",
+  "count_unit": "",
+  "date_utc": "2026-11-22T00:35:54Z",
+  "dirty": false,
+  "duration_s": 127.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_003554Z_tandemforge-python_100a645",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python tests after the Windows fix for the mission check sandbox tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

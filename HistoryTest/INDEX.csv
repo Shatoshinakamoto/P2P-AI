@@ -1333,3 +1333,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_212229Z_tandemforge-python_833c85f,2026-11-21T21:22:29Z,tandemforge-python,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python suite with R1 owner-written policies
 2026-11-21_212451Z_tandemforge-cluster-designer-ui_833c85f,2026-11-21T21:24:51Z,tandemforge-cluster-designer-ui,833c85f,TandemForge claude/project-thread-8u4b8a,cloud container,pass,16,0,0,TandemForge cluster designer click-through after R1 policies (re-run on a fresh backend)
 2026-11-21_212515Z_stuns_309f4de,2026-11-21T21:25:15Z,stuns,309f4de,#612,cloud container,partial,7,0,,p2preach stuns tests after the Windows key-mode fix
+2026-11-22_003554Z_tandemforge-python_100a645,2026-11-22T00:35:54Z,tandemforge-python,100a645,TandemForge claude/project-thread-8u4b8a,cloud container,pass,,,,TandemForge Python tests after the Windows fix for the mission check sandbox tests
+2026-11-22_003805Z_tandemforge-static_100a645,2026-11-22T00:38:05Z,tandemforge-static,100a645,TandemForge claude/project-thread-8u4b8a,cloud container,fail,,,,TandemForge ruff on the Windows test fix

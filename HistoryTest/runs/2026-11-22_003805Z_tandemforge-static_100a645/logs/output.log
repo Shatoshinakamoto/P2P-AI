@@ -1,0 +1,205 @@
+All checks passed!
+unformatted: File would be reformatted
+   --> scripts/bench.py:31:1
+    |
+30  | """
+31  +
+32  | from __future__ import annotations
+--------------------------------------------------------------------------------
+69  |     if os.name == "nt":
+    -         out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True, check=False).stdout
+70  +         out = subprocess.run(
+71  +             ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"],
+72  +             capture_output=True,
+73  +             text=True,
+74  +             check=False,
+75  +         ).stdout
+76  |         try:
+    -             return int(out.split('","')[-1].strip().strip('"').replace(" K", "").replace(",", "").replace(".", "")) / 1024
+77  +             return (
+78  +                 int(
+79  +                     out.split('","')[-1]
+80  +                     .strip()
+81  +                     .strip('"')
+82  +                     .replace(" K", "")
+83  +                     .replace(",", "")
+84  +                     .replace(".", "")
+85  +                 )
+86  +                 / 1024
+87  +             )
+88  |         except ValueError:
+--------------------------------------------------------------------------------
+114 |     _pace()
+    -     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+115 +     req = urllib.request.Request(
+116 +         url, data=data, headers={"Content-Type": "application/json"} if data else {}
+117 +     )
+118 |     t = time.perf_counter()
+--------------------------------------------------------------------------------
+133 |     """Starts server.py on `port`; returns the process and seconds until /api/health answered."""
+    -     env = dict(os.environ, TANDEMFORGE_PORT=str(port), TANDEMFORGE_DB=":memory:", TANDEMFORGE_HOST="127.0.0.1")
+134 +     env = dict(
+135 +         os.environ,
+136 +         TANDEMFORGE_PORT=str(port),
+137 +         TANDEMFORGE_DB=":memory:",
+138 +         TANDEMFORGE_HOST="127.0.0.1",
+139 +     )
+140 |     t = time.perf_counter()
+    -     proc = subprocess.Popen([sys.executable, "server.py"], cwd=PKG, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+141 +     proc = subprocess.Popen(
+142 +         [sys.executable, "server.py"],
+143 +         cwd=PKG,
+144 +         env=env,
+145 +         stdout=subprocess.DEVNULL,
+146 +         stderr=subprocess.DEVNULL,
+147 +     )
+148 |     for _ in range(600):
+--------------------------------------------------------------------------------
+177 |     return {
+    -         "cold_start_s": {"median": statistics.median(starts), "min": min(starts), "max": max(starts), "runs": runs},
+    -         "idle_rss_mb": {"median": statistics.median(rss), "runs": len(rss)} if rss else None,
+178 +         "cold_start_s": {
+179 +             "median": statistics.median(starts),
+180 +             "min": min(starts),
+181 +             "max": max(starts),
+182 +             "runs": runs,
+183 +         },
+184 +         "idle_rss_mb": {"median": statistics.median(rss), "runs": len(rss)}
+185 +         if rss
+186 +         else None,
+187 |         "api_ms": api,
+--------------------------------------------------------------------------------
+196 |         "GET /api/projects": lambda: request(f"{base}/projects"),
+    -         "GET /api/projects/{id}/notes": lambda: request(f"{base}/projects/proj-1/notes"),
+197 +         "GET /api/projects/{id}/notes": lambda: request(
+198 +             f"{base}/projects/proj-1/notes"
+199 +         ),
+200 |     }
+--------------------------------------------------------------------------------
+208 |     k = min(n, 150)
+    -     times = [request(f"{base}/projects/proj-1/notes", json.dumps({"content": f"bench note {i}"}).encode()) for i in range(k)]
+    -     out["POST /api/projects/{id}/notes"] = {"p50": pct(times, 50), "p95": pct(times, 95), "n": k}
+209 +     times = [
+210 +         request(
+211 +             f"{base}/projects/proj-1/notes",
+212 +             json.dumps({"content": f"bench note {i}"}).encode(),
+213 +         )
+214 +         for i in range(k)
+215 +     ]
+216 +     out["POST /api/projects/{id}/notes"] = {
+217 +         "p50": pct(times, 50),
+218 +         "p95": pct(times, 95),
+219 +         "n": k,
+220 +     }
+221 |     return out
+--------------------------------------------------------------------------------
+235 |     return {
+    -         "repo": repo.name, "files": files,
+236 +         "repo": repo.name,
+237 +         "files": files,
+238 |         "map_s": {"median": statistics.median(maps), "min": min(maps), "runs": runs},
+    -         "search_s": {"median": statistics.median(searches), "min": min(searches), "runs": runs},
+239 +         "search_s": {
+240 +             "median": statistics.median(searches),
+241 +             "min": min(searches),
+242 +             "runs": runs,
+243 +         },
+244 |     }
+--------------------------------------------------------------------------------
+248 |     """Parse and validate a 50-hunk search/replace proposal against 50 in-memory files of 400 lines each."""
+    -     files = {f"src/m{i}.py": "\n".join(f"def f{i}_{j}():\n    return {j}" for j in range(200)) + "\n" for i in range(50)}
+249 +     files = {
+250 +         f"src/m{i}.py": "\n".join(
+251 +             f"def f{i}_{j}():\n    return {j}" for j in range(200)
+252 +         )
+253 +         + "\n"
+254 +         for i in range(50)
+255 +     }
+256 |     raw = "Rationale: bench\n" + "".join(
+--------------------------------------------------------------------------------
+265 |         times.append((time.perf_counter() - t) * 1000)
+    -     return {"hunks": 50, "ms": {"median": statistics.median(times), "min": min(times), "runs": runs}}
+266 +     return {
+267 +         "hunks": 50,
+268 +         "ms": {"median": statistics.median(times), "min": min(times), "runs": runs},
+269 +     }
+270 |
+--------------------------------------------------------------------------------
+280 |                 break
+    -     return {"os": f"{platform.system()} {platform.release()}", "cpu": cpu, "cpus": os.cpu_count(), "python": platform.python_version()}
+281 +     return {
+282 +         "os": f"{platform.system()} {platform.release()}",
+283 +         "cpu": cpu,
+284 +         "cpus": os.cpu_count(),
+285 +         "python": platform.python_version(),
+286 +     }
+287 |
+--------------------------------------------------------------------------------
+292 |     rows = [
+    -         ("Backend cold start (to healthy /api/health)", f"{b['cold_start_s']['median']:.2f} s median ({b['cold_start_s']['runs']} runs)"),
+    -         ("Backend idle memory (RSS)", f"{b['idle_rss_mb']['median']:.0f} MiB" if b["idle_rss_mb"] else "not measured on this OS"),
+293 +         (
+294 +             "Backend cold start (to healthy /api/health)",
+295 +             f"{b['cold_start_s']['median']:.2f} s median ({b['cold_start_s']['runs']} runs)",
+296 +         ),
+297 +         (
+298 +             "Backend idle memory (RSS)",
+299 +             f"{b['idle_rss_mb']['median']:.0f} MiB"
+300 +             if b["idle_rss_mb"]
+301 +             else "not measured on this OS",
+302 +         ),
+303 |     ]
+304 |     for name, v in b["api_ms"].items():
+    -         rows.append((name, f"p50 {v['p50']:.1f} ms, p95 {v['p95']:.1f} ms ({v['n']} calls)"))
+305 +         rows.append(
+306 +             (name, f"p50 {v['p50']:.1f} ms, p95 {v['p95']:.1f} ms ({v['n']} calls)")
+307 +         )
+308 |     rows += [
+    -         (f"Repository map ({rp['repo']}, {rp['files']} files)", f"{rp['map_s']['median']:.2f} s median"),
+309 +         (
+310 +             f"Repository map ({rp['repo']}, {rp['files']} files)",
+311 +             f"{rp['map_s']['median']:.2f} s median",
+312 +         ),
+313 |         (f"Text search in {rp['repo']}", f"{rp['search_s']['median']:.2f} s median"),
+    -         (f"Patch parse + validate ({p['hunks']} hunks)", f"{p['ms']['median']:.1f} ms median"),
+314 +         (
+315 +             f"Patch parse + validate ({p['hunks']} hunks)",
+316 +             f"{p['ms']['median']:.1f} ms median",
+317 +         ),
+318 |     ]
+--------------------------------------------------------------------------------
+325 |     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    -     ap.add_argument("--repo", default=str(PKG.parent.parent), help="repository to map and search (default: this TandemForge checkout)")
+    -     ap.add_argument("--runs", type=int, default=5, help="repeats for start, map, search and patch (1-50, default 5)")
+    -     ap.add_argument("--requests", type=int, default=200, help="timed calls per API endpoint (10-5000, default 200)")
+326 +     ap.add_argument(
+327 +         "--repo",
+328 +         default=str(PKG.parent.parent),
+329 +         help="repository to map and search (default: this TandemForge checkout)",
+330 +     )
+331 +     ap.add_argument(
+332 +         "--runs",
+333 +         type=int,
+334 +         default=5,
+335 +         help="repeats for start, map, search and patch (1-50, default 5)",
+336 +     )
+337 +     ap.add_argument(
+338 +         "--requests",
+339 +         type=int,
+340 +         default=200,
+341 +         help="timed calls per API endpoint (10-5000, default 200)",
+342 +     )
+343 |     ap.add_argument("--json", help="write the results as JSON to this file")
+--------------------------------------------------------------------------------
+351 |         ap.error("--repo must be a folder")
+    -     r = {"machine": machine(), "backend": bench_backend(a.runs, a.requests), "repo": bench_repo(repo, a.runs), "patch": bench_patch(a.runs * 20)}
+352 +     r = {
+353 +         "machine": machine(),
+354 +         "backend": bench_backend(a.runs, a.requests),
+355 +         "repo": bench_repo(repo, a.runs),
+356 +         "patch": bench_patch(a.runs * 20),
+357 +     }
+358 |     md = markdown(r)
+    |
+
+1 file would be reformatted, 220 files already formatted
