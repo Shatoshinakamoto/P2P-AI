@@ -1,0 +1,1 @@
+bash setup.sh --engine podman --mock-ollama --force (3 times, see results)

@@ -9,7 +9,7 @@
 - Correction: the 2026-11-21 cloud rootless Podman run was on cgroup v1 without controllers, so its containers ran without those limits. A dated note is on that run.
 
 ### Tests
-- PC, Podman 5.8.10 WSL machine (rootless): 3 setup runs; the first two found the two problems above, the third built every image and stopped at container start on the missing memory controller. Run: RUNS_PC.
+- PC, Podman 5.8.10 WSL machine (rootless): 3 setup runs; the first two found the two problems above, the third built every image and stopped at container start on the missing memory controller. Run: [PC Podman](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md).
 
 ## 2026-11-22 - PC local CI covers the IDE's VS Code extension
 

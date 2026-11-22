@@ -157,3 +157,4 @@ No new third-party packages were added.
 * [Unit tests](../../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md): 206 passed, 6 skipped, 1 failed (the 2 Dockerfile violations
   already on `main`, not from this change).
 * [Desktop app W3](../../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md): core, shell (check, clippy, tests) and webview tests pass.
+* [PC, Podman WSL machine](../../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (2026-11-22): verdict fail; found the uid and drive-mode problems (fixed) and the missing cgroup controllers (setup now refuses).
