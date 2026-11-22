@@ -1119,8 +1119,15 @@ if [ "$mode" = local ]; then
     make_dir 700 tls
     # SECURITY: gencert runs with no network, no capabilities and a read-only root; only tls/ is mounted.
     uid="$(id -u)"; gid="$(id -g)"
-    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
-        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+    # Who the helpers run as. Docker (and rootful Podman): this user's uid:gid. Rootless Podman, and podman machine
+    # on Windows or macOS: --userns=keep-id already runs them as this user's uid inside, so no --user. On Windows,
+    # Git Bash reports a uid made from the Windows account (such as 197609) that the Podman VM cannot map
+    # ("doesn't map UID 197609", PC run 2026-11-22). SECURITY: either way the helper runs as this user, never as
+    # root (NIST AC-6).
+    helper_user="--user=$uid:$gid"
+    [ -n "$engine_userns" ] && helper_user=""
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} ${helper_user} \
+        --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /usr/local/bin/ingress p2p-ai/ingress:dev gencert --dir /certs --names "$names" --days 365 >/dev/null \
         || die 4 "creating the gateway certificate failed"
     # The gateway runs as UID 10001, not this user: it must read the server key. tls/ stays 0700 (only this
@@ -1131,8 +1138,8 @@ if [ "$mode" = local ]; then
     # (PC run rd14, 2026-11-12). On Linux this is the same as a host chmod.
     # SECURITY: same image and limits as gencert above (no network, no capabilities, read-only root, this
     # user); the command is a fixed string with no outside input (CWE-78); only tls/ is mounted.
-    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
-        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} ${helper_user} \
+        --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /bin/sh p2p-ai/ingress:dev -c 'chmod 755 /certs/server && chmod 644 /certs/server/tls.key' \
         || die 4 "setting the modes of the gateway certificate files failed"
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
