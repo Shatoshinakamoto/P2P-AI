@@ -4,7 +4,7 @@
 - `deploy/volunteer/setup.sh` on a podman machine (Windows, macOS): the certificate helpers no longer pass `--user` with this computer's uid. Git Bash's uid (such as 197609) cannot be mapped by the VM ("doesn't map UID 197609"); the helpers keep the image's own non-root user there.
 - Same: the shared host drive has no Linux modes (every file reads 0777, `chmod` is refused), so the step that opens the gateway key to the gateway accepts a key that is already readable instead of stopping.
 
-- `P2P-AI-Desktop/app/src-tauri/THIRD-PARTY-NOTICES.txt` regenerated: `Cargo.lock` on `main` had moved to `url` 2.5.9 and `form_urlencoded` 1.2.3 without it, so `release_app.py build` stopped at its licence gate (PC build 2026-11-22). Same 379 packages, all licences allowed.
+- `P2P-AI-Desktop/app/src-tauri/THIRD-PARTY-NOTICES.txt` regenerated: `Cargo.lock` on `main` had moved to `url` 2.5.9 and `form_urlencoded` 1.2.3 without it, so `release_app.py build` stopped at its licence gate (PC build 2026-11-22, [run](../HistoryTest/runs/2026-11-22_205112Z_release-app_680f313/RUN.md); with it regenerated, the real Linux build passed in 2 min 9 s with cargo in a Docker volume). Same 379 packages, all licences allowed.
 
 ### Security
 - Setup now stops (exit 3, before building) when rootless Podman cannot set the stack's memory, pids and cpu limits (no delegated cgroup controllers). This is the case for Podman's WSL machine on Windows (the PC run failed with `crun: open memory.max`) and for cgroup v1 hosts. On Windows use Docker Desktop for now; a Hyper-V podman machine is plan item W4.
