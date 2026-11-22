@@ -1,7 +1,10 @@
-## 2026-11-22 - Load test keeps its figures when a run is cut short
+## 2026-11-22 - Load test keeps its figures when a run is cut short; chaos round on the PC
 
 ### Added
 - `scripts/load_test.py`: prints one line per finished window and, with `--out FILE`, rewrites `FILE.partial` (the report so far, `"partial": true`, no verdict) after every window, through a temp file and `os.replace`. The final report replaces it. A run cut short by a host crash keeps its figures up to the last window. On Windows it also asks the OS not to idle-sleep while it runs (`SetThreadExecutionState`, no privilege, ends with the process). `scripts/test_load_test.py` (new, 6 tests): partial report during a run against a fake gateway, final report replaces it, admin key never in any output, atomic write, option and target refusals.
+
+### Verified
+- Five chaos runs on the PC with Go nodes (node crash, backend crash, gateway restart, partition, slow link), 180 s each with the 2026-11-14/15 settings: all **pass** ([node](../HistoryTest/runs/2026-11-22_230600Z_load_445c8c1/RUN.md), [backend](../HistoryTest/runs/2026-11-22_230943Z_load_445c8c1/RUN.md), [gateway](../HistoryTest/runs/2026-11-22_231316Z_load_445c8c1/RUN.md), [partition](../HistoryTest/runs/2026-11-22_231636Z_load_445c8c1/RUN.md), [delay](../HistoryTest/runs/2026-11-22_232000Z_load_445c8c1/RUN.md)). The per-window lines and the partial report worked on Windows. Host crash diagnosis: [run](../HistoryTest/runs/2026-11-22_230000Z_pc-host_7fe2826/RUN.md).
 
 ## 2026-11-22 - Second 24 h soak attempt recorded (host crash at 13 h 37 min)
 

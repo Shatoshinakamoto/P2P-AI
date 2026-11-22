@@ -1,0 +1,11 @@
+id: 2026-11-22_230600Z_load_445c8c1
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 220.0
+commit: 445c8c1
+machine: pc

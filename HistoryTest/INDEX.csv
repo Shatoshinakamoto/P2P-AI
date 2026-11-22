@@ -1346,3 +1346,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_112639Z_local-ci_5f9558f,2026-11-22T11:26:39Z,local-ci,5f9558f,IDE#24,cloud container,pass,14,0,0,New local-ci vscode-extension check steps on IDE PR #24 head
 2026-11-22_230000Z_pc-host_7fe2826,2026-11-22T23:00:00Z,pc-host,7fe2826,,user PC (Windows),partial,,,,Crash diagnosis of the soak host (25 unexpected shutdowns in 60 days)
 2026-11-22_230307Z_load_7fe2826,2026-11-22T23:03:07Z,load,7fe2826,#620,cloud container,pass,6,0,0,"load_test.py unit tests (partial report, keep-awake, refusals)"
+2026-11-22_230600Z_load_445c8c1,2026-11-22T23:06:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos node, Go nodes, 180 s"
+2026-11-22_230943Z_load_445c8c1,2026-11-22T23:09:43Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos backend, Go nodes, 180 s"
+2026-11-22_231316Z_load_445c8c1,2026-11-22T23:13:16Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos gateway, Go nodes, 180 s"
+2026-11-22_231636Z_load_445c8c1,2026-11-22T23:16:36Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s"
+2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"

@@ -1,0 +1,19 @@
+load: 4 clients, 2 keys, 180s, stream=mixed, model=mock-model:1b
+window 0 +0s: 48 req, 0 err, p95 9.8 ms
+window 1 +30s: 44 req, 0 err, p95 11.0 ms
+window 2 +60s: 44 req, 0 err, p95 2586.0 ms
+window 3 +90s: 44 req, 0 err, p95 9.3 ms
+window 4 +120s: 46 req, 0 err, p95 11.1 ms
+window 5 +150s: 45 req, 0 err, p95 11.4 ms
+requests 271  ok 271  expected refusals 0  errors 0  error rate 0.0000  1.49 req/s
+latency ok: p50 7.7 ms  p95 11.3 ms  p99 2386.8 ms  max 4010.9 ms
+by status: 200=271
+  window   0 +     0s      48 req     0 err  p95 9.8 ms
+  window   1 +    30s      44 req     0 err  p95 11.0 ms
+  window   2 +    60s      44 req     0 err  p95 2586.0 ms
+  window   3 +    90s      44 req     0 err  p95 9.3 ms
+  window   4 +   120s      46 req     0 err  p95 11.1 ms
+  window   5 +   150s      45 req     0 err  p95 11.4 ms
+  window   6 +   180s       0 req     0 err  p95 None ms
+VERDICT pass
+results in D:/p2p-ai-ci/adm/chaos5/delay (report.json, stats.csv, load.log, metrics-end.txt, stack.log, chaos.log)
