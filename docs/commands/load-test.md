@@ -45,6 +45,15 @@ flowchart LR
 5. Samples are grouped per `--window` seconds. The report has the totals, the status mix, latency (mean, p50, p95,
    p99, max) of successful requests, and the same per window.
 6. The keys are deleted in a `finally` block. The verdict is `fail` when a threshold is missed.
+7. (2026-11-22) After every window the tool prints one line (`window N +Ss: R req, E err, p95 P ms`) and, with
+   `--out FILE`, rewrites `FILE.partial`: the same report so far, with `"partial": true` and no verdict. It is written
+   to a temp file and renamed into place, so it is never half-written. The final report replaces it at the end. A run
+   cut short by a host crash or power loss keeps its figures up to the last window; before this, two 24 h soaks on
+   the owner's PC lost everything because the report was only written at the end.
+8. (2026-11-22) On Windows the tool asks the OS not to go to idle sleep while it runs (`SetThreadExecutionState`,
+   `ES_CONTINUOUS | ES_SYSTEM_REQUIRED`). No privilege is needed, the screen can still turn off, and the request ends
+   with the process. The default power plan sleeps after 10 idle minutes, and a load run sends no keyboard or mouse
+   input.
 
 `--allow-status 429,503` counts load shedding (the gateway or every node is full) as expected, not as an error. A
 `502`, any other `5xx`, a timeout or a dropped connection is always an error.
@@ -69,7 +78,7 @@ flowchart LR
 | `--max-p95-ms` | ms, 0 | 0 = no check | Highest p95 of successful requests that passes. |
 | `--require-recovery` | flag | | Fail unless the last full window has successful requests and no errors. For chaos runs: the error budget alone passes a run that is never served again. |
 | `--min-ok-rps` | requests a second, 0 | 0 = no check | Lowest rate of successful requests that passes. |
-| `--out` | file | | JSON report. |
+| `--out` | file | | JSON report. While the run goes, `FILE.partial` holds the report so far (rewritten every window, removed at the end). |
 
 **Security of the options.** The hard caps (512 clients, 26 hours, 64 keys) keep it a test tool. Pointing it at a
 gateway you do not run is a denial-of-service attempt; it only accepts https or your own loopback. `--keys` above the
@@ -83,7 +92,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--lang` | `python` (default) | `python`, `go`, `rust`, `typescript`, `cpp` | Node implementation of both nodes. |
 | `--duration`, `--concurrency`, `--rate`, `--keys`, `--window` | as above; defaults 300, 4, 0, 2, 60 | whole numbers (rate: a number) | Passed to `load_test.py`. |
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
-| `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
+| `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`; `report.json.partial` while running (kept if the run is cut short). |
 | `--keep` | | | Leave the stack running; prints the env file path. |
 | `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](../configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. Since 2026-11-21 such a run also passes `--min-ok-rps 0.01` to `load_test.py` (a `--min-ok-rps` after `--` wins), so a run in which no request was answered fails instead of passing on allowed `503`s alone. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
@@ -113,6 +122,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 * Bounded reads (1 MiB a body, CWE-400), bounded concurrency and duration (NIST SC-5), and no answer text in the
   report, only status codes, sizes and times (CWE-200).
 * Keys limited to one model with a token cap, deleted in `finally` (NIST AC-2, AC-6).
+* The partial report has the same content rules as the final one (no key, prompt or answer text) and is written through a private `mkstemp` file and `os.replace` (CWE-377, CWE-532). The Windows sleep request uses constant flags only and cannot outlive the process.
 * The test stack keeps the hardening of `deploy/compose.yml`; the gateway API is on loopback only (CIS Docker 5.13).
 
 ## Examples
@@ -209,7 +219,7 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
   nodes advertise them and the gateway skips a full node; a request that met a node fault waits up to 2 s for a full
   node to free a slot, then gets a retryable 503.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
-* No soak has finished 24 h yet: both attempts on the PC (2026-11-17 and 2026-11-21) ended at 13 to 15 h in a host crash (unexpected shutdowns, bugchecks 0x50 and 0x1A), before the report was written. Run long soaks on a stable host, and pause Windows Update restarts on a Windows host. `load_test.py` writes its report only at the end, so a crash loses the request figures. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
+* No soak has finished 24 h yet: both attempts on the PC (2026-11-17 and 2026-11-21) ended at 13 to 15 h in a host crash (unexpected shutdowns, bugchecks 0x50 and 0x1A), before the report was written. Run long soaks on a stable host, and pause Windows Update restarts on a Windows host. Since 2026-11-22 `report.json.partial` keeps the figures up to the last window when a run is cut short. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
 
 ## Troubleshooting
 
@@ -219,4 +229,5 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
 | Many status `0` answers | Connections refused or dropped: the gateway or the host's port range is exhausted. Lower `--concurrency`. |
 | `502 upstream_error` | A node failed a job. Read the gateway log line with that `request_id`. |
 | `503 no_capacity` with `Retry-After: 1` | Every node is full. Expected above the nodes' capacity; count it with `--allow-status 503`. |
+| A run stopped early (host crash, power loss) | `report.json.partial` in `--out` has the figures up to the last finished window; `load.log` has one line per window. On Windows, check the System event log for Kernel-Power 41 and bugcheck 1001 events. |
 | `up.log` shows a build error | Build the images once with `docker compose -f deploy/compose.yml build`. |

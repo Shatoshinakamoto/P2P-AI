@@ -1,3 +1,8 @@
+## 2026-11-22 - Load test keeps its figures when a run is cut short
+
+### Added
+- `scripts/load_test.py`: prints one line per finished window and, with `--out FILE`, rewrites `FILE.partial` (the report so far, `"partial": true`, no verdict) after every window, through a temp file and `os.replace`. The final report replaces it. A run cut short by a host crash keeps its figures up to the last window. On Windows it also asks the OS not to idle-sleep while it runs (`SetThreadExecutionState`, no privilege, ends with the process). `scripts/test_load_test.py` (new, 6 tests): partial report during a run against a fake gateway, final report replaces it, admin key never in any output, atomic write, option and target refusals.
+
 ## 2026-11-22 - Second 24 h soak attempt recorded (host crash at 13 h 37 min)
 
 ### Changed
