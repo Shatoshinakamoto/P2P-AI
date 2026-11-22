@@ -32,6 +32,15 @@ class Fake(BaseHTTPRequestHandler):
     do_GET = do_POST = do_DELETE = _go
 
 
+class SlowChat(Fake):
+    """Like Fake, but a chat call holds its connection for a moment (a model generating)."""
+
+    def do_POST(self):
+        import time
+        time.sleep(1.0)
+        self._go()
+
+
 def start(handler, port=0):
     s = ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -185,6 +194,30 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(self.call(port, "POST", "/api/chat", {"model": "only:one", "messages": msg})[0], 200)
         port = self.guard(GUARD_ALLOW_CLOUD=1)
         self.assertEqual(self.call(port, "POST", "/api/chat", {"model": "gpt-oss:120b-cloud", "messages": msg})[0], 200)
+
+    def test_status_reads_have_their_own_in_flight_pool(self):
+        # PC run 2026-11-22: status reads and chats shared the in-flight limit, so each could starve the other. Status
+        # GETs now have their own pool of the same size; chats are still limited to GUARD_MAX_CONCURRENT.
+        slow = start(SlowChat)
+        self.addCleanup(slow.shutdown)
+        cfg = og.Config({"GUARD_UPSTREAM": "http://127.0.0.1:%d" % slow.server_address[1], "GUARD_LISTEN": "127.0.0.1:0",
+                         "GUARD_HOST_ONLY": "0", "GUARD_MAX_CONCURRENT": "1"})
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), og.make_handler(cfg))
+        srv.daemon_threads = True
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        port = srv.server_address[1]
+        msg = [{"role": "user", "content": "x"}]
+        first = []
+        t = threading.Thread(target=lambda: first.append(self.call(port, "POST", "/api/chat", {"model": "m:1", "messages": msg})[0]))
+        t.start()
+        import time
+        time.sleep(0.3)  # the first chat now holds the only chat slot
+        self.assertEqual(self.call(port, "GET", "/api/ps")[0], 200, "a status read was refused while a chat ran")
+        self.assertEqual(self.call(port, "POST", "/api/chat", {"model": "m:1", "messages": msg})[0], 429)
+        t.join(5)
+        self.assertEqual(first, [200])
 
     def test_config_is_validated(self):
         for env in ({"GUARD_UPSTREAM": "https://host:11434"}, {"GUARD_UPSTREAM": "http://host:11434/path"}, {"GUARD_UPSTREAM": "http://u:p@host:1"},
