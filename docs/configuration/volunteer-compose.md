@@ -328,6 +328,24 @@ with no capabilities, no-new-privileges, a read-only root, a 64 MB noexec `/tmp`
 processes. Traces live in memory and are gone when the container restarts. Nodes need no change (they already report
 their model timings to the gateway).
 
+### Account sign-in overlay (`compose.accounts.yml`, `setup.sh --accounts-homes`, added 2026-11-22)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Account sign-in** field under Your own gateway,
+empty by default). ADR-030 phase A3: people sign in to this gateway with a universal P2P-AI account instead of a key
+from its operator ([features/gateway-universal-accounts.md](../features/gateway-universal-accounts.md)).
+
+| Name | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_ACCOUNTS_HOMES` | list | empty | 1-8 `https://host[:port][/path]\|KEY`, commas (setup.sh checks the form, the gateway checks each key) | with the overlay | the account services to trust, each pinned to its Ed25519 public key | each one can sign anyone in here (CWE-345): pin only services you trust |
+
+The overlay sets `GATEWAY_ACCOUNTS_ACCEPT=on`, `GATEWAY_ACCOUNTS_HOMES` from the line above and
+`GATEWAY_ACCOUNTS_KEY_FILE=/run/secrets/accounts_key` on the gateway, so the Gateway settings page cannot change them
+while the overlay is on. Nothing new is published and no container is added: people sign in on the account service,
+and the gateway only checks the 5-minute tokens (signature by a pinned home, this gateway's id as audience, expiry,
+scopes). Each account becomes its own ordinary user key here, with that key's rate limits, caps and audit, and never
+admin rights (NIST AC-6). setup.sh refuses the shared default id `volunteer-gw` with this option: a token names one
+gateway by id, so a shared id would let a token for another volunteer's gateway work here (CWE-287).
+
 ### Website overlay (`compose.website.yml`, `setup.sh --website`, added 2026-11-17)
 
 Opt-in, for the roles `both` and `gateway` (the desktop app's **Website** checkbox, off by default). Service `website`,
@@ -436,10 +454,13 @@ See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
 | `secrets/signing_key` | setup (own gateway) | gateway |
 | `secrets/website_data_key` | setup with `--website` (32 CSPRNG bytes, URL-safe base64; kept across `--force` so stored keys stay readable) | website: encrypts each person's gateway key at rest |
 | `secrets/website_admin_password` | setup with `--website` (CSPRNG; kept across `--force`; never printed) | website: the first admin's password |
+| `secrets/accounts_key` | setup with `--accounts-homes` (32 CSPRNG bytes, URL-safe base64; kept across `--force`, or every account would get a new, empty user key) | gateway: turns each account into its own user key (HMAC-SHA-256); never leaves the gateway |
 | `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
-Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps `secrets/windows_password`:
-the installed VM keeps the password it was installed with, so a new file would no longer match it.
+Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps three kinds of secret, because something
+already depends on them: `secrets/windows_password` (the installed VM keeps the password it was installed with),
+`secrets/website_*` (the website's stored keys and first admin) and `secrets/accounts_key` (each account's user key
+on this gateway). Delete one of these files by hand before `--force` to rotate it.
 
 ## Annotated example `.env` (own gateway, placeholders)
 

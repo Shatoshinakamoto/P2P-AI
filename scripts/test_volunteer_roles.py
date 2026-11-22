@@ -173,6 +173,44 @@ class Roles(unittest.TestCase):
             self.ok(self.run_setup(*role, "--tracing", "--force"))
             self.assertIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"].split(":"), role)
 
+    # ---- universal account sign-in (setup.sh --accounts-homes, ADR-030 A3: opt-in, own gateway only) ----
+    HOME_KEY = "A" * 42 + "Q"  # 43 base64url characters, the length of an Ed25519 public key
+
+    def test_accounts_overlay_and_key(self) -> None:
+        homes = f"https://accounts.example.org|{self.HOME_KEY},https://id.example.net:8443/p2p|{self.HOME_KEY}"
+        r = self.run_setup("--ollama", "bundled", "--gateway-id", "gw-own-1", "--accounts-homes", homes)
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.accounts.yml", s["COMPOSE_FILE"].split(":"))
+        self.assertEqual(s["P2P_ACCOUNTS_HOMES"], homes)
+        key = (self.dir / "secrets" / "accounts_key").read_text()
+        self.assertRegex(key, r"^[A-Za-z0-9_-]{43}$")  # 32 CSPRNG bytes, URL-safe base64
+        self.assertNotIn(key, r.stdout + r.stderr + (self.dir / ".env").read_text(), "the key is never printed or in .env")
+        # --force keeps the key, so every account keeps its user key on this gateway.
+        self.ok(self.run_setup("--ollama", "bundled", "--gateway-id", "gw-own-1", "--accounts-homes", homes, "--force"))
+        self.assertEqual((self.dir / "secrets" / "accounts_key").read_text(), key)
+
+    def test_accounts_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled"))
+        s = self.settings()
+        self.assertNotIn("compose.accounts.yml", s["COMPOSE_FILE"])
+        self.assertEqual(s["P2P_ACCOUNTS_HOMES"], "")
+        self.assertFalse((self.dir / "secrets" / "accounts_key").exists())
+
+    def test_accounts_refusals(self) -> None:
+        ok = f"https://accounts.example.org|{self.HOME_KEY}"
+        # The shared default gateway id: a token for one volunteer's gateway would be good on all of them.
+        self.assert_refused(1, "--ollama", "bundled", "--accounts-homes", ok)
+        # A node for someone else's gateway has no gateway of its own to set.
+        self.assert_refused(1, *self.remote(), "--accounts-homes", ok)
+        for bad in ("http://accounts.example.org|" + self.HOME_KEY,      # plain http (CWE-319)
+                    "https://accounts.example.org",                        # no key
+                    "https://accounts.example.org|" + "A" * 42,            # key too short
+                    "https://a.example.org|" + self.HOME_KEY + "\nX=1",   # .env injection (CWE-93)
+                    "https://user@a.example.org|" + self.HOME_KEY,         # credentials in the URL
+                    ",".join([ok] * 9)):                                   # more than 8
+            self.assert_refused(2, "--ollama", "bundled", "--gateway-id", "gw-own-1", "--accounts-homes", bad)
+
     def test_tracing_off_by_default(self) -> None:
         self.ok(self.run_setup("--ollama", "bundled"))
         self.assertNotIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"])

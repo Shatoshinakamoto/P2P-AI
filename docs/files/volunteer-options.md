@@ -94,6 +94,7 @@ All entries were added on 2026-11-15 by the restructure thread at Pheonix's requ
 | `linux` | The sandbox image | no | no |
 | `docker-tests` | Compose tests through the broker | yes | yes |
 | `web`, `browser` | Internet tools behind the egress proxy | `browser` yes | `web` yes |
+| `accounts-homes` | Universal account sign-in on the own gateway (ADR-030 A3, added 2026-11-22 by the roadmap thread after Pheonix asked for rank 4, accounts A3). Its own pattern `accounts_homes`; adds `compose.accounts.yml` | yes | yes (anyone with an account at the listed services can use this gateway) |
 | `windows` and its five settings | The "with Windows" release | yes | `windows` yes |
 
 `internal_flags`: `--host-ollama` (alias), `--token` and `--enroll-token` (always refused), `--no-start`,
