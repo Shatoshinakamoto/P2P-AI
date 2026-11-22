@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5635b622918f41f6e4d140b9d731b7a1af8108fca120439c8dc146b2d9f1b3f8",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "bfff33834e9d9ceb3010c9d58eaa637f6b83d0033340a45bce76b9005d613219",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "9d825d90a17c509a78b601ec908403faa4aebf37b6f03c1a624b0e0c62e9da9c",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "428d6375b9b96d5873bea744af34aa4d11e109496296a37de498f0a50c224d00",
+   "size": 744
+  },
+  "results/summary.txt": {
+   "sha256": "8043b994c989242d7abdbaa973977bd4918319767f5b4abf2cb333440397f220",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4de82b05721a82049b94646d27a624960e4e58d9aea3199dc69a459d90aa6927",
+  "run_id": "2026-11-22_112639Z_local-ci_5f9558f"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "#620",
+  "collected_utc": "",
+  "commit": "7fe2826b68a7a59a0e8b59b622a0d7914402e1e6",
+  "count_unit": "tests",
+  "date_utc": "2026-11-22T23:03:07Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_230307Z_load_7fe2826",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "load_test.py unit tests (partial report, keep-awake, refusals)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

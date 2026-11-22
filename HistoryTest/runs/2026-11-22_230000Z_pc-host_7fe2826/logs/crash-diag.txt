@@ -1,0 +1,220 @@
+﻿
+=== OS / CPU / board / BIOS
+Microsoft Windows 11 Pro 10.0.26300 build 26300; RAM visible 95.9 GiB
+CPU AMD Ryzen 9 5900X 12-Core Processor             cores 12 threads 24
+Board Gigabyte Technology Co., Ltd. B550 AORUS ELITE AX V2
+BIOS FH 10/27/2025 20:00:00
+
+=== RAM modules (Speed = rated, ConfiguredClockSpeed = running)
+P0 CHANNEL A/DIMM 0 32 GiB Unknown F4-3200C16-32GVK rated 3200 running 3200 V 1200
+P0 CHANNEL A/DIMM 1 32 GiB Unknown F4-3200C16-32GVK rated 3200 running 3200 V 1200
+P0 CHANNEL B/DIMM 0 16 GiB Unknown F4-3200C16-16GVK rated 3200 running 3200 V 1200
+P0 CHANNEL B/DIMM 1 16 GiB Unknown F4-3200C16-16GVK rated 3200 running 3200 V 1200
+
+=== Page file
+C:\pagefile.sys alloc 64000 MB peak 381 MB
+
+=== Bugchecks and unexpected shutdowns (System log, 60 days)
+2026-11-22T05:23:37Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-22T05:24:28Z 6008 The previous system shutdown at 12:19:57 AM on ‎11/‎22/‎2026 was unexpected.
+2026-11-18T05:58:18Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-18T05:59:20Z 6008 The previous system shutdown at 12:27:12 AM on ‎11/‎18/‎2026 was unexpected.
+2026-11-18T04:06:50Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-18T04:07:12Z 6008 The previous system shutdown at 11:00:26 PM on ‎11/‎17/‎2026 was unexpected.
+2026-11-15T06:42:01Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-15T06:42:29Z 6008 The previous system shutdown at 1:39:51 AM on ‎11/‎15/‎2026 was unexpected.
+2026-11-11T03:48:42Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-11T03:49:45Z 6008 The previous system shutdown at 4:43:26 PM on ‎11/‎10/‎2026 was unexpected.
+2026-11-09T16:57:09Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-09T16:57:27Z 6008 The previous system shutdown at 11:40:31 AM on ‎11/‎9/‎2026 was unexpected.
+2026-11-07T04:41:13Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-07T04:41:34Z 6008 The previous system shutdown at 6:20:49 AM on ‎11/‎6/‎2026 was unexpected.
+2026-11-05T21:41:57Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-05T21:42:21Z 6008 The previous system shutdown at 5:10:50 AM on ‎11/‎5/‎2026 was unexpected.
+2026-11-04T10:03:44Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-04T10:04:28Z 6008 The previous system shutdown at 5:03:23 AM on ‎11/‎4/‎2026 was unexpected.
+2026-11-01T05:24:03Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-01T05:24:20Z 6008 The previous system shutdown at 1:26:17 PM on ‎10/‎30/‎2026 was unexpected.
+2026-10-30T08:56:58Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-30T08:58:44Z 6008 The previous system shutdown at 4:15:24 AM on ‎10/‎30/‎2026 was unexpected.
+2026-10-30T04:15:11Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-30T04:15:25Z 6008 The previous system shutdown at 3:55:27 PM on ‎10/‎29/‎2026 was unexpected.
+2026-10-29T03:15:10Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-29T03:15:25Z 6008 The previous system shutdown at 10:54:52 PM on ‎10/‎28/‎2026 was unexpected.
+2026-10-29T02:54:42Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-29T02:54:52Z 6008 The previous system shutdown at 1:28:27 PM on ‎10/‎28/‎2026 was unexpected.
+2026-10-28T17:28:17Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-28T17:28:27Z 6008 The previous system shutdown at 1:21:19 PM on ‎10/‎28/‎2026 was unexpected.
+2026-10-28T17:21:05Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-28T17:21:19Z 6008 The previous system shutdown at 1:14:59 PM on ‎10/‎28/‎2026 was unexpected.
+2026-10-28T17:14:45Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-28T17:14:59Z 6008 The previous system shutdown at 3:24:26 AM on ‎10/‎27/‎2026 was unexpected.
+2026-10-25T06:47:05Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-25T06:47:19Z 6008 The previous system shutdown at 1:54:34 PM on ‎10/‎23/‎2026 was unexpected.
+2026-10-23T03:19:55Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-23T03:20:09Z 6008 The previous system shutdown at 1:27:08 PM on ‎10/‎22/‎2026 was unexpected.
+2026-10-12T20:23:54Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-12T20:24:05Z 6008 The previous system shutdown at 4:50:17 AM on ‎10/‎12/‎2026 was unexpected.
+2026-10-12T03:30:05Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-12T03:30:16Z 6008 The previous system shutdown at 5:20:21 AM on ‎10/‎11/‎2026 was unexpected.
+2026-10-07T06:23:23Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-07T06:23:34Z 6008 The previous system shutdown at 5:32:44 AM on ‎10/‎6/‎2026 was unexpected.
+2026-10-05T02:52:12Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-05T02:52:24Z 6008 The previous system shutdown at 2:43:59 AM on ‎10/‎4/‎2026 was unexpected.
+2026-10-03T04:36:58Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-10-03T04:37:09Z 6008 The previous system shutdown at 5:57:23 AM on ‎10/‎2/‎2026 was unexpected.
+2026-09-26T03:49:37Z 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-09-26T03:49:47Z 6008 The previous system shutdown at 6:29:08 AM on ‎9/‎25/‎2026 was unexpected.
+
+=== Kernel-Power 41 details (BugcheckCode, PowerButtonTimestamp)
+2026-11-22T05:23:37Z BugcheckCode=26 P1=0x404 Sleep=0 PowerButton=0 Lid=3
+2026-11-18T05:58:18Z BugcheckCode=80 P1=0xffffe48da77feda8 Sleep=0 PowerButton=0 Lid=3
+2026-11-18T04:06:50Z BugcheckCode=239 P1=0xffff938f1db020c0 Sleep=0 PowerButton=0 Lid=3
+2026-11-15T06:42:01Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-11-11T03:48:42Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-11-09T16:57:09Z BugcheckCode=0 P1=0x0 Sleep=0 PowerButton=0 Lid=3
+2026-11-07T04:41:13Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-11-05T21:41:57Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-11-04T10:03:44Z BugcheckCode=159 P1=0x3 Sleep=0 PowerButton=0 Lid=3
+2026-11-01T05:24:03Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-30T08:56:58Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-30T04:15:11Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-29T03:15:10Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=134377170672627088 Lid=3
+2026-10-29T02:54:42Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-28T17:28:17Z BugcheckCode=0 P1=0x0 Sleep=0 PowerButton=0 Lid=3
+2026-10-28T17:21:05Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-28T17:14:45Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-25T06:47:05Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-23T03:19:55Z BugcheckCode=0 P1=0x0 Sleep=0 PowerButton=0 Lid=3
+2026-10-12T20:23:54Z BugcheckCode=0 P1=0x0 Sleep=0 PowerButton=0 Lid=3
+2026-10-12T03:30:05Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-07T06:23:23Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-05T02:52:12Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+2026-10-03T04:36:58Z BugcheckCode=0 P1=0x0 Sleep=0 PowerButton=0 Lid=3
+2026-09-26T03:49:37Z BugcheckCode=0 P1=0x0 Sleep=6 PowerButton=0 Lid=3
+
+=== WHEA hardware errors (60 days)
+
+=== Disk / NTFS / volmgr errors before crashes (60 days)
+218 x BTHUSB, 5
+94 x Microsoft-Windows-DistributedCOM, 10029
+14 x Service Control Manager, 7000
+14 x Microsoft-Windows-Windows Firewall With Advanced Security, 2042
+10 x Microsoft-Windows-WindowsUpdateClient, 20
+8 x Microsoft-Windows-DistributedCOM, 10010
+7 x Service Control Manager, 7023
+6 x EventLog, 6008
+6 x Microsoft-Windows-Kernel-Power, 41
+4 x Service Control Manager, 7034
+4 x Microsoft-Windows-DistributedCOM, 10005
+3 x Schannel, 36882
+2 x Microsoft-Windows-WER-SystemErrorReporting, 1001
+2 x Microsoft-Windows-Kernel-Boot, 29
+2 x volmgr, 162
+1 x Volsnap, 25
+1 x volmgr, 161
+1 x volmgr, 46
+1 x Service Control Manager, 7031
+1 x Volsnap, 36
+1 x Service Control Manager, 7009
+
+=== Errors in the 30 min before each crash
+-- before 2026-11-18T04:00:26Z
+-- before 2026-11-18T05:27:12Z
+-- before 2026-11-22T05:19:57Z
+
+=== Minidumps
+091926-15796-01.dmp 221696 2026-09-19T04:57:00Z
+110426-47750-01.dmp 5461835 2026-11-04T10:03:53Z
+111826-68921-01.dmp 2667380 2026-11-18T05:58:37Z
+112226-52687-01.dmp 4352863 2026-11-22T05:23:50Z
+
+=== WER kernel reports
+
+=== LiveKernelReports
+
+=== Display / chipset / storage / network drivers
+DISPLAY | AMD Radeon RX 580 2048SP | Advanced Micro Devices, Inc. 31.0.21925.1001 05/19/2026 20:00:00
+DISPLAY | AMD Radeon RX 7900 XT | Advanced Micro Devices, Inc. 32.0.32029.2010 11/17/2026 19:00:00
+MEDIA | AMD High Definition Audio Device | Advanced Micro Devices [REDACTED:private-ip] 05/25/2025 20:00:00
+MEDIA | AMD High Definition Audio Device | Advanced Micro Devices [REDACTED:private-ip] 05/25/2025 20:00:00
+MEDIA | AMD Streaming Audio Device | AMD 1.0.0.14 06/04/2024 20:00:00
+MEDIA | Realtek High Definition Audio | Realtek Semiconductor Corp. 6.0.9879.1 08/25/2025 20:00:00
+MEDIA | THX Spatial | Razer 21.13.12.850 04/13/2020 20:00:00
+NET | Realtek 8852CE WiFi 6E PCI-E NIC | Realtek Semiconductor Corp. 6001.16.172.0 10/15/2025 20:00:00
+NET | Realtek Gaming 2.5GbE Family Controller | Realtek 1125.27.50.920 09/19/2025 20:00:00
+NET | VirtualBox Host-Only Ethernet Adapter | Oracle Corporation 7.2.4.20995 10/16/2025 20:00:00
+SCSIADAPTER | Xvdd SCSI Miniport | Xbox 10.0.22030.1 10/10/2026 20:00:00
+SYSTEM | AMD Crash Defender | Advanced Micro Devices, Inc. 26.20.0.3 10/26/2026 20:00:00
+SYSTEM | AMD GPIO Controller | Advanced Micro Devices, Inc 2.2.0.137 03/21/2026 20:00:00
+SYSTEM | AMD GPIO Controller | Advanced Micro Devices, Inc. 3.0.5.0 11/09/2025 19:00:00
+SYSTEM | AMD Link Controller Emulation | AMD 23.19.0.1 10/07/2025 20:00:00
+SYSTEM | AMD PCI | Advanced Micro Devices 1.0.0.90 09/08/2025 20:00:00
+SYSTEM | AMD PCI | Advanced Micro Devices 1.0.0.90 09/08/2025 20:00:00
+SYSTEM | AMD SMBus | Advanced Micro Devices, Inc 5.12.0.44 09/08/2025 20:00:00
+SYSTEM | High Definition Audio Bus | AMD 25.30.0.1 08/20/2025 20:00:00
+SYSTEM | High Definition Audio Bus | AMD 25.30.0.1 08/20/2025 20:00:00
+SYSTEM | Pci Bus | AMD 25.10.0.1 08/19/2025 20:00:00
+
+=== Third-party kernel drivers loaded (non-Microsoft)
+amdfendr | Advanced Micro Devices, Inc. | 26.20.0.3
+amdfendrmgr | Advanced Micro Devices, Inc. | 26.20.0.3
+amdgpio2 | Advanced Micro Devices, Inc | 2.2.0.137
+amdgpio3 | Advanced Micro Devices, Inc | 3.0.5.0000
+amdkmpfd | Advanced Micro Devices, Inc. | 25.10.1
+AMDPCIDev | Advanced Micro Devices | 1.0.0.90
+amdpsp | Advanced Micro Devices, Inc.  | 5.46.0.0
+AMDRyzenMasterDriverV32 | Advanced Micro Devices | 3.2.0.0
+AMDSAFD | Advanced Micro Devices | 1.0.0.14
+amduw23g-206168-19ec2a11 | Advanced Micro Devices, Inc. | 32.0.32029.2010
+amdwddmg | Advanced Micro Devices, Inc. | 31.0.21925.1001
+AMDXE | Advanced Micro Devices, Inc. | 23.19.0.1
+AtiHDAudioService | Advanced Micro Devices | [REDACTED:private-ip]
+CorsairLLAccessE5624B0A345A7E17A08498BFEDC2D42A7CBA71C2 | Corsair Memory, Inc. | 1.0.67.0
+CTIIO | Creative Technology Innovation Co., LTd. | 1.1 x64 built by: WinDDK
+gdrv3 | GIGA-BYTE TECHNOLOGY CO., LTD. | 1.2.0.1
+IntcAzAudAddService | Realtek Semiconductor Corp. | 6.0.9879.1
+MSIO | MICSYS Technology Co., LTd | 1.3 x64 built by: WinDDK
+rt25cx21 | Realtek                                         | 1125.027.0919.2025
+RtkBtFilter2 | Realtek Semiconductor Corporation | 1.11.4032.3
+rtwlane602 | Realtek Semiconductor Corporation                            | 6001.16.172.0
+sRZTHXSpatial | Windows (R) Win 7 DDK provider | 10.0.10011.16384
+VBoxNetAdp | Oracle and/or its affiliates | 7.2.4.170995
+VBoxNetLwf | Oracle and/or its affiliates | 7.2.4.170995
+VBoxSup | Oracle and/or its affiliates | 7.2.4.170995
+VBoxUSBMon | Oracle and/or its affiliates | 7.2.4.170995
+
+=== WSL / Docker settings
+.wslconfig:
+  [wsl2]
+  nestedVirtualization=true
+  processors=20
+  memory=48GB
+  swap=4GB
+  kernel.pid_max=4194303
+  localhostForwarding=true
+docker useResourceSaver = False
+docker UseResourceSaver = False
+wsl --version:
+  WSL version: 3.0.5.0
+  Kernel version: 6.18.58.1-1
+  WSLg version: 1.0.79
+  MSRDC version: 1.2.7391
+  Direct3D version: 1.611.1-81528511
+  DXCore version: 10.0.26100.1-240331-1435.ge-release
+  Windows version: 10.0.26300.9974
+wsl -l -v:
+  NAME                      STATE           VERSION
+  * docker-desktop            Running         2
+  Ubuntu-22.04              Stopped         2
+  podman-machine-default    Stopped         2
+docker info:
+  29.9.2 mem=50513907712 cpus=20 kernel=6.18.58.1-microsoft-standard-WSL2
+
+=== Other VMs / containers running now
+  kp-vm ubuntu:24.04 Up 3 hours
+  buildx_buildkit_p2p-ai-release0 moby/buildkit:buildx-stable-1 Up 12 hours
+  vmmemWSL WS 3.68 GiB
+
+=== Power plan / sleep
+  Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)

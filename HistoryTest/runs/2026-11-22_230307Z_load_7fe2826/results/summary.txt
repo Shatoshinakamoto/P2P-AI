@@ -1,0 +1,11 @@
+id: 2026-11-22_230307Z_load_7fe2826
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 5.7
+commit: 7fe2826b68a7a59a0e8b59b622a0d7914402e1e6
+machine: cloud

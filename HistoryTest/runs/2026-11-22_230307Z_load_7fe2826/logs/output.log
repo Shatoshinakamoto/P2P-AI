@@ -1,0 +1,11 @@
+test_keep_awake_is_harmless_here (__main__.LoadTestTests.test_keep_awake_is_harmless_here) ... ok
+test_missing_admin_key (__main__.LoadTestTests.test_missing_admin_key) ... ok
+test_partial_report_during_run_and_final_after (__main__.LoadTestTests.test_partial_report_during_run_and_final_after) ... ok
+test_refuses_out_of_range_window_and_bad_model (__main__.LoadTestTests.test_refuses_out_of_range_window_and_bad_model) ... ok
+test_refuses_remote_plain_http (__main__.LoadTestTests.test_refuses_remote_plain_http) ... ok
+test_write_json_atomic_replaces_and_cleans_up (__main__.LoadTestTests.test_write_json_atomic_replaces_and_cleans_up) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.619s
+
+OK
