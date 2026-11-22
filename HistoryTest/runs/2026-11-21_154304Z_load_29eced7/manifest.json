@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea826dab22db6d1fdded6d0e1b914f019dbd4a598073a55f7f959efe5266237e",
+   "size": 3034
+  },
+  "artifacts/docker-after-boot.txt": {
+   "sha256": "9789982b5706ae2bcf5841e10f81cc18cf82d3bb534dfb239972c694766259ac",
+   "size": 2208
+  },
+  "artifacts/windows-shutdown-events.txt": {
+   "sha256": "5ee931cd9d2543d2376fa32b7b6b6fb0b7c9f9a952d70d3450b9cd78e7f25b85",
+   "size": 4163
+  },
+  "command.txt": {
+   "sha256": "6844635c125968cd453f47bc3c84729f50efcccc080b6b813f458e795810c998",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "3da33238ca532a9ef0769d8f1a7239d5d669673ea0f1cdf1f8aeef08571078bc",
+   "size": 125
+  },
+  "logs/load.log": {
+   "sha256": "b71d228c2c6cdaada23d1a8e0d009e5789cef1f5c901efd146e5a4d3626377b6",
+   "size": 68
+  },
+  "logs/run.txt": {
+   "sha256": "62904de41667072cdee2b1a2eb5228aa9fcb82e54bcdd6163ea244a8e4a8746d",
+   "size": 103
+  },
+  "logs/up.log": {
+   "sha256": "22cadc7a3330438d6af29c5cb7067760c2f85c4f97b576edc196ac5cd2f5f9c4",
+   "size": 12297
+  },
+  "results/stats.csv": {
+   "sha256": "27262444bdaf48441ad1cf8bc74d77fc6a95572c07c1dc7777ea8f67956d36fe",
+   "size": 60062
+  },
+  "results/summary.txt": {
+   "sha256": "c8333136a5e1cd90e40f4057d61aaf92bfcbc3317f271ffbb39e391197c934ca",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4de82b05721a82049b94646d27a624960e4e58d9aea3199dc69a459d90aa6927",
+  "run_id": "2026-11-22_112639Z_local-ci_5f9558f"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-22T15:57:04Z",
+  "commit": "29eced7",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:43:04Z",
+  "dirty": false,
+  "duration_s": 49016.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_154304Z_load_29eced7",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "artifacts/windows-shutdown-events.txt": {
+    "hostname": 10
+   }
+  },
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "24 h soak rerun on the Windows PC (mock backends): aborted after 13 h 37 min by a Windows bugcheck",
+  "verdict": "invalid",
+  "verdict_reason": "host crashed (bugcheck 0x1A) at 13 h 37 min; no load report was written"
+ },
+ "schema": 1
+}

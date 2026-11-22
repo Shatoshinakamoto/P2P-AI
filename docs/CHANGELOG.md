@@ -1,3 +1,11 @@
+## 2026-11-22 - Second 24 h soak attempt recorded (host crash at 13 h 37 min)
+
+### Changed
+- `docs/commands/load-test.md`, `docs/MASTER-TODO.md`: the 24 h soak rerun (started 2026-11-21 15:43 UTC from main 29eced7, Windows Update paused) ended when the PC crashed (bugcheck 0x1A) after 13 h 37 min, before the load report; recorded **invalid** ([run](../HistoryTest/runs/2026-11-21_154304Z_load_29eced7/RUN.md)). Memory until then had the same shape as the first attempt.
+
+### Fixed
+- The first attempt ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)) was recorded as stopped by a Windows Update restart. The event log shows an unexpected shutdown instead (Kernel-Power 41, no planned restart); a dated correction note is added to the run and the docs now say so.
+
 ## 2026-11-22 - PC local CI covers the IDE's VS Code extension
 
 ### Changed

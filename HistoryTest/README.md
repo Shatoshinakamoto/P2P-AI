@@ -264,6 +264,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-21 15:56:56 | mock-ollama | `e2a46c4` | pass | [Mock drift check after MOCK_OLLAMA_TAGS_MS / BUSY_STALL](runs/2026-11-21_155656Z_mock-ollama_e2a46c4/RUN.md) |
 | 2026-11-21 15:56:49 | ollama-guard | `e2a46c4` | pass | [ollama-guard tests after logging the refusal reason](runs/2026-11-21_155649Z_ollama-guard_e2a46c4/RUN.md) |
 | 2026-11-21 15:55:54 | node-go | `e2a46c4` | pass | [Go node unit tests with shared status reads (race)](runs/2026-11-21_155554Z_node-go_e2a46c4/RUN.md) |
+| 2026-11-21 15:43:04 | load | `29eced7` | invalid | [24 h soak rerun on the Windows PC (mock backends): aborted after 13 h 37 min by a Windows bugcheck](runs/2026-11-21_154304Z_load_29eced7/RUN.md) |
 | 2026-11-21 15:43:02 | release | `e5d8da1` | pass | [release.py + release_app.py unit tests: build caches in Docker volumes on Windows](runs/2026-11-21_154302Z_release_e5d8da1/RUN.md) |
 | 2026-11-21 15:34:01 | load | `9693314` | fail | [PC real-model load, Go nodes, with the cold-read bound: 105 of 131, 26 x 502 from guard rate limit](runs/2026-11-21_153401Z_load_9693314/RUN.md) |
 | 2026-11-21 15:28:28 | load | `9693314` | pass | [PC real-model load, Python nodes, with the cold-read bound: 110 of 110 answered](runs/2026-11-21_152828Z_load_9693314/RUN.md) |
