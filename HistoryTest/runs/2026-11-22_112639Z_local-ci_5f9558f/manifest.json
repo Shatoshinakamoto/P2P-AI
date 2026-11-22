@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "915b48e057074a0157a7182a0db78166091831f8927fe2fe5b97fedc267036d5",
+   "size": 1575
+  },
+  "command.txt": {
+   "sha256": "e99f3160c3e784b07183df8fb6417423f654e0ad06157dfc84087e7cc7fc827c",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "ffe39097e2f02b70a69230da414cced0473e5692e088b16a739ba3ab98dfb6ff",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "958a2514b821e9c95216bbd0289079bb37e6cc7eae871949b32f7ed8c1758bb1",
+   "size": 2680
+  },
+  "results/summary.txt": {
+   "sha256": "4c040e31f21fb919540516a2b3231087c54457b8b306f7486c1e09bdd741ab96",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "308bb702d66b3a3b8a84613ea8d0d43452e30c15d74d8a344084b1b70cf9d6f5",
+  "run_id": "2026-11-22_103459Z_node-rust_69136f1"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "IDE#24",
+  "collected_utc": "",
+  "commit": "5f9558f6f60e9a3656bc90bd0cf50b8ffd182679",
+  "count_unit": "packages",
+  "date_utc": "2026-11-22T11:26:39Z",
+  "dirty": true,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_112639Z_local-ci_5f9558f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "New local-ci vscode-extension check steps on IDE PR #24 head",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -52,7 +52,7 @@ Checks per repository (from the old workflows):
 | Repository | Checks |
 |---|---|
 | P2P-AI | `test-all` (Windows: `scripts/test-all.ps1`; Linux/macOS: `test-all-linux`), `desktop` (view + Tauri shell), `volunteer-setup-ps1` (Windows), `scripts` |
-| P2P-AI-IDE | `core`, `shell`, `webview`, `supply-chain` |
+| P2P-AI-IDE | `core`, `shell`, `webview`, `vscode-extension` (added 2026-11-22: `npm ci --ignore-scripts`, `npm run check`, `npm test`; skipped on commits without `vscode-extension/package.json`; the integration test opens a VS Code window, so it stays a cloud run), `supply-chain` (also runs the npm audit gate on `vscode-extension`) |
 | TandemForge | `rust`, `frontend`, `python` |
 
 Not carried over: jobs that need Linux-only system packages on a Windows host (WebKitGTK clippy, the

@@ -1,0 +1,11 @@
+id: 2026-11-22_112639Z_local-ci_5f9558f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 8.1
+commit: 5f9558f6f60e9a3656bc90bd0cf50b8ffd182679
+machine: cloud
