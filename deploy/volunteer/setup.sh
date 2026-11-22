@@ -463,6 +463,18 @@ fi
 if [ "$engine_flavor" = podman ] && [ "$(${ctr_cmd} info --format '{{.Host.ServiceIsRemote}}' 2>/dev/null || true)" = true ]; then
     engine_vm=1
 fi
+# SECURITY: the stack's memory, CPU and process limits are part of its isolation (CWE-400, NIST SC-6). Rootless
+# Podman can set them only when the memory, pids and cpu cgroup controllers are delegated to it. Podman's WSL machine
+# on Windows has none (cgroupfs, controllers [], "crun: open memory.max", PC run 2026-11-22), and cgroup v1 drops
+# them with only a warning. Stop here, before anything is built, instead of starting a stack without its limits.
+if [ -n "$engine_userns" ]; then
+    controllers=" $(${ctr_cmd} info --format '{{range .Host.CgroupControllers}}{{.}} {{end}}' 2>/dev/null || true) "
+    for c in memory pids cpu; do
+        case "$controllers" in *" $c "*) ;; *)
+            die 3 "this rootless Podman cannot set the stack's resource limits (cgroup controller $c is not delegated). On Windows, Podman's WSL machine has none: use Docker Desktop (--engine docker). On Linux, use cgroup v2 with systemd's user delegation. See docs/features/container-engines.md" ;;
+        esac
+    done
+fi
 if [ "$engine_flavor" = podman ]; then
     # `podman compose` runs the Docker Compose v2 provider (owner's choice E2) against Podman's API socket; this
     # keeps its "executing external compose provider" banner off every call (Podman 5 and newer).

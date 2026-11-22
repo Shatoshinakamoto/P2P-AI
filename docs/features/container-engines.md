@@ -76,6 +76,10 @@ Podman differences handled:
     (the same listener was reachable when host access was mapped on purpose, so the test could see it).
     Setup allows rootless Podman. `podman machine` is rootless by default.
   * Anything other than a clear `Rootless=true` from `podman info` counts as rootful.
+* **Resource limits stay on** (CWE-400, NIST SC-6; added 2026-11-22). Rootless Podman without delegated `memory`,
+  `pids` and `cpu` controllers is refused (exit 3), so the stack never starts without its limits. Correction: the
+  2026-11-21 cloud rootless run was on cgroup v1 with no controllers, so its containers ran without those limits;
+  its isolation probes still passed, but that setup is refused now (dated note on that run).
 * **Least privilege** (NIST AC-6): rootless Podman needs no root daemon; build outputs keep the caller's uid.
 * **Supply chain** (CWE-1357, SLSA): fully qualified, digest-pinned images; the registry host is part of the
   name, so a short-name alias or search registry can never pick another source.
@@ -115,11 +119,22 @@ No new third-party packages were added.
 ## 6. Limitations and known risks
 
 * Rootful Podman is refused by the internal-network check (by design). Use rootless Podman or Docker.
+* **Rootless Podman must be able to set resource limits** (added 2026-11-22). The stack's memory, CPU and process
+  limits are part of its isolation (CWE-400), and rootless Podman can set them only with the `memory`, `pids` and
+  `cpu` cgroup controllers delegated (cgroup v2 with systemd user delegation). Setup checks `podman info`
+  (`Host.CgroupControllers`) and stops with exit 3 otherwise. This rules out:
+  * **Podman's WSL machine on Windows** (the default of Podman Desktop): its processes sit in a `non-systemd`
+    cgroup with no controllers (`cgroupfs`, controllers `[]`); containers failed with `crun: open memory.max`
+    (PC run 2026-11-22). On Windows use Docker Desktop for now; a Hyper-V podman machine is plan item W4.
+  * cgroup v1 hosts, where rootless Podman drops the limits with only a warning.
 * `--docker-tests` and `release.py publish` are Docker-only.
 * TandemForge and the IDE already had Podman support; the desktop app follows the engine since W3 (2026-11-21),
   checked by unit tests and a compile check only, not yet clicked through on Podman.
 * Health checks need systemd timers on Linux Podman (normal on a desktop; containers without systemd have none).
-* Not yet run on Windows or macOS `podman machine`; planned on the PC after the soak (E3).
+* Windows `podman machine` (WSL, Podman 5.8.10) was run on the PC on 2026-11-22: setup now gets through the
+  certificates and image builds there, then stops at the resource-limit check above. macOS is not tested.
+* On a podman machine the setup folder is a host drive shared into the VM without Linux modes (every file reads
+  0777, chmod is refused). The folder's own host permissions protect `tls/`; the CA key is never mounted.
 * Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces (W5).
 
 ## 7. Troubleshooting
@@ -131,6 +146,8 @@ No new third-party packages were added.
 | `SyntaxError: Expected one or more names after 'import'` in a health log | a `CMD` healthcheck with spaces; write it without spaces |
 | `internal network ... gives the host an address on rootful Podman` (exit 5) | run Podman rootless, or use `--engine docker` |
 | `Cgroups v1 not supported` | Podman 6 needs cgroup v2; upgrade the host or use Podman 5 |
+| `cannot set the stack's resource limits (cgroup controller ... is not delegated)` (exit 3) | Windows: use `--engine docker` (Docker Desktop). Linux: cgroup v2 with systemd user delegation (`loginctl enable-linger`, a user session); check `podman info --format '{{.Host.CgroupControllers}}'` lists memory, pids, cpu |
+| `doesn't map UID 197609` / `chmod: Operation not permitted` on Windows | fixed 2026-11-22: update to the current setup.sh |
 | `podman compose` cannot connect | start the API socket (`systemctl --user start podman.socket` or `podman machine start`) |
 
 ## 8. Test evidence
