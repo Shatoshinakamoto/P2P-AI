@@ -1341,3 +1341,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_015622Z_web_c4c9408,2026-11-22T01:56:22Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,pass,,,,Website unit suite incl. universal account sign-in
 2026-11-22_015640Z_accounts_c4c9408,2026-11-22T01:56:40Z,accounts,c4c9408,claude/project-thread-2jylpu,cloud container,pass,1,0,0,Account service Go tests (loopback web client redirect)
 2026-11-22_015651Z_web_c4c9408,2026-11-22T01:56:51Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,pass,,,,Website account sign-in e2e against real account service + gateway
+2026-11-22_103459Z_node-rust_69136f1,2026-11-22T10:34:59Z,node-rust,69136f1,,cloud container,pass,,,,Rust node tests after url 2.5.9 bump

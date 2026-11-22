@@ -1,3 +1,12 @@
+## 2026-11-22 — url crate 2.5.9 (RUSTSEC-2026-0592)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0592 (`url` < 2.5.9). It was found by `cargo audit` on the PC run of P2P-AI-IDE PR #23 on 2026-11-22. Its CVE alias, CVSS, EPSS and KEV status were not looked up here; check them with `cargo audit`.
+- **Severity:** not recorded (see above)
+- **Affected:** `P2P-AI-Nodes/Rust/Cargo.lock`, `P2P-AI-Desktop/app/src-tauri/Cargo.lock` (`url` 2.5.8)
+- **What changed:** `cargo update -p url --precise 2.5.9` in both, which also moves `form_urlencoded` 1.2.2 -> 1.2.3. No source changes.
+- **Why it is secure now:** the fixed upstream release is in use (NIST SI-2, SSDF RV.2).
+- **Verification:** Rust node `cargo test --locked` passes: HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1. The desktop shell can't be built in the cloud (no gtk), so the PC local-ci desktop check covers it.
+
 ## 2026-11-22 — Website sign-in with universal accounts (ADR-030 A3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-294, CWE-287, CWE-269, CWE-312, CWE-362, CWE-613, CWE-918, CWE-601, CWE-319

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6fac5adecf04784a840d6a7fe5e346f4ee6556d610eb21fa723e8bb62c491260",
+   "size": 1422
+  },
+  "command.txt": {
+   "sha256": "417e8a76442a1738cf98db5f2a54f92b9fc3f4da92ca20ecad76f10516a20364",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "f97984caae0a67fbc7a0fce16ab9bdc0ea4e4ecf20ee0a4bff121e3bc13a9fc4",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "bd18f73f6326c6a0b611d58e3dadd06c13fcac54fe1d3f9ac1887d0af754a09d",
+   "size": 15413
+  },
+  "results/summary.txt": {
+   "sha256": "2f9602bedf1577653d2c2cced796b4acab32131c94ee097ccea8731659543840",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a42d1cf5a1df0bfd0c20b2cb2aa2bf20d11bfa259d1777594b59e67bec0b83dc",
+  "run_id": "2026-11-22_015651Z_web_c4c9408"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "69136f113e0609f33a0c8fa7cfbf6aaa2e629010",
+  "count_unit": "",
+  "date_utc": "2026-11-22T10:34:59Z",
+  "dirty": false,
+  "duration_s": 60.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_103459Z_node-rust_69136f1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node tests after url 2.5.9 bump",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

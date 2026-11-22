@@ -1,3 +1,11 @@
+## 2026-11-22 - url 2.5.9 in the Rust lockfiles (RUSTSEC-2026-0592)
+
+### Security
+- `P2P-AI-Nodes/Rust/Cargo.lock` and `P2P-AI-Desktop/app/src-tauri/Cargo.lock`: `url` 2.5.8 -> 2.5.9 (with `form_urlencoded` 1.2.2 -> 1.2.3) for RUSTSEC-2026-0592. See SECURITY-LOG 2026-11-22.
+
+### Tests
+- Rust node tests pass on the bumped lockfile ([HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1](../HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1/RUN.md)).
+
 ## 2026-11-22 - Universal accounts A3: website sign-in and the volunteer gateway overlay
 
 ### Added
