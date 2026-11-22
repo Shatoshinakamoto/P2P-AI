@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f04ec8505b1e22e0a48fb6f1e050bd8ae3e9d56cf9158522269cc93c6785af0b",
+   "size": 2333
+  },
+  "command.txt": {
+   "sha256": "755ae00c27a10516829932607aee619593c30eb7e68013428a0f020d76fd9dd1",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "c9bd528c84f788942a2916d1931df40b89e9f98767e8b031ee0a8cba21cc88b2",
+   "size": 132
+  },
+  "results/pc-linux-build.md": {
+   "sha256": "24e5551b2f2122ed83903ab932bd5c8067f141a596387c5dafac84f3447feae6",
+   "size": 1418
+  },
+  "results/summary.txt": {
+   "sha256": "4a23dd3d07aa38bbd19735223e4df50caad9ab7eb15f21dd47c9d492a68ca6f2",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19bf2befb481f0629089a6afe19a766d303ab48dfd675f2e93de49d1ce56fa89",
+  "run_id": "2026-11-22_195800Z_container-engine_78d5d2e"
+ },
+ "run": {
+  "area": "release-app",
+  "branch_or_pr": "621",
+  "collected_utc": "2026-11-22T21:28:51Z",
+  "commit": "680f3134",
+  "count_unit": "",
+  "date_utc": "2026-11-22T20:51:12Z",
+  "dirty": false,
+  "duration_s": 129.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_205112Z_release-app_680f313",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: Docker/Podman instead of WSL (WSL cargo fix check, PR 603)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real Linux installer build on the PC with the PR 603 Docker volumes (cargo off the Windows drive)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

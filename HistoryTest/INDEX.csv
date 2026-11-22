@@ -1344,3 +1344,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_103459Z_node-rust_69136f1,2026-11-22T10:34:59Z,node-rust,69136f1,,cloud container,pass,,,,Rust node tests after url 2.5.9 bump
 2026-11-22_112639Z_local-ci_5f9558f,2026-11-22T11:26:39Z,local-ci,5f9558f,IDE#24,cloud container,pass,14,0,0,New local-ci vscode-extension check steps on IDE PR #24 head
 2026-11-22_195800Z_container-engine_78d5d2e,2026-11-22T19:58:00Z,container-engine,78d5d2e,claude/project-thread-0fo2r5,user PC (Windows),fail,0,1,,"Volunteer setup on Podman's Windows WSL machine (Podman 5.8.10, rootless): two fixes found, stops at missing cgroup cont"
+2026-11-22_205112Z_release-app_680f313,2026-11-22T20:51:12Z,release-app,680f313,621,user PC (Windows),pass,1,0,,Real Linux installer build on the PC with the PR 603 Docker volumes (cargo off the Windows drive)
