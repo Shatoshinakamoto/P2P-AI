@@ -1,0 +1,11 @@
+id: 2026-11-22_103459Z_node-rust_69136f1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 60.7
+commit: 69136f113e0609f33a0c8fa7cfbf6aaa2e629010
+machine: cloud
