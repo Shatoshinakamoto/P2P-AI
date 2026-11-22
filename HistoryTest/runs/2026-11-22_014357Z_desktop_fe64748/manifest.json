@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c0a0b891c5857a638d90d233b737439f201f9d6eea9b83c1a4d01f4dcca4807",
+   "size": 1435
+  },
+  "command.txt": {
+   "sha256": "1e5e4b16ba872e4e95f60a8b2869220ee501baeea6bd45aae43f3f6e55d90708",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "afa6c01166f15d8b4aa3f9d11a8ed1e7a3869b540a3a6213bd10a52b8eca8509",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "38bf1f3df1f6ef11379c139cee92de4fbbbfa3b5eb94b340c658875771307755",
+   "size": 5781
+  },
+  "results/summary.txt": {
+   "sha256": "20160fbb543d2d3ede9bf3c67794ecf1a4c43abf8ad6b95bd42f153ccc3c98a8",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eca6ac1dff660f6ca1035689b8838324f10475a580caf99ca1b80061caec9f36",
+  "run_id": "2026-11-22_014353Z_volunteer_fe64748"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fe64748f73aaf721a95babc8593173c0f6a6080f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-22T01:43:57Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_014357Z_desktop_fe64748",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app core and view with the new accounts-homes option",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

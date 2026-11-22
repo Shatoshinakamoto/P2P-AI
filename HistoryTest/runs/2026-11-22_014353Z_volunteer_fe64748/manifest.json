@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e46b3bf5b7a677ea63ce2aefec17d36f02385794c3633b51a1b016cb1f529bf0",
+   "size": 1461
+  },
+  "command.txt": {
+   "sha256": "cbc33ffb42ed3664fb7bc9b730af94688b5727f696a81ba31b90dd560589738d",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "bbb4702429182dc47a95c5f97b1c852ff560cee297e8b7a3c7786746d1e9f75a",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "ab1f91c874fbcc881d55f6ab7db1a602cdf3aab39ed93b74d3fee495606529b3",
+   "size": 4088
+  },
+  "results/summary.txt": {
+   "sha256": "15af99209c7528b21a518c58c8035b3bda467056d23cf89e7a2c007430919d81",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "372e02b61b1a5f353797f7999eafe8c0baa7789ca5a3f12c4e07b7fb85d0c0bc",
+  "run_id": "2026-11-22_003805Z_tandemforge-static_100a645"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fe64748f73aaf721a95babc8593173c0f6a6080f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-22T01:43:53Z",
+  "dirty": false,
+  "duration_s": 3.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_014353Z_volunteer_fe64748",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 41,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup roles and options with --accounts-homes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

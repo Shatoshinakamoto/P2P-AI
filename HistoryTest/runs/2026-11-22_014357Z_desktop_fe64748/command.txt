@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd P2P-AI-Desktop/core && cargo test -q && cd ../app && node --test tests/model.test.ts tests/view.test.ts
