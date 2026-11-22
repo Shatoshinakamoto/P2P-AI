@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ee0347b97ed02f40b4eefb0eea3f83877c4cf612bd2c16b3a6d85053fa810b4a",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "e339fc298656b8bb2ae6d41d1f2540118fbfea2297d63b5282e96f4330c3ccf6",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "568f07e43a7f3cc0c2b279c413eb8486bb43ed12bbf2132101bf693bcb4d8751",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "0342ad0b2e2dcbd8e79d6bb64f63aa99081ae678699a0392570a131b32faaea9",
+   "size": 4211
+  },
+  "results/summary.txt": {
+   "sha256": "8c977bbda3d99514eea081aa54ded03fd374f66502b877fb9dab62832872eee7",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "705e510d7cb605221c38c85b4c4e8778d2f7841e452b88edf2378da14aae0f05",
+  "run_id": "2026-11-22_194838Z_load_680f313"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "e986e7a03dff38d6fdfa7c64c731a49928dfe4d1",
+  "count_unit": "packages",
+  "date_utc": "2026-11-22T20:03:25Z",
+  "dirty": false,
+  "duration_s": 59.0,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_200325Z_node-go_e986e7a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 16
+   }
+  },
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests with one status read in flight per path (race)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

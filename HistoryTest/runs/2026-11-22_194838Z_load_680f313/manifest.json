@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62a3aec5044701b67ca9e395df0304f1ae4d55a62c907dfba53452945adba4a7",
+   "size": 2573
+  },
+  "command.txt": {
+   "sha256": "3bb38976c12c351f30d2d735f07b50c3ea7d401383b14d2e0c98ed36cfb2e426",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "bcf05b903fb50e21bf2336513b946e1bd620defe70ede26fb9f28445a64798d3",
+   "size": 113
+  },
+  "results/summary.txt": {
+   "sha256": "07e235a99d3e2a2078c22f9b0e2617cd768ccc4b26ebe889d9fc639a13779cdf",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4de82b05721a82049b94646d27a624960e4e58d9aea3199dc69a459d90aa6927",
+  "run_id": "2026-11-22_112639Z_local-ci_5f9558f"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-22T19:55:46Z",
+  "commit": "680f3134",
+  "count_unit": "",
+  "date_utc": "2026-11-22T19:48:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_194838Z_load_680f313",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC real-model load, Go nodes, main 680f313 (PR 605): pass verdict, 73 answered, guard in-flight refusals remain",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
