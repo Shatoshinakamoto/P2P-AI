@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e346777cf0e3991b571fdffd235f6258f4a0310e78155577ef1f987fdefa9b12",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "e288c5f74ea28d9a77e5ca2821d9a193bd579a4370a055beb1cdfb7dccaea731",
+   "size": 229
+  },
+  "environment.md": {
+   "sha256": "bec397bdbd991813a9554727c4697bce7269e81a1b07cd4baae0a63de30f6114",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "c3788fa743daf7cf6c927306d041c37d4744aeaa1fa3546de2358d8437c3fd8d",
+   "size": 9956
+  },
+  "results/summary.txt": {
+   "sha256": "edc5810a1677bc03150ac128a511a9ca5c6475ba792ed240a20c9f69d43fb18e",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9afb0798639d79de37af3bd1bb6c894ec47b9113188a0c6aa43faf5407965114",
+  "run_id": "2026-11-22_003554Z_tandemforge-python_100a645"
+ },
+ "run": {
+  "area": "tandemforge-static",
+  "branch_or_pr": "TandemForge claude/project-thread-8u4b8a",
+  "collected_utc": "",
+  "commit": "100a645",
+  "count_unit": "",
+  "date_utc": "2026-11-22T00:38:05Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_003805Z_tandemforge-static_100a645",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish the TandemForge and IDE roadmaps",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge ruff on the Windows test fix",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

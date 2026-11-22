@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+sh -c /tmp/claude-0/tfvenv/bin/pip install -q ruff >/dev/null 2>&1; /tmp/claude-0/tfvenv/bin/ruff check . && /tmp/claude-0/tfvenv/bin/ruff format --check .
