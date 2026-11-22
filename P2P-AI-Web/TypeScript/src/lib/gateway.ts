@@ -7,6 +7,7 @@
 // the shared GATEWAY_API_KEY is only used when they are off.
 import { config } from "./config";
 import { forgetRejectedKey, perUserKeysEnabled, processRevocations, userGatewayKey } from "./gateway-credentials";
+import { accountGatewayToken, forgetAccountToken, isAccountUser } from "./universal-accounts";
 import { ApiError } from "./errors";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import type { PipelineStage, PipelineStats, StreamEvent, ToolCall, Usage } from "./types";
@@ -24,7 +25,11 @@ const auth = (admin: boolean) => ({ Authorization: `Bearer ${admin ? config.gate
  * @returns the user's own key (per-user mode) or the shared service key, and whether it is per-user.
  * @throws ApiError 502/503 when per-user keys are required but cannot be issued (fail closed, CWE-636).
  */
-async function completionKey(userId: string | undefined): Promise<{ key: string; perUser: boolean }> {
+async function completionKey(userId: string | undefined): Promise<{ key: string; perUser: boolean; account?: boolean }> {
+  // A person who signed in with a universal P2P-AI account (ADR-030 A3) reaches the gateway as that account: a
+  // 5-minute token naming this gateway, never a key the web app made (universal-accounts.ts).
+  // SECURITY: one credential per person either way, so the gateway's per-key limits and audit stay per person (NIST AU-10).
+  if (userId && isAccountUser(userId)) return { key: await accountGatewayToken(userId), perUser: true, account: true };
   if (perUserKeysEnabled()) {
     // SECURITY: no anonymous completions in per-user mode; every gateway request is attributable (NIST AU-10).
     if (!userId) throw new ApiError(500, "Internal server error", "internal");
@@ -110,7 +115,8 @@ export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> 
     // retry exactly once with a freshly issued key. SECURITY: one retry only, so a misconfigured gateway
     // cannot make the web app hammer it or trip the gateway's per-IP auth-failure lockout (CWE-307 side).
     await res.body?.cancel().catch(() => undefined);
-    forgetRejectedKey(input.userId!, cred.key);
+    if (cred.account) forgetAccountToken(input.userId!);
+    else forgetRejectedKey(input.userId!, cred.key);
     cred = await completionKey(input.userId);
     res = await send(cred.key);
     if (!res) return;

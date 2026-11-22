@@ -84,12 +84,16 @@ readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
 readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
 # STUN servers (ADR-032 phase 1): 1-4 host:port entries, comma separated; a host is a DNS name or IPv4 address.
+# Account services the own gateway trusts (--accounts-homes, ADR-030 A3): 1-8 entries of
+# https://host[:port][/path]|<Ed25519 public key, 43 base64url characters>, comma separated (the gateway checks the
+# key length and the rest again; CWE-20, CWE-345).
+readonly accounts_homes_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$'
 readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on"
+docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
@@ -161,6 +165,10 @@ Own gateway (roles both and gateway):
   --tracing            record where each request's time goes (gateway, node attempts, model stages) in a local
                        trace viewer at http://localhost:16686, this computer only; about 512 MB of memory.
                        Never records prompts, answers, keys or tokens (docs/features/request-tracing.md)
+  --accounts-homes LIST  let people sign in to this gateway with a universal P2P-AI account (ADR-030): 1-8
+                       account services as https://host|KEY, comma separated, where KEY is the x value of the
+                       service's /v1/keys. Pin only services you trust: each can sign anyone in here. Needs a
+                       --gateway-id of your own (not volunteer-gw). Makes secrets/accounts_key, kept by --force
   --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
                        ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
@@ -239,6 +247,7 @@ while [ $# -gt 0 ]; do
         --relay) need "$@"; relay="$2"; shift 2 ;;
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
         --rendezvous) need "$@"; rendezvous="$2"; shift 2 ;;
+        --accounts-homes) need "$@"; accounts_homes="$2"; shift 2 ;;
         --gateway-rendezvous) need "$@"; gateway_rendezvous="$2"; shift 2 ;;
         --stun-servers) need "$@"; stun_servers="$2"; shift 2 ;;
         --master) need "$@"; master="$2"; shift 2 ;;
@@ -281,6 +290,16 @@ fi
 # Request tracing (opt-in, this computer only): the trace viewer sits next to this machine's own gateway.
 if [ "$tracing" = 1 ]; then
     [ "$mode" = local ] || die 1 "--tracing is for roles both and gateway (it traces this machine's own gateway)"
+fi
+# Universal account sign-in (ADR-030 A3, opt-in): only for this machine's own gateway.
+if [ -n "$accounts_homes" ]; then
+    [ "$mode" = local ] || die 1 "--accounts-homes is for roles both and gateway (it sets this machine's own gateway)"
+    # SECURITY: allow-listed before it reaches .env (CWE-20, CWE-93); the gateway checks each key again at start.
+    match "$accounts_homes" "$accounts_homes_re" \
+        || die 2 "--accounts-homes: 1-8 entries https://host|KEY (KEY: 43 base64url characters), separated by commas"
+    # SECURITY: an account token names one gateway by its id. The shipped id is shared by every volunteer, so a token
+    # for one of them would be good on all (CWE-287); require an id of the operator's own.
+    [ "$gateway_id" != volunteer-gw ] || die 1 "--accounts-homes needs --gateway-id with an id of your own (tokens name the gateway by id)"
 fi
 if [ -n "$website_email" ]; then
     [ "$website" = 1 ] || die 1 "--website-admin-email goes with --website"
@@ -792,6 +811,10 @@ if [ "$force" = 1 ] && [ -f secrets/windows_password ]; then keep_windows_passwo
 # The website's data key encrypts the gateway keys it keeps for people, and its first admin already exists in its
 # database with this password: --force carries both over, or the stored keys could not be read again (never printed).
 keep_website_data_key="" keep_website_password=""
+# The accounts key turns each account into its own user key on this gateway: a new key would give every account a new,
+# empty key, so --force carries it over too (never printed).
+keep_accounts_key=""
+if [ "$force" = 1 ] && [ -f secrets/accounts_key ]; then keep_accounts_key="$(tr -d '\r\n' < secrets/accounts_key)"; fi
 if [ "$force" = 1 ] && [ -f secrets/website_data_key ]; then keep_website_data_key="$(tr -d '\r\n' < secrets/website_data_key)"; fi
 if [ "$force" = 1 ] && [ -f secrets/website_admin_password ]; then keep_website_password="$(tr -d '\r\n' < secrets/website_admin_password)"; fi
 # The relay key's volume name (setup.sh --relay) is carried over the same way: it fixes the gateway's relay name,
@@ -847,6 +870,13 @@ if [ "$website" = 1 ]; then
     else new_secret | write_file secrets/website_admin_password 644; fi
 fi
 unset keep_website_data_key keep_website_password
+if [ -n "$accounts_homes" ]; then
+    # SECURITY: 32 bytes from the CSPRNG, URL-safe base64 (43 characters, the gateway needs 32 or more); a file
+    # mounted as a Compose secret, never in .env (CWE-330, CWE-526, NIST SP 800-57 one key per purpose).
+    if [ -n "$keep_accounts_key" ]; then printf '%s' "$keep_accounts_key" | write_file secrets/accounts_key 644
+    else new_secret | write_file secrets/accounts_key 644; fi
+fi
+unset keep_accounts_key
 if [ "$mode" = local ]; then
     for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
     node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
@@ -889,6 +919,7 @@ if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; 
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
 [ "$website" = 1 ] && files="$files:compose.website.yml"
 [ "$tracing" = 1 ] && files="$files:compose.tracing.yml"
+[ -n "$accounts_homes" ] && files="$files:compose.accounts.yml"
 broker_lines=""
 if [ "$docker_tests" = 1 ]; then
     files="$files:compose.docker-tests.yml"; add_profile docker-tests
@@ -1042,6 +1073,9 @@ P2P_NODE_MODELS=$models
 # serve_master. Off = nothing sent to the master, not auto-discoverable, may need port forwarding or a relay.
 P2P_MASTER=$master
 P2P_MASTER_NODE=$( [ "$master" = on ] && echo 1 || echo 0 )
+# Universal account sign-in (setup.sh --accounts-homes, ADR-030 A3): the account services this gateway trusts, each
+# pinned to its key. Empty = off; compose.accounts.yml reads it only when listed in COMPOSE_FILE.
+P2P_ACCOUNTS_HOMES=$accounts_homes
 # Hardware profile $hardware (setup.sh --hardware): bundled Ollama settings, or the context per task through ollama-guard.
 P2P_HARDWARE_PROFILE=$hardware
 P2P_OLLAMA_CONTEXT_LENGTH=$( [ "$ollama" = bundled ] && printf '%s' "$prof_ctx" )

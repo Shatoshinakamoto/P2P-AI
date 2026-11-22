@@ -204,7 +204,7 @@ Not applicable until built.
 | A0 | This design and ADR-030 |
 | A1 | **Built 2026-11-17** ([account-service.md](account-service.md)): account service (Go): accounts with the `accounts.ts` rules, devices, sign-in page, token issue, audit log |
 | A2 | A2a **built 2026-11-17** ([gateway-universal-accounts.md](gateway-universal-accounts.md)): Go gateway accepts tokens (`GATEWAY_ACCOUNTS_ACCEPT`). A2b **built 2026-11-17** (same page, section 9): the hub announces the home key in a signed command, passes revocations on through heartbeats (4 s measured), and the home limits audiences to hub members (`ACCOUNTS_AUDIENCES=hub`) |
-| A3 | Apps sign in: IDE first, then TandemForge, the web app, the desktop app; desktop app shows the new settings |
+| A3 | Apps sign in: IDE first, then TandemForge, the web app, the desktop app; desktop app shows the new settings. **Web app built 2026-11-22** ([web-account-sign-in.md](web-account-sign-in.md)); the desktop app's Gateway settings page already shows `GATEWAY_ACCOUNTS_*`, and `setup.sh --accounts-homes` turns them on for a volunteer gateway. IDE, TandemForge and desktop sign-in still open |
 | A4 | Home project repositories, history view, quotas |
 | A5 | Temporary copies on visited gateways: copy key, continuous push, conflict branches, purge timer |
 | A6 | Link existing `DGW_ACCOUNTS` and P2P-Web accounts; move home |

@@ -1,0 +1,31 @@
+# deploy/volunteer/compose.accounts.yml -- overlay: universal account sign-in on this machine's own gateway.
+#
+# Purpose: people sign in to this gateway with a universal P2P-AI account (ADR-030, phase A3) instead of a per-gateway
+# key. Opt-in: setup.sh lists this file in COMPOSE_FILE only with --accounts-homes (roles both and gateway), which the
+# desktop app offers as "Account sign-in" under Your own gateway. Feature page: docs/features/gateway-universal-accounts.md.
+#
+# Inputs: P2P_ACCOUNTS_HOMES from .env (the account services to trust, each pinned to its Ed25519 key, checked by
+# setup.sh and again by the gateway) and secrets/accounts_key (written by setup.sh from the OS CSPRNG).
+#
+# Security:
+#   - Only tokens signed by a pinned home, naming this gateway's own GATEWAY_ID as audience, unexpired (5 minutes) and
+#     carrying an allowed scope are accepted (CWE-345, CWE-287; the gateway's accounts_accept.go). setup.sh refuses the
+#     shared default gateway id with this overlay, so a token for another volunteer's gateway is not good here.
+#   - Each account becomes its own ordinary user key on this gateway, with that key's rate limits, caps and audit; no
+#     admin rights come from an account (NIST AC-6).
+#   - The accounts key is a Compose secret file, never an environment value (CWE-526); it never leaves this gateway.
+#   - Nothing new is published: sign-in happens on the account service; this gateway only checks the tokens.
+# Every setting: docs/configuration/volunteer-compose.md ("Account sign-in overlay").
+services:
+  gateway:
+    environment:
+      GATEWAY_ACCOUNTS_ACCEPT: "on"
+      GATEWAY_ACCOUNTS_HOMES: ${P2P_ACCOUNTS_HOMES:?Set P2P_ACCOUNTS_HOMES in .env (setup.sh --accounts-homes)}
+      # SECURITY: the key comes from the Compose secret below, never from .env (CWE-526).
+      GATEWAY_ACCOUNTS_KEY_FILE: /run/secrets/accounts_key
+    secrets: [admin_key, enroll_token, signing_key, accounts_key]
+
+secrets:
+  # SECURITY: a file in secrets/ (owner-only folder, out of version control). setup.sh writes it.
+  accounts_key:
+    file: ./secrets/accounts_key

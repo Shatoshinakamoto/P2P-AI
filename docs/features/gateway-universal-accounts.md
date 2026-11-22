@@ -82,6 +82,16 @@ These are implemented controls, not a compliance assessment.
 3. Restart the gateway. An app that signed in at the home asks for a token with `resource=gw-berlin-01` and uses it
    as the Bearer credential. `scripts/gateway_accounts_e2e.py` does all of this on one machine.
 
+4. With the volunteer setup (added 2026-11-22, ADR-030 A3), `setup.sh` does step 2 for you: pass a gateway id of your
+   own and the homes, and it writes the settings and a new key file (`secrets/accounts_key`, kept across `--force`).
+   The desktop app offers the same thing as **Account sign-in** under Your own gateway.
+
+   ```sh
+   ./setup.sh --gateway-id gw-berlin-01 --accounts-homes 'https://accounts.example.org|<x value from /v1/keys>'
+   ```
+
+   See [configuration/volunteer-compose.md](../configuration/volunteer-compose.md) "Account sign-in overlay".
+
 ## 5. Dependencies
 
 No new module. The gateway imports the project's own `internal/accounts` package (Go standard library only). The Go

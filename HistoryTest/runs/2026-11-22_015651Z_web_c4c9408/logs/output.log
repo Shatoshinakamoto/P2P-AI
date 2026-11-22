@@ -1,0 +1,23 @@
+PASS website builds
+PASS account service up with the website as a web client
+PASS gateway up, fake model node registered
+PASS website up
+PASS website offers account sign-in, naming the home
+PASS one-time password not changed yet: website refuses
+PASS password changed at the home
+PASS website sign-in creates the user and lands on the welcome page
+PASS website session cookie set, state cookie cleared
+PASS replayed callback refused
+PASS website knows the person
+PASS chat through the gateway with the account's own token
+PASS the gateway counted it on the account's own key, not the website's
+PASS callback with another browser's state refused
+PASS and it did not sign that browser in
+PASS same e-mail as a local password user: refused, no takeover
+PASS the website holds one session at the home
+PASS website sign-out
+PASS sign-out ended the website's session at the home
+PASS signed in again to the same user
+PASS chat after the home ended the session asks to sign in again
+PASS and the website session is gone
+0 failed

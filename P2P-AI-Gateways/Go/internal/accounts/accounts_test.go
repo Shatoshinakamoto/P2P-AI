@@ -192,10 +192,18 @@ func TestConfig(t *testing.T) {
 	if err != nil || c.SignupOpen || c.MaxAccounts != 1000 || c.AccessTTL != 5*time.Minute {
 		t.Fatalf("defaults: %+v %v", c, err)
 	}
-	for _, bad := range []string{"site=http://x.example/cb", "site=https://x.example/cb?a=1", "site=https://u@x.example/", "p2p-ai-ide=https://x.example/", "Bad=https://x.example/"} {
+	// Plain http only on a loopback IP literal with a port (a web app on this machine, INSECURE — DEV ONLY).
+	for _, bad := range []string{"site=http://x.example/cb", "site=http://localhost:3000/cb", "site=http://127.0.0.1/cb", "site=http://10.0.0.5:3000/cb",
+		"site=https://x.example/cb?a=1", "site=https://u@x.example/", "p2p-ai-ide=https://x.example/", "Bad=https://x.example/"} {
 		env["ACCOUNTS_WEB_CLIENTS"] = bad
 		if _, err := ConfigFromEnv(get); err == nil {
 			t.Fatalf("web client %q must be refused", bad)
+		}
+	}
+	for _, good := range []string{"site=http://127.0.0.1:3000/api/auth/account/callback", "site=http://[::1]:3000/cb", "site=https://x.example/cb"} {
+		env["ACCOUNTS_WEB_CLIENTS"] = good
+		if _, err := ConfigFromEnv(get); err != nil {
+			t.Fatalf("web client %q must be accepted: %v", good, err)
 		}
 	}
 	env["ACCOUNTS_WEB_CLIENTS"] = ""

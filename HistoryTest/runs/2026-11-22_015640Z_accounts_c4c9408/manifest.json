@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "57f1bac60dabf435e45c2496547ff492060073bfee4d246a352eb44a8af25943",
+   "size": 1533
+  },
+  "command.txt": {
+   "sha256": "132834dcf1af1b69aa9597ee1a4757980c4fc89335d1b0789475155815ccd70e",
+   "size": 118
+  },
+  "environment.md": {
+   "sha256": "c4058cc631e36222ba9de6a5092537e86e7a489d22802488aa30a271f782866f",
+   "size": 225
+  },
+  "logs/output.log": {
+   "sha256": "52acc109199506eda53a502b416bed9e77b60c2ad9079e0414ac408aa8d496a3",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "27c41d41b1032563352a57bca1244c7a73e42ff187bd3db6f7b5e246a5cfb590",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "62f88093fb221e5ca665b0a089f92a3fe547d9a67dd09ad6d8f058d97645ef0e",
+  "run_id": "2026-11-22_015622Z_web_c4c9408"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "c4c94084f6029491f03d5a241dee67cecf563d78",
+  "count_unit": "packages",
+  "date_utc": "2026-11-22T01:56:40Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_015640Z_accounts_c4c9408",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 web sign-in",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account service Go tests (loopback web client redirect)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

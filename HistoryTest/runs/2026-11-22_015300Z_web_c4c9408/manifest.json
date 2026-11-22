@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5da5552aafdfe4361f9a344df7d5e44e0742ea6fe6c74b2b01b985ad16ac0957",
+   "size": 1975
+  },
+  "command.txt": {
+   "sha256": "66481f7dda8fc0a003949a9ec93f4ae9d30c4ea6ad35190f108c805bb5af7520",
+   "size": 43
+  },
+  "environment.md": {
+   "sha256": "7019326c09c6b6683e22331f83ce752fa0f378f8d9a385bb41000567638592ce",
+   "size": 122
+  },
+  "results/summary.txt": {
+   "sha256": "78c646b4a1f4eac213cdb098e4e4dc477f2bd447ce9de32f206f26113eff7f31",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a7a2d31fba07cfd3f1c19b3bea6751ed3d92b9eb30ab285a09c51a6f33f46ee",
+  "run_id": "2026-11-22_015640Z_accounts_c4c9408"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-22T01:56:51Z",
+  "commit": "c4c94084f6029491f03d5a241dee67cecf563d78",
+  "count_unit": "",
+  "date_utc": "2026-11-22T01:53:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_015300Z_web_c4c9408",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 web sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Website account sign-in e2e, first attempt (harness issues)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

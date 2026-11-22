@@ -536,6 +536,13 @@ services:
       # Optional public contact for compute suppliers, linked from /support. Only https: or mailto: values are
       # shown (others are ignored, CWE-79). Not a secret. Docs: docs/features/support-page.md.
       SUPPORT_CONTACT: ${WEB_SUPPORT_CONTACT:-}
+      # Optional "Sign in with a P2P-AI account" (ADR-030 A3): all four together or none; needs WEB_DATA_KEY.
+      # SECURITY: https only (loopback http for local tests); the home must list this exact callback in its
+      # ACCOUNTS_WEB_CLIENTS. Not secrets. Docs: docs/features/web-account-sign-in.md.
+      WEB_ACCOUNTS_HOME: ${WEB_ACCOUNTS_HOME:-}
+      WEB_ACCOUNTS_CLIENT_ID: ${WEB_ACCOUNTS_CLIENT_ID:-}
+      WEB_ACCOUNTS_REDIRECT_URL: ${WEB_ACCOUNTS_REDIRECT_URL:-}
+      WEB_ACCOUNTS_GATEWAY_ID: ${WEB_ACCOUNTS_GATEWAY_ID:-}
       # Optional one-time bootstrap of the first admin (12+ characters). The app ignores them once an admin
       # exists; unset them after the first start. Registration stays closed (ALLOW_REGISTRATION unset).
       ADMIN_EMAIL: ${WEB_ADMIN_EMAIL:-}

@@ -1,0 +1,11 @@
+id: 2026-11-22_015622Z_web_c4c9408
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 18.0
+commit: c4c94084f6029491f03d5a241dee67cecf563d78
+machine: cloud

@@ -130,8 +130,12 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 			u, perr := url.Parse(redirect)
 			// SECURITY: web redirects are exact https URLs without fragments or user info, so a
 			// code can never be sent to an attacker's page (open redirect, CWE-601; RFC 9700 4.1).
-			if perr != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || u.RawQuery != "" {
-				return c, fmt.Errorf("ACCOUNTS_WEB_CLIENTS: redirect for %q must be an https URL without query, fragment or user info", id)
+			// SECURITY-WARNING: plain http is allowed only for a loopback IP literal with a port (a web
+			// app on this machine, such as the volunteer setup's website; INSECURE — DEV ONLY): the
+			// code then never crosses a network (RFC 8252 7.3 and 8.3: no "localhost" name) (CWE-319).
+			loopback := u != nil && u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "::1") && u.Port() != ""
+			if perr != nil || (u.Scheme != "https" && !loopback) || u.Host == "" || u.User != nil || u.Fragment != "" || u.RawQuery != "" {
+				return c, fmt.Errorf("ACCOUNTS_WEB_CLIENTS: redirect for %q must be an https URL (or http on 127.0.0.1 or [::1] with a port) without query, fragment or user info", id)
 			}
 			c.WebClients[id] = redirect
 		}
