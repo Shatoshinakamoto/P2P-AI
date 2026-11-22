@@ -1,0 +1,11 @@
+id: 2026-11-22_015640Z_accounts_c4c9408
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.2
+commit: c4c94084f6029491f03d5a241dee67cecf563d78
+machine: cloud

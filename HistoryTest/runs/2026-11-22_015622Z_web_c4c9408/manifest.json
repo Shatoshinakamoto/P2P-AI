@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e51706f8fa8f176f4f8b22c13104e4f2bfe4ea1dac858e71d4331889143aa1b2",
+   "size": 1697
+  },
+  "command.txt": {
+   "sha256": "aaefea5d526b93f208cda539b9acd1621b7d2091b6d9c7caa55f6a590657ac61",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "0736091290ccbb2208bb93497c590efcea65a0c5601d7b94c6306e1e49404c57",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "909ba4051f6961edfa541bb3dd4ab0772f20e790a7a7f338df812c642f9e488b",
+   "size": 1377
+  },
+  "results/summary.txt": {
+   "sha256": "ed9382b2727e0d3d8bc46fe5c34be19d875d8a9a2ca1ded8899e5413e9c0ec14",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8001276c95a69be0b8ebfa23efe8427e680f08ece39d03121decd008813c8af1",
+  "run_id": "2026-11-22_014357Z_desktop_fe64748"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "c4c94084f6029491f03d5a241dee67cecf563d78",
+  "count_unit": "",
+  "date_utc": "2026-11-22T01:56:22Z",
+  "dirty": false,
+  "duration_s": 18.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_015622Z_web_c4c9408",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 web sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Website unit suite incl. universal account sign-in",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -23,7 +23,7 @@
 //   * Answers from the home (server to server, over https): parsed with bounded size and checked fields; their text
 //     is never shown to the browser (CWE-209).
 //   * Operator settings: WEB_ACCOUNTS_HOME, WEB_ACCOUNTS_CLIENT_ID, WEB_ACCOUNTS_REDIRECT_URL, WEB_ACCOUNTS_GATEWAY_ID,
-//     WEB_DATA_KEY[_FILE] (docs/configuration/web-universal-accounts.md).
+//     WEB_DATA_KEY[_FILE] (docs/configuration/web-env.md, docs/features/web-account-sign-in.md).
 //
 // Security controls:
 //   * Off unless all four settings and a data key are set (deny by default, NIST CM-7); a bad setting is refused at

@@ -1337,3 +1337,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_003805Z_tandemforge-static_100a645,2026-11-22T00:38:05Z,tandemforge-static,100a645,TandemForge claude/project-thread-8u4b8a,cloud container,fail,,,,TandemForge ruff on the Windows test fix
 2026-11-22_014353Z_volunteer_fe64748,2026-11-22T01:43:53Z,volunteer,fe64748,,cloud container,pass,41,0,0,Volunteer setup roles and options with --accounts-homes
 2026-11-22_014357Z_desktop_fe64748,2026-11-22T01:43:57Z,desktop,fe64748,,cloud container,pass,19,0,0,Desktop app core and view with the new accounts-homes option
+2026-11-22_015300Z_web_c4c9408,2026-11-22T01:53:00Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,fail,19,3,,"Website account sign-in e2e, first attempt (harness issues)"
+2026-11-22_015622Z_web_c4c9408,2026-11-22T01:56:22Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,pass,,,,Website unit suite incl. universal account sign-in
+2026-11-22_015640Z_accounts_c4c9408,2026-11-22T01:56:40Z,accounts,c4c9408,claude/project-thread-2jylpu,cloud container,pass,1,0,0,Account service Go tests (loopback web client redirect)
+2026-11-22_015651Z_web_c4c9408,2026-11-22T01:56:51Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,pass,,,,Website account sign-in e2e against real account service + gateway

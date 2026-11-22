@@ -1,3 +1,21 @@
+## 2026-11-22 — Website sign-in with universal accounts (ADR-030 A3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-294, CWE-287, CWE-269, CWE-312, CWE-362, CWE-613, CWE-918, CWE-601, CWE-319
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/universal-accounts.ts`, `src/app/api/auth/account/*`, `src/lib/gateway.ts`, `src/app/api/auth/logout/route.ts`; `P2P-AI-Gateways/Go/internal/accounts/config.go`
+- **What changed:** OAuth code flow with PKCE S256 and a 256-bit state bound to an HttpOnly cookie, single use, 10 minutes. The website talks only to the configured home (no redirects, 10 s, 64 KiB). The profile must match the token's account. A home account never joins a local password user with the same e-mail (409). New users are role `user` with no usable password. Refresh tokens are sealed with `WEB_DATA_KEY` (AAD = user id). One refresh at a time per user, so rotation never reuses a token. A refused refresh ends that person's website sessions; a 429 does not. Sign-out revokes at the home. The account service now accepts loopback http web-client redirects with an explicit port (SECURITY-WARNING, DEV ONLY); `localhost` names and other addresses stay refused.
+- **Why it is secure now:** RFC 6749 10.12 and RFC 7636; OWASP ASVS V3 (session management) and its OAuth and OIDC chapter; NIST IA-2, SC-8, SC-28, AC-6, AU-2.
+- **Verification:** 26 unit tests with a fake home, plus the real end-to-end `scripts/web_accounts_e2e.py` (21 checks pass): HistoryTest/runs/2026-11-22_015622Z_web_c4c9408, 2026-11-22_015640Z_accounts_c4c9408, 2026-11-22_015651Z_web_c4c9408.
+
+## 2026-11-22 — Volunteer gateway: account tokens only with a unique gateway id
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1188 (insecure default), CWE-798
+- **Severity:** n/a
+- **Affected:** `deploy/volunteer/setup.sh`, `deploy/volunteer/compose.accounts.yml`, `deploy/volunteer/options.json`
+- **What changed:** `--accounts-homes` is allow-listed (1-8 `https://host[/path]|<43-char key>` entries), works only in local mode, and refuses the shared default `GATEWAY_ID` `volunteer-gw`, because a token for that audience would work at every volunteer gateway with that id. The accounts key is a generated 0600 secret file, kept across `--force`. The option is opt-in through an overlay, so older setups without the secret file keep starting.
+- **Why it is secure now:** audience separation of bearer tokens (RFC 8707, NIST IA-2); secrets in files, not the environment (CWE-214).
+- **Verification:** `scripts/test_volunteer_roles.py` 22/22 incl. 8 refusals: HistoryTest/runs/2026-11-22_014353Z_volunteer_fe64748.
+
 ## 2026-11-21 — Podman support: internal networks only on rootless Podman, fully qualified images
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-78 / CWE-88 (engine name from the environment), CWE-1357 (image source), CWE-668 (internal network reaching the host)

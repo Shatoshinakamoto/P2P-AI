@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22030d07c67771351f0063c3bb6f81faa5b906f6e6c2f5b8f1b5d44f1a99f4f7",
+   "size": 1835
+  },
+  "command.txt": {
+   "sha256": "93b92d77ceb2da85c686b1291b20201a7ec2af2d7728c1a542762210165f5931",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "ba60dc5bd3d4d1fbc50f1e65156307835f622539bfcd7620b013709c3f8ec1d5",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "e37ac203d123f9e62ce471332b0f87cc49e0d63e6ee080cbd45d80163e10dae3",
+   "size": 1022
+  },
+  "results/summary.txt": {
+   "sha256": "57aa97c16a21d29fb2a6b28fba8821b54bc2c35778d12181113227959e97f2bd",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a7a2d31fba07cfd3f1c19b3bea6751ed3d92b9eb30ab285a09c51a6f33f46ee",
+  "run_id": "2026-11-22_015640Z_accounts_c4c9408"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "c4c94084f6029491f03d5a241dee67cecf563d78",
+  "count_unit": "",
+  "date_utc": "2026-11-22T01:56:51Z",
+  "dirty": false,
+  "duration_s": 70.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_015651Z_web_c4c9408",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 web sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Website account sign-in e2e against real account service + gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,19 @@
+## 2026-11-22 - Universal accounts A3: website sign-in and the volunteer gateway overlay
+
+### Added
+- Website: "Sign in with a P2P-AI account" ([features/web-account-sign-in.md](features/web-account-sign-in.md)). New `src/lib/universal-accounts.ts`, routes `/api/auth/account`, `/api/auth/account/start` and `/api/auth/account/callback`, and a button on the login page. Account users chat with their own short-lived gateway token (audience `WEB_ACCOUNTS_GATEWAY_ID`, scope `chat`). Sign-out revokes the session at the account service. Settings: `WEB_ACCOUNTS_HOME`, `WEB_ACCOUNTS_CLIENT_ID`, `WEB_ACCOUNTS_REDIRECT_URL`, `WEB_ACCOUNTS_GATEWAY_ID` ([configuration/web-env.md](configuration/web-env.md)), passed through by `docker-compose.yml` and `deploy/gateway/compose.yml`.
+- `deploy/volunteer/setup.sh --accounts-homes 'https://home|<key>'` and the overlay `compose.accounts.yml`: the volunteer's own gateway accepts account tokens (`GATEWAY_ACCOUNTS_*`), with a generated `secrets/accounts_key` kept across `--force`. New app option `accounts-homes` (experimental) in `options.json`.
+- `scripts/web_accounts_e2e.py` ([commands/web-accounts-e2e.md](commands/web-accounts-e2e.md)): real account service + gateway + built website on loopback, 21 checks.
+
+### Changed
+- Account service: `ACCOUNTS_WEB_CLIENTS` redirects may use `http://127.0.0.1:<port>` or `http://[::1]:<port>` for local tests (INSECURE — DEV ONLY); everything else stays `https://`.
+
+### Security
+- See SECURITY-LOG 2026-11-22: state + PKCE, no takeover of local users by e-mail, sealed refresh tokens, single-flight rotation; setup refuses the shared `volunteer-gw` id with accounts on.
+
+### Tests
+- Website unit suite 152/152, incl. 26 new account tests ([HistoryTest/runs/2026-11-22_015622Z_web_c4c9408](../HistoryTest/runs/2026-11-22_015622Z_web_c4c9408/RUN.md)); account service tests ([2026-11-22_015640Z_accounts_c4c9408](../HistoryTest/runs/2026-11-22_015640Z_accounts_c4c9408/RUN.md)); real end-to-end, all pass ([2026-11-22_015651Z_web_c4c9408](../HistoryTest/runs/2026-11-22_015651Z_web_c4c9408/RUN.md)), first attempt kept as fail ([2026-11-22_015300Z_web_c4c9408](../HistoryTest/runs/2026-11-22_015300Z_web_c4c9408/RUN.md)); volunteer role tests 22/22 ([2026-11-22_014353Z_volunteer_fe64748](../HistoryTest/runs/2026-11-22_014353Z_volunteer_fe64748/RUN.md)); desktop tests ([2026-11-22_014357Z_desktop_fe64748](../HistoryTest/runs/2026-11-22_014357Z_desktop_fe64748/RUN.md)).
+
 ## 2026-11-21 - Docker or Podman for setup, p2p.py and the release scripts
 
 ### Added
