@@ -1,0 +1,16 @@
+   Compiling p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+   Compiling p2p-desktop v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.50s
+   Compiling p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+   Compiling p2p-desktop v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/app/src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.26s
+     Running unittests src/main.rs (target/debug/deps/p2p_desktop-1b9da01197011b59)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

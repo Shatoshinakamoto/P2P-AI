@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c74311b301294025cf0a7c03c0067950bbe8f7c79ec557353060ba0710957993",
+   "size": 1572
+  },
+  "command.txt": {
+   "sha256": "3c7d17b9ee8666733c85475d4d67c9d1a686e96ce6890bd2e6b2de1e1a52488c",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "8f0317c6d6b1b79c97b41325b4fe6c846e71c355a564d6fd05b7a146a035411e",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "a572aef2f7d68f5130f4379c124ef2d42df48ec6350f3215192db38ac6522420",
+   "size": 874
+  },
+  "results/summary.txt": {
+   "sha256": "5cf6a65e77a40dc4fd4ea6156b5e08f5730fadca0eb9874188dc50026c5ff972",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1db1e6f45723dda695ed4c816cd22b166c5427aab108cc6bbfd09dc73c7e572f",
+  "run_id": "2026-11-23_095909Z_desktop-bundle_14259fc"
+ },
+ "run": {
+  "area": "desktop-shell",
+  "branch_or_pr": "claude/project-thread-owmik4",
+  "collected_utc": "",
+  "commit": "14259fc8c38b839c95d1f5d180576789a83ef198",
+  "count_unit": "",
+  "date_utc": "2026-11-23T09:59:14Z",
+  "dirty": false,
+  "duration_s": 8.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_095914Z_desktop-shell_14259fc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "bundle-setup-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri shell clippy and tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

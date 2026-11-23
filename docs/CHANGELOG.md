@@ -1,3 +1,24 @@
+## 2026-11-23 - The desktop app carries its setup files; the all-in-one is the default; Go nodes only (ADR-033)
+
+Volunteers no longer find or type a `deploy/volunteer` folder: the app writes its own copy to `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a folder chosen with **Choose folder**) and keeps keys, certificates and settings there across updates. Guide: [features/bundled-setup.md](features/bundled-setup.md).
+
+### Added
+- `P2P-AI-Desktop/core/src/bundle.rs` and `core/build.rs`: the files on `core/setup-bundle.list` ([list](files/setup-bundle-list.md)) are embedded and written to the data folder; edited files are kept as `<file>.local-<id>`, setup's own files are never touched.
+- `scripts/setup_bundle.py update|check` ([command](commands/setup-bundle.md)); the local CI `desktop` check runs `check` and the core crate's tests.
+- Shell commands `setup_folder_info`, `prepare_setup`, `pick_folder` (system folder dialog via `rfd` 0.15.4), `virt_check`, `virt_fix`.
+- Setup page: **Setup folder** panel (Choose folder, Use default, setup files version, source-checkout option) and **Windows VM: turn on virtualization** with per-OS steps and **Do it for me** buttons (`core/src/virt.rs`).
+- `setup.sh --windows-auto`: the VM when this computer can run it, otherwise `setup: windows-skipped: <code>` and setup goes on; `P2P_WINDOWS_AUTO` in `.env` ([command](commands/volunteer-setup.md), [configuration](configuration/volunteer-compose.md)).
+- `setup.sh --images auto|pull|build` and `deploy/volunteer/images.lock` ([file](files/images-lock.md)): pull digest-pinned images, else build from the bundled sources. The lock is empty while releases are paused.
+- `options.json` key `recommended` ([format](files/volunteer-options.md)): the app preselects the Desktop Commander Linux image, docs-only web with the Playwright browser, and the Windows VM with Git, Python, Node.js and PowerShell.
+- [ADR-033](DECISIONS.md#adr-033--go-nodes-only-in-setups-deprecate-the-python-typescript-rust-and-c-nodes-keep-their-code) and `DEPRECATED.md` in the Python, TypeScript, Rust and C++ node folders.
+
+### Changed
+- The `windows` option sends `--windows-auto` (`--windows` stays for scripts and still stops without KVM). Setup checks Docker's memory for the VM before building its image.
+- `deploy/peer-node/setup.sh --lang` / `setup.ps1 -Lang`: only `go` unless `P2P_ALLOW_DEPRECATED_NODE=1` ([command](commands/peer-node-setup.md)).
+
+### Tests
+- Cloud: [core 129 passed, 12 ignored (live tests)](../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md), [Tauri shell fmt, clippy, tests](../HistoryTest/runs/2026-11-23_095914Z_desktop-shell_14259fc/RUN.md), [view 20 passed and build](../HistoryTest/runs/2026-11-23_095930Z_desktop-view_14259fc/RUN.md), [options list, bundle list, peer-node 26 passed](../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc/RUN.md), [OSV for rfd and windows-sys: no advisories](../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc/RUN.md).
+- Cloud live run of the extracted setup: [invalid, Docker Hub 429](../HistoryTest/runs/2026-11-23_095950Z_desktop-bundle-live_14259fc/RUN.md). The PC run follows.
 ## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
 
 ### Added
