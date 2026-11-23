@@ -1,3 +1,20 @@
+## 2026-11-23 - Universal accounts A3: desktop app sign-in
+
+### Added
+- Desktop app **Account** page ([features/desktop-account-sign-in.md](features/desktop-account-sign-in.md)): sign in with a P2P-AI account in the system browser (RFC 8252 loopback redirect, PKCE S256, client `p2p-desktop`). The refresh token is kept in the OS keychain. The page shows the profile, a password change (also for an operator's one-time password) and where the account is signed in, with End. Sign-out revokes at the account service. On a gateway computer, **Use for my gateway** fills Setup's `accounts-homes` option from the home's `/v1/keys`, and **Check my gateway** asks the running gateway with an account token.
+- `P2P-AI-Desktop/core/src/account.rs` and the live test `core/tests/account_live.rs` against the real `cmd/p2p-accounts`; shell `src-tauri/src/account_cmds.rs` with ten commands.
+- User guide section 1.7 (Account).
+
+### Changed
+- `core/src/admin.rs`: the stack's TLS client is shared (`stack_client`, `read_env`) by the admin API and the account check.
+- Desktop shell depends on `keyring` 4.2.0 (same as the IDE); core names `getrandom` 0.2.17 directly (already locked).
+
+### Security
+- See SECURITY-LOG 2026-11-23: keychain-only refresh token, loopback listener limits, rotation under one lock; accepted risk for keyring's unmaintained zbus 5 crates on Linux.
+
+### Tests
+- Core [2026-11-23_031537Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md); live sign-in [2026-11-23_031721Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) (an earlier recording that ran nothing is kept as invalid: [2026-11-23_031541Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md)); shell [2026-11-23_031541Z_desktop_32f7a22-2](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md); view and UI smoke 72/72 [2026-11-23_031734Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md); OSV check [2026-11-23_031200Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md).
+
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
 ### Fixed

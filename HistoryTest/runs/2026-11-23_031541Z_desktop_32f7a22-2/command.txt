@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app/src-tauri`, as an argument list (no shell)
+bash -c cargo clippy --all-targets 2>&1 | tail -3 && cargo test 2>&1

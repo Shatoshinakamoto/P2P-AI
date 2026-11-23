@@ -1,3 +1,21 @@
+## 2026-11-23 — Desktop app sign-in with universal accounts (ADR-030 A3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-208, CWE-330, CWE-522, CWE-532, CWE-362, CWE-613, CWE-295, CWE-319, CWE-78, CWE-88, CWE-400
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Desktop/core/src/account.rs`, `core/src/admin.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`
+- **What changed:** native sign-in per RFC 8252: a listener on 127.0.0.1 with a random port, one matching callback, loopback peers only, 5 s reads, 8 KiB, closed after 5 minutes or Cancel. PKCE S256 and a 256-bit state from the OS CSPRNG, compared in constant time. The home must be `https://` (Mozilla roots, no redirects, no proxy, 15 s, 64 KiB); `http://` is allowed only on 127.0.0.1 or [::1] with a port (DEV ONLY). The refresh token lives only in the OS keychain and never crosses the IPC. Refreshes run under one lock, and the rotated token is stored first. A refused refresh forgets the sign-in; 429 keeps it. The browser starts without a shell (rundll32 on Windows). The gateway check sends the token only to this setup's gateway over TLS to the stack CA, and refuses the shared `volunteer-gw` id.
+- **Why it is secure now:** RFC 8252, RFC 7636, RFC 6749 10.12; NIST IA-2, IA-5, SC-8, AC-2; OWASP ASVS V3 and its OAuth and OIDC chapter.
+- **Verification:** core unit tests, live test against the real account service (7 steps incl. forged callback and revoke of the latest token), UI smoke 72/72: HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22, 2026-11-23_031721Z_desktop_32f7a22, 2026-11-23_031734Z_desktop_32f7a22.
+
+## 2026-11-23 — Accepted risk: keyring's Linux Secret Service crates are unmaintained (desktop app)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2026-0370 (zvariant 5.15.1), RUSTSEC-2026-0371 (zbus_names 4.3.5), RUSTSEC-2026-0372 (zvariant_derive 5.15.1); informational "unmaintained", no vulnerability, no CVE
+- **Severity:** none scored (informational)
+- **Affected:** `P2P-AI-Desktop/app/src-tauri` Linux builds, through keyring 4.2.0 -> zbus-secret-service-keyring-store 1.0.1 -> zbus 5.19.0
+- **What changed:** nothing to fix: the crates moved into zbus 6, and keyring's store still uses zbus 5. The IDE carries the same accepted risk (its SECURITY-LOG). `cargo audit` reports these as warnings only, so CI is unaffected. `chrono` (RUSTSEC-2026-0543, unmaintained) was already in the lock.
+- **Why it is acceptable:** no known vulnerability; the crates only encode D-Bus messages to the local Secret Service. Revisit when keyring moves to zbus 6.
+- **Verification:** OSV.dev querybatch of all 512 locked crates on 2026-11-23: HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22.
+
 ## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)

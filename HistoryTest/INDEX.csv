@@ -1360,3 +1360,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_231636Z_load_445c8c1,2026-11-22T23:16:36Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s"
 2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"
 2026-11-23_015839Z_load_f873d32,2026-11-23T01:58:39Z,load,f873d32,PR 622,user PC (Windows),pass,150,0,,"PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals"
+2026-11-23_031200Z_desktop_32f7a22,2026-11-23T03:12:00Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,OSV check of the desktop shell's crates after adding keyring 4.2.0
+2026-11-23_031537Z_desktop_32f7a22,2026-11-23T03:15:37Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,Desktop core cargo test incl. account module
+2026-11-23_031541Z_desktop_32f7a22,2026-11-23T03:15:41Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,invalid,,,,"INVALID (Not a real run: --env only records the variable, it does not set it, so P2P_LIVE_ACCOUNTS was unset and the ignored test returned at once (1 passed in 0.00 s, no PASS lines). Re-run with the"
+2026-11-23_031541Z_desktop_32f7a22-2,2026-11-23T03:15:41Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,Desktop Tauri shell tests and clippy with the account commands
+2026-11-23_031721Z_desktop_32f7a22,2026-11-23T03:17:21Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)"
+2026-11-23_031734Z_desktop_32f7a22,2026-11-23T03:17:34Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop view tests, typecheck, build and UI smoke with the Account page"

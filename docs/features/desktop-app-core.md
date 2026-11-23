@@ -287,6 +287,15 @@ The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file,
 `nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
 "No such image" into a plain hint.
 
+### Account sign-in (`account`, added 2026-11-23)
+`account.rs` is the logic of the Account page ([desktop-account-sign-in.md](desktop-account-sign-in.md)):
+`home_url` (allow-list: https, or http on 127.0.0.1 / [::1] with a port), `start` (loopback listener on 127.0.0.1,
+state and PKCE S256 verifier from the OS CSPRNG, authorize URL for client `p2p-desktop`), `Pending::finish` (waits for
+the one matching callback, exchanges the code), `Signed` (refresh with rotation stored first through a `TokenStore`,
+profile, sessions, End, password change, sign-out with revoke), `gateway_homes_value` (`<home>|<key>` from `/v1/keys`),
+`check_gateway` (token for the setup's `P2P_GATEWAY_ID`, `GET /v1/models` over the stack's TLS client from `admin.rs`)
+and `home_from_env`. The shell supplies the OS keychain as the `TokenStore`.
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -390,6 +399,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `account` (2026-11-23): unit tests ([run](../../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md)); `tests/account_live.rs` against the real `cmd/p2p-accounts` ([run](../../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md)).
 
 * `file_history` (2026-11-17): unit tests for ids and arguments, copy lists and allow-listed, cleaned, clamped changes ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
 
