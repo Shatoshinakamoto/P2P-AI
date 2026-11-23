@@ -1,0 +1,11 @@
+id: 2026-11-23_165600Z_container-engine_579217d
+verdict: pass
+verdict_reason: every check passed; skips are by design and explained in the log
+passed: 29
+failed: 0
+skipped: 4
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 579217d9
+machine: pc

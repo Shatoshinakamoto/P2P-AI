@@ -1,0 +1,11 @@
+id: 2026-11-23_170023Z_container-engine_579217d
+verdict: pass
+verdict_reason: every check passed, including the full mode test
+passed: 28
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 579217d9
+machine: pc

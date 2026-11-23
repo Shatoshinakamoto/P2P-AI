@@ -1,0 +1,672 @@
+2026-11-23T16:56:24Z
+579217d9 volunteer_stack_e2e: Windows podman machines show shared files as 0666; check the read half only
+/c/Users/<user>/AppData/Local/Microsoft/WindowsApps/python3
+Python 3.14.10
+podman version 5.8.10
+rootless=true cgroup=v2 controllers=[cpu io memory pids] kernel=7.2.11-200.fc44.x86_64
+== versions
+docker engine 5.8.10
+compose 5.6.1
+Python 3.14.10
+commit 579217d9
+== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev tools)
+PASS setup.sh exits 0 (files written, stack healthy, internal networks without host address, probes isolated)
+  | setup: container engine: podman (podman)
+  | 2026/11/23 16:57:02 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+  | chmod: /certs/server: Operation not permitted
+  | setup: note: on podman machine, tls/ is protected by this folder's own permissions on the host, not Linux modes
+  | setup: role both; mode local; Ollama mock; profiles gateway,linux,web; files written in /c/Users/<user>/p2p-hv/repo-main/deploy/volunteer
+  |  Image p2p-ai/egress:dev Building 
+  |  Image p2p-ai/gateway:go Building 
+  |  Image p2p-ai/node:dev Building 
+  |  Image p2p-ai/gateway:go Building 
+  |  Image p2p-ai/egress:dev Building 
+  |  Image p2p-ai/node:dev Building 
+  | Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  1.049MB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  2.098MB
+Sending build context to Docker daemon  2.098MB
+Sending build context to Docker daemon  2.098MB
+Sending build context to Docker daemon  2.622MB
+Sending build context to Docker daemon  3.146MB
+Sending build context to Docker daemon  3.146MB
+Sending build context to Docker daemon  3.146MB
+Sending build context to Docker daemon  3.672MB
+Sending build context to Docker daemon  3.672MB
+Sending build context to Docker daemon  4.197MB
+Sending build context to Docker daemon  4.197MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon  5.245MB
+Sending build context to Docker daemon  5.245MB
+Sending build context to Docker daemon  5.245MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon  6.294MB
+Sending build context to Docker daemon  6.294MB
+Sending build context to Docker daemon  6.294MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  7.343MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  8.401MB
+Sending build context to Docker daemon  8.401MB
+Sending build context to Docker daemon  8.401MB
+Sending build context to Docker daemon  8.941MB
+Sending build context to Docker daemon  8.941MB
+Sending build context to Docker daemon  9.466MB
+Sending build context to Docker daemon  9.992MB
+Sending build context to Docker daemon  10.52MB
+Sending build context to Docker daemon  9.992MB
+Sending build context to Docker daemon  9.992MB
+Sending build context to Docker daemon  11.04MB
+Sending build context to Docker daemon  10.52MB
+Sending build context to Docker daemon  10.52MB
+Sending build context to Docker daemon  11.57MB
+Sending build context to Docker daemon  11.04MB
+Sending build context to Docker daemon  11.57MB
+Sending build context to Docker daemon  11.57MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  13.14MB
+Sending build context to Docker daemon  13.14MB
+Sending build context to Docker daemon  13.14MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  14.19MB
+Sending build context to Docker daemon  14.19MB
+Sending build context to Docker daemon  14.19MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  15.76MB
+Sending build context to Docker daemon  15.24MB
+Sending build context to Docker daemon  15.24MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  15.76MB
+Sending build context to Docker daemon  15.76MB
+Sending build context to Docker daemon  16.81MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  17.34MB
+Sending build context to Docker daemon  16.81MB
+Sending build context to Docker daemon  16.81MB
+Sending build context to Docker daemon  17.34MB
+Sending build context to Docker daemon  17.34MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  17.86MB
+Sending build context to Docker daemon  17.86MB
+Sending build context to Docker daemon  18.91MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  19.44MB
+Sending build context to Docker daemon  18.91MB
+Sending build context to Docker daemon  18.91MB
+Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  19.44MB
+Sending build context to Docker daemon  20.06MB
+  | [1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  | Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  20.06MB
+  | Sending build context to Docker daemon  20.06MB
+  | [1/4] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  | STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+  | STEP 2/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 P2P_NODE_GPU_PROBE=0
+  | --> Using cache 5c33962050a34681f2c68992793dcb2d334821b3f9e9a0f2c9dc358d66b5c782
+  | --> 5c33962050a3
+  | STEP 3/12: RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+  | --> Using cache eb356e9d9093f463eff147df799892a91819799d766b013f76f38184a7601079
+  | --> eb356e9d9093
+  | STEP 4/12: WORKDIR /app
+  | --> Using cache ab54c360f08a42849266293d917b4a390b1b1a9096fad9adfcd0f30d5d754f9f
+  | --> ab54c360f08a
+  | STEP 5/12: COPY deploy/requirements/node.txt /tmp/requirements.txt
+  | --> Using cache 4b2efddfde05a57b574ade09fe9948902db15098ad7a64e7ad977a0b96716389
+  | --> 4b2efddfde05
+  | STEP 6/12: RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+  | --> Using cache 47a4c4b85a6b03ad3500147533273f698c459bdb54a8020c146c90bd3f582a3c
+  | --> 47a4c4b85a6b
+  | STEP 7/12: COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+  | --> Using cache 7364b256daca534f9645a3b09b9bd83048e2f946ca219fc0f30c32aafedc057c
+  | --> 7364b256daca
+  | STEP 8/12: COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+  | [1/2] STEP 2/4: WORKDIR /src
+  | --> Using cache 488d5c13e8ad96e28fdf0c44fb1d4a68fe2e53d8a9c49bdfcc1efa33ae0f8018
+  | --> 488d5c13e8ad
+  | --> Using cache 51f343878e2afe7704da13d241279cac3ba56600dd850f2090fcca88cb49a687
+  | --> 51f343878e2a
+  | [1/2] STEP 3/4: COPY P2P-AI-Gateways/Go/ ./
+  | STEP 9/12: COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py deploy/smoke_selftrain.py ./
+  | [1/4] STEP 2/4: WORKDIR /src
+  | --> Using cache 488d5c13e8ad96e28fdf0c44fb1d4a68fe2e53d8a9c49bdfcc1efa33ae0f8018
+  | --> 488d5c13e8ad
+  | [1/4] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+  | --> Using cache 8004d79c7fb197d2db567f0b4a3b52f56b813c9e6252e73507f0454990bbe32e
+  | --> 8004d79c7fb1
+  | [1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+  | --> Using cache 1e9903877d5bfc6f59ba0278e17577f8515d0b1b614eb35c99dc10139ef75b2d
+  | --> 1e9903877d5b
+  | [2/2] STEP 1/7: FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  | --> Using cache cc96243489cf25da95637b32fdeba1db2fc8eb242d0f502e33810cd1b491347f
+  | --> cc96243489cf
+  | [1/4] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2preach ./cmd/p2preach  && mkdir -p /out/keydir && chmod 700 /out/keydir
+  | --> Using cache f1b7be7bdda7b1ebc2e0939bafa1502890d69a6bdd5decc16315a6a1bde543d2
+  | --> f1b7be7bdda7
+  | [4/4] STEP 1/7: FROM scratch
+  | [4/4] STEP 2/7: COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+  | --> Using cache e4ff14c46f741805aa9b487d3868d3dfc96f7de5c89a8055086f955017d474fd
+  | --> e4ff14c46f74
+  | --> Using cache 81d34a639c7788bf5edff069e46649264587aed70bf231da4572cf03f9a08f63
+  | --> 81d34a639c77
+  | STEP 10/12: USER 10001:10001
+  | [4/4] STEP 3/7: COPY --from=build /out/p2pegress /p2pegress
+  | --> Using cache 2134803fe5c87fae23c3ba8f857248f2898fd208ff31db800459ed78f4e7a873
+  | --> 2134803fe5c8
+  | STEP 11/12: CMD ["python", "smoke.py"]
+  | --> Using cache 6846dbb05ec7b6037819065a7254bfc42bb56a41842c60e6b4145239c3265b6b
+  | --> 6846dbb05ec7
+  | STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache 130f8300ae26c4c58f949248adfa7b956ebb9a61e64f841036e17fc2a8b3104e
+  | COMMIT docker.io/p2p-ai/node:dev
+  | --> 130f8300ae26
+  | Successfully tagged docker.io/p2p-ai/node:dev
+  | 130f8300ae26c4c58f949248adfa7b956ebb9a61e64f841036e17fc2a8b3104e
+  | Successfully built 130f8300ae26
+  | Successfully tagged p2p-ai/node:dev
+  | --> Using cache 42955ffa76b7c891eafa771a4ed3cd5b6e5cc89f9a86d0e0bea744e3299d6b07
+  | --> 42955ffa76b7
+  | [4/4] STEP 4/7: USER 10003:10003
+  | --> Using cache f04bcb6d1f5ace18039ea8c4c5a66e8e9d0080df35f3911a147e862c323c8acb
+  | --> f04bcb6d1f5a
+  |  Image p2p-ai/node:dev Built 
+  |  Image p2p-ai/node:dev Built 
+  | [4/4] STEP 5/7: EXPOSE 3128
+  | --> Using cache ffa37b0214797da04b3049bf754bdc270c2ff280a3cf76b50e0efd1589e9c328
+  | --> ffa37b021479
+  | [4/4] STEP 6/7: ENTRYPOINT ["/p2pegress"]
+  | --> Using cache a6131116f95d7d15fee9c349a18c66a52f5b937374503c601bc40cbfd45deaaa
+  | --> a6131116f95d
+  | [4/4] STEP 7/7: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache 737f24e35ee6d87e8ac0defa8bf775606ff91ff78e288ed02df33a3736e143d9
+  | [4/4] COMMIT docker.io/p2p-ai/egress:dev
+  | --> 737f24e35ee6
+  | Successfully tagged docker.io/p2p-ai/egress:dev
+  | [2/2] STEP 2/7: RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+  | 737f24e35ee6d87e8ac0defa8bf775606ff91ff78e288ed02df33a3736e143d9
+  | Successfully built 737f24e35ee6
+  | Successfully tagged p2p-ai/egress:dev
+  | --> Using cache fcbface4fcef6e95b67a29f0f3f24d277011bc326f2f5b2f3300b24748a1a1e3
+  | --> fcbface4fcef
+  | [2/2] STEP 3/7: COPY --from=build /out/gateway /usr/local/bin/gateway
+  |  Image p2p-ai/egress:dev Built 
+  |  Image p2p-ai/egress:dev Built 
+  | --> Using cache 12fe095e6fe7061cad364af88b369ddd967a961cc7a8b7ffb2df363121d9a154
+  | --> 12fe095e6fe7
+  | [2/2] STEP 4/7: USER 10001:10001
+  | --> Using cache 26012019955d5b9273001cc2e742c82988fa70eb43cf658d743eded9d0a72e53
+  | --> 26012019955d
+  | [2/2] STEP 5/7: EXPOSE 8080 8090
+  | --> Using cache 46723f84de3f79ac2e52493568319dbe101cd3dea948ade028319ba8591474b2
+  | --> 46723f84de3f
+  | [2/2] STEP 6/7: ENTRYPOINT ["/usr/local/bin/gateway"]
+  | --> Using cache 6fd4fdb99c25b1fadb68caacf523d3e7c671c167cccc6fae598ff228acb707d5
+  | --> 6fd4fdb99c25
+  | [2/2] STEP 7/7: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache abfb96915e70ad78a0c082429725aea1199b44e213cf42829694d875dbb59b7d
+  | [2/2] COMMIT docker.io/p2p-ai/gateway:go
+  | --> abfb96915e70
+  | Successfully tagged docker.io/p2p-ai/gateway:go
+  | abfb96915e70ad78a0c082429725aea1199b44e213cf42829694d875dbb59b7d
+  | Successfully built abfb96915e70
+  | Successfully tagged p2p-ai/gateway:go
+  |  Image p2p-ai/gateway:go Built 
+  |  Image p2p-ai/gateway:go Built 
+  |  Image p2p-ai/web-runner:dev Building 
+  |  Image p2p-ai/sandbox:dev Building 
+  |  Image p2p-ai/web-runner:dev Building 
+  |  Image p2p-ai/sandbox:dev Building 
+  | Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  2.622MB
+Sending build context to Docker daemon  2.622MB
+Sending build context to Docker daemon  3.672MB
+Sending build context to Docker daemon  3.672MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon  5.245MB
+Sending build context to Docker daemon  5.245MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon  6.294MB
+Sending build context to Docker daemon  6.294MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  8.941MB
+Sending build context to Docker daemon  8.941MB
+Sending build context to Docker daemon  9.992MB
+Sending build context to Docker daemon  9.992MB
+Sending build context to Docker daemon  11.04MB
+Sending build context to Docker daemon  11.04MB
+Sending build context to Docker daemon  12.09MB
+Sending build context to Docker daemon  12.09MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  13.14MB
+Sending build context to Docker daemon  13.14MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  15.76MB
+Sending build context to Docker daemon  15.76MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  17.34MB
+Sending build context to Docker daemon  17.34MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  19.44MB
+Sending build context to Docker daemon  19.44MB
+Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  20.06MB
+  | Sending build context to Docker daemon  20.06MB
+  | [2/6] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  | [1/3] STEP 1/2: FROM scratch AS apt-installer
+  | [1/3] STEP 2/2: COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+  | --> Using cache 1e451e920eece82f25fcc85488f4d25a7bfe246fdff39a22de950bd34bee7989
+  | --> 1e451e920eec
+  | [2/3] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  | [2/6] STEP 2/4: WORKDIR /src
+  | --> Using cache 488d5c13e8ad96e28fdf0c44fb1d4a68fe2e53d8a9c49bdfcc1efa33ae0f8018
+  | --> 488d5c13e8ad
+  | [2/6] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+  | [2/3] STEP 2/4: WORKDIR /src
+  | --> Using cache 488d5c13e8ad96e28fdf0c44fb1d4a68fe2e53d8a9c49bdfcc1efa33ae0f8018
+  | --> 488d5c13e8ad
+  | [2/3] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+  | --> Using cache cc96243489cf25da95637b32fdeba1db2fc8eb242d0f502e33810cd1b491347f
+  | --> cc96243489cf
+  | [2/6] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+  | --> Using cache 1a28187b6b3eafbd75c2783745524e087b23ae64a9f217e3d24709b936c9d888
+  | --> 1a28187b6b3e
+  | [6/6] STEP 1/6: FROM scratch
+  | [6/6] STEP 2/6: COPY --from=build /out/p2pweb /p2pweb
+  | --> Using cache cc96243489cf25da95637b32fdeba1db2fc8eb242d0f502e33810cd1b491347f
+  | --> cc96243489cf
+  | [2/3] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+  | --> Using cache c02e61d9343b49e839061e334e517c21444159a70cda1654f6cb3cc913575da3
+  | --> c02e61d9343b
+  | [3/3] STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+  | --> Using cache cfd8e78f9986cdaa0bc629117c3d95e52e7eef28fd9cc75de7722654cde8e822
+  | --> cfd8e78f9986
+  | [6/6] STEP 3/6: COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+  | --> Using cache f6017fbaf0492cc3410640705182e4686f2c032539c8b5779c78c25ff0a78538
+  | --> f6017fbaf049
+  | [6/6] STEP 4/6: USER 10005:10001
+  | --> Using cache acf1c55535fa2016467bad8c67ecfccff44bab203e4ae848a81a7a3606950c56
+  | --> acf1c55535fa
+  | [6/6] STEP 5/6: ENTRYPOINT ["/p2pweb"]
+  | --> Using cache 67d20a6ba0fd0af18038ba7ee3b224cb43dbe63833c017b8fd50ac18ae68df10
+  | --> 67d20a6ba0fd
+  | [6/6] STEP 6/6: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache 285aef30c875672fd00ead601a5614b5b34e8d254903cf03b3059c3f81ead86b
+  | [6/6] COMMIT docker.io/p2p-ai/web-runner:dev
+  | --> 285aef30c875
+  | Successfully tagged docker.io/p2p-ai/web-runner:dev
+  | 285aef30c875672fd00ead601a5614b5b34e8d254903cf03b3059c3f81ead86b
+  | Successfully built 285aef30c875
+  | Successfully tagged p2p-ai/web-runner:dev
+  |  Image p2p-ai/web-runner:dev Built 
+  |  Image p2p-ai/web-runner:dev Built 
+  | [3/3] STEP 2/12: ARG APT_SNAPSHOT
+  | --> Using cache eac99c73705af9c9063ab8b9f7aa6ff20023354ef92f20f7647036fc08981e1f
+  | --> eac99c73705a
+  | [3/3] STEP 3/12: ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+  | --> Using cache 407b6a04686e1af9db4c4340a9367027f3e0368190868fc3647f80c944b5043b
+  | --> 407b6a04686e
+  | [3/3] STEP 4/12: RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+  | --> Using cache edf1a4bf581d57ac6fded4f6ddb6d3dc5c14b2eec674e0c071b77cdb8e1e43ea
+  | --> edf1a4bf581d
+  | [3/3] STEP 5/12: RUN python -m pip uninstall -y pip
+  | --> Using cache b2cddfad61e5b9e958d99dd6ec7e463872f9c26f258c7083421ba26051b3f6dd
+  | --> b2cddfad61e5
+  | [3/3] STEP 6/12: RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+  | --> Using cache 3f452c7063d0dbd6a2ae37fffa4589cd324bead187154b29cdfc2e3e06656123
+  | --> 3f452c7063d0
+  | [3/3] STEP 7/12: COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+  | --> Using cache 8c8a09ade75b90337bfc5d705a8b912afd2f80eea139f79372f05f50df66fed4
+  | --> 8c8a09ade75b
+  | [3/3] STEP 8/12: COPY deploy/probe-platform.sh /app/probe-platform.sh
+  | --> Using cache 2f74cec64e48ce762789dc80ef7ae420c30da58cab1119930c8521692f7e061e
+  | --> 2f74cec64e48
+  | [3/3] STEP 9/12: ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock     P2P_SANDBOX_WORK_DIR=/work     P2P_SANDBOX_PLATFORM=auto
+  | --> Using cache b71a82943caecc8b3013ee92df1d9671769ef0130f01046fc6e8a0ceaf924f61
+  | --> b71a82943cae
+  | [3/3] STEP 10/12: USER 10002:10001
+  | --> Using cache 198cc212b604ef4673406c78e7a3e32b6fdce47c170eaa3f70fab5c1396ec0df
+  | --> 198cc212b604
+  | [3/3] STEP 11/12: ENTRYPOINT ["/usr/local/bin/p2psandbox"]
+  | --> Using cache e0d839d5f2e1c26230213546ddaaf8d46811b6dc18077c79d04070141876d489
+  | --> e0d839d5f2e1
+  | [3/3] STEP 12/12: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache 859e21f1168bd473e76b41802f7128c8713efcf76ca4e2b028951887db924c3a
+  | [3/3] COMMIT docker.io/p2p-ai/sandbox:dev
+  | --> 859e21f1168b
+  | Successfully tagged docker.io/p2p-ai/sandbox:dev
+  | 859e21f1168bd473e76b41802f7128c8713efcf76ca4e2b028951887db924c3a
+  | Successfully built 859e21f1168b
+  | Successfully tagged p2p-ai/sandbox:dev
+  |  Image p2p-ai/sandbox:dev Built 
+  |  Image p2p-ai/sandbox:dev Built 
+  |  Image p2p-ai/node:go Building 
+  |  Image p2p-ai/node:go Building 
+  | Sending build context to Docker daemon  524.4kB
+Sending build context to Docker daemon  1.573MB
+Sending build context to Docker daemon  2.622MB
+Sending build context to Docker daemon  4.721MB
+Sending build context to Docker daemon   5.77MB
+Sending build context to Docker daemon  6.819MB
+Sending build context to Docker daemon  7.867MB
+Sending build context to Docker daemon  8.941MB
+Sending build context to Docker daemon  11.57MB
+Sending build context to Docker daemon  12.62MB
+Sending build context to Docker daemon  13.67MB
+Sending build context to Docker daemon  14.72MB
+Sending build context to Docker daemon  16.29MB
+Sending build context to Docker daemon  18.39MB
+Sending build context to Docker daemon  19.44MB
+Sending build context to Docker daemon  19.96MB
+Sending build context to Docker daemon  20.06MB
+  | [1/2] STEP 1/4: FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+  | [1/2] STEP 2/4: WORKDIR /src
+  | --> Using cache 488d5c13e8ad96e28fdf0c44fb1d4a68fe2e53d8a9c49bdfcc1efa33ae0f8018
+  | --> 488d5c13e8ad
+  | [1/2] STEP 3/4: COPY P2P-AI-Nodes/Go/ ./
+  | --> Using cache cc96243489cf25da95637b32fdeba1db2fc8eb242d0f502e33810cd1b491347f
+  | --> cc96243489cf
+  | [1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+  | --> Using cache 6688d28061ed466a2e3d06e10ebd94b810732840b2ea3e97a6a7fcdf81f10f24
+  | --> 6688d28061ed
+  | [2/2] STEP 1/10: FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+  | [2/2] STEP 2/10: RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+  | --> Using cache 8de7a669e0740b23f41661a5bb5a3b6afdf503cf57ad09f9ecd457c9f26c8ccd
+  | --> 8de7a669e074
+  | [2/2] STEP 3/10: COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+  | --> Using cache 5eaf2e0139eec39d98a7185c24f7e59a4dc3fcfed9fa7803e761fa4b89c4cd1e
+  | --> 5eaf2e0139ee
+  | [2/2] STEP 4/10: COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+  | --> Using cache 649758efbec0be20a72fa3ca93af34e2de7f4d2fb579955fdd6313d9a812b6d8
+  | --> 649758efbec0
+  | [2/2] STEP 5/10: COPY deploy/probe-platform.sh /app/probe-platform.sh
+  | --> Using cache 2932c43b591430fe4f42a657e1b529ac7f4c8a35818630402e65ff2e3fa26c67
+  | --> 2932c43b5914
+  | [2/2] STEP 6/10: ENV P2P_NODE_LANG=go
+  | --> Using cache 47250ce0c79b11595ef1a2b971a16d868789fbd441f228116c0b431f61634621
+  | --> 47250ce0c79b
+  | [2/2] STEP 7/10: USER 10001:10001
+  | --> Using cache 48287ddbfe84d025d97d4757b0630c3ffb1256e92249400964b11a29162c4646
+  | --> 48287ddbfe84
+  | [2/2] STEP 8/10: ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]
+  | --> Using cache 5db43480119b28ff93303343dab07fb0798ee96895a7f93ef3742ce3fad250c3
+  | --> 5db43480119b
+  | [2/2] STEP 9/10: CMD ["run"]
+  | --> Using cache 6d4bfda06942ac5503bc85a2685d6c1b557811e5ec58864d4b80ed9f50a71bee
+  | --> 6d4bfda06942
+  | [2/2] STEP 10/10: LABEL "com.docker.compose.image.builder"="classic"
+  | --> Using cache f0988b7079313ec358c6ac0b57deb90bf20cd1cede3ae4b138611328e2d9661e
+  | [2/2] COMMIT docker.io/p2p-ai/node:go
+  | --> f0988b707931
+  | Successfully tagged docker.io/p2p-ai/node:go
+  | f0988b7079313ec358c6ac0b57deb90bf20cd1cede3ae4b138611328e2d9661e
+  | Successfully built f0988b707931
+  | Successfully tagged p2p-ai/node:go
+  |  Image p2p-ai/node:go Built 
+  |  Image p2p-ai/node:go Built 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Network p2p-volunteer_backend Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Network p2p-volunteer_backend Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Network p2p-volunteer_backend Created 
+  |  Network p2p-volunteer_backend Created 
+  |  Container p2p-volunteer-ollama-mock-1 Creating 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Network p2p-volunteer_web_out Created 
+  |  Network p2p-volunteer_web_out Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Container p2p-volunteer-egress-1 Creating 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Container p2p-volunteer-gateway-1 Creating 
+  |  Container p2p-volunteer-ollama-mock-1 Created 
+  |  Container p2p-volunteer-egress-1 Created 
+  |  Container p2p-volunteer-gateway-1 Created 
+  |  Container p2p-volunteer-sandbox-1 Creating 
+  |  Container p2p-volunteer-web-1 Creating 
+  | time="2026-11-23T11:57:28-05:00" level=warning msg="mount of type `volume` should not define `bind` option"
+  | time="2026-11-23T11:57:28-05:00" level=warning msg="mount of type `volume` should not define `bind` option"
+  |  Container p2p-volunteer-sandbox-1 Created 
+  |  Container p2p-volunteer-web-1 Created 
+  |  Container p2p-volunteer-p2p-node-1 Creating 
+  | time="2026-11-23T11:57:28-05:00" level=warning msg="mount of type `volume` should not define `bind` option"
+  | time="2026-11-23T11:57:28-05:00" level=warning msg="mount of type `volume` should not define `bind` option"
+  |  Container p2p-volunteer-p2p-node-1 Created 
+  |  Container p2p-volunteer-gateway-1 Starting 
+  |  Container p2p-volunteer-ollama-mock-1 Starting 
+  |  Container p2p-volunteer-egress-1 Starting 
+  |  Container p2p-volunteer-gateway-1 Started 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Started 
+  |  Container p2p-volunteer-egress-1 Started 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-sandbox-1 Starting 
+  |  Container p2p-volunteer-sandbox-1 Started 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-web-1 Starting 
+  |  Container p2p-volunteer-web-1 Started 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-sandbox-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-web-1 Healthy 
+  |  Container p2p-volunteer-ollama-mock-1 Healthy 
+  |  Container p2p-volunteer-p2p-node-1 Starting 
+  |  Container p2p-volunteer-p2p-node-1 Started 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-p2p-node-1 Waiting 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-web-1 Healthy 
+  |  Container p2p-volunteer-sandbox-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  |  Container p2p-volunteer-ollama-mock-1 Healthy 
+  |  Container p2p-volunteer-p2p-node-1 Healthy 
+  | setup: internal networks have no host address
+  |  Image p2p-ai/ollama-guard:dev Building 
+  |  Image p2p-ai/ollama-guard:dev Building 
+  |  Image p2p-ai/ollama-guard:dev Built 
+  |  Image p2p-ai/ollama-guard:dev Built 
+  |  Container p2p-volunteer-probe-backend-run-cc2a2b6edb5b Creating 
+  |  Container p2p-volunteer-probe-backend-run-cc2a2b6edb5b Created 
+  | {"probe": "backend", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "backend", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:2375", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:3389", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "<private-ip>:11434", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "backend", "check": "tcp", "target": "ollama-mock:11434", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "backend", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "backend", "summary": true, "checks": 26, "failed": 0, "verdict": "isolated"}
+  | setup: probe-backend: isolated
+  |  Container p2p-volunteer-probe-gateway-run-f78d56d4f320 Creating 
+  |  Container p2p-volunteer-probe-gateway-run-f78d56d4f320 Created 
+  | {"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:2375", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:3389", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "<private-ip>:11434", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "gw_internal", "summary": true, "checks": 26, "failed": 0, "verdict": "isolated"}
+  | setup: probe-gateway: isolated
+  |  Container p2p-volunteer-probe-web-run-91c3e2a9428a Creating 
+  |  Container p2p-volunteer-probe-web-run-91c3e2a9428a Created 
+  | {"probe": "web_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "web_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:22", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:80", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:443", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:445", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:2375", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:3389", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "<private-ip>:11434", "expect": "unreachable", "ok": true, "detail": "ECONNREFUSED"}
+  | {"probe": "web_internal", "check": "tcp", "target": "egress:3128", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "web_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "web_internal", "summary": true, "checks": 26, "failed": 0, "verdict": "isolated"}
+  | setup: probe-web: isolated
+  | 
+  | Done. Your volunteer gateway and node are running.
+  |   API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: /c/Users/<user>/p2p-hv/repo-main/deploy/volunteer/tls/ca/ca.pem
+  |   Admin key: /c/Users/<user>/p2p-hv/repo-main/deploy/volunteer/secrets/admin_key (keep it private)
+  |   Make an API key:  curl --ssl-no-revoke --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+  |                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+  | Start again later with: podman compose up -d   (in /c/Users/<user>/p2p-hv/repo-main/deploy/volunteer)
+PASS probe-backend reports isolated
+PASS probe-gateway reports isolated
+PASS probe-web reports isolated
+PASS every internal network's bridge has no host address
+PASS setup wrote secrets/admin_key
+PASS setup wrote secrets/enroll_token
+PASS setup wrote secrets/signing_key
+PASS setup wrote tls/ca/ca.pem
+PASS setup wrote gateway/ca.pem
+PASS setup wrote .env
+SKIP secrets/ mode 700: NTFS has no POSIX modes; the folder keeps its inherited NTFS permissions
+PASS the CA key is not in a mounted folder
+PASS the gateway's user (UID 10001) reads the server key and certificate
+SKIP UID 10001 cannot read tls/ca/ca.key: a Windows podman machine shows shared files as mode 0666; no stack container mounts tls/ca
+PASS .env holds no secret value (secrets are files)
+== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (17 ms, attempt 1)
+PASS the throwaway key is deleted
+PASS a code job runs in the Linux environment
+PASS the job runs as the sandbox user, not root
+PASS the job reaches no network (internet, metadata, host)
+7/7 checks passed
+PASS volunteer_stack_check.py: every check passed
+== 3. host canary
+SKIP host canary (--no-canary)
+== 4. teardown
+PASS no container or network of the stack is left
+
+RESULT: pass
+e2e rc=0
+no p2p-volunteer containers left
+2026-11-23T16:57:57Z
