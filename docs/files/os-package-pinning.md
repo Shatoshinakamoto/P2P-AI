@@ -13,7 +13,7 @@ two builds of the same commit could differ; that was an accepted risk in
 
 | Part | Where | Read by |
 |---|---|---|
-| The installer | `deploy/apt-install-pinned.sh` | every Dockerfile that installs Debian/Ubuntu packages, at build time (bind-mounted, never copied into an image) |
+| The installer | `deploy/apt-install-pinned.sh` | every Dockerfile that installs Debian/Ubuntu packages, at build time (bind-mounted from a one-file `scratch` stage `apt-installer`, never copied into an image) |
 | The date | `ARG APT_SNAPSHOT=<YYYYmmddTHHMMSSZ>` before the first `FROM` of each such Dockerfile, plus `ARG APT_SNAPSHOT` in each stage that uses it | `docker build`, `docker compose build`, `scripts/release.py build` |
 | The check | `scripts/check-dockerfile-pins.py` ([commands/check-dockerfile-pins.md](../commands/check-dockerfile-pins.md)) | CI (`security-scans` job), maintainers, the release procedure |
 | The record | `/usr/share/p2p-ai/apt-packages.txt` inside each image (`<package> <version>` per line, every installed package) | people and scanners checking an image; trivy and syft also read the dpkg database |
@@ -57,8 +57,8 @@ flowchart LR
   F --> G[restore the base image's sources and apt settings, remove apt lists]
 ```
 
-1. The Dockerfile bind-mounts the installer for one `RUN` step (BuildKit `RUN --mount`), so the
-   script is not left in an image layer.
+1. The Dockerfile bind-mounts the installer from its `apt-installer` stage for one `RUN` step
+   (`RUN --mount=type=bind,from=apt-installer`), so the script is not left in an image layer.
 2. The script checks `APT_SNAPSHOT` (`20YYmmddTHHMMSSZ` or `live`) and every package name against
    allow-lists, then reads `/etc/os-release`.
 3. Debian (`python:3.13-slim` and `node:22-trixie-slim` = trixie, `python:3.13-slim-bookworm` = bookworm): the `URIs:` lines of
@@ -79,15 +79,25 @@ The Dockerfile form (Ubuntu, which also needs the CA mount):
 
 ```dockerfile
 ARG APT_SNAPSHOT=20261107T000000Z
-FROM ubuntu:26.04@sha256:<digest>
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
+FROM docker.io/library/ubuntu:26.04@sha256:<digest>
 ARG APT_SNAPSHOT
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     --mount=type=bind,from=alpine:3.24@sha256:<digest>,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh ca-certificates
 ```
 
 Debian images use the same `RUN` without the second `--mount`. The build context must be the
 repository root (all Compose files and `scripts/release.py` already build that way).
+
+Why the `apt-installer` stage (2026-11-23): the script used to be bind-mounted straight from the
+build context (`--mount=type=bind,source=deploy/apt-install-pinned.sh,...`). Podman machines with
+SELinux enforcing (the Windows Hyper-V machine runs Fedora CoreOS) refuse that mount with
+`sh: 0: cannot open /tmp/apt-install-pinned.sh: Permission denied`. A mount from a build stage
+works on Docker and on Podman, and keeps SELinux on. The stage holds only the script and is never
+part of an image ([features/container-engines.md](../features/container-engines.md)).
 
 ## How it is secure
 
@@ -194,6 +204,8 @@ commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwar
 * **An old date** keeps old packages with known vulnerabilities. The release scan fails on fixable
   HIGH/CRITICAL findings; do not skip the bump.
 * **`live` or no `ARG`**: builds float with the archive again. Caught by check D7.
+* **Mounting the installer from the build context** (`source=deploy/...` without `from=apt-installer`):
+  works on Docker, fails on Podman with SELinux enforcing. Never fix that by turning SELinux off.
 * **Copying the installer with `COPY` instead of the bind mount** leaves it in a layer (harmless
   but untidy); a `COPY` of the CA bundle would leave a second, unmanaged CA bundle in `/tmp`.
 * **Dropping the CA mount** on an Ubuntu base: the script stops with

@@ -1,0 +1,11 @@
+id: 2026-11-23_072916Z_container-engine_e8e3aa2
+verdict: partial
+verdict_reason: The changed step passes on both engines; one Docker build stopped later at an unrelated proxy-CA problem; SELinux path not covered here.
+passed: 3
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e8e3aa29
+machine: cloud

@@ -1,0 +1,25 @@
+(Full log 196 lines on the PC, D:\p2p-ai-ci\podman\logs\hyperv-setup2.log; "Sending build context" progress lines and pip download bars removed; user name in paths replaced by <user>.)
+2026-11-23T07:15:02Z
+671afd54 Merge the old branch (already merged in #621) without its content
+podman version 5.8.10
+rootless=true remote=true cgroup=v2 manager=systemd controllers=[cpu io memory pids] kernel=7.2.11-200.fc44.x86_64 mem=942174208
+Docker Compose version v5.6.1
+setup: container engine: podman (podman)
+2026/11/23 07:15:37 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+chmod: /certs/server: Operation not permitted
+setup: note: on podman machine, tls/ is protected by this folder's own permissions on the host, not Linux modes
+setup: role both; mode local; Ollama mock; profiles gateway,linux; files written in /c/Users/<user>/p2p-hv/repo-hv/deploy/volunteer
+ Image p2p-ai/gateway:go Building / Image p2p-ai/node:dev Building
+ ... (golang build, pip install --require-hashes cffi 2.1.1, cryptography 50.0.2, pycparser 3.12: Successfully installed)
+Successfully tagged p2p-ai/node:dev
+Successfully tagged p2p-ai/gateway:go
+ Image p2p-ai/sandbox:dev Building
+[1/2] STEP 4/4: RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+[2/2] STEP 1/12: FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+[2/2] STEP 4/12: RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+sh: 0: cannot open /tmp/apt-install-pinned.sh: Permission denied
+building at STEP "RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,...": while running runtime: exit status 2
+Error: executing C:\Program Files\Docker\Docker\resources\bin\docker-compose.exe --project-directory C:/Users/<user>/p2p-hv/repo-hv/deploy/volunteer build: exit status 1
+setup: podman compose build failed
+setup rc=4
+2026-11-23T07:16:28Z

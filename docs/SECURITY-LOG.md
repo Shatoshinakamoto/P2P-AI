@@ -1,3 +1,12 @@
+## 2026-11-23 — Image builds keep working with SELinux enforcing (Podman machines)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** none
+- **Affected:** 20 Dockerfiles under `deploy/` and `P2P-AI-Distributed/CPP/Dockerfile`
+- **What changed:** the APT snapshot installer is mounted from a one-file `scratch` build stage instead of from the build context. On a Podman machine with SELinux enforcing the old mount was refused, and the only other way round it would have been to disable SELinux labelling.
+- **Why it is secure now:** SELinux stays enforcing on Podman machines (Red Hat guidance, CLAUDE.md section 3); the installer is still not left in any image layer, and the pinned snapshot, signature and hash checks are unchanged (CWE-494, NIST CM-2).
+- **Verification:** [stage mount on Docker and Podman](../HistoryTest/runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md); `scripts/check-dockerfile-pins.py`: 39 Dockerfiles, 0 violations. The PC re-run on the Hyper-V machine is pending ([PC runs](../HistoryTest/runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md)).
+
 ## 2026-11-23 — Test scripts: engine choice allow-listed; internal-network check fails closed on Podman
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-117
